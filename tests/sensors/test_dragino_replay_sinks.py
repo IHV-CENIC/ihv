@@ -34,6 +34,7 @@ def _item() -> RecoveredObservation:
 
 
 def test_empty_slot_writes_and_same_source_skips() -> None:
+    """Write a candidate to an empty slot and skip a stored copy from the same source."""
     item = _item()
     assert decide_candidate(item, [], canonical_rows={}).state == "write"
     row = thingsboard_batch(item)[0]
@@ -44,6 +45,7 @@ def test_empty_slot_writes_and_same_source_skips() -> None:
 
 
 def test_refreshed_clock_estimate_keeps_source_identity() -> None:
+    """Treat a refreshed clock estimate for the same source entry as already stored."""
     item = _item()
     changed = RecoveredObservation(
         **{**item.__dict__, "estimated_timestamp_ms": item.estimated_timestamp_ms + 400}
@@ -53,6 +55,7 @@ def test_refreshed_clock_estimate_keeps_source_identity() -> None:
 
 
 def test_nearby_canonical_or_duplicate_candidate_is_conflict() -> None:
+    """Report a conflict for a canonical row within 30 seconds or two rows in one slot."""
     item = _item()
     for offset in (-30_000, 0, 30_000):
         canonical = {"data_water_SOIL": [(item.estimated_timestamp_ms + offset, 14.47)]}
@@ -62,6 +65,7 @@ def test_nearby_canonical_or_duplicate_candidate_is_conflict() -> None:
 
 
 def test_different_source_or_value_is_conflict() -> None:
+    """Report a conflict when a stored candidate has another source or other values."""
     item = _item()
     changed = json.loads(candidate_json(item))
     changed["source_event_id"] = "different-uplink"
@@ -74,6 +78,7 @@ def test_different_source_or_value_is_conflict() -> None:
 
 
 def test_influx_uses_separate_measurement_and_arrival_slot() -> None:
+    """Write Influx candidates to their own measurement at the arrival slot, not as uplinks."""
     item = _item()
     line = influx_line(item, application_name="SE01-LS-1", dev_eui="0011223344556677")
     assert line.startswith("device_history_recovery_candidate,")

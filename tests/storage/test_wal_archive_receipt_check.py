@@ -322,6 +322,7 @@ def test_an_error_in_one_check_still_checks_the_other_archives():
 
 
 def test_run_exits_zero_when_every_archive_holds_its_newest_segment():
+    """The run exits 0 with no wait when every archive holds its newest reported segment."""
     out = io.StringIO()
     status = receipt.run(
         [MAP],
@@ -336,6 +337,7 @@ def test_run_exits_zero_when_every_archive_holds_its_newest_segment():
 
 
 def test_archive_settings_are_read_in_order():
+    """Each archive settings entry becomes a ``WalArchive``."""
     assert receipt.parse_archives(json.dumps([ENTRY])) == [MAP]
 
 
@@ -382,6 +384,7 @@ def test_time_limit_ends_a_slow_run_with_a_result_line():
 
 
 def test_time_limit_clears_its_timer_after_a_fast_run():
+    """A run that ends in time clears the timer and restores the old alarm handler."""
     handler = signal.getsignal(signal.SIGALRM)
     out = io.StringIO()
     with receipt.time_limit(5, out):
@@ -450,12 +453,14 @@ def test_prometheus_query_retries_one_transient_error(monkeypatch, fault):
     ],
 )
 def test_prometheus_query_rejects_an_answer_that_is_not_a_vector(monkeypatch, answer):
+    """The query rejects a Prometheus answer that is not a successful instant vector."""
     _answer(monkeypatch, answer)
     with pytest.raises(ValueError, match="instant vector"):
         _query()("up")
 
 
 def test_backup_image_ships_and_imports_the_check():
+    """The backup image ships the WAL receipt check, and the image build imports it."""
     sources = (ROOT / "storage/recovery/alert-audit-backup-sources.list").read_text().split()
     dockerfile = (ROOT / "storage/recovery/Dockerfile.alert-audit-backup").read_text()
     assert "storage/recovery/wal_archive_receipt_check.py" in sources

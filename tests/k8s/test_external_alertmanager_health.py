@@ -78,6 +78,7 @@ def _config(tmp_path: Path, base: str, health_path=None):
 
 
 def test_default_uses_readiness_metrics_and_keeps_explicit_http_override(monkeypatch):
+    """Use Prometheus readiness by default, and use a health URL only when one is set."""
     monkeypatch.delenv("IHV_EXTERNAL_ALERTMANAGER_HEALTH_URL", raising=False)
     assert monitor.ClusterMonitorConfig.from_environment().alertmanager_health_url is None
     monkeypatch.setenv("IHV_EXTERNAL_ALERTMANAGER_HEALTH_URL", "https://example.test/-/ready")
@@ -88,6 +89,7 @@ def test_default_uses_readiness_metrics_and_keeps_explicit_http_override(monkeyp
 
 
 def test_generic_http_success_does_not_qualify_alertmanager(tmp_path):
+    """Fail Alertmanager health when the health URL answers 200 with a body other than OK."""
     with _server(_payload("1")) as (base, _):
         checks = monitor.collect_checks(_config(tmp_path, base, "/generic"))
     assert not next(c for c in checks if c.name == "alertmanager-health").ok
@@ -115,6 +117,7 @@ def test_generic_http_success_does_not_qualify_alertmanager(tmp_path):
     ],
 )
 def test_readiness_probe_validates_prometheus_response(tmp_path, payload, healthy):
+    """Pass the readiness check only on a valid Prometheus vector whose value is exactly 1."""
     with _server(payload) as (base, requests):
         config = _config(tmp_path, base)
         checks = monitor.collect_checks(config)
@@ -126,12 +129,14 @@ def test_readiness_probe_validates_prometheus_response(tmp_path, payload, health
 
 
 def test_explicit_readiness_http_success_is_supported(tmp_path):
+    """Pass Alertmanager health when a set health URL answers OK."""
     with _server(_payload("1")) as (base, _):
         checks = monitor.collect_checks(_config(tmp_path, base, "/ready"))
     assert all(c.ok for c in checks)
 
 
 def test_empty_http_override_is_rejected(monkeypatch):
+    """Reject an empty Alertmanager health URL setting instead of using the default."""
     monkeypatch.setenv("IHV_EXTERNAL_ALERTMANAGER_HEALTH_URL", "")
     with pytest.raises(ValueError):
         monitor.ClusterMonitorConfig.from_environment()

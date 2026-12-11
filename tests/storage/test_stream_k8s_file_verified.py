@@ -10,6 +10,7 @@ from storage.scripts.stream_k8s_file_verified import BLOCK_BYTES, copy_verified
 
 
 def test_retries_short_success_and_publishes_only_verified_file(tmp_path):
+    """Retry a short chunk that exited 0, and publish only the verified file as 0600."""
     payload = b"a" * BLOCK_BYTES + b"b" * 29
     calls = []
 
@@ -41,6 +42,8 @@ def test_retries_short_success_and_publishes_only_verified_file(tmp_path):
 
 
 def test_hash_mismatch_leaves_no_output_or_partial(tmp_path):
+    """Leave no output or partial file when the SHA-256 differs from the expected one."""
+
     def run(command, **_kwargs):
         return subprocess.CompletedProcess(command, 0, b"wrong", b"")
 

@@ -371,6 +371,7 @@ def test_storage_wait_rejects_unbounded_budget_before_http(monkeypatch, wait_sec
 
 
 def test_storage_poll_uses_remaining_fractional_budget(monkeypatch):
+    """A storage read gets only the fractional time left in its wait budget."""
     from io import BytesIO
     from sensors.transport import http_transport
 

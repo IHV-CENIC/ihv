@@ -21,6 +21,7 @@ import json
 
 
 def test_windows_cover_selection_once_with_exclusive_stop():
+    """Split a selection into contiguous windows up to 31 days and require a timezone."""
     windows = list(interval_windows("2026-10-01T07:00:00Z", "2026-11-12T05:00:00Z"))
     assert len(windows) == 2
     assert windows[0][0] == pd.Timestamp("2026-10-01T07:00:00Z")
@@ -32,6 +33,7 @@ def test_windows_cover_selection_once_with_exclusive_stop():
 
 
 def test_unknown_matric_units_are_not_accepted_and_source_stays_intact():
+    """Exclude matric values with unknown units and leave the source frame unchanged."""
     source = pd.DataFrame(
         {
             "time": ["2026-11-03T08:00:00Z"] * 2,
@@ -79,6 +81,7 @@ def test_empty_csv_metadata_keeps_fallbacks_and_values(missing_device):
 
 
 def test_rain_clusters_are_sensor_specific_and_threshold_is_explicit():
+    """Cluster rain per sensor by dry gap and mark substantial events by the given minimum."""
     rain = pd.DataFrame(
         {
             "time": pd.to_datetime(
@@ -100,6 +103,7 @@ def test_rain_clusters_are_sensor_specific_and_threshold_is_explicit():
 
 
 def test_pressure_units_follow_sensor_model_instead_of_shared_field_name():
+    """Choose the pressure unit from the sensor model, not the shared field name."""
     source = pd.DataFrame(
         dict(
             time=["2026-11-03T08:00Z"] * 2,
@@ -114,6 +118,7 @@ def test_pressure_units_follow_sensor_model_instead_of_shared_field_name():
 
 
 def test_humidity_sensor_temperature_is_temperature_and_can_be_below_zero():
+    """Report humidity sensor temperature in degrees C and accept values below zero."""
     source = pd.DataFrame(
         dict(
             time=["2026-11-03T08:00Z"],
@@ -129,6 +134,7 @@ def test_humidity_sensor_temperature_is_temperature_and_can_be_below_zero():
 
 
 def test_docs_requests_use_utf16_indexes_for_non_bmp_text():
+    """Count Google Docs indexes in UTF-16 units so emoji text keeps styles aligned."""
     plan = document_requests(
         dict(title="Tree 🌳", blocks=[dict(kind="paragraph", text="Rain")]), "t.0"
     )
@@ -140,6 +146,7 @@ def test_docs_requests_use_utf16_indexes_for_non_bmp_text():
 
 
 def test_temperature_only_export_can_create_figures_without_rain(tmp_path):
+    """Create every figure from a temperature-only snapshot that has no rain data."""
     from sensors.reporting.plot import create_figures
 
     source, output, figures = (
@@ -182,6 +189,7 @@ def test_temperature_only_export_can_create_figures_without_rain(tmp_path):
 
 
 def test_fallback_day_keeps_25_hours_and_missing_rain_is_not_zero(tmp_path):
+    """Keep 25 hours on the fall-back day and report missing rain as blank, not zero."""
     source, output = tmp_path / "snapshot", tmp_path / "analysis"
     source.mkdir()
     times = pd.date_range("2026-11-01T07:00Z", periods=25, freq="h")

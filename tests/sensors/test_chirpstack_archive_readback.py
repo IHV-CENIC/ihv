@@ -30,6 +30,7 @@ def _archive(root: Path) -> Path:
 
 
 def test_batches_cover_the_frozen_inventory_once_with_a_byte_limit(tmp_path: Path) -> None:
+    """Split the frozen inventory into byte-limited batches that verify each file once."""
     root = _archive(tmp_path)
     inventory = capture_inventory(root)
     plan = plan_batches(inventory, max_bytes=50)
@@ -45,6 +46,7 @@ def test_batches_cover_the_frozen_inventory_once_with_a_byte_limit(tmp_path: Pat
 
 @pytest.mark.parametrize("fault", ["missing", "orphan", "symlink", "filename", "extra"])
 def test_inventory_rejects_incomplete_or_unsafe_archives(tmp_path: Path, fault: str) -> None:
+    """Refuse an inventory with an unpaired file, a symlink, a bad sidecar name, or extras."""
     root = _archive(tmp_path)
     file = root / "chirpstack/backup-0.age"
     sidecar = file.with_suffix(".age.sha256")
@@ -64,6 +66,7 @@ def test_inventory_rejects_incomplete_or_unsafe_archives(tmp_path: Path, fault: 
 
 
 def test_empty_inventory_and_oversize_files_fail_closed(tmp_path: Path) -> None:
+    """Refuse an empty archive and a byte limit that is zero or smaller than one file."""
     with pytest.raises(ValueError):
         capture_inventory(tmp_path)
     inventory = capture_inventory(_archive(tmp_path))
@@ -75,6 +78,7 @@ def test_empty_inventory_and_oversize_files_fail_closed(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("fault", ["ciphertext", "sidecar", "removed", "symlink"])
 def test_batch_rejects_changed_or_missing_frozen_files(tmp_path: Path, fault: str) -> None:
+    """Fail a batch when a frozen file or sidecar changes, goes missing, or is a symlink."""
     root = _archive(tmp_path)
     plan = plan_batches(capture_inventory(root), max_bytes=500)
     file = root / "chirpstack/backup-0.age"
@@ -95,6 +99,7 @@ def test_batch_rejects_changed_or_missing_frozen_files(tmp_path: Path, fault: st
 def test_full_qualification_rejects_incomplete_or_mixed_receipts(
     tmp_path: Path, fault: str
 ) -> None:
+    """Refuse qualification when a receipt is missing, repeated, or differs from its batch."""
     root = _archive(tmp_path)
     plan = plan_batches(capture_inventory(root), max_bytes=50)
     receipts = [verify_batch(root, plan, i) for i in range(len(plan["batches"]))]
@@ -115,6 +120,7 @@ def test_full_qualification_rejects_incomplete_or_mixed_receipts(
 
 
 def test_final_inventory_must_match_the_complete_starting_inventory(tmp_path: Path) -> None:
+    """Refuse qualification when the final inventory differs from the starting inventory."""
     root = _archive(tmp_path)
     plan = plan_batches(capture_inventory(root), max_bytes=500)
     receipts = [verify_batch(root, plan, 0)]
@@ -128,6 +134,7 @@ def test_final_inventory_must_match_the_complete_starting_inventory(tmp_path: Pa
 
 
 def test_tampered_plan_or_invalid_batch_never_qualifies(tmp_path: Path) -> None:
+    """Refuse a negative batch index and a plan whose batch paths were changed."""
     root = _archive(tmp_path)
     plan = plan_batches(capture_inventory(root), max_bytes=50)
     with pytest.raises(ValueError):
@@ -138,6 +145,7 @@ def test_tampered_plan_or_invalid_batch_never_qualifies(tmp_path: Path) -> None:
 
 
 def test_same_size_corruption_with_restored_times_still_fails_checksum(tmp_path: Path) -> None:
+    """Detect same-size corruption by checksum even when the file times are restored."""
     root = _archive(tmp_path)
     plan = plan_batches(capture_inventory(root), max_bytes=500)
     file = root / "chirpstack/backup-0.age"
@@ -151,6 +159,7 @@ def test_same_size_corruption_with_restored_times_still_fails_checksum(tmp_path:
 def test_empty_copy_staging_directories_are_recorded_without_skipping_data(
     tmp_path: Path,
 ) -> None:
+    """Record empty staging directories and refuse a staging directory that holds data."""
     root = _archive(tmp_path)
     staging = root / "chirpstack/.incoming"
     staging.mkdir()
@@ -165,6 +174,7 @@ def test_empty_copy_staging_directories_are_recorded_without_skipping_data(
 
 
 def test_cli_round_trip_qualifies_every_batch(tmp_path: Path) -> None:
+    """Qualify the full archive through the inventory, plan, verify, and qualify commands."""
     import json
     import subprocess
     import sys
@@ -209,6 +219,7 @@ def test_cli_round_trip_qualifies_every_batch(tmp_path: Path) -> None:
 
 
 def test_runner_preserves_an_existing_evidence_directory(tmp_path: Path) -> None:
+    """Refuse to reuse an existing evidence directory and leave its files intact."""
     from storage.scripts.readback_chirpstack_east import run_readback
 
     sentinel = tmp_path / "original.log"
@@ -228,6 +239,7 @@ def test_reader_checks_packaged_source_before_accessing_archive(tmp_path, capsys
 
 
 def test_runner_rejects_unbounded_parallelism_before_cluster_access(tmp_path: Path) -> None:
+    """Reject parallelism above two before creating evidence or accessing the cluster."""
     from storage.scripts.readback_chirpstack_east import run_readback
 
     output = tmp_path / "new-evidence"
@@ -237,6 +249,7 @@ def test_runner_rejects_unbounded_parallelism_before_cluster_access(tmp_path: Pa
 
 
 def test_each_database_group_requires_a_complete_pair(tmp_path: Path) -> None:
+    """Refuse an inventory when any database directory has no checksum pair."""
     root = _archive(tmp_path)
     for file in (root / "chirpstack_integration").iterdir():
         file.unlink()
@@ -247,6 +260,7 @@ def test_each_database_group_requires_a_complete_pair(tmp_path: Path) -> None:
 def test_runner_stops_submitting_jobs_when_a_native_job_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Fill the two starting slots, then start no further batch Job once it sees a failure."""
     from concurrent.futures import Future
 
     from storage.scripts import readback_chirpstack_east as runner

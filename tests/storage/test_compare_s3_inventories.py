@@ -21,6 +21,7 @@ def write_inventory(path: Path, rows: list[tuple[int, str, str]]) -> Path:
 
 
 def test_same_count_and_bytes_still_reports_all_identity_changes(tmp_path: Path) -> None:
+    """Exit 1 and report each key change even when object count and bytes match."""
     before = write_inventory(
         tmp_path / "before.csv",
         [(2, "old", "IHV_UPLOAD/change"), (3, "gone", "IHV_UPLOAD/remove")],
@@ -57,6 +58,7 @@ def test_same_count_and_bytes_still_reports_all_identity_changes(tmp_path: Path)
 def test_reordered_quoted_keys_and_multipart_etags_match_without_content_proof(
     tmp_path: Path,
 ) -> None:
+    """Match reordered rows, quoted keys, and multipart ETags but claim no content proof."""
     rows = [(5, '"abc-2"', 'IHV_UPLOAD/a,"b\nimage'), (8, "def", "IHV_UPLOAD/z")]
     before = write_inventory(tmp_path / "before.csv", rows)
     after = write_inventory(tmp_path / "after.csv", list(reversed(rows)))
@@ -78,6 +80,7 @@ def test_reordered_quoted_keys_and_multipart_etags_match_without_content_proof(
     ],
 )
 def test_invalid_inventory_cannot_publish_a_success_report(tmp_path: Path, rows) -> None:
+    """Exit 2 with no report for a duplicate, off-prefix, negative-size, or empty-ETag row."""
     before = write_inventory(tmp_path / "before.csv", [(1, "abc", "IHV_UPLOAD/x")])
     after = write_inventory(tmp_path / "after.csv", rows)
     output = tmp_path / "report.json"
@@ -100,6 +103,7 @@ def test_invalid_inventory_cannot_publish_a_success_report(tmp_path: Path, rows)
 
 
 def test_empty_after_inventory_reports_every_removed_object(tmp_path: Path) -> None:
+    """Report each object as removed when the later inventory is empty."""
     before = write_inventory(tmp_path / "before.csv", [(1, "abc", "IHV_UPLOAD/x")])
     after = write_inventory(tmp_path / "after.csv", [])
     report = compare_inventories(before, after, prefix="IHV_UPLOAD/")
@@ -111,6 +115,7 @@ def test_empty_after_inventory_reports_every_removed_object(tmp_path: Path) -> N
     "payload", ["1,etag\n", "bad,etag,IHV_UPLOAD/x\n", '1,etag,"IHV_UPLOAD/x\n']
 )
 def test_bad_csv_cannot_publish_a_report(tmp_path: Path, payload: str) -> None:
+    """Exit 2 with no report for a row with bad columns, a bad size, or bad quoting."""
     before = write_inventory(tmp_path / "before.csv", [(1, "abc", "IHV_UPLOAD/x")])
     after = tmp_path / "after.csv"
     after.write_text(payload)
@@ -134,6 +139,7 @@ def test_bad_csv_cannot_publish_a_report(tmp_path: Path, payload: str) -> None:
 
 
 def test_cli_matching_metadata_keeps_destination_content_unverified(tmp_path: Path) -> None:
+    """Exit 0 on matching metadata but keep destination content marked as not verified."""
     inventory = write_inventory(tmp_path / "inventory.csv", [(0, "empty", "IHV_UPLOAD/x")])
     output = tmp_path / "report.json"
     assert (
@@ -157,6 +163,7 @@ def test_cli_matching_metadata_keeps_destination_content_unverified(tmp_path: Pa
 
 
 def test_incomplete_inventory_and_ambiguous_prefix_are_rejected(tmp_path: Path) -> None:
+    """Reject a ``.tmp`` inventory and a prefix that does not end with a slash."""
     incomplete = write_inventory(tmp_path / "before.csv.tmp", [])
     with pytest.raises(ValueError, match="not complete"):
         compare_inventories(incomplete, incomplete, prefix="IHV_UPLOAD/")
@@ -165,6 +172,7 @@ def test_incomplete_inventory_and_ambiguous_prefix_are_rejected(tmp_path: Path) 
 
 
 def test_output_cannot_replace_an_input_through_temporary_path(tmp_path: Path) -> None:
+    """Refuse an output whose temporary path is an input, and keep that input unchanged."""
     before = write_inventory(tmp_path / "report.json.tmp", [(1, "abc", "IHV_UPLOAD/x")])
     after = write_inventory(tmp_path / "after.csv", [])
     original = before.read_bytes()

@@ -115,6 +115,7 @@ def test_export_setup_cells_name_the_root_variable_when_no_folder_holds_the_help
 
 
 def test_sensor_profile_uses_the_packaged_notebook_without_a_gpu():
+    """Start the sensor profile on its image notebook on amd64 with no GPU limits."""
     config = yaml.safe_load(Path("notebooks/k8s/config.yaml").read_text())
     profile = next(
         p for p in config["singleuser"]["profileList"] if p.get("slug") == "sensor-data"
@@ -130,6 +131,7 @@ def test_sensor_profile_uses_the_packaged_notebook_without_a_gpu():
 
 
 def test_sensor_home_refreshes_notebook_and_repairs_checkpoints(tmp_path):
+    """Refresh the notebook each launch and back up checkpoints once before repair."""
     from sensors.influxdb.sensor_notebook_home import RELEASE_NOTEBOOK, prepare_home
 
     source = tmp_path / "source.ipynb"
@@ -159,6 +161,7 @@ def test_sensor_home_refreshes_notebook_and_repairs_checkpoints(tmp_path):
 
 
 def test_sensor_home_first_launch_seeds_current_notebook(tmp_path):
+    """Seed both notebook names from the current source on first launch, with no temp files."""
     from sensors.influxdb.sensor_notebook_home import prepare_home
 
     source = tmp_path / "source.ipynb"
@@ -175,6 +178,7 @@ def test_sensor_home_first_launch_seeds_current_notebook(tmp_path):
 def test_sensor_home_preserves_inaccessible_originals_and_repairs_files(
     tmp_path, capsys, inaccessible
 ):
+    """Back up inaccessible checkpoints with their modes once and leave a writable tree."""
     from sensors.influxdb.sensor_notebook_home import prepare_home
 
     source = tmp_path / "source.ipynb"
@@ -228,6 +232,7 @@ def test_sensor_home_preserves_inaccessible_originals_and_repairs_files(
 
 
 def test_sensor_home_rolls_back_when_replacement_publication_fails(tmp_path, monkeypatch):
+    """Leave checkpoints unchanged and no backup when the repaired tree fails to publish."""
     from sensors.influxdb.sensor_notebook_home import prepare_home
 
     source = tmp_path / "source.ipynb"
@@ -256,6 +261,7 @@ def test_sensor_home_rolls_back_when_replacement_publication_fails(tmp_path, mon
 
 
 def test_sensor_home_does_not_hide_checkpoint_io_failures(tmp_path, monkeypatch):
+    """Raise a checkpoint copy failure and leave the original checkpoints unchanged."""
     from sensors.influxdb.sensor_notebook_home import prepare_home
 
     source = tmp_path / "source.ipynb"
@@ -281,6 +287,7 @@ def test_sensor_home_does_not_hide_checkpoint_io_failures(tmp_path, monkeypatch)
 
 
 def test_analysis_home_seed_preserves_existing_edits(tmp_path):
+    """Seed the analysis notebook once and never overwrite later user edits."""
     from sensors.influxdb.sensor_notebook_home import seed_analysis_notebook
 
     source = tmp_path / "source.ipynb"
@@ -296,6 +303,7 @@ def test_analysis_home_seed_preserves_existing_edits(tmp_path):
 
 
 def test_analysis_home_seed_keeps_a_file_created_during_publication(tmp_path, monkeypatch):
+    """Keep a notebook the user saves while seeding runs and leave no staged file."""
     from sensors.influxdb.sensor_notebook_home import seed_analysis_notebook
 
     source = tmp_path / "source.ipynb"

@@ -22,6 +22,7 @@ SESSION = "20261126T035500Z-" + "2" * 32
 
 
 def test_copy_cli_uses_remote_proofs_and_verifies_its_repairs(tmp_path: Path) -> None:
+    """Repair bad files from remote reader proofs, keep old copies, and pass a readback."""
     assert shutil.which("rclone")
     source, destination = tmp_path / "source", tmp_path / "east"
     for root in (source, destination):
@@ -96,6 +97,7 @@ def test_copy_cli_uses_remote_proofs_and_verifies_its_repairs(tmp_path: Path) ->
 
 
 def test_missing_remote_proof_preserves_previous_success(tmp_path: Path) -> None:
+    """Keep the previous success pointer when remote checksum reports do not arrive."""
     source = tmp_path / "source"
     (source / "IHV").mkdir(parents=True)
     (source / "IHV_UPLOAD").mkdir()
@@ -117,6 +119,7 @@ def test_missing_remote_proof_preserves_previous_success(tmp_path: Path) -> None
 def test_east_metadata_checks_overlap_and_keep_proof_order(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, during_merge: bool
 ) -> None:
+    """Overlap East metadata reads, keep proofs in path order, and reject a changed file."""
     source = tmp_path / "west"
     destination = tmp_path / "east"
     for root in (source, destination):
@@ -310,6 +313,7 @@ def test_parallel_copy_rechecks_only_changed_paths(
 
 
 def test_wrong_east_mount_cannot_qualify_copy(tmp_path: Path) -> None:
+    """Refuse proofs from an East reader on the wrong mount, and keep the old success."""
     source, destination, wrong = (tmp_path / name for name in ("source", "east", "wrong"))
     for root in (source, destination, wrong):
         (root / "IHV").mkdir(parents=True)
@@ -344,6 +348,7 @@ def test_wrong_east_mount_cannot_qualify_copy(tmp_path: Path) -> None:
 
 
 def test_writer_timeout_covers_all_attempts(tmp_path: Path, monkeypatch) -> None:
+    """Give all collect attempts one deadline, set when the relay starts."""
     (tmp_path / mirror.CONTROL).mkdir()
     timeticks = iter((100.0, 101.0, 102.0))
     monkeypatch.setattr(proof, "monotonic", lambda: next(timeticks))

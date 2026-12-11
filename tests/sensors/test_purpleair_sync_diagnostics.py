@@ -40,6 +40,7 @@ def cli(monkeypatch):
 def test_partial_failure_retains_both_outcomes_without_error_credentials(
     cli, monkeypatch, capsys
 ):
+    """Report each sink's outcome after one sink fails and keep credentials out of output."""
     calls = []
 
     def fail(**_kw):
@@ -77,6 +78,8 @@ def test_partial_failure_retains_both_outcomes_without_error_credentials(
 
 
 def test_source_failure_retains_safe_status_and_skips_sinks(cli, monkeypatch, capsys):
+    """Report a safe source failure status and attempt no sink write without a record."""
+
     def fail(*_a, **_kw):
         raise HTTPError(
             "https://api.example.test/api-key-secret", 502, "tb-token-secret", {}, None
@@ -106,6 +109,7 @@ def test_source_failure_retains_safe_status_and_skips_sinks(cli, monkeypatch, ca
 
 
 def test_success_distinguishes_accepted_submissions_from_verified_delivery(cli, capsys):
+    """Report accepted sink writes on success but never claim verified delivery."""
     assert sync.main() == 0
     report = json.loads(capsys.readouterr().out)
     assert report["thingsboardWritten"] == report["influxdbWritten"] == 1
@@ -132,6 +136,7 @@ def test_success_distinguishes_accepted_submissions_from_verified_delivery(cli, 
 
 
 def test_source_hash_is_stable_and_execution_identity_changes(cli, monkeypatch, capsys):
+    """Hash the same source record the same in any key order, with a new run ID each run."""
     assert sync.main() == 0
     first = json.loads(capsys.readouterr().out)
     monkeypatch.setattr(
@@ -146,6 +151,7 @@ def test_source_hash_is_stable_and_execution_identity_changes(cli, monkeypatch, 
 
 
 def test_fingerprint_preserves_nonfinite_measurement_exclusion(cli, monkeypatch, capsys):
+    """Drop a non-finite measurement from the fields and hash the normalized record."""
     payload = sample()
     payload["humidity"] = float("nan")
     monkeypatch.setattr(sync, "_fetch_api_sample", lambda *_a, **_kw: payload)
@@ -158,6 +164,7 @@ def test_fingerprint_preserves_nonfinite_measurement_exclusion(cli, monkeypatch,
 
 @pytest.mark.parametrize("phase", ["source", "thingsboard", "influxdb"])
 def test_consumed_http_error_closes_its_response(cli, monkeypatch, capsys, phase):
+    """Close the response of an HTTP error in any phase and report only its status."""
     import io
 
     response = io.BytesIO(b"fixture private response")
@@ -187,6 +194,7 @@ def test_consumed_http_error_closes_its_response(cli, monkeypatch, capsys, phase
 
 
 def test_response_cleanup_failure_keeps_other_sink_outcome(cli, monkeypatch, capsys):
+    """Report a response close failure and still keep the other sink's outcome."""
     import io
 
     error = HTTPError("https://fixture.invalid", 503, "fixture-token", {}, io.BytesIO())

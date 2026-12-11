@@ -49,6 +49,7 @@ def source(name, stamp="1970-01-01T00:00:10.123456789Z", size=4):
 
 
 def test_selection_and_cache_invalidation():
+    """Select changed or unknown files, and send HEAD again when the S3 identity changes."""
     remote = Remote()
     for name in ("same", "changed-time", "changed-size", "no-time"):
         remote.add(name)
@@ -84,6 +85,7 @@ def test_selection_and_cache_invalidation():
 
 
 def test_head_failure_aborts_selection():
+    """Stop the selection on a failed HEAD request after a bounded number of requests."""
     remote = Remote()
     rows = [source(str(number)) for number in range(100)]
     for row in rows:
@@ -104,6 +106,7 @@ def test_head_failure_aborts_selection():
 
 @pytest.mark.parametrize("name", ["../bad", "/absolute", "line\nbreak", "line\rbreak"])
 def test_unsafe_paths_fail_before_requests(name):
+    """Reject an escaping, absolute, or line-break path before any S3 request."""
     remote = Remote()
     with closing(sqlite3.connect(":memory:")) as cache, pytest.raises(ValueError):
         select_uploads([source(name)], remote, "bucket", "", cache)
@@ -111,12 +114,14 @@ def test_unsafe_paths_fail_before_requests(name):
 
 
 def test_fractional_timestamp_and_offsets():
+    """Parse nanosecond timestamps with UTC offsets, and give None for bad text."""
     assert timestamp_ns("1970-01-01T01:00:10.123456789+01:00") == 10123456789
     assert timestamp_ns("1970-01-01T00:00:10Z") == 10000000000
     assert timestamp_ns("bad") is None
 
 
 def test_real_selected_transfer_keeps_integrity_checks(tmp_path: Path, monkeypatch):
+    """Copy only the selected files, and keep the rclone checksum checks on."""
     import os
     import shutil
 
@@ -186,6 +191,7 @@ def test_real_selected_transfer_keeps_integrity_checks(tmp_path: Path, monkeypat
 
 
 def test_legacy_baseline_preserves_future_change_detection():
+    """Record a legacy baseline once, and still select later local edits or S3 changes."""
     remote = Remote()
     remote.add("legacy", None)
     remote.add("known")
@@ -256,6 +262,7 @@ def test_legacy_baseline_preserves_future_change_detection():
 
 
 def test_baseline_creation_requires_plan_only(monkeypatch):
+    """Reject ``--establish-legacy-baseline`` without ``--plan-only``."""
     import sys
 
     monkeypatch.setattr(

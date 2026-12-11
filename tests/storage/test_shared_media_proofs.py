@@ -93,6 +93,7 @@ def verified_files(destination: Path, result: dict) -> int:
 
 
 def test_unchanged_second_run_reads_no_file_contents(source, tmp_path, monkeypatch):
+    """A run with no changed source or destination file reads no file contents."""
     destination = tmp_path / "east"
     copy(source, destination)
     calls = record_reads(monkeypatch)
@@ -103,6 +104,7 @@ def test_unchanged_second_run_reads_no_file_contents(source, tmp_path, monkeypat
 
 
 def test_changed_source_file_is_the_only_file_read_again(source, tmp_path, monkeypatch):
+    """A second run hashes and compares again only the source file that changed."""
     destination = tmp_path / "east"
     copy(source, destination)
     (source / "IHV/SORTED/image.dat").write_bytes(b"image replacement")
@@ -116,6 +118,7 @@ def test_changed_source_file_is_the_only_file_read_again(source, tmp_path, monke
 
 
 def test_destination_rewrite_voids_its_proof(source, tmp_path, monkeypatch):
+    """A destination rewrite with the same bytes and mtime voids the proof of that file."""
     destination = tmp_path / "east"
     copy(source, destination)
     path = destination / "IHV/SORTED/image.dat"
@@ -130,6 +133,7 @@ def test_destination_rewrite_voids_its_proof(source, tmp_path, monkeypatch):
 def test_source_rewrite_with_the_same_bytes_and_mtime_is_read_again(
     source, tmp_path, monkeypatch
 ):
+    """A source rewrite that keeps its bytes and mtime still makes the next run read it."""
     destination = tmp_path / "east"
     copy(source, destination)
     path = source / "IHV_UPLOAD/; retained.txt"
@@ -142,6 +146,7 @@ def test_source_rewrite_with_the_same_bytes_and_mtime_is_read_again(
 
 
 def test_invalid_header_falls_back_to_full_verification(source, tmp_path, monkeypatch):
+    """A bad store header makes the run read every file again, then reuse the new proofs."""
     destination = tmp_path / "east"
     copy(source, destination)
     store = destination / proof_store.STORE
@@ -155,6 +160,7 @@ def test_invalid_header_falls_back_to_full_verification(source, tmp_path, monkey
 
 
 def test_failed_run_keeps_the_proofs_of_finished_batches(source, tmp_path, monkeypatch):
+    """A failed run keeps the proofs of its finished batches, so the next run skips them."""
     destination = tmp_path / "east"
     calls = record_reads(monkeypatch, fail_hashsum=3)
     with pytest.raises(subprocess.CalledProcessError):
@@ -259,6 +265,7 @@ def test_a_file_changed_after_its_check_keeps_only_the_proof_of_its_new_version(
 def test_a_mismatch_with_an_unchanged_source_fails_without_a_proof(
     source, tmp_path, monkeypatch
 ):
+    """A copy that differs from its unchanged source fails the run and records no proof."""
     destination = tmp_path / "east"
     damaged = "IHV/SORTED/image.dat"
     original = mirror.run_rclone
@@ -291,6 +298,7 @@ def test_an_invalid_batch_limit_is_rejected(source, tmp_path, limit, value):
 
 
 def test_cut_off_last_line_keeps_the_earlier_proofs(source, tmp_path, monkeypatch):
+    """The store drops a cut-off last proof line and keeps each complete proof before it."""
     destination = tmp_path / "east"
     copy(source, destination)
     store = destination / proof_store.STORE
@@ -303,6 +311,7 @@ def test_cut_off_last_line_keeps_the_earlier_proofs(source, tmp_path, monkeypatc
 
 
 def test_damaged_line_keeps_the_proofs_before_it(source, tmp_path, monkeypatch):
+    """The store keeps the proofs before a damaged line, so the run reads only later files."""
     destination = tmp_path / "east"
     copy(source, destination)
     store = destination / proof_store.STORE
@@ -318,6 +327,7 @@ def test_damaged_line_keeps_the_proofs_before_it(source, tmp_path, monkeypatch):
 
 
 def test_a_destination_size_change_records_no_proof(source, tmp_path):
+    """A destination file whose size no longer matches the source gets no proof."""
     destination = tmp_path / "east"
     copy(source, destination)
     files, _ = mirror.scan_source(source)
@@ -329,6 +339,7 @@ def test_a_destination_size_change_records_no_proof(source, tmp_path):
 
 
 def test_failed_load_leaves_no_temporary_file(source, tmp_path):
+    """A proof load that fails removes its temporary store file, so no partial store stays."""
     destination = tmp_path / "east"
     copy(source, destination)
     store = destination / proof_store.STORE
@@ -366,6 +377,7 @@ def test_batches_create_only_missing_destination_directories(source, tmp_path, m
 
 
 def test_a_destination_file_where_the_source_has_a_directory_still_fails(source, tmp_path):
+    """A destination file where the source has a directory fails the run and stays in place."""
     destination = tmp_path / "east"
     copy(source, destination)
     (destination / "IHV/SORTED/empty").rmdir()

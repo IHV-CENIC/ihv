@@ -27,6 +27,7 @@ QUERY = (
 def test_failure_metrics_preserve_phase_and_private_response(
     monkeypatch, where, error, stage, reason
 ):
+    """Count each upstream failure by stage and reason and keep its error text private."""
     api = PublicAPI("PRIVATE_TOKEN", b"a" * 32)
 
     class Response:
@@ -59,6 +60,7 @@ def test_failure_metrics_preserve_phase_and_private_response(
 
 
 def test_http_error_body_is_closed_and_status_detail_remains_private(monkeypatch):
+    """Close an upstream HTTP error body and keep its status detail out of metrics."""
     fp = BytesIO(b"PRIVATE")
     error = HTTPError("http://PRIVATE", 503, "PRIVATE", {}, fp)
 
@@ -76,6 +78,7 @@ def test_http_error_body_is_closed_and_status_detail_remains_private(monkeypatch
 
 
 def test_idle_metrics_export_zero_failure_series():
+    """Export zero-valued failure, in-flight, and latency series before any query."""
     metrics = PublicAPI("PRIVATE", b"a" * 32).metrics().decode()
     assert 'upstream_failures_total{stage="headers",reason="timeout"} 0' in metrics
     assert "ihv_influx_public_upstream_in_flight 0" in metrics
@@ -83,6 +86,7 @@ def test_idle_metrics_export_zero_failure_series():
 
 
 def test_success_counts_latency_without_failure(monkeypatch):
+    """Count latency for a successful query and leave every failure series at zero."""
     raw = (
         ",result,table,_time,_value,dev_eui\n,,0,2026-01-01T01:00:00Z,12.5,PRIVATE\n"
     ).encode()
@@ -116,6 +120,8 @@ def test_success_counts_latency_without_failure(monkeypatch):
     "raw,reason", [(b"\xff", "invalid_response"), (b"x" * 11, "response_limit")]
 )
 def test_body_validation_failure_has_bounded_reason(monkeypatch, raw, reason):
+    """Label an oversize or undecodable upstream body with its fixed stage and reason."""
+
     class Response(BytesIO):
         """A complete body with no declared length, as a chunked standby reply."""
 
@@ -137,6 +143,7 @@ def test_body_validation_failure_has_bounded_reason(monkeypatch, raw, reason):
 
 
 def test_active_query_is_visible_until_upstream_finishes(monkeypatch):
+    """Report a query as in flight until its upstream body read finishes."""
     import threading
 
     entered, release = threading.Event(), threading.Event()

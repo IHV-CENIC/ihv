@@ -43,6 +43,7 @@ def install_reader(monkeypatch, *, failed=None, empty=None):
 
 
 def test_capture_keeps_shared_time_window_and_query_provenance(tmp_path, monkeypatch):
+    """Run every query over one shared window and record each query text in the manifest."""
     calls = install_reader(monkeypatch)
     output = tmp_path / "capture"
     assert m.main(["--output", str(output), "--end", "2000", "--minutes", "10"]) == 0
@@ -66,6 +67,7 @@ def test_capture_keeps_shared_time_window_and_query_provenance(tmp_path, monkeyp
 
 
 def test_missing_database_metrics_are_not_reported_as_healthy(tmp_path, monkeypatch):
+    """Record absent database metrics as a telemetry gap, not as a healthy database."""
     install_reader(monkeypatch, empty="database_errors")
     output = tmp_path / "capture"
     assert m.main(["--output", str(output), "--end", "2000", "--minutes", "10"]) == 0
@@ -76,6 +78,7 @@ def test_missing_database_metrics_are_not_reported_as_healthy(tmp_path, monkeypa
 
 
 def test_one_failed_query_keeps_other_evidence_and_returns_failure(tmp_path, monkeypatch):
+    """Keep the other query results after one fails, exit 1, and omit the error text."""
     calls = install_reader(monkeypatch, failed="cpu_usage")
     output = tmp_path / "capture"
     assert m.main(["--output", str(output), "--end", "2000", "--minutes", "10"]) == 1
@@ -90,6 +93,7 @@ def test_one_failed_query_keeps_other_evidence_and_returns_failure(tmp_path, mon
 
 @pytest.mark.parametrize("minutes", ["0", "121", "-1"])
 def test_invalid_window_performs_no_request_or_write(tmp_path, monkeypatch, minutes):
+    """Reject a window outside 1 to 120 minutes before any query or write."""
     calls = install_reader(monkeypatch)
     output = tmp_path / "capture"
     with pytest.raises(SystemExit):
@@ -98,6 +102,7 @@ def test_invalid_window_performs_no_request_or_write(tmp_path, monkeypatch, minu
 
 
 def test_existing_capture_cannot_be_overwritten(tmp_path, monkeypatch):
+    """Refuse to write over an existing capture and make no query."""
     calls = install_reader(monkeypatch)
     output = tmp_path / "capture"
     output.mkdir()
@@ -114,6 +119,7 @@ def test_existing_capture_cannot_be_overwritten(tmp_path, monkeypatch):
 def test_nonfinite_samples_remain_explicit_telemetry_gaps(
     tmp_path, monkeypatch, values, coverage
 ):
+    """Record NaN samples as nonfinite or partial coverage and list them as gaps."""
     reader = install_reader(monkeypatch)
     original = m.prometheus_query.main
 
@@ -136,6 +142,7 @@ def test_nonfinite_samples_remain_explicit_telemetry_gaps(
 
 
 def test_prometheus_replay_preserves_probe_identity_and_deduplicates_scrapes(tmp_path):
+    """Keep probe series per Pod UID, merge duplicate scrapes, and ignore unrelated targets."""
     import shutil
     import subprocess
     import yaml

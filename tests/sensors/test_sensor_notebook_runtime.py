@@ -219,5 +219,6 @@ def test_checked_in_sensor_notebooks_match_the_audited_generator() -> None:
 
 
 def test_export_notebook_matches_generator() -> None:
+    """Keep the checked-in export notebook equal to its generator output."""
     path = Path("notebooks/sensor-notebooks") / EXPORT_FILENAME
     assert json.loads(path.read_text()) == render_export_notebook()

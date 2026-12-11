@@ -63,6 +63,7 @@ def fixture_home(home: Path, current_day: str = "20260929") -> Path:
 
 
 def test_seven_utc_days_retains_boundary_and_current_set(tmp_path: Path) -> None:
+    """Prune only files older than seven UTC days and keep the boundary and today's set."""
     root = fixture_home(tmp_path)
     directory = root / "archive-backups/chirpstack_integration"
     old = directory / "chirpstack_integration-20260922T080000Z.dump.age"
@@ -75,6 +76,7 @@ def test_seven_utc_days_retains_boundary_and_current_set(tmp_path: Path) -> None
 
 
 def test_incomplete_daily_set_prevents_pruning(tmp_path: Path) -> None:
+    """Prune nothing when the current UTC day has no complete backup receipt."""
     root = fixture_home(tmp_path, current_day="20260928")
     old = root / "archive-backups/chirpstack/chirpstack-20260920T080000Z.dump.age"
     old.write_bytes(b"old encrypted")

@@ -179,6 +179,7 @@ def _selected_folders(*jobs: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def test_select_jobs_returns_recent_failures_with_their_latest_failure_state() -> None:
+    """A failure in the window gets a folder named for its latest failure condition."""
     suspended = _job("suspended", None)
     suspended["status"]["conditions"].append({"type": "Suspended", "status": "True"})
     assert _selected_folders(
@@ -215,6 +216,7 @@ def test_select_jobs_names_a_retried_failure_by_its_failed_pod_count() -> None:
 
 
 def test_failed_jobs_reads_every_page_of_the_listing() -> None:
+    """The Job listing follows each continue token, so no page of failures goes unread."""
     pages: dict[str, dict[str, Any]] = {
         "": {
             "metadata": {"continue": "next"},
@@ -241,6 +243,7 @@ def test_failed_jobs_reads_every_page_of_the_listing() -> None:
 
 
 def test_related_events_include_the_job_and_its_deleted_pods() -> None:
+    """Events of the Job and its deleted Pods stay, but not those of other or earlier Pods."""
     events = [
         _event("Job", "sync-1", "uid-sync-1"),
         _event("Pod", "sync-1-ab12c", "pod-gone"),
@@ -278,6 +281,7 @@ def test_related_events_follow_generated_pod_names(
 
 
 def test_archive_uploads_the_bundle_before_its_completion_marker() -> None:
+    """The bundle uploads first, and only then the marker that says the capture completed."""
     job = _job("sync-1", "2026-12-02T21:20:00Z")
     events = [
         _event("Pod", "sync-1-0-ab12c", "pod-sync-1"),
@@ -360,6 +364,7 @@ def test_archive_keeps_the_events_of_a_pod_that_never_started() -> None:
 
 
 def test_archive_skips_failures_with_a_completion_marker_without_any_api_read() -> None:
+    """A failure that has a completion marker makes no Kubernetes read and no upload."""
     marker = "_logs/job/ihv-cenic/sync-1/20261202T212000Z/capture-complete.json"
     store = _Store(existing={marker})
 
@@ -369,6 +374,7 @@ def test_archive_skips_failures_with_a_completion_marker_without_any_api_read() 
 
 
 def test_archive_keeps_the_listed_job_when_the_job_is_gone() -> None:
+    """A Job that is gone keeps its listed copy, and the marker says the outcome is unknown."""
     job = _job("gone", "2026-12-02T21:20:00Z")
     store = _Store()
 
@@ -380,6 +386,7 @@ def test_archive_keeps_the_listed_job_when_the_job_is_gone() -> None:
 
 
 def test_one_failed_archive_does_not_stop_the_others() -> None:
+    """One failed upload counts as one error, and the other Jobs still archive."""
     jobs = [_job("first", "2026-12-02T21:20:00Z"), _job("second", "2026-12-02T21:21:00Z")]
     store = _Store(fail="/first/")
     cluster = _Cluster(*jobs)

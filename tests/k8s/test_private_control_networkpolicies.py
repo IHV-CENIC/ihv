@@ -9,6 +9,7 @@ POLICIES = manifest_documents(Path("k8s/networking/private-control-networkpolici
 
 
 def test_private_controls_allow_only_local_workloads() -> None:
+    """Admit ingress only from same-namespace Pods, never JupyterHub user servers."""
     assert len(POLICIES) == 9
     for policy in POLICIES:
         namespace = policy["metadata"]["namespace"]

@@ -27,6 +27,10 @@
 
 ## 2026-12-10
 
+- 316 tests in 45 files under `tests/k8s`, `tests/sensors`, and `tests/storage` now state their
+  contract in a one-line docstring, as `tests/README.md` asks. An AST comparison with the
+  parent commit shows that only docstrings changed. One export test had its docstring below its
+  first statement, where Python does not read it as a docstring, and that line moves up.
 - Field Capture and live-catalog repository tests now use `RecordingConnection` from
   `tests/support/postgres_test_support.py`. It replaces 16 cursor and connection classes in 5
   test files. Every cursor writes to one `executed` log, and `fetchone` and `fetchall` take

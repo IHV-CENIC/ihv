@@ -48,6 +48,7 @@ class BoundedCountsClient:
 
 
 def test_weekly_counts_cover_every_point_once_across_partial_hours(monkeypatch):
+    """Count each point once across contiguous six-hour windows from the start to now."""
     monkeypatch.setattr(bridge, "datetime", FrozenDatetime)
     since = NOW - timedelta(days=7)
     stamps = [since - timedelta(seconds=1), NOW]
@@ -71,6 +72,8 @@ def test_weekly_counts_cover_every_point_once_across_partial_hours(monkeypatch):
 
 
 def test_weekly_counts_skip_subsecond_tail_that_flux_cannot_query(monkeypatch):
+    """Round both query bounds down to whole seconds, the precision that Flux can query."""
+
     class FractionalDatetime(datetime):
         @classmethod
         def now(cls, tz=None):
@@ -93,6 +96,7 @@ def test_weekly_counts_skip_subsecond_tail_that_flux_cannot_query(monkeypatch):
 
 
 def test_counts_do_not_return_a_partial_result_after_a_later_window_fails(monkeypatch):
+    """Raise when any later window fails instead of returning partial counts."""
     monkeypatch.setattr(bridge, "datetime", FrozenDatetime)
     client = BoundedCountsClient([NOW - timedelta(hours=8)])
     query = client.query

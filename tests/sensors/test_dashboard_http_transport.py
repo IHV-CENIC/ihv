@@ -220,6 +220,7 @@ def test_weather_gov_discovery_and_pages_share_request_policy(
 
 @pytest.mark.parametrize("timeout", [0.001, 0.5, 0.999, 1])
 def test_get_passes_positive_fractional_timeout_unchanged(monkeypatch, timeout):
+    """Pass any positive timeout, fractional or whole, to the transport unchanged."""
     calls = []
 
     def open_request(request, *, timeout):
@@ -235,6 +236,8 @@ def test_get_passes_positive_fractional_timeout_unchanged(monkeypatch, timeout):
 
 @pytest.mark.parametrize("timeout", [0, -0.001, -1])
 def test_get_rejects_nonpositive_timeout_before_transport(monkeypatch, timeout):
+    """Reject a zero or negative timeout before any request reaches the transport."""
+
     def unexpected_request(*args, **kwargs):
         raise AssertionError("Invalid timeout reached transport")
 

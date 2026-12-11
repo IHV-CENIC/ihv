@@ -21,6 +21,7 @@ SNAPSHOT_NAME = "full-snapshot-2026-09-30-00-00-00.snapshot"
 def test_copy_publishes_only_a_matching_east_snapshot(
     tmp_path: Path, corrupt_download: bool
 ) -> None:
+    """Publish the snapshot, receipt, and success marker only when the checksum matches."""
     expected = b"complete Qdrant snapshot"
     downloaded = b"corrupt Qdrant snapshot!" if corrupt_download else expected
     deleted: list[str] = []

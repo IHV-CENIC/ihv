@@ -24,6 +24,7 @@ def job(terms=None):
 
 
 def test_exclusions_are_anded_into_every_existing_or_term_without_mutation():
+    """AND the exclusions and host pool into every existing OR term, and keep the input."""
     original = job(
         [
             {"matchExpressions": [{"key": "zone", "operator": "In", "values": ["west"]}]},
@@ -68,11 +69,13 @@ def test_exclusions_are_anded_into_every_existing_or_term_without_mutation():
 
 @pytest.mark.parametrize("terms", [[], [{}]])
 def test_match_nothing_affinity_does_not_become_permissive(terms):
+    """Reject empty node selector terms instead of turning them into a permissive term."""
     with pytest.raises(ValueError, match="empty"):
         constrain_job_nodes(job(terms), profiles=["dagster-runs"])
 
 
 def test_unknown_profile_and_fully_excluded_pool_fail_closed():
+    """Reject an unknown profile and a host pool that the exclusions empty completely."""
     with pytest.raises(ValueError, match="profile"):
         constrain_job_nodes(job(), profiles=["typo"])
     bad = load_manifest(MANIFEST)["profiles"]["dagster-runs"][0]
@@ -81,6 +84,7 @@ def test_unknown_profile_and_fully_excluded_pool_fail_closed():
 
 
 def test_workload_scope_and_runtime_pool_changes(tmp_path):
+    """Exclude only the named profile's hosts from the given registry, then add the pool."""
     record = {
         "reason": "Fixture outage",
         "evidence": ["fixture"],

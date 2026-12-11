@@ -21,6 +21,7 @@ def packet(body):
 
 
 def test_observed_full_frame_reaches_existing_strict_decoder_intact():
+    """Pass the full observed frame through the candidate codec to the strict decoder."""
     script = FIXTURE.read_text()
     original = execute_decoder(script, packet(OBSERVED), device_label="baseline", f_port=2)[
         "data"
@@ -54,6 +55,7 @@ def test_observed_full_frame_reaches_existing_strict_decoder_intact():
     ],
 )
 def test_variable_width_frames_preserve_both_values(potential, temp):
+    """Keep potential and temperature exact for frames of every supported field width."""
     body = "\t" + potential + " " + temp + "\rk"
     body += legacy_checksum(body)
     body += crc6(body)
@@ -73,6 +75,7 @@ def test_variable_width_frames_preserve_both_values(potential, temp):
     "port,wire", [(5, bytes.fromhex("17013002040d68")), (100, OBSERVED), (6, b"ignored")]
 )
 def test_unmodified_status_debug_and_unsupported_ports(port, wire):
+    """Decode status, debug, and unsupported ports the same as the baseline codec."""
     script = FIXTURE.read_text()
     candidate = m.prepare_codec(script)
     assert execute_decoder(
@@ -82,6 +85,7 @@ def test_unmodified_status_debug_and_unsupported_ports(port, wire):
 
 @pytest.mark.parametrize("body", [b"\t-552.3 15.", b"\t-618.7 13", b"\t0.0 14.7\rv"])
 def test_existing_truncated_measurements_keep_quality_flags(body):
+    """Decode truncated frames as the baseline does, and refuse them for commissioning."""
     script = FIXTURE.read_text()
     results = []
     for codec in [script, m.prepare_codec(script)]:
@@ -106,6 +110,7 @@ def test_existing_truncated_measurements_keep_quality_flags(body):
     ["length", "slot", "version", "extra", "binary", "checksum", "address", "capacity"],
 )
 def test_commissioning_rejects_unsupported_or_incomplete_capture(mutation):
+    """Refuse a capture that has any header, content, checksum, address, or size fault."""
     wire = bytearray(packet(OBSERVED))
     address = "0"
     capacity = 53
@@ -130,6 +135,7 @@ def test_commissioning_rejects_unsupported_or_incomplete_capture(mutation):
 
 
 def test_profile_plan_is_candidate_only_and_never_guesses_power_or_conversion_reset():
+    """Return an unsent candidate plan that keeps power settings and gates on DATACONV."""
     plan = m.candidate_plan(address="0", payload_capacity=53)
     assert plan["hardware_qualified"] is False and plan["device_commands_sent"] is False
     assert plan["commands"] == [
@@ -156,11 +162,13 @@ def test_profile_plan_is_candidate_only_and_never_guesses_power_or_conversion_re
 
 
 def test_changed_source_is_rejected_instead_of_blindly_patched():
+    """Refuse to patch a codec source that differs from the known baseline."""
     with pytest.raises(ValueError):
         m.prepare_codec(FIXTURE.read_text() + "\n")
 
 
 def test_preparation_cli_preserves_source_and_existing_output(tmp_path):
+    """Write a candidate with source hashes, refuse to overwrite it, and keep the source."""
     output = tmp_path / "candidate"
     source_before = hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
     assert (
@@ -204,6 +212,7 @@ def test_preparation_cli_preserves_source_and_existing_output(tmp_path):
 
 
 def test_history_timestamps_and_existing_field_quality_are_preserved():
+    """Decode history timestamps and readings the same as the baseline codec."""
     baseline = FIXTURE.read_text()
     candidate = m.prepare_codec(baseline)
     wire = bytes.fromhex("6a96186c100d4401f10b092d3632332e392032362e")
@@ -221,6 +230,7 @@ def test_history_timestamps_and_existing_field_quality_are_preserved():
 
 
 def test_manual_checksum_example_and_bad_checksum_cross_candidate_codec():
+    """Accept the manual's checksum example and drop the value when the checksum is bad."""
     wire = bytearray(packet(b"0\t-34.8 22.3\rk@l\r\n"))
     candidate = m.prepare_codec(FIXTURE.read_text())
 
@@ -236,6 +246,7 @@ def test_manual_checksum_example_and_bad_checksum_cross_candidate_codec():
 
 
 def test_oversize_complete_frame_is_rejected_without_cutting_bytes():
+    """Refuse a complete frame over the payload capacity instead of cutting bytes."""
     body = "\t-100000." + "0" * 40 + " -40.0\rk"
     body += legacy_checksum(body)
     body += crc6(body)
@@ -246,6 +257,7 @@ def test_oversize_complete_frame_is_rejected_without_cutting_bytes():
 
 
 def test_bad_preparation_input_never_creates_output(tmp_path):
+    """Create no output folder when the preparation source is invalid."""
     source = tmp_path / "changed.js"
     source.write_text(FIXTURE.read_text() + "\n")
     output = tmp_path / "candidate"
@@ -267,6 +279,7 @@ def test_bad_preparation_input_never_creates_output(tmp_path):
 
 
 def test_candidate_keeps_existing_battery_sentinel_guard():
+    """Keep the baseline guard that omits the battery value for its sentinel bytes."""
     wire = bytearray(packet(OBSERVED))
     wire[:2] = bytes.fromhex("1c20")
     decoded = execute_decoder(

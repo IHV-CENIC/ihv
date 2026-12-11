@@ -69,6 +69,7 @@ def _archive(*, conflicting_normal: bool = False) -> tuple[list[ArchiveUplink], 
 
 
 def test_plans_bracketed_gap_and_rejects_false_anchor() -> None:
+    """Recover a bracketed gap within two seconds and reject the false clock anchor."""
     frames, missing_ms = _archive()
 
     plan = plan_se01_replay(frames)
@@ -84,6 +85,7 @@ def test_plans_bracketed_gap_and_rejects_false_anchor() -> None:
 
 
 def test_holds_gap_when_a_conflicting_normal_uplink_exists() -> None:
+    """Hold a history entry when a conflicting normal uplink exists at its time."""
     frames, _ = _archive(conflicting_normal=True)
 
     plan = plan_se01_replay(frames)
@@ -93,6 +95,7 @@ def test_holds_gap_when_a_conflicting_normal_uplink_exists() -> None:
 
 
 def test_repeated_history_frame_does_not_create_a_second_candidate() -> None:
+    """Make one candidate from a repeated history frame and hold the repeat."""
     frames, _ = _archive()
     duplicate = next(frame for frame in frames if frame.event_id == "missing-history")
     frames.append(duplicate)
@@ -104,6 +107,7 @@ def test_repeated_history_frame_does_not_create_a_second_candidate() -> None:
 
 
 def test_no_clock_model_keeps_history_held() -> None:
+    """Hold every history entry when too few anchors exist to build a clock model."""
     frames, _ = _archive()
     plan = plan_se01_replay(frames[:6])
 

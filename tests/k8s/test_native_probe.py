@@ -56,6 +56,7 @@ CRONJOB = {
 
 
 def test_pinned_job_changes_only_node_affinity_and_the_named_command():
+    """Copy the CronJob template, pin it to one node, and change only the named command."""
     source = deepcopy(CRONJOB)
     job = pinned_job(
         source, "held.example", "health-probe-x-0", container="check", command=["true"]
@@ -103,6 +104,7 @@ QUIET = {
 
 
 def test_pinned_job_turns_off_every_alert_route_in_every_container():
+    """Set every alert route off with literal env values in every container of the copy."""
     source = deepcopy(CRONJOB)
     pod = pod_spec_of(source)
     check = pod["containers"][0]
@@ -134,6 +136,8 @@ def test_pinned_job_turns_off_every_alert_route_in_every_container():
 
 
 def test_creation_delay_moves_creation_off_the_minute_boundary():
+    """Wait until 15 to 45 seconds past the minute before a probe Job is created."""
+
     def at(second: int) -> datetime:
         return datetime(2026, 12, 3, 3, 10, second, tzinfo=UTC)
 
@@ -204,6 +208,7 @@ def _probe(tmp_path: Path) -> Probe:
 
 
 def test_run_keeps_pod_events_after_the_pod_is_gone_and_never_deletes(tmp_path):
+    """Keep Pod events seen before the Pod is gone, record the result, and delete nothing."""
     kubectl = FakeKubectl(source_after="2026-12-03T03:12:00Z")
     clock = iter(range(0, 1000, 5))
     summary = run(
@@ -233,6 +238,7 @@ def test_run_keeps_pod_events_after_the_pod_is_gone_and_never_deletes(tmp_path):
 
 
 def test_run_reports_a_minute_schedule_that_stopped(tmp_path):
+    """Report a stall when a minute CronJob does not schedule again during the probe."""
     kubectl = FakeKubectl(source_after="2026-12-03T03:00:00Z")
     clock = iter(range(0, 1000, 5))
     summary = run(

@@ -36,6 +36,7 @@ def error(code):
 
 
 def test_candidates_are_exact_source_inventory_members():
+    """The repair takes only failed PUT keys in the copy log that the West inventory lists."""
     assert repair.failed_keys([FAILURE, FAILURE, "another error"], {ITEM}) == [KEY]
     with pytest.raises(ValueError, match="inventory"):
         repair.failed_keys([FAILURE], {"some-other-object"})
@@ -45,6 +46,7 @@ def test_candidates_are_exact_source_inventory_members():
 
 @pytest.mark.parametrize("data", [b"abc", b""])
 def test_repair_verifies_the_new_private_version(data):
+    """A missing key gets a private conditional PUT, then the repair reads that version."""
     source = {**META, "ContentLength": len(data)}
     target = {**TARGET, "ContentLength": len(data)}
     west = Mock()
@@ -70,6 +72,7 @@ def test_repair_verifies_the_new_private_version(data):
 
 
 def test_existing_object_is_checked_without_overwriting():
+    """A Central object with different bytes fails the repair, which never writes over it."""
     west = Mock()
     west.head_object.return_value = META
     west.get_object.return_value = {**META, "Body": BytesIO(b"abc")}
@@ -82,6 +85,7 @@ def test_existing_object_is_checked_without_overwriting():
 
 
 def test_conditional_conflict_verifies_the_winner():
+    """After a 412 conflict, the repair checks the bytes and private ACL of the winner."""
     west = Mock()
     west.head_object.return_value = META
     west.get_object.return_value = {**META, "Body": BytesIO(b"abc")}
@@ -151,6 +155,7 @@ def test_unversioned_west_object_is_read_without_a_version_pin():
 
 
 def test_central_redirect_keeps_the_request_on_the_exact_url():
+    """The Central retry repeats a request only on a same-URL 302, up to the third attempt."""
     url = "https://s3-central.nrp-nautilus.io/ihv-cenic/" + KEY
     args = {"url": url, "method": "PUT", "headers": {"If-None-Match": "*"}}
     op = SimpleNamespace(name="PutObject")
@@ -176,6 +181,7 @@ def test_central_redirect_keeps_the_request_on_the_exact_url():
     ],
 )
 def test_copy_entrypoint_requires_full_comparison(tmp_path, region, check_status, expected):
+    """The copy passes only when each prefix passes a full check, with repair for Central."""
     script = Path(repair.__file__).with_name("regional_s3_artifact_copy.sh")
     calls = tmp_path / "calls"
     (tmp_path / "rclone").write_text(
@@ -210,6 +216,7 @@ def test_copy_entrypoint_requires_full_comparison(tmp_path, region, check_status
 
 @pytest.mark.parametrize("last_status", [200, 412])
 def test_sdk_retries_only_the_original_conditional_put(monkeypatch, last_status):
+    """Each Central 302 retry sends the same conditional PUT to the same URL."""
     client = boto3.client(
         "s3",
         endpoint_url=repair.CENTRAL,

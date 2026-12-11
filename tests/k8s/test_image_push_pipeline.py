@@ -144,6 +144,7 @@ def archive(path, rows):
 
 
 def test_hash_ignores_order_and_time_but_tracks_all_build_payload_changes(tmp_path):
+    """Ignore member order and times, but change the digest on any file, byte, or mode edit."""
     original = [("./a", b"a", 0o644, 1), ("./b", b"b", 0o755, 1)]
     expected = pipeline.context_digest(archive(tmp_path / "a.tgz", original))
     reordered = [("b", b"b", 0o755, 99), ("a", b"a", 0o644, 20)]
@@ -159,6 +160,7 @@ def test_hash_ignores_order_and_time_but_tracks_all_build_payload_changes(tmp_pa
 
 @pytest.mark.parametrize("name", ["../escape", "/absolute", "./a"])
 def test_hash_rejects_unsafe_or_duplicate_paths(tmp_path, name):
+    """Reject a context archive with a parent, absolute, or duplicate member path."""
     with pytest.raises(ValueError):
         pipeline.context_digest(
             archive(tmp_path / "bad.tgz", [("a", b"a", 0o644, 1), (name, b"b", 0o644, 1)])
@@ -166,6 +168,7 @@ def test_hash_rejects_unsafe_or_duplicate_paths(tmp_path, name):
 
 
 def test_hash_tracks_symlink_target_and_rejects_devices(tmp_path):
+    """Hash a symlink by its target and reject device members in the context archive."""
     digests = []
     for target in ("a", "b"):
         path = tmp_path / "link.tgz"
@@ -184,6 +187,7 @@ def test_hash_tracks_symlink_target_and_rejects_devices(tmp_path):
 
 
 def test_recipe_and_builder_override_changes_change_the_input_tag(tmp_path, monkeypatch):
+    """Change the input tag when a build recipe, the catalog, or a builder override changes."""
     image = pipeline.IMAGES["api"]
     paths = [
         image.builder,
@@ -281,6 +285,7 @@ def test_resource_inputs_only_affect_templates_that_consume_them(
 
 @pytest.mark.parametrize("key", pipeline.IMAGES)
 def test_canonical_context_is_available_without_cluster_calls(tmp_path, monkeypatch, key):
+    """Prepare each image context with a stable digest, no cluster call, and no bytecode."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     kubectl = bin_dir / "kubectl"
@@ -301,6 +306,7 @@ def test_canonical_context_is_available_without_cluster_calls(tmp_path, monkeypa
 
 
 def test_published_content_tag_skips_builder(tmp_path, monkeypatch):
+    """Reuse an image whose input tag is already published and never run the builder."""
     monkeypatch.setattr(pipeline, "registry_digest", lambda reference: "sha256:" + "a" * 64)
     monkeypatch.setattr(pipeline.subprocess, "run", lambda *a, **k: pytest.fail("Rebuild"))
     result = pipeline.publish(
@@ -315,6 +321,7 @@ def test_published_content_tag_skips_builder(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("passes", [True, False])
 def test_reused_dagster_image_requires_native_import_check(tmp_path, monkeypatch, passes):
+    """Record a reused Dagster image only after its native import check passes."""
     digest = "sha256:" + "a" * 64
     image = pipeline.IMAGES["dagster"]
     prepared = pipeline.PreparedImage(image, tmp_path / "context.tgz", "b" * 64)
@@ -352,6 +359,7 @@ def test_reused_dagster_image_requires_native_import_check(tmp_path, monkeypatch
 
 
 def test_absent_content_tag_builds_and_requires_readback(tmp_path, monkeypatch):
+    """Build an absent input tag from the local context, wait, and read back its digest."""
     responses = iter([None, "sha256:" + "a" * 64])
     monkeypatch.setattr(pipeline, "registry_digest", lambda reference: next(responses))
     calls = []
@@ -377,6 +385,8 @@ def test_absent_content_tag_builds_and_requires_readback(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("failure", ["probe", "build", "readback"])
 def test_failures_do_not_claim_publication(tmp_path, monkeypatch, failure):
+    """Leave the receipt pending when the probe, build, or digest readback fails."""
+
     def probe(reference):
         if failure == "probe":
             raise RuntimeError("Authentication failure")
@@ -433,6 +443,7 @@ def dns_error():
 
 
 def test_registry_lookup_retries_network_errors_before_any_http_status(monkeypatch):
+    """Retry registry network errors with backoff, and read the credential Secret once."""
     network = [ConnectionResetError(), TimeoutError()]
     calls = _registry_calls(monkeypatch, [dns_error()], network)
 
@@ -444,6 +455,7 @@ def test_registry_lookup_retries_network_errors_before_any_http_status(monkeypat
 
 
 def test_registry_lookup_raises_the_last_network_error_after_four_attempts(monkeypatch):
+    """Raise the last network error after four registry attempts and three backoff waits."""
     calls = _registry_calls(monkeypatch, [], [dns_error() for _ in range(4)])
 
     with pytest.raises(urllib.error.URLError):
@@ -453,6 +465,7 @@ def test_registry_lookup_raises_the_last_network_error_after_four_attempts(monke
 
 @pytest.mark.parametrize("code", [401, 403, 404, 429, 500])
 def test_registry_only_treats_authenticated_manifest_404_as_absent(monkeypatch, code):
+    """Treat only a manifest 404 as absent, and raise other HTTP statuses with no retry."""
     error = urllib.error.HTTPError("https://example.test", code, "error", {}, None)
     calls = _registry_calls(monkeypatch, [], [error])
 
@@ -466,6 +479,7 @@ def test_registry_only_treats_authenticated_manifest_404_as_absent(monkeypatch, 
 
 
 def test_pipeline_covers_catalog_and_only_publishes_on_default_branch_pushes():
+    """Run the publish matrix for every catalog image only on default branch pushes."""
     config = yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text())
     job = config["publish-review-image"]
     assert set(job["parallel"]["matrix"][0]["REVIEW_IMAGE"]) == set(pipeline.IMAGES)
@@ -496,6 +510,7 @@ def test_pipeline_covers_catalog_and_only_publishes_on_default_branch_pushes():
 
 
 def test_project_runner_keeps_management_and_publication_permissions_separate():
+    """Split runner and builder accounts, scope both to the namespace, and lock the runner."""
     values = yaml.safe_load((ROOT / "k8s/ci/runner-values.yaml").read_text())
     config = tomllib.loads(values["runners"]["config"])
     runner = config["runners"][0]
@@ -537,6 +552,7 @@ def test_project_runner_keeps_management_and_publication_permissions_separate():
 
 
 def test_plan_cli_writes_receipt_without_publication(tmp_path, monkeypatch):
+    """Write a planned receipt in plan mode and never publish."""
     monkeypatch.setattr(
         pipeline,
         "prepare",

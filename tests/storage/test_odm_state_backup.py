@@ -24,6 +24,7 @@ def source(tmp_path):
 
 
 def test_snapshot_round_trip_and_independent_copy(source, tmp_path):
+    """Make repeatable snapshots that restore from the published copy into a new directory."""
     archive = tmp_path / "snapshot.tar"
     manifest = backup.snapshot(source, archive)
     second = tmp_path / "second.tar"
@@ -40,6 +41,7 @@ def test_snapshot_round_trip_and_independent_copy(source, tmp_path):
 
 
 def test_source_change_rejects_snapshot(source, tmp_path, monkeypatch):
+    """Fail the snapshot when the source changes while the archive is written."""
     original = backup.inventory
     calls = 0
 
@@ -56,12 +58,15 @@ def test_source_change_rejects_snapshot(source, tmp_path, monkeypatch):
 
 
 def test_linked_source_rejected(source, tmp_path):
+    """Reject a snapshot when the state source holds a symbolic link."""
     (source / backup.STATE_PATHS[2] / "link").symlink_to(tmp_path)
     with pytest.raises(ValueError, match="Linked"):
         backup.snapshot(source, tmp_path / "snapshot.tar")
 
 
 def test_unreadable_history_fails_instead_of_omitting_files(source, monkeypatch):
+    """Fail the inventory on an unreadable directory instead of skipping its files."""
+
     def unreadable_walk(*args, **kwargs):
         kwargs["onerror"](PermissionError("history unavailable"))
 
@@ -71,6 +76,7 @@ def test_unreadable_history_fails_instead_of_omitting_files(source, monkeypatch)
 
 
 def test_source_capacity_fails_before_archive_creation(source, tmp_path, monkeypatch):
+    """Fail an oversized source before any archive file is created."""
     monkeypatch.setattr(backup, "MAX_SOURCE_BYTES", 1)
     archive = tmp_path / "snapshot.tar"
     with pytest.raises(ValueError, match="backup limit"):
@@ -79,6 +85,7 @@ def test_source_capacity_fails_before_archive_creation(source, tmp_path, monkeyp
 
 
 def test_local_retention_pins_verified_copy_and_preserves_other_files(tmp_path):
+    """Keep the verified archive and the 29 newest others, and leave non-archive files."""
     archives = []
     for index in range(34):
         path = tmp_path / f"{index:064x}.tar"
@@ -98,6 +105,7 @@ def test_local_retention_pins_verified_copy_and_preserves_other_files(tmp_path):
 
 
 def test_s3_retention_uses_exact_version_ids_and_preserves_verified_copy():
+    """Delete old S3 archives only by exact version ID, and keep the verified version."""
     prefix = "managed/"
     current_key = prefix + "0" * 64 + ".tar"
     versions = [
@@ -130,6 +138,7 @@ def test_s3_retention_uses_exact_version_ids_and_preserves_verified_copy():
 
 @pytest.mark.parametrize("name", ["../outside", "/absolute", "manifest.json"])
 def test_untrusted_archive_does_not_publish(source, tmp_path, name):
+    """Restore nothing from an archive with an escaping, absolute, or duplicate member."""
     archive = tmp_path / "snapshot.tar"
     backup.snapshot(source, archive)
     with tarfile.open(archive, "a") as bundle:
@@ -144,6 +153,8 @@ def test_untrusted_archive_does_not_publish(source, tmp_path, name):
 
 
 def test_s3_readback_corruption_fails(source, tmp_path):
+    """Fail the publish when the S3 readback hash differs from the archive."""
+
     class CorruptDestination:
         def head_object(self, **kwargs):
             raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
@@ -161,6 +172,7 @@ def test_s3_readback_corruption_fails(source, tmp_path):
 
 
 def test_existing_s3_snapshot_is_not_overwritten(source, tmp_path):
+    """Read back an S3 snapshot that already exists instead of uploading over it."""
     archive = tmp_path / "snapshot.tar"
     backup.snapshot(source, archive)
 
@@ -178,6 +190,7 @@ def test_existing_s3_snapshot_is_not_overwritten(source, tmp_path):
 
 @pytest.mark.parametrize("published", [True, False])
 def test_catalog_verification_checks_restored_approval(source, published):
+    """Accept a completed approval only when its catalog record is published."""
     import json
 
     (source / backup.STATE_PATHS[0]).write_text(
@@ -221,6 +234,7 @@ def test_catalog_verification_checks_restored_approval(source, published):
 
 
 def test_destinations_have_independent_jobs_and_readonly_source():
+    """Give each backup destination its own CronJob that mounts the West source read-only."""
     path = Path(__file__).parents[2] / "storage/recovery/odm-state-backup.yaml"
     documents = manifest_documents(path)
     claims = {

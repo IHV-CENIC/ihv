@@ -40,6 +40,7 @@ def batch(index: int = 1, count: int = 2) -> dict:
 
 
 def test_archive_keeps_original_payloads_and_returns_verified_receipt(tmp_path: Path):
+    """Store the batch bytes unchanged in a private file and return a matching receipt."""
     request = batch()
     receipt = store_batch(tmp_path / "archive", request, expected_index=1)
     saved = Path(receipt["path"]).read_bytes()
@@ -55,6 +56,7 @@ def test_archive_keeps_original_payloads_and_returns_verified_receipt(tmp_path: 
 
 @pytest.mark.parametrize("field,value", [("sha256", "0" * 64), ("count", 3), ("index", 2)])
 def test_invalid_batch_cannot_authorize_ack(tmp_path: Path, field: str, value):
+    """Send no ack permit for a batch with a wrong digest, count, or index."""
     request = batch()
     request[field] = value
     outgoing = io.StringIO()
@@ -65,6 +67,7 @@ def test_invalid_batch_cannot_authorize_ack(tmp_path: Path, field: str, value):
 
 
 def test_corrupt_body_digest_cannot_authorize_ack(tmp_path: Path):
+    """Reject a batch in which any record body does not match its digest."""
     request = batch()
     records = [
         json.loads(x) for x in gzip.decompress(base64.b64decode(request["data"])).splitlines()
@@ -79,6 +82,7 @@ def test_corrupt_body_digest_cannot_authorize_ack(tmp_path: Path):
 
 
 def test_archive_does_not_overwrite_an_existing_batch(tmp_path: Path):
+    """Refuse to write over an archived batch and keep its original bytes."""
     directory = tmp_path / "archive"
     request = batch()
     receipt = store_batch(directory, request, expected_index=1)
@@ -89,6 +93,7 @@ def test_archive_does_not_overwrite_an_existing_batch(tmp_path: Path):
 
 
 def test_successful_stream_authorizes_only_verified_batch(tmp_path: Path):
+    """Send one ack permit, for the stored batch and its digest, then finish the stream."""
     request = batch()
     incoming = io.StringIO(
         "\n".join(
@@ -110,6 +115,7 @@ def test_successful_stream_authorizes_only_verified_batch(tmp_path: Path):
 
 
 def test_fsync_failure_never_authorizes_source_deletion(tmp_path: Path, monkeypatch):
+    """Send no ack permit when the archive cannot sync the batch to disk."""
     import os
 
     def unavailable(_fd):
@@ -128,6 +134,7 @@ def test_fsync_failure_never_authorizes_source_deletion(tmp_path: Path, monkeypa
 
 
 def test_disconnect_after_archive_retains_durable_copy(tmp_path: Path):
+    """Keep the stored batch when the stream ends before the ack confirmation."""
     request = batch()
     directory = tmp_path / "archive"
     with pytest.raises(ValueError, match="confirmation|ended"):
@@ -143,6 +150,7 @@ def test_disconnect_after_archive_retains_durable_copy(tmp_path: Path):
 
 
 def test_byte_limit_is_checked_before_ack(tmp_path: Path):
+    """Reject a stream over its byte limit before any ack permit."""
     outgoing = io.StringIO()
     with pytest.raises(ValueError):
         archive_stream(
@@ -156,6 +164,7 @@ def test_byte_limit_is_checked_before_ack(tmp_path: Path):
 
 @pytest.mark.parametrize("mode", ["durable", "bad-permit", "storage-failure", "no-permit"])
 def test_agent_deletes_only_after_a_matching_durable_permit(tmp_path: Path, monkeypatch, mode):
+    """Ack queue messages only after a permit whose digest matches a stored batch."""
     from types import SimpleNamespace
     import pika
     from k8s.waggle.waggle_queue_archive_agent import run_agent
@@ -240,6 +249,7 @@ def test_agent_deletes_only_after_a_matching_durable_permit(tmp_path: Path, monk
 
 
 def test_new_directory_links_are_synced_before_ack(tmp_path: Path, monkeypatch):
+    """Sync each new archive directory and its parents before the ack permit goes out."""
     import os
     import stat
 

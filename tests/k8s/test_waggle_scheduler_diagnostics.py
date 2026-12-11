@@ -14,6 +14,7 @@ PRIVATE = "PRIVATE_PAYLOAD_OR_TOKEN"
 
 
 def test_reader_diagnostic_retains_fixed_fields_without_private_log_text():
+    """Keep only the fixed fields of a reader diagnostic, and reject one with free text."""
     line = (
         "2026-11-15T18:00:00Z ERROR: 2026/11/15 18:00:00 "
         "ihv_stream_diagnostics.go:49: [IHV_STREAM_DIAGNOSTIC] phase=read "
@@ -41,6 +42,7 @@ def test_reader_diagnostic_retains_fixed_fields_without_private_log_text():
 
 
 def test_reader_diagnostic_rejects_embedded_payload_that_looks_like_a_diagnostic():
+    """Reject diagnostic text that appears inside an event payload line."""
     diagnostic = (
         "ihv_stream_diagnostics.go:49: [IHV_STREAM_DIAGNOSTIC] phase=read "
         f"error_class=other error_type={PRIVATE} "
@@ -58,6 +60,7 @@ def test_reader_diagnostic_rejects_embedded_payload_that_looks_like_a_diagnostic
 
 @pytest.mark.parametrize("separator", ["\v", "\f", "\x85", "\u2028", "\u2029", "\r"])
 def test_reader_diagnostic_rejects_payload_line_separators(separator):
+    """Reject a diagnostic forged after any line separator inside a payload line."""
     forged = (
         "2026-11-15T18:00:00Z ERROR: 2026/11/15 18:00:00 "
         "ihv_stream_diagnostics.go:49: [IHV_STREAM_DIAGNOSTIC] phase=read "
@@ -75,6 +78,7 @@ def test_reader_diagnostic_rejects_payload_line_separators(separator):
 
 
 def test_reader_diagnostic_rejects_unrecognized_classes_and_impossible_timing():
+    """Reject a diagnostic with an unknown error class or headers time over elapsed time."""
     prefix = (
         "2026-11-15T18:00:00Z ERROR: 2026/11/15 18:00:00 "
         "ihv_stream_diagnostics.go:49: "
@@ -94,6 +98,7 @@ def test_reader_diagnostic_rejects_unrecognized_classes_and_impossible_timing():
 
 
 def test_retrospective_capture_distinguishes_masked_reader_errors_and_goal_streams():
+    """Read the requested lookback and classify goal streams, masked errors, and deadlines."""
     native = Native(
         logs=(
             "2026-11-15T17:55:08Z ERROR: http.go:185: Failed to subscribe "
@@ -121,6 +126,7 @@ def test_retrospective_capture_distinguishes_masked_reader_errors_and_goal_strea
 
 @pytest.mark.parametrize("since_minutes", [0, -1, 1441, True, 1.5])
 def test_invalid_retrospective_window_fails_before_native_access(since_minutes):
+    """Reject a lookback that is not 1 to 1440 whole minutes before any native call."""
     native = Native()
     with pytest.raises(ValueError, match="lookback"):
         collect(native, since_minutes=since_minutes)
@@ -128,6 +134,7 @@ def test_invalid_retrospective_window_fails_before_native_access(since_minutes):
 
 
 def test_connect_failure_retains_only_a_fixed_class_and_line_hash():
+    """Keep a dial failure as fixed connect and target classes with no private text."""
     native = Native(
         logs="2026-11-15T17:56:08Z ERROR: http.go:185: Failed to subscribe "
         f'"api/v1/goals/{PRIVATE}/stream": Get "https://{PRIVATE}": '
@@ -143,6 +150,7 @@ def test_connect_failure_retains_only_a_fixed_class_and_line_hash():
 
 
 def test_dns_failure_is_more_specific_than_its_dial_tcp_wrapper():
+    """Classify a host lookup failure as dns even when dial tcp wraps it."""
     result = collect(
         Native(
             logs="2026-11-15T17:56:08Z ERROR: http.go:185: Failed to subscribe "
@@ -240,6 +248,7 @@ class Native:
 
 
 def test_complete_capture_retains_context_but_no_payloads_or_credentials():
+    """Keep runtime, stream, queue, and memory context but no payload, URL, or secret."""
     native = Native()
     result = collect(native)
     assert result["capture_complete"]
@@ -262,6 +271,7 @@ def test_complete_capture_retains_context_but_no_payloads_or_credentials():
 
 
 def test_failed_log_read_is_explicit_partial_capture_not_healthy():
+    """Mark a failed log read as a partial capture with no error counts, not as healthy."""
     result = collect(Native(failed="logs"))
     assert not result["capture_complete"]
     assert result["failures"] == [{"check": "scheduler_logs", "reason": "deadline"}]
@@ -271,12 +281,14 @@ def test_failed_log_read_is_explicit_partial_capture_not_healthy():
 
 
 def test_runtime_identity_drift_invalidates_complete_capture():
+    """Mark a capture incomplete when a Pod UID changes during the capture."""
     result = collect(Native(drift=True))
     assert not result["capture_complete"]
     assert not result["identities_stable"]
 
 
 def test_empty_runtime_cannot_qualify_presence():
+    """Fail runtime presence when the node's running Pod list is empty."""
     native = Native()
 
     def run(args, timeout):
@@ -290,6 +302,7 @@ def test_empty_runtime_cannot_qualify_presence():
 
 
 def test_malformed_native_response_returns_value_free_partial_evidence():
+    """Mark an unreadable memory response invalid and keep none of its text."""
     native = Native()
 
     def run(args, timeout):
@@ -304,6 +317,7 @@ def test_malformed_native_response_returns_value_free_partial_evidence():
 
 
 def test_no_event_does_not_claim_continuous_health():
+    """Report a quiet log tail as a bounded sample, never as continuous health."""
     result = collect(Native(logs="2026-11-14T18:23:24Z INFO: normal operation\n"))
     assert result["capture_complete"]
     assert result["stream_events"] == []
@@ -312,6 +326,7 @@ def test_no_event_does_not_claim_continuous_health():
 
 
 def test_missing_queue_is_partial_evidence_not_an_uncaught_failure():
+    """Record a missing queue as an invalid queue response, not an uncaught error."""
     native = Native()
 
     def run(args, timeout):
@@ -325,6 +340,7 @@ def test_missing_queue_is_partial_evidence_not_an_uncaught_failure():
 
 
 def test_invalid_query_status_cannot_leak_unexpected_text():
+    """Mark non-integer query statuses incomplete and keep none of their text."""
     native = Native()
 
     def run(args, timeout):
@@ -338,6 +354,7 @@ def test_invalid_query_status_cannot_leak_unexpected_text():
 
 
 def test_unreachable_dependency_is_explicitly_incomplete():
+    """Record null query statuses as an unreachable dependency and an incomplete capture."""
     native = Native()
 
     def run(args, timeout):
@@ -353,6 +370,8 @@ def test_unreachable_dependency_is_explicitly_incomplete():
 
 
 def test_malformed_initial_pods_produce_incomplete_capture():
+    """Stop with an invalid pods failure when the first Pod listing is malformed."""
+
     def run(args, timeout):
         return '{"items":[{"metadata":{"name":"wes-plugin-scheduler-a","uid":"a"}}]}'
 
@@ -362,6 +381,8 @@ def test_malformed_initial_pods_produce_incomplete_capture():
 
 
 def test_adapter_process_failure_does_not_retain_private_stderr():
+    """Record an adapter error as a failed pods request and keep none of its output."""
+
     def run(args, timeout):
         raise subprocess.CalledProcessError(1, PRIVATE, output=PRIVATE, stderr=PRIVATE)
 
@@ -372,6 +393,7 @@ def test_adapter_process_failure_does_not_retain_private_stderr():
 
 
 def test_native_query_worker_uses_configured_credential_without_returning_values():
+    """Send the set query token, and report only statuses and a data flag, no values."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     import os
     import sys
@@ -422,6 +444,7 @@ def test_native_query_worker_uses_configured_credential_without_returning_values
 
 
 def test_unscheduled_scheduler_returns_partial_context():
+    """Mark an unscheduled scheduler Pod as a runtime failure and keep the other context."""
     native = Native()
 
     def run(args, timeout):
@@ -438,6 +461,7 @@ def test_unscheduled_scheduler_returns_partial_context():
 
 
 def test_missing_queue_counters_cannot_qualify_capture():
+    """Treat a queue without message and consumer counters as an invalid response."""
     native = Native()
 
     def run(args, timeout):
@@ -451,6 +475,7 @@ def test_missing_queue_counters_cannot_qualify_capture():
 
 
 def test_http_200_without_query_data_evidence_cannot_qualify_capture():
+    """Treat a 200 query with no data evidence as an invalid response."""
     native = Native()
 
     def run(args, timeout):
@@ -464,6 +489,7 @@ def test_http_200_without_query_data_evidence_cannot_qualify_capture():
 
 
 def test_native_worker_hard_deadline_stops_a_blocked_response_body():
+    """Kill the query worker by alarm when a response body blocks, and print no token."""
     import os
     import signal
     import sys

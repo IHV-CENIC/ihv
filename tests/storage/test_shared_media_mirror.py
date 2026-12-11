@@ -50,6 +50,7 @@ def copy(source: Path, destination: Path) -> dict:
 
 
 def test_complete_copy_independent_readback_and_retained_versions(source, tmp_path):
+    """Copy every file, keep replaced and removed ones, and verify without the source."""
     destination = tmp_path / "east"
     first = copy(source, destination)
     assert first["files"] == 5 and first["bytes"] == sum(
@@ -82,6 +83,7 @@ def test_complete_copy_independent_readback_and_retained_versions(source, tmp_pa
 
 
 def test_corrupt_destination_fails_independent_readback(source, tmp_path):
+    """Fail the readback when a destination file differs from its receipt."""
     destination = tmp_path / "east"
     result = copy(source, destination)
     (destination / "IHV/SORTED/image.dat").write_bytes(b"corrupted")
@@ -90,6 +92,7 @@ def test_corrupt_destination_fails_independent_readback(source, tmp_path):
 
 
 def test_copy_failure_preserves_previous_success(source, tmp_path, monkeypatch):
+    """Keep the previous success pointer when a later copy fails."""
     destination = tmp_path / "east"
     copy(source, destination)
     pointer = (destination / ".ihv-mirror/latest-success.json").read_bytes()
@@ -107,6 +110,7 @@ def test_copy_failure_preserves_previous_success(source, tmp_path, monkeypatch):
 
 
 def test_changed_source_never_publishes_success(source, tmp_path, monkeypatch):
+    """Publish no success pointer while the source changes on every attempt."""
     destination = tmp_path / "east"
     original = mirror.run_rclone
 
@@ -128,6 +132,7 @@ def test_changed_source_never_publishes_success(source, tmp_path, monkeypatch):
 def test_finite_source_changes_reverify_only_changed_files(
     source, tmp_path, monkeypatch, stage, when
 ):
+    """After a source change, hash again only changed or added files, and keep old ones."""
     destination = tmp_path / "east"
     changed = "IHV/SORTED/image.dat"
     removed = "IHV_UPLOAD/# retained.txt"
@@ -178,6 +183,7 @@ def test_finite_source_changes_reverify_only_changed_files(
 
 
 def test_source_deletion_during_inventory_restarts_the_scan(source, tmp_path, monkeypatch):
+    """Scan the source again when a file goes away mid-scan, and keep its copy."""
     destination = tmp_path / "east"
     removed = source / "IHV_UPLOAD/# retained.txt"
     lstat = Path.lstat
@@ -209,6 +215,7 @@ def test_source_deletion_during_inventory_restarts_the_scan(source, tmp_path, mo
 
 
 def test_source_change_during_repair_rechecks_new_bytes(source, tmp_path, monkeypatch):
+    """Check the new source bytes when the source changes during a repair copy."""
     destination = tmp_path / "east"
     media = "IHV/SORTED/image.dat"
     original = mirror.run_rclone
@@ -240,6 +247,7 @@ def test_source_change_during_repair_rechecks_new_bytes(source, tmp_path, monkey
 
 
 def test_failed_comparison_does_not_reuse_previous_round_report(source, tmp_path, monkeypatch):
+    """Fail a run whose comparison fails, and never use the report of an earlier round."""
     destination = tmp_path / "east"
     first = "IHV/SORTED/image.dat"
     second = "IHV_UPLOAD/# retained.txt"
@@ -275,6 +283,7 @@ def test_failed_comparison_does_not_reuse_previous_round_report(source, tmp_path
 def test_hash_failure_reuses_only_fresh_output_with_explained_gaps(
     source, tmp_path, monkeypatch, mode
 ):
+    """Reuse failed hash output only on a nonfatal exit, when fresh, with deleted-file gaps."""
     destination = tmp_path / "east"
     original = mirror.run_rclone
     missing = "IHV_UPLOAD/# retained.txt"
@@ -325,6 +334,7 @@ def test_hash_failure_reuses_only_fresh_output_with_explained_gaps(
 def test_missing_checksum_result_never_publishes_success(
     source, tmp_path, monkeypatch, stage, option, match
 ):
+    """Publish no success when a hash or comparison report is missing a line."""
     destination = tmp_path / "east"
     original = mirror.run_rclone
 
@@ -343,6 +353,7 @@ def test_missing_checksum_result_never_publishes_success(
 
 @pytest.mark.parametrize("kind", ["link", "newline", "fifo"])
 def test_unsupported_entries_fail_before_destination_writes(source, tmp_path, kind):
+    """Reject a source link, newline name, or FIFO before any destination write."""
     if kind == "link":
         (source / "link").symlink_to(source / "IHV")
     elif kind == "newline":
@@ -497,6 +508,7 @@ def test_the_destination_walk_reads_under_writer_lock(source, tmp_path, monkeypa
 
 
 def test_source_floor_and_reserve_fail_before_copy(source, tmp_path):
+    """Fail before the copy when the source is below its floor or space is below reserve."""
     destination = tmp_path / "east"
     with pytest.raises(ValueError, match="floor"):
         mirror.copy_media(
@@ -520,6 +532,7 @@ def test_source_floor_and_reserve_fail_before_copy(source, tmp_path):
 
 
 def test_lock_rejects_second_writer_and_survives_inherited_child(tmp_path):
+    """Refuse a second writer while the lock or a child that inherited it is alive."""
     destination = tmp_path / "east"
     with mirror.destination_lock(destination, shared=False) as lock:
         with pytest.raises(BlockingIOError):
@@ -539,6 +552,7 @@ def test_lock_rejects_second_writer_and_survives_inherited_child(tmp_path):
 
 
 def test_readback_rejects_tampered_or_unsafe_receipt(source, tmp_path):
+    """Reject a changed receipt, such as one that adds a path outside the destination."""
     destination = tmp_path / "east"
     result = copy(source, destination)
     path = destination / result["receipt"]
@@ -604,6 +618,7 @@ def test_writer_comparison_reads_more_files_at_once_than_the_readback(
 
 
 def test_readback_checks_receipt_paths_once_before_checksum(source, tmp_path, monkeypatch):
+    """Look up each receipt file and directory path exactly once in a readback."""
     destination = tmp_path / "east"
     result = copy(source, destination)
     receipt = json.loads((destination / result["receipt"]).read_text())
@@ -627,6 +642,7 @@ def test_readback_checks_receipt_paths_once_before_checksum(source, tmp_path, mo
 
 
 def test_readback_rejects_fifo_before_checksum(source, tmp_path, monkeypatch):
+    """Reject a FIFO at a receipt file path before the readback starts rclone."""
     destination = tmp_path / "east"
     result = copy(source, destination)
     fifo = destination / "IHV_UPLOAD/zero"
@@ -669,6 +685,7 @@ def _east_mirror_document(kind: str) -> dict:
 
 
 def test_deployed_copy_and_readback_keep_independent_mounts():
+    """Mount West read-only in the copy and only a read-only East claim in the readback."""
     claim = _east_mirror_document("PersistentVolumeClaim")
     assert claim["metadata"]["name"] == "ihv-data-cephfs-east-v1"
     assert claim["spec"]["storageClassName"] == "rook-cephfs-east"
@@ -780,6 +797,7 @@ def test_east_writer_saves_the_log_of_a_failed_copy():
 
 
 def test_existing_pacific_paths_update_without_moving_or_deleting_old_files(source, tmp_path):
+    """Update Pacific files in place, keep old versions, and delete no legacy file."""
     destination = tmp_path / "pacific"
     (destination / "IHV/SORTED").mkdir(parents=True)
     old = destination / "IHV/SORTED/image.dat"
@@ -797,6 +815,7 @@ def test_existing_pacific_paths_update_without_moving_or_deleting_old_files(sour
 
 
 def test_same_size_corruption_with_preserved_mtime_is_repaired_and_retained(source, tmp_path):
+    """Repair same-size damage that kept its mtime, and keep the damaged copy as a version."""
     import os
 
     destination = tmp_path / "east"
@@ -821,12 +840,14 @@ def test_same_size_corruption_with_preserved_mtime_is_repaired_and_retained(sour
 
 
 def test_reserved_source_control_path_fails_before_copy(source, tmp_path):
+    """Reject a source that holds the reserved ``.ihv-mirror`` control path."""
     (source / ".ihv-mirror").mkdir()
     with pytest.raises(ValueError):
         copy(source, tmp_path / "east")
 
 
 def test_pacific_uses_existing_claim_and_both_regional_schedules_are_daily():
+    """Run both regional mirrors daily at 10:13 UTC, with Pacific on its existing claim."""
     docs = manifest_documents(Path("storage/k8s/ihv-data-cephfs-pacific-mirror.yaml"))
     assert not any(d["kind"] == "PersistentVolumeClaim" for d in docs)
     pacific = manifest_resource(docs, "CronJob")

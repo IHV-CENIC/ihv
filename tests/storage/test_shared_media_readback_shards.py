@@ -51,6 +51,7 @@ def _read_shards(destination: Path, digest: str) -> list[dict]:
 
 
 def test_shards_read_every_receipt_file_exactly_once(copied, monkeypatch):
+    """Each receipt file belongs to exactly one shard, and the shards add up to the totals."""
     destination, result = copied
     receipt = json.loads((destination / result["receipt"]).read_text())
     read_names: list[str] = []
@@ -72,6 +73,7 @@ def test_shards_read_every_receipt_file_exactly_once(copied, monkeypatch):
 
 
 def test_only_the_shard_that_holds_a_changed_file_fails(copied):
+    """Only the shard that holds a destination file with changed bytes fails."""
     destination, result = copied
     path = destination / "IHV/part-1/file-04.dat"
     before = path.stat()
@@ -91,6 +93,7 @@ def test_only_the_shard_that_holds_a_changed_file_fails(copied):
 
 
 def test_a_shard_checks_the_size_of_its_files_before_it_reads(copied):
+    """A shard rejects a file whose size differs from the receipt before it reads any bytes."""
     destination, result = copied
     (destination / "IHV/part-2/file-05.dat").write_bytes(b"short")
     with pytest.raises(ValueError, match="The destination file identity differs"):
@@ -99,12 +102,14 @@ def test_a_shard_checks_the_size_of_its_files_before_it_reads(copied):
 
 @pytest.mark.parametrize("shard", [(4, 4), (-1, 4), (0, 0)])
 def test_reject_a_shard_outside_its_count(copied, shard):
+    """Shard selection rejects a negative or too-large index and a count of zero."""
     destination, result = copied
     with pytest.raises(ValueError, match="The readback shard is invalid"):
         mirror.verify_media(destination, shard=mirror.ReadbackShard(*shard))
 
 
 def test_cli_reads_the_shard_of_its_indexed_job_completion(monkeypatch):
+    """The CLI takes the readback shard index from ``JOB_COMPLETION_INDEX``."""
     observed = {}
 
     def verify(destination, *, expected_receipt_sha256, shard):
@@ -127,6 +132,7 @@ def test_cli_reads_the_shard_of_its_indexed_job_completion(monkeypatch):
 def test_cli_rejects_a_shard_without_a_valid_completion_index(
     monkeypatch, action, count, index
 ):
+    """The CLI exits 2 unless a sharded verify has a count of 2 or more and a valid index."""
     if index is None:
         monkeypatch.delenv("JOB_COMPLETION_INDEX", raising=False)
     else:

@@ -56,6 +56,7 @@ def read_repair_state(target, hour):
 
 
 def test_target_identity_and_schema_preserve_legacy(database):
+    """Key state by organization and bucket together and leave the legacy table intact."""
     stamp = datetime.now(timezone.utc)
     targets = [
         bridge_store.BucketTarget("org-a", "same"),
@@ -87,6 +88,7 @@ def test_target_identity_and_schema_preserve_legacy(database):
 
 
 def test_target_bootstrap_ignores_other_targets_latest_time(database):
+    """Bootstrap a target from its own earliest point and never move its watermark back."""
     now = datetime.now(timezone.utc)
     target = bridge_store.BucketTarget("org-a", 'bucket"quoted')
     other = bridge_store.BucketTarget("org-b", "recent")
@@ -107,6 +109,7 @@ def test_target_bootstrap_ignores_other_targets_latest_time(database):
 
 
 def test_empty_target_bootstrap_is_persisted(database):
+    """Persist the current time as the watermark when a target bucket is empty."""
     target = bridge_store.BucketTarget("org-a", "empty")
     client = MagicMock()
     client.query_api().query.return_value = []
@@ -167,6 +170,7 @@ def prepare_repair(monkeypatch, points=5):
 def test_reverse_cap_resumes_without_replaying_or_charging_deferred_work(
     database, monkeypatch
 ):
+    """Resume a capped repair pass without rewriting points or charging extra attempts."""
     target, hour, client, writer = prepare_repair(monkeypatch)
     # Another target with the same bucket must never enter these repair batches.
     put_rows(bridge_store.BucketTarget("other-org", target.bucket), [hour])
@@ -200,6 +204,7 @@ def test_reverse_cap_resumes_without_replaying_or_charging_deferred_work(
 def test_reverse_write_failure_has_no_acknowledged_cursor_and_retries_are_bounded(
     database, monkeypatch
 ):
+    """Save no cursor after a failed write and stop retrying at the attempt limit."""
     target, hour, client, writer = prepare_repair(monkeypatch)
     writer.write.side_effect = RuntimeError("write failed")
     for count in range(1, bridge.REVERSE_MAX_ATTEMPTS + 1):
@@ -212,6 +217,7 @@ def test_reverse_write_failure_has_no_acknowledged_cursor_and_retries_are_bounde
 
 
 def test_reverse_defers_later_hour_without_an_attempt(database, monkeypatch):
+    """Charge no attempt to a later hour that the point budget defers."""
     target, hour, client, _ = prepare_repair(monkeypatch, points=2)
     later = hour + timedelta(hours=1)
     put_rows(target, [later])
@@ -251,6 +257,7 @@ def test_reverse_shares_point_budget_across_hours(database, monkeypatch, first_h
 def test_watchdog_checks_persisted_progress_per_target(
     database, watchdog, monkeypatch, state, expected
 ):
+    """Report a missing or stalled target watermark and accept catch-up or current ones."""
     target = bridge_store.BucketTarget("org-a", "ihv")
     now = datetime.now(timezone.utc)
     monkeypatch.setattr(watchdog, "InfluxDBClient", MagicMock())
@@ -279,6 +286,7 @@ def test_watchdog_checks_persisted_progress_per_target(
 
 
 def test_watchdog_reports_database_failure(watchdog, monkeypatch):
+    """Report a database connection failure as a watchdog problem."""
     monkeypatch.setattr(watchdog, "InfluxDBClient", MagicMock())
     monkeypatch.setattr(
         bridge, "discover_targets", lambda client: [bridge_store.BucketTarget("org-a", "ihv")]
@@ -295,6 +303,7 @@ def test_watchdog_reports_database_failure(watchdog, monkeypatch):
 
 
 def test_bridge_proxy_writes_and_watchdog_keep_primary_and_matching_database_settings():
+    """Route bridge writes and watchdog checks to the primary with equal database settings."""
     import yaml
 
     root = Path(bridge.__file__).parent
@@ -321,6 +330,7 @@ def test_bridge_proxy_writes_and_watchdog_keep_primary_and_matching_database_set
 
 
 def test_all_standalone_programs_import_from_image_layout(tmp_path):
+    """Run each standalone program from the flat image file layout without import errors."""
     import sys
 
     root = Path(bridge.__file__).parent
@@ -343,6 +353,7 @@ def test_all_standalone_programs_import_from_image_layout(tmp_path):
 
 
 def test_partial_failure_above_loss_ratio_resumes_acknowledged_cursor(database, monkeypatch):
+    """Resume an unfinished pass from its last acknowledged batch despite the loss ratio."""
     target, hour, client, writer = prepare_repair(monkeypatch, points=1500)
     monkeypatch.setattr(bridge, "REVERSE_MAX_POINTS", 1500)
     writer.write.side_effect = [None, RuntimeError("later batch failed")]
@@ -365,6 +376,7 @@ def test_partial_failure_above_loss_ratio_resumes_acknowledged_cursor(database, 
 def test_first_partial_hour_keeps_existing_cursor_and_attempt_limit(
     database, monkeypatch, exhausted
 ):
+    """Use the saved cursor and attempt count for a first hour that the window cuts."""
     now = datetime(2026, 9, 7, 12, 30, tzinfo=timezone.utc)
     hour = now.replace(hour=10, minute=0)
     target = bridge_store.BucketTarget("org-a", "boundary")

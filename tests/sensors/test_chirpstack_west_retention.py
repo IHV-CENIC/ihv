@@ -29,6 +29,7 @@ def current_versions(day: str) -> list[tuple[str, str, str, bool]]:
 
 
 def test_ninety_day_boundary_and_all_versions() -> None:
+    """Remove every version of a key older than 90 days and keep the exact boundary key."""
     now = datetime(2026, 9, 29, 12, tzinfo=timezone.utc)
     versions = current_versions("20260929")
     old = "_backups/chirpstack/" + "chirpstack-20260701T081000Z.dump.age"
@@ -42,6 +43,7 @@ def test_ninety_day_boundary_and_all_versions() -> None:
 
 
 def test_delete_marker_does_not_make_current_set_complete() -> None:
+    """Refuse to prune when a delete marker hides one of today's backups."""
     now = datetime(2026, 9, 29, 12, tzinfo=timezone.utc)
     versions = current_versions("20260929")
     key, version, day, _latest = versions[-1]
@@ -53,6 +55,8 @@ def test_delete_marker_does_not_make_current_set_complete() -> None:
 def test_inventory_ignores_only_the_known_privacy_canary(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Drop only the known privacy canary from the West inventory and keep backups."""
+
     def listing(_env: dict[str, str], *_args: str) -> dict:
         prefix = _args[_args.index("--prefix") + 1]
         if prefix.endswith("chirpstack_integration/"):

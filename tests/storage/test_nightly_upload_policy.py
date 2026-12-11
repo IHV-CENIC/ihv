@@ -19,9 +19,11 @@ from storage.scripts.nightly_upload_policy import full_audit_due
     ],
 )
 def test_audit_calendar(instant: str, expected: bool) -> None:
+    """Make the full audit due only for a launch on a Pacific Sunday, across DST changes."""
     assert full_audit_due(datetime.fromisoformat(instant)) is expected
 
 
 def test_audit_rejects_naive_launch_time() -> None:
+    """Reject a launch time that has no timezone."""
     with pytest.raises(ValueError, match="timezone"):
         full_audit_due(datetime(2026, 9, 13, 2))

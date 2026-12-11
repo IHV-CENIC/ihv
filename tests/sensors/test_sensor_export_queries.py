@@ -48,8 +48,8 @@ def native_csv(points):
 
 
 def test_native_export_retains_identity_types_and_nanoseconds(monkeypatch):
-    monkeypatch.setenv("INFLUXDB_TOKEN", "fixture-personal-reader")
     """Preserve native values, tag identities, and nanosecond timestamps in public reads."""
+    monkeypatch.setenv("INFLUXDB_TOKEN", "fixture-personal-reader")
     catalog = pd.DataFrame([{"device_name": "one", "sensor_type": "soil", "block": "Cc"}])
     for column in export_records.METADATA_COLUMNS:
         catalog[column] = None

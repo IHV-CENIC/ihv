@@ -19,6 +19,7 @@ def write_inventory(path: Path, rows: list[tuple[str, str, str]]) -> None:
 
 
 def test_exports_parent_once_with_no_credentials(tmp_path: Path) -> None:
+    """Export each supported Dragino parent once by DevEUI with every key field empty."""
     inventory = tmp_path / "inventory.csv"
     output = tmp_path / "devices.txt"
     write_inventory(
@@ -76,6 +77,7 @@ def test_exports_parent_once_with_no_credentials(tmp_path: Path) -> None:
 def test_rejects_ambiguous_inventory(
     tmp_path: Path, rows: list[tuple[str, str, str]], message: str
 ) -> None:
+    """Reject a bad DevEUI, conflicting rows, no Dragino device, or a comma in a name."""
     inventory = tmp_path / "inventory.csv"
     write_inventory(inventory, rows)
     with pytest.raises(ValueError, match=message):
@@ -83,6 +85,7 @@ def test_rejects_ambiguous_inventory(
 
 
 def test_bad_inventory_preserves_existing_output(tmp_path: Path) -> None:
+    """Exit with an error and keep the existing output file when the inventory is bad."""
     inventory = tmp_path / "inventory.csv"
     output = tmp_path / "devices.txt"
     inventory.write_text("wrong,columns\n", encoding="utf-8")
@@ -94,6 +97,7 @@ def test_bad_inventory_preserves_existing_output(tmp_path: Path) -> None:
 
 
 def test_refuses_to_replace_a_file_with_added_credentials(tmp_path: Path) -> None:
+    """Exit with an error rather than overwrite an existing device file that we edited."""
     inventory = tmp_path / "inventory.csv"
     output = tmp_path / "devices.txt"
     write_inventory(inventory, [("SE01-LS-1", "", "a8404169155dcab2")])

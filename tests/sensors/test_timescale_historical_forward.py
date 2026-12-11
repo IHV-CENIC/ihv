@@ -109,6 +109,7 @@ def checkpoints(database):
 
 
 def test_plan_is_read_only_and_apply_is_additive_idempotent_and_scoped(database):
+    """Plan without writes, then add only missing target rows once and keep checkpoints."""
     seed(database, [record(0)])
     seed(database, [record(1, 999)], bridge_store.BucketTarget("other-org", TARGET.bucket))
     before = rows(database)
@@ -133,6 +134,7 @@ def test_plan_is_read_only_and_apply_is_additive_idempotent_and_scoped(database)
 
 
 def test_plan_rejects_existing_value_conflicts_without_writing(database):
+    """Refuse a plan whose source value differs from a stored row and write nothing."""
     seed(database, [record(0, 100)])
     before = rows(database)
     with pytest.raises(ValueError, match="conflict"):
@@ -141,12 +143,14 @@ def test_plan_rejects_existing_value_conflicts_without_writing(database):
 
 
 def test_mapping_collisions_fail_even_if_values_are_identical(database):
+    """Refuse a plan where two source records map to one row, even with equal values."""
     with pytest.raises(ValueError, match="collision"):
         plan(database, [record(0, 12, site="a"), record(0, 12, site="b")])
     assert rows(database) == []
 
 
 def test_changed_plan_is_rejected_before_any_write(database):
+    """Refuse a plan whose content no longer matches its expected hash, before writes."""
     frozen = plan(database, [record(0)])
     digest = historical_forward.plan_digest(frozen)
     frozen["rows"][0][3] = 999
@@ -156,6 +160,7 @@ def test_changed_plan_is_rejected_before_any_write(database):
 
 
 def test_partial_batch_failure_can_resume_without_rewriting_committed_rows(database):
+    """Resume after a failed batch and insert only the rows not yet committed."""
     frozen = plan(database, [record(0), record(1), record(2)])
     digest = historical_forward.plan_digest(frozen)
     progress = checkpoints(database)
@@ -187,6 +192,7 @@ def test_partial_batch_failure_can_resume_without_rewriting_committed_rows(datab
 def test_concurrent_conflicting_writer_is_preserved_and_candidate_batch_rolls_back(
     database, monkeypatch
 ):
+    """Keep a concurrent writer's different value and roll back the whole batch."""
     frozen = plan(database, [record(0), record(1)])
     flush = bridge_store.flush
 
@@ -205,6 +211,7 @@ def test_concurrent_conflicting_writer_is_preserved_and_candidate_batch_rolls_ba
 
 
 def test_concurrent_matching_writer_is_accepted_without_double_count(database, monkeypatch):
+    """Accept a matching row from a concurrent writer and do not count it as inserted."""
     frozen = plan(database, [record(0), record(1)])
     flush = bridge_store.flush
 
@@ -222,6 +229,7 @@ def test_concurrent_matching_writer_is_accepted_without_double_count(database, m
 
 
 def test_disappeared_baseline_row_aborts_without_expanding_the_insert_scope(database):
+    """Abort when a planned existing row disappears and do not insert it as missing."""
     seed(database, [record(0)])
     frozen = plan(database, [record(0), record(1)])
     with database.cursor() as q:
@@ -235,6 +243,7 @@ def test_disappeared_baseline_row_aborts_without_expanding_the_insert_scope(data
 
 
 def test_wrong_database_binding_refuses_even_a_rehashed_plan(database):
+    """Refuse a plan bound to another database even when its hash was recomputed."""
     frozen = plan(database, [record(0)])
     frozen["database"]["database"] = "unqualified-target"
     with pytest.raises(ValueError, match="database binding"):
@@ -246,6 +255,7 @@ def test_wrong_database_binding_refuses_even_a_rehashed_plan(database):
 
 @pytest.mark.parametrize("value", [True, False, 0, 12.5, "A\rB\nC\tD", "001"])
 def test_encoded_source_keeps_the_existing_bridge_scalar_contract(database, value):
+    """Store encoded source scalars with the same value columns as the live bridge."""
     frozen = plan(database, [record(0, value)])
     expected = bridge_mapping.record_to_row(record(0, value), TARGET)
     assert frozen["rows"][0][3:6] == [expected[3], expected[4], expected[5].adapted]
@@ -256,6 +266,7 @@ def test_encoded_source_keeps_the_existing_bridge_scalar_contract(database, valu
 
 
 def test_empty_or_unknown_source_cannot_qualify_a_plan(database):
+    """Refuse a plan from an empty source or a record with no known device identity."""
     with pytest.raises(ValueError, match="Empty source"):
         plan(database, [])
     source = record(0)

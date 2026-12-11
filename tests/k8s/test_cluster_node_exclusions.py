@@ -32,6 +32,7 @@ def _node_profiles(data: dict, node: str) -> set[str]:
 
 
 def test_checked_in_outputs_and_all_static_exclusions_are_managed():
+    """Keep outputs in sync and every hostname NotIn list marked in a registry target."""
     data = load_manifest(MANIFEST)
     assert sync(data, ROOT, write=False) == []
     files = subprocess.check_output(
@@ -50,6 +51,7 @@ def test_checked_in_outputs_and_all_static_exclusions_are_managed():
 
 
 def test_archive_heartbeat_releases_keep_other_workload_exclusions():
+    """Release the Northwestern host only from the archive heartbeat, not from monitoring."""
     data = load_manifest(MANIFEST)
     archive = (ROOT / "k8s/monitoring/chirpstack-archive-deadman.yaml").read_text()
     assert "# node-exclusions: archive-heartbeat" in archive
@@ -78,6 +80,7 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
 
 
 def test_december_3_probe_releases_keep_unprobed_holds():
+    """Release the nodes the December 3 probes cleared, and keep holds they did not test."""
     data = load_manifest(MANIFEST)
 
     bridge = (ROOT / "k8s/monitoring/prometheus-email-bridge.yaml").read_text()
@@ -135,6 +138,7 @@ def test_december_8_flapping_node_leaves_the_minute_level_jobs():
 
 
 def test_cvat_releases_keep_other_workload_exclusions():
+    """Scope CVAT autoscaler releases to that profile and keep the other workload holds."""
     data = load_manifest(MANIFEST)
     autoscaler = (ROOT / "yolo/k8s/cvat-import-worker-autoscaler.yaml").read_text()
     assert "# node-exclusions: cvat-autoscaler" in autoscaler
@@ -155,6 +159,7 @@ def test_cvat_releases_keep_other_workload_exclusions():
 
 
 def test_minute_alert_senders_avoid_nodes_where_their_startup_stalled():
+    """Keep only the minute alert senders off the two hosts where their startup stalled."""
     # The sync check above keeps each sender manifest in step with these profiles.
     data = load_manifest(MANIFEST)
     for host in ("k8s-haosu-07.sdsc.optiputer.net", "k8s-haosu-03.sdsc.optiputer.net"):
@@ -212,6 +217,7 @@ def test_core_services_avoid_the_unstable_west_hosts():
 
 
 def test_render_preserves_other_constraints_and_scopes():
+    """Fill each marked list from its own profile, keep other values, and stay idempotent."""
     source = """matchExpressions:
   - key: kubernetes.io/hostname
     operator: NotIn
@@ -234,6 +240,7 @@ other:
 
 
 def test_empty_affinity_profiles_fail_before_emitting_invalid_kubernetes():
+    """Reject an empty profile before it renders an empty YAML NotIn list."""
     source = "values: # node-exclusions: p\n  - node.example\n"
     with pytest.raises(ValueError, match="empty profile"):
         render(source, {"p": []})
@@ -255,12 +262,14 @@ def test_render_fills_toml_hostname_arrays_inside_runner_config():
 
 
 def test_empty_toml_profiles_fail_before_emitting_an_empty_not_in():
+    """Reject an empty profile before it renders an empty TOML NotIn array."""
     source = 'values = ["node.example"] # node-exclusions-toml: p\n'
     with pytest.raises(ValueError, match="empty profile"):
         render(source, {"p": []})
 
 
 def test_review_is_due_on_deadline_and_never_mutates_policy():
+    """Report a node as due on and after its review date, and never change the profiles."""
     data = load_manifest(MANIFEST)
     original = deepcopy(data)
     first = next(iter(data["nodes"]))
@@ -277,6 +286,7 @@ def test_review_is_due_on_deadline_and_never_mutates_policy():
     "fault", ["unknown", "duplicate", "window", "path", "evidence", "empty"]
 )
 def test_invalid_registry_fails_closed(tmp_path: Path, fault: str):
+    """Refuse to load a registry that breaks any node, profile, window, or target rule."""
     data = load_manifest(MANIFEST)
     profile = next(iter(data["profiles"]))
     node = data["profiles"][profile][0]
@@ -299,6 +309,7 @@ def test_invalid_registry_fails_closed(tmp_path: Path, fault: str):
 
 
 def test_check_detects_drift_and_sync_repairs_it(tmp_path: Path):
+    """Report a drifted target without a write in check mode, and repair it in write mode."""
     target = tmp_path / "pod.yaml"
     target.write_text("values: # node-exclusions: p\n  - stale.example\n")
     data = {"targets": ["pod.yaml"], "profiles": {"p": ["current.example"]}}
@@ -309,6 +320,7 @@ def test_check_detects_drift_and_sync_repairs_it(tmp_path: Path):
 
 
 def test_review_cli_exit_status_and_cronjob_contract(tmp_path):
+    """Exit 1 on due reviews, and give the weekly CronJob only an intact unpacked registry."""
     result = subprocess.run(
         [
             "python3",
@@ -361,6 +373,7 @@ def _capability_node(name, *, resources=None, labels=None, ready=True):
 
 
 def test_cpu_placement_excludes_accelerator_hosts_and_retains_shared_health_policy():
+    """Pool CPU work on ready hosts with no accelerator and keep the health exclusions."""
     from k8s.nodes.cluster_node_exclusions import constrain_cpu_job_nodes
 
     excluded = load_manifest(MANIFEST)["profiles"]["dagster-runs"][0]
@@ -412,6 +425,7 @@ def test_cpu_placement_excludes_accelerator_hosts_and_retains_shared_health_poli
 )
 @pytest.mark.parametrize("container_key", ["containers", "initContainers"])
 def test_cpu_placement_rejects_accelerator_reservations(resource, container_key):
+    """Reject CPU placement for a Job that reserves any accelerator in any container."""
     from k8s.nodes.cluster_node_exclusions import constrain_cpu_job_nodes
 
     job = {
@@ -431,6 +445,7 @@ def test_cpu_placement_rejects_accelerator_reservations(resource, container_key)
 
 
 def test_cpu_placement_fails_closed_without_cpu_capacity():
+    """Reject CPU placement when no ready host without accelerators is in the inventory."""
     from k8s.nodes.cluster_node_exclusions import constrain_cpu_job_nodes
 
     job = {"kind": "Job", "spec": {"template": {"spec": {"containers": []}}}}
@@ -445,6 +460,7 @@ def test_cpu_placement_fails_closed_without_cpu_capacity():
 
 
 def test_cpu_placement_rejects_dynamic_device_claims():
+    """Reject CPU placement for a Job whose container makes a dynamic resource claim."""
     from k8s.nodes.cluster_node_exclusions import constrain_cpu_job_nodes
 
     job = {
@@ -462,6 +478,7 @@ def test_cpu_placement_rejects_dynamic_device_claims():
 
 
 def test_cpu_placement_requires_a_job():
+    """Reject CPU placement for any object that is not a Job."""
     from k8s.nodes.cluster_node_exclusions import constrain_cpu_job_nodes
 
     with pytest.raises(ValueError, match="requires a Job"):

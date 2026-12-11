@@ -134,6 +134,7 @@ def test_a_job_that_needed_a_retry_is_a_finding() -> None:
 
 
 def test_cronjob_owned_failure_names_its_owner() -> None:
+    """Name CronJob as the owner of a failed Job that a CronJob controls."""
     job = _job(
         "ihv-alert-audit-backup-central-1", owner="CronJob", conditions=(("Failed", "X"),)
     )
@@ -205,6 +206,7 @@ def test_a_failed_log_read_keeps_the_text_kubectl_printed(tmp_path, monkeypatch)
 
 
 def test_check_exits_zero_without_findings(tmp_path, monkeypatch) -> None:
+    """Exit 0 and write an empty findings list when no Job needs attention."""
     monkeypatch.setattr(
         check.kubectl, "run_text_command", RecordingTextCommandRunner(stdout='{"items": []}')
     )
@@ -213,6 +215,7 @@ def test_check_exits_zero_without_findings(tmp_path, monkeypatch) -> None:
 
 
 def test_check_rejects_a_threshold_outside_zero_and_one(tmp_path) -> None:
+    """Reject a ``--near-deadline`` fraction that is not above 0 and at most 1."""
     with pytest.raises(SystemExit):
         check.main(["--output", str(tmp_path / "r.json"), "--near-deadline", "1.5"])
 
