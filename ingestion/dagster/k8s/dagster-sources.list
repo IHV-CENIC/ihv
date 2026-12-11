@@ -64,7 +64,6 @@ map/postgres/postgres_json.py
 requirements-dagster.txt
 sensors/data/probe_depths.json
 sensors/influxdb/probe_depths.py
-storage/diagnostics/nextcloud_temp_files.py
 storage/s3/__init__.py
 storage/s3/s3_cli.py
 storage/s3/s3_client.py
@@ -73,5 +72,6 @@ storage/s3/s3_object_metadata.py
 storage/s3/s3_uri.py
 storage/s3/verified_s3_promotion.py
 storage/scripts/__init__.py
+storage/scripts/nextcloud_temp_files.py
 storage/scripts/s3_operation_lock.py
 storage/scripts/s3_operation_lock_stores.py

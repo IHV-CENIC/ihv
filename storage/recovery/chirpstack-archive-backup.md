@@ -94,8 +94,7 @@ and
 The archive replay worker reads `ARCHIVE_THINGSBOARD_API_KEY` from the Studio's owner-only
 `.env.local-archive`. The current service key has no expiry and keeps its existing tenant-admin
 owner. It is not a restricted read-only credential. The maintained
-[key creator](../../sensors/diagnostics/packet_permanent/create-verification-key.py) uses the
-same service-key convention.
+[key creator](create_replay_verification_key.py) uses the same service-key convention.
 
 The September replacement expired on October 10 and caused HTTP 401 during stored-value
 verification. The October 11 replacement restores authenticated reads and successful replay.

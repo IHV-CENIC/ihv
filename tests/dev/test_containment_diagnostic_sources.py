@@ -17,7 +17,7 @@ CASES = [
     (
         "security/operations/credential_containment/rotate-key.py",
         "check",
-        "security/diagnostics/transport_hardening/preflight-storage.py",
+        "security/operations/credential_containment/preflight-storage.py",
     ),
     (
         "security/operations/credential_containment/remote-inventory-probe.py",

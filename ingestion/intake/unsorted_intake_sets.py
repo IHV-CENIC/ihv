@@ -30,7 +30,7 @@ from ingestion.intake.unsorted_intake_set_records import build_set_record as _bu
 from storage.s3.s3_object_metadata import (
     is_scannable_s3_object_key as _is_scannable_s3_object_key,
 )
-from storage.diagnostics.nextcloud_temp_files import (
+from storage.scripts.nextcloud_temp_files import (
     is_nextcloud_temporary_file as _is_nextcloud_temporary_file,
 )
 

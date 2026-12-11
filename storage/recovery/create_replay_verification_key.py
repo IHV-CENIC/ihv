@@ -1,3 +1,13 @@
+"""Create the ThingsBoard API key that the archive replay worker uses to verify stored values.
+
+Run ``python -m storage.recovery.create_replay_verification_key`` from the repository root.
+It signs in with the ThingsBoard credentials file and creates a key with no expiry for that
+user. The secret goes owner-only to ``tmp/task-packet-permanent/verification-key.secret``, and
+the key metadata goes to ``verification-key-metadata.json`` beside it. The command stops when a
+local secret already exists. The credential containment commands in
+``security/operations/credential_containment`` read the same secret file.
+"""
+
 import json
 import os
 from pathlib import Path

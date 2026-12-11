@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+- Four live scripts moved out of the incident folders named `diagnostics/`.
+  `nextcloud_temp_files.py` is now in `storage/scripts/`. The data-protection Job check and the
+  replay verification key creator are now in `storage/recovery/`. The storage preflight of the
+  key rotation is now beside `rotate-key.py`. The Dagster source list, the archive watchdog
+  bundle, the tests, and the guides name the new paths. Behavior stays the same. Running copies
+  keep the old path until the next Dagster image build and watchdog deploy.
 - The ChirpStack East copy now prints each file before and after its copy. On December 11 a
   30-minute deadline stopped a run, and the saved log was empty.
   [Progress lines](tmp/tasks/dev/chirpstack-east-progress-1211/README.md)

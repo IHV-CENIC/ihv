@@ -10,7 +10,7 @@ from sensors.chirpstack.local_archive.nextcloud_temp_audit import (
     audit_nextcloud_temp_files,
 )
 from ingestion.intake.unsorted_intake_sets import is_intake_object
-from storage.diagnostics.nextcloud_temp_files import (
+from storage.scripts.nextcloud_temp_files import (
     is_nextcloud_temporary_file,
     nextcloud_temporary_file_parts,
 )

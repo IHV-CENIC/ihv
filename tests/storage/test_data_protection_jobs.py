@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from storage.diagnostics import data_protection_jobs as check
+from storage.recovery import data_protection_jobs as check
 from tests.support.k8s_manifest_support import manifest_documents
 from tests.support.subprocess_test_support import (
     RecordingTextCommandRunner,

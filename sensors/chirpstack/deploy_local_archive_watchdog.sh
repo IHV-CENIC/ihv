@@ -74,7 +74,7 @@ remote_mac_sync \
   sensors/chirpstack/local_archive/run_watchdog.sh \
   sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist \
   common/values/time_helpers.py \
-  storage/diagnostics/nextcloud_temp_files.py
+  storage/scripts/nextcloud_temp_files.py
 # The first run before the LaunchAgent loads is a healthy preflight. Its result does not
 # block the install.
 printf '%s\n' "$watchdog_env" | remote_mac_install_launchagent \

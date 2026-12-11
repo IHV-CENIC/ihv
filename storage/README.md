@@ -134,7 +134,7 @@ activation. West keeps its existing daily refresh and remains the application so
 Run the read-only check to find failed and late data-protection Jobs. It sends no message.
 
 ```bash
-python -m storage.diagnostics.data_protection_jobs \
+python -m storage.recovery.data_protection_jobs \
   --output tmp/data-protection-check/report.json --log-dir tmp/data-protection-check/logs
 ```
 

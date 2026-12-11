@@ -4,6 +4,11 @@ These commands audit, restore, compare, and verify selected S3 objects and local
 Python commands from this checkout. Full report readback uses its package entrypoint and the
 pinned recovery image. Other recovery commands retain their direct script and package imports.
 
+`data_protection_jobs` reports failed and late data-protection Jobs, and the
+[storage guide](../README.md) shows its use. `create_replay_verification_key` creates the
+ThingsBoard API key that the archive replay worker uses to verify stored values. The
+[archive backup guide](chirpstack-archive-backup.md#replay-verification-credential) names it.
+
 `report_readback` owns full and resumable worker orchestration. `report_readback_core` owns
 region and operation guards, pinned version reads and completed-row validation.
 `report_readback_checkpoint` owns retained proof validation and publication.

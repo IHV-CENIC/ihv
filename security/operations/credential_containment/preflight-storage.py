@@ -1,3 +1,13 @@
+"""Check two archived observations in ThingsBoard before a key rotation revokes the old key.
+
+``rotate-key.py`` sends this complete file to Python in the Studio's
+``chirpstack-local-replay`` container. A read-only query takes the latest observation of each
+device from the last two hours, skipping the last two minutes. For the first two observations,
+it asks ThingsBoard whether the observation is stored, with the device's integration token and
+``ARCHIVE_THINGSBOARD_API_KEY``. It prints one JSON array with ``stored`` or an ``error_type``
+for each observation.
+"""
+
 import json
 import os
 from sensors.chirpstack.local_archive.postgres_connection import open_postgres_connection
