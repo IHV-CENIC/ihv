@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
-import builtins
 import subprocess
 import sys
 from typing import Any
@@ -218,10 +217,8 @@ class Database:
         self.closed = True
 
 
-@pytest.mark.parametrize("layout", ["current", "legacy"])
 @pytest.mark.parametrize("prefix", ["SENSOR_INGESTION_POSTGRES", "FIELD_CAPTURE_POSTGRES"])
 def test_remote_adapter_uses_readonly_application_session(
-    layout: str,
     prefix: str,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -247,18 +244,6 @@ def test_remote_adapter_uses_readonly_application_session(
         return database
 
     monkeypatch.setattr(postgres_runtime, "open_postgres_connection", connect)
-    original_import = builtins.__import__
-
-    def import_runtime(name, *args, **kwargs):
-        if layout == "legacy" and name == "map.postgres.postgres_runtime":
-            raise ModuleNotFoundError(
-                "Legacy runtime has no moved package", name="map.postgres"
-            )
-        if name == "map.postgres_runtime":
-            return postgres_runtime
-        return original_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", import_runtime)
     exec(query.REMOTE_PROGRAM, {})
     settings, options = calls[0]
     assert settings.user == "reader"
@@ -335,26 +320,3 @@ def test_cli_failure_does_not_publish_partial_history(
     assert not output.out
     assert output.err
     assert "partial" not in output.err
-
-
-@pytest.mark.parametrize("missing", ["psycopg2", "common.config.environment"])
-def test_remote_layout_fallback_preserves_dependency_import_errors(
-    missing: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A missing dependency must not select the older runtime or start a query."""
-    failure = ModuleNotFoundError("Runtime dependency is missing", name=missing)
-    original_import = builtins.__import__
-    legacy = []
-
-    def import_runtime(name, *args, **kwargs):
-        if name == "map.postgres.postgres_runtime":
-            raise failure
-        if name == "map.postgres_runtime":
-            legacy.append(name)
-        return original_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", import_runtime)
-    with pytest.raises(ModuleNotFoundError) as caught:
-        exec(query.REMOTE_PROGRAM, {})
-    assert caught.value is failure
-    assert legacy == []

@@ -38,25 +38,35 @@ SOURCES = {
     "map-history": ("deployment/map-field-capture-api", "FIELD_CAPTURE_POSTGRES"),
 }
 
-REMOTE_PROGRAM = (
-    "import os\nimport sys\ntry:\n    from map.postgres.postgres_runtime import postgr"
-    "es_settings_from_environment, open_postgres_connection\nexcept ModuleNotFoundErro"
-    'r as error:\n    if error.name not in {"map.postgres", "map.postgres.postgres_run'
-    'time"}:\n        raise\n    from map.postgres_runtime import postgres_settings_fr'
-    "om_environment, open_postgres_connection\n\nprefix, since, limit, sql = sys.argv["
-    "1:]\nif os.environ.get('PGSSLMODE') != 'verify-full' or not os.environ.get('PGSSL"
-    "ROOTCERT'):\n    raise RuntimeError('The audit query requires verified TLS and a "
-    "CA path.')\nsettings = postgres_settings_from_environment(prefix, os.environ)\nco"
-    "nnection = open_postgres_connection(\n    settings, application_name='ihv-audit-h"
-    "istory-query', connect_timeout=5,\n    statement_timeout_ms=20000, lock_timeout_m"
-    "s=5000,\n)\ntry:\n    connection.set_session(readonly=True)\n    with connection,"
-    " connection.cursor() as cursor:\n        if prefix == 'SENSOR_INGESTION_POSTGRES'"
-    ":\n            cursor.execute('SHOW is_superuser')\n            if cursor.fetchon"
-    "e()[0] != 'off':\n                raise RuntimeError('The archive query requires "
-    "an application role.')\n        cursor.execute(sql, {'audit_since': since, 'audit"
-    "_limit': int(limit)})\n        rows = [row[0] for row in cursor.fetchall()]\n    "
-    "for row in rows:\n        print(row)\nfinally:\n    connection.close()\n"
+REMOTE_PROGRAM = """import os
+import sys
+from map.postgres.postgres_runtime import (
+    open_postgres_connection,
+    postgres_settings_from_environment,
 )
+
+prefix, since, limit, sql = sys.argv[1:]
+if os.environ.get('PGSSLMODE') != 'verify-full' or not os.environ.get('PGSSLROOTCERT'):
+    raise RuntimeError('The audit query requires verified TLS and a CA path.')
+settings = postgres_settings_from_environment(prefix, os.environ)
+connection = open_postgres_connection(
+    settings, application_name='ihv-audit-history-query', connect_timeout=5,
+    statement_timeout_ms=20000, lock_timeout_ms=5000,
+)
+try:
+    connection.set_session(readonly=True)
+    with connection, connection.cursor() as cursor:
+        if prefix == 'SENSOR_INGESTION_POSTGRES':
+            cursor.execute('SHOW is_superuser')
+            if cursor.fetchone()[0] != 'off':
+                raise RuntimeError('The archive query requires an application role.')
+        cursor.execute(sql, {'audit_since': since, 'audit_limit': int(limit)})
+        rows = [row[0] for row in cursor.fetchall()]
+    for row in rows:
+        print(row)
+finally:
+    connection.close()
+"""
 
 
 def query_audit(

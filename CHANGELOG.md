@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+- `ihv-alert-audit` runs sensor ingestion image `dfad047d` from pipeline 97313. The rollout
+  from 22:52 to 22:53 UTC on December 11 replaced both Pods with no downtime, and the schema
+  check passed. The audit history query now imports only `map.postgres.postgres_runtime`. The
+  fallback to the flat `map.postgres_runtime` path and its two tests are gone, because the
+  alert-audit and Field Capture images both have the new path. The query returned the same rows
+  from both sources before and after the change.
 - Eight modules moved from `ingestion/sorting/` to `ingestion/intake/`: `set_quality_flags`,
   `processed_unsorted_sources`, `single_block_source_grouping` and its policy, and
   `split_candidates` with its evidence, route, and section modules. Unsorted intake builds on
