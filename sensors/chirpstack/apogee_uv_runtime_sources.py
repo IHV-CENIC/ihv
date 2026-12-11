@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from sensors.chirpstack.apogee_uv_contract import (
+from sensors.inventory.apogee_uv_contract import (
     THINGSBOARD_DEVICE_NAME,
     UV_FIELD,
 )

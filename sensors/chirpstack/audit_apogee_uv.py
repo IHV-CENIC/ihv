@@ -9,7 +9,7 @@ from typing import Any
 
 import grpc
 
-from sensors.chirpstack.apogee_uv_contract import (
+from sensors.inventory.apogee_uv_contract import (
     CHIRPSTACK_DEV_EUI,
     THINGSBOARD_DEVICE_NAME,
     UV_FIELD,

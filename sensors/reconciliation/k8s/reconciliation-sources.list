@@ -24,7 +24,6 @@ map/postgres/__init__.py
 map/postgres/postgres_json.py
 map/postgres/postgres_runtime.py
 sensors/chirpstack/__init__.py
-sensors/chirpstack/apogee_uv_contract.py
 sensors/chirpstack/client.py
 sensors/chirpstack/history_recovery.py
 sensors/influxdb/dragino_numeric_schema.py
@@ -38,6 +37,7 @@ sensors/influxdb/query_transport.py
 sensors/influxdb/sensor_notebook.py
 sensors/influxdb/sensor_notebook_sources.py
 sensors/influxdb/write_transport.py
+sensors/inventory/apogee_uv_contract.py
 sensors/reconciliation/__init__.py
 sensors/reconciliation/classify_sensor_store_payload_mismatches.py
 sensors/reconciliation/payload_scalars.py

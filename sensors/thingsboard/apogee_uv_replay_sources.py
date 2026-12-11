@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import time
 from typing import Any
 
-from sensors.chirpstack.apogee_uv_contract import THINGSBOARD_DEVICE_NAME
+from sensors.inventory.apogee_uv_contract import THINGSBOARD_DEVICE_NAME
 from sensors.thingsboard import apogee_uv_records
 from sensors.thingsboard.thingsboard_device_queries import fetch_device_infos
 from sensors.thingsboard.thingsboard_entities import entity_id_from_item

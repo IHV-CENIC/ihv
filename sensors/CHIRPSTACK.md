@@ -1049,7 +1049,7 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   targets and composes the direct manager, policy, and rollout owners.
 - `sensors/chirpstack/adr_plugins/default_dr2_cap.js` preserves ChirpStack v4.19 default ADR
   behavior while clamping the selected profile's output to DR2.
-- `sensors/chirpstack/apogee_uv_contract.py` owns the current Apogee device identities and
+- `sensors/inventory/apogee_uv_contract.py` owns the current Apogee device identities and
   canonical ChirpStack telemetry field shared by runtime auditing and historical replay.
 - `sensors/chirpstack/client.py` owns authenticated settings plus shared application, device,
   tenant, queue, and event transport construction.

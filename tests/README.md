@@ -223,6 +223,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_thingsboard_grouped_dashboard_helpers.py`           | grouped layout positions, template payloads, and soil widget groups               |
 | `test_thingsboard_dashboard_import_direction.py`          | no ThingsBoard module imports a dashboard module                                  |
 | `test_reconciliation_import_direction.py`                 | no sensor-store reconciliation module imports the ChirpStack package              |
+| `test_thingsboard_chirpstack_import_direction.py`         | no ThingsBoard module outside `diagnostics/` imports the ChirpStack package       |
 | `test_dashboard_http_transport.py`                        | shared GET/POST opening, decoding, and response evidence                          |
 | `test_numeric_values.py`                                  | finite/count/percentage values, limits, and direct owners                         |
 | `test_chirpstack_history_probe.py`                        | confirmed and range-limited history probing                                       |

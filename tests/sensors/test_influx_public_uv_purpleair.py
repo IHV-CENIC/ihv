@@ -10,7 +10,7 @@ import pytest
 from sensors.influxdb.public_api.query import PURPLEAIR_FIELDS, Selection, public_rows
 from sensors.purpleair.influxdb_sink import DEVICE_NAME
 from sensors.purpleair.telemetry import _NUMERIC_FIELDS
-from sensors.chirpstack.apogee_uv_contract import CHIRPSTACK_DEVICE_NAME, UV_FIELD
+from sensors.inventory.apogee_uv_contract import CHIRPSTACK_DEVICE_NAME, UV_FIELD
 
 NOW = datetime(2026, 9, 18, tzinfo=timezone.utc)
 

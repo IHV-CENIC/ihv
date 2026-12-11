@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+- The Apogee UV identity contract moved from `sensors/chirpstack/` to `sensors/inventory/`. It
+  names the device in ChirpStack and ThingsBoard, so three ThingsBoard modules imported
+  ChirpStack only for it. No production ThingsBoard module imports ChirpStack code now, and
+  `tests/sensors/test_thingsboard_chirpstack_import_direction.py` keeps it so. Diagnostics stay
+  exempt because two of them read the ChirpStack archive format. The file is unchanged. The
+  sensor-reconciliation source list names the new path, and its exported context imports.
 - Six shared modules left `GIS/scripts/`, which now holds only the GIS commands and their own
   helpers. `coordinate_parsing`, `gis_files`, `text_normalization`, and `xml_namespaces` moved
   to the new `GIS/common/` package, `se0x_names` moved to `GIS/kmz/`, its only user, and

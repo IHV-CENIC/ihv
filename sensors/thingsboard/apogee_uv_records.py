@@ -12,7 +12,7 @@ import math
 import re
 from typing import Any, cast
 
-from sensors.chirpstack.apogee_uv_contract import UV_FIELD
+from sensors.inventory.apogee_uv_contract import UV_FIELD
 
 
 RAW_KEY = "data_data_sum"

@@ -11,7 +11,7 @@ import pytest
 import sensors.chirpstack.apogee_uv_runtime_sources as runtime_sources
 import sensors.chirpstack.audit_apogee_uv as audit_owner
 import sensors.chirpstack.retained_uplinks as retained_uplinks
-from sensors.chirpstack.apogee_uv_contract import (
+from sensors.inventory.apogee_uv_contract import (
     CHIRPSTACK_DEVICE_NAME,
     CHIRPSTACK_DEV_EUI,
     THINGSBOARD_DEVICE_NAME,

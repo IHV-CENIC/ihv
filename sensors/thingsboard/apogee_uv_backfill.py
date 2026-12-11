@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from sensors.chirpstack.apogee_uv_contract import THINGSBOARD_DEVICE_NAME
+from sensors.inventory.apogee_uv_contract import THINGSBOARD_DEVICE_NAME
 from sensors.thingsboard import apogee_uv_records
 from sensors.thingsboard import apogee_uv_replay_sources
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
