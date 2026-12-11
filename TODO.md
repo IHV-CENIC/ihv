@@ -726,8 +726,8 @@ done.
   `5.0.0-0.dev.git.7653.h13bce12d`. The newest stable chart is 4.5.0 with JupyterHub 5.5.5,
   which the hub runs.
 
-- [WAIT] Confirm the owner's admin access at the first sign-in after Helm revision 57. Since
-  that revision, only the CILogon `sonoma.edu` domain rule admits the owner. Check the hub log
-  for the login and the hub database for the admin flag and role.
-  [Login path](tmp/tasks/dev/jupyterhub-admin-users-1207/README.md#finding) Wait: the owner's
-  next sign-in to the hub.
+- [x] Confirm the owner's admin access at the first sign-in after Helm revision 57. Since that
+      revision, only the CILogon `sonoma.edu` domain rule admits the owner. The owner signed in
+      at 17:12 UTC on December 11 on revision 62 and opened `/hub/admin`. The hub database
+      gives that user the admin flag and the `admin` role.
+      [Sign-in](tmp/tasks/dev/jupyterhub-admin-users-1207/README.md#first-sign-in)
