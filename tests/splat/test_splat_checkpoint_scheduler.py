@@ -6,6 +6,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from tests.support.shell_script_test_support import run_shell
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PIPELINE_COMMON = REPO_ROOT / "splat" / "images" / "splat-trainer" / "pipeline_common.sh"
 COLMAP_OUTPUT_HELPERS = (
@@ -24,14 +26,7 @@ def run_pipeline_shell(
 ) -> subprocess.CompletedProcess[str]:
     """Run one isolated shell snippet after loading the shared pipeline helper."""
 
-    command = f"set -euo pipefail\nsource '{PIPELINE_COMMON}'\n{script}"
-    return subprocess.run(
-        ["/bin/bash", "--noprofile", "--norc", "-lc", command],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
+    return run_shell(script, env, sources=[PIPELINE_COMMON])
 
 
 def test_checkpoint_scheduler_skips_zero_interval() -> None:

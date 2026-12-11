@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.support.shell_script_test_support import write_executable
+from tests.support.shell_script_test_support import run_shell, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -21,13 +21,7 @@ def run_helper_shell(script: str, path_dir: Path) -> subprocess.CompletedProcess
     """Run one shell snippet against the Nerfstudio helper library with a controlled PATH."""
     env = os.environ.copy()
     env["PATH"] = str(path_dir)
-    return subprocess.run(
-        ["/bin/bash", "--noprofile", "--norc", "-lc", script],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
+    return run_shell(script, env, sources=[COMMAND_HELPERS])
 
 
 @pytest.mark.parametrize(
@@ -56,7 +50,7 @@ def test_nerfstudio_command_helpers_prefer_console_scripts(
     )
 
     proc = run_helper_shell(
-        f"set -euo pipefail\nsource '{COMMAND_HELPERS}'\n{func_name} alpha beta\n",
+        f"{func_name} alpha beta\n",
         tmp_path,
     )
 
@@ -86,7 +80,7 @@ def test_nerfstudio_command_helpers_use_python_modules_without_console_scripts(
     )
 
     proc = run_helper_shell(
-        f"set -euo pipefail\nsource '{COMMAND_HELPERS}'\n{func_name} alpha beta\n",
+        f"{func_name} alpha beta\n",
         tmp_path,
     )
 

@@ -36,10 +36,9 @@ def test_splat_build_templates_select_configured_executor(template, custom_image
         env["KANIKO_IMAGE"] = custom_image
     template_path = REPO_ROOT / "splat/k8s/jobs" / f"{template}.job.yaml"
     proc = run_shell(
-        f"set -euo pipefail\nsource '{RUNTIME_IMAGES_SH}'\n"
-        f"source '{MANIFEST_RENDERING_SH}'\n"
         f"render_kaniko_job_template '{template_path}' build-job result:tag Dockerfile\n",
         env,
+        sources=[RUNTIME_IMAGES_SH, MANIFEST_RENDERING_SH],
     )
     assert proc.returncode == 0, proc.stderr
     spec = pod_spec_of(yaml.safe_load(proc.stdout))
@@ -164,9 +163,9 @@ def test_kaniko_renderer_injects_the_shared_git_clone_image(tmp_path: Path) -> N
         encoding="utf-8",
     )
     proc = run_shell(
-        f"set -euo pipefail\nsource '{MANIFEST_RENDERING_SH}'\n"
         "export K8S_GIT_CLONE_IMAGE=git-clone:stable\n"
-        f"render_kaniko_job_template '{template_path}' build-job result:tag Dockerfile\n"
+        f"render_kaniko_job_template '{template_path}' build-job result:tag Dockerfile\n",
+        sources=[MANIFEST_RENDERING_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -203,10 +202,9 @@ def test_apply_file_configmap_creates_and_server_side_applies_yaml(tmp_path: Pat
     )
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
-        f"source '{KUBERNETES_MANIFEST_JOBS_SH}'\n"
         "apply_file_configmap demo-ns demo-cm --from-file=context.tgz=/tmp/archive.tgz\n",
         env,
+        sources=[SCENE_IDENTITY_SH, KUBERNETES_MANIFEST_JOBS_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -237,10 +235,9 @@ def test_delete_k8s_job_if_present_uses_ignore_not_found(tmp_path: Path) -> None
     )
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
-        f"source '{KUBERNETES_MANIFEST_JOBS_SH}'\n"
         "delete_k8s_job_if_present demo-ns rerun-job\n",
         env,
+        sources=[SCENE_IDENTITY_SH, KUBERNETES_MANIFEST_JOBS_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -279,11 +276,9 @@ def test_apply_rendered_k8s_manifest_renders_template_before_apply(tmp_path: Pat
     )
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
-        f"source '{MANIFEST_RENDERING_SH}'\n"
-        f"source '{KUBERNETES_MANIFEST_JOBS_SH}'\n"
         f"apply_rendered_k8s_manifest '{template_path}' demo-ns NAME rendered-cm\n",
         env,
+        sources=[SCENE_IDENTITY_SH, MANIFEST_RENDERING_SH, KUBERNETES_MANIFEST_JOBS_SH],
     )
 
     assert proc.returncode == 0, proc.stderr

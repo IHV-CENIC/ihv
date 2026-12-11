@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+- `run_shell` in `tests/support/shell_script_test_support.py` now takes `sources=`, `cwd=`,
+  `timeout=`, and `bash=`. With `sources`, it writes the `set -euo pipefail` and `source` lines
+  that 37 snippets in 14 test files wrote by hand, and it quotes each library path. Seven
+  private runners that copied the clean-bash `subprocess.run` call now use `run_shell`. Tests
+  that need other options, such as `set -uo pipefail`, keep their own prologue. The 41 test
+  files that run Bash snippets this way pass the same 341 tests as before. Seven new tests
+  cover the runner.
 - Tests now read Kubernetes manifests through `tests/support/k8s_manifest_support.py`. 140 test
   files and 2 support modules use it. `manifest_documents` replaces 122 inline
   `yaml.safe_load_all` reads, and 39 files no longer import `yaml`. 316 Pod spec reads now call

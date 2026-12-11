@@ -18,9 +18,8 @@ KUBERNETES_MANIFEST_JOBS_SH = REPO_ROOT / "k8s" / "jobs" / "kubernetes_manifest_
 def test_wait_for_k8s_job_completion_accepts_skip_mode() -> None:
     """Keep the shared wait helper's skip mode as a no-op success path."""
     proc = run_shell(
-        f"set -euo pipefail\nsource '{KUBERNETES_MANIFEST_JOBS_SH}'\n"
-        "wait_for_k8s_job_completion demo-job demo-ns skip\n"
-        "printf 'ok\\n'\n"
+        "wait_for_k8s_job_completion demo-job demo-ns skip\nprintf 'ok\\n'\n",
+        sources=[KUBERNETES_MANIFEST_JOBS_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -41,9 +40,8 @@ def test_wait_for_k8s_job_completion_uses_the_waiter_beside_the_library(
     )
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{library}'\n"
-        "SPLAT_ROOT=/nonexistent\n"
-        "wait_for_k8s_job_completion demo-job demo-ns required\n"
+        "SPLAT_ROOT=/nonexistent\nwait_for_k8s_job_completion demo-job demo-ns required\n",
+        sources=[library],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -53,8 +51,8 @@ def test_wait_for_k8s_job_completion_uses_the_waiter_beside_the_library(
 def test_wait_for_k8s_job_completion_rejects_removed_fallback_mode() -> None:
     """Reject the removed fallback wait mode instead of silently accepting it."""
     proc = run_shell(
-        f"set -euo pipefail\nsource '{KUBERNETES_MANIFEST_JOBS_SH}'\n"
-        "wait_for_k8s_job_completion demo-job demo-ns fallback\n"
+        "wait_for_k8s_job_completion demo-job demo-ns fallback\n",
+        sources=[KUBERNETES_MANIFEST_JOBS_SH],
     )
 
     assert proc.returncode == 2

@@ -33,10 +33,7 @@ def test_catalog_has_unique_components_and_existing_context_inputs():
 def test_shell_and_python_select_the_same_native_recipe(entry):
     """Select identical Dockerfile, registry name, export, and source-list fields."""
     result = run_shell(
-        "set -euo pipefail\n"
-        + "source "
-        + shlex.quote(str(ROOT / "k8s/images/k8s_image_build_common.sh"))
-        + "\nk8s_image_component_spec "
+        "k8s_image_component_spec "
         + " ".join(
             shlex.quote(value)
             for value in (
@@ -45,7 +42,8 @@ def test_shell_and_python_select_the_same_native_recipe(entry):
                 entry.component,
             )
         )
-        + "\n"
+        + "\n",
+        sources=[ROOT / "k8s/images/k8s_image_build_common.sh"],
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.rstrip("\n").split("\t") == [

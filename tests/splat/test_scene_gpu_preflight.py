@@ -102,10 +102,10 @@ def test_print_gpu_preflight_job_diagnostics_respects_log_flag(tmp_path: Path) -
     )
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{GPU_PREFLIGHT_EXECUTION_SH}'\n"
         "print_gpu_preflight_job_diagnostics demo-job demo-ns 1\n"
         "print_gpu_preflight_job_diagnostics demo-job demo-ns 0\n",
         env,
+        sources=[GPU_PREFLIGHT_EXECUTION_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -143,9 +143,9 @@ def test_wait_for_gpu_preflight_job_completion_reports_failure_diagnostics(
     )
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{GPU_PREFLIGHT_EXECUTION_SH}'\n"
         "wait_for_gpu_preflight_job_completion demo-job demo-ns\n",
         env,
+        sources=[GPU_PREFLIGHT_EXECUTION_SH],
     )
 
     assert proc.returncode == 1

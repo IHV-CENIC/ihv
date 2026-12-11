@@ -36,12 +36,12 @@ def test_failure_log_object_prefix_normalizes_path_segments() -> None:
     """Build the shared shell S3 object prefix with the canonical slug rules."""
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{PATH_HELPER_SH}'\n"
         "failure_log_object_prefix '/demo-logs/' 'job/run' 'demo ns' "
         "'demo/name' 20260618T010203Z\n"
         "printf '\\n'\n"
         "failure_log_object_prefix '' '' '' '' ''\n"
         "printf '\\n'\n",
+        sources=[PATH_HELPER_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -70,11 +70,11 @@ def test_print_k8s_job_failure_diagnostics_honors_pods_and_logs_flags(
     )
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{HELPER_SH}'\n"
         "print_k8s_job_failure_diagnostics demo-job demo-ns 1 1\n"
         "print_k8s_job_failure_diagnostics demo-job demo-ns 1 0\n"
         "print_k8s_job_failure_diagnostics demo-job demo-ns 0 1\n",
         env,
+        sources=[HELPER_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -109,9 +109,9 @@ def test_target_lookup_bounds_kubectl_and_falls_back_to_the_current_pod(
     )
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{HELPER_SH}'\n"
         "resolve_failure_log_target demo-ns pod demo-pod\n",
         env,
+        sources=[HELPER_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -128,11 +128,11 @@ def test_failure_log_require_command_reports_missing_command(tmp_path: Path) -> 
     env["PATH"] = "/usr/bin:/bin"
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{PATH_HELPER_SH}'\nsource '{HELPER_SH}'\n"
         "failure_log_require_command sh\n"
         "if declare -F require_cmd >/dev/null; then exit 9; fi\n"
         "failure_log_require_command definitely_missing_command\n",
         env,
+        sources=[PATH_HELPER_SH, HELPER_SH],
     )
 
     assert proc.returncode == 1

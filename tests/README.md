@@ -20,6 +20,13 @@ spec of a CronJob, Job, Deployment, StatefulSet, DaemonSet, or job template. Bot
 return the document's own objects, so a test can change a manifest before it renders or applies
 it.
 
+`run_shell` in `support/shell_script_test_support.py` runs a Bash snippet with
+`--noprofile --norc`, so no profile or rc file changes the result. With `sources=[...]`, the
+snippet first runs `set -euo pipefail` and then sources each library in order. A library that
+fails to load stops the run. A test that needs other options writes its own prologue. For
+example, a test that reads a failed command's status uses `set -uo pipefail`. `cwd=`,
+`timeout=`, and `bash=` go to the subprocess.
+
 `test_s3_media_localization.py` checks temporary-file cleanup after normal exits, consumer
 errors, partial sidecar staging, and GPS parser errors. Downloads use local test files.
 

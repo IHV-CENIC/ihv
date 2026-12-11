@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.shell_script_test_support import run_shell
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PIPELINE_COMMON = REPO_ROOT / "splat" / "images" / "splat-trainer" / "pipeline_common.sh"
 COLMAP_OUTPUT_HELPERS = (
@@ -32,17 +34,8 @@ def run_pipeline_shell(
         runtime_env.pop(name, None)
     runtime_env.update(env or {})
 
-    source_lines = [f"source '{PIPELINE_COMMON}'"]
-    if helper is not None:
-        source_lines.append(f"source '{helper}'")
-    command = "\n".join(["set -euo pipefail", *source_lines, script])
-    return subprocess.run(
-        ["/bin/bash", "--noprofile", "--norc", "-lc", command],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=runtime_env,
-    )
+    libraries = [PIPELINE_COMMON] if helper is None else [PIPELINE_COMMON, helper]
+    return run_shell(script, runtime_env, sources=libraries)
 
 
 @pytest.mark.parametrize(

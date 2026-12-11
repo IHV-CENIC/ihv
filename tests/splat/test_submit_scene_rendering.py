@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
 import textwrap
 from pathlib import Path
 
@@ -11,7 +10,7 @@ import pytest
 import yaml
 
 from tests.support.k8s_manifest_support import pod_spec_of
-from tests.support.shell_script_test_support import write_executable
+from tests.support.shell_script_test_support import run_shell, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -87,14 +86,7 @@ def render_submit_scene_templates(
     )
 
     env.update(placement or {})
-    proc = subprocess.run(
-        ["/bin/bash", "--noprofile", "--norc", "-lc", command],
-        check=False,
-        capture_output=True,
-        text=True,
-        cwd=REPO_ROOT,
-        env=env,
-    )
+    proc = run_shell(command, env, cwd=REPO_ROOT)
 
     assert proc.returncode == 0, proc.stderr
     assert train_output.exists(), f"stdout={proc.stdout}\nstderr={proc.stderr}"

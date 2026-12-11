@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
+
+from tests.support.shell_script_test_support import run_shell
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -15,20 +16,13 @@ COMMAND_HELPERS = (
 def resolve_checkpoint_args(help_out: str) -> list[str]:
     """Run the shell helper and collect its checkpoint args as one Python list."""
     script = (
-        "set -euo pipefail\n"
-        f"source '{COMMAND_HELPERS}'\n"
         "help_out=$(cat <<'EOF'\n"
         f"{help_out}\n"
         "EOF\n"
         ")\n"
         'resolve_nerfstudio_checkpoint_args "$help_out" 5000 3\n'
     )
-    proc = subprocess.run(
-        ["/bin/bash", "--noprofile", "--norc", "-lc", script],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    proc = run_shell(script, sources=[COMMAND_HELPERS])
     assert proc.returncode == 0, proc.stderr
     return proc.stdout.splitlines()
 

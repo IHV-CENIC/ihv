@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 
@@ -90,22 +91,43 @@ def write_arg_logger_executable(path: Path, log_env_var: str) -> None:
 def run_shell(
     script: str,
     env: dict[str, str] | None = None,
+    *,
+    sources: Iterable[str | Path] = (),
+    cwd: str | Path | None = None,
+    timeout: float | None = None,
+    bash: str | Path = "/bin/bash",
 ) -> subprocess.CompletedProcess[str]:
     """Run one short shell snippet in a clean bash subprocess.
+
+    Bash starts with ``--noprofile --norc``, so no profile or rc file changes the result.
 
     Args:
         script: Bash source passed to ``bash -lc``.
         env: Optional subprocess environment. Defaults to the current process environment.
+        sources: Bash libraries to load before ``script``. When any is given, the snippet first
+            runs ``set -euo pipefail`` and then sources each library in order, so a library
+            that fails to load stops the run.
+        cwd: Optional working directory. Defaults to the current directory.
+        timeout: Optional limit in seconds for the run.
+        bash: Bash executable, for a test that needs one particular build.
 
     Returns:
         Completed subprocess result with captured text stdout and stderr.
+
+    Raises:
+        subprocess.TimeoutExpired: If the run takes longer than ``timeout``.
     """
+    source_lines = [f"source {shlex.quote(str(library))}" for library in sources]
+    if source_lines:
+        script = "\n".join(["set -euo pipefail", *source_lines, script])
     return subprocess.run(
-        ["/bin/bash", "--noprofile", "--norc", "-lc", script],
+        [bash, "--noprofile", "--norc", "-lc", script],
         check=False,
         capture_output=True,
         text=True,
+        cwd=cwd,
         env=env,
+        timeout=timeout,
     )
 
 

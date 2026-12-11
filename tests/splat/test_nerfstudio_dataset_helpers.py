@@ -7,6 +7,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from tests.support.shell_script_test_support import run_shell
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TRAINER_ROOT = REPO_ROOT / "splat" / "images" / "splat-trainer"
@@ -21,16 +23,7 @@ def run_dataset_shell(
 ) -> subprocess.CompletedProcess[str]:
     """Run a shell snippet with the shared runtime and dataset owner loaded."""
 
-    command = (
-        f"set -euo pipefail\nsource '{PIPELINE_COMMON}'\nsource '{DATASET_HELPERS}'\n{script}"
-    )
-    return subprocess.run(
-        ["/bin/bash", "--noprofile", "--norc", "-lc", command],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
+    return run_shell(script, env, sources=[PIPELINE_COMMON, DATASET_HELPERS])
 
 
 def test_training_input_owner_resolves_shared_colmap_paths(tmp_path: Path) -> None:

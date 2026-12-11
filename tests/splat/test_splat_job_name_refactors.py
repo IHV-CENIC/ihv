@@ -23,8 +23,8 @@ CLEANUP_SCENE_SH = REPO_ROOT / "splat" / "scripts" / "cleanup_scene.sh"
 def compute_job_name(prefix: str, scene_id: str, run_id: str) -> str:
     """Return the canonical bounded job name for one scene/run stage."""
     proc = run_shell(
-        f"set -euo pipefail\nsource '{SCENE_IDENTITY_SH}'\n"
-        f"printf '%s\n' \"$(make_k8s_job_name '{prefix}' '{scene_id}' '{run_id}')\"\n"
+        f"printf '%s\n' \"$(make_k8s_job_name '{prefix}' '{scene_id}' '{run_id}')\"\n",
+        sources=[SCENE_IDENTITY_SH],
     )
     assert proc.returncode == 0, proc.stderr
     return proc.stdout.strip()

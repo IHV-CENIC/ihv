@@ -21,9 +21,9 @@ SPLAT_BUILD_MANIFEST = REPO_ROOT / "splat" / "images" / "splat_image_build_manif
 def test_explicit_native_build_identity_preserves_defaults_and_rejects_invalid_names():
     """Accept a valid CI identity without silently changing a supplied name."""
     proc = run_shell(
-        f"set -euo pipefail\nsource '{COMMON_SH}'\n"
         "k8s_image_build_job_name default-name\n"
-        "IHV_IMAGE_BUILD_JOB_NAME=ihv-review-6066-123 k8s_image_build_job_name default-name\n"
+        "IHV_IMAGE_BUILD_JOB_NAME=ihv-review-6066-123 k8s_image_build_job_name default-name\n",
+        sources=[COMMON_SH],
     )
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.splitlines() == ["default-name", "ihv-review-6066-123"]
@@ -39,11 +39,10 @@ def test_k8s_image_build_common_sanitizes_tags_and_job_names() -> None:
     """Normalize registry tags and Kubernetes names through the shared helper."""
 
     proc = run_shell(
-        f"set -euo pipefail\n"
-        f"source '{COMMON_SH}'\n"
         "k8s_image_sanitize_tag 'feature/foo:bar @baz!'\n"
         "printf '\\n'\n"
-        "k8s_image_sanitize_k8s_name 'Build_IHV.Map:Tag'\n"
+        "k8s_image_sanitize_k8s_name 'Build_IHV.Map:Tag'\n",
+        sources=[COMMON_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -57,12 +56,11 @@ def test_k8s_image_build_common_bounds_long_job_names_without_collisions() -> No
     """Keep generated Job names valid while retaining their timestamp suffix."""
 
     proc = run_shell(
-        f"set -euo pipefail\n"
-        f"source '{COMMON_SH}'\n"
         "k8s_image_sanitize_k8s_name "
         "'build-ihv-image-archive-publisher-20260819-token-reuse-v2-031326'\n"
         "k8s_image_sanitize_k8s_name "
-        "'build-ihv-image-archive-publisher-20260819-token-reuse-v3-031326'\n"
+        "'build-ihv-image-archive-publisher-20260819-token-reuse-v3-031326'\n",
+        sources=[COMMON_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -77,9 +75,7 @@ def test_k8s_image_build_common_reports_missing_required_command() -> None:
     """Emit the shared missing-command error with the builder exit code."""
 
     proc = run_shell(
-        f"set -euo pipefail\n"
-        f"source '{COMMON_SH}'\n"
-        "k8s_image_require_cmd definitely-missing-ihv-tool\n"
+        "k8s_image_require_cmd definitely-missing-ihv-tool\n", sources=[COMMON_SH]
     )
 
     assert proc.returncode == 2
@@ -90,10 +86,9 @@ def test_k8s_image_build_common_reports_missing_required_environment() -> None:
     """Emit the same builder exit code when a required environment value is empty."""
 
     proc = run_shell(
-        f"set -euo pipefail\n"
-        f"source '{COMMON_SH}'\n"
         "unset IHV_REQUIRED_IMAGE_BUILD_VALUE\n"
-        "k8s_image_require_env IHV_REQUIRED_IMAGE_BUILD_VALUE\n"
+        "k8s_image_require_env IHV_REQUIRED_IMAGE_BUILD_VALUE\n",
+        sources=[COMMON_SH],
     )
 
     assert proc.returncode == 2
@@ -135,8 +130,6 @@ def test_splat_build_context_prefers_git_auth_and_normalizes_https_url() -> None
     """Auto mode should keep Git priority and construct the HTTPS credential contract."""
 
     proc = run_shell(
-        f"set -euo pipefail\n"
-        f"source '{SPLAT_BUILD_CONTEXT}'\n"
         "BUILD_CONTEXT_SOURCE=auto\n"
         "GIT_CLONE_URL=git@gitlab.example:group/repo.git\n"
         "GIT_CLONE_REF=main\n"
@@ -149,7 +142,8 @@ def test_splat_build_context_prefers_git_auth_and_normalizes_https_url() -> None
         "TRAIN_CONTEXT_SUBPATH=splat/images/splat-trainer\n"
         "configure_splat_image_build_context\n"
         'printf \'%s\\n\' "$build_context_source" "$GIT_CLONE_URL"\n'
-        '[[ "$git_auth_env_block" == *GIT_USERNAME* ]]\n'
+        '[[ "$git_auth_env_block" == *GIT_USERNAME* ]]\n',
+        sources=[SPLAT_BUILD_CONTEXT],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -163,8 +157,6 @@ def test_splat_build_context_configures_s3_archive_roots() -> None:
     """S3 mode should disable Git and route trainer and COLMAP archive keys directly."""
 
     proc = run_shell(
-        f"set -euo pipefail\n"
-        f"source '{SPLAT_BUILD_CONTEXT}'\n"
         "BUILD_CONTEXT_SOURCE=s3\n"
         "GIT_CLONE_URL=git@example.invalid:group/repo.git\n"
         "GIT_CLONE_REF=main\n"
@@ -179,7 +171,8 @@ def test_splat_build_context_configures_s3_archive_roots() -> None:
         'printf \'%s\\n\' "$build_context_source" "$GIT_CLONE_URL" '
         '"$GIT_CLONE_REF" "$TRAIN_CONTEXT_SUBPATH" '
         '"$active_s3_context_bucket" "$active_train_s3_context_key" '
-        '"$active_colmap_s3_context_key"\n'
+        '"$active_colmap_s3_context_key"\n',
+        sources=[SPLAT_BUILD_CONTEXT],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -198,8 +191,6 @@ def test_splat_build_manifest_passes_context_contract_to_template_owner() -> Non
     """The manifest owner should materialize workspace, tar, S3, and template inputs."""
 
     proc = run_shell(
-        f"set -euo pipefail\n"
-        f"source '{SPLAT_BUILD_MANIFEST}'\n"
         "IMAGE_TAR_PVC_NAME=\n"
         "REGISTRY_SECRET_NAME=registry-auth\n"
         "GIT_CLONE_URL=\n"
@@ -220,7 +211,8 @@ def test_splat_build_manifest_passes_context_contract_to_template_owner() -> Non
         '"$S3_CONTEXT_BUCKET" "$S3_CONTEXT_KEY" "$*"\n'
         "}\n"
         "render_splat_image_build_job template.yaml build-job image:tag Dockerfile "
-        "trainer '            - --build-arg=DEMO=1' context.tgz\n"
+        "trainer '            - --build-arg=DEMO=1' context.tgz\n",
+        sources=[SPLAT_BUILD_MANIFEST],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -264,7 +256,6 @@ def test_stage_source_file_keeps_literal_names_copy_modes_and_symlink_behavior(t
     source.chmod(0o751)
     (nested / "alias.sh").symlink_to(source)
     proc = run_shell(
-        f"set -euo pipefail\nsource {shlex.quote(str(COMMON_SH))}\n"
         "umask 027\n"
         + "".join(
             f"k8s_image_stage_source_file {shlex.quote(str(root))} "
@@ -274,7 +265,8 @@ def test_stage_source_file_keeps_literal_names_copy_modes_and_symlink_behavior(t
                 "nested directory/[literal]*.sh",
                 "nested directory/alias.sh",
             )
-        )
+        ),
+        sources=[COMMON_SH],
     )
     assert proc.returncode == 0, proc.stderr
     assert (context / "plain.txt").read_bytes() == b"root payload"
@@ -296,9 +288,9 @@ def test_stage_source_file_preserves_existing_destination_mode(tmp_path):
     staged.write_bytes(b"previous")
     staged.chmod(0o600)
     proc = run_shell(
-        f"set -euo pipefail\nsource {shlex.quote(str(COMMON_SH))}\n"
         f"k8s_image_stage_source_file {shlex.quote(str(root))} "
-        f"{shlex.quote(str(context))} payload\n"
+        f"{shlex.quote(str(context))} payload\n",
+        sources=[COMMON_SH],
     )
     assert proc.returncode == 0, proc.stderr
     assert staged.read_bytes() == b"replacement"
@@ -314,10 +306,10 @@ def test_stage_source_file_propagates_missing_source_and_parent_failures(tmp_pat
     (root / "payload").write_bytes(b"source")
     for context, relative in ((tmp_path / "context", "missing"), (blocked, "payload")):
         proc = run_shell(
-            f"set -euo pipefail\nsource {shlex.quote(str(COMMON_SH))}\n"
             f"k8s_image_stage_source_file {shlex.quote(str(root))} "
             f"{shlex.quote(str(context))} {relative}\n"
-            "printf unexpected-success\n"
+            "printf unexpected-success\n",
+            sources=[COMMON_SH],
         )
         assert proc.returncode != 0
         assert "unexpected-success" not in proc.stdout
@@ -341,9 +333,9 @@ def test_stage_source_list_stages_each_named_path_and_stops_at_the_first_failure
     # The last line has no newline. It must still be staged.
     listing.write_text("pkg/one.py\ntree/\ntwo name.json", encoding="utf-8")
     proc = run_shell(
-        f"set -euo pipefail\nsource {shlex.quote(str(COMMON_SH))}\n"
         f"k8s_image_stage_source_list {shlex.quote(str(root))} "
-        f"{shlex.quote(str(context))} {shlex.quote(str(listing))}\n"
+        f"{shlex.quote(str(context))} {shlex.quote(str(listing))}\n",
+        sources=[COMMON_SH],
     )
     assert proc.returncode == 0, proc.stderr
     staged = sorted(

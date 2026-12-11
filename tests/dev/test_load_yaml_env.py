@@ -30,12 +30,12 @@ def test_load_yaml_env_serializes_structured_values_and_preserves_exports(
     )
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{LOAD_YAML_ENV_SH}'\n"
         "export KEEP=shell-value\n"
         f"load_yaml_env '{config_path}' 0\n"
         "printf 'KEEP=%s\\nFLAG=%s\\nDATA=%s\\nITEMS=%s\\n' "
         '"$KEEP" "$FLAG" "$DATA" "$ITEMS"\n',
         os.environ.copy(),
+        sources=[LOAD_YAML_ENV_SH],
     )
 
     assert proc.returncode == 0, proc.stderr
@@ -54,10 +54,9 @@ def test_load_yaml_env_if_present_warns_without_failing_for_missing_files(
     missing_path = tmp_path / "missing.yaml"
 
     proc = run_shell(
-        f"set -euo pipefail\nsource '{LOAD_YAML_ENV_SH}'\n"
-        f"load_yaml_env_if_present '{missing_path}' 0 scene\n"
-        "printf 'after=ok\n'\n",
+        f"load_yaml_env_if_present '{missing_path}' 0 scene\nprintf 'after=ok\n'\n",
         os.environ.copy(),
+        sources=[LOAD_YAML_ENV_SH],
     )
 
     assert proc.returncode == 0, proc.stderr

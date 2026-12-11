@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.shell_script_test_support import run_shell
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RUNNER_ROOT = REPO_ROOT / "splat" / "images" / "colmap-runner"
@@ -103,10 +105,6 @@ def run_reconstruction_shell(
     runtime_env["PATH"] = f"{REPO_ROOT / '.venv/bin'}:{runtime_env['PATH']}"
     command = "\n".join(
         (
-            "set -euo pipefail",
-            f"source '{PIPELINE_COMMON}'",
-            f"source '{OUTPUT_HELPERS}'",
-            f"source '{RECONSTRUCTION_HELPERS}'",
             # Preset resolution probes the CLI. Avoid depending on host COLMAP.
             'colmap() { if [[ "${2:-}" == "-h" ]]; then printf "legacy CLI\\n"; '
             'elif [[ "$1" == "--version" ]]; then printf "COLMAP test\\n"; '
@@ -114,13 +112,12 @@ def run_reconstruction_shell(
             script,
         )
     )
-    return subprocess.run(
-        [reconstruction_bash(), "--noprofile", "--norc", "-lc", command],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=runtime_env,
+    return run_shell(
+        command,
+        runtime_env,
+        sources=[PIPELINE_COMMON, OUTPUT_HELPERS, RECONSTRUCTION_HELPERS],
         timeout=60,
+        bash=reconstruction_bash(),
     )
 
 
