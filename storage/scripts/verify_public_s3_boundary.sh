@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Verify the anonymous ihv-cenic S3 boundary without printing credentials. If the deliberately
-# unsigned write probe unexpectedly succeeds, remove that exact probe object with the operator
-# identity before failing.
+# Purpose: Check the anonymous S3 boundary of the policy in
+#   storage/config/ihv-public-read-policy.json with unsigned requests.
+# Usage: ./storage/scripts/verify_public_s3_boundary.sh
+# Environment: the same variables and storage.yaml defaults as audit_public_s3_prefix.sh. The
+#   Secret gives the AWS keys for the probe cleanup.
+# Requires: kubectl, aws, curl, and python3 with PyYAML.
+# Output: one name=HTTP-status line for each request, or one ERROR line if the unsigned PUT
+#   succeeds.
+# Exit: 0 when all statuses match. Listings of the bucket root and IHV_UPLOAD/_reference/ must
+#   return 403. Listings of IHV/, IHV_UPLOAD/_unsorted/, and IHV/PUBLISHED/ must return 200.
+#   A GET of IHV/PUBLISHED/.DS_Store must return 200. The unsigned PUT and DELETE must return
+#   403. Any other status exits nonzero.
+# Side effects: if the policy wrongly allows the unsigned PUT, a timestamped probe key appears
+#   below IHV/PUBLISHED/. The script deletes that exact key with the Secret's AWS keys and
+#   exits 1.
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export K8S_NAMESPACE="${K8S_NAMESPACE:-ihv-cenic}"

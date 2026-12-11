@@ -2,6 +2,13 @@
 
 ## 2026-12-11
 
+- The two public S3 boundary checks are now storage tools in `storage/scripts/`.
+  `audit_public_s3_prefix.sh` failed before the move. Its repository root resolved to
+  `storage/`, so it sourced a missing `storage_env.sh`. It now finds the checkout root. A new
+  test checks the self-relative root in the tracked shell scripts. `storage/README.md`
+  describes both checks, and the storage folder map now names `s3/`, `config/`, and
+  `diagnostics/`. `SECURITY.md` no longer limits the public-read policy to the published
+  prefix. It points to the two prefixes of the September 17 policy and to the boundary check.
 - Two build guides now match the image code. In `dev/README.md`, review CI builds the 31
   catalog images, with sorter and publisher. The MCP repository builds its own image in its own
   CI. The guide counts six catalog builders, not five. In `k8s/README.md`, the support builder

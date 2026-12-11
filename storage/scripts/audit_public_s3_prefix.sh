@@ -1,10 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Audit the live ihv-cenic bucket policy and the top-level contents below the intended public
-# prefix without printing credentials or object contents.
+# Purpose: Print the live bucket policy statements and the top level of IHV/PUBLISHED/ without
+#   printing credentials or object contents.
+# Usage: ./storage/scripts/audit_public_s3_prefix.sh
+# Environment: K8S_NAMESPACE (default ihv-cenic), S3_SECRET_NAME (default s3-credentials), and
+#   S3_BUCKET (default ihv-cenic). splat/scripts/storage_env.sh reads S3_ENDPOINT_URL from
+#   splat/configs/storage.yaml when it is unset, then fills unset AWS keys from the Secret.
+# Requires: kubectl, aws, jq, and python3 with PyYAML.
+# Output: two JSON documents. The first holds the policy statements. The second holds the
+#   prefixes and direct objects one level below IHV/PUBLISHED/.
+# Side effects: none. The script only reads.
+# Exit: 0 after both reads. A failed read exits nonzero.
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export K8S_NAMESPACE="${K8S_NAMESPACE:-ihv-cenic}"
 export S3_SECRET_NAME="${S3_SECRET_NAME:-s3-credentials}"
 export S3_BUCKET="${S3_BUCKET:-ihv-cenic}"

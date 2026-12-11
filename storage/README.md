@@ -14,11 +14,14 @@ writer ownership, and recovery boundaries. For project-level orientation see the
 
 ```text
 storage/
-  k8s/        - Kubernetes manifests (PVCs, WebDAV server, CronJobs, helper pods)
-  scripts/    - Shell/Python helpers for S3 and CephFS operations
-  recovery/   - Audited S3 recovery commands and report helpers
-  macos/      - macOS LaunchAgent files and the one-time install script
-  windows/    - Windows PowerShell drive-letter mount helpers
+  k8s/         - Kubernetes manifests (PVCs, WebDAV server, CronJobs, helper pods)
+  scripts/     - Shell/Python helpers for S3 and CephFS operations
+  s3/          - Shared S3 clients, URIs, object metadata, and verified promotion
+  config/      - The saved public-read bucket policy
+  recovery/    - Audited S3 recovery commands and report helpers
+  macos/       - macOS LaunchAgent files and the one-time install script
+  windows/     - Windows PowerShell drive-letter mount helpers
+  diagnostics/ - One-off incident probes
 ```
 
 ## East Dagster artifact backup
@@ -288,6 +291,15 @@ policy first. Do not use the single-prefix helper below to restore the two-prefi
 that prefix. Override `S3_PUBLIC_READ_PREFIX` only for another explicitly published
 data-product boundary. The wrapper rejects empty, absolute, and parent-traversing prefixes.
 Anonymous PUT and delete remain denied.
+
+Two commands read the live boundary. `audit_public_s3_prefix.sh` prints the live policy
+statements and the top level of `IHV/PUBLISHED/`. `verify_public_s3_boundary.sh` sends unsigned
+requests. It fails unless listings of the bucket root and `IHV_UPLOAD/_reference/` return 403.
+Listings of the public prefixes and a GET of one published object must return 200. Anonymous
+PUT and DELETE must return 403. Both commands take AWS keys from the `s3-credentials` Secret
+and the endpoint from `splat/configs/storage.yaml`, unless those values are already set. If an
+unsigned PUT succeeds, `verify_public_s3_boundary.sh` deletes its probe object with those keys
+and exits 1.
 
 ### Publish a COG for HTTP clients
 

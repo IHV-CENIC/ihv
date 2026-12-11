@@ -102,7 +102,8 @@ token. We should rotate values previously exposed in repository history outside 
 repository. Deleting them from the working tree does not revoke them.
 
 Published HTTPS COG assets are intentionally anonymous-read data products, not interactive
-portals. Keep that public-read policy limited to the published prefix.
+portals. Keep the public-read policy limited to the two prefixes in the
+[September 17 update](#s3-public-access-update-september-17-2026).
 
 ## 2026-08-21 least-privilege repeat audit
 
@@ -140,6 +141,8 @@ granted.
 The applied policy is
 [storage/config/ihv-public-read-policy.json](storage/config/ihv-public-read-policy.json). See
 [ACCESS.md](ACCESS.md#read-only-object-storage) for anonymous client instructions.
+[`verify_public_s3_boundary.sh`](storage/scripts/verify_public_s3_boundary.sh) checks this
+boundary with unsigned requests.
 
 ## Anonymous sensor API: September 17, 2026
 
