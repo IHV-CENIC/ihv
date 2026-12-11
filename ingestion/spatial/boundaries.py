@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from GIS.kmz.kml_polygon_geometry import coordinate_bounds
+from common.values.planar_polygon import coordinate_bounds
 from ingestion.spatial.spatial_kml import (
     Coordinate,
     UGCS_ROUTE_BOUNDARY_TYPE,

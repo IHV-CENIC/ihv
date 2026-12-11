@@ -14,7 +14,7 @@ from statistics import median
 from itertools import pairwise
 from typing import Any
 
-from GIS.kmz.kml_polygon_geometry import point_in_polygon
+from common.values.planar_polygon import point_in_polygon
 from ingestion.spatial.spatial_assignment_outliers import TAKEOFF_LANDING_OUTLIER_BLOCKS
 from ingestion.spatial.spatial_kml import (
     BlockPolygons,

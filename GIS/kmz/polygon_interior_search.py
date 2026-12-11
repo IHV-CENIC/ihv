@@ -1,14 +1,14 @@
 """Search polygon interiors for stable label anchors.
 
-This module owns edge-distance scoring, polylabel approximation, and sampled clamping. Generic
-KML parsing and planar geometry remain in :mod:`GIS.kmz.kml_polygon_geometry`.
+This module owns edge-distance scoring, polylabel approximation, and sampled clamping. Its
+containment and distance primitives come from :mod:`common.values.planar_polygon`.
 """
 
 from __future__ import annotations
 
 import math
 
-from GIS.kmz.kml_polygon_geometry import (
+from common.values.planar_polygon import (
     bounds_center,
     coordinate_bounds,
     point_in_polygon,

@@ -6,7 +6,7 @@ from collections.abc import Mapping as _Mapping
 from collections.abc import Sequence as _Sequence
 from typing import Any as _Any
 
-from GIS.kmz.kml_polygon_geometry import coordinate_bounds as _coordinate_bounds
+from common.values.planar_polygon import coordinate_bounds as _coordinate_bounds
 from ingestion.spatial.spatial_footprint_geometry import (
     convex_footprint_polygon as _convex_footprint_polygon,
 )

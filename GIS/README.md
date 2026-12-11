@@ -79,10 +79,11 @@ use a protected block-label style: exports retain it while normalization preserv
 
 ### KMZ geometry and XML owners
 
-KMZ geometry and complete block-label updates use four owners:
+KMZ geometry and block-label updates use these modules:
 
-- `GIS.kmz.kml_polygon_geometry` owns KML ring parsing plus shared planar containment,
-  GeoJSON-ordered coordinate bounds, centroid, and segment-distance primitives.
+- `GIS.kmz.kml_polygon_geometry` reads coordinate rings from KML elements.
+- `common.values.planar_polygon` provides planar containment, GeoJSON-ordered coordinate
+  bounds, centroid, and segment distance.
 - `GIS.kmz.polygon_interior_search` directly owns signed edge distance, polylabel search, and
   sampled target clamping.
 - `GIS.kmz.kmz_label_geometry` retains label-anchor and guide-line math.

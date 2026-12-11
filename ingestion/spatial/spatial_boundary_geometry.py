@@ -10,7 +10,7 @@ from collections.abc import Sequence
 import math
 from typing import Any
 
-from GIS.kmz.kml_polygon_geometry import (
+from common.values.planar_polygon import (
     point_in_polygon as _point_in_polygon,
     point_segment_distance as _point_segment_distance,
 )

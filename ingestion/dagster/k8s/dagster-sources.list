@@ -31,6 +31,7 @@ common/io/kubectl.py
 common/io/subprocess_helpers.py
 common/values/geographic_distance.py
 common/values/numeric_values.py
+common/values/planar_polygon.py
 common/values/summary_values.py
 common/values/text_values.py
 common/values/time_helpers.py

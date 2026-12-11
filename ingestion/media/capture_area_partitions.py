@@ -18,7 +18,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from common.io.json_helpers import canonical_json_bytes
-from GIS.kmz.kml_polygon_geometry import point_in_polygon, point_segment_distance
+from common.values.planar_polygon import point_in_polygon, point_segment_distance
 from ingestion.spatial.geojson_polygon_geometry import (
     polygon_groups_from_geojson,
     PolygonRings,

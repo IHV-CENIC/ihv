@@ -1019,7 +1019,7 @@ Current limitations:
   writer stores dataset capture paths and footprints in dedicated PostGIS tables when those
   fields are present.
 
-  `GIS.kmz.kml_polygon_geometry` owns GeoJSON-ordered coordinate bounds.
+  `common.values.planar_polygon` owns GeoJSON-ordered coordinate bounds.
   `ingestion.sorter.block_polygon_lookup` groups those bounds for named-polygon point lookup,
   while `block_hit_summaries` owns shared hit counting, ranking, and report ordering.
 

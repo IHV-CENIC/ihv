@@ -16,7 +16,7 @@ from typing import Any
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from GIS.kmz.kml_polygon_geometry import coordinate_bounds
+from common.values.planar_polygon import coordinate_bounds
 from common.values.text_values import stripped_text as _stripped_text
 
 PublicAssetProbe = Callable[[str], bool]

@@ -2,6 +2,9 @@
 
 ## 2026-12-11
 
+- Six planar polygon functions moved from the KML parser to `common.values.planar_polygon`. The
+  sorter, map ingestion, and KMZ commands use the shared geometry. The KML parser still reads
+  XML rings with the same coordinate rules.
 - The ThingsBoard device-health and soil dashboard commands moved from `GIS/scripts/` to
   `sensors/dashboard/thingsboard/`. The three commands use the same input paths, output paths,
   and dashboard rules.

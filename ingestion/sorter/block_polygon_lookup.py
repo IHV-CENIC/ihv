@@ -1,15 +1,14 @@
 """Map GPS points to named block polygons.
 
-The sorter receives current typed polygons from PostGIS. Generic polygon containment and
-bounds are owned by ``GIS.kmz.kml_polygon_geometry`` because those coordinate algorithms are
-storage-format independent.
+The sorter receives current typed polygons from PostGIS. It uses containment and bounds
+from :mod:`common.values.planar_polygon`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from GIS.kmz.kml_polygon_geometry import coordinate_bounds, point_in_polygon
+from common.values.planar_polygon import coordinate_bounds, point_in_polygon
 
 
 def build_block_bounds(

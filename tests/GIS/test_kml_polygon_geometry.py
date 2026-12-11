@@ -14,9 +14,9 @@ from GIS.kmz import (
     kml_tree_queries,
     polygon_interior_search,
 )
-from GIS.kmz.kml_polygon_geometry import (
+from GIS.kmz.kml_polygon_geometry import coordinate_rings_from_element
+from common.values.planar_polygon import (
     coordinate_bounds,
-    coordinate_rings_from_element,
     point_in_polygon,
     polygon_centroid,
     polygon_signed_area,
@@ -88,7 +88,7 @@ def test_shared_polygon_owner_supports_block_lookup_and_label_math() -> None:
 
 
 def test_polygon_owner_extracts_map_ready_coordinate_rings() -> None:
-    """Keep generic KML coordinate-ring parsing beside the polygon primitives."""
+    """Keep usable KML coordinate rings available to map ingestion."""
 
     element = ET.fromstring(
         "<Document><Polygon><coordinates>0,0 4,0 4,4</coordinates></Polygon>"
@@ -138,7 +138,7 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
         REPO_ROOT / "ingestion/spatial/spatial_capture_geometry.py",
     ]
 
-    assert "from GIS.kmz.kml_polygon_geometry import coordinate_bounds, point_in_polygon" in (
+    assert "from common.values.planar_polygon import coordinate_bounds, point_in_polygon" in (
         lookup_source
     )
     assert "def point_in_polygon" not in lookup_source
@@ -163,6 +163,10 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
     assert "polylabel_point" not in kml_polygon_geometry.__dict__
     assert "nearest_inside_to_target" not in kml_polygon_geometry.__dict__
     assert "point_to_polygon_signed_distance" not in kml_polygon_geometry.__dict__
+    assert kml_polygon_geometry.__all__ == [
+        "coordinate_rings_from_element",
+        "polygon_outer_rings",
+    ]
     assert polygon_interior_search.__all__ == [
         "nearest_inside_to_target",
         "point_to_polygon_signed_distance",
@@ -172,7 +176,8 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
     assert "def nearest_inside_to_target" not in geometry_source
     assert "def polylabel_point" not in label_source
     assert "def nearest_inside_to_target" not in label_source
-    assert "from GIS.kmz.kml_polygon_geometry import (" in placement_source
+    assert "from GIS.kmz.kml_polygon_geometry import polygon_outer_rings" in placement_source
+    assert "from common.values.planar_polygon import" in placement_source
     assert "from GIS.kmz.polygon_interior_search import nearest_inside_to_target" in (
         placement_source
     )

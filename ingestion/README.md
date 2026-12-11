@@ -407,7 +407,7 @@ materialized-stage contract and pure final summary/path shaping used by the stag
 `spatial_capture_geometry.py` owns bounded GPS-to-GeoJSON point/path construction, derived
 footprints, and assignment-ready point extraction. Capture, live-boundary, and public-COG
 adapters serialize their distinct records while reusing the GeoJSON-ordered coordinate-bounds
-primitive from `GIS.kmz.kml_polygon_geometry`. `spatial_record_candidates.py` separately owns
+primitive from `common.values.planar_polygon`. `spatial_record_candidates.py` separately owns
 stable spatial asset IDs and projection of capture geometry plus block evidence into
 dataset-facing records. Intake analysis, regrouping, extracted-metadata assembly, and spatial
 reclassification import those direct owners.

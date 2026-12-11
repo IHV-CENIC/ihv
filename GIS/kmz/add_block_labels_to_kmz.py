@@ -30,10 +30,10 @@ from GIS.kmz.kml_tree_queries import (
     visible_name,
     document_or_folder_container,
 )
-from GIS.kmz.kml_polygon_geometry import (
+from GIS.kmz.kml_polygon_geometry import polygon_outer_rings
+from common.values.planar_polygon import (
     coordinate_bounds,
     polygon_centroid,
-    polygon_outer_rings,
     polygon_signed_area,
 )
 from GIS.kmz.kmz_label_geometry import (

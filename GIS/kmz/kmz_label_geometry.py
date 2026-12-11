@@ -1,15 +1,14 @@
 """Compute interior anchors and guide lines for KMZ block-label placement.
 
-Generic KML polygon parsing and planar geometry live in
-:mod:`GIS.kmz.kml_polygon_geometry`, while interior search lives in
-:mod:`GIS.kmz.polygon_interior_search`. This module owns only label-specific placement policy.
+This module uses planar geometry from :mod:`common.values.planar_polygon` and
+interior search from :mod:`GIS.kmz.polygon_interior_search`.
 """
 
 from __future__ import annotations
 
 import math
 
-from GIS.kmz.kml_polygon_geometry import (
+from common.values.planar_polygon import (
     bounds_center,
     coordinate_bounds,
     point_in_polygon,
