@@ -2,6 +2,14 @@
 
 ## 2026-12-11
 
+- Eight modules moved from `ingestion/sorting/` to `ingestion/intake/`: `set_quality_flags`,
+  `processed_unsorted_sources`, `single_block_source_grouping` and its policy, and
+  `split_candidates` with its evidence, route, and section modules. Unsorted intake builds on
+  them, and sorting builds on intake. `split_candidate_policy` moved to `ingestion/contracts/`,
+  because review also reads its thresholds. Only import paths and one docstring reference
+  changed inside the files. This removes the last two-way imports between ingestion folders.
+  `tests/ingestion/test_ingestion_package_direction.py` now keeps intake from importing
+  sorting.
 - `postgis_reference` and `spatial_boundary_source` moved from `ingestion/spatial/` to
   `ingestion/catalog/`. They read boundary geometry from the live catalog tables through
   `LiveCatalogStore`. Only one import path changed inside the files. This removes the two-way

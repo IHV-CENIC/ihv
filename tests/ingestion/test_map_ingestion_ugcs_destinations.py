@@ -458,7 +458,7 @@ def test_empty_folder_marker_copy_requires_matching_size_and_etag() -> None:
 
 def test_grouped_sorted_report_uses_block_path_alias() -> None:
     """Grouped report paths use the same block spelling as archive paths."""
-    from ingestion.sorting.single_block_source_grouping_policy import (
+    from ingestion.intake.single_block_source_grouping_policy import (
         build_single_block_source_group,
     )
 

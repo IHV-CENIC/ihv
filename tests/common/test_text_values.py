@@ -33,7 +33,7 @@ from ingestion.contracts import report_sets
 from ingestion.review import review_queue
 from ingestion.storage import s3_media_objects
 from ingestion.catalog import sensor_catalog as sensors
-from ingestion.sorting import single_block_source_grouping_policy
+from ingestion.intake import single_block_source_grouping_policy
 from ingestion.contracts import source_normalization
 from ingestion.spatial import spatial_capture_context
 from ingestion.intake import spatial_classifier

@@ -139,6 +139,15 @@ done.
 
 ## Same-day survey-area recovery
 
+- [ ] Check the March 26 Ironhorse survey for duplicates, then ingest the missing files.
+  Compare the 431 images and four positioning files from `nodeodm-images-pvc` with
+  current and retained IHV objects. Check renamed files and files inside archives.
+  Use full SHA-256 checks to confirm matches. Copy only missing files into the correct
+  capture folder under `s3://ihv-cenic/IHV_UPLOAD/_unsorted/M3M/`. Keep the source
+  names and positioning files with the capture. Verify the stored objects and the
+  ingestion readback.
+  [Initial duplicate check](../tmp/tasks/dev/pvc-content-qualification-1211-WMRGDO/nodeodm-etag.log)
+
 - [WAIT] Resolve the discovery holds that need a source selection. On December 5 the journal
   held 175 sources: 153 not qualified, 10 with too few area families, 2 with too little field
   coverage, 1 with no physical copy, and 7 that need a selection. Qualify complete image

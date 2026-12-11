@@ -92,10 +92,10 @@ def test_spatial_assignment_contract_owns_serialization_without_legacy_exports()
     assert payload["boundary_fit"] == {"coverage": 0.75}
     assert payload["reasons"] == ["operator review required"]
 
-    source = Path("ingestion/sorting/single_block_source_grouping.py").read_text(
+    source = Path("ingestion/intake/single_block_source_grouping.py").read_text(
         encoding="utf-8"
     )
-    policy_source = Path("ingestion/sorting/single_block_source_grouping_policy.py").read_text(
+    policy_source = Path("ingestion/intake/single_block_source_grouping_policy.py").read_text(
         encoding="utf-8"
     )
     assert "spatial_assignment_payload import BlockAssignment" not in source + policy_source

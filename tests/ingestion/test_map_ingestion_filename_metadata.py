@@ -6,7 +6,7 @@ from ingestion.contracts import filename_metadata
 from ingestion.media import metadata_report_files
 from ingestion.review import review_table_base_rows
 from ingestion.sorting import sorted_split_candidate_plan
-from ingestion.sorting import split_candidate_evidence
+from ingestion.intake import split_candidate_evidence
 from ingestion.intake import unsorted_intake_metadata
 from ingestion.intake import unsorted_intake_paths
 from ingestion.contracts.filename_metadata import (

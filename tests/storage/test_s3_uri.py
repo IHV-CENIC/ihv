@@ -90,7 +90,7 @@ def test_operational_modules_reuse_shared_s3_uri_construction() -> None:
         "ingestion/media/metadata_report_files.py",
         "ingestion/review/review_action_candidate_updates.py",
         "ingestion/storage/s3_text_objects.py",
-        "ingestion/sorting/single_block_source_grouping.py",
+        "ingestion/intake/single_block_source_grouping.py",
         "ingestion/sorting/sorted_mismatch_execution.py",
         "ingestion/storage/sorted_paths.py",
         "ingestion/sorting/sorting_approval_candidates.py",

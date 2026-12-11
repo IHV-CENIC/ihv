@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from ingestion.sorting.split_candidate_evidence import CaptureGroup
+from ingestion.intake.split_candidate_evidence import CaptureGroup
 from ingestion.spatial.spatial_kml import Coordinate
 from common.values.numeric_values import (
     percentage_or_zero as _percent,

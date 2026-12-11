@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ingestion.sorting.processed_unsorted_sources import (
+from ingestion.intake.processed_unsorted_sources import (
     filter_unprocessed_objects,
     load_processed_source_index,
 )

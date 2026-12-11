@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from ingestion.sorting.split_candidate_evidence import CaptureGroup
-from ingestion.sorting.split_candidate_sections import (
+from ingestion.intake.split_candidate_evidence import CaptureGroup
+from ingestion.intake.split_candidate_sections import (
     SplitCandidatePoint,
     block_sections,
     revisited_point_count,

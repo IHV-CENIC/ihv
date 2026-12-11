@@ -358,8 +358,11 @@ imports them from there and `spatial/` never imports `sorter/`. Report registrat
 `storage/sorted_paths.py`, so intake, media, and sorting read it from storage, and neither
 `media/` nor `storage/` imports `sorting/`. The live PostGIS boundary readers,
 `catalog/postgis_reference.py` and `catalog/spatial_boundary_source.py`, query the catalog
-tables, so they are in `catalog/` and `spatial/` never imports `catalog/`.
-`tests/ingestion/test_ingestion_package_direction.py` guards these directions.
+tables, so they are in `catalog/` and `spatial/` never imports `catalog/`. Unsorted intake owns
+set quality flags, single-block source grouping, split candidates, and the filter that skips
+sources a review action already copied, and `contracts/split_candidate_policy.py` holds the
+split thresholds that review also reads. Sorting builds on intake, so `intake/` never imports
+`sorting/`. `tests/ingestion/test_ingestion_package_direction.py` guards these directions.
 
 ### Configuration and orchestration
 

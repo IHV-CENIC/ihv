@@ -35,10 +35,10 @@ from ingestion.storage.s3_media_objects import (
 from ingestion.storage.s3_media_objects import (
     S3ObjectLister as _S3ObjectLister,
 )
-from ingestion.sorting.set_quality_flags import (
+from ingestion.intake.set_quality_flags import (
     annotate_set_quality_flags as _annotate_set_quality_flags,
 )
-from ingestion.sorting.single_block_source_grouping import (
+from ingestion.intake.single_block_source_grouping import (
     group_single_block_source_sets as _group_single_block_source_sets,
 )
 from ingestion.catalog.spatial_boundary_source import (

@@ -187,7 +187,7 @@ def test_merge_sorted_media_metadata_reports_groups_daily_i360_sets() -> None:
     merge_source = Path("ingestion/sorting/sorted_metadata_report_merge.py").read_text(
         encoding="utf-8"
     )
-    grouping_source = Path("ingestion/sorting/single_block_source_grouping.py").read_text(
+    grouping_source = Path("ingestion/intake/single_block_source_grouping.py").read_text(
         encoding="utf-8"
     )
     assert "def _group_adjacent_i360_validation_sets" not in merge_source

@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.sorting import single_block_source_grouping
-from ingestion.sorting import single_block_source_grouping_policy
+from ingestion.intake import single_block_source_grouping
+from ingestion.intake import single_block_source_grouping_policy
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

@@ -121,7 +121,7 @@ external-tool execution over every object.
   stable fit report, and `ingestion.spatial.spatial_capture_geometry` retains the raw capture
   path and derived footprint. `ingestion.spatial.spatial_record_candidates` separately projects
   that evidence into local dataset-facing records.
-- `ingestion.sorting.split_candidates` derives ordered route sections and independently checks
+- `ingestion.intake.split_candidates` derives ordered route sections and independently checks
   each section footprint. `ingestion.sorted_split_media_assignment` inventories media and
   sidecars, groups capture points, resolves direct and paired section evidence, and reports
   unassigned, ambiguous, or empty destinations. `ingestion.sorting.sorted_split_candidate_plan`
@@ -320,8 +320,8 @@ external-tool execution over every object.
 - [ingestion/sorting/sorted_metadata_report.py](../ingestion/sorting/sorted_metadata_report.py)
 - [ingestion/sorting/sorted_metadata_report_fanout.py](../ingestion/sorting/sorted_metadata_report_fanout.py)
 - [ingestion/sorting/sorted_metadata_report_merge.py](../ingestion/sorting/sorted_metadata_report_merge.py)
-- [ingestion/sorting/single_block_source_grouping_policy.py](../ingestion/sorting/single_block_source_grouping_policy.py)
-- [ingestion/sorting/single_block_source_grouping.py](../ingestion/sorting/single_block_source_grouping.py)
+- [ingestion/intake/single_block_source_grouping_policy.py](../ingestion/intake/single_block_source_grouping_policy.py)
+- [ingestion/intake/single_block_source_grouping.py](../ingestion/intake/single_block_source_grouping.py)
 - [ingestion/spatial/spatial_boundary_fit.py](../ingestion/spatial/spatial_boundary_fit.py)
 - [ingestion/spatial/spatial_boundary_geometry.py](../ingestion/spatial/spatial_boundary_geometry.py)
 - [ingestion/spatial/spatial_footprint_geometry.py](../ingestion/spatial/spatial_footprint_geometry.py)

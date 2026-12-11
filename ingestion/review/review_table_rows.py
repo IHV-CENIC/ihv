@@ -28,7 +28,7 @@ from collections import Counter
 from ingestion.review.review_table_cells import compact_json_cell as _compact_json_cell
 from ingestion.spatial.spatial_kml import UGCS_ROUTE_BOUNDARY_TYPE
 from ingestion.spatial.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
-from ingestion.sorting.split_candidate_policy import SplitCandidatePolicy
+from ingestion.contracts.split_candidate_policy import SplitCandidatePolicy
 from common.io.json_helpers import mapping_or_empty as _mapping
 from common.values.numeric_values import positive_int_or_zero as _positive_int
 

@@ -17,7 +17,7 @@ from ingestion.sorting.sorted_set_validation_findings import (
     SortedSetFindingContext as _SortedSetFindingContext,
     build_sorted_set_findings as _build_sorted_set_findings,
 )
-from ingestion.sorting.set_quality_flags import (
+from ingestion.intake.set_quality_flags import (
     quality_fields_for_set as _quality_fields_for_set,
 )
 from ingestion.sorting.sorted_set_contamination import (

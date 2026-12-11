@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ingestion.sorting.split_candidate_policy import SplitCandidatePolicy
+from ingestion.contracts.split_candidate_policy import SplitCandidatePolicy
 
 
 def test_context_outlier_blocks_keeps_two_block_candidates_intact() -> None:

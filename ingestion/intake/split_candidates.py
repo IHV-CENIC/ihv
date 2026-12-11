@@ -7,14 +7,14 @@ route footprints and policy thresholds retain independent contracts."""
 from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
-from ingestion.sorting.split_candidate_evidence import (
+from ingestion.intake.split_candidate_evidence import (
     capture_groups_by_evidence_index,
     ordered_gps_evidence,
     GpsEvidence,
 )
-from ingestion.sorting.split_candidate_policy import SplitCandidatePolicy
-from ingestion.sorting import split_candidate_routes as _routes
-from ingestion.sorting.split_candidate_sections import (
+from ingestion.contracts.split_candidate_policy import SplitCandidatePolicy
+from ingestion.intake import split_candidate_routes as _routes
+from ingestion.intake.split_candidate_sections import (
     block_sections,
     revisited_point_count,
     shared_context_payload,

@@ -26,7 +26,7 @@ from ingestion.spatial.spatial_capture_geometry import (
     build_capture_geometry as _build_capture_geometry,
 )
 from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons as _SpatialBoundaryPolygons
-from ingestion.sorting.split_candidates import build_split_candidate as _build_split_candidate
+from ingestion.intake.split_candidates import build_split_candidate as _build_split_candidate
 from ingestion.intake.unsorted_intake_extracted_metadata import (
     build_extracted_metadata as _build_extracted_metadata,
 )

@@ -1,7 +1,7 @@
 """Project single-block source groups into unsorted and sorted report records.
 
 Shared eligibility, identity, lineage, and assignment policy lives in
-:mod:`ingestion.sorting.single_block_source_grouping_policy`.
+:mod:`ingestion.intake.single_block_source_grouping_policy`.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from copy import deepcopy
 from typing import Any
 
 from ingestion.media.gps_metadata_summary import SetGpsEvidence as _SetGpsEvidence
-from ingestion.sorting.single_block_source_grouping_policy import (
+from ingestion.intake.single_block_source_grouping_policy import (
     build_single_block_source_group as _build_group_identity,
     merge_single_block_assignments as _merge_assignments,
     single_block_group_key as _single_block_group_key,

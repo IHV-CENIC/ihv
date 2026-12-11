@@ -14,7 +14,7 @@ from itertools import tee
 from ingestion.sorting.sorted_set_validation_findings import (
     build_sorted_relation_findings as _build_sorted_relation_findings,
 )
-from ingestion.sorting.set_quality_flags import (
+from ingestion.intake.set_quality_flags import (
     annotate_set_quality_flags as _annotate_set_quality_flags,
     quality_fields_for_set as _quality_fields_for_set,
 )
@@ -25,7 +25,7 @@ from ingestion.media.extractor_output_summary import extractor_output_summary
 from ingestion.sorting.sorted_set_duplicate_lineage import (
     annotate_sorted_set_duplicates as _annotate_sorted_set_duplicates,
 )
-from ingestion.sorting.single_block_source_grouping import (
+from ingestion.intake.single_block_source_grouping import (
     group_sorted_single_block_source_sets as _group_sorted_single_block_source_sets,
     replace_grouped_file_parents as _replace_grouped_file_parents,
 )

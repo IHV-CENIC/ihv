@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from ingestion.sorting import split_candidate_routes
-from ingestion.sorting import split_candidates
-from ingestion.sorting.split_candidates import (
+from ingestion.intake import split_candidate_routes
+from ingestion.intake import split_candidates
+from ingestion.intake.split_candidates import (
     _SplitCandidatePointMatches as SplitCandidatePointMatches,
     _analyze_split_candidate_points as analyze_split_candidate_points,
     _match_split_candidate_points as match_split_candidate_points,
 )
-from ingestion.sorting.split_candidate_evidence import GpsEvidence
-from ingestion.sorting.split_candidate_policy import SplitCandidatePolicy
-from ingestion.sorting.split_candidate_sections import SplitCandidatePoint
+from ingestion.intake.split_candidate_evidence import GpsEvidence
+from ingestion.contracts.split_candidate_policy import SplitCandidatePolicy
+from ingestion.intake.split_candidate_sections import SplitCandidatePoint
 from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons
 
 

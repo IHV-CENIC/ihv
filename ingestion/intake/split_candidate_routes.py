@@ -15,7 +15,7 @@ from ingestion.spatial.spatial_boundary_fit import (
     field_block_match_by_id,
 )
 from ingestion.spatial.spatial_kml import BlockPolygons, SpatialBoundaryPolygons
-from ingestion.sorting.split_candidate_evidence import GpsEvidence
+from ingestion.intake.split_candidate_evidence import GpsEvidence
 from common.io.json_helpers import mapping_or_empty as _mapping
 
 

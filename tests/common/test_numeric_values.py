@@ -27,9 +27,9 @@ from ingestion.sorting import sorted_media_tag_mismatches
 from ingestion.sorting import sorted_media_tag_mismatch_values
 from ingestion.sorting import sorted_split_candidate_plan
 from ingestion.spatial import spatial_best_fit
-from ingestion.sorting import split_candidate_policy
-from ingestion.sorting import split_candidate_sections
-from ingestion.sorting import split_candidates
+from ingestion.contracts import split_candidate_policy
+from ingestion.intake import split_candidate_sections
+from ingestion.intake import split_candidates
 from ingestion.dagster import (
     dagster_asset_payloads,
     dagster_production_payloads,

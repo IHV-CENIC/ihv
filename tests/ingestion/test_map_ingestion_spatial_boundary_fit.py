@@ -57,7 +57,7 @@ def test_spatial_geometry_owners_are_direct() -> None:
     assert not Path("ingestion/spatial_geometry.py").exists()
 
     direct_consumers = {
-        "ingestion/sorting/single_block_source_grouping.py": "spatial_capture_geometry",
+        "ingestion/intake/single_block_source_grouping.py": "spatial_capture_geometry",
         "ingestion/intake/unsorted_intake_set_record_analysis.py": "spatial_capture_geometry",
         "ingestion/intake/unsorted_intake_extracted_metadata.py": "spatial_record_candidates",
     }

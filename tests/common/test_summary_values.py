@@ -28,7 +28,7 @@ MAP_COUNT_CONSUMERS = (
     "ingestion.sorting.sorted_metadata_report_merge",
     "ingestion.odm.sorted_odm_registration",
     "ingestion.intake.spatial_classifier",
-    "ingestion.sorting.split_candidate_sections",
+    "ingestion.intake.split_candidate_sections",
     "ingestion.workflows.stac_registrar",
     "ingestion.storage.storage_locations",
     "ingestion.intake.unsorted_intake_extracted_metadata",

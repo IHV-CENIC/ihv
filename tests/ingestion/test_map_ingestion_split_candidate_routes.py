@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ingestion.spatial.spatial_capture_context import SpatialCaptureContext
-from ingestion.sorting.split_candidates import build_split_candidate
+from ingestion.intake.split_candidates import build_split_candidate
 from tests.support.split_candidate_test_support import boundaries as _boundaries
 from tests.support.block_polygon_test_support import split_polygons as _split_polygons
 
