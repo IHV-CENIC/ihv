@@ -199,11 +199,10 @@ ConfigMap.
 [sort-unsorted-sources.list](k8s/sort-unsorted-sources.list) names each file that the build
 context holds. These are the import closure of `ingestion.sorter.sort_unsorted_media_by_block`,
 the modules that the Dockerfile build checks import or find, and each file that a Dockerfile
-`COPY` line names. `tests/dev/test_image_source_lists.py` fails when the list differs
-from that set. When the sorter imports another module, add its file to the list. A `COPY` line
-in `Dockerfile.sort-unsorted` must also copy that path into the image. The builder also adds
-the failure-logging Python modules that `k8s/failure_logging/failure_logging_asset_paths.sh`
-lists.
+`COPY` line names. `tests/dev/test_image_source_lists.py` fails when the list differs from that
+set. When the sorter imports another module, add its file to the list. A `COPY` line in
+`Dockerfile.sort-unsorted` must also copy that path into the image. The builder also adds the
+failure-logging Python modules that `k8s/failure_logging/failure_logging_asset_paths.sh` lists.
 
 ## Routing Inputs
 
@@ -310,14 +309,13 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   Filesystem snapshots use the repository time owner and retain their persisted `+00:00` mtime
   representation
 
-- `gps_coordinates.py` and `gps_sidecar_parsing.py`: repository-wide coordinate bounds over
-  shared finite-float normalization and CSV/GPX/SRT parsing. GPX parsing reuses the GIS XML
-  local-name owner while retaining its format and coordinate policy. `gps_sidecar.py` and
-  `gps_localization.py` own local/S3 discovery
+- `gps_sidecar.py` and `gps_localization.py` find sidecar files on local storage and S3. The
+  shared `ingestion/gps/` package validates coordinates and parses CSV, GPX, and SRT. Its GPX
+  parser uses the GIS XML local-name helper.
 
-- `gps_exiftool.py` and `gps_exiftool_parsing.py`: one bounded execution and parser-dispatch
-  path, plus direct command/result/expanded-track policy. They also own direct compact/expanded
-  GPS text parsing with coordinate validation and bounded downsampling
+- `gps_exiftool.py` runs bounded ExifTool commands and selects usable tracks.
+  `ingestion/gps/gps_exiftool_parsing.py` parses compact and expanded GPS text and samples the
+  resulting points.
 
 - `block_polygon_lookup.py` and `block_hit_summaries.py`: direct polygon containment/bounds and
   block-hit counting/ranking/report contracts. The `kml_distance.py` module owns nearest-block

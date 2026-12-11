@@ -446,8 +446,9 @@ policy. Spatial-record assembly imports footprint geometry directly rather than 
 through the fit-report owner.
 
 Local embedded GPS extraction owns its requested ExifTool fields and CSV normalization in
-`embedded_gps_local`. Its single-file and batch APIs retain subprocess injection. Shared text
-GPS parsers, altitude samples, and coordinate sampling remain independent owners.
+`embedded_gps_local`. Its single-file and batch APIs retain subprocess injection.
+`ingestion/gps/` owns the shared ExifTool and sidecar text parsers, coordinate validation, and
+point sampling. Altitude sampling remains in its own module.
 
 ### Artifacts, commands, and processing owners
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.sorter.gps_exiftool_parsing import parse_insta360_timed_gps_text
+from ingestion.gps.gps_exiftool_parsing import parse_insta360_timed_gps_text
 from ingestion.intake.unsorted_intake import build_unsorted_media_intake_report
 from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
 from tests.support.block_polygon_test_support import h4_block_polygons

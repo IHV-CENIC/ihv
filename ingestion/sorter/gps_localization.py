@@ -13,7 +13,7 @@ from ingestion.sorter.gps_sidecar import (
     extract_sidecar_points,
     parse_folder_sidecar_points,
 )
-from ingestion.sorter.gps_sidecar_parsing import parse_points_file
+from ingestion.gps.gps_sidecar_parsing import parse_points_file
 from ingestion.sorter.models import S3Context
 from ingestion.sorter.s3_media_localization import (
     rel_posix_from_virtual as _rel_posix_from_virtual,

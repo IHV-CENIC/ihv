@@ -13,7 +13,7 @@ from ingestion.media.embedded_gps import (
     EXPANDED_VIDEO_GPS_EXTENSIONS as _EXPANDED_VIDEO_GPS_EXTENSIONS,
     VIDEO_EXTENSIONS as _VIDEO_EXTENSIONS,
 )
-from ingestion.sorter.gps_exiftool_parsing import (
+from ingestion.gps.gps_exiftool_parsing import (
     parse_insta360_embedded_gps_text as _parse_insta360_embedded_gps_text,
     parse_insta360_timed_gps_text as _parse_insta360_timed_gps_text,
 )
@@ -23,10 +23,10 @@ from ingestion.media.altitude_samples import (
     AltitudeSample as _AltitudeSample,
     altitude_sample as _altitude_sample,
 )
-from ingestion.sorter.gps_coordinates import (
+from ingestion.gps.gps_coordinates import (
     coerce_nonzero_gps_point as _coerce_nonzero_gps_point,
 )
-from ingestion.sorter.gps_sampling import sample_gps_points as _sample_gps_points
+from ingestion.gps.gps_sampling import sample_gps_points as _sample_gps_points
 
 
 def extract_local_embedded_gps_metadata(

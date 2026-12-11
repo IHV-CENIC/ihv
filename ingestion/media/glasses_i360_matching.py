@@ -13,7 +13,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from ingestion.media.gps_metadata_summary import gps_file_summary
-from ingestion.sorter.gps_coordinates import coerce_nonzero_gps_point
+from ingestion.gps.gps_coordinates import coerce_nonzero_gps_point
 from ingestion.storage.s3_media_objects import S3MediaObject
 from ingestion.intake.unsorted_intake_set_record_analysis import analyze_set_record
 from ingestion.intake.unsorted_intake_sets import SetRecordOptions

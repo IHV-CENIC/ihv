@@ -10,7 +10,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 from common.io.subprocess_helpers import run_text_command
-import ingestion.sorter.gps_exiftool_parsing as _gps_exiftool_parsing
+import ingestion.gps.gps_exiftool_parsing as _gps_exiftool_parsing
 from ingestion.sorter.scan_discovery_i360 import i360_lrv_proxy_name
 from ingestion.sorter.scan_discovery_media import VIDEO_EXTS as _VIDEO_EXTS
 

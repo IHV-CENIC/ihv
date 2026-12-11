@@ -22,7 +22,7 @@ from ingestion.sorter.kml_distance import (
     nearest_block_for_point,
 )
 from ingestion.sorter.gps_exiftool import exiftool_points
-from ingestion.sorter.gps_sampling import (
+from ingestion.gps.gps_sampling import (
     sample_points_at_percent_intervals,
 )
 from ingestion.sorter.gps_sidecar import (

@@ -8,11 +8,10 @@ from pathlib import Path
 import pytest
 
 from GIS.scripts.xml_namespaces import local_name
+from ingestion.gps import gps_coordinates, gps_sidecar_parsing
 from ingestion.sorter import (
-    gps_coordinates,
     gps_localization,
     gps_sidecar,
-    gps_sidecar_parsing,
     s3_media_localization,
 )
 from ingestion.sorter.models import S3Context

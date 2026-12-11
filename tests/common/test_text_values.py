@@ -56,7 +56,7 @@ from ingestion.intake import unsorted_intake_paths
 from ingestion.intake import unsorted_intake_sidecar_gps
 from ingestion.dagster import dagster_upload_watcher_snapshot, dagster_upload_watcher_state
 from common.values import text_values
-from ingestion.sorter import gps_sidecar_parsing
+from ingestion.gps import gps_sidecar_parsing
 
 
 COLLAPSED_TEXT_CONSUMER_MODULES = (

@@ -42,6 +42,7 @@ ingestion/config/
 ingestion/contracts/
 ingestion/dagster/
 ingestion/diagnostics/
+ingestion/gps/
 ingestion/intake/
 ingestion/kubernetes/
 ingestion/media/

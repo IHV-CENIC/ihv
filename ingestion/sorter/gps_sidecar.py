@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
-from ingestion.sorter.gps_sidecar_parsing import parse_points_file
+from ingestion.gps.gps_sidecar_parsing import parse_points_file
 
 SIDECAR_RANKING_KEYWORDS = ("geo", "gps", "flight", "track")
 SIDECAR_POINT_EXTS = (".csv", ".gpx", ".srt")

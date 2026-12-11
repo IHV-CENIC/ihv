@@ -2,6 +2,9 @@
 
 ## 2026-12-11
 
+- Shared GPS parsers, coordinate validation, and point sampling moved to `ingestion/gps/`. The
+  sorter, media, and intake modules use these same functions. The sorter and Dagster image
+  source lists include the new paths. Both build contexts passed import checks.
 - The data-protection Job check now keeps Pod status and log-read errors with the Job findings.
   It saves partial logs and continues when a Pod list fails. The December 11 follow-up saved
   four Pod logs and showed which five Jobs had lost their Pods.
