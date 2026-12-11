@@ -11,7 +11,7 @@ import heapq
 from pathlib import Path
 from typing import Protocol
 
-from ingestion.media.metadata_file_contracts import MEDIA_EXTENSIONS as _MEDIA_EXTENSIONS
+from ingestion.contracts.metadata_file_contracts import MEDIA_EXTENSIONS as _MEDIA_EXTENSIONS
 from ingestion.media.path_helpers import relative_parent_path as _relative_parent
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject
 from ingestion.storage.s3_media_objects import S3ObjectLister as _S3ObjectLister

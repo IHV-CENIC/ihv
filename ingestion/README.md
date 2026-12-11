@@ -335,8 +335,10 @@ The [architecture guide](ARCHITECTURE.md) describes the workflow. These details 
 implementation contracts. They do not establish deployment or source qualification.
 
 `contracts/` is the lowest ingestion layer. It holds the serialized report contracts
-(`report_sets.py`, `sorting_candidates.py`, and `sorted_media_scan_contracts.py`) and the
-record validation contracts. Every other ingestion package can import it, and it imports no
+(`report_sets.py`, `sorting_candidates.py`, and `sorted_media_scan_contracts.py`), the
+cross-set relation and lineage-marker contracts (`set_relation_candidates.py` and
+`set_lineage.py`), the media file role and kind contract (`metadata_file_contracts.py`), and
+the record validation contracts. Every other ingestion package can import it, and it imports no
 other ingestion package. `tests/ingestion/test_contracts_import_direction.py` guards that
 direction.
 

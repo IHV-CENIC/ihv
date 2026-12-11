@@ -20,7 +20,7 @@ from ingestion.media.embedded_gps import (
 from ingestion.media.extractor_recording_config import (
     ExtractorOutputConfig as _ExtractorOutputConfig,
 )
-from ingestion.media.metadata_file_contracts import SidecarLoader as _SidecarLoader
+from ingestion.contracts.metadata_file_contracts import SidecarLoader as _SidecarLoader
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject
 from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons as _SpatialBoundaryPolygons
 from ingestion.intake.unsorted_intake_grouping import (

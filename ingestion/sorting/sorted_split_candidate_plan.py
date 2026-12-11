@@ -6,7 +6,7 @@ lineage payloads. Shared filename ordering and lineage formats remain independen
 from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
-from ingestion.sorting.set_lineage import split_lineage_marker
+from ingestion.contracts.set_lineage import split_lineage_marker
 from common.io.json_helpers import mapping_or_empty as _mapping
 from common.values.text_values import report_text as _text
 from collections import Counter

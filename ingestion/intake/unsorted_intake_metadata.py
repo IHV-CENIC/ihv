@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 from ingestion.intake.classifier import classify_media_signals
 from ingestion.media.extractor_recording_config import ExtractorOutputConfig
 from ingestion.media.extractor_requirements import extraction_requirements
-from ingestion.media.metadata_file_contracts import (
+from ingestion.contracts.metadata_file_contracts import (
     SidecarLoader,
     file_role as base_file_role,
     media_kind as base_media_kind,

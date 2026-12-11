@@ -314,7 +314,7 @@ external-tool execution over every object.
 - [ingestion/media/extractor_recording.py](../ingestion/media/extractor_recording.py)
 - [ingestion/media/extractor_output_summary.py](../ingestion/media/extractor_output_summary.py)
 - [ingestion/intake/unsorted_intake_metadata.py](../ingestion/intake/unsorted_intake_metadata.py)
-- [ingestion/media/metadata_file_contracts.py](../ingestion/media/metadata_file_contracts.py)
+- [ingestion/contracts/metadata_file_contracts.py](../ingestion/contracts/metadata_file_contracts.py)
 - [ingestion/media/metadata_report_files.py](../ingestion/media/metadata_report_files.py)
 - [ingestion/sorting/sorted_metadata_report.py](../ingestion/sorting/sorted_metadata_report.py)
 - [ingestion/sorting/sorted_metadata_report_fanout.py](../ingestion/sorting/sorted_metadata_report_fanout.py)

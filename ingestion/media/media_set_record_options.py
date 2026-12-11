@@ -19,7 +19,7 @@ from ingestion.media.extractor_recording_config import (
 from ingestion.media.media_report_content_options import (
     MediaReportContentOptions as _MediaReportContentOptions,
 )
-from ingestion.media.metadata_file_contracts import SidecarLoader
+from ingestion.contracts.metadata_file_contracts import SidecarLoader
 from ingestion.storage.s3_text_objects import load_s3_text_object
 from ingestion.spatial.spatial_boundary_source import (
     SpatialBoundarySnapshot,

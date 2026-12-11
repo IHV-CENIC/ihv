@@ -12,7 +12,7 @@ from ingestion.media.filename_metadata import (
     file_order_key as _filename_file_order_key,
     filename_metadata_timestamp as _filename_metadata_timestamp,
 )
-from ingestion.media.metadata_file_contracts import PRIMARY_MEDIA_KINDS
+from ingestion.contracts.metadata_file_contracts import PRIMARY_MEDIA_KINDS
 from ingestion.spatial.spatial_kml import Coordinate
 from ingestion.spatial.spatial_points import valid_lon_lat_point
 from common.io.json_helpers import mapping_or_empty as _mapping

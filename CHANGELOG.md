@@ -2,6 +2,11 @@
 
 ## 2026-12-11
 
+- Three more leaf contracts moved to `ingestion/contracts/`: `set_relation_candidates` and
+  `set_lineage` from `ingestion/sorting/`, and `metadata_file_contracts` from
+  `ingestion/media/`. They import no ingestion code. The move removes the two-way imports
+  between sorting and spatial and leaves 10 ingestion folder cycles. File contents are
+  unchanged, and callers change only import paths.
 - The Apogee UV identity contract moved from `sensors/chirpstack/` to `sensors/inventory/`. It
   names the device in ChirpStack and ThingsBoard, so three ThingsBoard modules imported
   ChirpStack only for it. No production ThingsBoard module imports ChirpStack code now, and

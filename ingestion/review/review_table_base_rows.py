@@ -12,7 +12,7 @@ from common.values.text_values import (
 from ingestion.media.filename_metadata import (
     filename_metadata_timestamp as _filename_metadata_timestamp,
 )
-from ingestion.media.metadata_file_contracts import (
+from ingestion.contracts.metadata_file_contracts import (
     is_primary_media_file as _is_primary_media_file,
 )
 from ingestion.media.report_set_duplicates import (

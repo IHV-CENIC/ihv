@@ -17,7 +17,7 @@ from ingestion.media.extractor_recording_config import (
 from ingestion.media.filename_metadata import (
     parse_filename_metadata as _parse_filename_metadata,
 )
-from ingestion.media.metadata_file_contracts import (
+from ingestion.contracts.metadata_file_contracts import (
     MEDIA_EXTENSIONS as _MEDIA_EXTENSIONS,
     SIDECAR_EXTENSIONS as _SIDECAR_EXTENSIONS,
     SidecarLoader as _SidecarLoader,

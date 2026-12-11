@@ -10,9 +10,9 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from ingestion.media.filename_metadata import filename_metadata_timestamp
-from ingestion.media.metadata_file_contracts import is_primary_media_file
+from ingestion.contracts.metadata_file_contracts import is_primary_media_file
 from ingestion.contracts.report_sets import report_capture_source, report_set_reference
-from ingestion.sorting.set_relation_candidates import append_unique_set_candidate
+from ingestion.contracts.set_relation_candidates import append_unique_set_candidate
 from ingestion.contracts.sorting_candidates import require_sorting_review
 from ingestion.spatial.spatial_capture_boundary_policy import UAV_SOURCE_TOKENS
 from common.io.json_helpers import mapping_or_empty as _mapping

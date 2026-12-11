@@ -16,10 +16,10 @@ from ingestion.media.media_set_record_options import MediaInspectionReaders
 from ingestion.media.media_set_record_options import (
     build_media_set_record_options as _build_media_set_record_options,
 )
-from ingestion.media.metadata_file_contracts import (
+from ingestion.contracts.metadata_file_contracts import (
     TEXT_SIDECAR_EXTENSIONS as _TEXT_SIDECAR_EXTENSIONS,
 )
-from ingestion.media.metadata_file_contracts import (
+from ingestion.contracts.metadata_file_contracts import (
     SidecarLoader as _SidecarLoader,
 )
 from ingestion.media.metadata_report_files import (

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from ingestion.sorting import set_relation_candidates
-from ingestion.sorting.set_relation_candidates import append_unique_set_candidate
+from ingestion.contracts import set_relation_candidates
+from ingestion.contracts.set_relation_candidates import append_unique_set_candidate
 
 
 def test_relation_candidate_owner_only_exports_the_append_policy() -> None:

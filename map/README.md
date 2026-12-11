@@ -2129,8 +2129,8 @@ extraction contract without importing S3 orchestration.
 from native sorted-report settings and preserves embedded-GPS cache status. It privately adds
 sorted-path, sidecar, and coordinate evidence before validation and complete report assembly.
 
-`ingestion.media.metadata_file_contracts` owns shared extensions, sidecar-loader typing, and
-file role/kind policy without importing extractor execution.
+`ingestion.contracts.metadata_file_contracts` owns shared extensions, sidecar-loader typing,
+and file role/kind policy without importing extractor execution.
 
 `ingestion.media.metadata_report_files` owns extractor-backed file records and sidecar relation
 payloads. The shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M

@@ -10,8 +10,8 @@ from typing import Any
 
 from ingestion.media.filename_metadata import filename_metadata_timestamp
 from ingestion.contracts.report_sets import report_capture_source, report_set_reference
-from ingestion.sorting.set_lineage import combination_lineage_markers
-from ingestion.sorting.set_relation_candidates import append_unique_set_candidate
+from ingestion.contracts.set_lineage import combination_lineage_markers
+from ingestion.contracts.set_relation_candidates import append_unique_set_candidate
 from ingestion.contracts.sorting_candidates import require_sorting_review
 from ingestion.spatial.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from ingestion.spatial.spatial_route_continuations import (
