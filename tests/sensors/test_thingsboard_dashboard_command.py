@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from importlib.util import find_spec
 from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError
@@ -12,6 +13,58 @@ import pytest
 from sensors.dashboard.thingsboard import replace_thingsboard_dashboard as replace_command
 from sensors.dashboard.thingsboard import thingsboard_dashboard_command as command_owner
 from sensors.dashboard.thingsboard import thingsboard_import_dashboard as import_command
+
+
+DASHBOARD_GENERATOR_MODULES = (
+    "sensors.dashboard.thingsboard.generate_device_health_dashboard",
+    "sensors.dashboard.thingsboard.generate_soil_matric_co2_by_block_slope_dashboard",
+    "sensors.dashboard.thingsboard.generate_soil_sensors_by_block_dashboard",
+)
+
+LAYOUT_PRESERVING_DASHBOARD_GENERATOR_MODULES = (
+    "sensors.dashboard.thingsboard.generate_soil_matric_co2_by_block_slope_dashboard",
+    "sensors.dashboard.thingsboard.generate_soil_sensors_by_block_dashboard",
+)
+
+
+def test_dashboard_generators_use_canonical_json_command_owners_without_a_facade() -> None:
+    """Keep each generator on its matching direct JSON or command owner."""
+
+    assert find_spec("sensors.thingsboard.thingsboard_dashboard_generation_io") is None
+
+    for module_name in DASHBOARD_GENERATOR_MODULES:
+        module_spec = find_spec(module_name)
+        assert module_spec is not None
+        assert module_spec.origin is not None
+
+        source = Path(module_spec.origin).read_text(encoding="utf-8")
+        assert "direct_script_bootstrap" not in source
+        assert "bootstrap_repo_root" not in source
+        assert "thingsboard_dashboard_generation_io" not in source
+
+    for module_name in LAYOUT_PRESERVING_DASHBOARD_GENERATOR_MODULES:
+        module_spec = find_spec(module_name)
+        assert module_spec is not None
+        assert module_spec.origin is not None
+
+        source = Path(module_spec.origin).read_text(encoding="utf-8")
+        assert "run_generated_dashboard_main as _run_generated_dashboard_main" in source
+        assert "write_generated_dashboard_from_json" not in source
+        assert "argparse.ArgumentParser()" not in source
+        assert "def main(" not in source
+        assert "write_json" not in source
+
+    device_health_spec = find_spec(
+        "sensors.dashboard.thingsboard.generate_device_health_dashboard"
+    )
+    assert device_health_spec is not None
+    assert device_health_spec.origin is not None
+    device_health_source = Path(device_health_spec.origin).read_text(encoding="utf-8")
+    assert (
+        "run_generated_dashboard_main as _run_generated_dashboard_main" in device_health_source
+    )
+    assert "def main(" not in device_health_source
+    assert "from common.io.json_helpers import" not in device_health_source
 
 
 def test_shared_command_parses_common_arguments_and_emits_results(

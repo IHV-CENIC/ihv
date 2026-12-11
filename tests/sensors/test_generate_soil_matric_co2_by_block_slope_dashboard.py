@@ -5,8 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from GIS.scripts import generate_soil_matric_co2_by_block_slope_dashboard as dashboard_command
-from GIS.scripts.generate_soil_matric_co2_by_block_slope_dashboard import generate_dashboard
+from sensors.dashboard.thingsboard import (
+    generate_soil_matric_co2_by_block_slope_dashboard as dashboard_command,
+)
+from sensors.dashboard.thingsboard.generate_soil_matric_co2_by_block_slope_dashboard import (
+    generate_dashboard,
+)
 from sensors.dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
     widget_id_for_group,
 )

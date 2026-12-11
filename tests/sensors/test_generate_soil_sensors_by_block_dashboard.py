@@ -6,8 +6,10 @@ from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
-from GIS.scripts import generate_soil_sensors_by_block_dashboard as dashboard_command
-from GIS.scripts.generate_soil_sensors_by_block_dashboard import (
+from sensors.dashboard.thingsboard import (
+    generate_soil_sensors_by_block_dashboard as dashboard_command,
+)
+from sensors.dashboard.thingsboard.generate_soil_sensors_by_block_dashboard import (
     DEFAULT_MAPPING,
     DEFAULT_OUTPUT,
     DEFAULT_TELEMETRY,

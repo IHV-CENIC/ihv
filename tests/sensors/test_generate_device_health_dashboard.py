@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from GIS.scripts import generate_device_health_dashboard as dashboard_command
+from sensors.dashboard.thingsboard import generate_device_health_dashboard as dashboard_command
 from sensors.dashboard.thingsboard.thingsboard_device_health_generation import (
     generate_dashboard,
 )

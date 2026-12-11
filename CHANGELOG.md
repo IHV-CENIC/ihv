@@ -2,6 +2,9 @@
 
 ## 2026-12-11
 
+- The ThingsBoard device-health and soil dashboard commands moved from `GIS/scripts/` to
+  `sensors/dashboard/thingsboard/`. The three commands use the same input paths, output paths,
+  and dashboard rules.
 - Shared GPS parsers, coordinate validation, and point sampling moved to `ingestion/gps/`. The
   sorter, media, and intake modules use these same functions. The sorter and Dagster image
   source lists include the new paths. Both build contexts passed import checks.

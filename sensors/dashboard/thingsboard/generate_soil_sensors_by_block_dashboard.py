@@ -31,7 +31,7 @@ from sensors.dashboard.thingsboard.thingsboard_soil_block_quad_entries import qu
 from common.io.json_helpers import load_json_object, load_json_object_if_exists
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_TEMPLATE = REPO_ROOT / "sensors/dashboard/thingsboard/soil_sensors_live.json"
 DEFAULT_TELEMETRY = REPO_ROOT / "sensors/thingsboard/thingsboard_telemetry_keys.json"
 DEFAULT_MAPPING = REPO_ROOT / "sensors/data/device_block_map.json"
