@@ -6,8 +6,8 @@ off from the API server keeps the lock until its kubelet ends the Pod at that de
 
 A Pod that ended cannot do work, so its Lease must not block the Job retry or the next run. A
 new Pod takes over a live Lease when the API server reports that the holder Pod has phase
-``Failed`` or ``Succeeded``, or that the holder Pod no longer exists. The API server removes a
-Pod only after its kubelet confirms the stop, or after the node itself leaves the cluster.
+``Failed`` or ``Succeeded``, or that the holder Pod no longer exists. Force deletion can
+remove a running Pod from the API, so operators must let the Job controller stop the Pod.
 
 The release container also watches the work container through the API. A killed work container
 does not write its status file, and the release must not wait for it until the Job deadline.
@@ -21,7 +21,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 import datetime as dt
 import os
@@ -53,7 +53,14 @@ POLLS_PER_POD_READ = 6
 class ApiClient(Protocol):
     """Send one request to the Kubernetes API, as KubernetesServiceAccountClient does."""
 
-    def request(self, path: str, **kwargs: Any) -> Any:
+    def request(
+        self,
+        path: str,
+        *,
+        method: str = "GET",
+        payload: Mapping[str, Any] | None = None,
+        content_type: str | None = None,
+    ) -> Any:
         """Return the decoded response, or raise KubernetesApiError."""
 
 
@@ -156,7 +163,9 @@ class LeaseLock:
             message = f"Lease taken over from {current}: {state}."
 
         payload = {
-            "metadata": {"resourceVersion": str(lease.get("metadata", {}).get("resourceVersion"))},
+            "metadata": {
+                "resourceVersion": str(lease.get("metadata", {}).get("resourceVersion"))
+            },
             "spec": {
                 "holderIdentity": self.holder,
                 "leaseDurationSeconds": duration_seconds,
@@ -240,17 +249,18 @@ class LeaseLock:
 
         polls = 0
         while True:
-            ended = None
-            if polls % POLLS_PER_POD_READ == 0:
-                ended = self._terminated_exit_code(container)
             if (status_dir / "done").exists():
                 return self._status_exit_code(status_dir)
-            if ended is not None:
-                print(
-                    f"Container {container} ended with exit code {ended} "
-                    "and wrote no status file."
-                )
-                return ended
+            if polls % POLLS_PER_POD_READ == 0:
+                ended = self._terminated_exit_code(container)
+                if ended is not None:
+                    if (status_dir / "done").exists():
+                        return self._status_exit_code(status_dir)
+                    print(
+                        f"Container {container} ended with exit code {ended} "
+                        "and wrote no status file."
+                    )
+                    return ended
             sleep(STATUS_POLL_SECONDS)
             polls += 1
 
@@ -258,7 +268,12 @@ class LeaseLock:
         try:
             pod = self._pod(self.holder)
         except KubernetesApiError as exc:
-            print(f"Could not read Pod {self.holder}: HTTP {exc.status_code}.", file=sys.stderr)
+            print(
+                f"Could not read Pod {self.holder}: HTTP {exc.status_code}.", file=sys.stderr
+            )
+            return None
+        except OSError as exc:
+            print(f"Could not read Pod {self.holder}: {exc}.", file=sys.stderr)
             return None
         for status in pod.get("status", {}).get("containerStatuses", []):
             terminated = status.get("state", {}).get("terminated")
@@ -295,7 +310,8 @@ class LeaseLock:
             if exc.status_code == 404:
                 return f"Lease already gone after {after}."
             raise LeaseLockError(
-                EXIT_DELETE_FAILED, f"Failed reading lease after {after}: HTTP {exc.status_code}"
+                EXIT_DELETE_FAILED,
+                f"Failed reading lease after {after}: HTTP {exc.status_code}",
             ) from exc
         current = str(lease.get("spec", {}).get("holderIdentity") or "")
         if current != self.holder:
@@ -340,12 +356,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
 
     args = _parser().parse_args(argv)
-    directory = Path(os.environ.get("KUBERNETES_SERVICEACCOUNT_DIR", SERVICE_ACCOUNT_DIRECTORY))
+    holder = os.environ.get("POD_NAME")
+    if not holder:
+        print("Set POD_NAME to the name of this Pod.", file=sys.stderr)
+        return EXIT_READ_FAILED
+    directory = Path(
+        os.environ.get("KUBERNETES_SERVICEACCOUNT_DIR", SERVICE_ACCOUNT_DIRECTORY)
+    )
     lock = LeaseLock(
         client=KubernetesServiceAccountClient.from_environment(),
         namespace=(directory / "namespace").read_text(encoding="utf-8").strip(),
         name=args.lease,
-        holder=os.environ.get("POD_NAME") or "unknown",
+        holder=holder,
     )
     try:
         if args.step == "acquire":

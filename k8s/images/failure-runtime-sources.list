@@ -1,2 +1,3 @@
 k8s/failure_logging/archive_failed_jobs.py
+k8s/runtime/lease_lock.py
 sensors/chirpstack/chirpstack_archive_deadman.py

@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 from pathlib import Path
 from typing import Any
+from urllib.error import URLError
 
 import pytest
 
@@ -21,7 +22,9 @@ NOW = dt.datetime(2026, 12, 11, 2, 0, 35, tzinfo=dt.timezone.utc)
 class FakeApi:
     """Keep one Lease and some Pods in memory, as the Kubernetes API would."""
 
-    def __init__(self, lease: dict[str, Any] | None = None, pods: dict[str, Any] | None = None):
+    def __init__(
+        self, lease: dict[str, Any] | None = None, pods: dict[str, Any] | None = None
+    ):
         self.lease = lease
         self.pods = pods or {}
         self.version = 7
@@ -31,6 +34,8 @@ class FakeApi:
         self.calls.append((method, path))
         if path.startswith(f"/api/v1/namespaces/{NAMESPACE}/pods/"):
             pod = self.pods.get(path.rsplit("/", 1)[1])
+            if isinstance(pod, OSError):
+                raise pod
             if isinstance(pod, int):
                 raise KubernetesApiError(method, path, pod, "rejected")
             if pod is None:
@@ -44,7 +49,9 @@ class FakeApi:
         version = self.lease["metadata"]["resourceVersion"]
         if method == "GET":
             return self.lease
-        expected = payload["metadata" if method == "PATCH" else "preconditions"]["resourceVersion"]
+        expected = payload["metadata" if method == "PATCH" else "preconditions"][
+            "resourceVersion"
+        ]
         if expected != version:
             raise KubernetesApiError(method, path, 409, "conflict")
         if method == "DELETE":
@@ -157,7 +164,8 @@ def test_acquire_reports_a_lost_race_for_the_lease() -> None:
 
     def racing(path, *, method="GET", payload=None, **kwargs):
         if method == "PATCH":
-            api.lease["metadata"]["resourceVersion"] = "8"  # type: ignore[index]
+            assert api.lease is not None
+            api.lease["metadata"]["resourceVersion"] = "8"
         return original(path, method=method, payload=payload, **kwargs)
 
     api.request = racing  # type: ignore[method-assign]
@@ -181,7 +189,9 @@ def test_release_deletes_the_lease_after_the_status_file(tmp_path: Path) -> None
     api = FakeApi(_held_lease("sync-first"))
     lock = _lock(api, holder="sync-first")
 
-    exit_code = lock.wait_for_work_end(_status(tmp_path, "0"), "sync", sleep=pytest.fail)
+    exit_code = lock.wait_for_work_end(
+        _status(tmp_path, "0"), "sync", sleep=lambda _: pytest.fail("Unexpected wait")
+    )
 
     assert exit_code == 0
     assert lock.release(exit_code) == "Deleted lease after successful sync."
@@ -222,6 +232,20 @@ def test_release_waits_while_the_sync_container_runs(tmp_path: Path) -> None:
 
     assert exit_code == 7
     assert waits == [lease_lock.STATUS_POLL_SECONDS] * 2
+
+
+def test_release_keeps_waiting_after_a_pod_read_timeout(tmp_path: Path) -> None:
+    """A short API outage must not stop the release container."""
+    api = FakeApi(_held_lease("sync-first"), {"sync-first": URLError("timed out")})
+    lock = _lock(api, holder="sync-first")
+
+    def restore_api(_seconds: float) -> None:
+        api.pods["sync-first"] = _pod("Running", {"terminated": {"exitCode": 137}})
+
+    exit_code = lock.wait_for_work_end(_status(tmp_path, None), "sync", sleep=restore_api)
+
+    assert exit_code == 137
+    assert lock.release(exit_code) == "Deleted lease after sync exit code 137."
 
 
 def test_release_leaves_a_lease_that_another_pod_took_over() -> None:
