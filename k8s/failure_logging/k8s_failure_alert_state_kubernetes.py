@@ -12,7 +12,6 @@ from dataclasses import dataclass
 import base64
 import json
 import os
-from pathlib import Path
 import sys
 import time
 import zlib
@@ -23,7 +22,6 @@ from k8s.failure_logging.k8s_failure_alert_state import empty_state
 from k8s.runtime.k8s_service_account import (
     KubernetesApiError,
     KubernetesServiceAccountClient,
-    build_service_account_ssl_context,
 )
 
 
@@ -32,7 +30,6 @@ COMPRESSED_STATE_PREFIX = "zlib-base64:"
 STATE_COMPRESSION_THRESHOLD = 32768
 MAX_STATE_BYTES = 4 * 1024 * 1024
 KUBERNETES_ANNOTATION_BACKEND = "kubernetes-annotation"
-SERVICE_ACCOUNT_DIRECTORY = Path("/var/run/secrets/kubernetes.io/serviceaccount")
 
 
 @dataclass(frozen=True)
@@ -76,26 +73,13 @@ class KubernetesAnnotationStateStore:
             raise ValueError("Kubernetes alert state supports only a stable cronjob resource")
         if not namespace or not resource_name:
             raise ValueError("Kubernetes alert state requires a namespace and cronjob name")
-        host = os.environ.get("KUBERNETES_SERVICE_HOST", "").strip()
-        port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443").strip()
-        if not host:
+        # State must come from the CronJob's own cluster, so require the injected service host.
+        if not os.environ.get("KUBERNETES_SERVICE_HOST", "").strip():
             raise ValueError("KUBERNETES_SERVICE_HOST is required for Kubernetes alert state")
-        service_account_dir = Path(
-            os.environ.get("KUBERNETES_SERVICEACCOUNT_DIR", SERVICE_ACCOUNT_DIRECTORY)
-        )
-        token = (service_account_dir / "token").read_text(encoding="utf-8").strip()
-        if not token:
+        client = KubernetesServiceAccountClient.from_environment()
+        if not client.token:
             raise ValueError("Projected Kubernetes service-account token is empty")
-        context = build_service_account_ssl_context(service_account_dir / "ca.crt")
-        return cls(
-            client=KubernetesServiceAccountClient(
-                base_url=f"https://{host}:{port}",
-                token=token,
-                context=context,
-            ),
-            namespace=namespace,
-            resource_name=resource_name,
-        )
+        return cls(client=client, namespace=namespace, resource_name=resource_name)
 
     @property
     def resource_path(self) -> str:

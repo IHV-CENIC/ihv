@@ -151,7 +151,7 @@ def test_kubernetes_annotation_store_builds_from_projected_identity(
     monkeypatch.setenv("KUBERNETES_SERVICE_PORT_HTTPS", "6443")
     monkeypatch.setenv("KUBERNETES_SERVICEACCOUNT_DIR", str(service_account_dir))
     monkeypatch.setattr(
-        kubernetes_state,
+        k8s_service_account,
         "build_service_account_ssl_context",
         fake_build_service_account_ssl_context,
     )
@@ -166,6 +166,38 @@ def test_kubernetes_annotation_store_builds_from_projected_identity(
     assert store.client.token == "projected-token"
     assert store.client.context is tls_context
     assert requested_ca_files == [str(service_account_dir / "ca.crt")]
+
+
+@pytest.mark.parametrize(
+    ("host", "token", "message"),
+    [
+        ("", "projected-token", "KUBERNETES_SERVICE_HOST is required"),
+        ("10.0.0.1", " \n", "service-account token is empty"),
+    ],
+    ids=["no-service-host", "empty-token"],
+)
+def test_kubernetes_annotation_store_requires_an_in_cluster_identity(
+    tmp_path: Path, monkeypatch, host: str, token: str, message: str
+) -> None:
+    """Refuse the shared client's default host and an empty projected token."""
+
+    service_account_dir = tmp_path / "service-account"
+    service_account_dir.mkdir()
+    (service_account_dir / "token").write_text(token, encoding="utf-8")
+    monkeypatch.setenv("KUBERNETES_SERVICE_HOST", host)
+    monkeypatch.setenv("KUBERNETES_SERVICEACCOUNT_DIR", str(service_account_dir))
+    monkeypatch.setattr(
+        k8s_service_account,
+        "build_service_account_ssl_context",
+        lambda _ca_path: ssl.create_default_context(),
+    )
+
+    with pytest.raises(ValueError, match=message):
+        kubernetes_state.KubernetesAnnotationStateStore.from_environment(
+            namespace="ihv-cenic",
+            resource_type="cronjob",
+            resource_name="map-dagster-run-pod-health",
+        )
 
 
 def test_kubernetes_annotation_store_preserves_owner_specific_http_error() -> None:

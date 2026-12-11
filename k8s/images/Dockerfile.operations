@@ -5,6 +5,7 @@ COPY ingestion/dagster/ /map-health/
 COPY yolo/scripts/cvat_import_worker_autoscaler.py /opt/ihv/autoscaler.py
 COPY common/config/__init__.py /opt/ihv/common/config/__init__.py
 COPY common/protocols/redis_protocol.py /opt/ihv/common/protocols/redis_protocol.py
+COPY k8s/runtime/k8s_service_account.py /opt/ihv/k8s/runtime/k8s_service_account.py
 COPY map/tiler/ihv_titiler.py map/tiler/public_sources.py /opt/ihv/tiler/map/tiler/
 COPY map/scripts/pgstac_migrate.py /opt/ihv/pgstac/pgstac_migrate.py
 COPY ingestion/dagster/dagster_upload_watcher_scaling.py ingestion/dagster/runtime_database_role.py /opt/ihv/dagster/

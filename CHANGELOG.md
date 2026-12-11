@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+- The failure-alert state store and the CVAT import autoscaler now build their Kubernetes
+  client with `KubernetesServiceAccountClient.from_environment`. The autoscaler no longer
+  carries its own token, CA, and strict X.509 setup, and the operations image now ships
+  `k8s/runtime/k8s_service_account.py`. `from_environment` reads the token and CA from
+  `KUBERNETES_SERVICEACCOUNT_DIR` when it is set, as the Bash kubeconfig writers do. The store
+  still requires the injected service host and a token that is not empty. The autoscaler reads
+  its namespace only from `POD_NAMESPACE`, which its CronJob sets from the Pod metadata.
 - The Splat archive policy moved out of the shared Kubernetes Job library. `run_staged_k8s_job`
   now takes an apply mode, `plain` or `archive-rejection`, and no longer matches Splat Job
   names or the `ihv-cenic` namespace. The local scene submitter asks for `archive-rejection`

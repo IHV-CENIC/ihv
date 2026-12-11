@@ -42,26 +42,39 @@ class _Response:
         return self._body
 
 
-def test_service_account_client_builds_from_default_projected_identity(
+@pytest.mark.parametrize("override", [False, True], ids=["projected-mount", "env-override"])
+def test_service_account_client_builds_from_one_service_account_directory(
     tmp_path: Path,
     monkeypatch,
+    override: bool,
 ) -> None:
-    """Preserve failure capture's default endpoint and projected credential discovery."""
+    """Use the default endpoint and the token and CA of one service-account directory.
+
+    ``KUBERNETES_SERVICEACCOUNT_DIR`` replaces the projected mount when it is set.
+    """
 
     service_account_dir = tmp_path / "service-account"
     service_account_dir.mkdir()
     (service_account_dir / "token").write_text(" projected-token\n", encoding="utf-8")
     context = _Context()
+    requested_ca_paths: list[Path] = []
+
+    def fake_context(ca_path: Path) -> _Context:
+        """Record the CA path and return the shared fake context."""
+
+        requested_ca_paths.append(ca_path)
+        return context
+
     monkeypatch.setattr(
         k8s_service_account,
         "SERVICE_ACCOUNT_DIRECTORY",
-        service_account_dir,
+        tmp_path / "unused-mount" if override else service_account_dir,
     )
-    monkeypatch.setattr(
-        k8s_service_account,
-        "build_service_account_ssl_context",
-        lambda: context,
-    )
+    if override:
+        monkeypatch.setenv("KUBERNETES_SERVICEACCOUNT_DIR", str(service_account_dir))
+    else:
+        monkeypatch.delenv("KUBERNETES_SERVICEACCOUNT_DIR", raising=False)
+    monkeypatch.setattr(k8s_service_account, "build_service_account_ssl_context", fake_context)
     monkeypatch.delenv("KUBERNETES_SERVICE_HOST", raising=False)
     monkeypatch.delenv("KUBERNETES_SERVICE_PORT_HTTPS", raising=False)
 
@@ -70,6 +83,7 @@ def test_service_account_client_builds_from_default_projected_identity(
     assert client.base_url == "https://kubernetes.default.svc:443"
     assert client.token == "projected-token"
     assert client.context is context
+    assert requested_ca_paths == [service_account_dir / "ca.crt"]
 
 
 def test_service_account_client_encodes_json_text_query_and_patch(monkeypatch) -> None:

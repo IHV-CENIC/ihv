@@ -9,6 +9,7 @@ ingestion/dagster/dagster_upload_watcher_scaling.py
 ingestion/dagster/runtime_database_role.py
 ingestion/odm/direct_odm_big_sets_tick.py
 k8s/nodes/cluster_node_exclusions.py
+k8s/runtime/k8s_service_account.py
 map/postgres/writer_guard/common.sh
 map/postgres/writer_guard/probe.sh
 map/postgres/writer_guard/start.sh

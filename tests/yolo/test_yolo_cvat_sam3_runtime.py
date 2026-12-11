@@ -14,8 +14,11 @@ import yaml
 from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
 from yolo.scripts.cvat_import_worker_autoscaler import (
     desired_replicas,
+    main as run_import_autoscaler,
     replica_count_from_scale,
 )
+
+AUTOSCALER = "yolo.scripts.cvat_import_worker_autoscaler"
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -251,7 +254,11 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
     assert '"rq:wip:import"' in source
     assert '"rq:scheduled:import"' in source
     assert "time.sleep" in source
-    assert "context.verify_flags &= ~strict_flag" in source
+    # The scale request reads its namespace only from this variable.
+    assert {
+        "name": "POD_NAMESPACE",
+        "valueFrom": {"fieldRef": {"fieldPath": "metadata.namespace"}},
+    } in container["env"]
 
     assert desired_replicas(queued=0, active=0, scheduled=0) == 0
     assert desired_replicas(queued=1, active=0, scheduled=0) == 1
@@ -263,6 +270,47 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
         desired_replicas(queued=0, active=0, scheduled=-1)
     assert replica_count_from_scale({"spec": {}}) == 0
     assert replica_count_from_scale({"spec": {"replicas": 1}}) == 1
+
+
+@pytest.mark.parametrize(
+    ("counts", "current", "patched"),
+    [((1, 0, 0), 0, 1), ((0, 1, 0), 1, None), ((0, 0, 0), 1, 0)],
+    ids=["scale-up", "steady", "scale-down"],
+)
+def test_cvat_import_autoscaler_patches_only_a_changed_scale(
+    monkeypatch, capsys, counts: tuple[int, int, int], current: int, patched: int | None
+) -> None:
+    """Read the scale with the shared client and merge-patch only a different count."""
+
+    requests: list[tuple[str, dict[str, Any]]] = []
+
+    class Client:
+        """Record each scale request and return the current replica count."""
+
+        def request(self, path: str, **kwargs: Any) -> dict[str, Any]:
+            requests.append((path, kwargs))
+            return {"spec": {"replicas": current}}
+
+    monkeypatch.setenv("POD_NAMESPACE", "fixture-ns")
+    monkeypatch.setenv("CVAT_IMPORT_IDLE_CONFIRM_SECONDS", "0")
+    monkeypatch.delenv("CVAT_IMPORT_DEPLOYMENT", raising=False)
+    monkeypatch.setattr(f"{AUTOSCALER}._queue_counts", lambda: counts)
+    client_factory = f"{AUTOSCALER}.KubernetesServiceAccountClient.from_environment"
+    monkeypatch.setattr(client_factory, Client)
+
+    assert run_import_autoscaler() == 0
+
+    path = "/apis/apps/v1/namespaces/fixture-ns/deployments/cvat-backend-worker-import/scale"
+    shared = {"content_type": "application/merge-patch+json", "timeout": 15}
+    expected = [(path, {"method": "GET", "payload": None, **shared})]
+    if patched is not None:
+        expected.append(
+            (path, {"method": "PATCH", "payload": {"spec": {"replicas": patched}}, **shared})
+        )
+    assert requests == expected
+    evidence = json.loads(capsys.readouterr().out)
+    assert evidence["changed"] is (patched is not None)
+    assert evidence["from_replicas"] == current
 
 
 def test_cvat_check_uses_a_single_pod_for_optional_sam3_smoke_checks() -> None:

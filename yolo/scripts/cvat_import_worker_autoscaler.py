@@ -15,16 +15,11 @@ from __future__ import annotations
 import json
 import os
 import socket
-import ssl
 import time
-import urllib.request
-from pathlib import Path
 from typing import Any
 
 from common.protocols.redis_protocol import redis_scalar_command
-
-
-SERVICE_ACCOUNT_ROOT = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+from k8s.runtime.k8s_service_account import KubernetesServiceAccountClient
 
 
 def desired_replicas(*, queued: int, active: int, scheduled: int) -> int:
@@ -73,43 +68,39 @@ def replica_count_from_scale(scale: dict[str, Any]) -> int:
     return int(scale.get("spec", {}).get("replicas", 0))
 
 
-def _scale_request(*, method: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Call the namespace-local Deployment scale subresource."""
+def _scale_request(
+    client: KubernetesServiceAccountClient,
+    *,
+    method: str,
+    payload: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Call the Deployment scale subresource in the CronJob's namespace.
 
-    namespace = (
-        os.environ.get("POD_NAMESPACE")
-        or (SERVICE_ACCOUNT_ROOT / "namespace").read_text(encoding="utf-8").strip()
-    )
+    Args:
+        client: Service-account client of the autoscaler Pod.
+        method: ``GET`` to read the scale, or ``PATCH`` with ``payload`` to change it.
+        payload: Optional merge-patch document.
+
+    Returns:
+        The decoded Scale object.
+
+    Raises:
+        KeyError: If ``POD_NAMESPACE`` is unset. The CronJob sets it from the Pod metadata.
+        KubernetesApiError: If the Kubernetes API rejects the request.
+    """
+
+    namespace = os.environ["POD_NAMESPACE"]
     deployment = os.environ.get(
         "CVAT_IMPORT_DEPLOYMENT",
         "cvat-backend-worker-import",
     )
-    host = os.environ["KUBERNETES_SERVICE_HOST"]
-    port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
-    url = (
-        f"https://{host}:{port}/apis/apps/v1/namespaces/{namespace}/"
-        f"deployments/{deployment}/scale"
-    )
-    token = (SERVICE_ACCOUNT_ROOT / "token").read_text(encoding="utf-8").strip()
-    body = None if payload is None else json.dumps(payload).encode("utf-8")
-    request = urllib.request.Request(
-        url,
-        data=body,
+    return client.request(
+        f"/apis/apps/v1/namespaces/{namespace}/deployments/{deployment}/scale",
         method=method,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/json",
-            "Content-Type": "application/merge-patch+json",
-        },
+        payload=payload,
+        content_type="application/merge-patch+json",
+        timeout=15,
     )
-    context = ssl.create_default_context(cafile=str(SERVICE_ACCOUNT_ROOT / "ca.crt"))
-    # Python 3.14 enables OpenSSL's strict X.509 verification, but the current
-    # Nautilus cluster CA omits Authority Key Identifier. Retain CA and hostname
-    # verification while allowing that legacy CA shape.
-    strict_flag = getattr(ssl, "VERIFY_X509_STRICT", 0)
-    context.verify_flags &= ~strict_flag
-    with urllib.request.urlopen(request, context=context, timeout=15) as response:
-        return json.load(response)
 
 
 def main() -> int:
@@ -125,11 +116,12 @@ def main() -> int:
         queued, active, scheduled = _queue_counts()
         desired = desired_replicas(queued=queued, active=active, scheduled=scheduled)
 
-    scale = _scale_request(method="GET")
+    client = KubernetesServiceAccountClient.from_environment()
+    scale = _scale_request(client, method="GET")
     current = replica_count_from_scale(scale)
     changed = current != desired
     if changed:
-        _scale_request(method="PATCH", payload={"spec": {"replicas": desired}})
+        _scale_request(client, method="PATCH", payload={"spec": {"replicas": desired}})
 
     print(
         json.dumps(

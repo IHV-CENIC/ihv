@@ -181,12 +181,14 @@ from direct path-style SigV4 upload transport.
 
 `k8s.runtime.k8s_service_account`, `k8s.failure_logging.k8s_failure_bundle_artifacts`, and
 `k8s.failure_logging.k8s_failure_capture` own authenticated Kubernetes API transport, per-Pod
-log materialization, and workload traversal respectively. Failure capture and annotation-backed
-alert state reuse the service-account client for JSON/text GET and merge-PATCH requests. Each
-one retains its own endpoint discovery and error policy. Job, Deployment, and StatefulSet
-capture select one typed workload policy and share the same selected-Pod traversal. Direct Pod
-capture retains its narrower path. The failure runtime image also stages
-`common.io.json_helpers`, which owns stable JSON artifacts and decoded-value validation.
+log materialization, and workload traversal respectively. Failure capture, annotation-backed
+alert state, and the CVAT import autoscaler reuse the service-account client for JSON/text GET
+and merge-PATCH requests. `KubernetesServiceAccountClient.from_environment` reads the token and
+CA from `KUBERNETES_SERVICEACCOUNT_DIR` when it is set. Each caller keeps its own error policy.
+Job, Deployment, and StatefulSet capture select one typed workload policy and share the same
+selected-Pod traversal. Direct Pod capture retains its narrower path. The failure runtime image
+also stages `common.io.json_helpers`, which owns stable JSON artifacts and decoded-value
+validation.
 
 The service-account owner also provides a Python 3.13+ TLS context and optional urllib3 adapter
 for workloads that trust a legacy CA. The adapter is scoped to the supplied CA path.

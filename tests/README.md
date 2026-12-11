@@ -754,11 +754,12 @@ behavior.
 The Python-native failure-log path keeps environment, credential, and object-prefix policy in
 `failure_log_upload_settings.py`. `failure_log_upload.py` owns only direct path-style SigV4
 transport. `k8s.runtime.k8s_service_account` owns the JSON/text API client reused by failure
-capture and annotation-backed alert state, `k8s_failure_bundle_artifacts.py` owns log text and
-per-Pod logs, `common.io.json_helpers` owns stable JSON artifacts, and `k8s_failure_capture.py`
-owns typed Job/controller selection plus one shared selected-Pod traversal. Ownership
-regressions preserve the selector-free controller boundary and verify that the generated
-ConfigMap stages the shared transport and JSON owners without the retired capture-only client.
+capture, annotation-backed alert state, and the CVAT import autoscaler,
+`k8s_failure_bundle_artifacts.py` owns log text and per-Pod logs, `common.io.json_helpers` owns
+stable JSON artifacts, and `k8s_failure_capture.py` owns typed Job/controller selection plus
+one shared selected-Pod traversal. Ownership regressions preserve the selector-free controller
+boundary and verify that the generated ConfigMap stages the shared transport and JSON owners
+without the retired capture-only client.
 
 ChirpStack event-driven direct-owner tests share JSON event objects, cancellable deterministic
 streams, bounded-timeout client playback, and queue counts through

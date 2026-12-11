@@ -71,7 +71,10 @@ class KubernetesServiceAccountClient:
 
     @classmethod
     def from_environment(cls) -> "KubernetesServiceAccountClient":
-        """Build a client from the default projected service-account identity.
+        """Build a client from the projected service-account identity.
+
+        ``KUBERNETES_SERVICEACCOUNT_DIR`` overrides the projected directory, as it does for the
+        Bash kubeconfig writers.
 
         Returns:
             Client configured for the discovered Kubernetes service endpoint.
@@ -80,8 +83,11 @@ class KubernetesServiceAccountClient:
             OSError: If the projected token or CA file cannot be read.
         """
 
-        token = (SERVICE_ACCOUNT_DIRECTORY / "token").read_text(encoding="utf-8").strip()
-        context = build_service_account_ssl_context()
+        directory = Path(
+            os.environ.get("KUBERNETES_SERVICEACCOUNT_DIR", SERVICE_ACCOUNT_DIRECTORY)
+        )
+        token = (directory / "token").read_text(encoding="utf-8").strip()
+        context = build_service_account_ssl_context(directory / "ca.crt")
         host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
         port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
         return cls(base_url=f"https://{host}:{port}", token=token, context=context)
