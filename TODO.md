@@ -87,9 +87,9 @@ done.
     at 04:13 UTC on December 12.
 
 - [WAIT] Let the S3-to-CephFS retry take the lease of a Pod that ended. A lost Pod on December
-  10 held the Lease through its retry and the next nightly run. The Lease code is in `e1f5095c`
+  10 held the Lease through its retry and the next nightly run. The Lease code is in `ce7979a2`
   and the guarded Role and CronJob patches passed server dry runs. Wait: the failure-runtime
-  image receipt from pipeline 97269. Run a disposable Lease takeover and release check with
+  image receipt from pipeline 97273. Run a disposable Lease takeover and release check with
   that digest before pinning it and verifying the next nightly sync.
   [Record](tmp/tasks/dev/s3-to-cephfs-fail-1211/README.md)
 
