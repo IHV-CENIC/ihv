@@ -27,6 +27,16 @@
 
 ## 2026-12-10
 
+- Field Capture and live-catalog repository tests now use `RecordingConnection` from
+  `tests/support/postgres_test_support.py`. It replaces 16 cursor and connection classes in 5
+  test files. Every cursor writes to one `executed` log, and `fetchone` and `fetchall` take
+  results from their own staged queues. An empty queue answers `None` or `[]`, as psycopg2 does
+  for a query without rows. Before, three of the fakes raised `IndexError` on an extra fetch
+  instead. Each test that stages rows now ends by asserting that its queues are empty, so a
+  staged row that the code never fetches fails the test. The media-job fake now returns its row
+  once instead of on every call. Fakes that compute rows from the query, return rows by
+  iteration, inject errors, or log connection events keep their own class. The 5 files pass the
+  same 33 tests as before. Six tests cover the connection.
 - `GIS/scripts/gis_files.py` now names the archived snapshot and both inventories. The KMZ
   commands, the sensor-sheet commands, field-capture planning, and two sensor inventory tools
   import these names instead of building their own paths. Two of those paths were stale.

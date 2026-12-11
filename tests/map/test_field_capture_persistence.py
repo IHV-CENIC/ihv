@@ -10,7 +10,6 @@ import pytest
 
 import map.field_capture.media_jobs as media_jobs_module
 import map.field_capture.persistence as field_capture_persistence
-from tests.support.field_capture_settings_test_support import field_capture_settings_values
 from map.field_capture.media_job_projection import MediaProcessingJob
 from map.field_capture.media_jobs import MediaJobRepository
 from map.field_capture.persistence import FieldCaptureNotFoundError
@@ -21,46 +20,21 @@ from map.field_capture.scout_event_queries import (
 )
 from map.field_capture.scout_routes import ScoutRouteRepository
 from map.field_capture.settings import FieldCaptureSettings
-from tests.support.postgres_test_support import install_recording_psycopg_modules
+
+from tests.support.field_capture_settings_test_support import field_capture_settings_values
+from tests.support.postgres_test_support import (
+    RecordingConnection,
+    install_recording_psycopg_modules,
+)
 
 
 def test_shared_ownership_predicate_preserves_private_authorization_contracts() -> None:
     """Authorize aggregate and Scout persistence through one direct database boundary."""
 
-    class Cursor:
-        def __init__(self, connection: "Connection") -> None:
-            self.connection = connection
-
-        def __enter__(self) -> "Cursor":
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            return None
-
-        def execute(self, query: str, parameters: tuple[object, object]) -> None:
-            self.connection.queries.append((query, parameters))
-
-        def fetchone(self) -> object:
-            return self.connection.rows.pop(0)
-
-    class Connection:
-        def __init__(self, rows: list[object]) -> None:
-            self.rows = rows
-            self.queries: list[tuple[str, tuple[object, object]]] = []
-
-        def __enter__(self) -> "Connection":
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            return None
-
-        def cursor(self) -> Cursor:
-            return Cursor(self)
-
     session_id = uuid4()
     event_id = uuid4()
     owner_id = "user_123"
-    connection = Connection([(1,), (1,)])
+    connection = RecordingConnection(fetchone_results=[(1,), (1,)])
 
     field_capture_persistence.require_owned_record(
         connection, "gis", session_id, owner_id, kind="session"
@@ -69,7 +43,7 @@ def test_shared_ownership_predicate_preserves_private_authorization_contracts() 
         connection, "gis", event_id, owner_id, kind="event"
     )
 
-    assert connection.queries == [
+    assert connection.executed == [
         (
             "select 1 from gis.field_capture_sessions where session_id = %s and owner_id = %s",
             (session_id, owner_id),
@@ -83,7 +57,11 @@ def test_shared_ownership_predicate_preserves_private_authorization_contracts() 
 
     with pytest.raises(FieldCaptureNotFoundError, match=str(session_id)):
         field_capture_persistence.require_owned_record(
-            Connection([None]), "gis", session_id, owner_id, kind="session"
+            RecordingConnection(fetchone_results=[None]),
+            "gis",
+            session_id,
+            owner_id,
+            kind="session",
         )
 
     assert set(field_capture_persistence.__all__) == {
@@ -96,6 +74,7 @@ def test_shared_ownership_predicate_preserves_private_authorization_contracts() 
     assert "_require_owned_session" not in FieldCaptureRepository.__dict__
     assert "_require_owned_parent" not in FieldCaptureRepository.__dict__
     assert "_require_owned_session" not in ScoutRouteRepository.__dict__
+    assert connection.fetchone_results == []
 
 
 def test_repository_connection_registers_psycopg_uuid_adaptation(
@@ -153,33 +132,7 @@ def test_repository_reopens_a_closed_settings_connection(
 def test_public_scout_queries_complete_their_database_transaction() -> None:
     """Keep public reads from holding a relation lock across unrelated requests."""
 
-    class Cursor:
-        def __enter__(self) -> "Cursor":
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            return None
-
-        def execute(self, *_: object) -> None:
-            return None
-
-        def fetchall(self) -> list[object]:
-            return []
-
-    class Connection:
-        def __init__(self) -> None:
-            self.transaction_exits = 0
-
-        def __enter__(self) -> "Connection":
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            self.transaction_exits += 1
-
-        def cursor(self) -> Cursor:
-            return Cursor()
-
-    connection = Connection()
+    connection = RecordingConnection()
     repository = FieldCaptureRepository(connection)
 
     assert repository.scout_event_queries.list_public_scout_events() == []
@@ -221,33 +174,9 @@ def test_scout_event_filter_terms_preserve_parameter_order_without_access_scope(
 def test_scout_event_queries_prepend_their_own_access_scope() -> None:
     """Private and public reads retain their distinct access predicates and parameter order."""
 
-    calls: list[tuple[str, list[object]]] = []
     date_from = datetime.fromisoformat("2026-07-19T12:00:00+00:00")
-
-    class Cursor:
-        def __enter__(self) -> "Cursor":
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            return None
-
-        def execute(self, query: str, parameters: list[object]) -> None:
-            calls.append((query, parameters))
-
-        def fetchall(self) -> list[object]:
-            return []
-
-    class Connection:
-        def __enter__(self) -> "Connection":
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            return None
-
-        def cursor(self) -> Cursor:
-            return Cursor()
-
-    repository = FieldCaptureRepository(Connection())
+    connection = RecordingConnection()
+    repository = FieldCaptureRepository(connection)
 
     assert isinstance(repository.scout_event_queries, ScoutEventQueryRepository)
     assert isinstance(repository.scout_routes, ScoutRouteRepository)
@@ -264,8 +193,8 @@ def test_scout_event_queries_prepend_their_own_access_scope() -> None:
         == []
     )
 
-    private_query, private_parameters = calls[0]
-    public_query, public_parameters = calls[1]
+    private_query, private_parameters = connection.executed[0]
+    public_query, public_parameters = connection.executed[1]
     assert (
         "where event.owner_id = %s and event.deleted_at is null and event.observed_at >= %s"
         in private_query
@@ -283,20 +212,9 @@ def test_media_job_owner_retains_atomic_claim_sql_and_repository_binds_it() -> N
 
     job_id = uuid4()
     media_id = uuid4()
-    executed: list[str] = []
-
-    class Cursor:
-        def __enter__(self) -> "Cursor":
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            return None
-
-        def execute(self, query: str, _: object = None) -> None:
-            executed.append(query)
-
-        def fetchone(self) -> tuple[object, ...]:
-            return (
+    connection = RecordingConnection(
+        fetchone_results=[
+            (
                 job_id,
                 media_id,
                 "ihv-cenic",
@@ -305,18 +223,8 @@ def test_media_job_owner_retains_atomic_claim_sql_and_repository_binds_it() -> N
                 "audio/webm",
                 42,
             )
-
-    class Connection:
-        def __enter__(self) -> "Connection":
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            return None
-
-        def cursor(self) -> Cursor:
-            return Cursor()
-
-    connection = Connection()
+        ]
+    )
     aggregate = FieldCaptureRepository(connection)
 
     assert isinstance(aggregate.media_jobs, MediaJobRepository)
@@ -331,7 +239,7 @@ def test_media_job_owner_retains_atomic_claim_sql_and_repository_binds_it() -> N
         content_type="audio/webm",
         content_length=42,
     )
-    assert "for update skip locked" in executed[0]
+    assert "for update skip locked" in connection.executed[0][0]
 
     repository_source = Path("map/field_capture/repository.py").read_text(encoding="utf-8")
     media_job_source = Path("map/field_capture/media_jobs.py").read_text(encoding="utf-8")
@@ -357,3 +265,4 @@ def test_media_job_owner_retains_atomic_claim_sql_and_repository_binds_it() -> N
     assert ".media_jobs.queue_media_processing" in Path(
         "map/field_capture/media_service.py"
     ).read_text(encoding="utf-8")
+    assert connection.fetchone_results == []

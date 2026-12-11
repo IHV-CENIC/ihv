@@ -34,6 +34,15 @@ body as UTF-8 JSON. `read` and `readinto` consume the body, and the response clo
 `with` block ends. Build a new response for each call. A double that records, blocks, or fails
 its reads keeps its own class.
 
+`RecordingConnection` in `support/postgres_test_support.py` answers psycopg2
+`with connection, connection.cursor()` blocks. Every cursor appends `(query, parameters)` to
+one `executed` log. `fetchone` and `fetchall` take results from the staged `fetchone_results`
+and `fetchall_results` queues and return `None` and `[]` once a queue is empty. A test that
+stages rows ends by asserting that each queue is empty, so a staged row that the code never
+fetches fails the test. `transaction_exits` counts ended `with connection` blocks. A fake that
+computes rows from the query, returns rows by iteration, injects errors, or depends on how its
+`with` blocks end keeps its own class.
+
 `test_s3_media_localization.py` checks temporary-file cleanup after normal exits, consumer
 errors, partial sidecar staging, and GPS parser errors. Downloads use local test files.
 

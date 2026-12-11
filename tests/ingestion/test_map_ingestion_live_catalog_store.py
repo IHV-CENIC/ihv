@@ -4,94 +4,25 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 from ingestion.catalog.dataset_contracts import validate_dataset_record
 from ingestion.catalog.live_catalog import LiveCatalogStore
 from ingestion.workflows.pipeline import load_metadata
 from ingestion.catalog.stac_items import dataset_to_stac_item
 
+from tests.support.postgres_test_support import RecordingConnection
+
 
 FIXTURES = Path("map/fixtures/datasets")
 
 
-class FakeCursor:
-    """Record catalog SQL and return queued rows for store-level tests."""
-
-    def __init__(self, connection: "FakeConnection") -> None:
-        """Bind the cursor to its in-memory connection double."""
-
-        self.connection = connection
-
-    def __enter__(self) -> "FakeCursor":
-        """Return this cursor for connection-managed SQL blocks."""
-
-        return self
-
-    def __exit__(self, *exc_info: object) -> None:
-        """Leave exception handling to the caller."""
-
-        return None
-
-    def execute(self, query: str, params: Any = None) -> None:
-        """Record one SQL statement and its optional parameters."""
-
-        self.connection.executed.append((query, params))
-
-    def fetchone(self) -> Any:
-        """Return the next queued single-row result, if present."""
-
-        if self.connection.fetchone_results:
-            return self.connection.fetchone_results.pop(0)
-        return None
-
-    def fetchall(self) -> list[Any]:
-        """Return the next queued multi-row result, if present."""
-
-        if self.connection.fetchall_results:
-            return self.connection.fetchall_results.pop(0)
-        return []
-
-
-class FakeConnection:
-    """Provide the transaction and cursor surface used by ``LiveCatalogStore``."""
-
-    def __init__(self) -> None:
-        """Initialize recorded SQL, queued rows, and connection state."""
-
-        self.executed: list[tuple[str, Any]] = []
-        self.fetchone_results: list[Any] = []
-        self.fetchall_results: list[list[Any]] = []
-        self.closed = False
-
-    def __enter__(self) -> "FakeConnection":
-        """Return this connection for transaction-managed SQL blocks."""
-
-        return self
-
-    def __exit__(self, *exc_info: object) -> None:
-        """Leave exception handling to the caller."""
-
-        return None
-
-    def cursor(self) -> FakeCursor:
-        """Return a cursor that records operations on this connection."""
-
-        return FakeCursor(self)
-
-    def close(self) -> None:
-        """Mark the connection closed."""
-
-        self.closed = True
-
-
-def _queries(connection: FakeConnection) -> str:
+def _queries(connection: RecordingConnection) -> str:
     """Return all recorded SQL as one searchable string."""
 
     return "\n".join(query for query, _params in connection.executed)
 
 
-def _has_audit_action(connection: FakeConnection, action: str) -> bool:
+def _has_audit_action(connection: RecordingConnection, action: str) -> bool:
     """Return whether recorded SQL parameters contain an audit action."""
 
     return any(
@@ -103,7 +34,7 @@ def _has_audit_action(connection: FakeConnection, action: str) -> bool:
 def test_live_catalog_initialize_creates_spatial_audit_and_review_tables() -> None:
     """Initialization creates every PostGIS catalog, audit, and review table."""
 
-    connection = FakeConnection()
+    connection = RecordingConnection()
     store = LiveCatalogStore(connection)
 
     store.initialize()
@@ -130,7 +61,7 @@ def test_live_catalog_initialize_creates_spatial_audit_and_review_tables() -> No
 def test_live_catalog_save_boundary_upserts_geometry_and_audit_row() -> None:
     """Boundary writes preserve geometry SQL and their audit action."""
 
-    connection = FakeConnection()
+    connection = RecordingConnection()
     boundary = {
         "boundary_id": "vineyard_block:h4",
         "boundary_name": "H4",
@@ -156,7 +87,7 @@ def test_live_catalog_save_boundary_upserts_geometry_and_audit_row() -> None:
 def test_live_catalog_audit_component_writes_source_attributed_events() -> None:
     """The connection-bound audit owner delegates to the canonical audit insert."""
 
-    connection = FakeConnection()
+    connection = RecordingConnection()
 
     LiveCatalogStore(connection).audit.write_event(
         "dataset_reviewed",
@@ -173,7 +104,7 @@ def test_live_catalog_audit_component_writes_source_attributed_events() -> None:
 def test_live_catalog_reconciles_only_superseded_same_name_boundary_rows() -> None:
     """Typed loads remove and audit the former all-vineyard-block route record."""
 
-    connection = FakeConnection()
+    connection = RecordingConnection()
     connection.fetchall_results.append(
         [
             (
@@ -210,12 +141,13 @@ def test_live_catalog_reconciles_only_superseded_same_name_boundary_rows() -> No
     assert "boundary_name = any(%s)" in queries
     assert "delete from gis.map_catalog_boundaries" in queries
     assert _has_audit_action(connection, "misclassified_boundary_removed")
+    assert connection.fetchall_results == []
 
 
 def test_live_catalog_save_sensor_upserts_point_and_audit_row() -> None:
     """Sensor writes preserve point geometry SQL and their audit action."""
 
-    connection = FakeConnection()
+    connection = RecordingConnection()
     sensor = {
         "sensor_id": "sensor:a84041",
         "sensor_name": "SE01-LS",
@@ -243,7 +175,7 @@ def test_live_catalog_save_sensor_upserts_point_and_audit_row() -> None:
 def test_live_catalog_save_dataset_upserts_record_and_audit_row() -> None:
     """Dataset writes upsert their record, geometry, and registration audit."""
 
-    connection = FakeConnection()
+    connection = RecordingConnection()
     record = validate_dataset_record(load_metadata(FIXTURES / "i360_h4_20260107.json"))
 
     path = LiveCatalogStore(connection).dataset_writes.save(record)
@@ -260,7 +192,7 @@ def test_live_catalog_save_dataset_upserts_record_and_audit_row() -> None:
 def test_live_catalog_review_needed_dataset_writes_review_queue() -> None:
     """A review-needed dataset creates both catalog and review audit records."""
 
-    connection = FakeConnection()
+    connection = RecordingConnection()
     record = validate_dataset_record(
         load_metadata(FIXTURES / "needs_review_unknown_block.json")
     )
@@ -275,7 +207,7 @@ def test_live_catalog_review_needed_dataset_writes_review_queue() -> None:
 def test_live_catalog_save_stac_item_uses_pgstac_upsert_and_audit() -> None:
     """STAC writes use pgSTAC operations and retain their catalog audit."""
 
-    connection = FakeConnection()
+    connection = RecordingConnection()
     record = validate_dataset_record(load_metadata(FIXTURES / "i360_h4_20260107.json"))
     item = dataset_to_stac_item(record)
 
@@ -291,7 +223,7 @@ def test_live_catalog_save_stac_item_uses_pgstac_upsert_and_audit() -> None:
 def test_live_catalog_stac_component_creates_and_updates_collections() -> None:
     """Collection writes select the matching pgSTAC operation and retain stable locations."""
 
-    connection = FakeConnection()
+    connection = RecordingConnection()
     connection.fetchone_results.extend(
         [None, ({"id": "existing-collection", "type": "Collection"},)]
     )
@@ -319,12 +251,13 @@ def test_live_catalog_stac_component_creates_and_updates_collections() -> None:
         )
         == 2
     )
+    assert connection.fetchone_results == []
 
 
 def test_live_catalog_persists_and_reads_related_asset_and_product_records() -> None:
     """Related records retain their SQL tables, URIs, and audit actions through the store."""
 
-    connection = FakeConnection()
+    connection = RecordingConnection()
     store = LiveCatalogStore(connection)
     dataset_id = "i360-20260107-h4-vid-022"
     asset = {
@@ -380,13 +313,14 @@ def test_live_catalog_persists_and_reads_related_asset_and_product_records() -> 
     assert product_params[3].adapted == product
     assert _has_audit_action(connection, "asset_attached")
     assert _has_audit_action(connection, "asset_processed")
+    assert connection.fetchall_results == []
 
 
 def test_live_catalog_load_and_list_datasets_validate_records() -> None:
     """Dataset reads validate both single and stable ordered result rows."""
 
     payload = load_metadata(FIXTURES / "i360_h4_20260107.json")
-    connection = FakeConnection()
+    connection = RecordingConnection()
     connection.fetchone_results.append((payload,))
     connection.fetchall_results.append([(payload,)])
     store = LiveCatalogStore(connection)
@@ -396,6 +330,8 @@ def test_live_catalog_load_and_list_datasets_validate_records() -> None:
 
     assert loaded.dataset_id == "i360-20260107-h4-vid-022"
     assert [record.dataset_id for record in listed] == ["i360-20260107-h4-vid-022"]
+    assert connection.fetchall_results == []
+    assert connection.fetchone_results == []
 
 
 def test_live_catalog_geojson_params_keep_spatial_geometries() -> None:
@@ -423,7 +359,7 @@ def test_live_catalog_geojson_params_keep_spatial_geometries() -> None:
         ],
     }
     record = validate_dataset_record(payload)
-    connection = FakeConnection()
+    connection = RecordingConnection()
 
     LiveCatalogStore(connection).dataset_writes.save(record)
 

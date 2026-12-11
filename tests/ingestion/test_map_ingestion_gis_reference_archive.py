@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-from typing import Any
 import zipfile
 
 from ingestion.spatial.gis_reference_archive import (
@@ -16,44 +15,11 @@ from ingestion.spatial.gis_reference_archive import (
 from ingestion.spatial.gis_reference_kml import parse_gis_reference_kml
 from ingestion.catalog.live_catalog import LiveCatalogStore
 
+from tests.support.postgres_test_support import RecordingConnection
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE_MODULE = REPO_ROOT / "ingestion/spatial/gis_reference_archive.py"
-
-
-class _Cursor:
-    """Record every statement its connection runs, in execution order."""
-
-    def __init__(self, connection: "_Connection") -> None:
-        self.connection = connection
-
-    def __enter__(self) -> "_Cursor":
-        return self
-
-    def __exit__(self, *exc_info: object) -> None:
-        return None
-
-    def execute(self, query: str, params: Any = None) -> None:
-        self.connection.executed.append((query, params))
-
-    def fetchone(self) -> None:
-        return None
-
-
-class _Connection:
-    """Hand out one cursor and keep every statement it executed."""
-
-    def __init__(self) -> None:
-        self.executed: list[tuple[str, Any]] = []
-
-    def __enter__(self) -> "_Connection":
-        return self
-
-    def __exit__(self, *exc_info: object) -> None:
-        return None
-
-    def cursor(self) -> _Cursor:
-        return _Cursor(self)
 
 
 def test_kml_parser_composes_hierarchy_geometry_and_embedded_references() -> None:
@@ -169,7 +135,7 @@ def test_live_gis_reference_save_replaces_children_atomically_and_audits() -> No
     """One archive save owns the binary, features, resources, and migration audit."""
 
     archive = build_gis_reference_archive()
-    connection = _Connection()
+    connection = RecordingConnection()
 
     path = LiveCatalogStore(connection).gis_reference.save(archive)
 

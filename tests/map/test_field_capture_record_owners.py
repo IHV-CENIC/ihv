@@ -28,41 +28,7 @@ from map.field_capture.scout_event_queries import ScoutEventQueryRepository
 from map.field_capture.scout_event_visibility import ScoutEventVisibilityRepository
 from map.field_capture.scout_routes import ScoutRouteRepository
 
-
-class _Cursor:
-    """Record DB-API statements and supply ordered query results."""
-
-    def __init__(self, connection: "_Connection") -> None:
-        self.connection = connection
-
-    def __enter__(self) -> "_Cursor":
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        return None
-
-    def execute(self, query: str, parameters: object = None) -> None:
-        self.connection.queries.append((query, parameters))
-
-    def fetchone(self) -> object:
-        return self.connection.rows.pop(0)
-
-
-class _Connection:
-    """Provide the transaction and cursor surface used by direct record owners."""
-
-    def __init__(self, rows: list[object] | None = None) -> None:
-        self.rows = list(rows or [])
-        self.queries: list[tuple[str, object]] = []
-
-    def __enter__(self) -> "_Connection":
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        return None
-
-    def cursor(self) -> _Cursor:
-        return _Cursor(self)
+from tests.support.postgres_test_support import RecordingConnection
 
 
 def _install_json_adapter(monkeypatch: pytest.MonkeyPatch) -> type:
@@ -85,7 +51,7 @@ def _install_json_adapter(monkeypatch: pytest.MonkeyPatch) -> type:
 def test_repository_binds_direct_record_owners_without_forwarding_methods() -> None:
     """Keep the aggregate on reconnection and schema composition only."""
 
-    connection = _Connection()
+    connection = RecordingConnection()
     repository = FieldCaptureRepository(connection)
 
     assert repository.capture_records == CaptureRecordRepository(connection, "gis")
@@ -239,16 +205,17 @@ def test_scout_event_visibility_owner_requires_the_verified_event_owner() -> Non
     """Persist visibility directly and retain non-enumerating owner mismatch behavior."""
 
     event_id = uuid4()
-    connection = _Connection(rows=[("public",), None])
+    connection = RecordingConnection(fetchone_results=[("public",), None])
     visibility = ScoutEventVisibilityRepository(connection, "gis")
 
     assert visibility.set_event_visibility(event_id, "user_123", "public") == "public"
-    query, parameters = connection.queries[0]
+    query, parameters = connection.executed[0]
     assert "where event_id = %s and owner_id = %s" in query
     assert parameters == ("public", event_id, "user_123")
 
     with pytest.raises(FieldCaptureNotFoundError, match=str(event_id)):
         visibility.set_event_visibility(event_id, "different_user", "private")
+    assert connection.fetchone_results == []
 
 
 def test_capture_record_owner_preserves_session_track_and_event_writes(
@@ -257,7 +224,7 @@ def test_capture_record_owner_preserves_session_track_and_event_writes(
     """Persist capture writes with the same ownership and geometry boundaries."""
 
     json_type = _install_json_adapter(monkeypatch)
-    connection = _Connection(rows=[(1,), (1,)])
+    connection = RecordingConnection(fetchone_results=[(1,), (1,)])
     records = CaptureRecordRepository(connection, "gis")
     owner_id = "user_123"
     session_id = records.create_session(
@@ -289,16 +256,17 @@ def test_capture_record_owner_preserves_session_track_and_event_writes(
         },
     )
 
-    queries = [query for query, _ in connection.queries]
+    queries = [query for query, _ in connection.executed]
     assert len({session_id, point_id, event_id}) == 3
     assert "insert into gis.field_capture_sessions" in queries[0]
     assert "select 1 from gis.field_capture_sessions" in queries[1]
     assert "insert into gis.field_capture_track_points" in queries[2]
     assert "select 1 from gis.field_capture_sessions" in queries[3]
     assert "insert into gis.field_capture_events" in queries[4]
-    assert isinstance(connection.queries[0][1][3], json_type)  # type: ignore[index]
-    assert isinstance(connection.queries[2][1][8], json_type)  # type: ignore[index]
-    assert isinstance(connection.queries[4][1][8], json_type)  # type: ignore[index]
+    assert isinstance(connection.executed[0][1][3], json_type)  # type: ignore[index]
+    assert isinstance(connection.executed[2][1][8], json_type)  # type: ignore[index]
+    assert isinstance(connection.executed[4][1][8], json_type)  # type: ignore[index]
+    assert connection.fetchone_results == []
 
 
 def test_media_record_owner_preserves_parent_checks_and_playback_storage_lookups(
@@ -310,8 +278,8 @@ def test_media_record_owner_preserves_parent_checks_and_playback_storage_lookups
     session_id = uuid4()
     event_id = uuid4()
     media_id = uuid4()
-    connection = _Connection(
-        rows=[
+    connection = RecordingConnection(
+        fetchone_results=[
             (1,),
             (1,),
             ("ihv-cenic", "IHV/SCOUT/user/media.wav", 42, "processed", "audio/wav"),
@@ -339,15 +307,15 @@ def test_media_record_owner_preserves_parent_checks_and_playback_storage_lookups
         "processing_status": "processed",
         "content_type": "audio/wav",
     }
-    queries = [query for query, _ in connection.queries]
+    queries = [query for query, _ in connection.executed]
     assert "select 1 from gis.field_capture_sessions" in queries[0]
     assert "select 1 from gis.field_capture_events" in queries[1]
     assert "insert into gis.field_capture_media" in queries[2]
     assert "from gis.field_capture_media" in queries[3]
-    assert isinstance(connection.queries[2][1][9], json_type)  # type: ignore[index]
+    assert isinstance(connection.executed[2][1][9], json_type)  # type: ignore[index]
 
-    public_connection = _Connection(
-        rows=[
+    public_connection = RecordingConnection(
+        fetchone_results=[
             (
                 "ihv-cenic",
                 "IHV/SCOUT/public/media.wav",
@@ -364,14 +332,18 @@ def test_media_record_owner_preserves_parent_checks_and_playback_storage_lookups
         "processing_status": "processed",
         "content_type": "audio/wav",
     }
-    public_query, public_parameters = public_connection.queries[0]
+    public_query, public_parameters = public_connection.executed[0]
     assert "join gis.field_capture_events as event" in public_query
     assert "event.visibility = 'public'" in public_query
     assert public_parameters == (media_id,)
 
     with pytest.raises(FieldCaptureNotFoundError, match=str(media_id)):
-        MediaRecordRepository(_Connection(rows=[None]), "gis").media_storage(
-            media_id, "user_123"
-        )
+        MediaRecordRepository(
+            RecordingConnection(fetchone_results=[None]), "gis"
+        ).media_storage(media_id, "user_123")
     with pytest.raises(FieldCaptureNotFoundError, match=str(media_id)):
-        MediaRecordRepository(_Connection(rows=[None]), "gis").public_media_storage(media_id)
+        MediaRecordRepository(
+            RecordingConnection(fetchone_results=[None]), "gis"
+        ).public_media_storage(media_id)
+    assert connection.fetchone_results == []
+    assert public_connection.fetchone_results == []
