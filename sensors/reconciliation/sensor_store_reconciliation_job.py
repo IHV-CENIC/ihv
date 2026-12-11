@@ -42,7 +42,7 @@ from common.values.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 
 
 _DEFAULT_PARITY_REPORT = Path(
-    "/workspace/sensors/chirpstack/reconciliation/sensor-store-parity.json"
+    "/workspace/sensors/reconciliation/sensor-store-parity.json"
 )
 _DEFAULT_THINGSBOARD_CONFIG = Path(
     "/var/run/secrets/ihv/thingsboard-api/thingsboard-credentials.yaml"

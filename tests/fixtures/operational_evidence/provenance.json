@@ -147,7 +147,7 @@
     },
     {
       "source": "tmp/tasks/sensors/chirpstack/evidence/sensor-store-parity.json",
-      "destination": "sensors/chirpstack/reconciliation/sensor-store-parity.json",
+      "destination": "sensors/reconciliation/sensor-store-parity.json",
       "bytes": 29071,
       "sha256": "20c7b0f0ceb432dbd6b93ac23536dcd3829046f602b841f2a8ebf378f791e11a"
     },

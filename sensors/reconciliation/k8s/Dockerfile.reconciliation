@@ -14,7 +14,7 @@ COPY --chown=reconciliation:reconciliation map/ /workspace/map/
 COPY --chown=reconciliation:reconciliation common/ /workspace/common/
 COPY --chown=reconciliation:reconciliation k8s/ /workspace/k8s/
 COPY --chown=reconciliation:reconciliation ingestion/ /workspace/ingestion/
-RUN chmod a+r /workspace/sensors/chirpstack/reconciliation/sensor-store-parity.json
+RUN chmod a+r /workspace/sensors/reconciliation/sensor-store-parity.json
 
 USER reconciliation
 ENTRYPOINT ["python", "-m", "sensors.reconciliation.sensor_store_reconciliation_job"]

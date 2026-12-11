@@ -197,7 +197,7 @@ def _assert_copy_sources_staged(
         ("stt", "map/k8s/Dockerfile.field-capture-stt", "map/field_capture/api.py"),
         (
             "sensor-reconciliation",
-            "sensors/chirpstack/Dockerfile.reconciliation",
+            "sensors/reconciliation/k8s/Dockerfile.reconciliation",
             "sensors/reconciliation/sensor_store_reconciliation_job.py",
         ),
         ("collectors", "sensors/k8s/Dockerfile.collectors", "sensors/purpleair/sync.py"),
@@ -298,7 +298,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             assert row.sources_file is not None
             listed = Path(row.sources_file).read_text(encoding="utf-8").split()
             assert files == {dockerfile, *listed}
-            parity = "sensors/chirpstack/reconciliation/sensor-store-parity.json"
+            parity = "sensors/reconciliation/sensor-store-parity.json"
             # The image makes the report readable for its non-root user, whatever mode the
             # checkout copy has.
             assert f"RUN chmod a+r /workspace/{parity}" in source

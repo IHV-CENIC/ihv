@@ -369,7 +369,7 @@ Use the released image exports to render the manual backfill Job:
 ```bash
 source sensors/config/runtime-images.env
 sed "s|__SENSOR_STORE_RECONCILIATION_IMAGE__|$SENSOR_STORE_RECONCILIATION_IMAGE|g" \
-  sensors/chirpstack/k8s/sensor-history-backfill.job.yaml | \
+  sensors/reconciliation/k8s/sensor-history-backfill.job.yaml | \
   kubectl -n ihv-cenic apply -f -
 ```
 
@@ -2233,10 +2233,10 @@ The build script performs these steps:
    [dagster-sources.list](../ingestion/dagster/k8s/dagster-sources.list) names. These include
    each `ingestion` folder except `ingestion/sensors/`, which runs in its own image, the GIS
    packages, fixtures, the pinned requirements, and the shared modules.
-   `tests/dev/test_image_source_lists.py` fails when a staged Python file imports a
-   repository module that the list leaves out. To add a module from `common/`, `k8s/`,
-   `sensors/`, or `storage/` to the image, add its path to that list. A file from another
-   folder also needs its own `COPY` line in `Dockerfile.dagster`.
+   `tests/dev/test_image_source_lists.py` fails when a staged Python file imports a repository
+   module that the list leaves out. To add a module from `common/`, `k8s/`, `sensors/`, or
+   `storage/` to the image, add its path to that list. A file from another folder also needs
+   its own `COPY` line in `Dockerfile.dagster`.
 2. Uploads it to `s3://ihv-cenic/buildctx/ihv-map-dagster-<tag>.tgz`.
 3. Renders
    [../splat/k8s/jobs/build-train-image.job.yaml](../splat/k8s/jobs/build-train-image.job.yaml)

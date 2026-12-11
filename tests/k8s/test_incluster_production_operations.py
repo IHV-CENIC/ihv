@@ -53,7 +53,7 @@ def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
         encoding="utf-8"
     )
     manifest = manifest_documents(
-        "sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml"
+        "sensors/reconciliation/k8s/sensor-store-reconciliation.job.yaml"
     )[0]
 
     assert "require_incluster_runtime" in source
@@ -79,7 +79,7 @@ def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
 def test_cross_namespace_secret_sync_is_exactly_scoped() -> None:
     """Scope each secret-sync Role to one named secret, with read-only access at the source."""
 
-    documents = manifest_documents("sensors/chirpstack/k8s/reconciliation-rbac.yaml")
+    documents = manifest_documents("sensors/reconciliation/k8s/reconciliation-rbac.yaml")
     roles = [item for item in documents if item["kind"] == "Role"]
     assert len(roles) == 2
     for role in roles:

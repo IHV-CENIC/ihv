@@ -5,7 +5,9 @@ import yaml
 from pathlib import Path
 
 r = Path("tmp/thingsboard-fleet-recovery")
-d = yaml.safe_load(Path("sensors/chirpstack/k8s/sensor-history-backfill.job.yaml").read_text())
+d = yaml.safe_load(
+    Path("sensors/reconciliation/k8s/sensor-history-backfill.job.yaml").read_text()
+)
 d["metadata"]["name"] = sys.argv[1]
 c = d["spec"]["template"]["spec"]["containers"][0]
 image_match = re.search(

@@ -1261,13 +1261,13 @@ for an audit.
 ```bash
 source sensors/config/runtime-images.env
 sed "s|__SENSOR_STORE_RECONCILIATION_IMAGE__|$SENSOR_STORE_RECONCILIATION_IMAGE|g" \
-  sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml | \
+  sensors/reconciliation/k8s/sensor-store-reconciliation.job.yaml | \
   kubectl -n ihv-cenic create --dry-run=server -f -
 ```
 
 Production parity scans and repairs have one executable owner:
 `sensors.reconciliation.sensor_store_reconciliation_job`, deployed with
-`sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml`. The underlying comparison
+`sensors/reconciliation/k8s/sensor-store-reconciliation.job.yaml`. The underlying comparison
 modules are import-only libraries and cannot be launched as workstation CLIs. The Job uses
 cluster DNS, non-root/read-only filesystem controls, and read-only database transactions. An
 apply also requires an approved report SHA-256. ThingsBoard writes require the separately
@@ -1311,15 +1311,15 @@ reports contain neither source values nor credentials. The normalized live 2026-
 omits even those samples and is retained at
 [sensor-store-payload-mismatch-classification.json](../../tmp/tasks/sensors/chirpstack/evidence/sensor-store-payload-mismatch-classification.json).
 
-Apply `sensors/chirpstack/k8s/reconciliation-rbac.yaml`, then run the bounded
+Apply `sensors/reconciliation/k8s/reconciliation-rbac.yaml`, then run the bounded
 `sync-thingsboard-postgres-secret.job.yaml` credential copy before submitting the Job. Build
 the image with `FIELD_CAPTURE_COMPONENT=sensor-reconciliation` through
 `k8s/images/build_runtime_image_in_k8s.sh`. The build stages only the files in
-[reconciliation-sources.list](../chirpstack/reconciliation-sources.list): the modules that the
-Job and `ingestion.sensors.backfill_influx` import, and the parity report. The Mac may package
-uncommitted source for submission, but Kaniko builds and publishes on a Kubernetes node. Do not
-restore the deleted local CLI, database port-forward, credential-copy helper, or persistent
-tunnel workflow.
+[reconciliation-sources.list](../reconciliation/k8s/reconciliation-sources.list): the modules
+that the Job and `ingestion.sensors.backfill_influx` import, and the parity report. The Mac may
+package uncommitted source for submission, but Kaniko builds and publishes on a Kubernetes
+node. Do not restore the deleted local CLI, database port-forward, credential-copy helper, or
+persistent tunnel workflow.
 
 The 2026-08-22 dry run completed in `ihv-cenic` on immutable digest
 `sha256:4183afc1114b6f519fc492f3ac37e4d60b4c9300b1358130c64726d2a1b61f1c`. It evaluated 10

@@ -42,7 +42,7 @@ set -euo pipefail
 #   map-postgis    map/k8s/Dockerfile.postgis-archive.
 #   cvat-postgres  yolo/k8s/Dockerfile.postgres-replica.
 #   sensor-reconciliation
-#                  sensors/chirpstack/Dockerfile.reconciliation.
+#                  sensors/reconciliation/k8s/Dockerfile.reconciliation.
 #
 # Build inputs: the context holds the Dockerfile plus each file and folder in the source list of
 # the component. The sources column of k8s/images/native-image-catalog.tsv gives that list.

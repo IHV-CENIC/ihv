@@ -27,7 +27,6 @@ sensors/chirpstack/__init__.py
 sensors/chirpstack/apogee_uv_contract.py
 sensors/chirpstack/client.py
 sensors/chirpstack/history_recovery.py
-sensors/chirpstack/reconciliation/sensor-store-parity.json
 sensors/influxdb/dragino_numeric_schema.py
 sensors/influxdb/fleet_backfill_influx.py
 sensors/influxdb/fleet_backfill_packets.py
@@ -47,6 +46,7 @@ sensors/reconciliation/reconcile_postgres_payload_fields.py
 sensors/reconciliation/reconcile_sensor_store_parity.py
 sensors/reconciliation/reconcile_thingsboard_only_frames.py
 sensors/reconciliation/reconcile_thingsboard_payload_fields.py
+sensors/reconciliation/sensor-store-parity.json
 sensors/reconciliation/sensor_store_connections.py
 sensors/reconciliation/sensor_store_frame_identity.py
 sensors/reconciliation/sensor_store_frame_reads.py

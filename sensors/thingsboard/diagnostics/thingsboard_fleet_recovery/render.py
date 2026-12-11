@@ -6,7 +6,7 @@ from pathlib import Path
 
 root = Path("tmp/thingsboard-fleet-recovery")
 d = yaml.safe_load(
-    Path("sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml").read_text()
+    Path("sensors/reconciliation/k8s/sensor-store-reconciliation.job.yaml").read_text()
 )
 name = sys.argv[1]
 action = sys.argv[2]

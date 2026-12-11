@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+- The sensor-reconciliation image recipe, its source list, the parity report, and the four
+  reconciliation manifests moved from `sensors/chirpstack/` to `sensors/reconciliation/` and
+  its `k8s/` folder, so the package holds its code, image, and Jobs. The image catalog row, the
+  builder comment, two render diagnostics, the Job commands in the map and dashboard guides,
+  and the fixture provenance name the new paths. The four manifests and the parity report are
+  byte for byte the same.
 - Sensor-store reconciliation moved from `sensors/chirpstack/` to its own package,
   `sensors/reconciliation/`. Its 18 modules compare ThingsBoard with the map PostgreSQL sensor
   store and import no ChirpStack code, and a new guard keeps it that way. The two database

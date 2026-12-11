@@ -22,7 +22,7 @@ output/
 tmp/
 # Preserve promoted captured reports byte for byte.
 tests/fixtures/operational_evidence/
-sensors/chirpstack/reconciliation/sensor-store-parity.json
+sensors/reconciliation/sensor-store-parity.json
 temp/
 .tmp/
 splat/_vendor/
