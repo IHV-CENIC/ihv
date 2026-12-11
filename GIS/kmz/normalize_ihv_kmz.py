@@ -25,6 +25,7 @@ from GIS.kmz.kml_tree_queries import (
     placemark_style_url,
     visible_name,
 )
+from GIS.scripts.gis_files import ARCHIVED_SNAPSHOT_KMZ, SENSOR_INVENTORY_CSV
 from GIS.scripts.se0x_names import normalize_kmz_name, se0x_parent_name
 from common.values.text_values import collapsed_text as _collapsed_text
 from GIS.kmz.kmz_sensor_description import (
@@ -33,10 +34,8 @@ from GIS.kmz.kmz_sensor_description import (
     render_description,
 )
 
-GIS_ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = GIS_ROOT.parent
-DEFAULT_INPUT = GIS_ROOT / "IHV.kmz"
-DEFAULT_SENSORS_CSV = GIS_ROOT / "data/IHV Sensors.csv"
+DEFAULT_INPUT = ARCHIVED_SNAPSHOT_KMZ
+DEFAULT_SENSORS_CSV = SENSOR_INVENTORY_CSV
 
 
 REFERENCE_NAMES = {"SE0X-LS-2 SOIL 1", "SE0X-LS-2 SENSOR 1"}

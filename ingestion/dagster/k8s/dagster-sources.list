@@ -7,6 +7,7 @@ GIS/scripts/enrich_sensor_sheet_reference.py
 GIS/scripts/enrich_sensor_sheet_rows.py
 GIS/scripts/extract_ugcs_route_boundaries.py
 GIS/scripts/extract_ugcs_route_summaries.py
+GIS/scripts/gis_files.py
 GIS/scripts/se0x_names.py
 GIS/scripts/sensor_altitude_policy.py
 GIS/scripts/sensor_inventory_names.py

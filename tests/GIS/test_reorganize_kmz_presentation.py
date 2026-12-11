@@ -10,7 +10,6 @@ import pytest
 import GIS.kmz.reorganize_kmz_presentation as presentation_command
 from GIS.kmz.reorganize_kmz_presentation import (
     BRIGHT_GREEN,
-    DEFAULT_INPUT,
     update_kmz,
 )
 from GIS.kmz.kml_style_helpers import resolve_style_selector
@@ -21,7 +20,7 @@ from GIS.kmz.kml_tree_queries import (
     placemark_style_url,
     require_document,
 )
-from tests.support.kmz_test_support import REPO_ROOT, read_kmz_root, write_kmz_doc
+from tests.support.kmz_test_support import read_kmz_root, write_kmz_doc
 
 SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
@@ -53,11 +52,6 @@ SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
   </Document>
 </kml>
 """
-
-
-def test_default_input_tracks_archived_migration_snapshot() -> None:
-    """Keep the presentation helper pointed at the archived checked-in snapshot."""
-    assert DEFAULT_INPUT == REPO_ROOT / "GIS/maps/IHV-2026-06-24.kmz"
 
 
 def test_presentation_cli_defaults_output_to_input_and_passes_recolor_flag(

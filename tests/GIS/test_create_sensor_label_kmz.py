@@ -11,9 +11,7 @@ import pytest
 
 import GIS.kmz.create_sensor_label_kmz as sensor_label_command
 from GIS.kmz.create_sensor_label_kmz import (
-    DEFAULT_INPUT,
     DEFAULT_OUTPUT,
-    DEFAULT_SENSORS_CSV,
     update_kmz,
 )
 from GIS.kmz.kml_style_helpers import (
@@ -128,11 +126,9 @@ def placemark_by_name(root: ET.Element, name: str) -> ET.Element:
     raise AssertionError(f"missing placemark {name!r}")
 
 
-def test_default_paths_track_current_kmz_and_sensor_sheet() -> None:
-    """Keep the label export pointed at the current checked-in GIS assets."""
-    assert DEFAULT_INPUT == REPO_ROOT / "GIS/maps/IHV-2026-06-24.kmz"
+def test_default_output_lands_in_the_gis_folder() -> None:
+    """Write the label export next to the GIS guides, not over the snapshot."""
     assert DEFAULT_OUTPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24 sensor-labels.kmz"
-    assert DEFAULT_SENSORS_CSV == REPO_ROOT / "GIS/data/IHV Sensors.csv"
 
 
 def test_sensor_label_cli_passes_custom_paths_and_sensor_sheet(

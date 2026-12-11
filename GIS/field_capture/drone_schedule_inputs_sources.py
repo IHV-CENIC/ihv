@@ -5,19 +5,14 @@ from __future__ import annotations
 import csv
 import xml.etree.ElementTree as ET
 from collections import defaultdict
-from pathlib import Path
 from typing import Any, Mapping
 
 from GIS.kmz.kml_style_helpers import resolve_style_selector
 from GIS.kmz.kml_tree_queries import child_text, iter_kml_children
+from GIS.scripts.gis_files import SENSOR_INVENTORY_CSV
 from GIS.scripts.text_normalization import normalize_optional_text
 from ingestion.spatial.gis_reference_archive import DEFAULT_GIS_REFERENCE_ID
 from ingestion.catalog.live_catalog import LiveCatalogStore
-
-
-FIELD_CAPTURE_DIR = Path(__file__).resolve().parent
-GIS_DIR = FIELD_CAPTURE_DIR.parent
-SENSOR_CSV = GIS_DIR / "IHV Sensors.csv"
 
 
 def parse_sensor_blocks() -> dict[str, list[str]]:
@@ -29,7 +24,7 @@ def parse_sensor_blocks() -> dict[str, list[str]]:
     """
 
     by_block: dict[str, list[str]] = defaultdict(list)
-    with SENSOR_CSV.open("r", encoding="utf-8", newline="") as handle:
+    with SENSOR_INVENTORY_CSV.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
         for row in reader:
             block = normalize_optional_text(str(row.get("Block") or ""))

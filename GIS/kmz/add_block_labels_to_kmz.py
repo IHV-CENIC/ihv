@@ -43,11 +43,10 @@ from GIS.kmz.kmz_label_geometry import (
 )
 from GIS.kmz.polygon_interior_search import nearest_inside_to_target
 from GIS.scripts.coordinate_parsing import parse_kml_coordinate_points
+from GIS.scripts.gis_files import ARCHIVED_SNAPSHOT_KMZ
 
-GIS_ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = GIS_ROOT.parent
-DEFAULT_INPUT = GIS_ROOT / "maps/IHV-2026-06-24.kmz"
-DEFAULT_OUTPUT = GIS_ROOT / "maps/IHV-2026-06-24.kmz"
+DEFAULT_INPUT = ARCHIVED_SNAPSHOT_KMZ
+DEFAULT_OUTPUT = ARCHIVED_SNAPSHOT_KMZ
 
 
 _GX_NS_URI = "http://www.google.com/kml/ext/2.2"

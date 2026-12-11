@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-from GIS.kmz.add_block_labels_to_kmz import DEFAULT_INPUT, update_kmz
+from GIS.kmz.add_block_labels_to_kmz import update_kmz
 from GIS.kmz.kml_tree_queries import (
     child_text,
     find_kml_child_by_name,
@@ -17,7 +17,7 @@ from GIS.kmz.kml_tree_queries import (
     require_document,
     visible_name,
 )
-from tests.support.kmz_test_support import REPO_ROOT, read_kmz_root, write_kmz_doc
+from tests.support.kmz_test_support import read_kmz_root, write_kmz_doc
 
 SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
@@ -50,11 +50,6 @@ SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
   </Document>
 </kml>
 """
-
-
-def test_default_input_tracks_archived_migration_snapshot() -> None:
-    """Keep the archive helper pointed at the archived checked-in snapshot."""
-    assert DEFAULT_INPUT == REPO_ROOT / "GIS/maps/IHV-2026-06-24.kmz"
 
 
 def test_update_kmz_rebuilds_block_labels_and_consumes_manual_anchor(

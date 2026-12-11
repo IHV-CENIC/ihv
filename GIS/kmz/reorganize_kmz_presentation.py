@@ -33,10 +33,9 @@ from GIS.kmz.kml_tree_queries import (
 )
 from GIS.kmz.kmz_command import run_kmz_cli as _run_kmz_cli
 from GIS.kmz.kmz_io import rewrite_kmz_tree
+from GIS.scripts.gis_files import ARCHIVED_SNAPSHOT_KMZ
 
-GIS_ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = GIS_ROOT.parent
-DEFAULT_INPUT = GIS_ROOT / "maps/IHV-2026-06-24.kmz"
+DEFAULT_INPUT = ARCHIVED_SNAPSHOT_KMZ
 PHOTO_FOLDER_NAME = "Photos"
 MARKER_FOLDER_NAME = "Markers"
 FOLDER_SUFFIX_TO_TOP_LEVEL = {

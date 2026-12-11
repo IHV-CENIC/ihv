@@ -8,11 +8,12 @@ from pathlib import Path
 import re
 from collections.abc import Sequence
 
+from GIS.scripts.gis_files import SENSOR_INVENTORY_CSV
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_INVENTORY = REPO_ROOT / "GIS/data/IHV Sensors.csv"
+DEFAULT_INVENTORY = SENSOR_INVENTORY_CSV
 DEFAULT_OUTPUT = REPO_ROOT / "_private" / "dragino-devices.txt"
 HEADER = "SN,DEV_EUI,APP_EUI,APP_KEY,Dev_ADDR,NETSKEY,APPSKEY,\n"
 FAMILY = re.compile(r"^(SDI-12|SE01|SE0X)-(LB|LS)(?:-|$)", re.IGNORECASE)

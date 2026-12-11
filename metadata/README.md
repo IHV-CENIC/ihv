@@ -20,7 +20,7 @@ Reference data and vendor SDK archives for the Iron Horse Vineyard capture hardw
   GPS points.
 
 - `influxdb device query.csv`: InfluxDB device inventory query export. Map ingestion uses its
-  `device_name` tag values to link `GIS/IHV Sensors.csv` rows to `influx_tags`.
+  `device_name` tag values to link `GIS/data/IHV Sensors.csv` rows to `influx_tags`.
 
 ### Vendor SDK archives
 

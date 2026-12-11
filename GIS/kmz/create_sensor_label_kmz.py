@@ -26,14 +26,14 @@ from GIS.kmz.kml_tree_queries import (
     placemark_style_id,
     visible_name,
 )
+from GIS.scripts.gis_files import ARCHIVED_SNAPSHOT_KMZ, GIS_ROOT, SENSOR_INVENTORY_CSV
 from GIS.scripts.se0x_names import normalize_kmz_name, se0x_sensor_number
 from GIS.scripts.text_normalization import normalize_optional_text
 from common.values.text_values import collapsed_text as _collapsed_text
 
-GIS_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_INPUT = GIS_ROOT / "maps/IHV-2026-06-24.kmz"
+DEFAULT_INPUT = ARCHIVED_SNAPSHOT_KMZ
 DEFAULT_OUTPUT = GIS_ROOT / "IHV-2026-06-24 sensor-labels.kmz"
-DEFAULT_SENSORS_CSV = GIS_ROOT / "data/IHV Sensors.csv"
+DEFAULT_SENSORS_CSV = SENSOR_INVENTORY_CSV
 LABEL_SCALE_MULTIPLIER = 1.5
 StyleMode = Literal["large", "hidden"]
 

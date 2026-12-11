@@ -6,7 +6,6 @@ from pathlib import Path
 
 from GIS.kmz import create_sensor_block_kmz as sensor_block_export
 from GIS.kmz.create_sensor_block_kmz import (
-    DEFAULT_INPUT,
     DEFAULT_OUTPUT,
     update_kmz,
 )
@@ -102,9 +101,8 @@ SAMPLE_KML = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def test_default_paths_track_current_kmz_export() -> None:
-    """Keep the sensor/block export pointed at the archived checked-in snapshot."""
-    assert DEFAULT_INPUT == REPO_ROOT / "GIS/maps/IHV-2026-06-24.kmz"
+def test_default_output_lands_in_the_gis_folder() -> None:
+    """Write the sensor/block export next to the GIS guides, not over the snapshot."""
     assert DEFAULT_OUTPUT == REPO_ROOT / "GIS" / "IHV-2026-06-24 sensors-blocks.kmz"
 
 

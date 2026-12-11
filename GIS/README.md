@@ -4,10 +4,15 @@ Geospatial reference assets for the Iron Horse Vineyard (IHV) capture area.
 
 ## Contents
 
-### Top-level files
+### Files
 
-- `IHV-2026-06-24.kmz`: archived migration snapshot retained for reproducibility. PostGIS holds
-  its complete binary payload, KML, features, styles, schemas, hierarchy, and embedded
+`scripts/gis_files.py` names the archived snapshot and both inventories. The GIS commands,
+field-capture planning, and the sensor inventory tools import these names. The ingestion
+catalog commands keep their own repository-relative source names, because the catalog stores
+them. A file move needs an edit in both places.
+
+- `maps/IHV-2026-06-24.kmz`: archived migration snapshot retained for reproducibility. PostGIS
+  holds its complete binary payload, KML, features, styles, schemas, hierarchy, and embedded
   resources under `gis.map_catalog_gis_*`. It is not an operational GIS reference.
 
 - `IHV-2026-06-24 sensors-blocks.kmz`: generated pruned review export. It contains only sensor
@@ -23,9 +28,11 @@ Geospatial reference assets for the Iron Horse Vineyard (IHV) capture area.
   `manifest.json` summary and per-mission `route-summary.csv` files, and a
   `route-summary-manifest.json` summarizes those CSV outputs.
 
-- `IHV Sensors.csv`: sensor deployment inventory enriched from live PostGIS and ThingsBoard. It
-  includes `PostGIS coords`, `Altitude ASL (m, NAVD88)`, `Firmware version`, and nearest-block
-  evidence.
+- `data/IHV Sensors.csv`: sensor deployment inventory enriched from live PostGIS and
+  ThingsBoard. It includes `PostGIS coords`, `Altitude ASL (m, NAVD88)`, `Firmware version`,
+  and nearest-block evidence.
+
+- `data/IHV-LoRaWAN Devices.xlsx`: LoRaWAN device workbook that sensor-sheet enrichment reads.
 
 - `_archive/Field Capture Schedule.md`: archived field-day planning notes for drone and
   Insta360 I360 capture runs.

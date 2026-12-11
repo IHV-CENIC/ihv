@@ -21,10 +21,10 @@ from GIS.scripts.enrich_sensor_sheet_postgis import (
     merge_rows_with_postgis,
 )
 from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
+from GIS.scripts.gis_files import DEVICE_INVENTORY_XLSX
 from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.sensor_sheet_command import (
     DEFAULT_SENSOR_CSV,
-    REPO_ROOT,
     build_sensor_sheet_command as _build_sensor_sheet_command,
 )
 from sensors.thingsboard.thingsboard_entities import entity_id_from_item
@@ -38,7 +38,7 @@ from sensors.thingsboard.thingsboard_telemetry_snapshot_reads import (
 )
 from common.values.text_values import collapsed_text as _collapsed_text
 
-DEFAULT_INVENTORY = REPO_ROOT / "GIS/data/IHV-LoRaWAN Devices.xlsx"
+DEFAULT_INVENTORY = DEVICE_INVENTORY_XLSX
 THINGSBOARD_ATTRIBUTE_KEYS = (
     "dev_eui",
     "device_name",

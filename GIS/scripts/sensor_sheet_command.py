@@ -13,11 +13,12 @@ from pathlib import Path
 import sys
 from typing import Protocol
 
+from GIS.scripts.gis_files import SENSOR_INVENTORY_CSV
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SENSOR_CSV = REPO_ROOT / "GIS/data/IHV Sensors.csv"
+DEFAULT_SENSOR_CSV = SENSOR_INVENTORY_CSV
 DEFAULT_THINGSBOARD_CONFIG = REPO_ROOT / THINGSBOARD_CREDENTIALS_PATH
 
 SensorSheetOperation = Callable[[argparse.Namespace], None]

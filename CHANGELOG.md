@@ -14,6 +14,18 @@
 
 ## 2026-12-10
 
+- `GIS/scripts/gis_files.py` now names the archived snapshot and both inventories. The KMZ
+  commands, the sensor-sheet commands, field-capture planning, and two sensor inventory tools
+  import these names instead of building their own paths. Two of those paths were stale.
+  Field-capture planning read `GIS/IHV Sensors.csv`, which moved to `GIS/data/`, so
+  `analyze_drone_schedule_inputs` failed before it read PostGIS. The KMZ normalizer defaulted
+  to `GIS/IHV.kmz`, which we deleted. It now normalizes `GIS/maps/IHV-2026-06-24.kmz` in place,
+  as the GIS guide says and as the block-label command already does. New tests check that each
+  shared file exists, that each command default uses the shared name, and that planning reads
+  the inventory. They replace two tests that pinned the snapshot path, and two other tests now
+  check only their output path. The Dagster image list stages the new module. Seven references
+  to the sensor inventory now point at `GIS/data/`. The GIS tests and the other importers pass
+  253 tests: the 250 from before, minus 2 duplicate path tests, plus 5 new ones.
 - Tests that replace `urllib.request.urlopen` now answer with `FakeHTTPResponse` from
   `tests/support/http_response_support.py`. It replaces 17 response classes in 13 test files
   and the `JsonResponse` class in the InfluxDB probe support module. Each was its own copy of
