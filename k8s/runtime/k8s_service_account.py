@@ -61,13 +61,15 @@ class KubernetesServiceAccountClient:
 
     Attributes:
         base_url: Kubernetes API origin including its HTTPS port.
-        token: Bearer token read from the projected service-account mount.
+        token: Initial bearer token, or the fixed token for an explicitly built client.
         context: TLS context anchored to the projected cluster CA.
+        token_path: File to read again before each request so the client uses rotated tokens.
     """
 
     base_url: str
     token: str
     context: ssl.SSLContext
+    token_path: Path | None = None
 
     @classmethod
     def from_environment(cls) -> "KubernetesServiceAccountClient":
@@ -86,11 +88,17 @@ class KubernetesServiceAccountClient:
         directory = Path(
             os.environ.get("KUBERNETES_SERVICEACCOUNT_DIR", SERVICE_ACCOUNT_DIRECTORY)
         )
-        token = (directory / "token").read_text(encoding="utf-8").strip()
+        token_path = directory / "token"
+        token = token_path.read_text(encoding="utf-8").strip()
         context = build_service_account_ssl_context(directory / "ca.crt")
         host = os.environ.get("KUBERNETES_SERVICE_HOST", "kubernetes.default.svc")
         port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
-        return cls(base_url=f"https://{host}:{port}", token=token, context=context)
+        return cls(
+            base_url=f"https://{host}:{port}",
+            token=token,
+            context=context,
+            token_path=token_path,
+        )
 
     def request(
         self,
@@ -121,12 +129,18 @@ class KubernetesServiceAccountClient:
 
         Raises:
             KubernetesApiError: If the Kubernetes API returns an HTTP error.
+            OSError: If the projected token cannot be read.
             urllib.error.URLError: If the Kubernetes API cannot be reached.
             json.JSONDecodeError: If a requested JSON response is malformed.
         """
 
         query_string = "?" + urllib.parse.urlencode(query) if query else ""
-        headers: dict[str, str] = {"Authorization": f"Bearer {self.token}"}
+        token = (
+            self.token_path.read_text(encoding="utf-8").strip()
+            if self.token_path is not None
+            else self.token
+        )
+        headers: dict[str, str] = {"Authorization": f"Bearer {token}"}
         if accept_header is not None:
             headers["Accept"] = accept_header
         elif response_json:

@@ -108,10 +108,7 @@ def test_acquire_keeps_out_while_the_holder_pod_runs() -> None:
         _lock(api).acquire(duration_seconds=90000, now=NOW)
 
     assert raised.value.exit_code == lease_lock.EXIT_HELD
-    assert str(raised.value) == (
-        "Lease held by sync-first until 2026-12-11T03:00:31+00:00, exiting. "
-        "Its Pod has phase Running."
-    )
+    assert str(raised.value) == ("Lease held by sync-first. Its Pod has phase Running.")
     assert api.lease is not None
     assert api.lease["spec"]["holderIdentity"] == "sync-first"
 
@@ -149,13 +146,17 @@ def test_acquire_keeps_out_when_the_holder_pod_cannot_be_read() -> None:
     assert str(raised.value).endswith("Its Pod could not be read: HTTP 403.")
 
 
-def test_acquire_takes_an_expired_lease_without_reading_the_holder_pod() -> None:
-    api = FakeApi(_held_lease("sync-old", acquired="2026-12-09T00:00:00Z"))
+def test_acquire_preserves_an_expired_lease_if_the_pod_could_still_run() -> None:
+    api = FakeApi(
+        _held_lease("sync-old", acquired="2026-12-09T00:00:00Z"),
+        {"sync-old": _pod("Unknown")},
+    )
 
-    message = _lock(api).acquire(duration_seconds=90000, now=NOW)
-
-    assert message == "Lease acquired (patched)."
-    assert not [call for call in api.calls if "/pods/" in call[1]]
+    with pytest.raises(lease_lock.LeaseLockError) as raised:
+        _lock(api).acquire(duration_seconds=90000, now=NOW)
+    assert raised.value.exit_code == lease_lock.EXIT_HELD
+    assert api.lease is not None
+    assert api.lease["spec"]["holderIdentity"] == "sync-old"
 
 
 def test_acquire_reports_a_lost_race_for_the_lease() -> None:

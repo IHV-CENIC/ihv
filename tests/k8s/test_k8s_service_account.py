@@ -66,6 +66,25 @@ def test_service_account_client_builds_from_one_service_account_directory(
     assert requested_ca_paths == [service_account_dir / "ca.crt"]
 
 
+def test_service_account_client_reads_the_rotated_token(tmp_path: Path, monkeypatch) -> None:
+    """Reuse the client while kubelet rotates the file that supplies its bearer token."""
+    token = tmp_path / "token"
+    token.write_text("first", encoding="utf-8")
+    monkeypatch.setenv("KUBERNETES_SERVICEACCOUNT_DIR", str(tmp_path))
+    monkeypatch.setattr(
+        k8s_service_account, "build_service_account_ssl_context", lambda _: _Context()
+    )
+    client = k8s_service_account.KubernetesServiceAccountClient.from_environment()
+    token.write_text("second", encoding="utf-8")
+
+    def urlopen(request, **_kwargs: Any) -> FakeHTTPResponse:
+        assert request.get_header("Authorization") == "Bearer second"
+        return FakeHTTPResponse.from_json({})
+
+    monkeypatch.setattr(k8s_service_account.urllib.request, "urlopen", urlopen)
+    assert client.request("/api/v1/pods/test") == {}
+
+
 def test_service_account_client_encodes_json_text_query_and_patch(monkeypatch) -> None:
     """Share exact GET, log-text, and merge-PATCH request mechanics."""
 

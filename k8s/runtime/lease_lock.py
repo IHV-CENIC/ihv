@@ -1,8 +1,8 @@
 """Hold one Kubernetes Lease as the exclusive lock of a batch Pod.
 
-A Pod takes the Lease in an init container before its work starts, and a second container
-deletes it after the work ends. The Lease term outlasts the Job deadline. So a Pod that is cut
-off from the API server keeps the lock until its kubelet ends the Pod at that deadline.
+A Pod takes the Lease in an init container before its work starts. A second container deletes
+the Lease after the work ends. A holder Pod can still run during a network partition, so the
+Lease term does not grant takeover on its own.
 
 A Pod that ended cannot do work, so its Lease must not block the Job retry or the next run. A
 new Pod takes over a live Lease when the API server reports that the holder Pod has phase
@@ -87,18 +87,6 @@ def _iso(value: dt.datetime) -> str:
     return value.isoformat().replace("+00:00", "Z")
 
 
-def _parse_time(raw: object) -> dt.datetime | None:
-    if not raw:
-        return None
-    try:
-        value = dt.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    if value.tzinfo is None:
-        return value.replace(tzinfo=dt.timezone.utc)
-    return value.astimezone(dt.timezone.utc)
-
-
 @dataclass(frozen=True)
 class LeaseLock:
     """Take and give back one Lease for one Pod.
@@ -148,17 +136,13 @@ class LeaseLock:
 
         spec = lease.get("spec", {})
         current = str(spec.get("holderIdentity") or "")
-        reference = _parse_time(spec.get("renewTime")) or _parse_time(spec.get("acquireTime"))
-        term = int(spec.get("leaseDurationSeconds") or duration_seconds)
-        until = reference + dt.timedelta(seconds=term) if reference else now
         message = "Lease acquired (patched)."
-        if current and current != self.holder and until > now:
+        if current and current != self.holder:
             ended, state = self._holder_state(current)
             if not ended:
                 raise LeaseLockError(
                     EXIT_HELD,
-                    f"Lease held by {current} until {until.isoformat()}, exiting. "
-                    f"{state[0].upper()}{state[1:]}.",
+                    f"Lease held by {current}. {state[0].upper()}{state[1:]}.",
                 )
             message = f"Lease taken over from {current}: {state}."
 
