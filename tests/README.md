@@ -187,6 +187,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_compare_sensor_locations.py`                        | direct sensor-location comparison and CLI boundary                                |
 | `test_container_dependency_pins.py`                       | reviewed container package and image versions                                     |
 | `test_container_build_contracts.py`                       | build, installer, and publication contracts                                       |
+| `test_image_source_lists.py`                              | image source lists: staged paths, COPY reach, and import closures                 |
 | `test_enrich_sensor_sheet.py`                             | typed sensor-sheet source and row enrichment policy                               |
 | `test_enrich_sensor_sheet_inventory.py`                   | complete inventory enrichment and private matching policy                         |
 | `test_enrich_sensor_sheet_postgis.py`                     | canonical PostGIS sensor and block reference loading                              |
@@ -460,6 +461,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_image_registry_digest.py`                           | builder digest lookup arguments and result passthrough                            |
 | `test_gitlab_registry.py`                                 | registry credentials, token exchange, manifest digest, and digest command         |
 | `test_yolo_cvat_seed_task_client.py`                      | typed CVAT seed lifecycle and lazy source owner                                   |
+| `test_cvat_import_worker_autoscaler.py`                   | queue-aware CVAT import worker scaling                                            |
+| `test_cvat_seed_sources.py`                               | I360 seed frame Job and the two seed-task creators                                |
+| `test_cvat_operator_scripts.py`                           | CVAT deploy, check, image-build, and CLI operator scripts                         |
 | `test_failure_log_upload.py`                              | upload transport, settings, and failure-log owner boundaries                      |
 | `test_k8s_failure_capture.py`                             | workload and Job capture of resources, dependents, and Pods                       |
 | `test_k8s_failure_bundle_artifacts.py`                    | log text, Pod logs, and init-container logs in the bundle                         |
@@ -469,8 +473,10 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_wait_job_failure_logging.py`                        | S3 failure bundles from shared job waiting                                        |
 | `test_persist_k8s_failure_logs_statefulset.py`            | statefulset failure-log bundle persistence                                        |
 | `test_run_with_python_failure_logging.py`                 | Python wrapper failure bundle and alerts                                          |
+| `test_run_with_python_failure_logging_bounded_logs.py`    | bounded, redacted failure-log capture and its byte limit                          |
 | `test_run_with_rclone_failure_logging.py`                 | rclone wrapper failure bundle and alerts                                          |
 | `test_wrap_k8s_job_with_logging.py`                       | wrapper fallback, temp cleanup, bundle, and alerts                                |
+| `test_failure_log_s3_test_support.py`                     | signed-PUT fake S3 endpoint for the failure-log upload tests                      |
 | `test_dagster_run_pod_health_analysis.py`                 | shared freshness CLI, health, and JWT fixtures                                    |
 | `test_map_dagster_run_pod_health.py`                      | pod-health policy and shell runtime                                               |
 | `test_map_dagster_run_pod_health_auth.py`                 | authentication and stale-invocation policy                                        |
@@ -779,10 +785,12 @@ destination-parent creation. Command-dependent branching and exception scenarios
 to their owning suites. Persisted-bundle coverage keeps the fake S3 harness in
 `failure_log_s3_test_support.py` and failure-log `kubectl` fakes in
 `failure_log_kubectl_test_support.py` so each test can assert uploaded bundles or wrapper owner
-lookups without repeating file, process, and Kubernetes fake setup inline. Controller fakes use
-a typed config object so scenario-specific resource names, selectors, and captured command
-output stay grouped at the callsite. The fake S3 harness owns persisted-bundle file-content and
-reported-S3-URI assertions so tests do not duplicate fake object-store path construction.
+lookups without repeating file, process, and Kubernetes fake setup inline. Tests that run the
+real SigV4 upload end to end use `recording_s3_puts` from the same module, which keeps each
+signed PUT body. Controller fakes use a typed config object so scenario-specific resource
+names, selectors, and captured command output stay grouped at the callsite. The fake S3 harness
+owns persisted-bundle file-content and reported-S3-URI assertions so tests do not duplicate
+fake object-store path construction.
 
 The Bash failure-log entrypoint sources direct capture, Kubernetes-Secret credential, and AWS
 upload owners. Its focused regression checks that those source dependencies are also packaged

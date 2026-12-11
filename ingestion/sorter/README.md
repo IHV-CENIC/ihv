@@ -199,7 +199,7 @@ ConfigMap.
 [sort-unsorted-sources.list](k8s/sort-unsorted-sources.list) names each file that the build
 context holds. These are the import closure of `ingestion.sorter.sort_unsorted_media_by_block`,
 the modules that the Dockerfile build checks import or find, and each file that a Dockerfile
-`COPY` line names. `tests/dev/test_container_build_contracts.py` fails when the list differs
+`COPY` line names. `tests/dev/test_image_source_lists.py` fails when the list differs
 from that set. When the sorter imports another module, add its file to the list. A `COPY` line
 in `Dockerfile.sort-unsorted` must also copy that path into the image. The builder also adds
 the failure-logging Python modules that `k8s/failure_logging/failure_logging_asset_paths.sh`

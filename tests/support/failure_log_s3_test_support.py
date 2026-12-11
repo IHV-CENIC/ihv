@@ -1,13 +1,20 @@
-"""Shared fake S3 helpers for Kubernetes failure-log persistence tests."""
+"""Shared fake S3 helpers for Kubernetes failure-log persistence tests.
+
+Shell tests use the AWS CLI fakes. Tests that run the real SigV4 upload end to end use
+``recording_s3_puts``, an HTTP endpoint that keeps each signed PUT body.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 import textwrap
 from pathlib import Path
 
+from tests.support.http_server_support import serving
 from tests.support.shell_script_test_support import write_executable
 
 
@@ -206,3 +213,31 @@ def setup_fake_s3_failure_log_harness(
         }
     )
     return FakeS3FailureLogHarness(fake_bin=fake_bin, fake_s3_root=fake_s3_root, env=env)
+
+
+@contextmanager
+def recording_s3_puts() -> Iterator[tuple[str, dict[str, bytes]]]:
+    """Serve a fake S3 endpoint that keeps the body of each signed PUT.
+
+    The real upload transport can point at it. Each PUT must carry an AWS Signature Version 4
+    ``Authorization`` header, and the server answers 200 with an empty body.
+
+    Yields:
+        The endpoint URL and a dictionary from request path to the uploaded bytes.
+    """
+
+    uploads: dict[str, bytes] = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            pass
+
+        def do_PUT(self):
+            assert self.headers.get("Authorization", "").startswith("AWS4-HMAC-SHA256 ")
+            uploads[self.path] = self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
+        yield f"http://127.0.0.1:{server.server_port}", uploads

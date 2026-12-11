@@ -131,7 +131,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     for copy_instruction in expected_copies:
         assert copy_instruction in dockerfile
     assert "ENV PYTHONPATH=/workspace" in dockerfile
-    # tests/dev/test_container_build_contracts.py checks that each listed path exists and that
+    # tests/dev/test_image_source_lists.py checks that each listed path exists and that
     # a COPY reaches it.
     sources = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
     assert {

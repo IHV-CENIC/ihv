@@ -2233,7 +2233,7 @@ The build script performs these steps:
    [dagster-sources.list](../ingestion/dagster/k8s/dagster-sources.list) names. These include
    each `ingestion` folder except `ingestion/sensors/`, which runs in its own image, the GIS
    packages, fixtures, the pinned requirements, and the shared modules.
-   `tests/dev/test_container_build_contracts.py` fails when a staged Python file imports a
+   `tests/dev/test_image_source_lists.py` fails when a staged Python file imports a
    repository module that the list leaves out. To add a module from `common/`, `k8s/`,
    `sensors/`, or `storage/` to the image, add its path to that list. A file from another
    folder also needs its own `COPY` line in `Dockerfile.dagster`.

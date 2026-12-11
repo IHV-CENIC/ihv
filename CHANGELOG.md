@@ -36,6 +36,17 @@
 
 ## 2026-12-10
 
+- Three mixed test modules now split by production owner, and an AST check shows every moved
+  test unchanged apart from the fake S3 server's new name and one repeated import that is now
+  gone. `tests/dev/test_image_source_lists.py` takes the image source-list checks from
+  `test_container_build_contracts.py`. Tests leave `test_yolo_cvat_sam3_runtime.py` for three
+  files: `test_cvat_import_worker_autoscaler.py`, `test_cvat_operator_scripts.py` (the deploy,
+  check, image-build, and CLI scripts), and `test_cvat_seed_sources.py` (the I360 frame Job and
+  the two seed-task creators). The SAM3 file keeps the Helm values, the shim manifest, and the
+  server image. From `test_failure_log_command_only.py`, the bounded-log tests go to
+  `test_run_with_python_failure_logging_bounded_logs.py`, and the zip-runtime test joins
+  `test_failure_logging_runtime.py`. Its fake S3 server becomes `recording_s3_puts` in
+  `tests/support/failure_log_s3_test_support.py`, with one new contract test.
 - `storage/recovery/central_s3_redirects.py` now owns the Central S3 redirect rules that four
   recovery commands copied: the alert-audit backup, the regional artifact repair, the CVAT
   cloud copy, and the CVAT backend publication. The rules say what counts as Central, which

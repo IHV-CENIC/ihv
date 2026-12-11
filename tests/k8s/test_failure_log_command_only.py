@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
 import subprocess
@@ -13,37 +11,17 @@ import pytest
 
 from k8s.failure_logging import persist_k8s_failure_logs as persistence
 from tests.support.cvat_backup_packaging_support import render_backup_jobs
-from tests.support.http_server_support import serving
+from tests.support.failure_log_s3_test_support import recording_s3_puts
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.native_image_context import unpack_native_context
 
 JOB_LIBRARY = Path(__file__).resolve().parents[2] / "k8s/jobs/kubernetes_manifest_jobs.sh"
 
 
-@contextmanager
-def _s3_uploads():
-    """Retain synthetic signed PUT bodies from the real upload transport."""
-    uploads = {}
-
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, format, *args):
-            pass
-
-        def do_PUT(self):
-            assert self.headers.get("Authorization", "").startswith("AWS4-HMAC-SHA256 ")
-            uploads[self.path] = self.rfile.read(int(self.headers["Content-Length"]))
-            self.send_response(200)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-
-    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
-        yield f"http://127.0.0.1:{server.server_port}", uploads
-
-
 @pytest.mark.parametrize("exit_code", [0, 7])
 def test_wrapper_retains_command_artifacts_without_a_service_account(tmp_path, exit_code):
     """A failed child keeps its status and uploads logs without Kubernetes access."""
-    with _s3_uploads() as (endpoint, uploads):
+    with recording_s3_puts() as (endpoint, uploads):
         result = subprocess.run(
             [
                 sys.executable,
@@ -148,7 +126,7 @@ printf '%s\\n' 'job created'
 """
     )
     binary.chmod(0o700)
-    with _s3_uploads() as (endpoint, uploads):
+    with recording_s3_puts() as (endpoint, uploads):
         result = subprocess.run(
             [
                 "/bin/bash",
@@ -335,7 +313,7 @@ def test_cvat_image_packages_the_command_only_runtime(tmp_path, monkeypatch):
         "k8s.failure_logging.run_with_python_failure_logging",
         "--",
     ]
-    with _s3_uploads() as (endpoint, uploads):
+    with recording_s3_puts() as (endpoint, uploads):
         result = subprocess.run(
             [sys.executable, *command[1:5], sys.executable, "-c", "raise SystemExit(7)"],
             env={
@@ -375,7 +353,7 @@ def test_free_space_manifest_archives_command_failure_without_api(tmp_path):
     )
     container = pod_spec_of(job)["containers"][0]
     settings = {item["name"]: item["value"] for item in container["env"] if "value" in item}
-    with _s3_uploads() as (endpoint, uploads):
+    with recording_s3_puts() as (endpoint, uploads):
         result = subprocess.run(
             [
                 sys.executable,
@@ -441,131 +419,3 @@ def test_free_space_command_capture_uses_the_pinned_runtime_image():
     assert "/ihv-failure-runtime@sha256:" in container["image"]
     assert container["command"][2] == "k8s.failure_logging.run_with_python_failure_logging"
     assert {"name": "PERSIST_COMMAND_LOGS_ONLY", "value": "1"} in container["env"]
-
-
-def test_bounded_logs_keep_tail_and_redact_secrets_without_changing_live_output(tmp_path):
-    """Retain bounded diagnostics across long lines, chunk edges and private arguments."""
-    secret = "fixture-private-value-0123456789"
-    output = "x" * 8187 + secret + "y" * 24000 + secret + " END\n"
-    with _s3_uploads() as (endpoint, uploads):
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "k8s.failure_logging.run_with_python_failure_logging",
-                "--",
-                sys.executable,
-                "-c",
-                "import os,sys; value=os.environ['FIXTURE_OUTPUT']; "
-                "sys.stdout.write(value); sys.stderr.write(value); raise SystemExit(19)",
-                secret,
-            ],
-            env={
-                **os.environ,
-                "PYTHONPATH": str(Path(__file__).resolve().parents[2]),
-                "TMPDIR": str(tmp_path),
-                "PERSIST_COMMAND_LOGS_ONLY": "1",
-                "PERSIST_LOG_MAX_BYTES": "128",
-                "PERSIST_LOG_REDACT_ENV": "FIXTURE_SECRET",
-                "FIXTURE_SECRET": secret,
-                "FIXTURE_OUTPUT": output,
-                "SEND_FAILURE_ALERTS": "0",
-                "LOG_S3_ENDPOINT_URL": endpoint,
-                "AWS_ACCESS_KEY_ID": "fixture-access",
-                "AWS_SECRET_ACCESS_KEY": "fixture-secret",
-                "POD_NAME": "bounded-fixture",
-                "POD_NAMESPACE": "fixture-ns",
-            },
-            capture_output=True,
-            text=True,
-            timeout=15,
-            check=False,
-        )
-    assert result.returncode == 19, result.stderr
-    assert result.stdout == output and output in result.stderr
-    artifacts = {Path(key).name: value for key, value in uploads.items()}
-    assert set(artifacts) == {
-        "stdout.log",
-        "stderr.log",
-        "metadata.env",
-        "wrapped-command.env",
-    }
-    for name in ["stdout.log", "stderr.log"]:
-        assert 0 < len(artifacts[name]) <= 128
-        assert artifacts[name].decode().endswith("[REDACTED] END\n")
-    assert secret.encode() not in b"".join(artifacts.values())
-    assert b"log_max_bytes=128" in artifacts["wrapped-command.env"]
-    assert not list(tmp_path.iterdir())
-
-
-@pytest.mark.parametrize("limit", ["-1", "invalid"])
-def test_invalid_log_limit_fails_before_running_a_child(tmp_path, limit):
-    """Reject an invalid capture policy before a command can have side effects."""
-    marker = tmp_path / "child-ran"
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "k8s.failure_logging.run_with_python_failure_logging",
-            "--",
-            sys.executable,
-            "-c",
-            "from pathlib import Path; Path(__import__('sys').argv[1]).touch()",
-            str(marker),
-        ],
-        env={**os.environ, "PERSIST_LOG_MAX_BYTES": limit},
-        capture_output=True,
-        text=True,
-        timeout=10,
-        check=False,
-    )
-    assert result.returncode == 2 and "PERSIST_LOG_MAX_BYTES" in result.stderr
-    assert not marker.exists()
-
-
-def test_zip_runtime_imports_its_helpers_without_shadowing_the_application(tmp_path):
-    """Archive a packaged failure while the application keeps its own common module."""
-    from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
-
-    archive = tmp_path / "failure-logging.pyz"
-    archive.write_bytes(build_runtime_archive())
-    app = tmp_path / "app"
-    (app / "common").mkdir(parents=True)
-    (app / "common" / "__init__.py").write_text("VALUE='original application'\n")
-    with _s3_uploads() as (endpoint, uploads):
-        result = subprocess.run(
-            [
-                sys.executable,
-                str(archive),
-                "--",
-                sys.executable,
-                "-c",
-                "import common; print(common.VALUE); raise SystemExit(13)",
-            ],
-            env={
-                **os.environ,
-                "PYTHONPATH": str(app),
-                "SEND_FAILURE_ALERTS": "0",
-                "PERSIST_COMMAND_LOGS_ONLY": "1",
-                "PERSIST_LOG_MAX_BYTES": "128",
-                "LOG_S3_ENDPOINT_URL": endpoint,
-                "AWS_ACCESS_KEY_ID": "fixture-access",
-                "AWS_SECRET_ACCESS_KEY": "fixture-secret",
-                "POD_NAME": "zip-fixture",
-                "POD_NAMESPACE": "fixture-ns",
-            },
-            cwd=app,
-            capture_output=True,
-            text=True,
-            timeout=15,
-            check=False,
-        )
-    assert result.returncode == 13 and "original application" in result.stdout
-    artifacts = {Path(key).name: value for key, value in uploads.items()}
-    assert set(artifacts) == {
-        "stdout.log",
-        "stderr.log",
-        "wrapped-command.env",
-        "metadata.env",
-    }, result.stderr
-    assert artifacts["stdout.log"] == b"original application\n"

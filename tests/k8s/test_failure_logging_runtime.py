@@ -10,6 +10,7 @@ import sys
 import zipfile
 
 from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
+from tests.support.failure_log_s3_test_support import recording_s3_puts
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 
@@ -110,3 +111,49 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
             assert any(
                 m.get("readOnly") for m in child["volumeMounts"] if m["name"] == "failure-code"
             )
+
+
+def test_zip_runtime_imports_its_helpers_without_shadowing_the_application(tmp_path):
+    """Archive a packaged failure while the application keeps its own common module."""
+    archive = tmp_path / "failure-logging.pyz"
+    archive.write_bytes(build_runtime_archive())
+    app = tmp_path / "app"
+    (app / "common").mkdir(parents=True)
+    (app / "common" / "__init__.py").write_text("VALUE='original application'\n")
+    with recording_s3_puts() as (endpoint, uploads):
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(archive),
+                "--",
+                sys.executable,
+                "-c",
+                "import common; print(common.VALUE); raise SystemExit(13)",
+            ],
+            env={
+                **os.environ,
+                "PYTHONPATH": str(app),
+                "SEND_FAILURE_ALERTS": "0",
+                "PERSIST_COMMAND_LOGS_ONLY": "1",
+                "PERSIST_LOG_MAX_BYTES": "128",
+                "LOG_S3_ENDPOINT_URL": endpoint,
+                "AWS_ACCESS_KEY_ID": "fixture-access",
+                "AWS_SECRET_ACCESS_KEY": "fixture-secret",
+                "POD_NAME": "zip-fixture",
+                "POD_NAMESPACE": "fixture-ns",
+            },
+            cwd=app,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    assert result.returncode == 13 and "original application" in result.stdout
+    artifacts = {Path(key).name: value for key, value in uploads.items()}
+    assert set(artifacts) == {
+        "stdout.log",
+        "stderr.log",
+        "wrapped-command.env",
+        "metadata.env",
+    }, result.stderr
+    assert artifacts["stdout.log"] == b"original application\n"
