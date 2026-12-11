@@ -46,6 +46,25 @@ storage and independent copies. The [regional policy](regional-storage-policy.md
 placement and recovery requirements. Use the linked database and artifact runbooks for
 deployment, verification, and recovery commands.
 
+## PostgreSQL base backups
+
+The [daily schedules](k8s/cnpg-daily-base-backups.yaml) use the CloudNativePG controller clock.
+The expected UTC start times are 11:45 for alert-audit, 12:30 for ThingsBoard, and 14:00 for
+Map PostGIS. Check the first generated Backup timestamps to confirm them. A healthy standby
+takes the backup when available. All three clusters keep their existing East S3 destinations.
+
+The recovery target is 30 days. Keep automatic expiry disabled until separate restores from
+fresh backups pass and a retention rule is approved. A restore at the start of the window needs
+a base backup completed by that time and every required WAL segment through the target. The
+needed base backup and its first WAL segment can be more than 30 days old. Use the backup
+catalog and WAL dependencies when checking the rule.
+
+CloudNativePG 1.31 still supports the current in-tree archiver. Version 1.32 removes it. The
+replacement must run with namespace permissions. An isolated WAL-G Job streamed WAL, wrote a
+base backup to a separate East S3 prefix, and restored to a named point. Qualify failover,
+replication-slot WAL limits, and recovery in the production cluster layout before changing an
+archive writer.
+
 ## Closed legacy recovery
 
 The legacy Map and Pacific recovery effort is closed with retained verification exceptions. The

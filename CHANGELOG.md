@@ -2,6 +2,11 @@
 
 ## 2026-12-11
 
+- Alert-audit, ThingsBoard, and Map PostGIS have staggered daily base backup schedules on their
+  existing East S3 paths. Automatic expiry stays off while fresh restores are checked. The
+  alert-audit restore matched 6,857 source events. A separate namespace WAL-G probe wrote a
+  backup and WAL to East S3 and restored to a named point.
+  [Backup policy](storage/README.md#postgresql-base-backups)
 - Public STAC runs on West compute and reads the West PostGIS standby over verified TLS. After
   that rollout, the active East replica moved to `ihv-map-postgis:18.6-ihv.1`. The replacement
   mounted the same data and WAL claims. It replayed beyond `69/5415F220` and matched the

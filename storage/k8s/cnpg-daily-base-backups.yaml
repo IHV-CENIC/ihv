@@ -1,0 +1,46 @@
+# Use the current East S3 archives. Retention stays on each Cluster and is unset.
+# These schedules use the CloudNativePG controller's UTC clock.
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: ihv-alert-audit-postgres-base-daily
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  schedule: "0 45 11 * * *"
+  backupOwnerReference: none
+  cluster:
+    name: ihv-alert-audit-postgres
+  method: barmanObjectStore
+  target: prefer-standby
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: thingsboard-native-postgres-base-daily
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  schedule: "0 30 12 * * *"
+  backupOwnerReference: none
+  cluster:
+    name: thingsboard-native-postgres
+  method: barmanObjectStore
+  target: prefer-standby
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: map-postgis-west-base-daily
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  schedule: "0 0 14 * * *"
+  backupOwnerReference: none
+  cluster:
+    name: map-postgis-west-recovery-20261002
+  method: barmanObjectStore
+  target: prefer-standby

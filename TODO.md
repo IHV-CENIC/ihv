@@ -530,16 +530,18 @@ done.
     `thingsboard-native-postgres/base/20261207T173712/` in the archive path. That backup began
     in a segment that the archive does not have, so it cannot start a restore. Wait: our
     decision.
-  - [WAIT] Decide how often to take a base backup of each archived database, and if any
-    archived object can expire. The alert-audit and Map PostGIS archives each have one base
-    backup, and the ThingsBoard archive has one usable base backup. None has a
-    `retentionPolicy`. A recovery replays all WAL after its base backup. ThingsBoard wrote
-    about 11 GB of WAL a day on December 7, before compression. A schedule adds storage, and
-    each deletion needs our approval. Wait: our decision.
-  - [WAIT] Choose the WAL archive path before NRP installs CloudNativePG 1.31.0, which ends
-    in-tree `barmanObjectStore` archiving. On December 7 the operator image was
-    `cloudnative-pg:1.29.2`. The Barman Cloud plugin needs a cluster-wide install, which
-    namespace access cannot do. Wait: our decision.
+  - [x] Install staggered daily base backups for alert-audit, ThingsBoard, and Map PostGIS.
+        Keep the existing East S3 destinations and leave expiry off.
+        [Schedules and retention](storage/README.md#postgresql-base-backups)
+  - [WAIT] Verify each first scheduled backup and measure restores from the fresh December 11
+    backups. Alert-audit restored backup `20261211T182656` and matched 6,857 source events.
+    Wait: the first scheduled runs and the fresh ThingsBoard and Map PostGIS restores. Keep the
+    existing drill copies until the new restores pass and each deletion is approved.
+  - [WAIT] Qualify a namespace-owned WAL archiver before CloudNativePG 1.32 removes in-tree
+    `barmanObjectStore` archiving. A WAL-G Job backed up an isolated PostgreSQL fixture,
+    streamed its WAL to East S3, and restored it to the chosen point. Wait: qualify failover,
+    retained WAL limits, and recovery with the production cluster layout before cutover.
+    [Probe output](tmp/tasks/dev/cnpg-backup-qualification-1211/walg-namespace-proof.log)
 
 ### Maintenance
 
