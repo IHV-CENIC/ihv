@@ -574,13 +574,17 @@ done.
       175 Dagster tests, and the npm and Mac shell checks. All 17 slices are pushed.
       [Plan](tmp/tasks/dev/simplify-pass-1210/README.md)
 
-<!-- working-on: Run a fourth simplify/docs pass of up to 25 slices (Maintenance) -->
+- [x] Run a fourth simplify/docs pass of up to 25 slices. The last three slices moved the
+      shared GPS parsers, ThingsBoard dashboard commands, and planar polygon functions to their
+      owners. The full gate passed on December 11 with 8,363 main tests and 167 Dagster tests.
+      [Plan and results](tmp/tasks/dev/simplify-pass-1211/README.md)
 
-- [/] Run a fourth simplify/docs pass of up to 25 slices. Prefer refactors at module scale.
-  Start from the December 10 review of the four retirement groups: move the live and reusable
-  scripts out of the `diagnostics/` folders to their owners. Delete code only with our
-  approval. Commit each slice after its focused tests pass. Run the full suite at the end.
-  [Plan](tmp/tasks/dev/simplify-pass-1211/README.md)
+- [WAIT] Build and pin the sorter, Dagster, and sensor-reconciliation images for the fourth
+  simplify/docs pass. Both sorter and Dagster build contexts passed import checks. The
+  sensor-reconciliation image needs the source and recipe under its new package. Wait: the CI
+  build slot after the urgent failure-runtime image. Qualify and pin each published digest
+  separately.
+  [Image scope](tmp/tasks/dev/simplify-pass-1211/README.md#images-and-mac-bundles-with-changed-code)
 
 - [WAIT] Update the sibling `mcp` repo when its `IHV_REF` moves past `056b6938`, which moved
   the Kubernetes shell libraries to `k8s/`. In the same commit, change
