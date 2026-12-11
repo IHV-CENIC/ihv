@@ -2,6 +2,12 @@
 
 ## 2026-12-10
 
+- The Splat archive policy moved out of the shared Kubernetes Job library. `run_staged_k8s_job`
+  now takes an apply mode, `plain` or `archive-rejection`, and no longer matches Splat Job
+  names or the `ihv-cenic` namespace. The local scene submitter asks for `archive-rejection`
+  for its stage Jobs in `ihv-cenic`, so the same Jobs keep their failed applies. An unknown
+  apply mode stops before `kubectl` runs. The fallback message now reads "The Job rejection
+  archive is unavailable." The ownership test now rejects any Splat name in the four libraries.
 - The shared Kubernetes shell libraries moved out of `splat/scripts/`. `kubectl_runtime.sh` and
   `kubernetes_secret_sync.sh` are now in `k8s/runtime/`, `manifest_rendering.sh` and
   `kubernetes_manifest_jobs.sh` in `k8s/jobs/`, and `upload_buildctx_from_archive.sh` in

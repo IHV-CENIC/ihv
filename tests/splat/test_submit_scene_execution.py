@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 
 from tests.support.shell_script_test_support import read_lines, run_shell
 
@@ -62,8 +63,14 @@ def test_submit_scene_lifecycles_have_direct_owners() -> None:
     assert 'submit_local_scene_runner "${K8S_NAMESPACE}"' in entrypoint_source
 
 
-def test_local_scene_owner_submits_enabled_stages_in_order(tmp_path: Path) -> None:
-    """Apply storage before the enabled local Jobs."""
+@pytest.mark.parametrize(
+    ("namespace", "apply_mode"),
+    [("demo-ns", "plain"), ("ihv-cenic", "archive-rejection")],
+)
+def test_local_scene_owner_submits_enabled_stages_in_order(
+    tmp_path: Path, namespace: str, apply_mode: str
+) -> None:
+    """Apply storage before the enabled Jobs, and archive rejections only in ihv-cenic."""
 
     event_log = tmp_path / "events.log"
     for filename in ("pvc.yaml", "colmap-sfm.job.yaml", "train-3dgs.job.yaml"):
@@ -74,7 +81,7 @@ def test_local_scene_owner_submits_enabled_stages_in_order(tmp_path: Path) -> No
         source "{LOCAL_OWNER}"
         apply_staged_k8s_manifest() {{ printf 'apply:%s:%s\n' "$1" "$2" >>"{event_log}"; }}
         run_staged_k8s_job() {{
-          printf 'run:%s:%s:%s:%s\n' "$1" "$2" "$3" "$4" >>"{event_log}"
+          printf 'run:%s:%s:%s:%s:%s\n' "$1" "$2" "$3" "$4" "$5" >>"{event_log}"
         }}
         tmpdir="{tmp_path}"
         RUN_COLMAP=1
@@ -83,16 +90,18 @@ def test_local_scene_owner_submits_enabled_stages_in_order(tmp_path: Path) -> No
         SCENE_ID_K8S=demo-scene
         RUN_ID_K8S=run-42
         prepare_local_scene_job_state
-        submit_local_scene_pipeline_jobs demo-ns
+        submit_local_scene_pipeline_jobs {namespace}
     """
 
     proc = run_shell(script)
 
     assert proc.returncode == 0, proc.stderr
     assert read_lines(event_log) == [
-        f"apply:{tmp_path}/pvc.yaml:demo-ns",
-        f"run:{tmp_path}/colmap-sfm.job.yaml:demo-ns:colmap-sfm-demo-scene-run-42:required",
-        f"run:{tmp_path}/train-3dgs.job.yaml:demo-ns:train-3dgs-demo-scene-run-42:skip",
+        f"apply:{tmp_path}/pvc.yaml:{namespace}",
+        f"run:{tmp_path}/colmap-sfm.job.yaml:{namespace}:colmap-sfm-demo-scene-run-42:"
+        f"required:{apply_mode}",
+        f"run:{tmp_path}/train-3dgs.job.yaml:{namespace}:train-3dgs-demo-scene-run-42:"
+        f"skip:{apply_mode}",
     ]
 
 

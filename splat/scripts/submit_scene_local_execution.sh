@@ -29,12 +29,18 @@ submit_optional_staged_scene_job() {
 	local namespace="$3"
 	local job_name="$4"
 	local wait_mode="${5:-required}"
+	local apply_mode=plain
 
 	if [[ "$enabled" != "1" ]]; then
 		return 0
 	fi
 
-	run_staged_k8s_job "$manifest_path" "$namespace" "$job_name" "$wait_mode"
+	# A rejected apply creates no Job, so neither the failure-log collector nor the ihv-cenic
+	# rules in k8s/monitoring/batch-job-alerts.yaml can see it. Archive its output instead.
+	if [[ "$namespace" == "ihv-cenic" ]]; then
+		apply_mode=archive-rejection
+	fi
+	run_staged_k8s_job "$manifest_path" "$namespace" "$job_name" "$wait_mode" "$apply_mode"
 }
 
 # print_render_only_scene_output reports the staging directory and prints one rendered manifest.

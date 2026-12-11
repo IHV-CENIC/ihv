@@ -40,7 +40,9 @@ outside this directory.
 - `jobs/kubernetes_manifest_jobs.sh`: staged and rendered apply, ConfigMap, delete, and
   Job-wait lifecycle. Rendered paths source `jobs/manifest_rendering.sh` first. The library
   finds `wait_job.sh` beside itself and the failure archive wrapper in its own checkout, so a
-  caller needs no Splat setup. A test keeps these four shared libraries free of `splat/` paths.
+  caller needs no Splat setup. The `archive-rejection` apply mode of `run_staged_k8s_job` keeps
+  the output of a failed apply under the Job's failure-log prefix. The caller picks the Jobs
+  that use it. A test keeps these four shared libraries free of any Splat name.
 
 - `images/upload_buildctx_from_archive.sh`: uploads a caller-supplied tarball with the local
   AWS CLI or the `jobs/upload-buildctx.job.yaml` Job. Set `ARCHIVE_PATH` to that tarball. The

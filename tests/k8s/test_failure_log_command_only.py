@@ -17,6 +17,8 @@ from k8s.failure_logging import persist_k8s_failure_logs as persistence
 from tests.support.cvat_backup_packaging_support import render_backup_jobs
 from tests.support.native_image_context import unpack_native_context
 
+JOB_LIBRARY = Path(__file__).resolve().parents[2] / "k8s/jobs/kubernetes_manifest_jobs.sh"
+
 
 @contextmanager
 def _s3_uploads():
@@ -104,24 +106,26 @@ def test_wrapper_retains_command_artifacts_without_a_service_account(tmp_path, e
 
 
 @pytest.mark.parametrize(
-    ("namespace", "job_name", "enabled", "denied", "runtime_ready", "captures"),
+    ("apply_mode", "enabled", "denied", "runtime_ready", "captures"),
     [
-        ("ihv-cenic", "colmap-sfm-fixture", True, True, True, True),
-        ("ihv-cenic", "train-3dgs-fixture", True, True, True, True),
-        ("ihv-cenic", "colmap-sfm-fixture", True, False, True, False),
-        ("ihv-cenic", "colmap-sfm-fixture", False, True, True, False),
-        ("ihv-cenic", "unrelated-fixture", True, True, True, False),
-        ("different", "colmap-sfm-fixture", True, True, True, False),
-        ("ihv-cenic", "colmap-sfm-fixture", True, False, False, False),
-        ("ihv-cenic", "colmap-sfm-fixture", True, True, False, False),
+        ("archive-rejection", True, True, True, True),
+        ("archive-rejection", True, False, True, False),
+        ("archive-rejection", False, True, True, False),
+        ("plain", True, True, True, False),
+        (None, True, True, True, False),
+        ("archive-rejection", True, False, False, False),
+        ("archive-rejection", True, True, False, False),
     ],
 )
-def test_splat_submitter_retains_rejection_before_job_exists(
-    tmp_path, namespace, job_name, enabled, denied, runtime_ready, captures
+def test_rejection_archive_retains_a_failed_apply_before_the_job_exists(
+    tmp_path, apply_mode, enabled, denied, runtime_ready, captures
 ):
-    """Keep the original apply result and archive only owned admission failures."""
-    root = Path(__file__).resolve().parents[2]
-    owner = root / "k8s/jobs/kubernetes_manifest_jobs.sh"
+    """Keep the original apply result and archive only a requested, failed apply.
+
+    ``None`` omits the mode argument, as the four-argument callers do.
+    """
+    namespace, job_name = "batch-ns", "stage-fixture"
+    owner = JOB_LIBRARY
     manifest = tmp_path / "staged job.yaml"
     manifest.touch()
     if not runtime_ready:
@@ -169,6 +173,7 @@ run_staged_k8s_job "$@"
                 namespace,
                 job_name,
                 "required",
+                *([] if apply_mode is None else [apply_mode]),
             ],
             env={
                 "PATH": f"{tmp_path}:{Path(sys.executable).parent}:{os.defpath}",
@@ -192,6 +197,8 @@ run_staged_k8s_job "$@"
             check=False,
         )
     assert applied.read_text() == "apply\n"
+    fallback = apply_mode == "archive-rejection" and enabled and not runtime_ready
+    assert ("The Job rejection archive is unavailable.\n" in result.stderr) == fallback
     if denied:
         assert result.returncode == 17, result.stderr
         assert "admission webhook denied the request: quota exceeded" in result.stderr
@@ -213,6 +220,36 @@ run_staged_k8s_job "$@"
         assert all(f"/_logs/job/{namespace}/{job_name}/" in key for key in uploads)
     else:
         assert uploads == {}
+
+
+def test_unknown_apply_mode_submits_nothing(tmp_path):
+    """Reject a misspelled apply mode before kubectl or the Job wait runs."""
+    calls = tmp_path / "calls.log"
+    binary = tmp_path / "kubectl"
+    binary.write_text(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{calls}"\n')
+    binary.chmod(0o700)
+    result = subprocess.run(
+        [
+            "/bin/bash",
+            "-c",
+            f"""
+set -euo pipefail
+source "$1"
+wait_for_k8s_job_completion() {{ printf 'wait\\n' >> "{calls}"; }}
+run_staged_k8s_job job.yaml batch-ns stage-fixture required archive
+""",
+            "fixture",
+            str(JOB_LIBRARY),
+        ],
+        env={"PATH": f"{tmp_path}:{os.defpath}"},
+        text=True,
+        capture_output=True,
+        timeout=15,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert result.stderr == "Unknown apply mode for stage-fixture: archive\n"
+    assert not calls.exists()
 
 
 def test_command_only_capture_requires_an_existing_wrapper_bundle(

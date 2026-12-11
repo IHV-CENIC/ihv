@@ -21,11 +21,10 @@ SHARED_KUBERNETES_LIBRARIES = (
 
 @pytest.mark.parametrize("relative_path", SHARED_KUBERNETES_LIBRARIES)
 def test_shared_kubernetes_libraries_do_not_reach_into_splat(relative_path: str) -> None:
-    """Name no ``splat/`` path or ``SPLAT_`` variable, and keep no copy in splat/scripts."""
+    """Name no Splat path, variable, Job family, or message, and leave no splat copy."""
 
     source = REPO_ROOT.joinpath(relative_path).read_text(encoding="utf-8")
-    assert "splat/" not in source
-    assert "SPLAT_" not in source
+    assert "splat" not in source.lower()
     assert not (SPLAT_SCRIPTS / Path(relative_path).name).exists()
 
 

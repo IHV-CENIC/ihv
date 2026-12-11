@@ -2,7 +2,7 @@
 
 # Purpose: Apply staged or rendered Kubernetes manifests and manage ConfigMap and Job lifecycles.
 # Usage: Source from any checkout script. Source manifest_rendering.sh first for rendered paths.
-# Environment: PERSIST_FAILURE_LOGS=0 disables submission capture.
+# Environment: PERSIST_FAILURE_LOGS=0 makes the archive-rejection apply mode a plain apply.
 # Inputs/outputs: Reads manifest/template paths and writes Kubernetes resources through kubectl.
 # Side effects: Creates or updates ConfigMaps/resources, deletes prior Jobs, and may wait for Job
 #   completion.
@@ -119,37 +119,49 @@ delete_k8s_job_if_present() {
 #   $2: namespace
 #   $3: job name
 #   $4: wait mode (required|skip)
+#   $5: apply mode (plain|archive-rejection, default plain). archive-rejection keeps the
+#       output of a failed apply under the Job's failure-log prefix, because a rejected
+#       apply leaves no Job for the regular collector to read. PERSIST_FAILURE_LOGS=0 or an
+#       unusable archive runtime makes it a plain apply.
+# Returns: 2 for an unknown apply mode, otherwise the apply or wait status.
 run_staged_k8s_job() {
 	local manifest_path="$1"
 	local namespace="$2"
 	local job_name="$3"
 	local wait_mode="${4:-required}"
+	local apply_mode="${5:-plain}"
 	local repo_root="${_IHV_KUBERNETES_MANIFEST_JOBS_DIR}/../.." archive_python=""
 	local archive_pythonpath="${repo_root}${PYTHONPATH:+:${PYTHONPATH}}"
 
-	if [[ "$namespace" == "ihv-cenic" &&
-		"$job_name" =~ ^(video-splat|colmap-sfm|train-3dgs|export-splat)- &&
-		"${PERSIST_FAILURE_LOGS:-1}" != "0" ]]; then
-		if [[ -x "${repo_root}/.venv/bin/python" ]]; then
-			archive_python="${repo_root}/.venv/bin/python"
-		else
-			archive_python="$(command -v python3 || true)"
-		fi
-		# Check archive setup before apply so no fallback can repeat a submitted request.
-		if [[ -z "$archive_python" ]] || ! PYTHONPATH="$archive_pythonpath" "$archive_python" -c '
+	case "$apply_mode" in
+		plain) ;;
+		archive-rejection)
+			if [[ "${PERSIST_FAILURE_LOGS:-1}" != "0" ]]; then
+				if [[ -x "${repo_root}/.venv/bin/python" ]]; then
+					archive_python="${repo_root}/.venv/bin/python"
+				else
+					archive_python="$(command -v python3 || true)"
+				fi
+				# Check archive setup before apply so no fallback can repeat a submitted request.
+				if [[ -z "$archive_python" ]] || ! PYTHONPATH="$archive_pythonpath" "$archive_python" -c '
 import tempfile
 from k8s.failure_logging import run_with_python_failure_logging
 
 with tempfile.TemporaryDirectory():
     pass
 ' >/dev/null 2>&1; then
-			echo "The Splat submission archive is unavailable." >&2
-			archive_python=""
-		fi
-	fi
+					echo "The Job rejection archive is unavailable." >&2
+					archive_python=""
+				fi
+			fi
+			;;
+		*)
+			echo "Unknown apply mode for ${job_name}: ${apply_mode}" >&2
+			return 2
+			;;
+	esac
 
 	if [[ -n "$archive_python" ]]; then
-		# A rejected apply can leave no Kubernetes Job for the regular collector to read.
 		PYTHONPATH="$archive_pythonpath" \
 			POD_NAMESPACE="$namespace" RESOURCE_TYPE=job RESOURCE_NAME="$job_name" \
 			PERSIST_COMMAND_LOGS_ONLY=1 SEND_FAILURE_ALERTS=0 \
