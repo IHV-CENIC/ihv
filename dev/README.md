@@ -92,9 +92,11 @@ native build Job publishes the image. CI saves the registry digest as a job arti
 
 `image_push_pipeline.py` owns the image catalog, input hashes, registry reuse, and receipts.
 Builders own context selection, native build Jobs, publication, and runtime checks. Review CI
-covers the runtime, Dagster, frontend, MCP, CVAT, and COLMAP runner images. The COLMAP runner
-uses the existing Splat archive and build Job. I360, Splat trainer images, other notebook
-profiles, and the CVAT semantic frontend use separate build workflows.
+covers the 31 catalog images: the runtime family, Dagster, frontend, the two COLMAP runners,
+sorter, publisher, and the CVAT images. The MCP repository builds its image in its own CI with
+the support builder. The COLMAP runner uses the existing Splat archive and build Job. I360,
+Splat trainer images, other notebook profiles, and the CVAT semantic frontend use separate
+build workflows.
 
 Preparation exports one archive and binds it to the image and input hash. Publication passes
 that archive through `BUILD_CONTEXT_INPUT`. The build script uploads it unchanged. The COLMAP
@@ -117,7 +119,7 @@ the native import check when CI reuses an existing tag. A failed check leaves th
 source commit, input hash, review tag, and immutable image reference.
 
 `image_build_lifecycle.py` owns interruption and overlap checks. The planner records each CI
-build name before submission. All five builders accept that name through
+build name before submission. All six catalog builders accept that name through
 `IHV_IMAGE_BUILD_JOB_NAME`. Operator builds retain their existing default names.
 
 CI cleanup captures recent native logs, checks the Job UID, and sets an unfinished build's

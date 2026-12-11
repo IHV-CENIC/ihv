@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- Two build guides now match the image code. In `dev/README.md`, review CI builds the 31
+  catalog images, with sorter and publisher. The MCP repository builds its own image in its own
+  CI. The guide counts six catalog builders, not five. In `k8s/README.md`, the support builder
+  has its own name. It builds the sorter, publisher, and MCP images.
 - Four live scripts moved out of the incident folders named `diagnostics/`.
   `nextcloud_temp_files.py` is now in `storage/scripts/`. The data-protection Job check and the
   replay verification key creator are now in `storage/recovery/`. The storage preflight of the

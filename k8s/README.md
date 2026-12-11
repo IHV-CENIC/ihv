@@ -16,8 +16,9 @@ outside this directory.
   selected repository files, runs archive builds, and resolves published registry digests. The
   runtime, Dagster, frontend, I360, and CVAT builders share one run that uploads the context,
   applies the Kaniko Job, and waits for it. Each builder keeps its own wait timeout and image
-  exports. The MCP support builder keeps its own Job template. All six builders get the
-  manifest digest from the `k8s.images.gitlab_registry` command and stop when it fails.
+  exports. The support builder keeps its own Job template. It builds the sorter and publisher
+  images and the MCP repository's image. All six builders get the manifest digest from the
+  `k8s.images.gitlab_registry` command and stop when it fails.
 
 - `runtime/k8s_secret_values.sh`: the sourced Bash reader of Kubernetes Secret values.
   `k8s_secret_value` prints one value. kubectl decodes it, so the host needs no `base64` tool.
