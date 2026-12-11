@@ -86,6 +86,16 @@ done.
   - [WAIT] Record the run time of the first Dagster East run that reuses hashes. Wait: the run
     at 04:13 UTC on December 12.
 
+<!-- working-on: Let the S3-to-CephFS retry take the lease of a Pod that ended -->
+
+- [/] Let the S3-to-CephFS retry take the lease of a Pod that ended. The nightly sync takes a
+  25-hour Lease, and only its release container deletes it. On December 10 the sync Pod on
+  `ucm-fiona01` was lost at 02:27 UTC, so its retry and the December 11 run both stopped at the
+  held Lease. The last copy passed on December 9. Take over a Lease whose holder Pod ended or no
+  longer exists, and release it when the sync container ends without its status file. Move the
+  lease code into the failure-runtime image.
+  [Record](tmp/tasks/dev/s3-to-cephfs-fail-1211/README.md)
+
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
@@ -562,6 +572,8 @@ done.
       candidates ran out after 17 slices. The full gate passed at `969e145b`: 8363 main tests,
       175 Dagster tests, and the npm and Mac shell checks. All 17 slices are pushed.
       [Plan](tmp/tasks/dev/simplify-pass-1210/README.md)
+
+<!-- working-on: Run a fourth simplify/docs pass of up to 25 slices (Maintenance) -->
 
 - [/] Run a fourth simplify/docs pass of up to 25 slices. Prefer refactors at module scale.
   Start from the December 10 review of the four retirement groups: move the live and reusable
