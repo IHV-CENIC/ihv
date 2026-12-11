@@ -206,6 +206,13 @@ done.
       04:45 UTC on December 11 started the proxy on the West node `cph-dgx-node6`.
       [Deploy](tmp/tasks/dev/jhub-proxy-west-1211/README.md)
 
+- [x] Keep the JupyterHub hub off the `core-services` excluded nodes too. At 04:45 UTC on
+      December 11 the redeployed hub started on `k8s-chase-ci-07`, which had 26 boots in seven
+      days. Revision 60 at 05:05 UTC moved it to the West node `k8s-gpu-2.ucsc.edu`. It used
+      `--force-conflicts` once, because a November 20 `kubectl patch` still owned the hub's
+      required node affinity.
+      [Hub move](tmp/tasks/dev/jhub-proxy-west-1211/README.md#hub-off-the-core-services-nodes)
+
 - [ ] Fix the two Mypy errors in `storage/recovery/shared_media_mirror.py`, so `make lint`
       passes again. Since `302199b8`, the `ReadbackShard` NamedTuple fields `index` and `count`
       replace the `tuple.index` and `tuple.count` methods. The East mirror work owns the module

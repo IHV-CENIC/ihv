@@ -11,6 +11,13 @@
   the Python files out of the hub ConfigMap, so the hub restarted once. Its new node pulled
   both hub images, and JupyterHub was down from 04:45 to 04:52 UTC with no user server. Two
   tests cover the placement. [Deploy](tmp/tasks/dev/jhub-proxy-west-1211/README.md)
+- The JupyterHub hub now also avoids the `core-services` excluded nodes. Its required term
+  keeps the `jupyterhub-hub` hold and adds the `core-services` list. At 04:45 UTC the
+  redeployed hub had started on `k8s-chase-ci-07`, which booted 26 times in seven days.
+  Revision 60 at 05:05 UTC moved it to a West node in about one minute. A November 20
+  `kubectl patch` still owned the hub's required node affinity, so the first upgrade failed
+  with no change, and revision 60 used `--force-conflicts` to give the field to Helm.
+  [Hub move](tmp/tasks/dev/jhub-proxy-west-1211/README.md#hub-off-the-core-services-nodes)
 
 ## 2026-12-10
 

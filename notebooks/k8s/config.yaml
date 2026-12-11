@@ -248,6 +248,7 @@ hub:
     affinity:
       nodeAffinity:
         # Keeps the hub's earlier live hold, which no record explained, under the weekly review.
+        # The hub also avoids the core-services nodes, as the proxy does.
         requiredDuringSchedulingIgnoredDuringExecution:
           nodeSelectorTerms:
             - matchExpressions:
@@ -255,6 +256,18 @@ hub:
                   operator: NotIn
                   values: # node-exclusions: jupyterhub-hub
                     - ren-gp-argo-01.madren.org
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values: # node-exclusions: core-services
+                    - bak-hpc2.csub.edu
+                    - ucm-fiona01.ucmerced.edu
+                    - fiona8-1.calit2.uci.edu
+                    - ry-gpu-08.sdsc.optiputer.net
+                    - prp-gpu-2.t2.ucsd.edu
+                    - k8s-chase-ci-07.calit2.optiputer.net
+                    - k8s-haosu-09.sdsc.optiputer.net
+                    - suncave-14
+                    - k8s-haosu-06.sdsc.optiputer.net
         preferredDuringSchedulingIgnoredDuringExecution:
           - weight: 100
             preference:

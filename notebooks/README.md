@@ -350,7 +350,7 @@ To refresh it automatically on the same operational cadence as the MCP/Qdrant re
 apply [k8s/jhub-proxy-restart.yaml](k8s/jhub-proxy-restart.yaml) in `ihv-cenic`. It rolls
 `deployment/proxy` nightly at 02:00 UTC. The proxy prefers West nodes and avoids the
 `core-services` excluded nodes, like the map frontend. The hub also prefers West nodes, because
-its database claim is West RBD.
+its database claim is West RBD, and it avoids the same excluded nodes.
 
 ## Prepare a YOLO export
 
