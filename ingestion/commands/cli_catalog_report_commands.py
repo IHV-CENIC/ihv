@@ -17,7 +17,7 @@ from ingestion.workflows.publish_service import (
 from ingestion.contracts.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI as _DEFAULT_SORTED_MEDIA_URI,
 )
-from ingestion.catalog.stac_registrar import (
+from ingestion.workflows.stac_registrar import (
     register_report_stac_items_from_path as _register_report_stac_items_from_path,
 )
 

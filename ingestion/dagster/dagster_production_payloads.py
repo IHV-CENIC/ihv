@@ -12,7 +12,7 @@ import ingestion.dagster.dagster_report_writers as _dagster_report_writers
 import ingestion.workflows.derivative_planning as _derivative_planning
 import ingestion.workflows.publish_service as _publish_service
 import ingestion.intake.spatial_classifier as _spatial_classifier
-import ingestion.catalog.stac_registrar as _stac_registrar
+import ingestion.workflows.stac_registrar as _stac_registrar
 import ingestion.storage.storage_locations as _storage_locations
 from common.values.numeric_values import positive_int_or_none as _positive_int_or_none
 

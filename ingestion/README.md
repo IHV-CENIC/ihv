@@ -351,7 +351,9 @@ assignment again on an unsorted report is `intake/spatial_classifier.py`. The re
 helpers that rebuild the review queue are in `review/report_update_helpers.py`. So `spatial/`
 imports neither `intake/` nor `media/`, and `media/` never imports `review/`. The block lookup,
 block-hit summary, and nearest-block distance modules are also in `spatial/`, so the sorter
-imports them from there and `spatial/` never imports `sorter/`.
+imports them from there and `spatial/` never imports `sorter/`. Report registration,
+`workflows/stac_registrar.py`, calls the workflow `register_dataset` step, so it is in
+`workflows/` and `catalog/` never imports `workflows/`.
 `tests/ingestion/test_ingestion_package_direction.py` guards these directions.
 
 ### Configuration and orchestration

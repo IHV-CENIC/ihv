@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+- `stac_registrar` moved from `ingestion/catalog/` to `ingestion/workflows/`. It calls the
+  workflow `register_dataset` step and the derived product links, and its users are the catalog
+  report command, the Dagster production payloads, and ODM registration. The file is unchanged.
+  This removes the two-way imports between catalog and workflows and leaves 3 ingestion folder
+  cycles. `tests/ingestion/test_ingestion_package_direction.py` now keeps catalog from
+  importing workflows.
 - `block_polygon_lookup`, `block_hit_summaries`, and `kml_distance` moved from
   `ingestion/sorter/` to `ingestion/spatial/`. The sorter, map spatial assignment, split
   planning, and two GIS sensor-sheet scripts share these block geometry modules. Only one

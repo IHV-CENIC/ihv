@@ -169,7 +169,7 @@ def test_production_ingestion_payload_writes_intermediate_reports(
         fake_storage,
     )
     monkeypatch.setattr(
-        "ingestion.catalog.stac_registrar.register_report_stac_items_from_path",
+        "ingestion.workflows.stac_registrar.register_report_stac_items_from_path",
         fake_register,
     )
     monkeypatch.setattr(

@@ -6,7 +6,7 @@ from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 
-from ingestion.catalog import stac_registrar
+from ingestion.workflows import stac_registrar
 
 
 def test_assigned_unsorted_source_retains_actual_storage_prefix(monkeypatch) -> None:
@@ -151,7 +151,7 @@ def test_registration_groups_only_matching_valid_derivative_rows(monkeypatch) ->
 def test_stac_registrar_exposes_only_registration_operations() -> None:
     """Catalog registration should not re-export report metadata implementation helpers."""
 
-    module = import_module("ingestion.catalog.stac_registrar")
+    module = import_module("ingestion.workflows.stac_registrar")
 
     assert module.__all__ == [
         "register_report_stac_items",

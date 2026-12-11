@@ -182,9 +182,10 @@ external-tool execution over every object.
   not expose Studio's private metadata writer.
 - `ingestion.storage.storage_locations` writes a non-destructive manifest of raw source
   objects, sorted-copy destinations, and planned processed-output locations.
-- `ingestion.catalog.stac_registrar` owns complete report registration with private readiness,
-  required identity, optional geometry and telemetry evidence, and derivative grouping. Catalog
-  writers remain persistence adapters for local STAC and live pgSTAC registration.
+- `ingestion.workflows.stac_registrar` owns complete report registration with private
+  readiness, required identity, optional geometry and telemetry evidence, and derivative
+  grouping. Catalog writers remain persistence adapters for local STAC and live pgSTAC
+  registration.
 - `ingestion.catalog.stac_query` owns the normalized STAC-style query contract and query
   payload. `ingestion.catalog.stac_collections` owns collection definitions and stable IDs.
   `ingestion.catalog.stac_items` owns dataset item/asset serialization, and
@@ -345,7 +346,7 @@ external-tool execution over every object.
 - [ingestion/catalog/stac_collections.py](../ingestion/catalog/stac_collections.py)
 - [ingestion/catalog/stac_items.py](../ingestion/catalog/stac_items.py)
 - [ingestion/catalog/stac.py](../ingestion/catalog/stac.py)
-- [ingestion/catalog/stac_registrar.py](../ingestion/catalog/stac_registrar.py)
+- [ingestion/workflows/stac_registrar.py](../ingestion/workflows/stac_registrar.py)
 - [ingestion/catalog/live_catalog_sql_params.py](../ingestion/catalog/live_catalog_sql_params.py)
 - [ingestion/catalog/live_catalog_record_queries.py](../ingestion/catalog/live_catalog_record_queries.py)
 - [ingestion/catalog/live_catalog_audit.py](../ingestion/catalog/live_catalog_audit.py)

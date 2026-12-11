@@ -50,7 +50,7 @@ from ingestion.odm import sorted_odm_registration
 from ingestion.sorting import sorted_paths
 from ingestion.sorting import sorted_set_duplicate_lineage
 from ingestion.sorting import sorted_split_candidate_plan
-from ingestion.catalog import stac_registrar
+from ingestion.workflows import stac_registrar
 from ingestion.storage import storage_locations
 from ingestion.intake import unsorted_intake_paths
 from ingestion.media import sidecar_gps

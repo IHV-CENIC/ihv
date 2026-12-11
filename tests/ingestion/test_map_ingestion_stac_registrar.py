@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from ingestion.commands.cli import main as ingestion_main
-from ingestion.catalog.stac_registrar import register_report_stac_items
+from ingestion.workflows.stac_registrar import register_report_stac_items
 from ingestion.catalog.store import CatalogStore
 
 
