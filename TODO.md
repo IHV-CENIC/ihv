@@ -529,15 +529,6 @@ done.
   runs against the live `../ihv` checkout cannot find those two files. Wait: the next `mcp` pin
   bump.
 
-- [x] Decide where the older changelog history lives. We decided on December 10 to keep it in
-      the tracked `CHANGELOG.md.bak`. That file holds the entries from 2026-01-06 to
-      2026-09-05, and `CHANGELOG.md` starts at 2026-09-06.
-
-- [x] Retire the manual sorted-alignment command `storage/scripts/align_local_sorted_to_s3.py`
-      and the code that only it uses. We approved this on December 10. The Mac nightly
-      pre-upload reconciler keeps the shared contracts, inventory, matching, planning, and
-      report modules. [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
-
 - [WAIT] Give the five remaining `storage/scripts/align_local_sorted_to_s3_*` modules names
   that match their only user, the Mac nightly pre-upload reconciler. Wait: the Mac installer
   run in the subtask.
@@ -553,28 +544,7 @@ done.
     old modules and `align_local_sorted_to_s3_folder_structure.py` stay there. Nothing imports
     them. Wait: our installer run on the Mac.
 
-- [x] Replace the one-off `k8s/diagnostics` incident scripts. The read-only Prometheus audits
-      run as query sets through `prometheus_query.py`, and `prometheus_rule_health.py` checks
-      rule groups. The incident records name each removed script, with the command or query
-      that repeats each read-only check. `cron_alerts/`, `probe_timeline.py`, and
-      `prometheus_memory_audit.sh` stay.
-
-- [x] Decide whether `k8s/diagnostics/probe_timeline.py` should read its named PromQL from a
-      query set. We decided on December 10 to keep it as it is. It is the runbook tool for one
-      recurring alert, and it keeps the other results when one query fails.
-
-- [x] Pin a rebuilt s3-mirror image on the Central regional copy Job, the only Job that runs
-      the repair. `storage/recovery/regional_s3_artifact_repair.py` now uses the shared
-      stored-version and owner-only ACL checks from `storage/recovery/s3_exact_version.py`. We
-      approved the move on December 10. Build `398ca247` (`sha256:0524be90`) runs on
-      `regional-s3-artifacts-central` from 09:31 PST on December 10. The East mirror writer,
-      reader, and CronJob keep their pins until the sharded East reader passes.
-
-- [x] Narrow the Dagster and sorter image support lists. We approved this on December 10. The
-      sorter list names the import closure of its entrypoint and Dockerfile checks (603 to 131
-      staged files). The Dagster list leaves out `ingestion/sensors/` and six ThingsBoard GIS
-      scripts, which cannot import there (589 to 557).
-      `tests/dev/test_container_build_contracts.py` checks folder entries too.
+<!-- working-on: Rebuild and pin the images that hold code from the December 9 simplify pass (Maintenance) -->
 
 - [/] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
   kept behavior, so the running images stay correct until then. The
@@ -610,9 +580,12 @@ done.
   - [x] Qualify the failure runtime `322a63b4` from pipeline 97106. The rclone, Python, and
         digest sender probes passed, and no message went out.
         [Qualification](tmp/tasks/dev/failure-runtime-qualify-1210/README.md)
-  - [WAIT] Move every failure runtime consumer to `322a63b4` with
-    `k8s.images.update_failure_runtime_image` and guarded live patches. Wait: the CVAT backend
-    East run at 06:27 UTC on December 11, because the CVAT backend backups are mid-rollout.
+  - [/] Move every failure runtime consumer to `322a63b4` with
+    `k8s.images.update_failure_runtime_image` and guarded live patches. `edd81226` pins the 38
+    references, and MCP `1e2ac4d` pins its two restart senders. The server dry run of all 34
+    live patches passed, and Group 1 moved at 05:55 UTC on December 11. Groups 3 to 5 follow
+    the CVAT backend East run at 06:27 UTC, and Group 5 also the 09:00 UTC sorter run.
+    [Move](tmp/tasks/dev/failure-runtime-qualify-1210/move/README.md)
   - [x] Pin the Dagster image `bd2a78ca` from pipeline 97108 on the webserver, the daemon, and
         the run Jobs. Live from 19:26 UTC on December 10. The first Pods landed on the unstable
         node `k8s-haosu-09`, so the `dagster-services` profile now excludes it. The
