@@ -2,6 +2,9 @@
 
 ## 2026-12-11
 
+- The ChirpStack East copy now prints each file before and after its copy. On December 11 a
+  30-minute deadline stopped a run, and the saved log was empty.
+  [Progress lines](tmp/tasks/dev/chirpstack-east-progress-1211/README.md)
 - The WAL receipt check runs `ihv-alert-audit-backup@sha256:35edb33c…` with the 240-second time
   limit, from 15:45 UTC. A slow run now ends with a result line before the Job deadline can
   delete its log. The first run passed in 39 seconds.

@@ -197,6 +197,14 @@ done.
 
 ### Priority
 
+- [x] Make the ChirpStack East copy print each file it copies, so a deadline stop leaves a
+      trace. At 10:00 UTC on December 11 a 30-minute deadline stopped a run, and its saved
+      stdout was empty. The copy now names each file before and after its copy. Live from 15:51
+      UTC on December 11.
+      [Progress lines](tmp/tasks/dev/chirpstack-east-progress-1211/README.md)
+  - [WAIT] Read the progress lines in the first run log. Wait: the run at 16:30 UTC on
+    December 11.
+
 - [x] Keep the JupyterHub proxy on West nodes, away from the `core-services` excluded nodes.
       The proxy had no node rule. From November 27 to December 11 it ran on known-West nodes
       for 25 of 71 hours. From 22:24 to 22:55 UTC on December 10 the hub could not reach it: a

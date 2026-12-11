@@ -51,6 +51,27 @@ def test_east_copy_keeps_completed_files_and_verifies_new_bytes() -> None:
     assert "rclone delete" not in script
 
 
+def test_east_copy_logs_each_file_before_a_deadline_can_stop_it() -> None:
+    """Name each file before its copy, so a deadline stop leaves the file in progress.
+
+    The wrapper saves stdout at a stop. On December 11 a 30-minute deadline stopped a run
+    whose saved stdout was empty, because the loop printed nothing.
+    """
+
+    _claim, cronjob = manifest_documents(COPY_MANIFEST)
+    script = pod_spec_of(cronjob)["containers"][0]["args"][0]
+
+    count = script.index(
+        'echo "Checking $(wc -l < "${names}" | tr -d \' \') ${database} names."'
+    )
+    start = script.index('echo "Copying ${database}/${filename}."')
+    copy = script.index('rclone copyto "${source_file}" "${part_file}"')
+    done = script.index('echo "Copied ${database}/${filename}."')
+    hashed = script.index('echo "Hashed the East copy of ${database}/${filename}."')
+    assert count < start < copy < done
+    assert script.index('if [ -f "${target_file}" ] && [ ! -f "${hash_file}" ]; then') < hashed
+
+
 def test_readback_uses_only_the_east_claim() -> None:
     """Verify the East files without the West S3 Secret or write access."""
 

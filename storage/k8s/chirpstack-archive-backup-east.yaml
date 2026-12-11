@@ -171,6 +171,7 @@ spec:
                     exit 1
                   }
                   LC_ALL=C sort -o "${names}" "${names}"
+                  echo "Checking $(wc -l < "${names}" | tr -d ' ') ${database} names."
                   latest=
                   latest_redis=
                   latest_mosquitto=
@@ -207,10 +208,12 @@ spec:
                       printf '%s  %s\n' "${target_sha}" "${filename}" > "${hash_file}.new"
                       chmod 600 "${hash_file}.new"
                       mv -f -- "${hash_file}.new" "${hash_file}"
+                      echo "Hashed the East copy of ${database}/${filename}."
                     elif [ ! -f "${target_file}" ]; then
                       part_file="${target_root}/.incoming/${filename}.part"
                       part_hash="${part_file}.sha256"
                       rm -f -- "${part_file}" "${part_hash}"
+                      echo "Copying ${database}/${filename}."
                       rclone copyto "${source_file}" "${part_file}" --immutable --bwlimit 8M
                       source_sha="$(rclone cat "${source_file}" --bwlimit 8M | sha256sum | cut -d ' ' -f 1)"
                       target_sha="$(sha256sum "${part_file}" | cut -d ' ' -f 1)"
@@ -223,6 +226,7 @@ spec:
                       mv -f -- "${part_file}" "${target_file}"
                       mv -f -- "${part_hash}" "${hash_file}"
                       copied=$((copied + 1))
+                      echo "Copied ${database}/${filename}."
                     fi
                     latest="${filename}"
                     if [ "${database}" = chirpstack_state ]; then
