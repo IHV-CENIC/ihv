@@ -9,6 +9,21 @@
   limit, from 15:45 UTC. A slow run now ends with a result line before the Job deadline can
   delete its log. The first run passed in 39 seconds.
   [Build and pin](tmp/tasks/dev/wal-receipt-time-limit-1210/README.md#build-and-pin-december-11)
+- All 34 live failure-logging consumers run failure runtime `322a63b4`, moved in five groups
+  with guarded JSON patches from 05:55 to 15:44 UTC. Each patch tests the old image first, so
+  no other repository change went live with it.
+  [Move](tmp/tasks/dev/failure-runtime-qualify-1210/move/README.md)
+- The East mirror CronJob run of December 11 published the first full East receipt, with
+  1,021,082 files and 8.94 TB, in 1 hour 57 minutes. The proof load took 15.4 minutes with 32
+  identity workers, against 26.8 minutes with 8. The sharded reader started at 12:10 UTC, and
+  the writer schedule stays suspended until it ends.
+  [Run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
+- The full Dagster East run of December 11 took 2 hours 11 minutes, against 7 hours 42 minutes
+  on December 9, because each file is now read once on each side.
+  [Run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-11-run)
+- The rollout of backup build `2e09ce4c` ended. The three CVAT backend runs of December 11
+  passed with the same inventory in all three regions.
+  [Rollout](tmp/tasks/dev/cvat-coordinated-1209/README.md#rollout-of-build-2e09ce4c)
 - The JupyterHub chart is now the stable 4.5.0 release. It keeps JupyterHub 5.5.5. The hub
   image updates kubespawner to 7.2.1 and OAuthenticator to 17.6.0, which fixes advisory
   GHSA-6rxj-xhrq-cww6 for the OIDC, Google, and Auth0 authenticators. Our CILogon hub was not

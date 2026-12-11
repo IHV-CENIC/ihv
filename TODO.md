@@ -40,10 +40,11 @@ done.
         Job read 32 workers in the image. At 12:26 UTC on December 10 a guarded patch pinned it
         on the suspended CronJob, and `resume-cron.json` now tests the new image.
         [Image](tmp/tasks/dev/backup-retries-1210/README.md#image-with-32-identity-workers)
-  - [WAIT] Record the proof load time of the first CronJob run with 32 identity workers, now on
-    `c0086a56`. Expect about 7 to 9 minutes, against 26.8 minutes with 8 workers. Wait: the
-    CronJob run at 10:13 UTC on December 11, the first one after the manual run reached its
-    deadline.
+  - [x] Record the proof load time of the first CronJob run with 32 identity workers, on
+        `c0086a56`. The CronJob run at 10:13 UTC on December 11 loaded 1,018,519 proofs in 15.4
+        minutes, against 26.8 minutes with 8 workers and the 7 to 9 minutes we expected. Its
+        first batch started 30 minutes after the run, not 48.
+        [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
   - [x] Record the startup time, the batch times, and the gaps between batches of
         `ihv-data-mirror-east-manual-1210`. By 15:38 UTC on December 10 it checked 29 batches
         of about 21 GB, at 22 MB each second on average. The East reads set the rate.
@@ -78,19 +79,20 @@ done.
         copy, as we chose on December 10. A daily run reads only the files whose destination
         size or time changed. Every seventh run reads every file on both sides.
         [Hash reuse](tmp/tasks/dev/dagster-east-reads-1210/README.md#hash-reuse)
-  - [WAIT] Record the run times of the full Dagster East run on December 11 and the first run
-    that reuses hashes on December 12. Compare them with the 7 hours 42 minutes of December 9.
-    The December 10 run on the old script took 8 hours 6 minutes, and its two `--checksum`
-    copies took 6 hours 32 minutes of it.
-    [December 10 run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-10-run-on-the-old-script)
-    Wait: the runs at 04:13 UTC on December 11 and 12.
+  - [x] Record the run time of the full Dagster East run on December 11. It read every file
+        once on each side and took 2 hours 11 minutes, against 7 hours 42 minutes on December 9
+        and 8 hours 6 minutes on December 10. It verified 149,106 files with 69.28 GiB.
+        [December 11 run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-11-run)
+  - [WAIT] Record the run time of the first Dagster East run that reuses hashes. Wait: the run
+    at 04:13 UTC on December 12.
 
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
-  receipt passes an independent destination-only readback. Wait: the daily East CronJob runs,
-  which save file proofs in each batch. The manual run reached its deadline at 03:16 UTC on
-  December 11, so the CronJob run at 10:13 UTC can publish the first receipt.
+  receipt passes an independent destination-only readback. Wait: the East reader in the
+  subtask. The CronJob run at 10:13 UTC on December 11 published the first full East receipt at
+  12:09 UTC, with 1,021,082 files and 8.94 TB.
+  [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
   - [WAIT] Read the whole East receipt with an Indexed Job of 32 shards, and keep the writer
     schedule suspended until the reader Job ends, as we chose on December 10. Probes on an East
@@ -117,8 +119,10 @@ done.
           December 11.
           [Watcher](tmp/tasks/dev/backup-retries-1210/east-switch/cron1211_watch_v4.sh)
     - [WAIT] Record the reader result: each shard's time and bytes, the failed indexes, and
-      peak memory. Then confirm that the watcher unsuspended the CronJob. Wait: the end of the
-      CronJob run of 10:13 UTC on December 11 and then of the reader Job, about December 13.
+      peak memory. Then confirm that the watcher unsuspended the CronJob. The reader Job
+      `ihv-data-mirror-east-readback-1212` started at 12:10 UTC on December 11 with the receipt
+      digest, and the watcher holds the schedule. Wait: the end of the reader Job, about
+      December 13.
   - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
     health until then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December
     2, and its Pod is gone. At 03:17 UTC on December 3, Pacific Ceph still reported slow
@@ -136,7 +140,9 @@ done.
     change under the writer lock. Namespace access cannot create VolumeSnapshots.
     [Throughput check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md) and
     [source reconciliation](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
-    Wait: a full East run that publishes a receipt, about December 11 or 12.
+    The CronJob run of December 11 published the first full receipt in 1 hour 57 minutes, far
+    within the limit. Wait: the reader result and the next writer run after it, which shows
+    whether paths change under the writer lock.
   - [WAIT] Measure the first East CronJob run that reuses proofs. At 23:25 UTC on December 4
     the live CronJob image changed from `16658f87` to `ihv-s3-mirror@sha256:09bf1032…` of
     `7f5fbb81`, and the schedule stayed active. The East writer and reader manifests pin it.
@@ -171,14 +177,18 @@ done.
     The December 8 run reused 173,380 files and 4.98 TB of proofs. It matched 3 batches of
     241,363 files with 0 differences. Batch 4 held 518,661 small files, and the kernel stopped
     the writer for memory at 05:08 UTC on December 9.
-    [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md) Wait: the first full East
-    receipt. The December 9 run failed at 15:40 UTC in the comparison of its batch of 520,452
-    files. For two minutes at 14:54 UTC another process filled the node's file table, and
-    `rclone` could not open directories. The manual run `ihv-data-mirror-east-manual-1209`
-    started at 15:43 UTC on image `38890a03`.
+    [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md) The December 9 run failed at
+    15:40 UTC in the comparison of its batch of 520,452 files. For two minutes at 14:54 UTC
+    another process filled the node's file table, and `rclone` could not open directories. The
+    manual run `ihv-data-mirror-east-manual-1209` started at 15:43 UTC on image `38890a03`.
     [Failure](tmp/tasks/dev/east-mirror-oom-1209/README.md#december-9-failure) The manual run
     saved proofs for 532,588 more files before the switch, so 947,331 of 1,021,082 files have
-    proofs and 73,751 remain.
+    proofs and 73,751 remain. The December 11 run published the first full receipt. Its peak
+    working set was 2.24 GiB of 3 GiB, and its CPU averaged 0.13 cores, 0.42 at p95, and 0.60
+    at peak of its 2-CPU request.
+    [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
+    Wait: the first writer run after the reader ends, which must read only changed files. We
+    size the writer CPU after it.
   - [x] Check the first run on image `38890a03`. The manual run matched 6 batches of at most
         100,000 files with 0 differences in 14 hours 2 minutes. Peak RSS was 1.31 GiB, below
         the 2.16 GiB of December 9. The gap after a batch took 8 seconds after a short batch
@@ -266,16 +276,17 @@ done.
       above the line and an `enable` comment below it keep the words unchanged.
       [Lint record](tmp/tasks/dev/map-todo-md036-1209/README.md)
 
-- [WAIT] Move the live backup CronJobs to build `2e09ce4c` one region at a time. From 08:15 UTC
-  on December 9 `ihv-alert-audit-backup-west` uses it, and from 08:23 UTC
-  `cvat-coordinated-backup-east` and `cvat-backend-backup-west` use it. The alert-audit West
-  run passed at 09:11 UTC, and at 09:14 UTC the Central and East alert-audit backups moved.
-  Their runs passed at 09:21 and 09:31 UTC. On December 10 the CVAT backend West run passed at
-  06:07 UTC and the coordinated run at 06:59 UTC. At 07:20 UTC the Central and East CVAT
-  backend backups moved, and the server diff changed only their images. Do not run these
-  backups by hand, because they prune older copies.
-  [Rollout](tmp/tasks/dev/cvat-coordinated-1209/README.md#rollout-of-build-2e09ce4c) Wait: the
-  CVAT backend Central run at 06:17 UTC and the East run at 06:27 UTC on December 11.
+- [x] Move the live backup CronJobs to build `2e09ce4c` one region at a time. From 08:15 UTC on
+      December 9 `ihv-alert-audit-backup-west` uses it, and from 08:23 UTC
+      `cvat-coordinated-backup-east` and `cvat-backend-backup-west` use it. The alert-audit
+      West run passed at 09:11 UTC, and at 09:14 UTC the Central and East alert-audit backups
+      moved. Their runs passed at 09:21 and 09:31 UTC. On December 10 the CVAT backend West run
+      passed at 06:07 UTC and the coordinated run at 06:59 UTC. At 07:20 UTC the Central and
+      East CVAT backend backups moved, and the server diff changed only their images. Do not
+      run these backups by hand, because they prune older copies.
+      [Rollout](tmp/tasks/dev/cvat-coordinated-1209/README.md#rollout-of-build-2e09ce4c) On
+      December 11 the three CVAT backend runs passed at 06:07, 06:17, and 06:27 UTC with the
+      same inventory, so the rollout ended.
 
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx
@@ -581,8 +592,9 @@ done.
         observations, the same pattern as the old image.
   - [x] Pin the sorter image `0310908c` from pipeline 97100 as the `SORTER_IMAGE` default, and
         install it on `ihv-sort-unsorted-nightly` at 17:59 UTC on December 10.
-  - [WAIT] Record the first nightly sorter run on `0310908c`. Wait: the 09:00 UTC run on
-    December 11.
+  - [x] Record the first nightly sorter run on `0310908c`. The 09:00 UTC run on December 11
+        passed from 09:00:18 to 09:02:14 UTC. Its Pod was gone by 15:40 UTC, so only the Job
+        status stays.
   - [x] Pin the influx runtime image `29f39360` from pipeline 97102 on the three watchdog
         CronJobs in `nrp-thingsboard`. Live from 18:13 UTC on December 10. The bridge needs our
         approval.
@@ -596,12 +608,18 @@ done.
   - [x] Qualify the failure runtime `322a63b4` from pipeline 97106. The rclone, Python, and
         digest sender probes passed, and no message went out.
         [Qualification](tmp/tasks/dev/failure-runtime-qualify-1210/README.md)
-  - [/] Move every failure runtime consumer to `322a63b4` with
-    `k8s.images.update_failure_runtime_image` and guarded live patches. `edd81226` pins the 38
-    references, and MCP `1e2ac4d` pins its two restart senders. The server dry run of all 34
-    live patches passed, and Group 1 moved at 05:55 UTC on December 11. Groups 3 to 5 follow
-    the CVAT backend East run at 06:27 UTC, and Group 5 also the 09:00 UTC sorter run.
-    [Move](tmp/tasks/dev/failure-runtime-qualify-1210/move/README.md)
+  - [x] Move every failure runtime consumer to `322a63b4` with
+        `k8s.images.update_failure_runtime_image` and guarded live patches. `edd81226` pins the
+        38 references, and MCP `1e2ac4d` pins its two restart senders. The 34 live objects
+        moved in five groups from 05:55 to 15:44 UTC on December 11, and all 34 read back on
+        `322a63b4`. The first runs of Groups 1 to 3 passed, except the ChirpStack archive
+        dead-man, which reports the Mac delivery backlog as before.
+        [Move](tmp/tasks/dev/failure-runtime-qualify-1210/move/README.md)
+  - [WAIT] Record the first runs on `322a63b4` of the daily copies, the CVAT backend backups,
+    the sorter, and the restart senders. Wait: their runs on December 12 and 13.
+  - [ ] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
+        `35edb33c` one region at a time, as with `2e09ce4c`. Start with the hourly alert-audit
+        backups. Do not run the backups by hand, because they prune older copies.
   - [x] Pin the Dagster image `bd2a78ca` from pipeline 97108 on the webserver, the daemon, and
         the run Jobs. Live from 19:26 UTC on December 10. The first Pods landed on the unstable
         node `k8s-haosu-09`, so the `dagster-services` profile now excludes it. The
@@ -617,8 +635,11 @@ done.
   WAL receipt check runs reached their deadline without a log, and a task now limits the run.
   [Check](tmp/tasks/dev/data-protection-check-1210/README.md) A Job list at 21:30 UTC found 11
   more failed Jobs. Each has a cause and a later success, except the Mac archive dead-man.
-  [Afternoon failures](tmp/tasks/dev/failed-jobs-1210-pm/README.md) Wait: the December 11 run,
-  after the Mac Studio backup at 09:20 UTC.
+  [Afternoon failures](tmp/tasks/dev/failed-jobs-1210-pm/README.md) The December 11 check at
+  15:48 UTC found 9 failed Jobs and no late Job. Three were new, and each has a cause: the old
+  WAL check image, a node fault on `ry-gpu-08`, and a ChirpStack East copy deadline with an
+  empty saved log. [Check](tmp/tasks/dev/data-protection-check-1211/README.md) Wait: the
+  December 12 run, after the Mac Studio backup at 09:20 UTC.
 
 ## Deferred
 
