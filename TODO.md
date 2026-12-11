@@ -482,8 +482,8 @@ done.
   December 4 the preparation found that the alert-audit image has no `barman-cloud` tools, so
   the trial first changes it to `ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie`. Both
   databases use the `C` collation, so the C library change keeps index order. In-tree archiving
-  ends in CloudNativePG 1.31.0, and its plugin needs a cluster-wide install. The archive patch
-  and a drill cluster passed server dry runs.
+  ends in CloudNativePG 1.32.0, and its plugin needs an operator-namespace install. The archive
+  patch and a drill cluster passed server dry runs.
   [Trial preparation](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md)
   We approved the trial on December 5. It used in-tree archiving, because namespace access
   cannot install the plugin. At 07:40 UTC the cluster archived WAL, but the CloudNativePG image
@@ -508,15 +508,16 @@ done.
   West. [WebDAV move](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/webdav-apply/apply.log)
   The Pacific replica memory task ends when that replica retires. Delete no claim or database
   resource without our approval for that object, because an operator can delete its claim.
-  [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) On December 7 we
-  chose ThingsBoard PostgreSQL and Map PostGIS for WAL archiving next. We set no restart
-  window, so restart outside Dagster writer runs and use a switchover. Wait: the subtasks
-  below.
+  [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) ThingsBoard and Map
+  PostGIS West began archiving on December 7. Wait: the remaining subtasks.
+  - [x] Move public STAC to the West standby, then update the active East Map PostGIS replica
+        to the archive image. The East replica kept both claims and replayed past the
+        pre-restart WAL position. Public collection and search checks passed.
+        [East restart](tmp/tasks/dev/cnpg-backup-qualification-1211/east-restart-verified.json)
   - [WAIT] Move the Map PostGIS regional recovery clusters to `ihv-map-postgis:18.6-ihv.1` at
-    their next coordinated restart, as the alert-audit East mirror did. Their base image has no
-    archive tools, so the promotion steps change the image if this move has not happened. The
-    same restart can take the `gdc-mren-dtn` exclusion above. Wait: the next coordinated
-    restart of each regional recovery cluster.
+    their next coordinated restart. The active East replica has the image. Apply it to Pacific
+    and any retained replica when it returns to service. Wait: a coordinated restart of one of
+    those replicas.
   - [WAIT] Delete the drill cluster `thingsboard-wal-drill-east` in `nrp-thingsboard` and its
     claims `thingsboard-wal-drill-east-1` (25 GiB) and `thingsboard-wal-drill-east-1-wal` (5
     GiB) on `rook-ceph-block-east`. The drill passed on December 7 and is hibernated. Wait: our

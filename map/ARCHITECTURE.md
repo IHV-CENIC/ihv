@@ -172,21 +172,19 @@ and [Map verification procedures](README.md#routine-operational-checks).
 | Field media worker | `map-field-capture-media-worker`, normally scaled to zero        | Claims durable media jobs and updates processing status/transcripts.                                    | The watcher scales it only when work is queued or running.                                                                                                                                                                                                                               |
 | Canary STT adapter | `map-field-capture-stt`, ClusterIP, GPU, normally scaled to zero | Converts audio/video and invokes `nvidia/canary-qwen-2.5b`.                                             | Starts only for audio/video work and returns to zero after idle time.                                                                                                                                                                                                                    |
 
-### STAC reads during the West database outage
+### STAC read routing
 
-The October 2 recovery routes only `map-stac-api` to the East standby at
-`map-postgis-east-rw.ihv-cenic.svc`. Its Pod runs on East compute. It retains the dedicated
-`map-pgstac-readonly-credentials` identity. TLS uses `verify-full` and the public certificate
-from `map-postgis-native-ca`. The container does not receive the CA private key.
+`map-stac-api` runs on West compute and reads from the West standby through
+`map-postgis-west-recovery-20261002-ro.ihv-cenic.svc`. The `-ro` Service selects ready
+standbys. The API uses `map-pgstac-readonly-credentials` and verifies the database hostname
+against the public CA certificate in `map-postgis-native-ca`.
 
 `SERVER_SETTINGS` sets `pgstac.readonly=true` and `default_transaction_read_only=on`. PgSTAC
 search must disable cache writes to run on a standby. The readiness probe queries
 `/collections`, which requires database access. Liveness still checks the process landing page.
 
-The canonical `map-postgis` Service still selects the West writer. East and Pacific remain
-standbys. This recovery serves retained catalog data. It does not restore database writes or
-prove that the unreachable writer stopped. Restore the West database and verify replica
-catch-up before returning STAC reads and compute placement. See the
+The canonical `map-postgis` Service selects the West writer. East and Pacific remain standbys.
+During the October 2 outage, STAC temporarily used the East standby. See the
 [incident record](../k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
 
 ### NodeODM boundary and operation

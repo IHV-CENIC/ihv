@@ -372,9 +372,9 @@ spec:
       labels:
         app: map-stac-api
     spec:
-      # Keep temporary catalog serving near the East mirror and away from Central maintenance.
+      # Keep the public API near its West database standby.
       nodeSelector:
-        topology.kubernetes.io/region: us-east
+        topology.kubernetes.io/region: us-west
       containers:
         - name: stac-api
           image: ghcr.io/stac-utils/stac-fastapi-pgstac:7.1.0@sha256:8d546f480e46e6dff8d94ee697aabf306bb0870fba5c1cde33449fe3ffbbb9c1
@@ -387,8 +387,8 @@ spec:
                 name: map-pgstac-readonly-credentials
           env:
             - name: PGHOST
-              # Catalog reads use the East standby, which follows the independent West writer.
-              value: map-postgis-east-rw.ihv-cenic.svc
+              # The read-only service selects a standby of the West writer.
+              value: map-postgis-west-recovery-20261002-ro.ihv-cenic.svc
             - name: PGPORT
               value: "5432"
             - name: PGSSLMODE

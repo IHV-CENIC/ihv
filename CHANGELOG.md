@@ -2,6 +2,11 @@
 
 ## 2026-12-11
 
+- Public STAC runs on West compute and reads the West PostGIS standby over verified TLS. After
+  that rollout, the active East replica moved to `ihv-map-postgis:18.6-ihv.1`. The replacement
+  mounted the same data and WAL claims. It replayed beyond `69/5415F220` and matched the
+  pre-restart event. Public catalog reads stayed available in the probes.
+  [East verification](tmp/tasks/dev/cnpg-backup-qualification-1211/east-restart-verified.json)
 - Six planar polygon functions moved from the KML parser to `common.values.planar_polygon`. The
   sorter, map ingestion, and KMZ commands use the shared geometry. The KML parser still reads
   XML rings with the same coordinate rules.

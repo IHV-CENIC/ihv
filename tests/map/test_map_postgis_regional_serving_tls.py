@@ -63,15 +63,15 @@ def test_replication_trust_accepts_existing_peers_after_promotion() -> None:
         assert refs["serverTLSSecret"] != refs["replicationTLSSecret"]
 
 
-def test_stac_outage_reads_do_not_change_writer_ownership() -> None:
-    """Permit replica search without cache writes, weak TLS, or writer promotion."""
+def test_stac_reads_west_standby_without_changing_writer_ownership() -> None:
+    """Keep public catalog reads on the West standby with TLS and read-only settings."""
     resources = manifest_documents(K8S / "postgis-pgstac.yaml")
     deployment = manifest_resource(resources, "Deployment", "map-stac-api")
     pod = pod_spec_of(deployment)
-    assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-east"}
+    assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
     container = pod["containers"][0]
     env = {item["name"]: item["value"] for item in container["env"]}
-    assert env["PGHOST"] == "map-postgis-east-rw.ihv-cenic.svc"
+    assert env["PGHOST"] == "map-postgis-west-recovery-20261002-ro.ihv-cenic.svc"
     settings = json.loads(env["SERVER_SETTINGS"])
     assert settings["pgstac.readonly"] == "true"
     assert settings["default_transaction_read_only"] == "on"

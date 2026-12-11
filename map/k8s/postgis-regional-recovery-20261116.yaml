@@ -9,7 +9,7 @@ metadata:
     ihv-storage-region: east
 spec:
   instances: 1
-  imageName: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgis:18.6-ihv.1@sha256:a9a820545c680d03e0d90a05f98aac4902eaa2ac8bec4b7d38a36c88a14e1fa3
   postgresUID: 70
   postgresGID: 70
   enablePDB: true
