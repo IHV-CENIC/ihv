@@ -12,7 +12,7 @@ import urllib.error
 import pytest
 import yaml
 
-from dev.images import image_push_pipeline as pipeline
+from k8s.images import image_push_pipeline as pipeline
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 

@@ -13,7 +13,7 @@ import subprocess
 import tarfile
 import tempfile
 
-from dev.images.image_build_lifecycle import NativeBuild, reconcile
+from k8s.images.image_build_lifecycle import NativeBuild, reconcile
 from k8s.images import gitlab_registry
 from k8s.images.native_image_catalog import load_native_image_catalog
 

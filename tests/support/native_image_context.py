@@ -3,7 +3,7 @@
 from pathlib import Path
 import tarfile
 
-from dev.images.image_push_pipeline import IMAGES, prepare
+from k8s.images.image_push_pipeline import IMAGES, prepare
 
 ROOT = Path(__file__).resolve().parents[2]
 

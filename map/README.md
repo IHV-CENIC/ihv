@@ -2321,7 +2321,7 @@ kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
 ```
 
 When health scripts change, use the `operations` image receipt from
-[GitLab CI](../dev/README.md#review-image-pipeline). Pin its `immutable_image` in
+[GitLab CI](../k8s/README.md#review-image-pipeline). Pin its `immutable_image` in
 `ingestion/dagster/k8s/dagster-run-pod-health.yaml`. Review the diff and apply that manifest.
 
 The daemon evaluates the schedules defined in `ingestion.dagster.dagster_defs`: the full sorted
@@ -2520,7 +2520,7 @@ maintenance through a fresh administrative connection after the schema transacti
 final version and empty-queue check makes incomplete maintenance fail. An init container copies
 the script from the pinned `ihv-operations` image. When the script changes, pin the
 `immutable_image` from the `operations`
-[GitLab CI receipt](../dev/README.md#review-image-pipeline) in the migration Job. The migration
+[GitLab CI receipt](../k8s/README.md#review-image-pipeline) in the migration Job. The migration
 Job has a ten-minute deadline and cannot restart or retry. Its connection uses verified TLS and
 the existing namespace owner credential. Retain a verified recovery copy before each production
 migration.

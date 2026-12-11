@@ -6,8 +6,8 @@ import subprocess
 
 import pytest
 
-from dev.images import image_build_lifecycle as lifecycle
-from dev.images import image_push_pipeline as pipeline
+from k8s.images import image_build_lifecycle as lifecycle
+from k8s.images import image_push_pipeline as pipeline
 
 
 @pytest.fixture

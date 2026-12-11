@@ -65,11 +65,11 @@ publish-review-image:
     - test -r /var/run/secrets/kubernetes.io/serviceaccount/token
     - test "$(kubectl auth whoami -o jsonpath='{.status.userInfo.username}')" = "system:serviceaccount:${K8S_NAMESPACE}:ihv-image-builder"
     - kubectl -n "$K8S_NAMESPACE" auth can-i create jobs
-    - python3 -m dev.images.image_push_pipeline --image "$REVIEW_IMAGE" --publish --report "image-review/$REVIEW_IMAGE.json"
+    - python3 -m k8s.images.image_push_pipeline --image "$REVIEW_IMAGE" --publish --report "image-review/$REVIEW_IMAGE.json"
   after_script:
     - source k8s/runtime/kubectl_runtime.sh
     - ensure_kubectl_incluster_config
-    - python3 -m dev.images.image_push_pipeline --reconcile --report "image-review/$REVIEW_IMAGE.json"
+    - python3 -m k8s.images.image_push_pipeline --reconcile --report "image-review/$REVIEW_IMAGE.json"
   artifacts:
     when: always
     expire_in: 30 days

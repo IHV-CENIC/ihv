@@ -110,7 +110,7 @@ does not walk the entire bucket.
 The mirror uses the native `s3-mirror` image with rclone 1.75.0 and Python. Its failure wrapper
 uploads diagnostic files without its temporary credential configuration. SMTP alerts use the
 existing email Secret and authenticated delivery archive. The installer supplies the
-image-owned failure scripts. Build this image through `dev.images.image_push_pipeline` with
+image-owned failure scripts. Build this image through `k8s.images.image_push_pipeline` with
 `--image s3-mirror` and the same environment as CI.
 
 **Local upload preflight:** Keep the verified local sorted tree at `IHV/SORTED`. Confirm the

@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-from dev.images.image_push_pipeline import IMAGES, prepare
+from k8s.images.image_push_pipeline import IMAGES, prepare
 from storage.recovery.shared_media_verification import CONTROL, SHA256
 
 

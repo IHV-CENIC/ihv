@@ -406,10 +406,87 @@ FIELD_CAPTURE_COMPONENT=sensor BUILD_CONTEXT_OUTPUT=/tmp/sensor-context.tgz \
 
 The Dagster, MCP, frontend, and CVAT builders accept the same variable. Each exports its actual
 build inputs and refuses to overwrite an existing archive. Use the
-[GitLab CI image pipeline](../dev/README.md#review-image-pipeline) to publish catalog images.
+[GitLab CI image pipeline](#review-image-pipeline) to publish catalog images.
 
 Set `BUILD_CONTEXT_INPUT` to a readable, nonempty prepared archive to use those exact bytes for
 a native build. The caller owns that archive and must keep it unchanged until the build command
 returns. Builders leave it in place. `BUILD_CONTEXT_INPUT` and `BUILD_CONTEXT_OUTPUT` are
 mutually exclusive. Review publication uses this input mode after context export and hash
 calculation.
+
+## Review image pipeline
+
+Publish images in the catalog through GitLab CI. A push to the default branch starts the
+pipeline in `.gitlab-ci.yml`. The Kubernetes runner prepares and uploads the build context. The
+native build Job publishes the image. CI saves the registry digest as a job artifact.
+
+`image_push_pipeline.py` owns the image catalog, input hashes, registry reuse, and receipts.
+Builders own context selection, native build Jobs, publication, and runtime checks. Review CI
+covers the 31 catalog images: the runtime family, Dagster, frontend, the two COLMAP runners,
+sorter, publisher, and the CVAT images. The MCP repository builds its image in its own CI with
+the support builder. The COLMAP runner uses the existing Splat archive and build Job. I360,
+Splat trainer images, other notebook profiles, and the CVAT semantic frontend use separate
+build workflows.
+
+Preparation exports one archive and binds it to the image and input hash. Publication passes
+that archive through `BUILD_CONTEXT_INPUT`. The build script uploads it unchanged. The COLMAP
+Job stages its context from that archive. The caller keeps the archive unchanged until
+publication returns. Builders remove their own scratch directories and leave the supplied
+archive in place.
+
+Tags use `inputs-<sha256>`. The hash includes context paths, bytes, modes, links, builder
+recipes, native Job templates, runtime image defaults, and supported builder overrides. Archive
+timestamps and entry order do not affect it. An existing authenticated manifest skips the
+build. Only an authenticated manifest 404 permits a new build. Missing tags also repair an
+absent publication without relying on the previous push's success. External package indexes and
+mutable base tags can change without a source change. The input tag identifies the build
+request. The returned registry digest identifies the resulting image.
+
+The pipeline serializes builds across images and pushes with one GitLab resource group. It
+uploads contexts with the AWS CLI and retains the native build resource bounds. Dagster runs
+the native import check when CI reuses an existing tag. A failed check leaves the receipt
+`pending`, as do publication and digest readback failures. Each completed receipt records the
+source commit, input hash, review tag, and immutable image reference.
+
+`image_build_lifecycle.py` owns interruption and overlap checks. The planner records each CI
+build name before submission. All six catalog builders accept that name through
+`IHV_IMAGE_BUILD_JOB_NAME`. Operator builds retain their existing default names.
+
+CI cleanup captures recent native logs, checks the Job UID, and sets an unfinished build's
+deadline to one second. It requires a terminal Job and no active owned Pods before recording
+settlement. The Job and receipt remain available. A failed read does not count as settlement.
+The CI script deadline leaves time for cleanup and artifacts. A hard runner failure can prevent
+cleanup. Each new publication therefore checks previous project builds and their owned Pods
+before submitting another build. An unfinished build blocks publication. The API server filters
+both reads of this check. It returns only Jobs that have not succeeded and only live Pods. A
+live Pod of a succeeded build Job still blocks publication. Registry reuse does not submit
+another build.
+
+Set `REVIEW_IMAGE_FILTER` through a per-push CI variable to select one catalog image. Omit the
+filter for the full catalog. Content tags still determine which images need a build.
+
+The pipeline selects the project-owned `ihv-review-images` runner. See
+[the runner configuration](ci/README.md) for its two namespace identities and installation
+steps. CI job Pods use the `ihv-image-builder` service account and mounted credentials. Both CI
+shells initialize kubectl with the `k8s/runtime/kubectl_runtime.sh` helper. The main script and
+cleanup run in separate shells. Each shell uses the mounted service-account token and CA to
+create its own runtime configuration. No stored CI kubeconfig is required.
+
+The runner must reach the Kubernetes API, registry, and public S3 endpoint. The pinned job
+image supplies Python, Bash, Git, kubectl, tar, and the AWS CLI. The registration accepts
+tagged jobs from IHV and MCP on protected refs only, one job at a time.
+
+Prepare one context for local inspection:
+
+```sh
+python3 -m k8s.images.image_push_pipeline \
+  --image operations --report tmp/image-review/operations.json
+```
+
+For a release, open the successful default-branch CI job for the image. Download
+`image-review/<image>.json` from its artifacts. Verify the receipt's `commit` and pin its
+`immutable_image` in the workload manifest. Apply that manifest as a separate deployment. See
+the [qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for the
+original validation. The
+[completion record](../tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md) tracks
+default-branch activation and live interruption checks.

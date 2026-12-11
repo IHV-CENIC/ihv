@@ -230,9 +230,8 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
 
 ## Deployment Steps
 
-1. Get the `failure-runtime` image receipt from
-   [GitLab CI](../dev/README.md#review-image-pipeline). Set `FAILURE_RUNTIME_IMAGE` to the
-   receipt's `immutable_image`.
+1. Get the `failure-runtime` image receipt from [GitLab CI](README.md#review-image-pipeline).
+   Set `FAILURE_RUNTIME_IMAGE` to the receipt's `immutable_image`.
 
 2. Update every shared runtime image reference with the published image reference. Every
    managed consumer, including each failure-alert sender, uses one digest. Before the update,

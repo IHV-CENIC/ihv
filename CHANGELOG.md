@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+- The review image pipeline moved from `dev/images/` to `k8s/images/`, next to the builders,
+  the native image catalog, and the registry client that it calls. CI now runs
+  `python3 -m k8s.images.image_push_pipeline`. Its six tests moved from `tests/dev/` to
+  `tests/k8s/`, and the "Review image pipeline" guide moved from `dev/README.md` to
+  `k8s/README.md`. No image context or input hash names these files, so no image rebuilds
+  because of the move. The MCP repository imports the new path from its next `IHV_REF`.
 - `ihv-alert-audit` runs sensor ingestion image `dfad047d` from pipeline 97313. The rollout
   from 22:52 to 22:53 UTC on December 11 replaced both Pods with no downtime, and the schema
   check passed. The audit history query now imports only `map.postgres.postgres_runtime`. The

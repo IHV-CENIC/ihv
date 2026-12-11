@@ -12,7 +12,7 @@ import tarfile
 
 import pytest
 
-from dev.images.image_push_pipeline import IMAGES
+from k8s.images.image_push_pipeline import IMAGES
 from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[2]

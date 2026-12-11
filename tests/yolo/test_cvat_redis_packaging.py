@@ -9,7 +9,7 @@ import sys
 import tarfile
 
 
-from dev.images.image_push_pipeline import IMAGES, prepare
+from k8s.images.image_push_pipeline import IMAGES, prepare
 from tests.support.cvat_backup_packaging_support import render_backup_jobs
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.native_image_context import unpack_native_context

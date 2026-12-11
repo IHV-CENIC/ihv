@@ -728,6 +728,6 @@ The import-worker autoscaler runs from the pinned `ihv-operations` image. Its so
 `/opt/ihv/autoscaler.py`. The CronJob does not mount a source ConfigMap.
 
 After changing the autoscaler, use the `operations` image receipt from
-[GitLab CI](../dev/README.md#review-image-pipeline). Pin its `immutable_image` in
+[GitLab CI](../k8s/README.md#review-image-pipeline). Pin its `immutable_image` in
 `k8s/cvat-import-worker-autoscaler.yaml` before deployment. Keep the previous source ConfigMap
 until all Jobs that reference it have finished.

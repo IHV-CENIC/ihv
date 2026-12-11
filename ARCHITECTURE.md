@@ -208,7 +208,7 @@ Default-branch pushes start the [GitLab review-image pipeline](.gitlab-ci.yml). 
 hashes canonical build inputs, reuses authenticated registry tags when present, and serializes
 native Kubernetes builds. Builders stage explicit source dependencies and publish through the
 shared archive publisher. Receipts record immutable registry digests for review. Application
-deployment is a separate operation. See [image delivery](dev/README.md#review-image-pipeline)
+deployment is a separate operation. See [image delivery](k8s/README.md#review-image-pipeline)
 and the [runner configuration](k8s/ci/README.md).
 
 ## Related GitLab repositories
