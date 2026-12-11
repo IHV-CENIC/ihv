@@ -44,7 +44,7 @@ from ingestion.intake.unsorted_sorting_candidate import (
 )
 
 if TYPE_CHECKING:
-    from ingestion.intake.unsorted_intake_sets import SetRecordOptions
+    from ingestion.media.media_set_record_options import SetRecordOptions
 
 
 @dataclass(frozen=True)

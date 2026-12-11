@@ -21,7 +21,7 @@ from ingestion.storage.report_artifacts import (
 from ingestion.storage.report_artifacts import (
     write_optional_json_report as _write_optional_json_report,
 )
-from ingestion.media.glasses_i360_matching import (
+from ingestion.intake.glasses_i360_matching import (
     match_glasses_to_i360 as _match_glasses_to_i360,
 )
 from ingestion.media.media_set_record_options import MediaInspectionReaders

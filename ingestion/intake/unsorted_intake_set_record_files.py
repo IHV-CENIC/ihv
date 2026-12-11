@@ -28,7 +28,7 @@ from ingestion.intake.unsorted_intake_i360 import (
 from ingestion.intake.unsorted_intake_metadata import file_record as _file_record
 
 if TYPE_CHECKING:
-    from ingestion.intake.unsorted_intake_sets import SetRecordOptions
+    from ingestion.media.media_set_record_options import SetRecordOptions
 
 
 def build_set_files(

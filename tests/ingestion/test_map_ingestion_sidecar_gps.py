@@ -1,12 +1,12 @@
-"""Tests for unsorted-intake sidecar GPS parsers."""
+"""Tests for the shared sidecar GPS parsers."""
 
 from __future__ import annotations
 
 from inspect import signature
 
 from ingestion.media import gps_metadata_summary
-from ingestion.intake import unsorted_intake_sidecar_gps
-from ingestion.intake.unsorted_intake_sidecar_gps import (
+from ingestion.media import sidecar_gps
+from ingestion.media.sidecar_gps import (
     parse_sidecar_gps_points_text,
     sidecar_gps_metadata,
 )
@@ -60,14 +60,14 @@ def test_sidecar_gps_metadata_loads_and_serializes_supported_sidecars() -> None:
 def test_sidecar_summary_uses_the_shared_file_contract_without_legacy_altitudes() -> None:
     """Sidecars share canonical fields without restoring a raw-altitude input."""
 
-    assert not hasattr(unsorted_intake_sidecar_gps, "build_sidecar_gps_summary")
-    assert not hasattr(unsorted_intake_sidecar_gps, "_build_sidecar_gps_summary")
+    assert not hasattr(sidecar_gps, "build_sidecar_gps_summary")
+    assert not hasattr(sidecar_gps, "_build_sidecar_gps_summary")
     assert (
-        unsorted_intake_sidecar_gps._gps_file_summary is gps_metadata_summary.gps_file_summary
+        sidecar_gps._gps_file_summary is gps_metadata_summary.gps_file_summary
     )
     parameters = signature(gps_metadata_summary.gps_file_summary).parameters
     assert "altitudes" not in parameters
-    assert "altitude_sample" not in unsorted_intake_sidecar_gps.__dict__
+    assert "altitude_sample" not in sidecar_gps.__dict__
 
 
 def test_sidecar_gps_metadata_samples_serialized_points_across_full_stream() -> None:

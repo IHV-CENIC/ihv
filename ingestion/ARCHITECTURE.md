@@ -99,7 +99,8 @@ Sorted reports, unsorted intake and selected extractor runs share `MediaInspecti
 `media_set_record_options`. The immutable record binds sidecar, single-file GPS, batch GPS,
 extractor and Rasterio readers. Set inspection resolves omitted readers. A supplied single-file
 GPS reader suppresses the default batch reader. Supplied batch readers remain independent.
-Inventory listing and typed boundary snapshots keep their existing interfaces.
+Inventory listing and typed boundary snapshots keep their existing interfaces. The same module
+owns `SetRecordOptions`, the immutable settings record that set-record construction reads.
 
 The production asset sequence in `map_ingestion_production_pipeline_job` is:
 

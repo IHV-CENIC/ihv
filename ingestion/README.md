@@ -342,6 +342,11 @@ the record validation contracts. Every other ingestion package can import it, an
 other ingestion package. `tests/ingestion/test_leaf_package_import_direction.py` guards that
 direction.
 
+`media/` holds the set inspection parts that sorted reports and unsorted intake share: the
+`SetRecordOptions` settings record in `media_set_record_options.py` and the sidecar GPS decoder
+in `sidecar_gps.py`. `intake/` imports `media/`, and `media/` never imports `intake/`.
+`tests/ingestion/test_ingestion_package_direction.py` guards that direction.
+
 ### Configuration and orchestration
 
 `common.config.environment` is the direct owner for generic process-environment normalization
@@ -423,8 +428,8 @@ reclassification import those direct owners.
 `gps_metadata_summary.py` owns source-neutral file-level parsed state and one typed
 sidecar/embedded set-evidence projection that reuses a source-record selection for report
 summaries, ordered points, and altitude provenance. `embedded_gps.py` retains complete bounded
-point-list serialization, while `unsorted_intake_sidecar_gps.py` retains format-specific
-parsing and its separate 500-point sampling policy.
+point-list serialization, while `sidecar_gps.py` retains format-specific parsing and its
+separate 500-point sampling policy.
 
 `single_block_source_grouping_policy.py` owns shared readiness/source/block eligibility, stable
 group identity and lineage schema, merged spatial-assignment policy, and one typed projection

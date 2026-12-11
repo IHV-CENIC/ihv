@@ -26,7 +26,7 @@ from ingestion.media.capture_telemetry_time import (
     photo_filename_time,
 )
 from ingestion.spatial.spatial_capture_boundary_policy import big_route_boundaries_apply_to
-from ingestion.intake.unsorted_intake_sidecar_gps import parse_sidecar_gps_points_text
+from ingestion.media.sidecar_gps import parse_sidecar_gps_points_text
 
 
 def qualify_survey_source(

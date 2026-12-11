@@ -87,11 +87,7 @@ def test_unsorted_intake_owners_keep_batching_and_set_construction_separate() ->
         "build_sorting_candidate",
     ):
         assert not hasattr(unsorted_intake_sets, name)
-    assert set(unsorted_intake_sets.__all__) == {
-        "SetRecordOptions",
-        "build_set_records",
-        "is_intake_object",
-    }
+    assert set(unsorted_intake_sets.__all__) == {"build_set_records", "is_intake_object"}
     assert unsorted_intake_set_records.__all__ == ["build_set_record"]
     for name in ("_set_record", "_spatial_assignment"):
         assert name not in unsorted_intake_sets.__dict__

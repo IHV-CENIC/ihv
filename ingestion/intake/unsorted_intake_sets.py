@@ -1,28 +1,20 @@
 """Own grouped batch assembly for unsorted intake set planning.
 
-``SetRecordOptions``, ``build_set_records``, and ``is_intake_object`` are the
-public batching operations. Per-set metadata, GPS, spatial, and sorting work
-lives in :mod:`ingestion.intake.unsorted_intake_set_records`.
+``build_set_records`` and ``is_intake_object`` are the public batching
+operations. They take :class:`ingestion.media.media_set_record_options.SetRecordOptions`.
+Per-set metadata, GPS, spatial, and sorting work lives in
+:mod:`ingestion.intake.unsorted_intake_set_records`.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any, Mapping
 
 from ingestion.media.grouping_helpers import (
     group_items_by_key as _group_items_by_key,
 )
-from ingestion.media.embedded_gps import (
-    EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
-    EmbeddedGpsLoader as _EmbeddedGpsLoader,
-)
-from ingestion.media.extractor_recording_config import (
-    ExtractorOutputConfig as _ExtractorOutputConfig,
-)
-from ingestion.contracts.metadata_file_contracts import SidecarLoader as _SidecarLoader
+from ingestion.media.media_set_record_options import SetRecordOptions
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject
-from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons as _SpatialBoundaryPolygons
 from ingestion.intake.unsorted_intake_grouping import (
     group_path as _group_path,
 )
@@ -35,41 +27,9 @@ from storage.scripts.nextcloud_temp_files import (
 )
 
 __all__ = [
-    "SetRecordOptions",
     "build_set_records",
     "is_intake_object",
 ]
-
-
-@dataclass(frozen=True)
-class SetRecordOptions:
-    """Settings shared by batch iteration and per-set record construction.
-
-    The immutable payload keeps listing-derived limits and injected extraction
-    dependencies identical for every set in one intake report.
-    """
-
-    sorted_prefix: str
-    sample_limit: int
-    max_sets: int | None
-    endpoint_url: str | None
-    max_sidecar_bytes: int
-    parse_sidecar_content: bool
-    sidecar_loader: _SidecarLoader
-    parse_embedded_gps_content: bool
-    max_embedded_gps_files_per_set: int
-    max_embedded_gps_sets: int
-    max_embedded_gps_media_bytes: int
-    embedded_gps_max_points: int
-    embedded_gps_loader: _EmbeddedGpsLoader | None
-    embedded_gps_batch_loader: _EmbeddedGpsBatchLoader | None = None
-    embedded_gps_sample_every: int = 1
-    skip_embedded_gps_when_sidecar_points: bool = True
-    embedded_gps_cache_root: str | None = None
-    extractor_output_config: _ExtractorOutputConfig | None = None
-    extractor_workers: int = 1
-    spatial_boundaries: _SpatialBoundaryPolygons | None = None
-    boundary_source: str | None = None
 
 
 def build_set_records(

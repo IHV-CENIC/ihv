@@ -1,4 +1,9 @@
-"""Configure shared media set inspection from sorted or unsorted report settings."""
+"""Own the shared media set inspection settings for sorted and unsorted reports.
+
+``SetRecordOptions`` is the immutable settings record that set-record
+construction reads. ``build_media_set_record_options`` builds it from sorted or
+unsorted report settings.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +17,7 @@ from ingestion.media.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata_batch,
 )
 from ingestion.media.extractor_recording_config import (
+    ExtractorOutputConfig,
     ExtractorRunner,
     RasterioReader,
     build_extractor_output_config,
@@ -25,8 +31,38 @@ from ingestion.spatial.spatial_boundary_source import (
     SpatialBoundarySnapshot,
     load_spatial_boundary_snapshot,
 )
-from ingestion.spatial.spatial_kml import BlockPolygons
-from ingestion.intake.unsorted_intake_sets import SetRecordOptions
+from ingestion.spatial.spatial_kml import BlockPolygons, SpatialBoundaryPolygons
+
+
+@dataclass(frozen=True)
+class SetRecordOptions:
+    """Settings shared by batch iteration and per-set record construction.
+
+    The immutable payload keeps listing-derived limits and injected extraction
+    dependencies identical for every set in one sorted or unsorted report.
+    """
+
+    sorted_prefix: str
+    sample_limit: int
+    max_sets: int | None
+    endpoint_url: str | None
+    max_sidecar_bytes: int
+    parse_sidecar_content: bool
+    sidecar_loader: SidecarLoader
+    parse_embedded_gps_content: bool
+    max_embedded_gps_files_per_set: int
+    max_embedded_gps_sets: int
+    max_embedded_gps_media_bytes: int
+    embedded_gps_max_points: int
+    embedded_gps_loader: EmbeddedGpsLoader | None
+    embedded_gps_batch_loader: EmbeddedGpsBatchLoader | None = None
+    embedded_gps_sample_every: int = 1
+    skip_embedded_gps_when_sidecar_points: bool = True
+    embedded_gps_cache_root: str | None = None
+    extractor_output_config: ExtractorOutputConfig | None = None
+    extractor_workers: int = 1
+    spatial_boundaries: SpatialBoundaryPolygons | None = None
+    boundary_source: str | None = None
 
 
 @dataclass(frozen=True)

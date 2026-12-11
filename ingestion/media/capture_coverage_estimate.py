@@ -19,7 +19,7 @@ from ingestion.spatial.spatial_footprint_geometry import (
     footprint_geojson,
 )
 from ingestion.spatial.spatial_kml import BlockPolygons, Coordinate
-from ingestion.intake.unsorted_intake_sidecar_gps import parse_sidecar_gps_points_text
+from ingestion.media.sidecar_gps import parse_sidecar_gps_points_text
 
 _PITCH_RE = re.compile(r"\bgb_pitch:\s*(-?\d+(?:\.\d+)?)", re.IGNORECASE)
 

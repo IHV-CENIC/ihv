@@ -80,8 +80,8 @@ external-tool execution over every object.
   report file collections.
 - `ingestion.media.extractor_output_summary` owns pure per-report status and tool aggregation
   without importing local execution policy.
-- `ingestion.intake.unsorted_intake_metadata._sidecar_gps_metadata` loads bounded sidecar text
-  and summarizes GPS points plus DJI altitude samples when parsing is enabled.
+- `ingestion.media.sidecar_gps.sidecar_gps_metadata` loads bounded sidecar text and summarizes
+  GPS points plus DJI altitude samples when parsing is enabled.
 - Sidecar parsers drop `(0, 0)` missing-GPS markers before point counts, samples, and spatial
   assignment. They keep valid points before or after a dropout. A set with no usable sidecar,
   embedded, or inferred points enters `missing_gps` review and has no block candidate. A dated
@@ -94,7 +94,7 @@ external-tool execution over every object.
   latitude/longitude and altitude output when embedded GPS sampling is explicitly enabled.
 - `ingestion.media.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to
   the GPS telemetry rows in `metadata/I360_EMBEDDED.csv`.
-- `ingestion.media.glasses_i360_matching` can locate GPS-less glasses media from timestamped
+- `ingestion.intake.glasses_i360_matching` can locate GPS-less glasses media from timestamped
   I360 samples collected in the report or supplied by `i360_reference_report_path`. A track
   must span the capture instant, and its nearest sample must be within 60 seconds. Native GPS
   stays authoritative. Same-track distance ties choose the earlier sample; conflicting equally

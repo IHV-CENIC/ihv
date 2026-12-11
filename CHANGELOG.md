@@ -2,6 +2,16 @@
 
 ## 2026-12-11
 
+- `ingestion/media/` no longer imports `ingestion/intake/`. The glasses-to-I360 matcher moved
+  to `ingestion/intake/`, its only user. The sidecar GPS decoder moved from
+  `ingestion/intake/unsorted_intake_sidecar_gps.py` to `ingestion/media/sidecar_gps.py`, beside
+  `embedded_gps.py`, because coverage estimates and ODM survey checks use it too. Its file is
+  unchanged. `SetRecordOptions` moved from `unsorted_intake_sets` to
+  `media_set_record_options`, the module that builds it for sorted and unsorted reports. Its
+  fields are unchanged. The two sidecar test files dropped their `unsorted_intake_` prefix.
+  `tests/ingestion/test_ingestion_package_direction.py` keeps media from importing intake, and
+  9 ingestion folder cycles remain. `map/EXTRACTION.md` now names the sidecar loader
+  `sidecar_gps_metadata` in place of a private function that no longer exists.
 - `altitude_samples` and `altitude_summaries` moved from `ingestion/media/` to
   `ingestion/gps/`. They normalize and summarize the altitude part of GPS telemetry, beside the
   coordinate and sampling owners. `filename_metadata` moved from `ingestion/media/` to

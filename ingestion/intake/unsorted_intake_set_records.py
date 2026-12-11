@@ -19,7 +19,7 @@ from ingestion.intake.unsorted_intake_set_record_files import (
 )
 
 if TYPE_CHECKING:
-    from ingestion.intake.unsorted_intake_sets import SetRecordOptions
+    from ingestion.media.media_set_record_options import SetRecordOptions
 
 
 def build_set_record(

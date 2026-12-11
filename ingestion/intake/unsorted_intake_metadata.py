@@ -18,7 +18,7 @@ from ingestion.contracts.metadata_file_contracts import (
 from ingestion.media.metadata_report_files import (
     scanned_file_record,
 )
-from ingestion.intake.unsorted_intake_sidecar_gps import (
+from ingestion.media.sidecar_gps import (
     GPS_SIDECAR_EXTENSIONS,
     sidecar_gps_metadata,
 )

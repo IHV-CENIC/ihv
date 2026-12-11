@@ -360,6 +360,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_odm_import_direction.py`                            | no sorting or workflow module imports the ODM pipeline                            |
 | `test_dagster_import_direction.py`                        | no ingestion package outside `ingestion/dagster/` imports a Dagster module        |
 | `test_leaf_package_import_direction.py`                   | `ingestion/contracts/` and `ingestion/gps/` import no other ingestion package     |
+| `test_ingestion_package_direction.py`                     | each listed provider package, such as `media/`, never imports its user package    |
 | `test_map_ingestion_sorted_metadata_report.py`            | report assembly, extraction, CLI, and preview flows                               |
 | `test_map_ingestion_sorted_metadata_report_owners.py`     | direct report owners and S3 text transport                                        |
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership                                 |
@@ -405,8 +406,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_storage_local_files.py`                             | shared storage-local filesystem mechanics                                         |
 | `test_windows_storage_mounts.py`                          | executable PowerShell mount behavior and failures                                 |
 | `test_map_ingestion_altitude_metadata.py`                 | shared file/set GPS and altitude summary ownership                                |
-| `test_map_ingestion_unsorted_intake_sidecar_gps.py`       | GPS sidecar points and metadata summaries                                         |
-| `test_map_ingestion_unsorted_intake_sidecar_altitude.py`  | sidecar altitude format parsing                                                   |
+| `test_map_ingestion_sidecar_gps.py`                       | GPS sidecar points and metadata summaries                                         |
+| `test_map_ingestion_sidecar_altitude.py`                  | sidecar altitude format parsing                                                   |
 | `test_map_ingestion_unsorted_embedded_gps.py`             | extraction coordination and record projection                                     |
 | `test_map_ingestion_unsorted_embedded_gps_cache.py`       | cache identity and direct S3 transport                                            |
 | `test_map_ingestion_unsorted_intake_report.py`            | unsorted-intake reports and review routing                                        |
