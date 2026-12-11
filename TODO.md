@@ -605,15 +605,21 @@ done.
       owners. The full gate passed on December 11 with 8,363 main tests and 167 Dagster tests.
       [Plan and results](tmp/tasks/dev/simplify-pass-1211/README.md)
 
-- [/] Continue the fourth simplify/docs pass from slice 16 to at most slice 25. Slice 16 moves
-  the three report contracts to `ingestion/contracts/` with an import guard.
-  [Plan](tmp/tasks/dev/simplify-pass-1211/README.md)
+- [x] Continue the fourth simplify/docs pass from slice 16 to at most slice 25. The ten slices
+      moved shared contracts, helpers, and steps into the packages that own them. Two-way
+      imports between ingestion folders fell from 15 to 3.
+      `tests/ingestion/test_ingestion_package_direction.py` and the leaf guard keep the new
+      directions. The full gate at `72c39728` passed lint, 8,373 main tests, and 167 Dagster
+      tests. The only failures are the two PostGIS tests in the priority task. Three cycles
+      remain for a later pass: intake and sorting, catalog and spatial (the live PostGIS
+      boundary reader), and media and sorting (the capture gallery).
+      [Plan and results](tmp/tasks/dev/simplify-pass-1211/README.md)
 
 - [WAIT] Build and pin the sorter, Dagster, and sensor-reconciliation images for the fourth
-  simplify/docs pass. Both sorter and Dagster build contexts passed import checks. The
-  sensor-reconciliation image needs the source and recipe under its new package. Wait: the CI
-  build slot after the urgent failure-runtime image. Qualify and pin each published digest
-  separately.
+  simplify/docs pass. The sorter and Dagster build contexts at `331f34d5` passed their import
+  checks, and the Dagster definitions load. The sensor-reconciliation image needs the source
+  and recipe under its new package. Wait: the CI build slot after the urgent failure-runtime
+  image. Qualify and pin each published digest separately.
   [Image scope](tmp/tasks/dev/simplify-pass-1211/README.md#images-and-mac-bundles-with-changed-code)
 
 - [WAIT] Update the sibling `mcp` repo when its `IHV_REF` moves past `056b6938`, which moved
