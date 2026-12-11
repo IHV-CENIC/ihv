@@ -10,10 +10,12 @@ done.
 
 <!-- working-on: Retry a failed backup run automatically until it completes -->
 
-- [/] Retry a failed backup run automatically until it completes. Each daily backup CronJob has
-  `backoffLimit: 0`, so a failed Pod ends the run, and the work waits up to 24 hours for the
-  next schedule or a manual run. Give each backup that is safe to rerun a replacement Pod
-  within its existing deadline. Keep a failed attempt from pruning older copies.
+- [x] Retry a failed backup run automatically until it completes. Each daily backup CronJob has
+      `backoffLimit: 0`, so a failed Pod ends the run, and the work waits up to 24 hours for
+      the next schedule or a manual run. Give each backup that is safe to rerun a replacement
+      Pod within its existing deadline. Keep a failed attempt from pruning older copies. Each
+      backup that is safe to rerun now gets a replacement Pod, and the East writer keeps the
+      proofs of each finished batch. The three live checks below remain.
   - [x] Retry the East mirror writer and reader up to 6 times. A new writer Pod loads the saved
         proofs and continues with the next unproven batch. Live on the CronJob and the manual
         Job from 01:47 UTC on December 10.
@@ -199,13 +201,16 @@ done.
         [Run end](tmp/tasks/dev/east-mirror-oom-1209/README.md#manual-run-end)
   - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
     Verify receipt and file checksums with no source access.
-    [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) Wait:
-    the first independent readback of a full East receipt, after the reader decision.
+    [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) By
+    17:00 UTC on December 11 the first eight shards of `ihv-data-mirror-east-readback-1212`
+    peaked at 0.57 GiB of their 2 GiB limit, and each finished shard reported no source access
+    and no writes. Wait: the end of that reader, about 23:40 UTC on December 12.
   - [WAIT] Qualify the published readback metadata change from GitLab job 200062 on the full
     dataset. Verify the destination receipt without source access and record peak memory. The
     natural East reader now pins `c0086a56`, which is built from later code with this change.
     [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
-    Wait: the first independent readback of a full East receipt, after the reader decision.
+    The reader `ihv-data-mirror-east-readback-1212` runs it on the full receipt from 12:10 UTC
+    on December 11. Wait: the end of that reader, about 23:40 UTC on December 12.
 
 ### Priority
 
