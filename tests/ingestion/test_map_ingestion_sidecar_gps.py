@@ -62,9 +62,7 @@ def test_sidecar_summary_uses_the_shared_file_contract_without_legacy_altitudes(
 
     assert not hasattr(sidecar_gps, "build_sidecar_gps_summary")
     assert not hasattr(sidecar_gps, "_build_sidecar_gps_summary")
-    assert (
-        sidecar_gps._gps_file_summary is gps_metadata_summary.gps_file_summary
-    )
+    assert sidecar_gps._gps_file_summary is gps_metadata_summary.gps_file_summary
     parameters = signature(gps_metadata_summary.gps_file_summary).parameters
     assert "altitudes" not in parameters
     assert "altitude_sample" not in sidecar_gps.__dict__
