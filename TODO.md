@@ -8,8 +8,6 @@ done.
 
 ### Urgent
 
-<!-- working-on: Retry a failed backup run automatically until it completes -->
-
 - [x] Retry a failed backup run automatically until it completes. Each daily backup CronJob has
       `backoffLimit: 0`, so a failed Pod ends the run, and the work waits up to 24 hours for
       the next schedule or a manual run. Give each backup that is safe to rerun a replacement
@@ -594,16 +592,16 @@ done.
     old modules and `align_local_sorted_to_s3_folder_structure.py` stay there. Nothing imports
     them. Wait: our installer run on the Mac.
 
-<!-- working-on: Rebuild and pin the images that hold code from the December 9 simplify pass (Maintenance) -->
-
-- [/] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
-  kept behavior, so the running images stay correct until then. The
+- [WAIT] Rebuild and pin the images that hold code from the December 9 simplify pass. Each
+  slice kept behavior, so the running images stay correct until then. The
   [image map](tmp/tasks/dev/simplify-pass-images-1209/README.md) lists each image, the three
   Mac installations, and the slices that changed them. Rebuild `ihv-alert-audit-backup` only
   after the rollout of build `2e09ce4c` ends. The second pass ended at `0709f692` on December
   10, and `b078e4d8` narrowed the Dagster and sorter lists. Build one image for each push, and
   pin each image's consumers before the next build. Restart Dagster only outside its writer
-  runs. [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md)
+  runs. [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md) Wait: the first runs on
+  `322a63b4` on December 12, the alert-audit rollout runs on December 12 and 13, and the node
+  review at 16:00 UTC on December 14.
   - [x] Pin the CVAT semantic launcher `e16af528` from pipeline 97094, and remove its
         `SEMANTIC_WORKER_SOURCE` setting. Live from 17:25 UTC on December 10, and `/healthz`
         answers 200.
@@ -640,13 +638,14 @@ done.
         [Move](tmp/tasks/dev/failure-runtime-qualify-1210/move/README.md)
   - [WAIT] Record the first runs on `322a63b4` of the daily copies, the CVAT backend backups,
     the sorter, and the restart senders. Wait: their runs on December 12 and 13.
-  - [/] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
-    `35edb33c` one region at a time, as with `2e09ce4c`. Start with the hourly alert-audit
-    backups. Do not run the backups by hand, because they prune older copies. On December 11
-    guarded patches moved the West alert-audit backup at 16:00 UTC, and its 16:11 UTC run
-    passed with the same result fields. The Central and East alert-audit backups moved at 16:26
-    UTC. The CVAT backend and coordinated backups follow on December 12.
-    [Rollout](tmp/tasks/dev/alert-audit-35edb33c-1211/README.md)
+  - [WAIT] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
+    `35edb33c` one region at a time, as with `2e09ce4c`. Do not run the backups by hand,
+    because they prune older copies. On December 11 guarded patches moved the three alert-audit
+    backups from 16:00 to 16:26 UTC, and their first runs passed with the same result fields.
+    At 17:24 UTC the CVAT backend West and coordinated East backups moved. The CVAT backend
+    Central and East backups follow, and then the repository pins all seven.
+    [Rollout](tmp/tasks/dev/alert-audit-35edb33c-1211/README.md) Wait: the runs at 06:07 and
+    06:47 UTC on December 12.
   - [x] Pin the Dagster image `bd2a78ca` from pipeline 97108 on the webserver, the daemon, and
         the run Jobs. Live from 19:26 UTC on December 10. The first Pods landed on the unstable
         node `k8s-haosu-09`, so the `dagster-services` profile now excludes it. The
