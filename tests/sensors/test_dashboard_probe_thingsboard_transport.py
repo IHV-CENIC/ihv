@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from sensors.thingsboard import thingsboard_auth, thingsboard_transport
+from tests.support.http_response_support import FakeHTTPResponse
 from tests.support.thingsboard_test_support import (
     RecordingThingsBoardSessionRequest,
     patch_function_globals,
@@ -19,26 +20,14 @@ def test_thingsboard_api_request_applies_an_optional_explicit_timeout(
 
     calls: list[tuple[str, object, int | None]] = []
 
-    class Response:
-        """Provide the context-manager response shape used by urllib."""
-
-        def __enter__(self) -> Response:
-            return self
-
-        def __exit__(self, *_args: object) -> None:
-            return None
-
-        def read(self) -> bytes:
-            return b'{"accepted": true}'
-
     def urlopen(
         request: object,
         *,
         context: object,
         timeout: int | None = None,
-    ) -> Response:
+    ) -> FakeHTTPResponse:
         calls.append((request.full_url, context, timeout))
-        return Response()
+        return FakeHTTPResponse(b'{"accepted": true}')
 
     monkeypatch.setattr(thingsboard_transport, "_urlopen", urlopen)
 

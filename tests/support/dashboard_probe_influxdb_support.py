@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from io import BytesIO
-
 from sensors.influxdb import influxdb_auth
 
-__all__ = ["JsonResponse", "request_context"]
+__all__ = ["request_context"]
 
 
 def request_context() -> influxdb_auth.InfluxRequestContext:
@@ -18,13 +16,3 @@ def request_context() -> influxdb_auth.InfluxRequestContext:
         auth_mode="token",
         ssl_context=None,
     )
-
-
-class JsonResponse(BytesIO):
-    """Provide the context-manager response shape used by urllib."""
-
-    def __enter__(self) -> JsonResponse:
-        return self
-
-    def __exit__(self, *_args: object) -> None:
-        return None

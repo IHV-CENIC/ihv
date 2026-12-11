@@ -1,11 +1,12 @@
 """Protect semantic run selection, durable controls and launcher access."""
 
-from io import BytesIO
 import hashlib
 import json
 from types import SimpleNamespace
 
 import pytest
+
+from tests.support.http_response_support import FakeHTTPResponse
 
 
 def test_finished_run_is_not_restarted_after_job_ttl(monkeypatch, launcher):
@@ -295,20 +296,13 @@ def test_staff_without_active_owner_membership_cannot_open_launcher(monkeypatch,
     """Reject staff access without an active owner membership."""
     from yolo.semantic_launcher import app as launcher_app
 
-    class Response(BytesIO):
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_args):
-            self.close()
-
     def urlopen(request, timeout):
         assert timeout == 8
         if request.full_url.endswith("/api/users/self"):
             data = {"id": 7, "is_active": True, "is_staff": True}
         else:
             data = {"results": [{"user": {"id": 7}, "role": "owner", "is_active": False}]}
-        return Response(json.dumps(data).encode())
+        return FakeHTTPResponse.from_json(data)
 
     monkeypatch.setattr(launcher_app, "urlopen", urlopen)
     request = SimpleNamespace(headers={"cookie": "sessionid=test"})

@@ -27,6 +27,13 @@ fails to load stops the run. A test that needs other options writes its own prol
 example, a test that reads a failed command's status uses `set -uo pipefail`. `cwd=`,
 `timeout=`, and `bash=` go to the subprocess.
 
+`FakeHTTPResponse` in `support/http_response_support.py` answers one replaced
+`urllib.request.urlopen` call. It holds a body, a status (200 by default), and headers. Header
+lookups ignore case, as in a real response. `FakeHTTPResponse.from_json(payload)` encodes the
+body as UTF-8 JSON. `read` and `readinto` consume the body, and the response closes when its
+`with` block ends. Build a new response for each call. A double that records, blocks, or fails
+its reads keeps its own class.
+
 `test_s3_media_localization.py` checks temporary-file cleanup after normal exits, consumer
 errors, partial sidecar staging, and GPS parser errors. Downloads use local test files.
 

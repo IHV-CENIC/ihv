@@ -11,7 +11,8 @@ import pytest
 
 from sensors.influxdb import influxdb_api, influxdb_auth, influxdb_flux
 from common.config import config_loading
-from tests.support.dashboard_probe_influxdb_support import JsonResponse, request_context
+from tests.support.dashboard_probe_influxdb_support import request_context
+from tests.support.http_response_support import FakeHTTPResponse
 
 
 def test_influxdb_direct_owners_replace_the_common_facade() -> None:
@@ -50,9 +51,9 @@ def test_influxdb_json_request_owns_get_and_post_transport(monkeypatch) -> None:
 
     observed: dict[str, object] = {}
 
-    def urlopen(request: Request, *, context: object) -> JsonResponse:
+    def urlopen(request: Request, *, context: object) -> FakeHTTPResponse:
         observed.update(request=request, context=context)
-        return JsonResponse(b'{"token": "created"}')
+        return FakeHTTPResponse(b'{"token": "created"}')
 
     monkeypatch.setattr(influxdb_api, "urlopen", urlopen)
     context = request_context()
@@ -81,11 +82,9 @@ def test_influxdb_empty_request_owns_authenticated_delete_transport(monkeypatch)
 
     observed: dict[str, object] = {}
 
-    def urlopen(request: Request, *, context: object) -> JsonResponse:
+    def urlopen(request: Request, *, context: object) -> FakeHTTPResponse:
         observed.update(request=request, context=context)
-        response = JsonResponse(b"")
-        response.status = 204
-        return response
+        return FakeHTTPResponse(status=204)
 
     monkeypatch.setattr(influxdb_api, "urlopen", urlopen)
     context = request_context()

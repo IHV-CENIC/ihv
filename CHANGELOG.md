@@ -1,7 +1,30 @@
 # Changelog
 
+## 2026-12-11
+
+- The JupyterHub proxy now prefers West nodes and avoids the `core-services` excluded nodes, as
+  the map frontend does. Before, it had no node rule. From November 27 to December 11 it ran on
+  known-West nodes for 25 of 71 hours. From 22:24 to 22:55 UTC on December 10 the hub could not
+  reach the proxy API, while the proxy moved from a Missouri node in an upgrade to the excluded
+  node `ucm-fiona01` and then to a second Missouri node. Revision 58 at 04:45 UTC started the
+  proxy on a West node. The same deploy took the December 9 change that keeps the Python files
+  out of the hub ConfigMap, so the hub restarted once. Two tests cover the placement.
+  [Outage](tmp/tasks/dev/jhub-culler-role-1203/README.md#log-before-the-december-11-restart)
+
 ## 2026-12-10
 
+- Tests that replace `urllib.request.urlopen` now answer with `FakeHTTPResponse` from
+  `tests/support/http_response_support.py`. It replaces 17 response classes in 13 test files
+  and the `JsonResponse` class in the InfluxDB probe support module. Each was its own copy of
+  the same response shape. Header lookups now ignore case, as in a real response, and the
+  response closes when its `with` block ends. `from_json` replaces the inline
+  `json.dumps(...).encode()` bodies, except where a test hashes the exact bytes. Doubles that
+  record, block, or fail their reads keep their own class, as in the public failure-metrics,
+  map readback, and Waggle diagnostics tests. The old public export doubles required a size on
+  `read` but did not check it. Two new tests check that the exporter asks for one byte past its
+  response limit, accepts a body at the limit, and rejects a longer one. The affected files
+  pass the same 189 tests as before, plus the 2 new export tests. Seven tests cover the
+  response.
 - `run_shell` in `tests/support/shell_script_test_support.py` now takes `sources=`, `cwd=`,
   `timeout=`, and `bash=`. With `sources`, it writes the `set -euo pipefail` and `source` lines
   that 37 snippets in 14 test files wrote by hand, and it quotes each library path. Seven

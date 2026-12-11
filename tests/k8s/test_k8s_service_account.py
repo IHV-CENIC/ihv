@@ -13,33 +13,13 @@ import urllib3
 
 from k8s.runtime import k8s_service_account
 
+from tests.support.http_response_support import FakeHTTPResponse
+
 
 class _Context:
     """Provide the verification flags mutated by the context builder."""
 
     verify_flags = 0b111
-
-
-class _Response:
-    """Provide the response context used by the shared urllib transport."""
-
-    def __init__(self, body: bytes) -> None:
-        """Retain one encoded response body."""
-
-        self._body = body
-
-    def __enter__(self) -> "_Response":
-        """Return this response while the request context is active."""
-
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        """Close the fake context without suppressing errors."""
-
-    def read(self) -> bytes:
-        """Return the encoded response body."""
-
-        return self._body
 
 
 @pytest.mark.parametrize("override", [False, True], ids=["projected-mount", "env-override"])
@@ -91,13 +71,13 @@ def test_service_account_client_encodes_json_text_query_and_patch(monkeypatch) -
 
     requests: list[Any] = []
     responses = [
-        _Response(json.dumps({"kind": "PodList"}).encode("utf-8")),
-        _Response(b"current log\n"),
-        _Response(b"{}"),
+        FakeHTTPResponse.from_json({"kind": "PodList"}),
+        FakeHTTPResponse(b"current log\n"),
+        FakeHTTPResponse(b"{}"),
     ]
     context = _Context()
 
-    def fake_urlopen(request, *, context: object, timeout: int) -> _Response:
+    def fake_urlopen(request, *, context: object, timeout: int) -> FakeHTTPResponse:
         assert context is context_owner
         assert timeout == (20, 2, 20)[len(requests)]
         requests.append(request)

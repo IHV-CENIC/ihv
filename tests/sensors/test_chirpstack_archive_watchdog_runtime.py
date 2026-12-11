@@ -23,6 +23,7 @@ from sensors.chirpstack.local_archive import (
     watchdog_state_checks,
 )
 from tests.support.chirpstack_watchdog_test_support import watchdog_config
+from tests.support.http_response_support import FakeHTTPResponse
 from tests.support.remote_mac_deploy_support import (
     TOKEN,
     ToolCall,
@@ -115,25 +116,12 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
     config = watchdog_config(tmp_path)
     requests: list[Request] = []
 
-    class Response:
-        """Give the accepted heartbeat response shape used by urllib."""
-
-        status = 204
-
-        def __enter__(self) -> "Response":
-            """Return this response as its own context manager."""
-            return self
-
-        def __exit__(self, *_args: object) -> None:
-            """Leave the context without suppressing an exception."""
-            return None
-
-    def open_request(request: Request, *, timeout: int) -> Response:
+    def open_request(request: Request, *, timeout: int) -> FakeHTTPResponse:
         """Record the heartbeat request and confirm its bounded timeout."""
 
         requests.append(request)
         assert timeout == 15
-        return Response()
+        return FakeHTTPResponse(status=204)
 
     monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
     result = watchdog._publish_heartbeats(
@@ -168,18 +156,9 @@ def test_backup_heartbeat_fails_when_a_receipt_check_is_not_collected(
 
     requests: list[Request] = []
 
-    class Response:
-        status = 204
-
-        def __enter__(self) -> "Response":
-            return self
-
-        def __exit__(self, *_args: object) -> None:
-            return None
-
-    def open_request(request: Request, *, timeout: int) -> Response:
+    def open_request(request: Request, *, timeout: int) -> FakeHTTPResponse:
         requests.append(request)
-        return Response()
+        return FakeHTTPResponse(status=204)
 
     monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
     watchdog._publish_heartbeats(
@@ -198,18 +177,9 @@ def test_backup_failure_has_its_own_heartbeat(
 
     requests: list[Request] = []
 
-    class Response:
-        status = 204
-
-        def __enter__(self) -> "Response":
-            return self
-
-        def __exit__(self, *_args: object) -> None:
-            return None
-
-    def open_request(request: Request, *, timeout: int) -> Response:
+    def open_request(request: Request, *, timeout: int) -> FakeHTTPResponse:
         requests.append(request)
-        return Response()
+        return FakeHTTPResponse(status=204)
 
     monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
     result = watchdog._publish_heartbeats(
@@ -235,20 +205,11 @@ def test_backup_heartbeat_transport_failure_fails_aggregate(
 
     requests: list[Request] = []
 
-    class Response:
-        status = 204
-
-        def __enter__(self) -> "Response":
-            return self
-
-        def __exit__(self, *_args: object) -> None:
-            return None
-
-    def open_request(request: Request, *, timeout: int) -> Response:
+    def open_request(request: Request, *, timeout: int) -> FakeHTTPResponse:
         requests.append(request)
         if len(requests) == 1:
             raise TimeoutError("backup heartbeat timeout")
-        return Response()
+        return FakeHTTPResponse(status=204)
 
     monkeypatch.setattr(watchdog.urllib.request, "urlopen", open_request)
     backup, aggregate = watchdog._publish_heartbeats(

@@ -14,6 +14,8 @@ from k8s.failure_logging import k8s_failure_alert_audit as audit
 from k8s.failure_logging import k8s_failure_alert_smtp as smtp
 from k8s.failure_logging import send_k8s_failure_alert as sender
 
+from tests.support.http_response_support import FakeHTTPResponse
+
 
 def _audit_environment(**overrides: str) -> dict[str, str]:
     """Build the audit environment variables, with per-test overrides."""
@@ -68,20 +70,11 @@ def test_audit_transport_retries_one_idempotent_json_record(
     requests: list[Any] = []
     sleeps: list[int] = []
 
-    class Response:
-        status = 204
-
-        def __enter__(self) -> "Response":
-            return self
-
-        def __exit__(self, *_args: object) -> None:
-            return None
-
-    def urlopen(request: Any, **kwargs: Any) -> Response:
+    def urlopen(request: Any, **kwargs: Any) -> FakeHTTPResponse:
         requests.append((request, kwargs))
         if len(requests) == 1:
             raise urllib.error.URLError("temporary audit outage")
-        return Response()
+        return FakeHTTPResponse(status=204)
 
     monkeypatch.setattr(audit.urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(audit.time, "sleep", sleeps.append)

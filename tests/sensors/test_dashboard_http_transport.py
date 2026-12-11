@@ -14,25 +14,7 @@ from sensors.transport import http_transport
 from sensors.purpleair import source as purpleair_source
 from sensors.thingsboard import weather_gov_observations, weather_gov_station
 
-
-class _Response(BytesIO):
-    """Provide the context-manager protocol expected from ``urlopen`` responses."""
-
-    def __init__(self, body: bytes, status: int = 200) -> None:
-        """Retain response bytes and the status exposed by urllib responses."""
-
-        super().__init__(body)
-        self.status = status
-
-    def __enter__(self) -> _Response:
-        """Return this in-memory response for a ``with`` statement."""
-
-        return self
-
-    def __exit__(self, *_args: object) -> None:
-        """Close the in-memory response after request decoding."""
-
-        self.close()
+from tests.support.http_response_support import FakeHTTPResponse
 
 
 def test_json_get_preserves_source_request_policy(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -44,9 +26,9 @@ def test_json_get_preserves_source_request_policy(monkeypatch: pytest.MonkeyPatc
 
     calls: list[tuple[Request, int]] = []
 
-    def open_request(request: Request, *, timeout: int) -> _Response:
+    def open_request(request: Request, *, timeout: int) -> FakeHTTPResponse:
         calls.append((request, timeout))
-        return _Response(b'{"station": "KSTS"}')
+        return FakeHTTPResponse(b'{"station": "KSTS"}')
 
     monkeypatch.setattr(http_transport, "urlopen", open_request)
 
@@ -77,7 +59,7 @@ def test_json_get_distinguishes_allowed_and_required_empty_bodies(
     monkeypatch.setattr(
         http_transport,
         "urlopen",
-        lambda *_args, **_kwargs: _Response(b""),
+        lambda *_args, **_kwargs: FakeHTTPResponse(b""),
     )
 
     assert (
@@ -107,7 +89,9 @@ def test_text_get_supports_noaa_utf8_bom_decoding(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(
         http_transport,
         "urlopen",
-        lambda *_args, **_kwargs: _Response(b"\xef\xbb\xbfSTATION,DATE\nKSTS,2026-01-01\n"),
+        lambda *_args, **_kwargs: FakeHTTPResponse(
+            b"\xef\xbb\xbfSTATION,DATE\nKSTS,2026-01-01\n"
+        ),
     )
 
     assert http_transport.get_text(
@@ -125,9 +109,9 @@ def test_post_preserves_request_and_success_response_evidence(
 
     calls: list[tuple[Request, int]] = []
 
-    def open_request(request: Request, *, timeout: int) -> _Response:
+    def open_request(request: Request, *, timeout: int) -> FakeHTTPResponse:
         calls.append((request, timeout))
-        return _Response(b"accepted", 202)
+        return FakeHTTPResponse(b"accepted", 202)
 
     monkeypatch.setattr(http_transport, "urlopen", open_request)
 
@@ -151,7 +135,7 @@ def test_post_preserves_request_and_success_response_evidence(
 def test_post_preserves_http_error_status_and_body(monkeypatch: pytest.MonkeyPatch) -> None:
     """Return rejected-response evidence for caller-owned status policy."""
 
-    def reject(request: Request, *, timeout: int) -> _Response:
+    def reject(request: Request, *, timeout: int) -> FakeHTTPResponse:
         del timeout
         raise HTTPError(request.full_url, 422, "unprocessable", {}, BytesIO(b"bad row"))
 
@@ -206,9 +190,9 @@ def test_weather_gov_discovery_and_pages_share_request_policy(
         ]
     )
 
-    def open_request(request: Request, *, timeout: int) -> _Response:
+    def open_request(request: Request, *, timeout: int) -> FakeHTTPResponse:
         calls.append((request, timeout))
-        return _Response(json.dumps(next(bodies)).encode())
+        return FakeHTTPResponse.from_json(next(bodies))
 
     monkeypatch.setattr(http_transport, "urlopen", open_request)
     station = weather_gov_station.resolve_nearest_station()
@@ -240,7 +224,7 @@ def test_get_passes_positive_fractional_timeout_unchanged(monkeypatch, timeout):
 
     def open_request(request, *, timeout):
         calls.append(timeout)
-        return _Response(b'{"stored":true}')
+        return FakeHTTPResponse(b'{"stored":true}')
 
     monkeypatch.setattr(http_transport, "urlopen", open_request)
     assert http_transport.get_json(

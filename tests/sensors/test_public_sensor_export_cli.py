@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from sensors.influxdb.public_readings import PublicReadingsContract
+from tests.support.http_response_support import FakeHTTPResponse
 from tests.support.sensor_export_test_support import exporter as exporter
 
 API_COLUMNS = PublicReadingsContract(True, True, True).columns
@@ -25,24 +26,11 @@ def readings_api(monkeypatch, exporter):
     """Return the live catalog shape and a sparse, paginated public response."""
     requests = []
 
-    class Response:
-        def __init__(self, data):
-            self.data = data
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc):
-            return None
-
-        def read(self, size):
-            return json.dumps(self.data).encode()
-
     def request(req, timeout):
         assert not req.has_header("Authorization")
         url = urlsplit(req.full_url)
         if url.path.endswith("/measurements"):
-            return Response({"measurements": MEASUREMENTS})
+            return FakeHTTPResponse.from_json({"measurements": MEASUREMENTS})
         params = {key: values[0] for key, values in parse_qs(url.query).items()}
         requests.append(params)
         assert (
@@ -68,7 +56,7 @@ def readings_api(monkeypatch, exporter):
                 potential_quality="unknown_first_field_units",
                 temperature_quality="unknown_unit_and_incomplete_response",
             )
-        return Response(
+        return FakeHTTPResponse.from_json(
             {
                 "source": "influxdb-standby",
                 "start": params["start"],
@@ -206,6 +194,39 @@ def test_failed_export_keeps_existing_file(exporter, readings_api, monkeypatch, 
     )
     assert output.read_text() == "previous export\n"
     assert list(tmp_path.iterdir()) == [output]
+
+
+def _bounded_api(exporter, monkeypatch, body):
+    """Serve ``body`` under an 8-byte response limit and return the recorded read sizes."""
+    sizes = []
+
+    class SizedResponse(FakeHTTPResponse):
+        def read(self, size=-1):
+            sizes.append(size)
+            return super().read(size)
+
+    monkeypatch.setattr(exporter.api_capture, "RESPONSE_LIMIT", 8)
+    monkeypatch.setattr(
+        exporter.api_capture, "urlopen", lambda request, timeout: SizedResponse(body)
+    )
+    return sizes
+
+
+def test_api_accepts_a_body_that_exactly_fills_the_response_limit(exporter, monkeypatch):
+    """Read one byte past the limit and accept a body of exactly the limit."""
+    sizes = _bounded_api(exporter, monkeypatch, b'{"a": 1}')
+
+    assert exporter.api_capture.request_json("https://api.invalid/measurements") == {"a": 1}
+    assert sizes == [9]
+
+
+def test_api_rejects_a_body_longer_than_the_response_limit(exporter, monkeypatch):
+    """Read one byte past the limit, so an oversized body fails without a full read."""
+    sizes = _bounded_api(exporter, monkeypatch, b'{"a": 10}')
+
+    with pytest.raises(ValueError, match="exceeds 16 MiB"):
+        exporter.api_capture.request_json("https://api.invalid/measurements")
+    assert sizes == [9]
 
 
 def test_snapshot_writes_map_and_legacy_shaped_csv(exporter, readings_api, tmp_path):
@@ -406,20 +427,10 @@ def test_device_map_preserves_probe_rows_from_public_inventory(
     }
     requests = []
 
-    class Response:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc):
-            return None
-
-        def read(self, size):
-            return json.dumps(original).encode()
-
     def read_inventory(request, timeout):
         assert not request.has_header("Authorization")
         requests.append(urlsplit(request.full_url))
-        return Response()
+        return FakeHTTPResponse.from_json(original)
 
     monkeypatch.setattr(exporter.api_capture, "urlopen", read_inventory)
     device_map = tmp_path / "device_block_map.json"

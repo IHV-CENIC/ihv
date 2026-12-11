@@ -16,6 +16,8 @@ import pytest
 from common.io import kubectl
 from k8s.images import gitlab_registry as registry
 
+from tests.support.http_response_support import FakeHTTPResponse
+
 
 MANIFEST_URL = "https://registry.example:5000/v2/group/image/manifests/tag"
 CHALLENGE = (
@@ -23,15 +25,6 @@ CHALLENGE = (
     'service="container_registry",'
     'scope="repository:group/image:pull"'
 )
-
-
-class _Response(BytesIO):
-    """Answer one urlopen call with a status, headers, and a body."""
-
-    def __init__(self, body: bytes = b"", status: int = 200, headers: Message | None = None):
-        super().__init__(body)
-        self.status = status
-        self.headers = headers or Message()
 
 
 def _http_error(url: str, code: int, header: str | None = None) -> urllib.error.HTTPError:
@@ -144,7 +137,7 @@ def test_fetch_registry_token_exchanges_basic_credentials_at_the_challenge_realm
     requests = _serve(
         monkeypatch,
         _http_error(MANIFEST_URL, 401, CHALLENGE),
-        _Response(json.dumps({"token": "bearer-token"}).encode()),
+        FakeHTTPResponse.from_json({"token": "bearer-token"}),
     )
 
     assert registry.fetch_registry_token(MANIFEST_URL, "user", "secret") == (
@@ -164,7 +157,10 @@ def test_fetch_registry_token_exchanges_basic_credentials_at_the_challenge_realm
 @pytest.mark.parametrize(
     ("answer", "message"),
     [
-        (_Response(status=200), "Unexpectedly accessed manifest without a Bearer challenge"),
+        (
+            FakeHTTPResponse(status=200),
+            "Unexpectedly accessed manifest without a Bearer challenge",
+        ),
         (_http_error(MANIFEST_URL, 403), "Expected 401 challenge, got 403"),
         (_http_error(MANIFEST_URL, 401, 'Basic realm="r"'), "Unparseable registry auth"),
     ],
@@ -189,8 +185,8 @@ def test_manifest_digest_hashes_the_manifest_bytes(monkeypatch: pytest.MonkeyPat
     requests = _serve(
         monkeypatch,
         _http_error(MANIFEST_URL, 401, CHALLENGE),
-        _Response(json.dumps({"token": "bearer-token"}).encode()),
-        _Response(body, headers=headers),
+        FakeHTTPResponse.from_json({"token": "bearer-token"}),
+        FakeHTTPResponse(body, headers=headers),
     )
 
     digest = registry.manifest_digest("registry.example:5000/group/image:tag", ("u", "p"))
@@ -208,7 +204,7 @@ def test_manifest_digest_treats_only_a_manifest_404_as_absent(
     _serve(
         monkeypatch,
         _http_error(MANIFEST_URL, 401, CHALLENGE),
-        _Response(json.dumps({"token": "bearer-token"}).encode()),
+        FakeHTTPResponse.from_json({"token": "bearer-token"}),
         _http_error(MANIFEST_URL, code),
     )
     reference = "registry.example:5000/group/image:tag"

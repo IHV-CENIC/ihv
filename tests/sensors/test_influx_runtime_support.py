@@ -14,21 +14,7 @@ import pytest
 
 from sensors.influxdb.runtime import runtime_support
 
-
-class _Response:
-    """Stand in for the context-managed response returned by ``urlopen``."""
-
-    def __init__(self, body: bytes) -> None:
-        self._body = body
-
-    def __enter__(self) -> _Response:
-        return self
-
-    def __exit__(self, *exc_info: object) -> bool:
-        return False
-
-    def read(self) -> bytes:
-        return self._body
+from tests.support.http_response_support import FakeHTTPResponse
 
 
 @pytest.fixture
@@ -37,9 +23,9 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[tuple[urllib.request.Request, 
 
     captured: list[tuple[urllib.request.Request, int]] = []
 
-    def urlopen(request: urllib.request.Request, timeout: int = 0) -> _Response:
+    def urlopen(request: urllib.request.Request, timeout: int = 0) -> FakeHTTPResponse:
         captured.append((request, timeout))
-        return _Response(b'{"orgs": []}')
+        return FakeHTTPResponse(b'{"orgs": []}')
 
     monkeypatch.setattr(runtime_support.urllib.request, "urlopen", urlopen)
     return captured
@@ -117,7 +103,7 @@ def test_api_returns_an_empty_mapping_for_an_empty_body(monkeypatch) -> None:
     """A 204-style empty response decodes to an empty mapping, not a decode error."""
 
     monkeypatch.setattr(
-        runtime_support.urllib.request, "urlopen", lambda *a, **k: _Response(b"")
+        runtime_support.urllib.request, "urlopen", lambda *a, **k: FakeHTTPResponse(b"")
     )
     assert runtime_support.api("http://influx", "/api/v2/replications", "secret") == {}
 
@@ -125,7 +111,7 @@ def test_api_returns_an_empty_mapping_for_an_empty_body(monkeypatch) -> None:
 def test_api_reports_the_status_and_body_of_an_http_error(monkeypatch) -> None:
     """An InfluxDB error explains itself only in its body, so keep that detail."""
 
-    def urlopen(*args: object, **kwargs: object) -> _Response:
+    def urlopen(*args: object, **kwargs: object) -> FakeHTTPResponse:
         raise urllib.error.HTTPError(
             "http://influx/api/v2/buckets",
             422,
@@ -155,7 +141,7 @@ def test_api_closes_the_error_response_before_raising(monkeypatch) -> None:
 
     stream = io.BytesIO(b'{"message":"bucket name is not unique"}')
 
-    def urlopen(*args: object, **kwargs: object) -> _Response:
+    def urlopen(*args: object, **kwargs: object) -> FakeHTTPResponse:
         raise urllib.error.HTTPError(
             "http://influx/api/v2/buckets",
             409,

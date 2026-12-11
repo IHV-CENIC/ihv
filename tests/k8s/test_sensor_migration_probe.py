@@ -8,6 +8,7 @@ import psycopg2
 import pytest
 
 from ingestion.sensors import migration_probe
+from tests.support.http_response_support import FakeHTTPResponse
 from tests.support.postgres_runtime_test_support import postgres_socket  # noqa: F401
 
 
@@ -54,15 +55,6 @@ def test_http_success_requires_committed_matching_event(database, monkeypatch, p
     """Reject an HTTP 204 that did not store the probe in the target database."""
     identity = str(uuid4())
 
-    class Response:
-        status = 204
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
     def deliver(request, timeout):
         assert timeout == 15
         assert (
@@ -76,7 +68,7 @@ def test_http_success_requires_committed_matching_event(database, monkeypatch, p
                     "insert into chirpstack.events values (%s,%s,%s::jsonb,%s)",
                     (identity, "migration_probe", json.dumps(payload), ["chirpstack_http"]),
                 )
-        return Response()
+        return FakeHTTPResponse(status=204)
 
     monkeypatch.setattr(migration_probe.urllib.request, "urlopen", deliver)
     if persist:

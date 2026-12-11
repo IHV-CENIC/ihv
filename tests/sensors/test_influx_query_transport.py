@@ -13,15 +13,7 @@ import pytest
 from sensors.transport import http_transport
 from sensors.influxdb import query_transport
 
-
-class _Response(BytesIO):
-    """Provide the context-manager stream returned by ``urlopen``."""
-
-    def __enter__(self) -> _Response:
-        return self
-
-    def __exit__(self, *_args: object) -> None:
-        return None
+from tests.support.http_response_support import FakeHTTPResponse
 
 
 def test_stream_flux_csv_rows_owns_request_shape_and_streaming(monkeypatch) -> None:
@@ -29,9 +21,9 @@ def test_stream_flux_csv_rows_owns_request_shape_and_streaming(monkeypatch) -> N
 
     observed: dict[str, object] = {}
 
-    def open_request(request: Request, *, timeout: int) -> _Response:
+    def open_request(request: Request, *, timeout: int) -> FakeHTTPResponse:
         observed.update(request=request, timeout=timeout)
-        return _Response(b"device_name,event_ns\nSE01-LS-1,1000\nSE01-LS-2,2000\n")
+        return FakeHTTPResponse(b"device_name,event_ns\nSE01-LS-1,1000\nSE01-LS-2,2000\n")
 
     monkeypatch.setattr(http_transport, "urlopen", open_request)
 
@@ -118,9 +110,9 @@ def test_stream_flux_csv_rows_handles_table_boundaries(
 ) -> None:
     """Use each table's header without dropping valid data that resembles a header."""
 
-    def open_request(_request: Request, *, timeout: int) -> _Response:
+    def open_request(_request: Request, *, timeout: int) -> FakeHTTPResponse:
         del timeout
-        return _Response(body)
+        return FakeHTTPResponse(body)
 
     monkeypatch.setattr(http_transport, "urlopen", open_request)
     assert (
@@ -138,9 +130,9 @@ def test_stream_flux_csv_rows_rejects_malformed_table_rows(
 ) -> None:
     """Reject a partial row instead of passing missing cells as telemetry values."""
 
-    def open_request(_request: Request, *, timeout: int) -> _Response:
+    def open_request(_request: Request, *, timeout: int) -> FakeHTTPResponse:
         del timeout
-        return _Response(b"_time,_value\n2026-10-05T15:23:39Z\n")
+        return FakeHTTPResponse(b"_time,_value\n2026-10-05T15:23:39Z\n")
 
     monkeypatch.setattr(http_transport, "urlopen", open_request)
     with pytest.raises(ValueError, match="column count"):
@@ -164,7 +156,7 @@ def test_stream_flux_csv_rows_propagates_transport_errors(
 ) -> None:
     """Retain caller-visible HTTP and network failures from the shared executor."""
 
-    def reject(_request: Request, *, timeout: int) -> _Response:
+    def reject(_request: Request, *, timeout: int) -> FakeHTTPResponse:
         del timeout
         raise error
 

@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
+from tests.support.http_response_support import FakeHTTPResponse
 import ingestion.odm.direct_odm_batch_entry as direct_odm_batch_entry
 import ingestion.odm.direct_odm_batch_kubernetes as direct_odm_batch_kubernetes
 import ingestion.odm.direct_odm_batch_publication as direct_odm_batch_publication
@@ -21,45 +22,6 @@ import ingestion.odm.direct_odm_batch_runner as direct_odm_batch_runner
 import ingestion.odm.direct_odm_batch_transitions as direct_odm_batch_transitions
 import ingestion.sorting.sorted_odm_publication as sorted_odm_publication
 from ingestion.odm.direct_odm_batch_job_support import DIRECT_ODM_JOB_NAMESPACE
-
-
-class _HttpResponseDouble:
-    """Provide the URL response surface used by public COG verification."""
-
-    def __init__(self, status: int, headers: dict[str, str], body: bytes) -> None:
-        """Initialize one simulated HTTP response.
-
-        Args:
-            status: HTTP response status.
-            headers: Response headers.
-            body: Bytes returned by ``read()``.
-        """
-
-        self.status = status
-        self.headers = headers
-        self._body = body
-
-    def __enter__(self) -> _HttpResponseDouble:
-        """Return this response from a context-manager entry."""
-
-        return self
-
-    def __exit__(self, *_args: object) -> None:
-        """Leave the response context without suppressing exceptions."""
-
-        return None
-
-    def read(self, _size: int | None = None) -> bytes:
-        """Return the complete simulated response body.
-
-        Args:
-            _size: Optional caller-requested byte limit, ignored by the test double.
-
-        Returns:
-            Configured response bytes.
-        """
-
-        return self._body
 
 
 def test_direct_odm_batch_runner_regressions_remain_split_by_direct_owner() -> None:
@@ -298,18 +260,14 @@ def test_published_cog_verification_preserves_range_spatial_and_titiler_evidence
 
     requests: list[Any] = []
 
-    def fake_urlopen(request: Any, timeout: int) -> _HttpResponseDouble:
+    def fake_urlopen(request: Any, timeout: int) -> FakeHTTPResponse:
         """Return the response matching the requested verification surface."""
 
         assert timeout == 60
         requests.append(request)
         if "/cog/info?" in request.full_url:
-            return _HttpResponseDouble(200, {}, b'{"width": 123, "height": 45}')
-        return _HttpResponseDouble(
-            206,
-            {"Content-Range": "bytes 0-16383/99999"},
-            b"II*",
-        )
+            return FakeHTTPResponse(b'{"width": 123, "height": 45}')
+        return FakeHTTPResponse(b"II*", 206, {"Content-Range": "bytes 0-16383/99999"})
 
     monkeypatch.setattr(sorted_odm_publication, "urlopen", fake_urlopen)
     monkeypatch.setattr(

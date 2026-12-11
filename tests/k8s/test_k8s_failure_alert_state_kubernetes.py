@@ -17,27 +17,7 @@ import pytest
 from k8s.failure_logging import k8s_failure_alert_state_kubernetes as kubernetes_state
 from k8s.runtime import k8s_service_account
 
-
-class _Response:
-    """Provide the context-manager response interface used by ``urlopen``."""
-
-    def __init__(self, payload: dict[str, Any]) -> None:
-        """Encode one response payload for a fake API request."""
-
-        self._body = json.dumps(payload).encode("utf-8")
-
-    def __enter__(self) -> "_Response":
-        """Return this response when entering the request context."""
-
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        """Leave the fake request context without suppressing errors."""
-
-    def read(self) -> bytes:
-        """Return the encoded Kubernetes response body."""
-
-        return self._body
+from tests.support.http_response_support import FakeHTTPResponse
 
 
 def test_kubernetes_annotation_store_reads_and_patches_state(monkeypatch) -> None:
@@ -69,7 +49,7 @@ def test_kubernetes_annotation_store_reads_and_patches_state(monkeypatch) -> Non
         assert context is tls_context
         assert timeout == 20
         requests.append(request)
-        return _Response(responses.pop(0))
+        return FakeHTTPResponse.from_json(responses.pop(0))
 
     tls_context = ssl.create_default_context()
     monkeypatch.setattr(k8s_service_account.urllib.request, "urlopen", fake_urlopen)
@@ -372,7 +352,7 @@ def test_state_read_recovers_from_transient_failures_without_changing_state(
             )
             errors.append(error)
             raise error
-        return _Response(
+        return FakeHTTPResponse.from_json(
             {"metadata": {"annotations": {kubernetes_state.ANNOTATION_KEY: json.dumps(state)}}}
         )
 
