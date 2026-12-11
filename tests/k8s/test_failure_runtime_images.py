@@ -4,6 +4,12 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -67,7 +73,7 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
         for path in (ROOT / directory).glob("*.yaml"):
             if path.name.endswith(".configmap.yaml"):
                 continue
-            for document in yaml.safe_load_all(path.read_text()):
+            for document in manifest_documents(path):
                 for pod in _pod_specs(document):
                     volumes = {v["name"]: v for v in pod["volumes"]}
                     assert len(volumes) == len(pod["volumes"]), path
@@ -186,8 +192,8 @@ def test_runtime_image_makes_copied_shell_entrypoints_executable(tmp_path: Path)
 def test_deadman_runs_from_one_image_without_copy_or_second_pull() -> None:
     """Keep the minute check independent of a second image pull queue."""
     manifest = ROOT / "k8s/monitoring/chirpstack-archive-deadman.yaml"
-    job = next(d for d in yaml.safe_load_all(manifest.read_text()) if d["kind"] == "CronJob")
-    pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    job = manifest_resource(manifest, "CronJob")
+    pod = pod_spec_of(job)
     container = pod["containers"][0]
     assert not pod.get("initContainers")
     assert container["image"].startswith(
@@ -213,7 +219,7 @@ def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> No
         for path in (ROOT / directory).glob("*.yaml"):
             if path.name.endswith(".configmap.yaml"):
                 continue
-            for document in yaml.safe_load_all(path.read_text()):
+            for document in manifest_documents(path):
                 if not isinstance(document, dict) or document.get("kind") != "CronJob":
                     continue
                 name = document["metadata"]["name"]
@@ -221,7 +227,7 @@ def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> No
                     continue
                 assert name not in found, path
                 found.add(name)
-                pod = document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+                pod = pod_spec_of(document)
                 sender = pod["containers"][0]
                 env = {entry["name"]: entry for entry in sender["env"]}
                 assert env["FAILURE_ALERT_AUDIT_URL"]["value"] == (
@@ -249,8 +255,8 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
     import sys
 
     manifest = ROOT / "ingestion/sorter/k8s/sort-unsorted-cronjob.yaml"
-    job = next(d for d in yaml.safe_load_all(manifest.read_text()) if d["kind"] == "CronJob")
-    container = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    job = manifest_resource(manifest, "CronJob")
+    container = pod_spec_of(job)["containers"][0]
     assert container["workingDir"] == "/scripts"
     scripts = tmp_path / container["workingDir"].lstrip("/")
     scripts.mkdir()
@@ -303,7 +309,7 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
     patch = yaml.safe_load(
         (ROOT / "ingestion/sorter/ihv-sort-unsorted-nightly.logging.patch.yaml").read_text()
     )
-    patch_sender = patch["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    patch_sender = pod_spec_of(patch)["containers"][0]
     assert patch_sender["workingDir"] == container["workingDir"]
     assert patch_sender["env"][:3] == container["env"][:3]
 
@@ -333,9 +339,7 @@ def test_sorter_child_imports_the_image_packages_before_the_runtime(tmp_path: Pa
     probe = 'exec "$0" -S -c "import common.io.subprocess_helpers as m; print(m.__file__)"'
     for name in ("sort-unsorted-cronjob.yaml", "sort-unsorted-job.yaml"):
         document = yaml.safe_load((ROOT / "ingestion/sorter/k8s" / name).read_text())
-        if document["kind"] == "CronJob":
-            document = document["spec"]["jobTemplate"]
-        container = document["spec"]["template"]["spec"]["containers"][0]
+        container = pod_spec_of(document)["containers"][0]
         inherited = next(e["value"] for e in container["env"] if e["name"] == "PYTHONPATH")
         runtime = tmp_path / inherited.lstrip("/")
         workdir = tmp_path / container.get("workingDir", image_workdir[1]).lstrip("/")

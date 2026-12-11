@@ -18,6 +18,7 @@ import yaml
 from storage.recovery import cvat_backend_backup as backup
 from storage.recovery import cvat_backend_publication as publication
 from tests.support.cvat_backup_packaging_support import source_tree
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 def test_capture_and_restore_preserve_bytes_empty_directories_modes_and_timestamps(
@@ -295,14 +296,14 @@ def test_cronjobs_pin_read_only_source_and_bounded_nonprivileged_execution() -> 
     """Every regional backup pins its image, read-only West source, and bounded
     nonprivileged execution.
     """
-    docs = list(yaml.safe_load_all(Path("storage/k8s/cvat-backend-backup.yaml").read_text()))
+    docs = manifest_documents(Path("storage/k8s/cvat-backend-backup.yaml"))
     assert {doc["metadata"]["name"] for doc in docs} == {
         "cvat-backend-backup-" + region for region in ["west", "central", "east"]
     }
     for doc in docs:
         spec = doc["spec"]
         assert spec["concurrencyPolicy"] == "Forbid" and spec["timeZone"] == "Etc/UTC"
-        pod = spec["jobTemplate"]["spec"]["template"]["spec"]
+        pod = pod_spec_of(doc)
         assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-west"
         assert not pod["automountServiceAccountToken"] and not pod.get("tolerations")
         assert pod["securityContext"]["runAsUser"] == 1000
@@ -320,11 +321,11 @@ def test_cronjobs_pin_read_only_source_and_bounded_nonprivileged_execution() -> 
 
 def test_cronjobs_save_failure_logs_without_sending_messages() -> None:
     """Each regional backup saves its failed command log to S3 and sends no alert."""
-    docs = list(yaml.safe_load_all(Path("storage/k8s/cvat-backend-backup.yaml").read_text()))
+    docs = manifest_documents(Path("storage/k8s/cvat-backend-backup.yaml"))
     reference = yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text())
-    runtime = reference["spec"]["jobTemplate"]["spec"]["template"]["spec"]["initContainers"][0]
+    runtime = pod_spec_of(reference)["initContainers"][0]
     for doc in docs:
-        pod = doc["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        pod = pod_spec_of(doc)
         (install,) = pod["initContainers"]
         assert install["name"] == "install-failure-archive"
         assert install["image"] == runtime["image"] and "@sha256:" in install["image"]

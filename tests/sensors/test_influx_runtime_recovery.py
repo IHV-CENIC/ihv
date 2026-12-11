@@ -14,6 +14,7 @@ import pytest
 
 from sensors.influxdb.runtime import bridge, bridge_mapping, bridge_store
 from tests.support.influx_runtime_test_support import watchdog as watchdog
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.postgres_runtime_test_support import postgres_socket as postgres_socket
 
 
@@ -300,14 +301,10 @@ def test_bridge_proxy_writes_and_watchdog_keep_primary_and_matching_database_set
     deployment = yaml.safe_load((root / "influxdb-timescaledb-bridge.yaml").read_text())
     cronjob = yaml.safe_load((root / "influxdb-watchdog.yaml").read_text())
     bridge_env = {
-        item["name"]: item
-        for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
+        item["name"]: item for item in pod_spec_of(deployment)["containers"][0]["env"]
     }
     watchdog_env = {
-        item["name"]: item
-        for item in cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][
-            0
-        ]["env"]
+        item["name"]: item for item in pod_spec_of(cronjob)["containers"][0]["env"]
     }
     assert bridge_env["INFLUXDB_URL"]["value"] == "http://influxdb-proxy:80"
     assert (

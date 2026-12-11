@@ -9,6 +9,7 @@ import sys
 import pytest
 
 from ingestion.kubernetes.splat_training_image import use_training_runtime_image
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 IMAGE = "registry.example/ihv/splat-runtime@sha256:" + "a" * 64
@@ -69,15 +70,12 @@ def test_image_worker_needs_no_configmap_and_preserves_the_run_contract(legacy_j
     before = copy.deepcopy(legacy_job)
     result = use_training_runtime_image(legacy_job, image=IMAGE, input_model_hashes=HASHES)
     assert legacy_job == before
-    pod = result["spec"]["template"]["spec"]
+    pod = pod_spec_of(result)
     container = pod["containers"][0]
     assert container["image"] == IMAGE
     assert not any("configMap" in volume for volume in pod["volumes"])
     assert container["volumeMounts"] == [{"name": "work", "mountPath": "/workspace"}]
-    assert (
-        container["resources"]
-        == before["spec"]["template"]["spec"]["containers"][0]["resources"]
-    )
+    assert container["resources"] == pod_spec_of(before)["containers"][0]["resources"]
     assert pod["nodeSelector"] == {"kubernetes.io/hostname": "qualified-node"}
     env = {row["name"]: row["value"] for row in container["env"]}
     assert env["SCENE_DIR"] == "/workspace/new-capture"
@@ -102,7 +100,7 @@ def test_model_hash_config_cannot_escape_the_native_model(legacy_job):
 
 
 def test_shared_code_volume_is_not_removed_from_an_unqualified_sidecar(legacy_job):
-    legacy_job["spec"]["template"]["spec"]["containers"].append(
+    pod_spec_of(legacy_job)["containers"].append(
         {"name": "other", "volumeMounts": [{"name": "code", "mountPath": "/other"}]}
     )
     with pytest.raises(ValueError, match="single"):

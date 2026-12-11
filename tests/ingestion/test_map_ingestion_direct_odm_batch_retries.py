@@ -16,6 +16,7 @@ from tests.support.direct_odm_batch_runner_test_support import (
 )
 from ingestion.odm.direct_odm_batch_runner import advance_direct_odm_batch
 from ingestion.odm.direct_odm_metadata_job import odm_retry_metadata_job_name
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_failed_cog_jobs_are_deleted_and_resubmitted_with_a_bounded_retry(
@@ -337,9 +338,7 @@ def test_targeted_direct_odm_retry_keeps_failure_evidence_and_reuses_workspace(
     }
     assert retry["metadata"]["name"].startswith("map-odm-retry-")
     assert retry["metadata"]["labels"]["ihv.cenic/retry-of"] == "map-odm-original-failure"
-    assert retry["spec"]["template"]["spec"]["containers"][0]["image"] == (
-        "docker.io/opendronemap/odm:3.6.2"
-    )
+    assert pod_spec_of(retry)["containers"][0]["image"] == ("docker.io/opendronemap/odm:3.6.2")
     assert api.deleted == []
     assert execution["state"] == "odm_submitted"
     assert execution["direct_odm_job_name"] == retry["metadata"]["name"]

@@ -16,6 +16,7 @@ from ingestion.odm.direct_odm_geometry_guard import (
     check_geometry,
     guard_project,
 )
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 @pytest.mark.parametrize(
@@ -58,7 +59,7 @@ def test_versioned_nadir_processor_checks_filtered_cloud_before_mesh() -> None:
         "set_prefix": "IHV/SORTED/MISSIONS/2026-03-25/m3m/DJI_202603251213_005",
     }
     job = build_direct_odm_job(entry, batch_id="geometry-guard", require_metadata=True)
-    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = pod_spec_of(job)["containers"][0]["args"][0]
     assert script.count("python3 run.py ") == 2
     assert "--end-with odm_filterpoints" in script
     assert "--rerun-from odm_meshing" in script

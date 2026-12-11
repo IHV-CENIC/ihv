@@ -10,6 +10,7 @@ from ingestion.odm.prepared_metadata_retry import (
     MetadataRetryApproval,
     queue_prepared_metadata_retry,
 )
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.prepared_metadata_retry_test_support import (
     RetryBatchApi,
     failed_entry,
@@ -114,13 +115,11 @@ def test_admission_rejects_unrequested_privilege_or_work(tmp_path, mutation):
     def mutate(**kwargs):
         body = original(**kwargs)
         if mutation == "host":
-            body["spec"]["template"]["spec"]["hostNetwork"] = True
+            pod_spec_of(body)["hostNetwork"] = True
         elif mutation == "container":
-            body["spec"]["template"]["spec"]["containers"].append(
-                {"name": "extra", "image": "foreign"}
-            )
+            pod_spec_of(body)["containers"].append({"name": "extra", "image": "foreign"})
         elif mutation == "environment":
-            body["spec"]["template"]["spec"]["initContainers"][1].setdefault("env", []).append(
+            pod_spec_of(body)["initContainers"][1].setdefault("env", []).append(
                 {"name": "NVIDIA_VISIBLE_DEVICES", "value": "void"}
             )
         else:

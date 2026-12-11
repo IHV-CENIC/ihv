@@ -11,6 +11,11 @@ from tests.support.cronjob_monitoring_test_support import (
     _alert_rules,
     _rule,
 )
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 
 COVERAGE = ROOT / "k8s/monitoring/MONITOR_COVERAGE.md"
@@ -257,8 +262,8 @@ def test_existing_thingsboard_rules_use_the_same_runbook_contract() -> None:
     """Keep the ThingsBoard and InfluxDB alerts on the same runbook label."""
 
     manifest = ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml"
-    documents = [item for item in yaml.safe_load_all(manifest.read_text()) if item]
-    prometheus_rule = next(item for item in documents if item["kind"] == "PrometheusRule")
+    documents = manifest_documents(manifest)
+    prometheus_rule = manifest_resource(documents, "PrometheusRule")
     alerts = [
         rule
         for group in prometheus_rule["spec"]["groups"]
@@ -277,5 +282,5 @@ def test_failure_logging_fixture_inherits_legacy_notification_suppression() -> N
             encoding="utf-8"
         )
     )
-    env_from = fixture["spec"]["template"]["spec"]["containers"][0]["envFrom"]
+    env_from = pod_spec_of(fixture)["containers"][0]["envFrom"]
     assert {"secretRef": {"name": "jhub-hub-restart-email", "optional": True}} in env_from

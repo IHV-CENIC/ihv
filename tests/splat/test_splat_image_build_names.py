@@ -11,6 +11,7 @@ import sys
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -119,7 +120,7 @@ def test_splat_image_names_follow_profile_and_exported_overrides(
         assert manifest["metadata"]["name"] == name
         destination = f"registry.example/tenant/{values[stage + '_IMAGE_NAME']}:release"
         destinations.append(destination)
-        spec = manifest["spec"]["template"]["spec"]
+        spec = pod_spec_of(manifest)
         builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
         assert f"--destination={destination}" in builder["args"]
         if stage == "TRAIN":

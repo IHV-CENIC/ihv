@@ -3,6 +3,8 @@
 from pathlib import Path
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
+
 
 def test_cvat_monitor_checks_certificate_without_database_private_credentials():
     monitor = yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text())
@@ -48,10 +50,10 @@ def test_cvat_tls_check_and_reloader_share_the_postgis_tls_image():
     One digest for both checks means a node downloads the TLS image once.
     """
     monitor = yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text())
-    container = monitor["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(monitor)["containers"][0]
     postgis_images = {
-        cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]["image"]
-        for cronjob in yaml.safe_load_all(Path("map/k8s/postgis-tls-health.yaml").read_text())
+        pod_spec_of(cronjob)["containers"][0]["image"]
+        for cronjob in manifest_documents(Path("map/k8s/postgis-tls-health.yaml"))
     }
     assert postgis_images == {container["image"]}
     command = container["command"]

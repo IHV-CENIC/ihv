@@ -9,6 +9,11 @@ from urllib.request import Request, urlopen
 
 from pathlib import Path
 
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 from tests.support.map_frontend_nginx_support import running_frontend_nginx
 from tests.support.map_frontend_support import read_stylesheet
 
@@ -16,11 +21,6 @@ import yaml
 
 
 ROOT = Path(__file__).parents[2]
-
-
-def _yaml_documents(path: str) -> list[dict]:
-    """Load all nonempty YAML documents from a repository-relative path."""
-    return [doc for doc in yaml.safe_load_all((ROOT / path).read_text()) if doc]
 
 
 def test_local_map_stack_serves_the_vite_build_with_the_existing_catalog_services() -> None:
@@ -45,10 +45,10 @@ def test_local_map_stack_serves_the_vite_build_with_the_existing_catalog_service
 
 def test_titiler_manifest_keeps_the_internal_service_without_private_credentials() -> None:
     """Keep anonymous imagery access without a private credential or projected token."""
-    documents = _yaml_documents("map/k8s/titiler.yaml")
-    deployment = next(doc for doc in documents if doc["kind"] == "Deployment")
-    service = next(doc for doc in documents if doc["kind"] == "Service")
-    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    documents = manifest_documents("map/k8s/titiler.yaml")
+    deployment = manifest_resource(documents, "Deployment")
+    service = manifest_resource(documents, "Service")
+    container = pod_spec_of(deployment)["containers"][0]
     env = {item["name"]: item for item in container["env"]}
 
     assert container["image"] == "ghcr.io/developmentseed/titiler:2.2.1"
@@ -57,7 +57,7 @@ def test_titiler_manifest_keeps_the_internal_service_without_private_credentials
     assert env["AWS_NO_SIGN_REQUEST"]["value"] == "YES"
     assert not {"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_S3_ENDPOINT"} & env.keys()
     assert "envFrom" not in container
-    assert deployment["spec"]["template"]["spec"]["automountServiceAccountToken"] is False
+    assert pod_spec_of(deployment)["automountServiceAccountToken"] is False
     assert container["readinessProbe"]["httpGet"]["path"] == "/"
     assert container["resources"] == {
         "requests": {"cpu": "1", "memory": "2Gi"},
@@ -67,11 +67,11 @@ def test_titiler_manifest_keeps_the_internal_service_without_private_credentials
 
 def test_frontend_manifest_uses_an_immutable_image_and_proxies_one_origin() -> None:
     """Keep the public ingress on one immutable frontend and same-origin proxy."""
-    documents = _yaml_documents("map/k8s/map-frontend.yaml")
-    deployment = next(doc for doc in documents if doc["kind"] == "Deployment")
-    ingress = next(doc for doc in documents if doc["kind"] == "Ingress")
-    container = deployment["spec"]["template"]["spec"]["containers"][0]
-    pod_spec = deployment["spec"]["template"]["spec"]
+    documents = manifest_documents("map/k8s/map-frontend.yaml")
+    deployment = manifest_resource(documents, "Deployment")
+    ingress = manifest_resource(documents, "Ingress")
+    container = pod_spec_of(deployment)["containers"][0]
+    pod_spec = pod_spec_of(deployment)
     nginx_conf = (ROOT / "map/frontend/nginx.conf").read_text()
 
     assert container["image"] == "__MAP_FRONTEND_IMAGE__"
@@ -101,9 +101,9 @@ def test_frontend_runs_one_nginx_worker_for_each_cpu_of_its_limit() -> None:
     image's ``30-tune-worker-processes.sh`` sets the count from the container's CPU limit
     when the autotune variable is set.
     """
-    documents = _yaml_documents("map/k8s/map-frontend.yaml")
-    deployment = next(doc for doc in documents if doc["kind"] == "Deployment")
-    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    documents = manifest_documents("map/k8s/map-frontend.yaml")
+    deployment = manifest_resource(documents, "Deployment")
+    container = pod_spec_of(deployment)["containers"][0]
     env = {item["name"]: item.get("value") for item in container.get("env", [])}
 
     assert env.get("NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE") == "1"

@@ -8,6 +8,7 @@ from ingestion.odm.prepared_metadata_retry import (
     queue_prepared_metadata_retry,
 )
 from ingestion.odm.direct_odm_batch_transitions import advance_execution_state
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.prepared_metadata_retry_test_support import (
     failed_entry,
     reviewed_processor,
@@ -115,9 +116,7 @@ def test_changed_orphan_configuration_cannot_be_adopted(tmp_path):
     q.api.lose_response = True
     with pytest.raises(TimeoutError):
         advance(q)
-    q.api.jobs[q.expected["metadata"]["name"]]["spec"]["template"]["spec"]["hostNetwork"] = (
-        True
-    )
+    pod_spec_of(q.api.jobs[q.expected["metadata"]["name"]])["hostNetwork"] = True
     with pytest.raises(ValueError, match="configuration differs"):
         advance(q)
     assert len(q.api.created) == 1
@@ -199,9 +198,7 @@ def test_mutating_admission_cannot_change_approved_processor_resources(tmp_path)
 
     def mutate(**kwargs):
         body = original(**kwargs)
-        body["spec"]["template"]["spec"]["initContainers"][1]["resources"]["limits"][
-            "memory"
-        ] = "999Gi"
+        pod_spec_of(body)["initContainers"][1]["resources"]["limits"]["memory"] = "999Gi"
         return body
 
     api.create_namespaced_job = mutate

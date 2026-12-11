@@ -7,6 +7,8 @@ import re
 
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
+
 ROOT = Path(__file__).parents[2]
 TRAINER_ROOT = ROOT / "splat/images/splat-trainer"
 COMMAND_HELPERS = TRAINER_ROOT / "nerfstudio_command_helpers.sh"
@@ -151,7 +153,7 @@ def test_standalone_job_copies_its_runner_from_the_operations_image() -> None:
             encoding="utf-8"
         )
     )
-    pod = template["spec"]["template"]["spec"]
+    pod = pod_spec_of(template)
     installer = pod["initContainers"][0]
     assert installer["name"] == "install-runner"
     assert "/ihv-operations@sha256:" in installer["image"]

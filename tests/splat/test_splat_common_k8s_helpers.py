@@ -10,6 +10,7 @@ import sys
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import (
     read_lines,
     run_shell,
@@ -41,7 +42,7 @@ def test_splat_build_templates_select_configured_executor(template, custom_image
         env,
     )
     assert proc.returncode == 0, proc.stderr
-    spec = yaml.safe_load(proc.stdout)["spec"]["template"]["spec"]
+    spec = pod_spec_of(yaml.safe_load(proc.stdout))
     builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
     assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
 
@@ -130,7 +131,7 @@ def test_public_builders_propagate_executor_before_cluster_apply(
         timeout=60,
     )
     assert proc.returncode == 73, proc.stderr
-    spec = yaml.safe_load(manifest.read_text())["spec"]["template"]["spec"]
+    spec = pod_spec_of(yaml.safe_load(manifest.read_text()))
     builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
     assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
     stages = {c["name"]: c for c in spec["initContainers"]}

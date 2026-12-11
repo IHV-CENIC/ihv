@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -14,7 +16,7 @@ def test_i360_transcode_runs_both_streams_in_parallel_without_source_writes() ->
     """Keep both lossless H.265 workers independent and CVAT-chunk-safe."""
     manifest = REPO_ROOT / "yolo" / "k8s" / "i360-two-stream-transcode.yaml"
     job = yaml.safe_load(manifest.read_text())
-    pod_spec = job["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(job)
     prefetch, transcode = pod_spec["initContainers"]
     publish = pod_spec["containers"][0]
 

@@ -13,6 +13,7 @@ import pytest
 import yaml
 
 from dev.images import image_push_pipeline as pipeline
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
 
@@ -116,7 +117,7 @@ def test_colmap_builder_uploads_the_ci_archive_and_uses_the_review_job_name(
     assert destination.read_text().strip() == f"s3://test-contexts/{context_key}"
     job = yaml.safe_load(manifest.read_text())
     assert job["metadata"]["name"] == job_name
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     init = {entry["name"]: entry for entry in pod["initContainers"]}
     context = {item["name"]: item.get("value") for item in init["fetch-context"]["env"]}
     assert context["S3_CONTEXT_KEY"] == context_key
@@ -510,7 +511,7 @@ def test_project_runner_keeps_management_and_publication_permissions_separate():
     assert kubernetes["bearer_token_overwrite_allowed"] is False
     assert kubernetes["privileged"] is False
     assert kubernetes["image"] in kubernetes["allowed_images"]
-    resources = list(yaml.safe_load_all((ROOT / "k8s/ci/runner-rbac.yaml").read_text()))
+    resources = manifest_documents(ROOT / "k8s/ci/runner-rbac.yaml")
     assert {row["kind"] for row in resources} <= {"ServiceAccount", "Role", "RoleBinding"}
     assert all(row["metadata"]["namespace"] == "ihv-cenic" for row in resources)
     roles = {row["metadata"]["name"]: row for row in resources if row["kind"] == "Role"}

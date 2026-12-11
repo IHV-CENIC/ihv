@@ -7,6 +7,8 @@ from typing import Any
 
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -15,7 +17,7 @@ def _container(relative_path: str) -> dict[str, Any]:
     """Load the single InfluxDB container from one strategic merge patch."""
 
     patch = yaml.safe_load((REPO_ROOT / relative_path).read_text())
-    return patch["spec"]["template"]["spec"]["containers"][0]
+    return pod_spec_of(patch)["containers"][0]
 
 
 def test_influxdb_resource_patches_keep_stateful_headroom() -> None:
@@ -90,7 +92,7 @@ def test_west_metadata_snapshot_patch_removes_old_central_node_pin() -> None:
     patch = yaml.safe_load(
         (REPO_ROOT / "sensors/influxdb/influxdb-metadata-snapshot-patch.yaml").read_text()
     )
-    pod_spec = patch["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(patch)
     assert pod_spec["nodeSelector"] == {
         "kubernetes.io/hostname": None,
         "topology.kubernetes.io/region": "us-west",

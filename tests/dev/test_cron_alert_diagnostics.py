@@ -7,6 +7,8 @@ import subprocess
 
 import pytest
 
+from tests.support.k8s_manifest_support import pod_spec_of
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -74,7 +76,7 @@ def test_probe_and_smoke_preview(tmp_path, monkeypatch):
         == 0
     )
     probe = json.loads((tmp_path / "probe.json").read_text())
-    pod = probe["spec"]["template"]["spec"]
+    pod = pod_spec_of(probe)
     compile(pod["containers"][0]["command"][-1], "probe", "exec")
     assert pod["containers"][0]["volumeMounts"][0]["readOnly"] is True
     assert (
@@ -93,7 +95,7 @@ def test_probe_and_smoke_preview(tmp_path, monkeypatch):
         == 0
     )
     smoke = json.loads((tmp_path / "runtime-smoke.json").read_text())
-    pod = smoke["spec"]["template"]["spec"]
+    pod = pod_spec_of(smoke)
     assert smoke["metadata"]["name"] == "smoke-one"
     assert pod["initContainers"][0]["args"] == ["cp -R /opt/ihv-runtime/. /runtime/"]
     assert (
@@ -198,7 +200,7 @@ def test_probe_selects_exact_namespace(tmp_path):
     """Duplicate names in another namespace cannot supply the probe identity."""
     wrong = cronjob()
     wrong["metadata"]["namespace"] = "other"
-    wrong["spec"]["jobTemplate"]["spec"]["template"]["spec"]["serviceAccountName"] = "wrong"
+    pod_spec_of(wrong)["serviceAccountName"] = "wrong"
     snapshot = tmp_path / "snapshot.json"
     snapshot.write_text(json.dumps({"items": [wrong, cronjob()]}))
     args = [
@@ -219,7 +221,7 @@ def test_probe_selects_exact_namespace(tmp_path):
     ]
     tool("probe.py")(args)
     job = json.loads((tmp_path / "probe.json").read_text())
-    assert job["spec"]["template"]["spec"]["serviceAccountName"] == "mirror"
+    assert pod_spec_of(job)["serviceAccountName"] == "mirror"
     snapshot.write_text(json.dumps({"items": [cronjob(), cronjob()]}))
     with pytest.raises(SystemExit):
         tool("probe.py")(args)

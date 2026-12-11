@@ -5,24 +5,18 @@ import re
 
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
+
 
 ROOT = Path(__file__).parents[2]
 MANIFEST = ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml"
 READ_PROXY_CONFIG = ROOT / "sensors/influxdb/influx-read-proxy.configmap.yaml"
 
 
-def _documents() -> list[dict[str, object]]:
-    """Load the object documents from the monitoring manifest."""
-
-    return [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]
-
-
 def _rules() -> dict[str, dict[str, object]]:
     """Return every alert and recording rule, keyed by its name."""
 
-    prometheus_rule = next(
-        document for document in _documents() if document["kind"] == "PrometheusRule"
-    )
+    prometheus_rule = manifest_resource(MANIFEST, "PrometheusRule")
     return {
         rule.get("alert", rule.get("record")): rule
         for group in prometheus_rule["spec"]["groups"]
@@ -33,13 +27,12 @@ def _rules() -> dict[str, dict[str, object]]:
 def test_both_influx_replicas_are_scraped_for_live_metrics() -> None:
     """Scrape both the primary and standby InfluxDB replicas for live metrics."""
 
-    standby_service = next(
+    standby_service = manifest_resource(MANIFEST, "Service", "ihv-influxdb-standby-metrics")
+    monitors = [
         document
-        for document in _documents()
-        if document["kind"] == "Service"
-        and document["metadata"]["name"] == "ihv-influxdb-standby-metrics"
-    )
-    monitors = [document for document in _documents() if document["kind"] == "ServiceMonitor"]
+        for document in manifest_documents(MANIFEST)
+        if document["kind"] == "ServiceMonitor"
+    ]
 
     assert standby_service["spec"]["selector"] == {"app": "influxdb-standby"}
     assert standby_service["spec"]["ports"] == [
@@ -146,9 +139,7 @@ def test_influx_alerts_cover_query_errors_compaction_backlog_and_scrape_loss() -
 def test_every_alert_has_routing_labels_and_operator_context() -> None:
     """Give the PrometheusRule its selector labels so the operator picks it up."""
 
-    prometheus_rule = next(
-        document for document in _documents() if document["kind"] == "PrometheusRule"
-    )
+    prometheus_rule = manifest_resource(MANIFEST, "PrometheusRule")
     assert prometheus_rule["metadata"]["labels"] == {
         "app.kubernetes.io/part-of": "ihv-observability",
         "prometheus": "k8s",
@@ -178,7 +169,7 @@ def test_cache_backed_memory_warning_with_real_prometheus(tmp_path: Path) -> Non
 
     promtool = shutil.which("promtool")
     assert promtool is not None, "promtool is required to execute the PromQL regression cases"
-    rules = next(doc for doc in _documents() if doc["kind"] == "PrometheusRule")
+    rules = manifest_resource(MANIFEST, "PrometheusRule")
     rule_file = tmp_path / "rules.yaml"
     resource_rules = yaml.safe_load(
         (ROOT / "k8s/monitoring/pod-resource-alerts.yaml").read_text()

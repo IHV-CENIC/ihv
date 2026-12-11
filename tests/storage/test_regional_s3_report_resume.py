@@ -10,6 +10,8 @@ import sys
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
+
 # The resume Job pins the SHA-256 of this October 9 copy script.
 ORIGINAL_SCRIPT = "storage/scripts/copy_regional_s3_reports.sh"
 
@@ -172,14 +174,12 @@ else:raise AssertionError(args)
 def test_resume_manifest_pins_prior_selection_and_original_workflow() -> None:
     """The Central resume retains image, resources, original code and selection guards."""
     root = Path(__file__).resolve().parents[2]
-    base = list(
-        yaml.safe_load_all((root / "storage/k8s/regional-s3-report-copy.job.yaml").read_text())
-    )
+    base = manifest_documents(root / "storage/k8s/regional-s3-report-copy.job.yaml")
     resume = yaml.safe_load(
         (root / "storage/k8s/regional-s3-report-resume.job.yaml").read_text()
     )
     original = base[0]
-    pod = resume["spec"]["template"]["spec"]
+    pod = pod_spec_of(resume)
     container = pod["containers"][0]
     expected = {x["name"]: x.get("value") for x in container["env"]}
     assert expected["DEST_REGION"] == "central"
@@ -196,11 +196,8 @@ def test_resume_manifest_pins_prior_selection_and_original_workflow() -> None:
         == "bf535f8c4e3bdbe86fb0e7a8907df7cf6bdf0ed6e1398078459ee21330d9adff"
     )
     assert "RESUME_PREFLIGHT_ONLY" not in expected
-    assert container["image"] == original["spec"]["template"]["spec"]["containers"][0]["image"]
-    assert (
-        container["resources"]
-        == original["spec"]["template"]["spec"]["containers"][0]["resources"]
-    )
+    assert container["image"] == pod_spec_of(original)["containers"][0]["image"]
+    assert container["resources"] == pod_spec_of(original)["containers"][0]["resources"]
     assert resume["spec"]["backoffLimit"] == 0
     assert resume["spec"]["activeDeadlineSeconds"] == 43200
     assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-central"

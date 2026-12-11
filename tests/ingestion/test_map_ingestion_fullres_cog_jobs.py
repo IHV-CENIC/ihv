@@ -17,6 +17,7 @@ from ingestion.odm.fullres_cog_jobs import (
     build_fullres_cog_job,
     fullres_cog_job_name,
 )
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_fullres_cog_job_preserves_resources_paths_and_fail_fast_stages() -> None:
@@ -31,7 +32,7 @@ def test_fullres_cog_job_preserves_resources_paths_and_fail_fast_stages() -> Non
 
     assert cog["metadata"]["namespace"] == FULLRES_COG_JOB_NAMESPACE
     assert cog["metadata"]["name"] == fullres_cog_job_name(entry["dataset_id"])
-    pod_spec = cog["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(cog)
     assert [container["name"] for container in pod_spec["initContainers"]] == [
         "download",
         "cog",
@@ -97,7 +98,7 @@ def test_fullres_cog_job_reuses_canonical_s3_normalization() -> None:
         batch_id="normalized-location",
     )
 
-    download = cog["spec"]["template"]["spec"]["initContainers"][0]
+    download = pod_spec_of(cog)["initContainers"][0]
     assert "'s3:ihv-cenic/IHV/SORTED/source.tif'" in download["args"][0]
     source = Path(fullres_cog_jobs.__file__).read_text(encoding="utf-8")
     assert 'removeprefix("s3://ihv-cenic/")' not in source

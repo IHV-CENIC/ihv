@@ -7,6 +7,7 @@ import pytest
 
 from storage.recovery import report_readback_core as core
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.report_readback_test_support import (
     version,
 )
@@ -166,7 +167,7 @@ def test_image_payload_needs_no_repository_files(tmp_path):
     job = yaml.safe_load(
         (root / "storage/k8s/regional-s3-report-readback.job.yaml").read_text()
     )
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     context = unpack_native_context(tmp_path, "alert-audit-backup") / "runtime"
     command = pod["containers"][0]["command"]
     result = subprocess.run(
@@ -194,7 +195,7 @@ def test_readback_job_preserves_credential_references_and_streaming_resource_bou
     job = yaml.safe_load(path.read_text())
     assert job["spec"]["backoffLimit"] == 0
     assert job["spec"]["activeDeadlineSeconds"] == 10800
-    spec = job["spec"]["template"]["spec"]
+    spec = pod_spec_of(job)
     assert spec["automountServiceAccountToken"] is False
     assert spec["restartPolicy"] == "Never"
     assert not any("persistentVolumeClaim" in volume for volume in spec["volumes"])

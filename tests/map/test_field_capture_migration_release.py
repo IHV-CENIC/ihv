@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from map.scripts.verify_field_capture_migration import verify_completed_migration
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def completed_job() -> tuple[dict[str, Any], dict[str, Any]]:
@@ -22,7 +23,7 @@ def completed_job() -> tuple[dict[str, Any], dict[str, Any]]:
     actual["metadata"]["uid"] = "owned-job"
     actual["spec"]["completions"] = 1
     actual["spec"]["parallelism"] = 1
-    actual["spec"]["template"]["spec"]["volumes"][0]["secret"]["defaultMode"] = 420
+    pod_spec_of(actual)["volumes"][0]["secret"]["defaultMode"] = 420
     actual["status"] = {
         "succeeded": 1,
         "conditions": [{"type": "Complete", "status": "True"}],
@@ -56,7 +57,7 @@ def test_completed_release_allows_admission_defaults() -> None:
 def test_release_rejects_unsafe_or_unfinished_job(failure: str) -> None:
     """Changed trust, migration code, or Job state must block deployment."""
     expected, actual = completed_job()
-    container = actual["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(actual)["containers"][0]
     if failure == "unfinished":
         actual["status"] = {"active": 1}
     elif failure == "failed":
@@ -72,13 +73,13 @@ def test_release_rejects_unsafe_or_unfinished_job(failure: str) -> None:
     elif failure == "trust":
         next(e for e in container["env"] if e["name"] == "PGSSLMODE")["value"] = "require"
     elif failure == "ca":
-        actual["spec"]["template"]["spec"]["volumes"][0]["secret"]["items"] = []
+        pod_spec_of(actual)["volumes"][0]["secret"]["items"] = []
     elif failure == "args":
         container["args"] = ["different-invocation"]
     elif failure == "working_directory":
         container["workingDir"] = "/different-source"
     else:
-        actual["spec"]["template"]["spec"]["initContainers"] = [
+        pod_spec_of(actual)["initContainers"] = [
             {"name": "unexpected", "image": container["image"], "command": ["true"]}
         ]
     with pytest.raises(ValueError):

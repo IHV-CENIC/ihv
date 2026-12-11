@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
+
 
 ROOT = Path(__file__).parents[2]
 F_PREFIX = "IHV/SORTED/BLOCKS/F/2026-07-03/m3m/DJI_202607031233_004"
@@ -23,7 +25,7 @@ def test_f_direct_odm_job_is_gpu_bounded_and_uploads_only_derivatives() -> None:
     """Bound the ODM Job to one GPU and upload only its derivative outputs."""
 
     manifest = _manifest("scaleodm-direct-odm-f-202607031233.yaml")
-    spec = manifest["spec"]["template"]["spec"]
+    spec = pod_spec_of(manifest)
     process, upload = spec["containers"]
     download = spec["initContainers"][0]
 
@@ -42,7 +44,7 @@ def test_f_cog_job_preserves_the_orthophoto_contract_before_publication() -> Non
     """Check the COG size and band count, and skip publication when conversion fails."""
 
     manifest = _manifest("scaleodm-fullres-cog-f-202607031233.yaml")
-    spec = manifest["spec"]["template"]["spec"]
+    spec = pod_spec_of(manifest)
     download = spec["initContainers"][0]
     cog, upload = spec["containers"]
 
@@ -61,10 +63,10 @@ def test_all_standalone_odm_manifests_separate_raw_inputs_from_outputs() -> None
     import re
 
     for path in sorted((ROOT / "map/k8s").glob("scaleodm-*.yaml")):
-        for manifest in yaml.safe_load_all(path.read_text()):
+        for manifest in manifest_documents(path):
             if manifest.get("kind") != "Job":
                 continue
-            spec = manifest["spec"]["template"]["spec"]
+            spec = pod_spec_of(manifest)
             for container in spec.get("initContainers", []) + spec.get("containers", []):
                 script = "\n".join(container.get("args", []))
                 assert not re.search(r"IHV/SORTED/[^\s'\"]*/derivatives/", script), path

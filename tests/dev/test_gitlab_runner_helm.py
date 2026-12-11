@@ -9,6 +9,7 @@ import tomllib
 import yaml
 
 from k8s.ci.runner_postrenderer import render
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 RUNNER = "ihv-image-runner-gitlab-runner"
@@ -71,7 +72,7 @@ def test_renderer_drops_the_script_map_and_mounts_only_settings(runner_resources
         "config.template.toml": "[[runners]]\n",
     }
     expected = original[0]
-    pod = expected["spec"]["template"]["spec"]
+    pod = pod_spec_of(expected)
     pod["volumes"][0]["configMap"]["name"] = RUNNER + "-settings"
     manager = pod["containers"][0]
     manager["image"] = IMAGE

@@ -15,6 +15,11 @@ import pytest
 import yaml
 
 from storage.recovery import shared_media_mirror as mirror
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 
 @pytest.fixture
@@ -660,13 +665,7 @@ def test_readback_rejects_changed_staged_paths(source, tmp_path, monkeypatch):
 
 def _east_mirror_document(kind: str) -> dict:
     """Return the document of this kind from the East mirror manifest."""
-    return next(
-        d
-        for d in yaml.safe_load_all(
-            Path("storage/k8s/ihv-data-cephfs-east-mirror.yaml").read_text()
-        )
-        if d["kind"] == kind
-    )
+    return manifest_resource(Path("storage/k8s/ihv-data-cephfs-east-mirror.yaml"), kind)
 
 
 def test_deployed_copy_and_readback_keep_independent_mounts():
@@ -677,7 +676,7 @@ def test_deployed_copy_and_readback_keep_independent_mounts():
     cron = _east_mirror_document("CronJob")
     assert cron["spec"]["concurrencyPolicy"] == "Forbid"
     assert cron["spec"]["suspend"] is True
-    spec = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    spec = pod_spec_of(cron)
     assert spec["automountServiceAccountToken"] is False
     volumes = {v["name"]: v for v in spec["volumes"]}
     assert volumes["source"]["persistentVolumeClaim"] == {
@@ -687,7 +686,7 @@ def test_deployed_copy_and_readback_keep_independent_mounts():
     reader = yaml.safe_load(
         Path("storage/k8s/ihv-data-cephfs-east-readback.job.yaml").read_text()
     )
-    reader_spec = reader["spec"]["template"]["spec"]
+    reader_spec = pod_spec_of(reader)
     assert reader_spec["automountServiceAccountToken"] is False
     claims = [
         v["persistentVolumeClaim"]
@@ -731,8 +730,7 @@ def test_east_writer_memory_holds_a_batch_of_many_small_files():
     0.5 GiB, so the large batch needs about 2.45 GiB. The lowest hourly mean use was 0.81 GiB.
     A limit of 4 GiB puts that hour near the 20% underuse alert.
     """
-    job = _east_mirror_document("CronJob")["spec"]["jobTemplate"]
-    (container,) = job["spec"]["template"]["spec"]["containers"]
+    (container,) = pod_spec_of(_east_mirror_document("CronJob"))["containers"]
     assert container["resources"]["requests"]["memory"] == "3Gi"
     assert container["resources"]["limits"]["memory"] == "3Gi"
 
@@ -744,11 +742,10 @@ def test_east_writer_saves_the_log_of_a_failed_copy():
     The wrapper hides the S3 keys from the copy command and sends no message. The reader has no
     environment variables or credentials.
     """
-    job = _east_mirror_document("CronJob")["spec"]["jobTemplate"]
-    writer = job["spec"]["template"]["spec"]
-    reader = yaml.safe_load(
-        Path("storage/k8s/ihv-data-cephfs-east-readback.job.yaml").read_text()
-    )["spec"]["template"]["spec"]
+    writer = pod_spec_of(_east_mirror_document("CronJob"))
+    reader = pod_spec_of(
+        yaml.safe_load(Path("storage/k8s/ihv-data-cephfs-east-readback.job.yaml").read_text())
+    )
     (mirror,) = writer["containers"]
     assert "initContainers" not in writer
     assert mirror["command"] == [
@@ -830,23 +827,17 @@ def test_reserved_source_control_path_fails_before_copy(source, tmp_path):
 
 
 def test_pacific_uses_existing_claim_and_both_regional_schedules_are_daily():
-    docs = list(
-        yaml.safe_load_all(Path("storage/k8s/ihv-data-cephfs-pacific-mirror.yaml").read_text())
-    )
+    docs = manifest_documents(Path("storage/k8s/ihv-data-cephfs-pacific-mirror.yaml"))
     assert not any(d["kind"] == "PersistentVolumeClaim" for d in docs)
-    pacific = next(d for d in docs if d["kind"] == "CronJob")
+    pacific = manifest_resource(docs, "CronJob")
     for region, claim in [("east", "ihv-data-cephfs-east-v1"), ("pacific", "ihv-data-cephfs")]:
-        cron = next(
-            d
-            for d in yaml.safe_load_all(
-                Path(f"storage/k8s/ihv-data-cephfs-{region}-mirror.yaml").read_text()
-            )
-            if d["kind"] == "CronJob"
+        cron = manifest_resource(
+            Path(f"storage/k8s/ihv-data-cephfs-{region}-mirror.yaml"), "CronJob"
         )
         assert cron["spec"]["schedule"] == "13 10 * * *"
         assert cron["spec"]["timeZone"] == "Etc/UTC"
         assert cron["spec"]["concurrencyPolicy"] == "Forbid"
-        spec = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        spec = pod_spec_of(cron)
         assert next(v for v in spec["volumes"] if v["name"] == "mirror")[
             "persistentVolumeClaim"
         ] == {"claimName": claim}
@@ -855,7 +846,7 @@ def test_pacific_uses_existing_claim_and_both_regional_schedules_are_daily():
         )
         assert [
             v["persistentVolumeClaim"]
-            for v in reader["spec"]["template"]["spec"]["volumes"]
+            for v in pod_spec_of(reader)["volumes"]
             if "persistentVolumeClaim" in v
         ] == [{"claimName": claim, "readOnly": True}]
     assert pacific["metadata"]["name"] == "ihv-data-mirror-pacific"

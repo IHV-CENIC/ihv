@@ -11,6 +11,7 @@ import tarfile
 
 from dev.images.image_push_pipeline import IMAGES, prepare
 from tests.support.cvat_backup_packaging_support import render_backup_jobs
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.native_image_context import unpack_native_context
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,7 +80,7 @@ def test_recovery_image_contains_its_complete_import_closure(tmp_path, monkeypat
         tmp_path, monkeypatch, "storage/recovery/deploy_cvat_coordinated_backup.sh"
     )
     assert job["spec"]["suspend"] is True
-    pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     assert "scripts" not in {volume["name"] for volume in pod["volumes"]}
     mounted = unpack_native_context(tmp_path, "alert-audit-backup") / "runtime"
     result = subprocess.run(

@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from k8s.migrations import sensor_migration_deploy as deploy
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 @pytest.fixture
@@ -17,9 +18,7 @@ def scenario(tmp_path, monkeypatch):
     manifest = yaml.safe_load(
         Path("ingestion/sensors/k8s/sensor-schema-migration.yaml").read_text()
     )
-    manifest["spec"]["template"]["spec"]["containers"][0]["image"] = (
-        "example@sha256:" + "a" * 64
-    )
+    pod_spec_of(manifest)["containers"][0]["image"] = "example@sha256:" + "a" * 64
     source = tmp_path / "manifest.yaml"
     source.write_text(yaml.safe_dump(manifest))
     state = {

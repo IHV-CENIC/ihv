@@ -7,6 +7,8 @@ import subprocess
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_resource
+
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "k8s/monitoring/batch-job-alerts.yaml"
@@ -30,8 +32,7 @@ EVAL_TIMES = {
 
 def rules():
     """Return the namespace-owned batch rule group."""
-    documents = list(yaml.safe_load_all(MANIFEST.read_text()))
-    rule = next(d for d in documents if d["kind"] == "PrometheusRule")
+    rule = manifest_resource(MANIFEST, "PrometheusRule")
     assert rule["metadata"]["labels"]["prometheus"] == "k8s"
     return rule["spec"]["groups"]
 

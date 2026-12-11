@@ -3,6 +3,7 @@
 import pytest
 
 from ingestion.workflows import splat_colmap_recovery as recovery
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 class FakeCluster:
@@ -98,7 +99,7 @@ def test_colmap_retry_resumes_matching_without_repeating_features():
     recovery.run_colmap_phases(plan(), cluster, receipts.append)
     assert len(cluster.launched) == 4
     for stage, job in cluster.launched:
-        container = job["spec"]["template"]["spec"]["containers"][0]
+        container = pod_spec_of(job)["containers"][0]
         assert ("nvidia.com/gpu" in container["resources"]["limits"]) == (stage == "matches")
         if stage == "matches":
             assert container["imagePullPolicy"] == "Never"

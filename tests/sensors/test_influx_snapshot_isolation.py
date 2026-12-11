@@ -4,6 +4,8 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -20,7 +22,7 @@ def test_metadata_jobs_have_independent_regional_mount_dependencies() -> None:
     names = set()
     for job in jobs:
         names.add(job["metadata"]["name"])
-        pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        pod = pod_spec_of(job)
         container = pod["containers"][0]
         assert len(pod["volumes"]) == 1
         assert len(container["volumeMounts"]) == 1

@@ -25,6 +25,7 @@ from ingestion.media.i360_stitch_transfer_jobs import (
     i360_stitch_transfer_job_name,
 )
 from ingestion.media.i360_stitch_runner import build_i360_stitch_kubernetes_list
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 PROCESS_IMAGE = (
@@ -59,7 +60,7 @@ def test_i360_stitch_jobs_split_transfers_from_media_sdk_processing() -> None:
         "media-sdk",
         "transfer",
     ]
-    assert [job["spec"]["template"]["spec"]["volumes"][0] for job in jobs] == [
+    assert [pod_spec_of(job)["volumes"][0] for job in jobs] == [
         {
             "name": "workspace",
             "persistentVolumeClaim": {"claimName": I360_STITCH_SCRATCH_CLAIM},
@@ -74,9 +75,9 @@ def test_i360_stitch_jobs_split_transfers_from_media_sdk_processing() -> None:
         },
     ]
 
-    downloader = download["spec"]["template"]["spec"]["containers"][0]
-    stitcher = process["spec"]["template"]["spec"]["containers"][0]
-    publisher = publish["spec"]["template"]["spec"]["containers"][0]
+    downloader = pod_spec_of(download)["containers"][0]
+    stitcher = pod_spec_of(process)["containers"][0]
+    publisher = pod_spec_of(publish)["containers"][0]
     assert downloader["resources"]["requests"] == {
         "cpu": "2",
         "memory": "8Gi",
@@ -89,11 +90,11 @@ def test_i360_stitch_jobs_split_transfers_from_media_sdk_processing() -> None:
         "nvidia.com/gpu": "1",
     }
     assert stitcher["resources"]["limits"]["nvidia.com/gpu"] == "1"
-    assert process["spec"]["template"]["spec"]["nodeSelector"] == {
+    assert pod_spec_of(process)["nodeSelector"] == {
         "feature.node.kubernetes.io/pci-10de.present": "true",
         "kubernetes.io/os": "linux",
     }
-    assert process["spec"]["template"]["spec"]["tolerations"] == [
+    assert pod_spec_of(process)["tolerations"] == [
         {"effect": "NoSchedule", "key": "nvidia.com/gpu", "operator": "Exists"}
     ]
     assert "nvidia.com/gpu" not in downloader["resources"]["requests"]
@@ -123,7 +124,7 @@ def test_i360_stitch_process_script_uses_media_sdk_contract_and_validates_metada
         batch_id="sdk-contract",
         process_image=PROCESS_IMAGE,
     )[1]
-    script = process["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = pod_spec_of(process)["containers"][0]["args"][0]
 
     assert "ihv-i360-media-sdk-stitch" in script
     assert "source-groups.tsv" in script
@@ -184,7 +185,7 @@ def test_i360_stitch_jobs_use_batch_isolated_names_and_selected_sources() -> Non
     assert {job["metadata"]["name"] for job in first}.isdisjoint(
         {job["metadata"]["name"] for job in second}
     )
-    first_download_script = first[0]["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    first_download_script = pod_spec_of(first[0])["containers"][0]["args"][0]
     assert "--filter '+ /VID_20250926_115010_00_004.insv'" in first_download_script
     assert "--filter '+ *.insv'" not in first_download_script
 
@@ -210,15 +211,15 @@ def test_i360_stitch_jobs_can_pin_transfer_stages_without_constraining_gpu() -> 
         transfer_node="hcc-nrp-shor-c5905.unl.edu",
     )
 
-    assert jobs[0]["spec"]["template"]["spec"]["nodeSelector"] == {
+    assert pod_spec_of(jobs[0])["nodeSelector"] == {
         "kubernetes.io/hostname": "hcc-nrp-shor-c5905.unl.edu",
         "kubernetes.io/os": "linux",
     }
-    assert jobs[2]["spec"]["template"]["spec"]["nodeSelector"] == {
+    assert pod_spec_of(jobs[2])["nodeSelector"] == {
         "kubernetes.io/hostname": "hcc-nrp-shor-c5905.unl.edu",
         "kubernetes.io/os": "linux",
     }
-    assert jobs[1]["spec"]["template"]["spec"]["nodeSelector"] == {
+    assert pod_spec_of(jobs[1])["nodeSelector"] == {
         "feature.node.kubernetes.io/pci-10de.present": "true",
         "kubernetes.io/os": "linux",
     }
@@ -234,7 +235,7 @@ def test_i360_stitch_jobs_can_use_an_isolated_scratch_claim() -> None:
         scratch_claim="map-i360-recovery-scratch",
     )
 
-    assert [job["spec"]["template"]["spec"]["volumes"][0] for job in jobs] == [
+    assert [pod_spec_of(job)["volumes"][0] for job in jobs] == [
         {
             "name": "workspace",
             "persistentVolumeClaim": {"claimName": "map-i360-recovery-scratch"},
@@ -281,7 +282,7 @@ def test_cli_i360_stitch_jobs_writes_kubernetes_list(
     assert manifest["kind"] == "List"
     assert [item["kind"] for item in manifest["items"]] == ["Job", "Job", "Job"]
     assert {
-        item["spec"]["template"]["spec"]["volumes"][0]["persistentVolumeClaim"]["claimName"]
+        pod_spec_of(item)["volumes"][0]["persistentVolumeClaim"]["claimName"]
         for item in manifest["items"]
     } == {"map-i360-recovery-scratch"}
 

@@ -10,6 +10,11 @@ import pytest
 import yaml
 
 from map.scripts import pgstac_migrate
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -95,16 +100,15 @@ def test_migration_rejects_unreviewed_package_version(monkeypatch: pytest.Monkey
 
 def test_native_and_compose_migrations_share_the_maintained_source() -> None:
     """Require image-owned source in Kubernetes and bounded execution in both recipes."""
-    objects = list(yaml.safe_load_all((ROOT / "map/k8s/postgis-pgstac.yaml").read_text()))
+    objects = manifest_documents(ROOT / "map/k8s/postgis-pgstac.yaml")
     assert not any(
         item["kind"] == "ConfigMap" and item["metadata"]["name"] == "map-pgstac-migration"
         for item in objects
-        if item
     )
-    job = next(item for item in objects if item and item["kind"] == "Job")
+    job = manifest_resource(objects, "Job")
     assert job["spec"]["backoffLimit"] == 0
     assert job["spec"]["activeDeadlineSeconds"] == 600
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     assert pod["restartPolicy"] == "Never"
     volumes = {volume["name"]: volume for volume in pod["volumes"]}
     assert "emptyDir" in volumes["migration"]

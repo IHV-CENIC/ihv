@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import yaml
-
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_REGISTRY, load_manifest
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 from tests.support.map_ingestion_dagster_test_support import (
     dagster_instance_config,
     dagster_manifest_resource,
@@ -44,16 +47,9 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     )
 
     assert dagster_manifest_resources("CronJob") == []
-    health_documents = [
-        document for document in yaml.safe_load_all(HEALTH_MANIFEST.read_text()) if document
-    ]
-    cronjob = next(
-        item
-        for item in health_documents
-        if item.get("kind") == "CronJob"
-        and item["metadata"]["name"] == "map-dagster-run-pod-health"
-    )
-    pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    health_documents = manifest_documents(HEALTH_MANIFEST)
+    cronjob = manifest_resource(health_documents, "CronJob", "map-dagster-run-pod-health")
+    pod_spec = pod_spec_of(cronjob)
     container = pod_spec["containers"][0]
     volume_names = {volume["name"]: volume for volume in pod_spec["volumes"]}
     env = {item["name"]: item for item in container["env"]}

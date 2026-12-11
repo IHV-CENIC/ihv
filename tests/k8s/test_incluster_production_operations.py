@@ -6,22 +6,12 @@ from pathlib import Path
 import json
 
 import pytest
-import yaml
 
 from k8s.runtime.incluster_runtime import require_incluster_runtime
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def _documents(path: str) -> list[dict[str, object]]:
-    """Load the object documents from one repository YAML file."""
-
-    return [
-        item
-        for item in yaml.safe_load_all((ROOT / path).read_text(encoding="utf-8"))
-        if isinstance(item, dict)
-    ]
 
 
 def test_incluster_guard_rejects_workstation_execution() -> None:
@@ -61,7 +51,9 @@ def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
     source = (ROOT / "sensors/chirpstack/sensor_store_reconciliation_job.py").read_text(
         encoding="utf-8"
     )
-    manifest = _documents("sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml")[0]
+    manifest = manifest_documents(
+        "sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml"
+    )[0]
 
     assert "require_incluster_runtime" in source
     assert "RECONCILIATION_APPROVED_REPORT_SHA256" in source
@@ -69,7 +61,7 @@ def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
     assert "RECONCILIATION_APPROVED_VALUE_COUNT" in source
     assert "127.0.0.1" not in source
     assert manifest["kind"] == "Job"
-    pod_spec = manifest["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(manifest)
     assert pod_spec["automountServiceAccountToken"] is False
     assert pod_spec["restartPolicy"] == "Never"
     container = pod_spec["containers"][0]
@@ -86,7 +78,7 @@ def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
 def test_cross_namespace_secret_sync_is_exactly_scoped() -> None:
     """Scope each secret-sync Role to one named secret, with read-only access at the source."""
 
-    documents = _documents("sensors/chirpstack/k8s/reconciliation-rbac.yaml")
+    documents = manifest_documents("sensors/chirpstack/k8s/reconciliation-rbac.yaml")
     roles = [item for item in documents if item["kind"] == "Role"]
     assert len(roles) == 2
     for role in roles:

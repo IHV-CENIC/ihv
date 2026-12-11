@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pytest
-import yaml
+
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -53,10 +54,11 @@ def _manifests() -> Iterator[tuple[str, list[dict]]]:
             for name in sorted(files):
                 if name.endswith(".yaml"):
                     path = Path(directory) / name
-                    docs = yaml.safe_load_all(path.read_text())
+                    documents = manifest_documents(path)
+                    # The walk reads every YAML file. Skip documents that are not mappings.
                     yield (
                         str(path.relative_to(ROOT)),
-                        [doc for doc in docs if isinstance(doc, dict)],
+                        [document for document in documents if isinstance(document, dict)],
                     )
 
 
@@ -89,7 +91,7 @@ def _restart_senders() -> list[RestartSender]:
                     resource_type=env["RESOURCE_TYPE"],
                     resource_name=env["RESOURCE_NAME"],
                     script="\n".join(container["command"][1:] + container.get("args", [])),
-                    role=next(item for item in docs if item.get("kind") == "Role"),
+                    role=manifest_resource(docs, "Role"),
                 )
             )
     return senders

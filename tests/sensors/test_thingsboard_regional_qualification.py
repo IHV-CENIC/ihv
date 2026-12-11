@@ -23,6 +23,7 @@ from sensors.thingsboard.regional_qualification_client import (
     validate_request,
 )
 from sensors.thingsboard import regional_qualification_client as client
+from tests.support.k8s_manifest_support import pod_spec_of
 
 ROOT = Path(__file__).parents[2]
 IDENTITY = FixtureIdentity("ihv-pg-qual-20261008t033000z")
@@ -208,7 +209,7 @@ def test_client_projects_only_owned_credentials_without_api_or_production_mounts
     """The probe uses one fixture Secret and verified regional CAs with no API token."""
     config, job = client_resources(IDENTITY, "bounded source")
     assert config["immutable"]
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     assert not pod["automountServiceAccountToken"]
     assert job["spec"]["activeDeadlineSeconds"] == 3600
     assert job["spec"]["backoffLimit"] == 0
@@ -222,9 +223,9 @@ def test_client_projects_only_owned_credentials_without_api_or_production_mounts
         if "secret" in volume:
             assert volume["secret"]["items"] == [{"key": "ca.crt", "path": "ca.crt"}]
     without_reseed = client_resources(IDENTITY, "bounded source", generation=2)[1]
-    assert len(without_reseed["spec"]["template"]["spec"]["volumes"]) == 4
+    assert len(pod_spec_of(without_reseed)["volumes"]) == 4
     later = client_resources(IDENTITY, "bounded source", generation=2, include_reseed=True)[1]
-    assert len(later["spec"]["template"]["spec"]["volumes"]) == 5
+    assert len(pod_spec_of(later)["volumes"]) == 5
 
 
 def test_auxiliary_cleanup_requires_a_recorded_cluster_owner_and_current_uid():

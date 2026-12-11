@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import yaml
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 ROOT = Path(__file__).parents[2]
@@ -13,10 +13,9 @@ ROOT = Path(__file__).parents[2]
 def _resources() -> dict[str, dict]:
     """Load the NodeODM manifest objects, keyed by kind and name."""
 
-    documents = yaml.safe_load_all((ROOT / "map/k8s/nodeodm.yaml").read_text(encoding="utf-8"))
     return {
         document["kind"] + "/" + document["metadata"]["name"]: document
-        for document in documents
+        for document in manifest_documents(ROOT / "map/k8s/nodeodm.yaml")
     }
 
 
@@ -25,13 +24,13 @@ def test_nodeodm_has_a_single_bounded_api_worker_and_durable_task_storage() -> N
 
     resources = _resources()
     deployment = resources["Deployment/nodeodm"]
-    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(deployment)["containers"][0]
 
     assert deployment["metadata"]["namespace"] == "ihv-cenic"
     assert deployment["spec"]["replicas"] == 1
     assert deployment["spec"]["strategy"]["type"] == "Recreate"
     assert deployment["spec"]["selector"]["matchLabels"] == {"app": "nodeodm"}
-    assert deployment["spec"]["template"]["spec"]["automountServiceAccountToken"] is False
+    assert pod_spec_of(deployment)["automountServiceAccountToken"] is False
     assert container["image"].startswith("opendronemap/nodeodm@sha256:")
     assert container["args"] == [
         "--port",
@@ -60,7 +59,7 @@ def test_nodeodm_has_a_single_bounded_api_worker_and_durable_task_storage() -> N
         "ephemeral-storage": "20Gi",
     }
     assert container["volumeMounts"] == [{"name": "task-data", "mountPath": "/var/www/data"}]
-    assert deployment["spec"]["template"]["spec"]["volumes"] == [
+    assert pod_spec_of(deployment)["volumes"] == [
         {"name": "task-data", "persistentVolumeClaim": {"claimName": "nodeodm-results-pvc"}}
     ]
 
@@ -94,5 +93,5 @@ def test_nodeodm_service_and_pvcs_have_the_expected_boundaries() -> None:
 def container_probe_path(deployment: dict, probe_name: str) -> str:
     """Read one HTTP health path from the only NodeODM container."""
 
-    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(deployment)["containers"][0]
     return container[probe_name]["httpGet"]["path"]

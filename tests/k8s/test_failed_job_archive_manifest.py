@@ -5,23 +5,20 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from k8s.failure_logging import archive_failed_jobs as archive
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 def test_sweeper_manifest_grants_only_reads_and_runs_one_sweep_at_a_time() -> None:
     """The deployed sweeper must not be able to change or delete any Kubernetes object."""
     path = Path(__file__).resolve().parents[2] / "k8s/monitoring/failed-job-archive.yaml"
     documents: dict[str, list[dict[str, Any]]] = {}
-    for document in yaml.safe_load_all(path.read_text()):
+    for document in manifest_documents(path):
         documents.setdefault(document["kind"], []).append(document)
     (account_object,) = documents["ServiceAccount"]
     account = account_object["metadata"]["name"]
     (cronjob_object,) = documents["CronJob"]
-    (container,) = cronjob_object["spec"]["jobTemplate"]["spec"]["template"]["spec"][
-        "containers"
-    ]
+    (container,) = pod_spec_of(cronjob_object)["containers"]
     command = container["command"]
     swept = [command[i + 1] for i, part in enumerate(command) if part == "--namespace"]
     roles = {role["metadata"]["namespace"]: role for role in documents["Role"]}
@@ -42,7 +39,7 @@ def test_sweeper_manifest_grants_only_reads_and_runs_one_sweep_at_a_time() -> No
         ]
     cronjob = cronjob_object["spec"]
     assert cronjob["concurrencyPolicy"] == "Forbid"
-    pod = cronjob["jobTemplate"]["spec"]["template"]["spec"]
+    pod = pod_spec_of(cronjob_object)
     assert pod["serviceAccountName"] == account
     (container,) = pod["containers"]
     assert container["command"][:3] == ["python3", "-m", archive.__name__]

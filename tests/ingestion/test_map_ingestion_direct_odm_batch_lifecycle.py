@@ -10,6 +10,7 @@ from tests.support.direct_odm_batch_runner_test_support import (
     ready_sorted_metadata_report,
 )
 from ingestion.odm.direct_odm_batch_runner import advance_direct_odm_batch
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_first_tick_persists_approval_and_submits_every_still_image(
@@ -107,7 +108,7 @@ def test_workspace_upload_releases_odm_resources_before_cog_publication(
     ]
     assert len(workspace_uploads) == 2
     assert all(
-        job["spec"]["template"]["spec"]["containers"][0]["resources"]["requests"]["cpu"] == "1"
+        pod_spec_of(job)["containers"][0]["resources"]["requests"]["cpu"] == "1"
         for job in workspace_uploads
     )
 

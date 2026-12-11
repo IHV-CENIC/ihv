@@ -13,6 +13,7 @@ import pytest
 import yaml
 
 from tests.support.buildctx_upload_support import stage_uploader
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import (
     write_executable,
     write_kubectl_secret_fake,
@@ -234,7 +235,7 @@ def test_upload_buildctx_job_uses_isolated_configuration(
     )
     assert proc.returncode == (7 if scenario == "wait-failure" else 0), proc.stderr
     job = yaml.safe_load(manifest.read_text())
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     container = pod["containers"][0]
     assert job["metadata"]["name"] == job_name
     assert pod["volumes"] == [{"name": "context", "emptyDir": {"sizeLimit": "1Gi"}}]

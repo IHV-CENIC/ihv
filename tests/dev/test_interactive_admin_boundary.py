@@ -4,6 +4,8 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
+
 ROOT = Path(__file__).resolve().parents[2]
 OWNER = "ordingj@sonoma.edu"
 
@@ -39,11 +41,9 @@ def test_interactive_profiles_do_not_receive_cluster_or_shared_provider_credenti
 
 def test_retired_notebook_service_account_cannot_regain_namespace_permissions() -> None:
     """Reapplying the old manifest must revoke its former Secret and Job access."""
-    documents = list(
-        yaml.safe_load_all((ROOT / "k8s/rbac/nerfstudio-notebook-access.yaml").read_text())
-    )
+    documents = manifest_documents(ROOT / "k8s/rbac/nerfstudio-notebook-access.yaml")
     assert all(document["metadata"]["namespace"] == "ihv-cenic" for document in documents)
-    account = next(document for document in documents if document["kind"] == "ServiceAccount")
+    account = manifest_resource(documents, "ServiceAccount")
     assert account["automountServiceAccountToken"] is False
     assert all(
         not document.get("rules") for document in documents if document["kind"] == "Role"

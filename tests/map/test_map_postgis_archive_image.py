@@ -7,9 +7,8 @@ run the published image and archive WAL to East without deleting archived object
 from pathlib import Path
 import re
 
-import yaml
-
 from k8s.images.native_image_catalog import NativeImage, load_native_image_catalog
+from tests.support.k8s_manifest_support import manifest_documents
 
 ROOT = Path(__file__).parents[2]
 DOCKERFILE = ROOT / "map/k8s/Dockerfile.postgis-archive"
@@ -29,8 +28,7 @@ ARCHIVE_TOOLS = (
 
 
 def _clusters(manifest: Path) -> list[dict]:
-    documents = yaml.safe_load_all(manifest.read_text())
-    return [item for item in documents if item and item["kind"] == "Cluster"]
+    return [item for item in manifest_documents(manifest) if item["kind"] == "Cluster"]
 
 
 def _catalog_entry() -> NativeImage:

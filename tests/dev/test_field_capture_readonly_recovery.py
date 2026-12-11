@@ -2,7 +2,11 @@
 
 from pathlib import Path
 
-import yaml
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 MANIFEST = Path(__file__).resolve().parents[2] / "map/k8s/field-capture-public-readonly.yaml"
 NAME = "map-field-capture-public-readonly"
@@ -10,8 +14,8 @@ NAME = "map-field-capture-public-readonly"
 
 def test_public_fallback_preserves_readonly_tls_and_avoids_migrations() -> None:
     """Require verified TLS, read-only transactions, and database-backed readiness."""
-    deployment, service, _ = list(yaml.safe_load_all(MANIFEST.read_text()))
-    pod = deployment["spec"]["template"]["spec"]
+    deployment, service, _ = manifest_documents(MANIFEST)
+    pod = pod_spec_of(deployment)
     assert not pod.get("initContainers")
     assert pod["automountServiceAccountToken"] is False
     assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-east"
@@ -43,7 +47,7 @@ def test_public_fallback_preserves_readonly_tls_and_avoids_migrations() -> None:
 
 def test_ingress_exposes_only_public_scout_reads() -> None:
     """Keep private routes, mutations, authentication, and writer routing unchanged."""
-    deployment, _, ingress = list(yaml.safe_load_all(MANIFEST.read_text()))
+    deployment, _, ingress = manifest_documents(MANIFEST)
     assert deployment["metadata"]["name"] == NAME
     assert ingress["spec"]["ingressClassName"] == "haproxy"
     assert ingress["metadata"]["annotations"] == {
@@ -59,8 +63,8 @@ def test_ingress_exposes_only_public_scout_reads() -> None:
             "backend": {"service": {"name": NAME, "port": {"number": 8080}}},
         }
     ]
-    original = list(yaml.safe_load_all((MANIFEST.parent / "field-capture.yaml").read_text()))
-    canonical = next(item for item in original if item["kind"] == "Deployment")
-    for container in canonical["spec"]["template"]["spec"]["containers"]:
+    original = manifest_documents(MANIFEST.parent / "field-capture.yaml")
+    canonical = manifest_resource(original, "Deployment")
+    for container in pod_spec_of(canonical)["containers"]:
         env = {item["name"]: item for item in container["env"]}
         assert env["FIELD_CAPTURE_POSTGRES_HOST"]["value"] == "map-postgis"

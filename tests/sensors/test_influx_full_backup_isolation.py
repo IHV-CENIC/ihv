@@ -9,6 +9,8 @@ import subprocess
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
+
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "sensors/influxdb/full-backup.yaml"
@@ -26,7 +28,7 @@ def test_full_backup_jobs_have_independent_pvc_dependencies():
     claims = set()
     scripts = set()
     for item in items:
-        pod = item["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        pod = pod_spec_of(item)
         assert len(pod["volumes"]) == 1
         claim = pod["volumes"][0]["persistentVolumeClaim"]["claimName"]
         claims.add(claim)
@@ -78,7 +80,7 @@ def test_full_backup_publishes_only_verified_data(tmp_path, mode):
     previous = root / "full/2020-01-01T000000Z"
     previous.mkdir(parents=True)
     (previous / "saved").write_text("keep")
-    container = jobs()[0]["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(jobs()[0])["containers"][0]
     result = subprocess.run(
         [shutil.which("bash"), "-c", container["args"][0]],
         env={

@@ -5,9 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 
-import yaml
-
 from storage.recovery import cvat_backend_backup as backup
+from tests.support.k8s_manifest_support import manifest_documents
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -45,4 +44,4 @@ def render_backup_jobs(tmp_path, monkeypatch, script: str, *arguments: str):
         ["bash", str(ROOT / script), *arguments], capture_output=True, text=True, timeout=20
     )
     assert result.returncode == 0, result.stderr
-    return list(yaml.safe_load_all(record.read_text()))
+    return manifest_documents(record)

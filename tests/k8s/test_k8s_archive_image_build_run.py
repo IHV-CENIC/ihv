@@ -8,6 +8,7 @@ import shutil
 
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import run_shell, write_executable
 
 
@@ -115,7 +116,7 @@ def test_run_uploads_applies_the_rendered_job_and_waits(tmp_path: Path) -> None:
     ]
     job = yaml.safe_load(applied)
     assert job["metadata"]["name"] == "build-app"
-    spec = job["spec"]["template"]["spec"]
+    spec = pod_spec_of(job)
     fetch = {item["name"]: item for item in spec["initContainers"]}["fetch-context"]
     assert {item["name"]: item["value"] for item in fetch["env"] if "value" in item}[
         "S3_CONTEXT_KEY"
@@ -164,7 +165,7 @@ def test_caller_copy_count_reaches_the_publisher(tmp_path: Path) -> None:
     )
 
     assert status == 0
-    spec = yaml.safe_load(applied)["spec"]["template"]["spec"]
+    spec = pod_spec_of(yaml.safe_load(applied))
     publisher = {item["name"]: item for item in spec["containers"]}["image-publish"]
     assert {item["name"]: item.get("value") for item in publisher["env"]}[
         "IMAGE_PUBLISH_PARALLEL_COPIES"

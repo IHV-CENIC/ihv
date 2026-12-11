@@ -8,17 +8,13 @@ from typing import Any
 import yaml
 
 from storage.recovery import wal_archive_receipt_check as receipt
+from tests.support.k8s_manifest_support import manifest_resource
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def _cluster_backup(path: str, name: str) -> dict[str, Any]:
-    documents = yaml.safe_load_all((ROOT / path).read_text())
-    cluster = next(
-        d
-        for d in documents
-        if isinstance(d, dict) and d.get("kind") == "Cluster" and d["metadata"]["name"] == name
-    )
+    cluster = manifest_resource(ROOT / path, "Cluster", name)
     return cluster["spec"]["backup"]["barmanObjectStore"]
 
 

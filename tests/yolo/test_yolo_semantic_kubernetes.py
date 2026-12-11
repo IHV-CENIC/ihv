@@ -10,7 +10,8 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-import yaml
+
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 
 def test_simultaneous_job_create_accepts_existing_job(monkeypatch, launcher):
@@ -84,7 +85,7 @@ def test_generated_job_model_preserves_complete_manifest(monkeypatch, stage, lau
     }
     manifest = manifests[stage]()
     if stage == "gpu":
-        pod = manifest["spec"]["template"]["spec"]
+        pod = pod_spec_of(manifest)
         args = pod["containers"][0]["args"][0]
         install, fetch = pod["initContainers"]
         assert install["image"] == spec["launcher_image"]
@@ -161,7 +162,7 @@ def test_gpu_worker_installs_pkg_resources_before_the_worker_starts(launcher):
         "worker_source": "launcher-image",
         "profile_hashes": {"worker.py": "b" * 64},
     }
-    pod = jobs.gpu_job("gpu", spec, 1)["spec"]["template"]["spec"]
+    pod = pod_spec_of(jobs.gpu_job("gpu", spec, 1))
     script = pod["containers"][0]["args"][0]
     pins = list(re.finditer(r"'setuptools==(\d+)\.\d+\.\d+'", script))
     # One exact pin, from a release before 82.0.0, which removed pkg_resources.
@@ -230,10 +231,8 @@ def test_launcher_deploy_sends_only_profile_parameters(tmp_path, override):
         "name": "semantic-launcher-data",
         "files": ["labels.json", "prompts.json"],
     }
-    deployment = next(
-        x for x in yaml.safe_load_all(manifest.read_text()) if x["kind"] == "Deployment"
-    )
-    pod = deployment["spec"]["template"]["spec"]
+    deployment = manifest_resource(manifest, "Deployment")
+    pod = pod_spec_of(deployment)
     assert pod["volumes"][0]["configMap"]["name"] == "semantic-launcher-data"
     (web,) = pod["containers"]
     env = {setting["name"]: setting.get("value") for setting in web["env"]}

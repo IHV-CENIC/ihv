@@ -6,6 +6,8 @@ import subprocess
 
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_resource
+
 ROOT = Path(__file__).parents[2]
 MANIFEST = ROOT / "k8s/monitoring/pod-resource-alerts.yaml"
 
@@ -335,12 +337,8 @@ def test_resource_rules_with_prometheus(tmp_path: Path) -> None:
     promtool = shutil.which("promtool")
     assert promtool is not None, "promtool is required for resource alert replay"
     resource = yaml.safe_load(MANIFEST.read_text())
-    legacy = next(
-        doc
-        for doc in yaml.safe_load_all(
-            (ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml").read_text()
-        )
-        if doc["kind"] == "PrometheusRule"
+    legacy = manifest_resource(
+        ROOT / "k8s/monitoring/thingsboard-influxdb-alerts.yaml", "PrometheusRule"
     )
     rules = tmp_path / "rules.yaml"
     rules.write_text(

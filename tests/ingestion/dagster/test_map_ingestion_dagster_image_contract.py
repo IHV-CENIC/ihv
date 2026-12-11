@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.map_ingestion_dagster_test_support import (
     DAGSTER_MANIFEST,
     dagster_instance_config,
@@ -195,9 +196,7 @@ def test_dagster_services_and_run_pods_pin_one_image() -> None:
     """
     launcher = dagster_instance_config()["run_launcher"]["config"]
     deployments = {
-        doc["metadata"]["name"]: [
-            c["image"] for c in doc["spec"]["template"]["spec"]["containers"]
-        ]
+        doc["metadata"]["name"]: [c["image"] for c in pod_spec_of(doc)["containers"]]
         for doc in dagster_manifest_resources("Deployment")
     }
 

@@ -9,6 +9,8 @@ import sys
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
+
 ROOT = Path(__file__).parents[2]
 REGISTRY = json.loads((ROOT / "k8s/config/cluster-node-exclusions.json").read_text())
 # Any node that the registry holds from Splat GPU work serves as the faulty example.
@@ -54,7 +56,7 @@ def test_scene_placement_keeps_gpu_faults_out_of_cpu_and_build_policies(
         env=env,
         check=True,
     )
-    pod = yaml.safe_load(result.stdout)["spec"]["template"]["spec"]
+    pod = pod_spec_of(yaml.safe_load(result.stdout))
     terms = pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
         "nodeSelectorTerms"
     ]

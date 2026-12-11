@@ -8,6 +8,8 @@ import subprocess
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
+
 ROOT = Path(__file__).parents[2]
 REGIONAL = ROOT / "sensors/thingsboard/k8s/regional"
 
@@ -17,7 +19,7 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
     primary = yaml.safe_load(
         (ROOT / "sensors/thingsboard/k8s/native/00-postgres.yaml").read_text()
     )["spec"]
-    replicas = list(yaml.safe_load_all((REGIONAL / "postgres-replicas.yaml").read_text()))
+    replicas = manifest_documents(REGIONAL / "postgres-replicas.yaml")
     assert len(replicas) == 3
     assert primary["affinity"]["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
     assert primary["postgresql"]["synchronous"] == {
@@ -91,9 +93,9 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
 
 def test_metrics_services_follow_each_cluster_including_primary_changes():
     """Metrics select all cluster instances rather than one hard-coded primary Pod."""
-    documents = list(yaml.safe_load_all((REGIONAL / "postgres-monitoring.yaml").read_text()))
+    documents = manifest_documents(REGIONAL / "postgres-monitoring.yaml")
     services = [doc for doc in documents if doc["kind"] == "Service"]
-    monitor = next(doc for doc in documents if doc["kind"] == "ServiceMonitor")
+    monitor = manifest_resource(documents, "ServiceMonitor")
     assert len(services) == 4
     for service in services:
         cluster = service["metadata"]["name"].removesuffix("-metrics")
@@ -251,7 +253,7 @@ def test_generated_replicas_match_maintained_artifact():
     primary = yaml.safe_load(
         (ROOT / "sensors/thingsboard/k8s/native/00-postgres.yaml").read_text()
     )
-    replicas = list(yaml.safe_load_all((REGIONAL / "postgres-replicas.yaml").read_text()))
+    replicas = manifest_documents(REGIONAL / "postgres-replicas.yaml")
     assert replicas == [replica_manifest(primary, region) for region in REGIONS]
     with pytest.raises(ValueError, match="Unsupported"):
         replica_manifest(primary, "us-west")

@@ -8,12 +8,15 @@ import subprocess
 
 import pytest
 
-import yaml
-
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
 from sensors.thingsboard.rolling_rainfall_contract import (
     REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE,
+)
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
 )
 
 
@@ -25,21 +28,22 @@ def _documents():
     """Yield each manifest path with every object document it holds."""
 
     for path in sorted(MANIFEST_DIR.glob("*.yaml")):
-        for document in yaml.safe_load_all(path.read_text()):
-            if document:
-                yield path, document
+        for document in manifest_documents(path):
+            yield path, document
+
+
+def _objects():
+    """Return every object document of the native manifests, in path order."""
+
+    return [document for _, document in _documents()]
 
 
 def _pod_specs(document):
     """Yield the Pod spec for each workload kind, including the Postgres Cluster."""
 
     kind = document["kind"]
-    if kind in {"Deployment", "StatefulSet"}:
-        yield document["spec"]["template"]["spec"]
-    elif kind == "Job":
-        yield document["spec"]["template"]["spec"]
-    elif kind == "CronJob":
-        yield document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    if kind in {"Deployment", "StatefulSet", "Job", "CronJob"}:
+        yield pod_spec_of(document)
     elif kind == "Cluster":
         yield {"containers": [{"resources": document["spec"]["resources"]}]}
 
@@ -60,20 +64,10 @@ def test_images_are_pinned_and_nested_docker_is_gone():
 def test_zookeeper_uses_image_startup_and_data_only_configmap():
     """Mount only the ZooKeeper configuration from the ConfigMap."""
 
-    config = next(
-        document
-        for _, document in _documents()
-        if document["kind"] == "ConfigMap"
-        and document["metadata"]["name"] == "thingsboard-native-zookeeper-config"
-    )
+    config = manifest_resource(_objects(), "ConfigMap", "thingsboard-native-zookeeper-config")
     assert set(config["data"]) == {"zoo.cfg"}
-    statefulset = next(
-        document
-        for _, document in _documents()
-        if document["kind"] == "StatefulSet"
-        and document["metadata"]["name"] == "thingsboard-native-zookeeper"
-    )
-    pod = statefulset["spec"]["template"]["spec"]
+    statefulset = manifest_resource(_objects(), "StatefulSet", "thingsboard-native-zookeeper")
+    pod = pod_spec_of(statefulset)
     (installer,) = pod["initContainers"]
     assert "ihv-operations@sha256:" in installer["image"]
     assert installer["command"] == [
@@ -128,17 +122,14 @@ def test_autoscaled_java_workers_keep_measured_resource_headroom():
     """Keep the measured request and limit headroom on both autoscaled Java workers."""
 
     documents = {
-        (document["kind"], document["metadata"]["name"]): document
-        for _, document in _documents()
+        (document["kind"], document["metadata"]["name"]): document for document in _objects()
     }
 
     for deployment_name, container_name in (
         ("thingsboard-native-core", "core"),
         ("thingsboard-native-rule-engine", "rule-engine"),
     ):
-        container = documents[("Deployment", deployment_name)]["spec"]["template"]["spec"][
-            "containers"
-        ][0]
+        container = pod_spec_of(documents[("Deployment", deployment_name)])["containers"][0]
         assert container["name"] == container_name
         assert container["resources"] == {
             "requests": {
@@ -167,7 +158,7 @@ def test_databases_and_kafka_are_not_hpa_targets():
 
     targets = {
         document["spec"]["scaleTargetRef"]["name"]
-        for _, document in _documents()
+        for document in _objects()
         if document["kind"] == "HorizontalPodAutoscaler"
     }
     assert "thingsboard-native-postgres" not in targets
@@ -186,8 +177,7 @@ def test_stateful_reliability_contracts():
     """Keep three Postgres instances with preferred local sync, and three Kafka brokers."""
 
     documents = {
-        (document["kind"], document["metadata"]["name"]): document
-        for _, document in _documents()
+        (document["kind"], document["metadata"]["name"]): document for document in _objects()
     }
     postgres = documents[("Cluster", "thingsboard-native-postgres")]["spec"]
     assert postgres["instances"] == 3
@@ -248,13 +238,8 @@ def test_stateful_reliability_contracts():
 
 def test_kafka_excludes_the_observed_snapshot_transfer_stall_node():
     """Keep new Kafka members off the node with a reproduced snapshot read stall."""
-    kafka = next(
-        document
-        for _, document in _documents()
-        if document["kind"] == "StatefulSet"
-        and document["metadata"]["name"] == "thingsboard-native-kafka"
-    )
-    affinity = kafka["spec"]["template"]["spec"]["affinity"]["nodeAffinity"]
+    kafka = manifest_resource(_objects(), "StatefulSet", "thingsboard-native-kafka")
+    affinity = pod_spec_of(kafka)["affinity"]["nodeAffinity"]
     terms = affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
     assert terms
     for term in terms:
@@ -270,25 +255,21 @@ def test_java_services_mount_complete_runtime_logging_config():
     """Mount the shared JVM and logback configuration into every Java service."""
 
     documents = {
-        (document["kind"], document["metadata"]["name"]): document
-        for _, document in _documents()
+        (document["kind"], document["metadata"]["name"]): document for document in _objects()
     }
     jvm_config = documents[("ConfigMap", "thingsboard-native-jvm")]["data"]
     assert {"thingsboard.conf", "logback.xml"} <= jvm_config.keys()
 
     for service in ("core", "rule-engine", "http", "mqtt", "coap"):
         deployment = documents[("Deployment", f"thingsboard-native-{service}")]
-        mounts = deployment["spec"]["template"]["spec"]["containers"][0].get(
-            "volumeMounts", []
-        )
+        mounts = pod_spec_of(deployment)["containers"][0].get("volumeMounts", [])
         assert any(mount["mountPath"] == "/config/logback.xml" for mount in mounts)
 
 
 def test_runtime_allows_the_complete_rolling_rainfall_argument() -> None:
     """Keep TBEL's input ceiling above the 40,000-point rainfall contract."""
     documents = {
-        (document["kind"], document["metadata"]["name"]): document
-        for _, document in _documents()
+        (document["kind"], document["metadata"]["name"]): document for document in _objects()
     }
     runtime = documents[("ConfigMap", "thingsboard-native-runtime")]["data"]
 
@@ -298,8 +279,7 @@ def test_runtime_allows_the_complete_rolling_rainfall_argument() -> None:
 def test_thingsboard_topic_creation_keeps_the_three_broker_min_isr() -> None:
     """Keep every 4.3.1.3 topic-property family from overriding broker min ISR to one."""
     documents = {
-        (document["kind"], document["metadata"]["name"]): document
-        for _, document in _documents()
+        (document["kind"], document["metadata"]["name"]): document for document in _objects()
     }
     runtime = documents[("ConfigMap", "thingsboard-native-runtime")]["data"]
     expected_topic_property_keys = {
@@ -336,11 +316,10 @@ def test_js_executor_uses_bounded_single_result_kafka_writes():
     """Make the JS executor write one acknowledged Kafka result at a time."""
 
     documents = {
-        (document["kind"], document["metadata"]["name"]): document
-        for _, document in _documents()
+        (document["kind"], document["metadata"]["name"]): document for document in _objects()
     }
     deployment = documents[("Deployment", "thingsboard-native-js")]
-    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(deployment)["containers"][0]
     env = {entry["name"]: entry.get("value") for entry in container["env"]}
     assert env["TB_KAFKA_ACKS"] == "-1"
     assert env["TB_KAFKA_BATCH_SIZE"] == "1"
@@ -351,8 +330,7 @@ def test_js_executor_retains_replicas_across_hosts():
     """Keep one host loss from removing every JavaScript executor."""
 
     documents = {
-        (document["kind"], document["metadata"]["name"]): document
-        for _, document in _documents()
+        (document["kind"], document["metadata"]["name"]): document for document in _objects()
     }
     name = "thingsboard-native-js"
     deployment = documents[("Deployment", name)]["spec"]
@@ -381,7 +359,7 @@ def test_disruption_budgets_allow_guarded_rolling_updates():
         "thingsboard-native-mqtt",
         "thingsboard-native-web-ui",
     }
-    for _, document in _documents():
+    for document in _objects():
         if (
             document["kind"] != "PodDisruptionBudget"
             or document["metadata"]["name"] not in rolling_deployments
@@ -395,11 +373,10 @@ def test_logical_backup_uses_primary_and_cleans_partial_files():
     """Dump from the primary, compress with zstd, and remove a partial file on exit."""
 
     documents = {
-        (document["kind"], document["metadata"]["name"]): document
-        for _, document in _documents()
+        (document["kind"], document["metadata"]["name"]): document for document in _objects()
     }
     cronjob = documents[("CronJob", "thingsboard-native-postgres-backup")]
-    container = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(cronjob)["containers"][0]
     env = {entry["name"]: entry.get("value") for entry in container["env"]}
     command = "\n".join(container["command"])
     assert env["PGHOST"] == "thingsboard-native-postgres-rw"
@@ -543,20 +520,10 @@ def test_native_validator_matches_kafka_pods_to_owned_revisions() -> None:
 
 def test_gateway_workers_fit_container_cpu_budget() -> None:
     """Keep gateway startup memory independent of the host CPU count."""
-    objects = [document for _, document in _documents()]
-    gateway = next(
-        document
-        for document in objects
-        if document["kind"] == "Deployment"
-        and document["metadata"]["name"] == "thingsboard-native-gateway"
-    )
-    config = next(
-        document
-        for document in objects
-        if document["kind"] == "ConfigMap"
-        and document["metadata"]["name"] == "thingsboard-native-gateway"
-    )
-    cpu = gateway["spec"]["template"]["spec"]["containers"][0]["resources"]["limits"]["cpu"]
+    objects = _objects()
+    gateway = manifest_resource(objects, "Deployment", "thingsboard-native-gateway")
+    config = manifest_resource(objects, "ConfigMap", "thingsboard-native-gateway")
+    cpu = pod_spec_of(gateway)["containers"][0]["resources"]["limits"]["cpu"]
     cores = float(cpu.removesuffix("m")) / (1000 if cpu.endswith("m") else 1)
     match = re.search(r"^\s*worker_processes\s+(\S+);", config["data"]["nginx.conf"], re.M)
     assert match and match[1].isdigit(), "Do not size workers from the host CPU count"
@@ -575,13 +542,8 @@ def test_gateway_workers_fit_container_cpu_budget() -> None:
 )
 def test_valkey_probes_require_successful_pong(tmp_path, probe_name, reply, cli_exit, healthy):
     """Keep loading or failed servers out of Ready endpoints despite an open socket."""
-    document = next(
-        d
-        for _, d in _documents()
-        if d["kind"] == "StatefulSet"
-        and d["metadata"]["name"] == "thingsboard-native-valkey-v3"
-    )
-    probe = document["spec"]["template"]["spec"]["containers"][0][probe_name]
+    document = manifest_resource(_objects(), "StatefulSet", "thingsboard-native-valkey-v3")
+    probe = pod_spec_of(document)["containers"][0][probe_name]
     assert "tcpSocket" not in probe
     fake = tmp_path / "valkey-cli"
     fake.write_text('#!/bin/sh\nprintf \'%s\\n\' "$REPLY"\nexit "$CLI_EXIT"\n')
@@ -611,13 +573,10 @@ def test_kafka_readiness_probe_owns_the_client_process(tmp_path):
     import time
 
     documents = {
-        (document["kind"], document["metadata"]["name"]): document
-        for _, document in _documents()
+        (document["kind"], document["metadata"]["name"]): document for document in _objects()
     }
     kafka = documents[("StatefulSet", "thingsboard-native-kafka")]
-    command = kafka["spec"]["template"]["spec"]["containers"][0]["readinessProbe"]["exec"][
-        "command"
-    ]
+    command = pod_spec_of(kafka)["containers"][0]["readinessProbe"]["exec"]["command"]
     pid_file = tmp_path / "client.pid"
     client = tmp_path / "probe-client.sh"
     client.write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\nexec sleep 60\n')

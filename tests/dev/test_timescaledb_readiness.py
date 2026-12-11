@@ -8,6 +8,7 @@ import subprocess
 import psycopg2
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 from tests.support.postgres_runtime_test_support import postgres_bin_dir, postgres_socket  # noqa: F401
 
 ROOT = Path("sensors/influxdb/runtime")
@@ -75,13 +76,9 @@ def test_application_service_filters_unready_pods_and_nonwriters():
             next(item["value"] for item in env if item["name"] == "POSTGRES_HOST")
             == service["metadata"]["name"]
         )
-    certificates = list(
-        yaml.safe_load_all((ROOT / "timescaledb-certificates.yaml").read_text())
-    )
-    server = next(
-        doc
-        for doc in certificates
-        if doc["metadata"]["name"] == "thingsboard-timescaledb-native-server"
+    certificates = manifest_documents(ROOT / "timescaledb-certificates.yaml")
+    server = manifest_resource(
+        certificates, "Certificate", "thingsboard-timescaledb-native-server"
     )
     assert service["metadata"]["name"] in server["spec"]["dnsNames"]
 
@@ -92,8 +89,8 @@ def test_external_replica_slots_survive_source_reconciliation():
         "spec"
     ]
     for name in ["timescaledb-east.yaml", "timescaledb-pacific.yaml"]:
-        documents = list(yaml.safe_load_all((ROOT / name).read_text()))
-        replica = next(doc for doc in documents if doc["kind"] == "postgresql")
+        documents = manifest_documents(ROOT / name)
+        replica = manifest_resource(documents, "postgresql")
         slot = next(
             item["value"]
             for item in replica["spec"]["env"]

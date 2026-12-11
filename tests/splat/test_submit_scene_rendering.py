@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
 
@@ -112,9 +113,9 @@ def test_submit_scene_rendering_keeps_local_and_server_placeholders_in_sync(
     """Render both mode-specific template paths and preserve escaped placeholder values."""
     train_output, colmap_output, runner_output = render_submit_scene_templates(tmp_path)
 
-    train = yaml.safe_load(train_output)["spec"]["template"]["spec"]
-    colmap = yaml.safe_load(colmap_output)["spec"]["template"]["spec"]
-    runner = yaml.safe_load(runner_output)["spec"]["template"]["spec"]
+    train = pod_spec_of(yaml.safe_load(train_output))
+    colmap = pod_spec_of(yaml.safe_load(colmap_output))
+    runner = pod_spec_of(yaml.safe_load(runner_output))
     assert train["containers"][0]["image"] == "ghcr.io/example/train:latest"
     assert train["imagePullSecrets"] == [{"name": "registry-creds"}]
     train_env = {item["name"]: item.get("value") for item in train["containers"][0]["env"]}
@@ -154,7 +155,7 @@ def test_delegated_archive_mount_is_scoped(
         },
     )
     assert "__SUBMISSION_ARCHIVE_" not in runner_text
-    spec = yaml.safe_load(runner_text)["spec"]["template"]["spec"]
+    spec = pod_spec_of(yaml.safe_load(runner_text))
     (runner,) = spec["containers"]
     environment = {item["name"]: item for item in runner["env"]}
     archive_keys = {
@@ -201,7 +202,7 @@ def test_scene_mapping_image_selection_reaches_worker(tmp_path: Path) -> None:
     _, colmap_text, _ = render_submit_scene_templates(
         tmp_path, placement={"COLMAP_MAPPER_IMAGE_LIST": selected}
     )
-    pod = yaml.safe_load(colmap_text)["spec"]["template"]["spec"]
+    pod = pod_spec_of(yaml.safe_load(colmap_text))
     env = {item["name"]: item.get("value") for item in pod["containers"][0]["env"]}
     assert env["COLMAP_MAPPER_IMAGE_LIST"] == selected
 
@@ -223,7 +224,7 @@ def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
         (train_text, ["another-trainer", "new-trainer"], {"temporary-failure"}),
         (colmap_text, ["mapping-host"], set()),
     ]:
-        pod = yaml.safe_load(text)["spec"]["template"]["spec"]
+        pod = pod_spec_of(yaml.safe_load(text))
         expressions = pod["affinity"]["nodeAffinity"][
             "requiredDuringSchedulingIgnoredDuringExecution"
         ]["nodeSelectorTerms"][0]["matchExpressions"]
@@ -241,7 +242,7 @@ def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
         )
         assert expressions[1]["values"] == pool
     assert (
-        yaml.safe_load(train_text)["spec"]["template"]["spec"]["nodeSelector"][
+        pod_spec_of(yaml.safe_load(train_text))["nodeSelector"][
             "topology.kubernetes.io/region"
         ]
         == "us-west"
@@ -259,14 +260,14 @@ def test_server_embedded_jobs_retain_stage_pools(tmp_path: Path) -> None:
             "COLMAP_ELIGIBLE_NODES": "colmap-pool-host",
         },
     )
-    runner = yaml.safe_load(runner_text)["spec"]["template"]["spec"]["containers"][0]
+    runner = pod_spec_of(yaml.safe_load(runner_text))["containers"][0]
     env = {item["name"]: item.get("value") for item in runner["env"]}
     for key, host in [
         ("TRAIN_JOB_MANIFEST", "train-pool-host"),
         ("COLMAP_JOB_MANIFEST", "colmap-pool-host"),
     ]:
         job = yaml.safe_load(base64.b64decode(env[key]))
-        expressions = job["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+        expressions = pod_spec_of(job)["affinity"]["nodeAffinity"][
             "requiredDuringSchedulingIgnoredDuringExecution"
         ]["nodeSelectorTerms"][0]["matchExpressions"]
         assert expressions[1]["values"] == [host]

@@ -1,13 +1,14 @@
 """Preserve retired native discovery without requiring the old writer to run."""
 
 from pathlib import Path
-import yaml
+
+from tests.support.k8s_manifest_support import manifest_documents
 
 MANIFEST = Path("map/k8s/postgis-source-monitoring.yaml")
 
 
 def test_source_discovery_uses_cached_sidecar_endpoint():
-    service, monitor, alerts = list(yaml.safe_load_all(MANIFEST.read_text()))
+    service, monitor, alerts = manifest_documents(MANIFEST)
     assert service["spec"]["selector"] == {"app": "map-postgis"}
     assert service["spec"]["ports"] == [{"name": "metrics", "port": 8081, "targetPort": 8081}]
     assert monitor["spec"]["selector"]["matchLabels"] == service["metadata"]["labels"]
@@ -19,5 +20,5 @@ def test_source_discovery_uses_cached_sidecar_endpoint():
 
 def test_native_primary_alerts_are_retired():
     """The retained native volume must not require a running primary or sender metrics."""
-    _, _, alerts = list(yaml.safe_load_all(MANIFEST.read_text()))
+    _, _, alerts = manifest_documents(MANIFEST)
     assert alerts["spec"]["groups"] == []

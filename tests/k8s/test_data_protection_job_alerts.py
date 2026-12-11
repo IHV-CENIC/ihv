@@ -11,6 +11,8 @@ from typing import Any
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
+
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "k8s/monitoring/batch-job-alerts.yaml"
 ALERT = "IHVDataProtectionJobFailed"
@@ -26,9 +28,7 @@ ROUTING = {"severity": "warning", "team": "ihv", "runbook": "ihv-monitoring"}
 
 def _groups() -> list[dict[str, Any]]:
     """Return the rule groups of the namespace-owned batch PrometheusRule."""
-    documents = yaml.safe_load_all(MANIFEST.read_text())
-    rule = next(item for item in documents if item and item["kind"] == "PrometheusRule")
-    return rule["spec"]["groups"]
+    return manifest_resource(MANIFEST, "PrometheusRule")["spec"]["groups"]
 
 
 def _alert() -> dict[str, Any]:
@@ -186,9 +186,8 @@ def test_rule_covers_each_labeled_standalone_job_manifest() -> None:
     names = [
         document["metadata"]["name"]
         for path in sorted((ROOT / "storage/k8s").glob("*.yaml"))
-        for document in yaml.safe_load_all(path.read_text())
-        if document
-        and document.get("kind") == "Job"
+        for document in manifest_documents(path)
+        if document.get("kind") == "Job"
         and document["metadata"].get("labels", {}).get(PART_OF) == "ihv-data-protection"
     ]
     assert "ihv-data-mirror-east-readback" in names

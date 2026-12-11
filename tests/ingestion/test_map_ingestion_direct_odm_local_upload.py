@@ -16,6 +16,7 @@ from ingestion.odm.direct_odm_local_job import (
     build_local_odm_job,
 )
 from tests.support.direct_odm_job_test_support import local_rgb_entry
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 @pytest.mark.parametrize(
@@ -77,7 +78,7 @@ def test_diagnostic_upload_stays_outside_public_derivatives(tmp_path, processor_
         job_name="map-odm-diagnostic-rgb-example",
         metadata_job_name="map-odm-metadata-rgb-example",
     )
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     process = pod["initContainers"][1]
     assert {"name": "diagnostics", "mountPath": "/odm-metadata", "readOnly": True} in process[
         "volumeMounts"
@@ -284,7 +285,7 @@ def test_upload_diagnostics_survive_local_workspace_cleanup(
 ):
     """Retain both uploader output channels and its actual exit on the shared claim."""
     job = build_local_odm_job(local_rgb_entry(), batch_id="capture", job_name="capture-upload")
-    upload = job["spec"]["template"]["spec"]["containers"][0]
+    upload = pod_spec_of(job)["containers"][0]
     work = tmp_path / "work"
     (work / "odm_orthophoto").mkdir(parents=True)
     (work / "odm_orthophoto/odm_orthophoto.tif").write_text("raster")

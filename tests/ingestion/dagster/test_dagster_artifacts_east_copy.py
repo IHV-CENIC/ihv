@@ -12,22 +12,16 @@ from time import time
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
+
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
 def _east_copy_script() -> str:
     """Return the shell script of the East copy CronJob."""
-    document = next(
-        d
-        for d in yaml.safe_load_all(
-            (ROOT / "storage/k8s/dagster-artifacts-east.yaml").read_text()
-        )
-        if d["kind"] == "CronJob"
-    )
-    return document["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0][
-        "args"
-    ][0]
+    document = manifest_resource(ROOT / "storage/k8s/dagster-artifacts-east.yaml", "CronJob")
+    return pod_spec_of(document)["containers"][0]["args"][0]
 
 
 # The fake follows the rclone 1.75 rules for a local copy. Without `--checksum`, a
@@ -541,7 +535,7 @@ def test_east_only_readback_rejects_a_zero_filled_journal(
     manifest = yaml.safe_load(
         (ROOT / "storage/k8s/dagster-artifacts-east-readback.job.yaml").read_text()
     )
-    script = manifest["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = pod_spec_of(manifest)["containers"][0]["args"][0]
     script = script.replace("/tmp/", f"{tmp_path}/").replace("/backup/", f"{backup}/")
     script = script.replace('"${receipt_files}" -ge 50000', '"${receipt_files}" -ge 1')
     env = os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"}

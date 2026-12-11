@@ -1,15 +1,16 @@
 """Require a separate West recovery copy while preserving native writer identity."""
 
 from pathlib import Path
-import yaml
+
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 
 
 def test_west_recovery_copy_preserves_native_storage_and_verified_sources():
     """Preserve old storage and fencing while metrics follow the active replacement."""
-    documents = list(yaml.safe_load_all(Path("map/k8s/postgis-west-replica.yaml").read_text()))
-    certificate = next(d for d in documents if d["kind"] == "Certificate")
-    cluster = next(d for d in documents if d["kind"] == "Cluster")
-    service = next(d for d in documents if d["kind"] == "Service")
+    documents = manifest_documents(Path("map/k8s/postgis-west-replica.yaml"))
+    certificate = manifest_resource(documents, "Certificate")
+    cluster = manifest_resource(documents, "Cluster")
+    service = manifest_resource(documents, "Service")
     assert all(d["metadata"]["namespace"] == "ihv-cenic" for d in documents)
     assert cluster["metadata"]["name"] == "map-postgis-west"
     assert cluster["metadata"]["annotations"]["cnpg.io/fencedInstances"] == '["*"]'
@@ -53,12 +54,8 @@ def test_west_recovery_copy_preserves_native_storage_and_verified_sources():
         "cnpg.io/cluster": "map-postgis-west-recovery-20261002",
         "cnpg.io/instanceRole": "primary",
     }
-    monitor = next(
-        d
-        for d in yaml.safe_load_all(
-            Path("map/k8s/postgis-regional-monitoring.yaml").read_text()
-        )
-        if d["kind"] == "ServiceMonitor"
+    monitor = manifest_resource(
+        Path("map/k8s/postgis-regional-monitoring.yaml"), "ServiceMonitor"
     )
     assert service["metadata"]["labels"] == {
         **monitor["spec"]["selector"]["matchLabels"],

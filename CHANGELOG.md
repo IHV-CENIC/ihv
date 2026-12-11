@@ -2,6 +2,15 @@
 
 ## 2026-12-10
 
+- Tests now read Kubernetes manifests through `tests/support/k8s_manifest_support.py`. 140 test
+  files and 2 support modules use it. `manifest_documents` replaces 122 inline
+  `yaml.safe_load_all` reads, and 39 files no longer import `yaml`. 316 Pod spec reads now call
+  `pod_spec_of`, which also walks a CronJob's job template. 94 lookups by kind and name now
+  call `manifest_resource`. It fails when no document or more than one document matches. The
+  `next(...)` searches it replaces took the first match. The empty-document guards and two
+  loaders that only passed documents through are gone. Folder walks keep their check for
+  documents that are not mappings. The affected files pass the same 1696 main and 48 Dagster
+  tests as before. Nine tests cover the helpers.
 - Nineteen test files now run their local HTTP servers through `serving` in
   `tests/support/http_server_support.py`. It stops the server, closes its socket, and joins the
   thread, even when the test body fails. Before, each test did this by hand. The public summary

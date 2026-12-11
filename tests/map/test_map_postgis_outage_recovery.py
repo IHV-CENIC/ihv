@@ -4,26 +4,22 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
+
 NAME = "map-postgis-west-recovery-20261002"
 MANIFEST = Path(__file__).resolve().parents[2] / "map/k8s/postgis-west-recovery-20261002.yaml"
 
 
 def test_recovery_uses_independent_claims_and_preserves_the_original_fence() -> None:
     """Require independent storage and preserve the unavailable original writer fence."""
-    certificate, cluster = list(yaml.safe_load_all(MANIFEST.read_text()))
+    certificate, cluster = manifest_documents(MANIFEST)
     assert certificate["kind"] == "Certificate"
     assert cluster["kind"] == "Cluster"
     assert cluster["metadata"]["name"] == NAME
     spec = cluster["spec"]
     assert spec["replica"] == {"primary": NAME, "source": "map-postgis-east"}
     assert "promotionToken" not in spec["replica"]
-    original = next(
-        d
-        for d in yaml.safe_load_all(
-            MANIFEST.with_name("postgis-west-replica.yaml").read_text()
-        )
-        if d["kind"] == "Cluster"
-    )
+    original = manifest_resource(MANIFEST.with_name("postgis-west-replica.yaml"), "Cluster")
     assert original["metadata"]["annotations"]["cnpg.io/fencedInstances"] == '["*"]'
     assert spec["bootstrap"]["pg_basebackup"]["source"] == "map-postgis-east"
     assert set(spec["bootstrap"]) == {"pg_basebackup"}
@@ -39,7 +35,7 @@ def test_recovery_uses_independent_claims_and_preserves_the_original_fence() -> 
 
 def test_recovery_keeps_verified_server_and_replication_trust() -> None:
     """Preserve hostname verification and existing replication identity for the active copy."""
-    certificate, cluster = list(yaml.safe_load_all(MANIFEST.read_text()))
+    certificate, cluster = manifest_documents(MANIFEST)
     spec = cluster["spec"]
     identity = certificate["spec"]
     assert spec["certificates"]["serverTLSSecret"] == identity["secretName"]

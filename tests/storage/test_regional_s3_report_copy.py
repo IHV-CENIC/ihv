@@ -7,7 +7,8 @@ import subprocess
 import sys
 
 import pytest
-import yaml
+
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 @pytest.mark.parametrize(
@@ -98,10 +99,10 @@ def test_report_jobs_take_their_scripts_from_the_operations_image(
     """Each Job copies image-owned scripts into scratch volumes and mounts no ConfigMap."""
     root = Path(__file__).resolve().parents[2]
     dockerfile = (root / "k8s/images/Dockerfile.operations").read_text()
-    jobs = list(yaml.safe_load_all((root / "storage/k8s" / manifest).read_text()))
+    jobs = manifest_documents(root / "storage/k8s" / manifest)
     assert all(job["kind"] == "Job" for job in jobs)
     for job in jobs:
-        pod = job["spec"]["template"]["spec"]
+        pod = pod_spec_of(job)
         assert all("configMap" not in volume for volume in pod["volumes"])
         (installer,) = pod["initContainers"]
         assert "/ihv-operations@sha256:" in installer["image"]

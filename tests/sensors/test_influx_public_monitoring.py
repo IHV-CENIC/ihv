@@ -8,6 +8,11 @@ import sys
 
 import yaml
 
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 from tests.support.native_image_context import unpack_native_context
 from sensors.influxdb.public_api import deploy
 
@@ -16,10 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_deployed_source_and_network_boundary() -> None:
     """Deploy precisely the tested source and permit no database except the standby."""
-    objects = list(
-        yaml.safe_load_all((ROOT / "sensors/influxdb/public_api/deployment.yaml").read_text())
-    )
-    spec = objects[0]["spec"]["template"]["spec"]
+    objects = manifest_documents(ROOT / "sensors/influxdb/public_api/deployment.yaml")
+    spec = pod_spec_of(objects[0])
     (container,) = spec["containers"]
     assert "volumes" not in spec and "volumeMounts" not in container
     assert "/ihv-influx-public-api@sha256:" in container["image"]
@@ -27,11 +30,11 @@ def test_deployed_source_and_network_boundary() -> None:
     assert spec["containers"][0]["envFrom"] == [
         {"secretRef": {"name": "ihv-influx-public-read"}}
     ]
-    network = next(obj for obj in objects if obj["kind"] == "NetworkPolicy")
+    network = manifest_resource(objects, "NetworkPolicy")
     assert network["spec"]["egress"][0]["to"] == [
         {"podSelector": {"matchLabels": {"app": "influxdb-standby"}}}
     ]
-    ingress = next(obj for obj in objects if obj["kind"] == "Ingress")
+    ingress = manifest_resource(objects, "Ingress")
     assert ingress["spec"]["rules"][0]["http"]["paths"][0]["path"] == "/anonymous/"
 
 
@@ -60,10 +63,10 @@ def test_sustained_throttling_and_recovery(tmp_path: Path) -> None:
     """One burst stays silent, sustained rejections fire, and stopped traffic recovers."""
     executable = shutil.which("promtool")
     assert executable is not None, "promtool is required for PromQL replay"
-    docs = list(
-        yaml.safe_load_all((ROOT / "k8s/monitoring/influx-public-api.yaml").read_text())
+    rule_set = manifest_resource(
+        ROOT / "k8s/monitoring/influx-public-api.yaml", "PrometheusRule"
     )
-    spec = next(doc["spec"] for doc in docs if doc["kind"] == "PrometheusRule")
+    spec = rule_set["spec"]
     rule = spec["groups"][0]["rules"][0]
     rules_path = tmp_path / "rules.yaml"
     rules_path.write_text(yaml.safe_dump(spec))

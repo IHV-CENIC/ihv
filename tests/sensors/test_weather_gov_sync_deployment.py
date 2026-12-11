@@ -10,6 +10,7 @@ import yaml
 
 from common.io import kubectl
 from sensors.thingsboard import weather_gov_sync_deployment as sync_deployment
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_hourly_sync_manifest_uses_image_and_private_secret() -> None:
@@ -23,7 +24,7 @@ def test_hourly_sync_manifest_uses_image_and_private_secret() -> None:
     assert manifest["spec"]["schedule"] == "15 * * * *"
     assert manifest["spec"]["concurrencyPolicy"] == "Forbid"
     assert manifest["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 600
-    pod_spec = manifest["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(manifest)
     assert pod_spec["securityContext"]["runAsNonRoot"] is True
     container = pod_spec["containers"][0]
     assert "ihv-environmental-collectors@sha256:" in container["image"]
@@ -85,7 +86,7 @@ def test_deployment_binds_the_requested_namespace(
     assert applied[0] == "secret-manifest" and len(applied) == 2
     cronjob = yaml.safe_load(applied[1])
     assert cronjob["metadata"]["namespace"] == "test-namespace"
-    pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod = pod_spec_of(cronjob)
     assert pod["initContainers"][0]["name"] == "install-failure-archive"
     assert not any("configMap" in v for v in pod["volumes"])
 
@@ -97,7 +98,7 @@ def test_pinned_collector_entrypoint_has_native_image_qualification() -> None:
         (root / "tests/fixtures/weather-gov-image-entrypoints.json").read_text()
     )
     manifest = yaml.safe_load(sync_deployment.CRONJOB_MANIFEST_PATH.read_text())
-    container = manifest["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(manifest)["containers"][0]
     command = container["command"]
     application = command[command.index("--") + 1 :]
     module = application[application.index("-m") + 1]

@@ -3,7 +3,11 @@
 import json
 from pathlib import Path
 
-import yaml
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 K8S = Path(__file__).resolve().parents[2] / "map/k8s"
 
@@ -12,11 +16,9 @@ def test_replica_server_identities_cover_the_existing_writer_endpoint() -> None:
     """Require both promoted destinations to retain full hostname verification."""
     certificates = {
         item["metadata"]["name"]: item
-        for item in yaml.safe_load_all(
-            (K8S / "postgis-regional-server-certificates.yaml").read_text()
-        )
+        for item in manifest_documents(K8S / "postgis-regional-server-certificates.yaml")
     }
-    replicas = list(yaml.safe_load_all((K8S / "postgis-regional-replicas.yaml").read_text()))
+    replicas = manifest_documents(K8S / "postgis-regional-replicas.yaml")
     assert len(certificates) == len(replicas) == 2
     for replica in replicas:
         cluster = replica["metadata"]["name"]
@@ -47,12 +49,10 @@ def test_replication_trust_accepts_existing_peers_after_promotion() -> None:
     """Keep client trust distinct from server identity and reload renewed credentials."""
     certificates = {
         item["metadata"]["name"]: item["spec"]
-        for item in yaml.safe_load_all(
-            (K8S / "postgis-regional-certificates.yaml").read_text()
-        )
+        for item in manifest_documents(K8S / "postgis-regional-certificates.yaml")
         if item["kind"] == "Certificate"
     }
-    for replica in yaml.safe_load_all((K8S / "postgis-regional-replicas.yaml").read_text()):
+    for replica in manifest_documents(K8S / "postgis-regional-replicas.yaml"):
         refs = replica["spec"]["certificates"]
         client = certificates[refs["replicationTLSSecret"]]
         assert refs["clientCASecret"] == client["secretName"]
@@ -65,13 +65,9 @@ def test_replication_trust_accepts_existing_peers_after_promotion() -> None:
 
 def test_stac_outage_reads_do_not_change_writer_ownership() -> None:
     """Permit replica search without cache writes, weak TLS, or writer promotion."""
-    resources = list(yaml.safe_load_all((K8S / "postgis-pgstac.yaml").read_text()))
-    deployment = next(
-        item
-        for item in resources
-        if item["kind"] == "Deployment" and item["metadata"]["name"] == "map-stac-api"
-    )
-    pod = deployment["spec"]["template"]["spec"]
+    resources = manifest_documents(K8S / "postgis-pgstac.yaml")
+    deployment = manifest_resource(resources, "Deployment", "map-stac-api")
+    pod = pod_spec_of(deployment)
     assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-east"}
     container = pod["containers"][0]
     env = {item["name"]: item["value"] for item in container["env"]}
@@ -90,14 +86,10 @@ def test_stac_outage_reads_do_not_change_writer_ownership() -> None:
     assert volume["secret"]["items"] == [{"key": "tls.crt", "path": "tls.crt"}]
     assert container["readinessProbe"]["httpGet"]["path"] == "/collections"
     assert container["livenessProbe"]["httpGet"]["path"] == "/"
-    service = next(
-        item
-        for item in resources
-        if item["kind"] == "Service" and item["metadata"]["name"] == "map-postgis"
-    )
+    service = manifest_resource(resources, "Service", "map-postgis")
     assert service["spec"]["selector"] == {
         "cnpg.io/cluster": "map-postgis-west-recovery-20261002",
         "cnpg.io/instanceRole": "primary",
     }
-    native = next(item for item in resources if item["kind"] == "StatefulSet")
+    native = manifest_resource(resources, "StatefulSet")
     assert native["spec"]["replicas"] == 0

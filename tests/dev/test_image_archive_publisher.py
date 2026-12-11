@@ -11,6 +11,8 @@ import sys
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
+
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 PUBLISHER = REPOSITORY_ROOT / "k8s/images/publish_image_archive.sh"
@@ -120,9 +122,7 @@ def test_mcp_budget_allows_healthy_multichunk_publication(tmp_path, chunk_count)
         (REPOSITORY_ROOT / "k8s/jobs/build-support-image.job.yaml").read_text()
     )
     container = next(
-        c
-        for c in template["spec"]["template"]["spec"]["containers"]
-        if c["name"] == "image-publish"
+        c for c in pod_spec_of(template)["containers"] if c["name"] == "image-publish"
     )
     budget = next(
         v["value"] for v in container["env"] if v["name"] == "IMAGE_PUBLISH_ATTEMPT_TIMEOUT"

@@ -7,14 +7,16 @@ import subprocess
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
+
 ROOT = Path("sensors/influxdb/runtime")
 
 
 def test_discovery_uses_existing_patroni_endpoints():
     """Discover all three databases without changing workloads or credentials."""
-    docs = list(yaml.safe_load_all((ROOT / "timescaledb-monitoring.yaml").read_text()))
+    docs = manifest_documents(ROOT / "timescaledb-monitoring.yaml")
     services = [d for d in docs if d["kind"] == "Service"]
-    monitor = next(d for d in docs if d["kind"] == "ServiceMonitor")["spec"]
+    monitor = manifest_resource(docs, "ServiceMonitor")["spec"]
     assert {s["spec"]["selector"]["cluster-name"] for s in services} == {
         "thingsboard-timescaledb",
         "thingsboard-timescaledb-east",

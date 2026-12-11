@@ -6,6 +6,7 @@ import shlex
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import run_shell
 
 
@@ -46,7 +47,7 @@ def test_archive_job_preserves_context_credentials_resources_and_publisher(copie
     assert result.returncode == 0, result.stderr
     manifest = yaml.safe_load(result.stdout)
     assert manifest["metadata"]["name"] == "archive-proof"
-    spec = manifest["spec"]["template"]["spec"]
+    spec = pod_spec_of(manifest)
     init = {item["name"]: item for item in spec["initContainers"]}
     containers = {item["name"]: item for item in spec["containers"]}
     context = {item["name"]: item for item in init["fetch-context"]["env"]}

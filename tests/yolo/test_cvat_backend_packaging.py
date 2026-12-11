@@ -14,6 +14,7 @@ from tests.support.cvat_backup_packaging_support import (
     source_tree,
 )
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.native_image_context import unpack_native_context
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,7 +37,7 @@ def test_all_regional_commands_restore_from_the_image_context(tmp_path, monkeypa
     outside.mkdir()
     for job in jobs:
         assert job["spec"]["suspend"] is True
-        pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        pod = pod_spec_of(job)
         container = pod["containers"][0]
         assert "scripts" not in {v["name"] for v in pod["volumes"]}
         # The failure-logging wrapper runs the regional program as its child command.

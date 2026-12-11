@@ -6,20 +6,16 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 ROOT = Path(__file__).parents[2]
 
 
 def _pod_spec(path: str, name: str) -> dict[str, Any]:
-    for document in yaml.safe_load_all((ROOT / path).read_text()):
-        if document and document["kind"] == "Deployment":
-            if document["metadata"]["name"] == name:
-                return document["spec"]["template"]["spec"]
-    raise AssertionError(f"{path} has no Deployment {name}")
+    return pod_spec_of(manifest_resource(ROOT / path, "Deployment", name))
 
 
 @pytest.mark.parametrize(

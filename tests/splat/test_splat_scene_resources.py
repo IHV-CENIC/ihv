@@ -12,6 +12,7 @@ import yaml
 
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
 from k8s.dev.k8s_resource_ratio import find_ratio_violations
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -146,12 +147,12 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
         return [
             doc
             for path in sorted(captured.glob("*.yaml"))
-            for doc in yaml.safe_load_all(path.read_text())
-            if doc and doc.get("kind") == "Job"
+            for doc in manifest_documents(path)
+            if doc.get("kind") == "Job"
         ]
 
     if mode == "server":
-        runner = jobs()[0]["spec"]["template"]["spec"]["containers"][0]
+        runner = pod_spec_of(jobs()[0])["containers"][0]
         runner_env = env | {entry["name"]: entry["value"] for entry in runner["env"]}
         result = subprocess.run(
             runner["command"] + runner["args"],
@@ -208,8 +209,7 @@ def test_scene_resource_defaults_profiles_and_precedence(tmp_path, mode, scenari
             }
             expected["runner"] = {"requests": quantities, "limits": quantities}
     actual = {
-        role: job["spec"]["template"]["spec"]["containers"][0]["resources"]
-        for role, job in jobs.items()
+        role: pod_spec_of(job)["containers"][0]["resources"] for role, job in jobs.items()
     }
     assert actual == expected
     assert find_ratio_violations(tmp_path, 1.2, ["captured"]) == []
@@ -242,7 +242,7 @@ def test_artifact_upload_resource_configuration(tmp_path, scenario):
     expected = json.loads((ROOT / "tests/fixtures/splat-artifact-upload.json").read_text())
     selected = overrides if scenario == "export" else profile
     if selected:
-        expected["spec"]["template"]["spec"]["containers"][0]["resources"] = {
+        pod_spec_of(expected)["containers"][0]["resources"] = {
             "requests": {
                 "cpu": selected["ARTIFACT_UPLOAD_CPU_REQUEST"],
                 "memory": selected["ARTIFACT_UPLOAD_MEMORY"],
@@ -282,7 +282,7 @@ def test_scene_modes_share_children_and_configured_paths(tmp_path, tenant):
         jobs[mode] = capture_scene(directory, mode, selected)
     for role in ["colmap", "train"]:
         assert jobs["local"][role] == jobs["server"][role]
-        spec = jobs["local"][role]["spec"]["template"]["spec"]
+        spec = pod_spec_of(jobs["local"][role])
         container = spec["containers"][0]
         values = {entry["name"]: entry.get("value") for entry in container["env"]}
         assert values["WORK_DIR"] == f"/{tenant}/work"
@@ -297,10 +297,7 @@ def test_scene_modes_share_children_and_configured_paths(tmp_path, tenant):
         else:
             assert values["NS_METHOD"] == "splatfacto-big"
             assert values["EXPORT_VIDEO_ARGS"].endswith("alternate.json")
-    assert (
-        jobs["server"]["runner"]["spec"]["template"]["spec"]["serviceAccountName"]
-        == f"{tenant}-runner"
-    )
+    assert pod_spec_of(jobs["server"]["runner"])["serviceAccountName"] == f"{tenant}-runner"
 
 
 @pytest.mark.parametrize("colmap,train", [("0", "1"), ("1", "0")])
@@ -366,7 +363,7 @@ def test_server_render_only_is_read_only_and_honors_stage_selection(tmp_path, co
         timeout=30,
     )
     assert result.returncode == 0, result.stderr
-    runner = yaml.safe_load(result.stdout)["spec"]["template"]["spec"]["containers"][0]
+    runner = pod_spec_of(yaml.safe_load(result.stdout))["containers"][0]
     assert json.loads(state.read_text()) == {"unrelated-job": "preserve"}
     env.update({entry["name"]: entry["value"] for entry in runner["env"]})
     env["READ_ONLY_RENDER"] = "0"
@@ -390,7 +387,7 @@ def test_artifact_upload_preserves_configured_path_arguments(tmp_path):
         tmp_path, "local", {"SCENE_WORK_DIR": str(work)}, {"SCENE_CAPTURE_ARTIFACT": "1"}
     )
     job = yaml.safe_load((tmp_path / "artifact-upload.yaml").read_text())
-    container = job["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(job)["containers"][0]
     aws = tmp_path / "bin/aws"
     calls = tmp_path / "aws.jsonl"
     aws.write_text(
@@ -429,7 +426,7 @@ def test_scene_mapping_defaults_to_gpu_and_preserves_explicit_cpu(
     """Use the qualified GPU path by default while retaining explicit CPU allocations."""
     selected = {"COLMAP_MAPPER_USE_GPU": "0", "COLMAP_GPU_COUNT": "0"} if cpu_override else {}
     jobs = capture_scene(tmp_path, mode, selected)
-    container = jobs["colmap"]["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(jobs["colmap"])["containers"][0]
     values = {entry["name"]: entry.get("value") for entry in container["env"]}
     assert values["COLMAP_MAPPER_USE_GPU"] == ("0" if cpu_override else "1")
     assert container["resources"]["requests"].get("nvidia.com/gpu", "0") == (

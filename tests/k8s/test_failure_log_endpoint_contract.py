@@ -8,8 +8,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents
 from tests.support.shell_script_test_support import (
     write_executable,
     write_kubectl_secret_fake,
@@ -127,7 +127,7 @@ def test_failure_log_wrappers_map_the_dedicated_endpoint_from_the_s3_secret() ->
 
     wrapper_count = 0
     for relative_path in RUNTIME_MANIFESTS:
-        documents = yaml.safe_load_all((REPO_ROOT / relative_path).read_text(encoding="utf-8"))
+        documents = manifest_documents(REPO_ROOT / relative_path)
         for container in _containers(list(documents)):
             if not _uses_failure_log_wrapper(container):
                 continue

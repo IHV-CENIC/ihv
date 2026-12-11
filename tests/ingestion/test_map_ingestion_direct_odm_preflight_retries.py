@@ -11,6 +11,7 @@ import ingestion.odm.direct_odm_preflight_retries as direct_odm_preflight_retrie
 from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
 from tests.support.direct_odm_job_test_support import stage_node_affinity
 from ingestion.odm.direct_odm_metadata_job import odm_retry_metadata_job_name
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_failed_ceph_entry_can_request_orientation_preflight_without_processor(
@@ -56,11 +57,8 @@ def test_failed_ceph_entry_can_request_orientation_preflight_without_processor(
     assert job["metadata"]["name"] == odm_retry_metadata_job_name(
         dataset_id, "orientation-review-one"
     )
-    assert job["spec"]["template"]["spec"]["containers"][0]["name"] == "metadata"
-    assert (
-        "ODM orientation ineligible"
-        in job["spec"]["template"]["spec"]["containers"][0]["args"][0]
-    )
+    assert pod_spec_of(job)["containers"][0]["name"] == "metadata"
+    assert "ODM orientation ineligible" in pod_spec_of(job)["containers"][0]["args"][0]
     assert json.loads(manifest_path.read_text()) == manifest
     audit = tmp_path / "direct-odm-batch" / "orientation-preflight-audits"
     audit_files = list(audit.glob("*.json"))
@@ -138,7 +136,7 @@ def test_node_local_preflight_downloads_sources_and_keeps_token_evidence(
 
     assert result["job_name"] == metadata_name
     assert len(api.created) == 1
-    pod = api.created[0]["spec"]["template"]["spec"]
+    pod = pod_spec_of(api.created[0])
     assert [container["name"] for container in pod["initContainers"]] == ["download"]
     assert pod["containers"][0]["name"] == "metadata"
     assert pod["volumes"][0] == {

@@ -11,6 +11,7 @@ import sys
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -128,7 +129,7 @@ def test_splat_image_profile_controls_public_submission(
     job = yaml.safe_load((capture / "0.yaml").read_text())
     assert job["spec"]["backoffLimit"] == 2
     assert job["spec"]["activeDeadlineSeconds"] == 9000
-    spec = job["spec"]["template"]["spec"]
+    spec = pod_spec_of(job)
     stages = {c["name"]: c for c in spec["initContainers"]}
     assert stages["kaniko-build"]["image"] == expected["KANIKO_IMAGE"]
     assert (
@@ -197,9 +198,7 @@ def test_splat_image_profile_controls_public_submission(
     assert trainer.returncode == 0, trainer.stderr
     assert len(list(capture.glob("*.yaml"))) == 2
     trainer_job = yaml.safe_load((capture / "1.yaml").read_text())
-    trainer_stages = {
-        c["name"]: c for c in trainer_job["spec"]["template"]["spec"]["initContainers"]
-    }
+    trainer_stages = {c["name"]: c for c in pod_spec_of(trainer_job)["initContainers"]}
     assert (
         f"--build-arg=BASE_TRAIN_IMAGE={expected['BASE_TRAIN_IMAGE']}"
         in trainer_stages["kaniko-build"]["args"]

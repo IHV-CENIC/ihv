@@ -7,7 +7,12 @@ import subprocess
 import time
 
 import pytest
-import yaml
+
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 MAP = Path(__file__).resolve().parents[2] / "map"
 PACKAGED_GUARD = MAP / "postgres/writer_guard"
@@ -134,8 +139,8 @@ def test_invalid_fence_configuration_never_starts_postgres(guard, path):
 
 def test_guard_is_mounted_on_the_native_writer_with_a_persistent_fence():
     """Keep the marker on the data claim but outside replicated PostgreSQL contents."""
-    objects = list(yaml.safe_load_all((MAP / "k8s/postgis-pgstac.yaml").read_text()))
-    pod = next(d for d in objects if d["kind"] == "StatefulSet")["spec"]["template"]["spec"]
+    objects = manifest_documents(MAP / "k8s/postgis-pgstac.yaml")
+    pod = pod_spec_of(manifest_resource(objects, "StatefulSet"))
     writer = next(c for c in pod["containers"] if c["name"] == "postgis")
     assert writer["command"] == ["sh", "/writer-guard/start.sh"]
     env = {e["name"]: e["value"] for e in writer["env"]}

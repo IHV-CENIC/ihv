@@ -4,11 +4,17 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
+
 
 def test_reload_failure_does_not_gate_primary_or_mount_private_ca():
-    documents = list(yaml.safe_load_all(Path("map/k8s/postgis-pgstac.yaml").read_text()))
-    source = next(d for d in documents if d["kind"] == "StatefulSet")
-    spec = source["spec"]["template"]["spec"]
+    documents = manifest_documents(Path("map/k8s/postgis-pgstac.yaml"))
+    source = manifest_resource(documents, "StatefulSet")
+    spec = pod_spec_of(source)
     containers = {c["name"]: c for c in spec["containers"]}
     reload = containers["tls-reload"]
     assert not {"readinessProbe", "livenessProbe", "startupProbe"} & reload.keys()
@@ -29,11 +35,8 @@ def test_reload_failure_does_not_gate_primary_or_mount_private_ca():
 
 
 def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_dependency():
-    monitor, native = list(
-        yaml.safe_load_all(Path("map/k8s/postgis-tls-health.yaml").read_text())
-    )
-    job = monitor["spec"]["jobTemplate"]["spec"]
-    spec = job["template"]["spec"]
+    monitor, native = manifest_documents(Path("map/k8s/postgis-tls-health.yaml"))
+    spec = pod_spec_of(monitor)
     assert spec["automountServiceAccountToken"] is False
     assert "nodeSelector" not in spec
     node_affinity = spec["affinity"]["nodeAffinity"]
@@ -63,19 +66,17 @@ def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_de
     assert "--reload-health-port" not in command
     assert native["metadata"]["name"] == "map-postgis-native-reload-health"
     assert native["spec"]["suspend"] is True
-    assert native["spec"]["jobTemplate"]["spec"]["template"]["spec"]["nodeSelector"] == {
-        "topology.kubernetes.io/region": "us-west"
-    }
+    assert pod_spec_of(native)["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
     assert monitor["spec"].get("suspend", False) is False
     assert len(spec["volumes"]) == 1
     assert spec["volumes"][0]["secret"]["items"] == [{"key": "tls.crt", "path": "tls.crt"}]
 
 
 def test_native_reload_monitor_is_independent_and_has_no_credentials():
-    _, monitor = list(yaml.safe_load_all(Path("map/k8s/postgis-tls-health.yaml").read_text()))
+    _, monitor = manifest_documents(Path("map/k8s/postgis-tls-health.yaml"))
     job = monitor["spec"]["jobTemplate"]["spec"]
     assert job["backoffLimit"] == 0
-    spec = job["template"]["spec"]
+    spec = pod_spec_of(monitor)
     assert spec["automountServiceAccountToken"] is False
     assert "volumes" not in spec
     container = spec["containers"][0]
@@ -96,7 +97,7 @@ def test_tls_checks_allow_a_slow_first_download_and_end_before_the_next_run():
     download. Each check still ends before its next 15-minute schedule.
     """
     monitors = [
-        *yaml.safe_load_all(Path("map/k8s/postgis-tls-health.yaml").read_text()),
+        *manifest_documents(Path("map/k8s/postgis-tls-health.yaml")),
         yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text()),
     ]
     assert len(monitors) == 3

@@ -6,6 +6,7 @@ import json
 import pytest
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, constrain_job_nodes, load_manifest
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def job(terms=None):
@@ -41,8 +42,8 @@ def test_exclusions_are_anded_into_every_existing_or_term_without_mutation():
         avoid_nodes=["transient"],
     )
     assert original == before
-    pod = result["spec"]["template"]["spec"]
-    assert pod["nodeSelector"] == original["spec"]["template"]["spec"]["nodeSelector"]
+    pod = pod_spec_of(result)
+    assert pod["nodeSelector"] == pod_spec_of(original)["nodeSelector"]
     terms = pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
         "nodeSelectorTerms"
     ]
@@ -59,7 +60,7 @@ def test_exclusions_are_anded_into_every_existing_or_term_without_mutation():
     assert terms[0]["matchExpressions"][0]["key"] == "zone"
     assert (
         terms[1]["matchFields"]
-        == before["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+        == pod_spec_of(before)["affinity"]["nodeAffinity"][
             "requiredDuringSchedulingIgnoredDuringExecution"
         ]["nodeSelectorTerms"][1]["matchFields"]
     )
@@ -105,7 +106,7 @@ def test_workload_scope_and_runtime_pool_changes(tmp_path):
         eligible_nodes=["new-host"],
         registry_path=registry_path,
     )
-    expressions = result["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+    expressions = pod_spec_of(result)["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"]
     assert expressions == [

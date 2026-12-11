@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-import yaml
+from tests.support.k8s_manifest_support import manifest_documents
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "map/k8s/postgis-regional-certificates.yaml"
@@ -10,7 +10,7 @@ MANIFEST = ROOT / "map/k8s/postgis-regional-certificates.yaml"
 
 def test_replication_certificates_use_only_namespace_owned_issuers() -> None:
     """Keep the certificate chain within the authorized application namespace."""
-    documents = list(yaml.safe_load_all(MANIFEST.read_text()))
+    documents = manifest_documents(MANIFEST)
     issuers = {item["metadata"]["name"] for item in documents if item["kind"] == "Issuer"}
     certificates = [item for item in documents if item["kind"] == "Certificate"]
     assert len(certificates) == 3
@@ -29,7 +29,7 @@ def test_server_and_replication_client_have_separate_tls_identities() -> None:
     """Prevent a client identity from becoming a server or certificate authority."""
     certificates = {
         item["metadata"]["name"]: item["spec"]
-        for item in yaml.safe_load_all(MANIFEST.read_text())
+        for item in manifest_documents(MANIFEST)
         if item["kind"] == "Certificate"
     }
     ca = certificates["map-postgis-native-ca"]

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
@@ -12,6 +11,11 @@ from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring.prometheus_alert_scope import AlertScope
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 ROOT = Path(__file__).parents[2]
 MANIFEST = ROOT / "k8s/monitoring/prometheus-email-bridge.yaml"
@@ -55,21 +59,15 @@ def test_database_alerts_enter_the_owned_email_delivery_scope(manifest: str) -> 
     assert document["metadata"]["labels"]["role"] == "alert-rules"
 
 
-def _documents() -> list[dict[str, Any]]:
-    """Return every non-empty YAML document in the deployed bridge manifest."""
-
-    return [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]
-
-
 def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
     """Give the CronJob one narrow Role and keep its guaranteed resource limits."""
 
-    documents = _documents()
-    role = next(document for document in documents if document["kind"] == "Role")
-    cronjob = next(document for document in documents if document["kind"] == "CronJob")
+    documents = manifest_documents(MANIFEST)
+    role = manifest_resource(documents, "Role")
+    cronjob = manifest_resource(documents, "CronJob")
     rule = role["rules"][0]
     job_spec = cronjob["spec"]["jobTemplate"]["spec"]
-    pod_spec = job_spec["template"]["spec"]
+    pod_spec = pod_spec_of(cronjob)
     container = pod_spec["containers"][0]
     environment = {entry["name"]: entry for entry in container["env"]}
 

@@ -20,6 +20,11 @@ from k8s.nodes.cluster_node_exclusions import (
     review,
     sync,
 )
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 
 def _node_profiles(data: dict, node: str) -> set[str]:
@@ -171,13 +176,8 @@ def _required_hostname_exclusions(affinity: dict) -> set[str]:
 
 
 def _pod_affinity(path: str, kind: str, name: str) -> dict:
-    documents = yaml.safe_load_all((ROOT / path).read_text())
-    workload = next(
-        doc
-        for doc in documents
-        if doc and doc["kind"] == kind and doc["metadata"]["name"] == name
-    )
-    return workload["spec"]["template"]["spec"]["affinity"]
+    workload = manifest_resource(ROOT / path, kind, name)
+    return pod_spec_of(workload)["affinity"]
 
 
 def test_core_services_avoid_the_unstable_west_hosts():
@@ -325,7 +325,7 @@ def test_review_cli_exit_status_and_cronjob_contract(tmp_path):
     assert json.loads(result.stdout)["due"]
     cronjob = yaml.safe_load((ROOT / "k8s/monitoring/cluster-node-review.yaml").read_text())
     assert cronjob["spec"]["schedule"] == "0 16 * * 1"
-    pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod = pod_spec_of(cronjob)
     assert pod["automountServiceAccountToken"] is False
     manifest_option, manifest_path = pod["containers"][0]["command"][-2:]
     assert manifest_option == "--manifest"
@@ -391,7 +391,7 @@ def test_cpu_placement_excludes_accelerator_hosts_and_retains_shared_health_poli
     }
     original = deepcopy(job)
     result = constrain_cpu_job_nodes(job, profiles=["dagster-runs"], node_inventory=nodes)
-    pod = result["spec"]["template"]["spec"]
+    pod = pod_spec_of(result)
     terms = pod["affinity"]["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][
         "nodeSelectorTerms"
     ]
@@ -402,7 +402,7 @@ def test_cpu_placement_excludes_accelerator_hosts_and_retains_shared_health_poli
         e["operator"] == "NotIn" and excluded in e["values"]
         for e in terms[0]["matchExpressions"]
     )
-    assert pod["nodeSelector"] == original["spec"]["template"]["spec"]["nodeSelector"]
+    assert pod["nodeSelector"] == pod_spec_of(original)["nodeSelector"]
     assert job == original
 
 
@@ -478,14 +478,14 @@ def test_regional_copies_avoid_the_unstable_west_hosts():
     data = load_manifest(MANIFEST)
     path = "storage/k8s/regional-s3-artifacts.yaml"
     assert path in data["targets"]
-    documents = yaml.safe_load_all((ROOT / path).read_text())
-    cronjobs = [doc for doc in documents if doc and doc["kind"] == "CronJob"]
+    documents = manifest_documents(ROOT / path)
+    cronjobs = [doc for doc in documents if doc["kind"] == "CronJob"]
     assert {cronjob["metadata"]["name"] for cronjob in cronjobs} == {
         "regional-s3-artifacts-central",
         "regional-s3-artifacts-east",
     }
     for cronjob in cronjobs:
-        affinity = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["affinity"]
+        affinity = pod_spec_of(cronjob)["affinity"]
         assert _required_hostname_exclusions(affinity) == set(
             data["profiles"]["core-services"]
         ), cronjob["metadata"]["name"]

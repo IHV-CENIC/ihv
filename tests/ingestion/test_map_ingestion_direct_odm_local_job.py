@@ -10,6 +10,7 @@ from ingestion.odm.direct_odm_local_job import (
     build_local_odm_job,
 )
 from tests.support.direct_odm_job_test_support import local_rgb_entry
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_local_processor_retains_the_standard_48_hour_deadline():
@@ -30,7 +31,7 @@ def test_local_job_rejects_exclusions_without_root_scope():
 def test_local_job_keeps_all_stages_on_one_disk():
     """Keep large source and output files local while persisting processor logs."""
     job = build_local_odm_job(local_rgb_entry(), batch_id="test")
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     assert pod["volumes"][0] == {"name": "workspace", "emptyDir": {"sizeLimit": "80Gi"}}
     assert next(volume for volume in pod["volumes"] if volume["name"] == "diagnostics") == {
         "name": "diagnostics",
@@ -61,7 +62,7 @@ def test_local_metadata_preflight_uses_small_disk_and_shared_evidence():
         batch_id="orientation-retry-preflight",
         job_name="map-odm-metadata-rgb-example-retry-one",
     )
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     assert pod["volumes"][0] == {"name": "workspace", "emptyDir": {"sizeLimit": "64Gi"}}
     assert pod["volumes"][-1]["persistentVolumeClaim"]["claimName"] == (
         DIRECT_ODM_SCRATCH_CLAIM
@@ -82,7 +83,7 @@ def test_local_workspace_override_reserves_each_stage_without_changing_processin
     larger = build_local_odm_job(
         {**local_rgb_entry(), "local_workspace_gib": 656}, batch_id="test"
     )
-    pod = larger["spec"]["template"]["spec"]
+    pod = pod_spec_of(larger)
     assert pod["volumes"][0]["emptyDir"]["sizeLimit"] == "656Gi"
     pod["volumes"][0]["emptyDir"]["sizeLimit"] = "80Gi"
     for container in [*pod["initContainers"], *pod["containers"]]:
@@ -97,8 +98,8 @@ def test_local_memory_override_changes_only_processor_reservation():
     record = {**local_rgb_entry(), "file_count": 3485, "total_size": 35130097664}
     baseline = build_local_odm_job(record, batch_id="test")
     larger = build_local_odm_job({**record, "local_process_memory_gib": 512}, batch_id="test")
-    baseline_pod = baseline["spec"]["template"]["spec"]
-    pod = larger["spec"]["template"]["spec"]
+    baseline_pod = pod_spec_of(baseline)
+    pod = pod_spec_of(larger)
     assert baseline_pod["initContainers"][1]["resources"]["limits"]["memory"] == "320Gi"
     for role in ("requests", "limits"):
         assert pod["initContainers"][1]["resources"][role]["memory"] == "512Gi"
@@ -136,7 +137,7 @@ def test_native_exclusions_remove_only_named_downloaded_previews(tmp_path):
     record["file_count"] = 1
     record["excluded_native_image_names"] = ["preview_F.JPG"]
     job = build_local_odm_job(record, batch_id="test")
-    script = job["spec"]["template"]["spec"]["initContainers"][0]["args"][0]
+    script = pod_spec_of(job)["initContainers"][0]["args"][0]
     start = script.index("test -f ")
     script = script[start:].replace("/workspace/odm-rgb-example", str(tmp_path))
     images = tmp_path / "images"

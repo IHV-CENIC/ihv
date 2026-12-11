@@ -3,7 +3,7 @@
 from pathlib import Path
 import re
 
-import yaml
+from tests.support.k8s_manifest_support import manifest_resource
 
 
 ROOT = Path(__file__).parents[2]
@@ -11,8 +11,7 @@ DOCKERFILE = ROOT / "k8s/monitoring/Dockerfile.alert-audit-postgres"
 
 
 def _cluster_spec(manifest: str = "alert-audit-postgres.yaml") -> dict:
-    documents = yaml.safe_load_all((ROOT / "k8s/monitoring" / manifest).read_text())
-    return next(item for item in documents if item["kind"] == "Cluster")["spec"]
+    return manifest_resource(ROOT / "k8s/monitoring" / manifest, "Cluster")["spec"]
 
 
 def test_archive_image_names_the_account_that_owns_the_audit_data() -> None:

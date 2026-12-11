@@ -1,5 +1,6 @@
 """Keep the Dagster control plane and launched runs off database admin credentials."""
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.map_ingestion_dagster_test_support import (
     dagster_instance_config,
     dagster_manifest_resources,
@@ -11,7 +12,7 @@ def test_dagster_uses_only_its_runtime_database_secret() -> None:
     for deployment in dagster_manifest_resources("Deployment"):
         refs = [
             s["secretRef"]["name"]
-            for c in deployment["spec"]["template"]["spec"]["containers"]
+            for c in pod_spec_of(deployment)["containers"]
             for s in c.get("envFrom", [])
             if "secretRef" in s
         ]

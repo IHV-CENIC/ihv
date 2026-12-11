@@ -14,6 +14,7 @@ import yaml
 
 from tests.support.influx_runtime_test_support import prepend_image_source_dirs
 from tests.support.influx_runtime_test_support import watchdog as watchdog
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -118,7 +119,7 @@ def test_regional_jobs_have_only_their_own_readonly_mount(region):
         f"influxdb-restore-drill{suffix}.yaml",
     ):
         job = yaml.safe_load((RUNTIME / filename).read_text())
-        pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        pod = pod_spec_of(job)
         assert pod["volumes"] == [
             {
                 "name": "snapshots",

@@ -9,6 +9,11 @@ import pytest
 import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 from tests.support.prometheus_alert_test_support import replay_alert_rule
 
 
@@ -23,21 +28,21 @@ def _ready(labels: str) -> str:
 
 def _documents(name: str) -> list[dict[str, Any]]:
     """Read the maintained independent-audit resources."""
-    return list(yaml.safe_load_all((DIRECTORY / name).read_text()))
+    return manifest_documents(DIRECTORY / name)
 
 
 def test_both_audit_databases_expose_the_replay_metric() -> None:
     """Qualify replay metrics before and after a regional switchover."""
     resources = _documents("alert-audit-monitoring.yaml")
-    config = next(item for item in resources if item["kind"] == "ConfigMap")
-    monitor = next(item for item in resources if item["kind"] == "ServiceMonitor")
+    config = manifest_resource(resources, "ConfigMap")
+    monitor = manifest_resource(resources, "ServiceMonitor")
     query = yaml.safe_load(config["data"]["queries"])["ihv_audit_replay_backlog"]
     assert query["primary"] is True
     metrics_regex = monitor["spec"]["endpoints"][0]["metricRelabelings"][0]["regex"]
     assert re.fullmatch(metrics_regex, "cnpg_ihv_audit_replay_backlog_bytes")
 
     for filename in ("alert-audit-postgres.yaml", "alert-audit-postgres-east.yaml"):
-        cluster = next(item for item in _documents(filename) if item["kind"] == "Cluster")
+        cluster = manifest_resource(_documents(filename), "Cluster")
         assert cluster["spec"]["monitoring"]["customQueriesConfigMap"] == [
             {"name": config["metadata"]["name"], "key": "queries"}
         ]
@@ -152,7 +157,7 @@ def test_audit_receiver_is_internal_and_uses_only_its_database_identity() -> Non
     deployment = documents[0]
     assert deployment["metadata"]["name"] == "ihv-alert-audit"
     assert deployment["spec"]["replicas"] == 2
-    pod = deployment["spec"]["template"]["spec"]
+    pod = pod_spec_of(deployment)
     assert pod["automountServiceAccountToken"] is False
     assert not {"map-postgis-credentials", "ihv-prometheus-email-smtp"} & {
         item["valueFrom"]["secretKeyRef"]["name"]
@@ -188,7 +193,7 @@ def test_audit_receiver_is_internal_and_uses_only_its_database_identity() -> Non
             },
         }
     ]
-    service = next(item for item in documents if item["kind"] == "Service")
+    service = manifest_resource(documents, "Service")
     assert service["spec"]["type"] == "ClusterIP"
     assert service["spec"]["selector"] == {"app": "ihv-alert-audit"}
     assert pod["containers"][0]["readinessProbe"]["httpGet"]["path"] == "/readyz"
@@ -202,8 +207,8 @@ def test_audit_receiver_is_internal_and_uses_only_its_database_identity() -> Non
 def test_migration_and_runtime_share_image_and_independent_database() -> None:
     """Bootstrap the same independent schema the unchanged receiver checks."""
     job = _documents("alert-audit-schema.yaml")[0]
-    runtime = _documents("alert-audit-api.yaml")[0]["spec"]["template"]["spec"]
-    pod = job["spec"]["template"]["spec"]
+    runtime = pod_spec_of(_documents("alert-audit-api.yaml")[0])
+    pod = pod_spec_of(job)
     container = pod["containers"][0]
     assert container["image"] == runtime["containers"][0]["image"]
     assert "@sha256:" in container["image"]
@@ -223,8 +228,8 @@ def test_new_placements_are_registered_and_follow_owned_profiles() -> None:
     registry = load_manifest(MANIFEST)
     for name in ("alert-audit-api.yaml", "alert-audit-schema.yaml"):
         assert "k8s/monitoring/" + name in registry["targets"]
-    api = _documents("alert-audit-api.yaml")[0]["spec"]["template"]["spec"]
-    schema = _documents("alert-audit-schema.yaml")[0]["spec"]["template"]["spec"]
+    api = pod_spec_of(_documents("alert-audit-api.yaml")[0])
+    schema = pod_spec_of(_documents("alert-audit-schema.yaml")[0])
     assert schema["affinity"]["nodeAffinity"] == api["affinity"]["nodeAffinity"]
     for pod in (api, schema):
         exclusions = pod["affinity"]["nodeAffinity"][
@@ -668,7 +673,7 @@ def test_wal_archive_failures_alert_before_the_wal_volume_fills(
 ) -> None:
     """A failed archiver keeps WAL on the volume, which fills in about 20 hours."""
     resources = _documents("alert-audit-monitoring.yaml")
-    monitor = next(item for item in resources if item["kind"] == "ServiceMonitor")
+    monitor = manifest_resource(resources, "ServiceMonitor")
     metrics_regex = monitor["spec"]["endpoints"][0]["metricRelabelings"][0]["regex"]
     for name in (
         "cnpg_pg_stat_archiver_last_failed_time",

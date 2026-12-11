@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-import yaml
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 
 MANIFEST = Path("storage/k8s/s3-to-cephfs-cronjob.yaml")
@@ -16,14 +16,7 @@ MANIFEST = Path("storage/k8s/s3-to-cephfs-cronjob.yaml")
 def _cronjob(name: str) -> dict[str, Any]:
     """Return one named CronJob from the storage manifest."""
 
-    documents = yaml.safe_load_all(MANIFEST.read_text(encoding="utf-8"))
-    return next(
-        document
-        for document in documents
-        if document
-        and document.get("kind") == "CronJob"
-        and document["metadata"]["name"] == name
-    )
+    return manifest_resource(MANIFEST, "CronJob", name)
 
 
 def test_s3_to_cephfs_release_sidecar_deletes_successful_sync_lease() -> None:
@@ -47,9 +40,7 @@ def test_s3_to_cephfs_ignores_finder_metadata_at_every_depth() -> None:
 
 def test_mirror_failure_runtime_includes_audited_smtp_configuration() -> None:
     """Use the native mirror image and the existing authenticated delivery archive."""
-    spec = _cronjob("ihv-s3-to-cephfs-nightly")["spec"]["jobTemplate"]["spec"]["template"][
-        "spec"
-    ]
+    spec = pod_spec_of(_cronjob("ihv-s3-to-cephfs-nightly"))
     sync = next(container for container in spec["containers"] if container["name"] == "sync")
     assert sync["image"].startswith(
         "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:"
@@ -78,7 +69,7 @@ def test_cephfs_cronjobs_keep_scoped_exclusions_and_west_preference() -> None:
         ],
     }
     for name, host_groups in excluded_hosts.items():
-        pod_spec = _cronjob(name)["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        pod_spec = pod_spec_of(_cronjob(name))
         assert pod_spec["affinity"]["nodeAffinity"][
             "preferredDuringSchedulingIgnoredDuringExecution"
         ] == [
@@ -113,9 +104,7 @@ def test_cephfs_cronjobs_keep_scoped_exclusions_and_west_preference() -> None:
 
 def test_media_refresh_reports_sorted_failure_to_lease_sidecar(tmp_path: Path) -> None:
     """A sorted-copy failure must keep the complete mirror from reporting success."""
-    sync = _cronjob("ihv-s3-to-cephfs-nightly")["spec"]["jobTemplate"]["spec"]["template"][
-        "spec"
-    ]["containers"][0]
+    sync = pod_spec_of(_cronjob("ihv-s3-to-cephfs-nightly"))["containers"][0]
     status_dir = tmp_path / "lease-status"
     script = sync["args"][0].replace("/lease-status", str(status_dir))
     script = script.replace("/tmp/rclone.conf", str(tmp_path / "rclone.conf"))

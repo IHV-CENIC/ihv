@@ -14,6 +14,7 @@ from ingestion.odm.direct_odm_source_selection import (
 from ingestion.odm.direct_odm_batch_transfer_jobs import _group_download_script
 
 from tests.support.direct_odm_selection_test_support import selected_entry
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_real_download_stages_only_selected_native_families(tmp_path: Path) -> None:
@@ -74,7 +75,7 @@ def test_selected_download_retries_reuse_complete_cache_and_retain_fragments(
         "total_size": 30,
     }
     job = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="retry")
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     assert pod.get("initContainers"), "Selected caches must normalize before the copy"
     init = pod["initContainers"][0]
     assert init["volumeMounts"] == [{"name": "workspace", "mountPath": "/cache"}]

@@ -11,6 +11,7 @@ import yaml
 from ingestion.dagster.diagnostics import instance_configmap as selection
 from ingestion.dagster.diagnostics.admitted_queue import deploy as admission
 from ingestion.dagster.diagnostics.alerts import deploy as alerts
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 NAME = "map-dagster-instance-future-v3"
@@ -82,9 +83,9 @@ def test_explicit_dagster_key_mapping_selects_the_same_instance():
 
     fixtures = objects()
     for name in selection.DEPLOYMENTS:
-        fixtures[("deployment", name)]["spec"]["template"]["spec"]["volumes"][1]["configMap"][
-            "items"
-        ] = [{"key": "dagster.yaml", "path": "dagster.yaml"}]
+        pod_spec_of(fixtures[("deployment", name)])["volumes"][1]["configMap"]["items"] = [
+            {"key": "dagster.yaml", "path": "dagster.yaml"}
+        ]
     assert (
         selection.load_instance_configmap(lambda kind, name: fixtures[(kind, name)], NAME)[
             "metadata"
@@ -124,7 +125,7 @@ def test_invalid_or_disagreeing_consumers_reject_before_configmap_read(change):
 
     fixtures = objects()
     daemon = fixtures[("deployment", selection.DEPLOYMENTS[0])]
-    pod = daemon["spec"]["template"]["spec"]
+    pod = pod_spec_of(daemon)
     mounts = pod["containers"][0]["volumeMounts"]
     volume = pod["volumes"][1]
     if change == "missing_mount":
@@ -144,9 +145,9 @@ def test_invalid_or_disagreeing_consumers_reject_before_configmap_read(change):
     elif change == "wrong_key":
         volume["configMap"]["items"] = [{"path": "dagster.yaml", "key": "other.yaml"}]
     elif change == "different_consumer":
-        fixtures[("deployment", selection.DEPLOYMENTS[1])]["spec"]["template"]["spec"][
-            "volumes"
-        ][1]["configMap"]["name"] = "different"
+        pod_spec_of(fixtures[("deployment", selection.DEPLOYMENTS[1])])["volumes"][1][
+            "configMap"
+        ]["name"] = "different"
     else:
         daemon["metadata"]["name"] = "wrong-deployment"
     calls = []

@@ -7,6 +7,11 @@ from pathlib import Path
 import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 from tests.support.map_ingestion_dagster_test_support import (
     DAGSTER_MANIFEST,
     dagster_instance_config,
@@ -24,7 +29,7 @@ def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> N
         "PersistentVolumeClaim", "map-dagster-data-west-v1"
     )
 
-    webserver_spec = webserver["spec"]["template"]["spec"]
+    webserver_spec = pod_spec_of(webserver)
     webserver_mounts = {
         mount["name"]: mount["mountPath"]
         for mount in webserver_spec["containers"][0]["volumeMounts"]
@@ -32,17 +37,15 @@ def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> N
     webserver_volumes = {volume["name"]: volume for volume in webserver_spec["volumes"]}
     daemon_mounts = {
         mount["name"]: mount["mountPath"]
-        for mount in daemon["spec"]["template"]["spec"]["containers"][0]["volumeMounts"]
+        for mount in pod_spec_of(daemon)["containers"][0]["volumeMounts"]
     }
-    daemon_volumes = {
-        volume["name"]: volume for volume in daemon["spec"]["template"]["spec"]["volumes"]
-    }
+    daemon_volumes = {volume["name"]: volume for volume in pod_spec_of(daemon)["volumes"]}
     instance_config = dagster_instance_config()
     launcher_config = instance_config["run_launcher"]["config"]
 
     for pod, mounts, volumes in (
         (webserver_spec, webserver_mounts, webserver_volumes),
-        (daemon["spec"]["template"]["spec"], daemon_mounts, daemon_volumes),
+        (pod_spec_of(daemon), daemon_mounts, daemon_volumes),
     ):
         assert mounts["dagster-service-scratch"] == "/var/lib/map-ingestion"
         assert volumes["dagster-service-scratch"]["emptyDir"] == {"sizeLimit": "2Gi"}
@@ -84,7 +87,7 @@ def test_dagster_v6_migration_job_uses_the_recoverable_source_mount() -> None:
     migration = yaml.safe_load(
         Path("ingestion/dagster/k8s/dagster-data-v6-migrate.yaml").read_text(encoding="utf-8")
     )
-    pod_spec = migration["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(migration)
     mounts = {mount["name"]: mount for mount in pod_spec["containers"][0]["volumeMounts"]}
     volumes = {volume["name"]: volume for volume in pod_spec["volumes"]}
 
@@ -165,20 +168,9 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
 def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
     """Keep the checker off nodes with observed startup or completion failures."""
 
-    documents = [
-        document
-        for document in yaml.safe_load_all(
-            Path("ingestion/dagster/k8s/dagster-run-pod-health.yaml").read_text()
-        )
-        if document
-    ]
-    cronjob = next(
-        item
-        for item in documents
-        if item.get("kind") == "CronJob"
-        and item["metadata"]["name"] == "map-dagster-run-pod-health"
-    )
-    pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    documents = manifest_documents(Path("ingestion/dagster/k8s/dagster-run-pod-health.yaml"))
+    cronjob = manifest_resource(documents, "CronJob", "map-dagster-run-pod-health")
+    pod_spec = pod_spec_of(cronjob)
 
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
@@ -222,7 +214,7 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
         deployment = dagster_manifest_resource("Deployment", deployment_name)
         deployment_env = {
             item["name"]: str(item["value"])
-            for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
+            for item in pod_spec_of(deployment)["containers"][0]["env"]
             if item["name"] in expected_env
         }
         assert deployment_env == expected_env
@@ -238,7 +230,7 @@ def test_dagster_postgres_connect_timeout_covers_services_and_run_pods() -> None
         deployment = dagster_manifest_resource("Deployment", deployment_name)
         env = {
             item["name"]: item["value"]
-            for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
+            for item in pod_spec_of(deployment)["containers"][0]["env"]
             if "value" in item
         }
         assert env["PGCONNECT_TIMEOUT"] == "5"
@@ -273,7 +265,7 @@ def test_dagster_step_executor_has_required_rbac() -> None:
 def test_dagster_services_probe_worker_approval_without_mounting_it() -> None:
     """Both definition-loading services use the existing internal file credentials."""
     for service in dagster_manifest_resources("Deployment"):
-        container = service["spec"]["template"]["spec"]["containers"][0]
+        container = pod_spec_of(service)["containers"][0]
         env = {item["name"]: item for item in container["env"]}
         assert env["MAP_DIRECT_ODM_APPROVAL_PROBE"]["value"] == "webdav"
         for key in ("WEBDAV_USER", "WEBDAV_PASS"):
@@ -286,14 +278,10 @@ def test_dagster_services_probe_worker_approval_without_mounting_it() -> None:
 def test_webdav_and_workers_share_the_recovered_west_directory() -> None:
     """Keep approval URLs attached to the files that workers actually read."""
     launcher = dagster_instance_config()["run_launcher"]["config"]
-    webdav = next(
-        d
-        for d in yaml.safe_load_all(
-            Path("ingestion/dagster/k8s/dagster-pvc-webdav.yaml").read_text()
-        )
-        if d and d["kind"] == "Deployment"
+    webdav = manifest_resource(
+        Path("ingestion/dagster/k8s/dagster-pvc-webdav.yaml"), "Deployment"
     )
-    pod = webdav["spec"]["template"]["spec"]
+    pod = pod_spec_of(webdav)
     mount = pod["containers"][0]["volumeMounts"][0]
     assert mount["mountPath"] == "/data/map-ingestion"
     assert mount["subPath"] == launcher["volume_mounts"][0]["sub_path"]

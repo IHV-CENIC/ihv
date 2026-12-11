@@ -24,6 +24,7 @@ from tests.support.direct_odm_job_test_support import (
     local_rgb_entry,
     stage_node_affinity,
 )
+from tests.support.k8s_manifest_support import pod_spec_of
 
 COG_PRODUCT = {
     "odm_orthophoto_uri": "s3://ihv-cenic/IHV/PUBLISHED/example/odm_orthophoto.tif",
@@ -77,7 +78,7 @@ RETRY_JOBS: dict[str, Callable[[str], dict[str, Any]]] = {
 @pytest.mark.parametrize("stage", STAGE_JOBS)
 def test_stage_job_avoids_the_exclusion_profile_and_prefers_us_west(stage: str) -> None:
     """A stage Job must avoid the `dagster-runs` exclusion profile and prefer us-west."""
-    pod = STAGE_JOBS[stage]()["spec"]["template"]["spec"]
+    pod = pod_spec_of(STAGE_JOBS[stage]())
 
     assert pod["affinity"]["nodeAffinity"] == stage_node_affinity()
 
@@ -85,6 +86,6 @@ def test_stage_job_avoids_the_exclusion_profile_and_prefers_us_west(stage: str) 
 @pytest.mark.parametrize("stage", RETRY_JOBS)
 def test_retry_job_keeps_the_stage_rules_and_avoids_the_failed_node(stage: str) -> None:
     """A retry Job must keep the stage rules and also avoid the node of the failed attempt."""
-    pod = RETRY_JOBS[stage]("failed.example.org")["spec"]["template"]["spec"]
+    pod = pod_spec_of(RETRY_JOBS[stage]("failed.example.org"))
 
     assert pod["affinity"]["nodeAffinity"] == stage_node_affinity("failed.example.org")

@@ -2,12 +2,10 @@
 
 from pathlib import Path
 
-import yaml
+from tests.support.k8s_manifest_support import manifest_documents
 
 
-POLICIES = list(
-    yaml.safe_load_all(Path("k8s/networking/private-control-networkpolicies.yaml").read_text())
-)
+POLICIES = manifest_documents(Path("k8s/networking/private-control-networkpolicies.yaml"))
 
 
 def test_private_controls_allow_only_local_workloads() -> None:

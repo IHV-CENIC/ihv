@@ -9,9 +9,9 @@ import subprocess
 from typing import Any
 
 import pytest
-import yaml
 
 from storage.diagnostics import data_protection_jobs as check
+from tests.support.k8s_manifest_support import manifest_documents
 from tests.support.subprocess_test_support import (
     RecordingTextCommandRunner,
     SequencedTextCommandRunner,
@@ -224,7 +224,7 @@ def test_labeled_cronjobs_give_their_jobs_the_check_label() -> None:
     for path in sorted(
         [*(ROOT / "k8s").rglob("*.yaml"), *(ROOT / "storage/k8s").rglob("*.yaml")]
     ):
-        for document in yaml.safe_load_all(path.read_text()):
+        for document in manifest_documents(path):
             if not isinstance(document, dict) or document.get("kind") != "CronJob":
                 continue
             if (document["metadata"].get("labels") or {}).get(key) != value:

@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pytest
-import yaml
 
 from k8s.failure_logging import run_with_python_failure_logging as python_wrapper
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 ROOT = Path(__file__).resolve().parents[2]
 RCLONE_SOURCE = (ROOT / "k8s/failure_logging/run_with_rclone_failure_logging.sh").read_text()
@@ -96,11 +96,7 @@ PYTHON_WRAPPED = sorted(name for name, row in WRAPPED.items() if row.wrapper is 
 
 def _pod(name: str) -> dict:
     """Return the Pod spec of one wrapped CronJob from its manifest."""
-    manifest = WRAPPED[name].manifest
-    for document in yaml.safe_load_all((ROOT / manifest).read_text()):
-        if document and document["kind"] == "CronJob" and document["metadata"]["name"] == name:
-            return document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-    raise AssertionError(f"{name} is not in {manifest}")
+    return pod_spec_of(manifest_resource(ROOT / WRAPPED[name].manifest, "CronJob", name))
 
 
 def _env(container: dict) -> dict:

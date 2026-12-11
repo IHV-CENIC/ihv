@@ -11,6 +11,15 @@ that split for both collection and execution.
 handler and server, and `serving(server)` runs it on a daemon thread. When the block ends, even
 when the block raises, `serving` stops the server, closes its socket, and joins the thread.
 
+`support/k8s_manifest_support.py` owns how tests read Kubernetes manifests.
+`manifest_documents(path)` returns the non-empty documents in file order and reads a relative
+path from the repository root. `manifest_resource(source, kind, name=None)` returns the one
+matching document from a path or from loaded documents. If no document matches, or more than
+one matches, it fails and lists every kind and name. `pod_spec_of(resource)` returns the Pod
+spec of a CronJob, Job, Deployment, StatefulSet, DaemonSet, or job template. Both lookups
+return the document's own objects, so a test can change a manifest before it renders or applies
+it.
+
 `test_s3_media_localization.py` checks temporary-file cleanup after normal exits, consumer
 errors, partial sidecar staging, and GPS parser errors. Downloads use local test files.
 

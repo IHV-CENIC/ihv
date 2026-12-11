@@ -11,6 +11,7 @@ from ingestion.odm.direct_odm_metadata_job import (
     build_odm_metadata_job,
     odm_metadata_job_name,
 )
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def _entry() -> dict:
@@ -29,7 +30,7 @@ def _entry() -> dict:
 def test_metadata_job_uses_pinned_dataset_stage_before_large_resources() -> None:
     """Keep metadata work pinned and small before any large processor can run."""
     job = build_odm_metadata_job(_entry(), batch_id="test")
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     container = pod["containers"][0]
     assert container["image"] == "docker.io/opendronemap/odm:3.6.2"
     assert container["resources"]["requests"]["cpu"] == "1"
@@ -48,9 +49,9 @@ def test_metadata_job_uses_pinned_dataset_stage_before_large_resources() -> None
     )
     assert (
         "--end-with dataset"
-        not in build_local_odm_job(_entry(), batch_id="test", require_metadata=True)["spec"][
-            "template"
-        ]["spec"]["initContainers"][1]["args"][0]
+        not in pod_spec_of(
+            build_local_odm_job(_entry(), batch_id="test", require_metadata=True)
+        )["initContainers"][1]["args"][0]
     )
 
 
@@ -62,7 +63,7 @@ def test_large_metadata_job_keeps_every_argument_below_linux_limit(monkeypatch) 
         lambda _entry, _workdir: selection_script,
     )
     job = build_odm_metadata_job(_entry(), batch_id="large-survey")
-    container = job["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(job)["containers"][0]
     assert (
         max(len(arg.encode()) + 1 for arg in container["command"] + container["args"])
         <= 131072
@@ -92,7 +93,7 @@ def test_local_processor_waits_for_metadata_and_verifies_download(monkeypatch) -
     api.states[("ihv-cenic", execution["odm_metadata_job_name"])] = "succeeded"
     advance_execution_state(entry, execution, {}, product, context=context)
     assert execution["state"] == "local_odm_submitted"
-    pod = api.created[-1]["spec"]["template"]["spec"]
+    pod = pod_spec_of(api.created[-1])
     assert {
         "name": "diagnostics",
         "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},

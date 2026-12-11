@@ -11,6 +11,7 @@ from ingestion.odm.direct_odm_local_job import (
 )
 from ingestion.odm.direct_odm_batch_transitions import advance_execution_state
 from tests.support.direct_odm_job_test_support import local_rgb_entry
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 @pytest.mark.parametrize(
@@ -72,7 +73,7 @@ def test_local_retry_redownloads_without_a_ceph_workspace(tmp_path, workspace_gi
         batch_api=api,
     )
     assert result["state"] == "local_odm_submitted"
-    pod = api.created[0]["spec"]["template"]["spec"]
+    pod = pod_spec_of(api.created[0])
     assert "emptyDir" in pod["volumes"][0]
     assert pod["volumes"][0]["emptyDir"]["sizeLimit"] == f"{workspace_gib or 80}Gi"
     for container in [*pod["initContainers"], *pod["containers"]]:
@@ -112,7 +113,7 @@ def test_legacy_local_retry_reads_only_its_token_preflight(tmp_path):
         batch_api=api,
     )
 
-    pod = api.created[0]["spec"]["template"]["spec"]
+    pod = pod_spec_of(api.created[0])
     download, process = pod["initContainers"]
     assert "python3" not in download["args"][0]
     assert not any(mount["name"] == "metadata" for mount in download["volumeMounts"])

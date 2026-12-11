@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from k8s.dev.k8s_resource_ratio import find_ratio_violations
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -57,7 +58,7 @@ def test_native_resource_defaults_and_tenant_choices(tmp_path, kind, tenant):
             overrides[f"IMAGE_BUILD_RESOURCE_{role}_MEMORY"] = f"{index * 256}Mi"
     result = _render(ROOT / f"splat/k8s/jobs/build-{kind}-image.job.yaml", overrides)
     assert result.returncode == 0, result.stderr
-    spec = yaml.safe_load(result.stdout)["spec"]["template"]["spec"]
+    spec = pod_spec_of(yaml.safe_load(result.stdout))
     for group, containers in DEFAULTS[kind].items():
         actual = {c["name"]: c["resources"] for c in spec[group]}
         expected = containers
@@ -89,7 +90,7 @@ def test_renderer_resource_defaults_do_not_leak_between_calls(tmp_path):
     assert result.returncode == 0, result.stderr
     documents = list(yaml.safe_load_all(result.stdout))
     publishers = [
-        doc["spec"]["template"]["spec"]["containers"][0]["resources"]["requests"]["cpu"]
+        pod_spec_of(doc)["containers"][0]["resources"]["requests"]["cpu"]
         for doc in documents
         if doc and "spec" in doc
     ]

@@ -1,11 +1,12 @@
 """Check physical recovery compatibility, independent storage, and trusted replica routes."""
 
 from pathlib import Path
-import yaml
+
+from tests.support.k8s_manifest_support import manifest_documents
 
 
 def documents(name):
-    return list(yaml.safe_load_all(Path("yolo/k8s/" + name).read_text()))
+    return manifest_documents(Path("yolo/k8s/" + name))
 
 
 def test_regions_keep_source_as_only_writer_with_independent_storage():

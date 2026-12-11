@@ -19,6 +19,7 @@ from tests.support.jupyterhub_profile_test_support import (
     _load_yaml,
     _profile,
 )
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
 YOLO_CONTEXT_FILES = (
@@ -287,7 +288,7 @@ def test_nerfstudio_builder_records_replaced_package_metadata_deletions(
 
     # The recorded wait stops the build after the Job is applied.
     assert result.returncode == 99, result.stderr
-    spec = _load_yaml(manifest)["spec"]["template"]["spec"]
+    spec = pod_spec_of(_load_yaml(manifest))
     builder = next(
         container
         for container in spec["initContainers"]

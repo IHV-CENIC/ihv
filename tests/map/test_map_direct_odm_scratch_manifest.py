@@ -10,6 +10,7 @@ from ingestion.odm.direct_odm_batch_job_support import DIRECT_ODM_SCRATCH_CLAIM
 from ingestion.odm.direct_odm_batch_transfer_jobs import build_direct_odm_transfer_job
 from ingestion.odm.direct_odm_local_job import build_local_odm_job
 from ingestion.odm.direct_odm_metadata_job import build_odm_metadata_job
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_direct_odm_scratch_is_shared_cephfs_with_a_multi_job_quota() -> None:
@@ -52,7 +53,7 @@ def test_new_direct_odm_jobs_share_the_qualified_west_workspace() -> None:
     for job in jobs:
         claims = [
             volume["persistentVolumeClaim"]["claimName"]
-            for volume in job["spec"]["template"]["spec"]["volumes"]
+            for volume in pod_spec_of(job)["volumes"]
             if "persistentVolumeClaim" in volume
         ]
         assert claims and set(claims) == {manifest["metadata"]["name"]}

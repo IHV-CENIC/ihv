@@ -26,6 +26,7 @@ from ingestion.dagster.dagster_upload_watcher_scaling import (
     apply_scale_decision,
 )
 from common.values.text_values import nonempty_string_or_none
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.map_ingestion_dagster_test_support import dagster_manifest_resource
 
 
@@ -316,8 +317,8 @@ def test_dagster_daemon_has_only_the_watcher_scale_permission() -> None:
         "RoleBinding", "map-dagster-field-capture-watcher"
     )
 
-    assert daemon["spec"]["template"]["spec"]["serviceAccountName"] == "map-dagster-daemon"
-    assert daemon["spec"]["template"]["spec"]["automountServiceAccountToken"] is True
+    assert pod_spec_of(daemon)["serviceAccountName"] == "map-dagster-daemon"
+    assert pod_spec_of(daemon)["automountServiceAccountToken"] is True
     assert watcher_role["rules"] == [
         {
             "apiGroups": ["apps"],

@@ -10,6 +10,7 @@ import pytest
 from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
 from ingestion.odm.direct_odm_batch_diagnostics import diagnose_failed_local_odm_entry
 from ingestion.odm.direct_odm_metadata_job import odm_retry_metadata_job_name
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_private_local_diagnostic_keeps_approval_failed(tmp_path: Path) -> None:
@@ -67,12 +68,9 @@ def test_private_local_diagnostic_keeps_approval_failed(tmp_path: Path) -> None:
     job = api.created[0]
     assert result["job_name"] == job["metadata"]["name"]
     assert result["output_uri"].startswith("s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/")
-    download = job["spec"]["template"]["spec"]["initContainers"][0]["args"][0]
+    download = pod_spec_of(job)["initContainers"][0]["args"][0]
     assert "*_MS_*.tif" in download and "-eq 1920" in download
-    assert (
-        job["spec"]["template"]["spec"]["containers"][0]["args"][0].find("IHV/PUBLISHED/")
-        == -1
-    )
+    assert pod_spec_of(job)["containers"][0]["args"][0].find("IHV/PUBLISHED/") == -1
     audit = next((tmp_path / "direct-odm-batch/diagnostic-audits").glob("*.json"))
     report = json.loads(audit.read_text())
     assert report["status"] == "submitted"

@@ -3,6 +3,7 @@
 import copy
 import pytest
 from yolo.cvat.cvat_postgres_deployment import deployment_mode
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def resources():
@@ -40,7 +41,7 @@ def test_fresh_install_and_existing_tls_have_distinct_values():
     assert deployment_mode({}, {}, {}, {}) == "bootstrap"
     assert deployment_mode(*resources()) == "regional"
     legacy = resources()
-    legacy[0]["spec"]["template"]["spec"]["containers"].pop()
+    pod_spec_of(legacy[0])["containers"].pop()
     legacy[1] = {}
     assert deployment_mode(*legacy) == "bootstrap"
 
@@ -66,7 +67,7 @@ def test_incomplete_tls_or_retired_writer_fails_closed(change):
     elif change == "missing_certificate":
         objects[1] = {}
     elif change == "removed_reloader":
-        objects[0]["spec"]["template"]["spec"]["containers"].pop()
+        pod_spec_of(objects[0])["containers"].pop()
     elif change == "unbound":
         objects[2]["status"]["phase"] = "Pending"
     elif change == "stale_certificate":
@@ -80,7 +81,7 @@ def test_incomplete_tls_or_retired_writer_fails_closed(change):
 
 def test_legacy_source_cannot_ignore_redirected_writer():
     objects = resources()
-    objects[0]["spec"]["template"]["spec"]["containers"].pop()
+    pod_spec_of(objects[0])["containers"].pop()
     objects[1] = {}
     objects[3]["spec"]["selector"] = {"cnpg.io/cluster": "promoted-replica"}
     with pytest.raises(RuntimeError, match="another writer"):
@@ -89,9 +90,9 @@ def test_legacy_source_cannot_ignore_redirected_writer():
 
 def test_retained_tls_volume_prevents_silent_bootstrap_downgrade():
     objects = resources()
-    objects[0]["spec"]["template"]["spec"]["containers"].pop()
+    pod_spec_of(objects[0])["containers"].pop()
     objects[1] = {}
-    objects[0]["spec"]["template"]["spec"]["volumes"] = [{"name": "regional-tls"}]
+    pod_spec_of(objects[0])["volumes"] = [{"name": "regional-tls"}]
     with pytest.raises(RuntimeError, match="incomplete"):
         deployment_mode(*objects)
 
@@ -101,7 +102,7 @@ def test_retained_tls_volume_prevents_silent_bootstrap_downgrade():
 def test_deleting_input_is_rejected_in_both_modes(mode, index):
     objects = resources()
     if mode == "bootstrap":
-        objects[0]["spec"]["template"]["spec"]["containers"].pop()
+        pod_spec_of(objects[0])["containers"].pop()
         objects[1] = {}
     objects[index].setdefault("metadata", {})["deletionTimestamp"] = "2026-10-10T00:00:00Z"
     with pytest.raises(RuntimeError, match="is deleting"):
@@ -124,7 +125,7 @@ def test_deployment_script_stops_before_secret_or_helm_writes(tmp_path, index):
 
     root = Path(__file__).resolve().parents[2]
     objects = resources()
-    objects[0]["spec"]["template"]["spec"]["containers"].pop()
+    pod_spec_of(objects[0])["containers"].pop()
     objects[1] = {}
     objects[index].setdefault("metadata", {})["deletionTimestamp"] = "2026-10-10T00:00:00Z"
     mapping = dict(zip(["statefulset", "certificate", "pvc", "service"], objects))

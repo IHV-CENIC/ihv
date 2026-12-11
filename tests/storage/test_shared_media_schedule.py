@@ -12,11 +12,11 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-import yaml
 
 from storage.recovery import shared_media_mirror as mirror
 from storage.recovery import shared_media_rounds as rounds
 from storage.recovery import shared_media_schedule as schedule
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -100,7 +100,7 @@ def test_round_launcher_waits_for_the_next_assignment(
     for job, role, count in zip(jobs1, ("west", "east"), (2, 3), strict=True):
         meta = job["metadata"]
         assert meta["ownerReferences"][0]["uid"] == "writer-uid"
-        pod = job["spec"]["template"]["spec"]
+        pod = pod_spec_of(job)
         assert pod["automountServiceAccountToken"] is False
         (worker,) = pod["containers"]
         assert worker["image"] == IMAGE
@@ -202,7 +202,7 @@ def test_reader_creation_reply_can_be_lost(monkeypatch: pytest.MonkeyPatch) -> N
     with pytest.raises(ValueError, match="exceeds the writer"):
         rounds._launch("fixture", "ihv-cenic", job, clock=clock)
     existing["spec"]["activeDeadlineSeconds"] = 1800
-    existing["spec"]["template"]["spec"]["automountServiceAccountToken"] = True
+    pod_spec_of(existing)["automountServiceAccountToken"] = True
     with pytest.raises(ValueError, match="differs from the reviewed launch"):
         rounds._launch("fixture", "ihv-cenic", job, clock=clock)
 
@@ -243,9 +243,7 @@ def test_reader_launch_bounds_duration_after_lookup(
 
 def _baseline(region: str) -> dict:
     path = ROOT / f"storage/k8s/ihv-data-cephfs-{region}-mirror.yaml"
-    (writer,) = [
-        row for row in yaml.safe_load_all(path.read_text()) if row["kind"] == "CronJob"
-    ]
+    (writer,) = [row for row in manifest_documents(path) if row["kind"] == "CronJob"]
     return writer
 
 
@@ -273,7 +271,7 @@ def test_render_preserves_writer_and_scopes_indexed_reader_mounts(
 ) -> None:
     """Keep the original writer identity and make only the relay writable to readers."""
     base = _baseline(region)
-    (original_worker,) = base["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"]
+    (original_worker,) = pod_spec_of(base)["containers"]
     original_worker["args"] = ["--bwlimit", "175M"]
     saved = copy.deepcopy(base)
     destination_region = "us-east" if region == "east" else "us-west"
@@ -305,7 +303,7 @@ def test_render_preserves_writer_and_scopes_indexed_reader_mounts(
         assert worker["image"] == IMAGE
         assert "--verification-cronjob" in worker["args"]
         assert cron["metadata"]["name"] in worker["args"]
-    writer_worker = writer["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    writer_worker = pod_spec_of(writer)["containers"][0]
     writer_budget = {"cpu": "2", "memory": "4Gi", "ephemeral-storage": "2Gi"}
     assert writer_worker["resources"] == {"limits": writer_budget, "requests": writer_budget}
     assert writer_worker["args"][:2] == original_worker["args"]

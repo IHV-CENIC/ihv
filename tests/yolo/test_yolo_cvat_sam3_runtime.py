@@ -17,6 +17,7 @@ from yolo.scripts.cvat_import_worker_autoscaler import (
     main as run_import_autoscaler,
     replica_count_from_scale,
 )
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 AUTOSCALER = "yolo.scripts.cvat_import_worker_autoscaler"
 
@@ -27,11 +28,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 def _resources() -> dict[tuple[str, str], dict[str, Any]]:
     """Return the SAM3 manifest documents indexed by kind and name."""
     manifest = REPO_ROOT / "yolo" / "k8s" / "cvat-sam3-shim.yaml"
-    documents = yaml.safe_load_all(manifest.read_text())
+    documents = manifest_documents(manifest)
     return {
-        (document["kind"], document["metadata"]["name"]): document
-        for document in documents
-        if document is not None
+        (document["kind"], document["metadata"]["name"]): document for document in documents
     }
 
 
@@ -117,8 +116,7 @@ def _import_worker_autoscaler() -> dict[tuple[str, str], dict[str, Any]]:
     manifest = REPO_ROOT / "yolo" / "k8s" / "cvat-import-worker-autoscaler.yaml"
     return {
         (document["kind"], document["metadata"]["name"]): document
-        for document in yaml.safe_load_all(manifest.read_text())
-        if document is not None
+        for document in manifest_documents(manifest)
     }
 
 
@@ -131,7 +129,7 @@ def _i360_fisheye_frame_sampler() -> dict[str, Any]:
 def test_cvat_serverless_gateway_preserves_sam3_and_stages_yolo_detectors() -> None:
     """Keep SAM3 model synchronization intact behind the aggregated CVAT endpoint."""
     deployment = _resources()[("Deployment", "cvat-sam3-shim")]
-    pod_spec = deployment["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(deployment)
     sync = next(
         container
         for container in pod_spec["initContainers"]
@@ -181,9 +179,7 @@ def test_cvat_limits_idle_workers_and_keeps_i360_imports_alive() -> None:
             "limits": {"cpu": "4", "memory": "8Gi"},
         },
     }
-    probe = _import_worker_liveness_patch()["spec"]["template"]["spec"]["containers"][0][
-        "livenessProbe"
-    ]
+    probe = pod_spec_of(_import_worker_liveness_patch())["containers"][0]["livenessProbe"]
     assert probe["exec"]["command"] == [
         "python",
         "manage.py",
@@ -196,7 +192,7 @@ def test_cvat_limits_idle_workers_and_keeps_i360_imports_alive() -> None:
     assert probe["failureThreshold"] == 5
 
     deployment = _resources()[("Deployment", "cvat-sam3-shim")]
-    runtime = deployment["spec"]["template"]["spec"]["containers"][0]
+    runtime = pod_spec_of(deployment)["containers"][0]
     assert deployment["spec"]["replicas"] == 0
     assert runtime["resources"] == {
         "requests": {"cpu": "4", "memory": "24Gi", "nvidia.com/gpu": "1"},
@@ -218,7 +214,7 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
     resources = _import_worker_autoscaler()
     role = resources[("Role", "cvat-import-worker-autoscaler")]
     cronjob = resources[("CronJob", "cvat-import-worker-autoscaler")]
-    pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(cronjob)
     container = pod_spec["containers"][0]
     source = (REPO_ROOT / "yolo" / "scripts" / "cvat_import_worker_autoscaler.py").read_text()
 
@@ -401,7 +397,7 @@ def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None
 def test_cvat_sam3_shim_exposes_both_cephfs_data_sets_read_only() -> None:
     """Keep SAM3 able to read IHV and CVAT data without modifying either claim."""
     deployment = _resources()[("Deployment", "cvat-sam3-shim")]
-    pod_spec = deployment["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(deployment)
     claims = {
         volume["name"]: volume["persistentVolumeClaim"]
         for volume in pod_spec["volumes"]
@@ -428,7 +424,7 @@ def test_cvat_sam3_shim_exposes_both_cephfs_data_sets_read_only() -> None:
 def test_cvat_sam3_shim_requires_a_pytorch_compatible_gpu() -> None:
     """Do not schedule SAM3 onto legacy GPUs unsupported by the bundled PyTorch."""
     deployment = _resources()[("Deployment", "cvat-sam3-shim")]
-    affinity = deployment["spec"]["template"]["spec"]["affinity"]
+    affinity = pod_spec_of(deployment)["affinity"]
     terms = affinity["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
     terms = terms["nodeSelectorTerms"]
 
@@ -538,8 +534,8 @@ def test_seed_task_creators_keep_each_source_representation_explicit() -> None:
 def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
     """Extract and publish a bounded lossless image set before CVAT import."""
     sampler = _i360_fisheye_frame_sampler()
-    prefetch, extract = sampler["spec"]["template"]["spec"]["initContainers"]
-    publish = sampler["spec"]["template"]["spec"]["containers"][0]
+    prefetch, extract = pod_spec_of(sampler)["initContainers"]
+    publish = pod_spec_of(sampler)["containers"][0]
 
     assert sampler["metadata"]["name"] == "i360-fisheye-frame-sampler"
     assert sampler["spec"]["backoffLimit"] == 0
@@ -551,7 +547,7 @@ def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
         "requests": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "64Gi"},
         "limits": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "64Gi"},
     }
-    assert sampler["spec"]["template"]["spec"]["volumes"] == [
+    assert pod_spec_of(sampler)["volumes"] == [
         {"name": "work", "emptyDir": {"sizeLimit": "60Gi"}}
     ]
     for container in (prefetch, extract, publish):
@@ -573,9 +569,7 @@ def test_cvat_sam3_service_and_local_model_volume_are_declared() -> None:
     resources = _resources()
     service = resources[("Service", "cvat-sam3-shim")]
     deployment = resources[("Deployment", "cvat-sam3-shim")]
-    volumes = {
-        volume["name"]: volume for volume in deployment["spec"]["template"]["spec"]["volumes"]
-    }
+    volumes = {volume["name"]: volume for volume in pod_spec_of(deployment)["volumes"]}
 
     assert service["spec"]["ports"] == [
         {"name": "http", "port": 8070, "protocol": "TCP", "targetPort": "http"}

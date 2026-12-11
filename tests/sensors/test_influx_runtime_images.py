@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from tests.support.influx_runtime_test_support import prepend_image_source_dirs
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -63,13 +64,11 @@ def test_runtime_manifests_use_images_and_preserve_storage() -> None:
     for path in RUNTIME.glob("influxdb-*.yaml"):
         manifest = yaml.safe_load(path.read_text())
         spec = manifest["spec"]
+        pod = pod_spec_of(manifest)
         if manifest["kind"] == "Deployment":
             assert spec["strategy"] == {"type": "Recreate", "rollingUpdate": None}
             assert spec["replicas"] == 1
-            pod = spec["template"]["spec"]
             assert pod["containers"][0]["command"] == ["python", "/app/bridge.py"]
-        else:
-            pod = spec["jobTemplate"]["spec"]["template"]["spec"]
         container = pod["containers"][0]
         assert "@sha256:" in container["image"]
         assert not any("configMap" in volume for volume in pod.get("volumes", []))

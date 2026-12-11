@@ -8,6 +8,7 @@ from starlette.routing import Route
 from starlette.testclient import TestClient
 
 from map.tiler.public_sources import PublicRasterMiddleware
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 
 @pytest.fixture
@@ -92,15 +93,10 @@ def test_alternate_resource_readers_are_not_public(
 def test_public_tiler_has_no_private_credentials() -> None:
     """A public raster must not acquire private reads through service credentials."""
     from pathlib import Path
-    import yaml
 
     root = Path(__file__).resolve().parents[2]
-    deployment = next(
-        o
-        for o in yaml.safe_load_all((root / "map/k8s/titiler.yaml").read_text())
-        if o["kind"] == "Deployment"
-    )
-    pod = deployment["spec"]["template"]["spec"]
+    deployment = manifest_resource(root / "map/k8s/titiler.yaml", "Deployment")
+    pod = pod_spec_of(deployment)
     assert pod["automountServiceAccountToken"] is False
     container = pod["containers"][0]
     assert not container.get("envFrom")

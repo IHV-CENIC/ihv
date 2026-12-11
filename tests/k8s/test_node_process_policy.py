@@ -8,6 +8,7 @@ import subprocess
 import pytest
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, constrain_job_nodes, load_manifest
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 @pytest.fixture
@@ -142,7 +143,7 @@ def test_process_placement_preserves_other_processes_and_all_affinity_alternativ
     assert original == before
 
     def terms(j):
-        return j["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+        return pod_spec_of(j)["affinity"]["nodeAffinity"][
             "requiredDuringSchedulingIgnoredDuringExecution"
         ]["nodeSelectorTerms"]
 
@@ -295,7 +296,7 @@ def test_gpu_conditional_policy_uses_actual_reservations(
 ):
     """Apply GPU scope to init and limit-only reservations while preserving CPU scope."""
     original = job()
-    original["spec"]["template"]["spec"][container_kind] = [
+    pod_spec_of(original)[container_kind] = [
         {"resources": {resource_kind: {gpu_resource: str(gpus)}}}
     ]
     result = constrain_job_nodes(
@@ -305,7 +306,7 @@ def test_gpu_conditional_policy_uses_actual_reservations(
         gpu_process="cuda-worker",
         registry_path=registry,
     )
-    terms = result["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+    terms = pod_spec_of(result)["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"]
     for term in terms:

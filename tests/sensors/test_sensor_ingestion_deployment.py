@@ -11,13 +11,16 @@ from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
 from sensors.chirpstack import sync_postgres_http_integration as integration_sync
 from sensors.chirpstack.application_integrations import ChirpStackIntegrationClient
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.sensor_ingestion_support import REPO_ROOT
+
+SENSOR_INGESTION_MANIFEST = "ingestion/sensors/k8s/sensor-ingestion.yaml"
 
 
 def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     """Deploy with the dedicated image, runtime secrets, and integration ingress path."""
 
-    manifest = (REPO_ROOT / "ingestion/sensors/k8s/sensor-ingestion.yaml").read_text()
+    manifest = (REPO_ROOT / SENSOR_INGESTION_MANIFEST).read_text()
     dockerfile = (REPO_ROOT / "ingestion/sensors/k8s/Dockerfile.sensor-ingestion").read_text()
     build_script = (REPO_ROOT / "k8s/images/build_runtime_image_in_k8s.sh").read_text()
     deploy_script = (REPO_ROOT / "map/scripts/deploy_map_stack.sh").read_text()
@@ -26,13 +29,9 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     assert "name: map-sensor-ingestion-runtime" in manifest
     assert "name: map-postgis-credentials" in manifest
     assert "path: /chirpstack-integration" in manifest
-    deployment = next(
-        document
-        for document in yaml.safe_load_all(manifest)
-        if document and document["kind"] == "Deployment"
-    )
+    deployment = manifest_resource(SENSOR_INGESTION_MANIFEST, "Deployment")
     assert deployment["spec"]["replicas"] == 2
-    startup = deployment["spec"]["template"]["spec"]["initContainers"]
+    startup = pod_spec_of(deployment)["initContainers"]
     assert len(startup) == 1
     assert startup[0]["name"] == "check-schema"
     assert startup[0]["command"] == ["python", "-m", "ingestion.sensors.check_schema"]
@@ -40,11 +39,11 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         "type": "RollingUpdate",
         "rollingUpdate": {"maxSurge": 2, "maxUnavailable": 0},
     }
-    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(deployment)["containers"][0]
     assert container["readinessProbe"]["httpGet"]["path"] == "/readyz"
     assert container["readinessProbe"]["timeoutSeconds"] == 15
     assert container["livenessProbe"]["httpGet"]["path"] == "/livez"
-    node_terms = deployment["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+    node_terms = pod_spec_of(deployment)["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"]
     assert {
@@ -52,7 +51,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         "operator": "NotIn",
         "values": load_manifest(NODE_MANIFEST)["profiles"]["core-services"],
     } in node_terms[0]["matchExpressions"]
-    assert deployment["spec"]["template"]["spec"]["affinity"]["podAntiAffinity"] == {
+    assert pod_spec_of(deployment)["affinity"]["podAntiAffinity"] == {
         "requiredDuringSchedulingIgnoredDuringExecution": [
             {
                 "labelSelector": {"matchLabels": {"app": "map-sensor-ingestion"}},
@@ -60,11 +59,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
             }
         ]
     }
-    disruption_budget = next(
-        document
-        for document in yaml.safe_load_all(manifest)
-        if document and document["kind"] == "PodDisruptionBudget"
-    )
+    disruption_budget = manifest_resource(SENSOR_INGESTION_MANIFEST, "PodDisruptionBudget")
     assert disruption_budget["spec"] == {
         "maxUnavailable": 1,
         "selector": {"matchLabels": {"app": "map-sensor-ingestion"}},
@@ -169,7 +164,7 @@ def test_migration_job_finishes_before_application_rollout() -> None:
     assert job["metadata"]["generateName"] == "map-sensor-schema-"
     assert job["spec"]["backoffLimit"] == 0
     assert job["spec"]["activeDeadlineSeconds"] == 660
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     assert not pod["automountServiceAccountToken"]
     assert pod["restartPolicy"] == "Never"
     assert "volumes" not in pod

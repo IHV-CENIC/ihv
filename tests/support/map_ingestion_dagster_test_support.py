@@ -17,6 +17,7 @@ from typing import Any
 import yaml
 
 from ingestion.dagster.dagster_defs import load_definitions
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 
 DAGSTER_MANIFEST = Path(__file__).resolve().parents[2] / "ingestion/dagster/k8s/dagster.yaml"
 
@@ -31,8 +32,8 @@ def dagster_manifest_resources(kind: str) -> list[dict[str, Any]]:
         The resources of that kind. The list is empty when the manifest has none.
     """
 
-    documents = yaml.safe_load_all(DAGSTER_MANIFEST.read_text(encoding="utf-8"))
-    return [document for document in documents if document and document["kind"] == kind]
+    documents = manifest_documents(DAGSTER_MANIFEST)
+    return [document for document in documents if document["kind"] == kind]
 
 
 def dagster_manifest_resource(kind: str, name: str) -> dict[str, Any]:
@@ -46,16 +47,11 @@ def dagster_manifest_resource(kind: str, name: str) -> dict[str, Any]:
         The resource.
 
     Raises:
-        AssertionError: If the manifest has no resource or more than one with this name.
+        AssertionError: If the manifest has no resource or more than one with this kind and
+            name.
     """
 
-    matches = [
-        resource
-        for resource in dagster_manifest_resources(kind)
-        if resource["metadata"]["name"] == name
-    ]
-    assert len(matches) == 1, f"{len(matches)} {kind} resources are named {name}"
-    return matches[0]
+    return manifest_resource(DAGSTER_MANIFEST, kind, name)
 
 
 def dagster_instance_config() -> dict[str, Any]:

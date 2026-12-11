@@ -6,10 +6,14 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 
 import pytest
-import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_REGISTRY, load_manifest
 from sensors.chirpstack import chirpstack_archive_deadman as deadman
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -285,10 +289,10 @@ def test_deadman_transition_uses_shared_json_detail_dispatch(
 def test_deadman_manifest_is_minute_level_external_and_least_privileged() -> None:
     """Run the deadman every minute from outside the archive host, with one narrow Role."""
 
-    documents = [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]
-    role = next(document for document in documents if document["kind"] == "Role")
-    cronjob = next(document for document in documents if document["kind"] == "CronJob")
-    pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    documents = manifest_documents(MANIFEST)
+    role = manifest_resource(documents, "Role")
+    cronjob = manifest_resource(documents, "CronJob")
+    pod_spec = pod_spec_of(cronjob)
     container = pod_spec["containers"][0]
     environment = {entry["name"]: entry for entry in container["env"]}
 
@@ -355,10 +359,10 @@ def test_backup_deadman_has_separate_state_and_shared_token() -> None:
     """Read backup health with a distinct dead-man state and the existing narrow token."""
 
     path = ROOT / "k8s/monitoring/chirpstack-archive-backup-deadman.yaml"
-    documents = [document for document in yaml.safe_load_all(path.read_text()) if document]
-    role = next(document for document in documents if document["kind"] == "Role")
-    cronjob = next(document for document in documents if document["kind"] == "CronJob")
-    pod_spec = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    documents = manifest_documents(path)
+    role = manifest_resource(documents, "Role")
+    cronjob = manifest_resource(documents, "CronJob")
+    pod_spec = pod_spec_of(cronjob)
     container = pod_spec["containers"][0]
     environment = {
         entry["name"]: entry["value"] for entry in container["env"] if "value" in entry

@@ -10,11 +10,11 @@ import subprocess
 import sys
 
 import pytest
-import yaml
 
 from k8s.failure_logging import persist_k8s_failure_logs as persistence
 from tests.support.cvat_backup_packaging_support import render_backup_jobs
 from tests.support.http_server_support import serving
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.native_image_context import unpack_native_context
 
 JOB_LIBRARY = Path(__file__).resolve().parents[2] / "k8s/jobs/kubernetes_manifest_jobs.sh"
@@ -325,7 +325,7 @@ def test_cvat_image_packages_the_command_only_runtime(tmp_path, monkeypatch):
         tmp_path, monkeypatch, "storage/recovery/deploy_cvat_coordinated_backup.sh", "--enable"
     )
     assert cronjob["spec"]["suspend"] is False
-    pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod = pod_spec_of(cronjob)
     payload = unpack_native_context(tmp_path, "alert-audit-backup") / "runtime"
     command = pod["containers"][0]["command"]
     assert command[:5] == [
@@ -368,15 +368,12 @@ def test_cvat_image_packages_the_command_only_runtime(tmp_path, monkeypatch):
 def test_free_space_manifest_archives_command_failure_without_api(tmp_path):
     """The free-space entrypoint retains failed command output without API access."""
     root = Path(__file__).resolve().parents[2]
-    job = next(
-        item
-        for item in yaml.safe_load_all(
-            (root / "storage/k8s/s3-to-cephfs-cronjob.yaml").read_text()
-        )
-        if item.get("kind") == "CronJob"
-        and item["metadata"]["name"] == "ihv-cephfs-free-space-health"
+    job = manifest_resource(
+        root / "storage/k8s/s3-to-cephfs-cronjob.yaml",
+        "CronJob",
+        "ihv-cephfs-free-space-health",
     )
-    container = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(job)["containers"][0]
     settings = {item["name"]: item["value"] for item in container["env"] if "value" in item}
     with _s3_uploads() as (endpoint, uploads):
         result = subprocess.run(
@@ -428,15 +425,12 @@ def test_free_space_manifest_archives_command_failure_without_api(tmp_path):
 def test_free_space_command_capture_uses_the_pinned_runtime_image():
     """Use the command-only wrapper and data claim directly from the pinned image."""
     root = Path(__file__).resolve().parents[2]
-    job = next(
-        item
-        for item in yaml.safe_load_all(
-            (root / "storage/k8s/s3-to-cephfs-cronjob.yaml").read_text()
-        )
-        if item.get("kind") == "CronJob"
-        and item["metadata"]["name"] == "ihv-cephfs-free-space-health"
+    job = manifest_resource(
+        root / "storage/k8s/s3-to-cephfs-cronjob.yaml",
+        "CronJob",
+        "ihv-cephfs-free-space-health",
     )
-    pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     assert "initContainers" not in pod
     assert {v["name"] for v in pod["volumes"]} == {"data"}
     assert pod["serviceAccountName"] == "ihv-s3-to-cephfs-sync"

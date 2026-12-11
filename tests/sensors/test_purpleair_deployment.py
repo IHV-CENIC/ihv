@@ -6,21 +6,20 @@ from pathlib import Path
 import re
 from typing import Any
 
-import yaml
-
 from common.io import kubectl
 from k8s.failure_logging import run_with_python_failure_logging as failure_wrapper
 from sensors.purpleair import deployment, service
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 def _documents(path: Path) -> dict[str, dict[str, Any]]:
     """Return a manifest's documents by kind."""
 
-    return {d["kind"]: d for d in yaml.safe_load_all(path.read_text()) if d}
+    return {d["kind"]: d for d in manifest_documents(path)}
 
 
 def _pod() -> dict[str, Any]:
-    return _documents(deployment.MANIFEST_PATH)["Deployment"]["spec"]["template"]["spec"]
+    return pod_spec_of(_documents(deployment.MANIFEST_PATH)["Deployment"])
 
 
 def _option(command: list[str], name: str) -> int:
@@ -46,7 +45,7 @@ def test_deployment_runs_one_non_root_pod_with_private_environment() -> None:
         "app.kubernetes.io/name": "ihv-purpleair-sync"
     }
     assert manifest["spec"]["template"]["metadata"]["labels"] == labels
-    pod = manifest["spec"]["template"]["spec"]
+    pod = pod_spec_of(manifest)
     container = pod["containers"][0]
     assert "restartPolicy" not in pod
     assert container["envFrom"] == [{"secretRef": {"name": deployment.SECRET_NAME}}]
@@ -234,7 +233,7 @@ def test_restart_cronjob_rolls_the_deployment_every_two_days() -> None:
     offset = (int(hour) * 3600 + int(minute) * 60) % interval
     assert longest_cycle <= offset <= interval - 120
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
-    pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod = pod_spec_of(cronjob)
     assert pod["serviceAccountName"] == "ihv-purpleair-sync-restart"
     container = pod["containers"][0]
     assert container["command"][1:] == [

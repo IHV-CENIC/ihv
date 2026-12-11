@@ -9,6 +9,8 @@ import sys
 
 import pytest
 
+from tests.support.k8s_manifest_support import pod_spec_of
+
 
 @pytest.fixture
 def run_spec():
@@ -55,7 +57,7 @@ def test_reconcile_submits_the_eligible_stage(launcher, run_spec, stage, monkeyp
     assert len(captured) == 1
     job = captured[0]
     assert job["metadata"]["name"] == f"semantic-{stage}-{run_spec['id']}-a3"
-    container = job["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(job)["containers"][0]
     assert container["image"] == run_spec["gpu_image" if stage == "gpu" else "launcher_image"]
     env = {entry["name"]: entry.get("value") for entry in container["env"]}
     if stage != "gpu":
@@ -74,7 +76,7 @@ def test_reconcile_submits_the_eligible_stage(launcher, run_spec, stage, monkeyp
 def test_dirt_command_selects_each_indexed_coordinate(launcher, run_spec):
     """Execute the coordinate selector and parse the generated shell command."""
     job = launcher.jobs.dirt_job("dirt", run_spec, [2, 1])
-    container = job["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(job)["containers"][0]
     env = {entry["name"]: entry.get("value") for entry in container["env"]}
     assert env["SEGMENT_COORDS_JSON"] == '["0:0", "0:1", "1:0"]'
     command = container["command"][2]
@@ -99,10 +101,10 @@ def test_manifests_do_not_share_mutable_values(launcher, run_spec):
     original = deepcopy(run_spec)
     first = launcher.jobs.import_job("import", run_spec, "selected-run")
     second = launcher.jobs.import_job("import", run_spec, "selected-run")
-    first["spec"]["template"]["spec"]["containers"][0]["env"].clear()
-    assert second["spec"]["template"]["spec"]["containers"][0]["env"]
+    pod_spec_of(first)["containers"][0]["env"].clear()
+    assert pod_spec_of(second)["containers"][0]["env"]
     assert run_spec == original
-    assert second["spec"]["template"]["spec"]["volumes"] == [
+    assert pod_spec_of(second)["volumes"] == [
         {"name": "labels", "configMap": {"name": "semantic-profile-selected-run"}}
     ]
 
@@ -134,7 +136,7 @@ def test_inspection_uses_the_current_image_and_scratch_claim(launcher, monkeypat
     monkeypatch.setattr(launcher.kube, "create_job", captured.append)
     identity = {"key": "IHV/SORTED/é.mp4", "etag": '"source"', "bytes": 42}
     launcher.create_inspection(identity, "inspection")
-    pod = captured[0]["spec"]["template"]["spec"]
+    pod = pod_spec_of(captured[0])
     env = {entry["name"]: entry.get("value") for entry in pod["containers"][0]["env"]}
     assert env["SOURCE_IDENTITY_JSON"] == json.dumps(identity)
     assert pod["containers"][0]["image"] == launcher.jobs.IMAGE

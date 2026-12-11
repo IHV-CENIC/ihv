@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import (
     read_lines,
     run_shell,
@@ -72,7 +73,7 @@ def test_gpu_preflight_manifest_keeps_combined_placement_blocks_valid() -> None:
 
     assert proc.returncode == 0, proc.stderr
     manifest = yaml.safe_load(proc.stdout)
-    pod_spec = manifest["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(manifest)
     assert pod_spec["imagePullSecrets"] == [{"name": "registry-key"}]
     assert pod_spec["nodeSelector"] == {
         "gpu.vendor/model": "A100",
@@ -195,7 +196,7 @@ printf '%s' "$TRAIN_AVOID_NODES" > '{tmp_path}/avoided'
         (3, {"failed-one", "failed-two"}),
     ]:
         job = yaml.safe_load((tmp_path / f"gpu-preflight-train-{attempt}.yaml").read_text())
-        expressions = job["spec"]["template"]["spec"]["affinity"]["nodeAffinity"][
+        expressions = pod_spec_of(job)["affinity"]["nodeAffinity"][
             "requiredDuringSchedulingIgnoredDuringExecution"
         ]["nodeSelectorTerms"][0]["matchExpressions"]
         assert set(expressions[0]["values"]) == registry | failures

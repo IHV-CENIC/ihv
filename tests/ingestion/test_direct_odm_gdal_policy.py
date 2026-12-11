@@ -13,6 +13,7 @@ import pytest
 
 from tests.support.direct_odm_job_test_support import direct_odm_entry
 from ingestion.odm.direct_odm_batch_process_job import build_direct_odm_job
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 _NATIVE_ENTRYPOINT = "import sys\nfrom opendm import log\nresult = 'native body'\n"
@@ -23,7 +24,7 @@ def _apply_policy(tmp_path: Path, source: str) -> tuple[subprocess.CompletedProc
     entrypoint = tmp_path / "run.py"
     entrypoint.write_text(source)
     job = build_direct_odm_job(direct_odm_entry(), batch_id="gdal-policy-test")
-    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = pod_spec_of(job)["containers"][0]["args"][0]
     match = re.search(r"<<'PY_ODM_GDAL_POLICY'\n(.*?)\nPY_ODM_GDAL_POLICY", script, re.S)
     assert match is not None, "The native ODM entrypoint must select its GDAL policy"
     patch = match.group(1)

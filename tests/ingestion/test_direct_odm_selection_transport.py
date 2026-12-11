@@ -17,6 +17,7 @@ from ingestion.odm.direct_odm_local_job import (
 )
 
 from tests.support.direct_odm_selection_test_support import selected_entry
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_large_native_selection_script_runs_below_argument_limits(tmp_path: Path) -> None:
@@ -50,7 +51,7 @@ def test_large_local_metadata_retains_dataset_and_selection_program(monkeypatch)
     job = build_local_odm_metadata_job(
         entry, batch_id="transport", job_name="metadata-control"
     )
-    container = job["spec"]["template"]["spec"]["containers"][0]
+    container = pod_spec_of(job)["containers"][0]
     outer = (
         container["args"][0]
         if container["command"][0] == "/bin/bash"

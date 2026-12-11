@@ -19,7 +19,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pytest
-import yaml
+
+from tests.support.k8s_manifest_support import manifest_resource
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -47,10 +48,7 @@ RETRIES = {
 def _job(name: str) -> dict:
     """Return the Job spec of one backup CronJob from its manifest."""
     manifest = ROOT / "storage/k8s" / RETRIES[name].manifest
-    for document in yaml.safe_load_all(manifest.read_text()):
-        if document and document["kind"] == "CronJob" and document["metadata"]["name"] == name:
-            return document["spec"]["jobTemplate"]["spec"]
-    raise AssertionError(f"{name} is not in {manifest}")
+    return manifest_resource(manifest, "CronJob", name)["spec"]["jobTemplate"]["spec"]
 
 
 @pytest.mark.parametrize("name", sorted(RETRIES))

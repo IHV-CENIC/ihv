@@ -15,21 +15,22 @@ from map.scripts.verify_cilogon_callback import (
     CallbackVerificationError,
     verify_cilogon_callback,
 )
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 
 def test_field_capture_manifest_wires_secrets_and_explicit_migration() -> None:
     """The API and explicit schema Job use verified TLS without startup DDL."""
 
-    documents = [
-        document
-        for document in yaml.safe_load_all(Path("map/k8s/field-capture.yaml").read_text())
-        if document
-    ]
-    deployment = next(document for document in documents if document["kind"] == "Deployment")
-    service = next(document for document in documents if document["kind"] == "Service")
-    pod_spec = deployment["spec"]["template"]["spec"]
+    documents = manifest_documents(Path("map/k8s/field-capture.yaml"))
+    deployment = manifest_resource(documents, "Deployment")
+    service = manifest_resource(documents, "Service")
+    pod_spec = pod_spec_of(deployment)
     migration = yaml.safe_load(Path("map/k8s/field-capture-schema-migration.yaml").read_text())
-    migration_pod = migration["spec"]["template"]["spec"]
+    migration_pod = pod_spec_of(migration)
     migration_container = migration_pod["containers"][0]
     api = pod_spec["containers"][0]
 
@@ -108,13 +109,9 @@ def test_field_capture_manifest_wires_secrets_and_explicit_migration() -> None:
 def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     """Better Auth supports CILogon and local accounts while FastAPI verifies JWTs locally."""
 
-    documents = [
-        document
-        for document in yaml.safe_load_all(Path("map/k8s/better-auth.yaml").read_text())
-        if document
-    ]
-    deployment = next(document for document in documents if document["kind"] == "Deployment")
-    service = next(document for document in documents if document["kind"] == "Service")
+    documents = manifest_documents(Path("map/k8s/better-auth.yaml"))
+    deployment = manifest_resource(documents, "Deployment")
+    service = manifest_resource(documents, "Service")
     auth = Path("map/better_auth/src/auth_options.js").read_text()
     bootstrap = Path("map/better_auth/src/auth.js").read_text()
     config = Path("map/better_auth/src/config.js").read_text()
@@ -129,14 +126,14 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     verifier = Path("map/field_capture/auth.py").read_text()
 
     assert deployment["metadata"]["name"] == "map-better-auth"
-    assert deployment["spec"]["template"]["spec"]["automountServiceAccountToken"] is False
-    assert deployment["spec"]["template"]["spec"]["initContainers"][0]["command"] == [
+    assert pod_spec_of(deployment)["automountServiceAccountToken"] is False
+    assert pod_spec_of(deployment)["initContainers"][0]["command"] == [
         "node",
         "src/migrate.js",
     ]
     for container in [
-        deployment["spec"]["template"]["spec"]["initContainers"][0],
-        deployment["spec"]["template"]["spec"]["containers"][0],
+        pod_spec_of(deployment)["initContainers"][0],
+        pod_spec_of(deployment)["containers"][0],
     ]:
         cilogon_secret = next(
             item
@@ -303,25 +300,12 @@ def test_stack_deployment_updates_scaled_to_zero_field_capture_images() -> None:
 def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
     """The Dagster daemon starts the worker and GPU endpoint from durable queue state."""
 
-    documents = [
-        document
-        for document in yaml.safe_load_all(Path("map/k8s/field-capture-stt.yaml").read_text())
-        if document
-    ]
-    deployments = [document for document in documents if document["kind"] == "Deployment"]
-    deployment = next(
-        document
-        for document in deployments
-        if document["metadata"]["name"] == "map-field-capture-stt"
-    )
-    worker = next(
-        document
-        for document in deployments
-        if document["metadata"]["name"] == "map-field-capture-media-worker"
-    )
-    service = next(document for document in documents if document["kind"] == "Service")
-    container = deployment["spec"]["template"]["spec"]["containers"][0]
-    worker_container = worker["spec"]["template"]["spec"]["containers"][0]
+    documents = manifest_documents(Path("map/k8s/field-capture-stt.yaml"))
+    deployment = manifest_resource(documents, "Deployment", "map-field-capture-stt")
+    worker = manifest_resource(documents, "Deployment", "map-field-capture-media-worker")
+    service = manifest_resource(documents, "Service")
+    container = pod_spec_of(deployment)["containers"][0]
+    worker_container = pod_spec_of(worker)["containers"][0]
 
     assert {document["kind"] for document in documents} == {
         "Deployment",

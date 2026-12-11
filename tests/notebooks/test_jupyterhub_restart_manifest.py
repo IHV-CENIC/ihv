@@ -9,10 +9,9 @@ import shutil
 import subprocess
 import sys
 
-import yaml
-
 from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
 from k8s.runtime.k8s_service_account import KubernetesApiError
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,16 +21,14 @@ MANIFEST = ROOT / "notebooks/k8s/jhub-hub-restart.yaml"
 def _document(kind: str) -> dict:
     """Read one resource from the Hub restart manifest."""
 
-    return next(
-        item for item in yaml.safe_load_all(MANIFEST.read_text()) if item["kind"] == kind
-    )
+    return manifest_resource(MANIFEST, kind)
 
 
 def test_restart_import_resolves_in_the_mounted_runtime(tmp_path: Path) -> None:
     """Import the inline restart dependency without the checkout on the search path."""
 
     cronjob = _document("CronJob")
-    pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod = pod_spec_of(cronjob)
     script = pod["containers"][0]["args"][0]
     imports = [
         node

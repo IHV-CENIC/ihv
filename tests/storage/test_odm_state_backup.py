@@ -6,10 +6,10 @@ from pathlib import Path
 import tarfile
 
 import pytest
-import yaml
 from botocore.exceptions import ClientError
 
 from storage.recovery import odm_state_backup as backup
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 @pytest.fixture
@@ -222,7 +222,7 @@ def test_catalog_verification_checks_restored_approval(source, published):
 
 def test_destinations_have_independent_jobs_and_readonly_source():
     path = Path(__file__).parents[2] / "storage/recovery/odm-state-backup.yaml"
-    documents = list(yaml.safe_load_all(path.read_text()))
+    documents = manifest_documents(path)
     claims = {
         item["metadata"]["name"]: item
         for item in documents
@@ -246,7 +246,7 @@ def test_destinations_have_independent_jobs_and_readonly_source():
         "direct-odm-state-backup-east",
     }
     for job in jobs:
-        spec = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        spec = pod_spec_of(job)
         source_volume = next(v for v in spec["volumes"] if v["name"] == "source")
         assert source_volume["persistentVolumeClaim"]["readOnly"]
         assert (

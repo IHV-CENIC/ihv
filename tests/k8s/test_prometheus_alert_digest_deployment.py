@@ -10,12 +10,11 @@ import sys
 from typing import Any
 import zipfile
 
-import yaml
-
 from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
 from k8s.monitoring import prometheus_alert_digest as digest
 from k8s.monitoring.prometheus_alert_scope import AlertScope
 from tests.support.cronjob_monitoring_test_support import _alert_rules, _rule
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,11 +25,11 @@ NAME = "ihv-prometheus-alert-digest"
 
 
 def _documents(path: Path) -> dict[str, dict[str, Any]]:
-    return {d["kind"]: d for d in yaml.safe_load_all(path.read_text()) if d}
+    return {d["kind"]: d for d in manifest_documents(path)}
 
 
 def _pod(path: Path) -> dict[str, Any]:
-    return _documents(path)["CronJob"]["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    return pod_spec_of(_documents(path)["CronJob"])
 
 
 def _env(container: dict[str, Any]) -> dict[str, dict[str, Any]]:

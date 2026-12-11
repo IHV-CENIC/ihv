@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 
 from k8s.migrations import sensor_migration_abort as abort
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 @pytest.fixture
@@ -59,7 +60,7 @@ def scenario(monkeypatch):
         "conflict": False,
     }
 
-    state["pod"]["spec"] = deepcopy(state["job"]["spec"]["template"]["spec"])
+    state["pod"]["spec"] = deepcopy(pod_spec_of(state["job"]))
 
     def kubectl(namespace, *arguments):
         assert namespace == "test"
@@ -112,7 +113,7 @@ def test_abort_rejects_changed_identity_before_database_action(scenario, changed
     elif changed == "owner":
         state["pod"]["metadata"]["ownerReferences"][0]["uid"] = str(uuid4())
     elif changed == "image":
-        state["job"]["spec"]["template"]["spec"]["containers"][0]["image"] = "other"
+        pod_spec_of(state["job"])["containers"][0]["image"] = "other"
     elif changed == "pod_image":
         state["pod"]["spec"]["containers"][0]["image"] = "other"
     elif changed == "retry":

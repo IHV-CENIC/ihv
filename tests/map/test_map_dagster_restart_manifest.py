@@ -6,30 +6,24 @@ import json
 import os
 from pathlib import Path
 import subprocess
-from typing import Any
 
 import pytest
-import yaml
+
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "ingestion/dagster/k8s/dagster-restart.yaml"
 
 
-def _documents() -> list[dict[str, Any]]:
-    """Load the object documents from the Dagster restart manifest."""
-
-    return [document for document in yaml.safe_load_all(MANIFEST.read_text()) if document]
-
-
 def test_restart_job_preserves_replica_counts_and_does_not_retry() -> None:
     """Keep desired counts under controller ownership, including on Job failure."""
 
-    cronjob = next(document for document in _documents() if document["kind"] == "CronJob")
+    cronjob = manifest_resource(MANIFEST, "CronJob")
     job_spec = cronjob["spec"]["jobTemplate"]["spec"]
     assert job_spec["backoffLimit"] == 0
     assert job_spec["activeDeadlineSeconds"] == 2400
-    role = next(document for document in _documents() if document["kind"] == "Role")
+    role = manifest_resource(MANIFEST, "Role")
     assert not any("deployments/scale" in rule["resources"] for rule in role["rules"])
 
 
@@ -53,10 +47,8 @@ def test_restart_script_failure_paths(
 ) -> None:
     """Execute the deployed shell with a fake API and inspect its mutation requests."""
 
-    cronjob = next(document for document in _documents() if document["kind"] == "CronJob")
-    script = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0][
-        "command"
-    ][-1]
+    cronjob = manifest_resource(MANIFEST, "CronJob")
+    script = pod_spec_of(cronjob)["containers"][0]["command"][-1]
     fake = tmp_path / "kubectl"
     fake.write_text(FAKE_KUBECTL)
     fake.chmod(0o755)
@@ -85,7 +77,7 @@ def test_restart_script_failure_paths(
 def test_restart_service_account_can_patch_deployment_templates() -> None:
     """Give the restart Role the patch verb it needs on Deployments."""
 
-    role = next(document for document in _documents() if document["kind"] == "Role")
+    role = manifest_resource(MANIFEST, "Role")
     deployment_rule = next(
         rule for rule in role["rules"] if rule["resources"] == ["deployments"]
     )

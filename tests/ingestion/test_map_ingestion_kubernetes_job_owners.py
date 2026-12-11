@@ -11,6 +11,7 @@ import ingestion.media.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
 import ingestion.kubernetes.kubernetes_job_identity as kubernetes_job_identity
 import ingestion.kubernetes.kubernetes_job_manifest as kubernetes_job_manifest
 import ingestion.kubernetes.kubernetes_rclone_container as kubernetes_rclone_container
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
@@ -166,7 +167,7 @@ def test_rclone_transfer_job_owns_common_manifest_and_configuration_volume() -> 
         "labels": labels,
     }
     assert manifest["spec"]["activeDeadlineSeconds"] == 43200
-    pod_spec = manifest["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(manifest)
     assert pod_spec["containers"] == [container]
     assert pod_spec["volumes"] == [
         workspace_volume,

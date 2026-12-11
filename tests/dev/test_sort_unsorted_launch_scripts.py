@@ -8,6 +8,7 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import read_lines, write_executable
 from tests.support.sort_unsorted_launch_support import build_env, setup_sort_unsorted_repo
 
@@ -40,9 +41,7 @@ def test_nightly_sorter_keeps_west_preference_with_optional_node_exclusion(
         env=env,
     )
     assert proc.returncode == 0, proc.stderr
-    pod = yaml.safe_load(manifest.read_text(encoding="utf-8"))["spec"]["jobTemplate"]["spec"][
-        "template"
-    ]["spec"]
+    pod = pod_spec_of(yaml.safe_load(manifest.read_text(encoding="utf-8")))
     affinity = pod["affinity"]["nodeAffinity"]
     assert affinity["preferredDuringSchedulingIgnoredDuringExecution"] == [
         {

@@ -14,6 +14,7 @@ from ingestion.odm.direct_odm_batch_transfer_jobs import (
     direct_odm_transfer_job_name,
 )
 from tests.support.direct_odm_job_test_support import direct_odm_entry
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def _same_day_source_members() -> list[dict[str, str]]:
@@ -61,7 +62,7 @@ def test_m3m_four_band_download_selects_spectral_input_and_checks_count() -> Non
         "file_count": 5,
     }
     job = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="spectral")
-    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = pod_spec_of(job)["containers"][0]["args"][0]
     assert "+ *_MS_*.TIF" in script
     assert "+ *.JPG" not in script
     assert "-eq 4" in script
@@ -74,7 +75,7 @@ def test_m3m_four_band_download_selects_spectral_input_and_checks_count() -> Non
         }
     ]
     group = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="spectral")
-    script = group["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = pod_spec_of(group)["containers"][0]["args"][0]
     assert "+ *_MS_*.TIF" in script
     assert "+ *.JPG" not in script
     assert "-eq 4" in script
@@ -101,7 +102,7 @@ def test_m3m_four_band_filter_copies_only_four_spectral_files(tmp_path: Path) ->
         "file_count": 5,
     }
     job = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="spectral")
-    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = pod_spec_of(job)["containers"][0]["args"][0]
     workdir = tmp_path / "work"
     script = script.replace(
         "/workspace/odm-drone-multispectral-20260108-h4-dji-202601081557-002",
@@ -184,7 +185,7 @@ def test_native_rgb_selection_preserves_sources_and_excludes_nested_images(
             {"set_prefix": record["set_prefix"], "capture_date": "2026-07-03"}
         ]
     job = build_direct_odm_transfer_job(record, stage="source-download", batch_id="rgb")
-    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = pod_spec_of(job)["containers"][0]["args"][0]
     workdir = tmp_path / "work"
     script = script.replace("/workspace/odm-rgb-selection", str(workdir))
     script = script.replace("/config/rclone", str(tmp_path / "config"))
@@ -259,7 +260,7 @@ def test_root_download_exclusions_preserve_job_identity() -> None:
     assert job["metadata"]["name"] == direct_odm_transfer_job_name(
         entry["dataset_id"], stage="source-download"
     )
-    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = pod_spec_of(job)["containers"][0]["args"][0]
     assert "--max-depth 1" in script
     for image_name in entry["excluded_native_image_names"]:
         assert f"/images/{image_name}" in script
@@ -376,7 +377,7 @@ def test_root_group_download_excludes_nested_other_date_without_deleting_source(
         "source_inputs": _same_day_source_members(),
     }
     job = build_direct_odm_transfer_job(entry, stage="source-download", batch_id="root")
-    script = job["spec"]["template"]["spec"]["containers"][0]["args"][0]
+    script = pod_spec_of(job)["containers"][0]["args"][0]
     assert script.count("rclone copy --max-depth 1") == 2
     workdir = tmp_path / "work"
     script = script.replace(

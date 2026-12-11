@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from k8s.nodes.native_probe import Probe, creation_delay, pinned_job, run
+from tests.support.k8s_manifest_support import pod_spec_of
 
 CRONJOB = {
     "apiVersion": "batch/v1",
@@ -103,7 +104,7 @@ QUIET = {
 
 def test_pinned_job_turns_off_every_alert_route_in_every_container():
     source = deepcopy(CRONJOB)
-    pod = source["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    pod = pod_spec_of(source)
     check = pod["containers"][0]
     # Live senders load the Slack webhook from a Secret and turn alerts on in env.
     check["envFrom"] = [{"secretRef": {"name": "ihv-failure-slack"}}]
@@ -119,7 +120,7 @@ def test_pinned_job_turns_off_every_alert_route_in_every_container():
 
     job = pinned_job(source, "held.example", "health-probe-x-0")
 
-    copied = job["spec"]["template"]["spec"]
+    copied = pod_spec_of(job)
     for container in copied["initContainers"] + copied["containers"]:
         names = [entry["name"] for entry in container["env"]]
         assert len(names) == len(set(names)), container["name"]

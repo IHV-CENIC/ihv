@@ -28,6 +28,7 @@ from ingestion.odm.direct_odm_batch_transfer_jobs import (
     direct_odm_transfer_job_name,
 )
 from tests.support.direct_odm_job_test_support import direct_odm_entry
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
@@ -45,9 +46,9 @@ def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
         stage="workspace-upload",
         batch_id="20260717-45-image-sets",
     )
-    process = direct["spec"]["template"]["spec"]["containers"][0]
-    downloader = download["spec"]["template"]["spec"]["containers"][0]
-    upload = workspace_upload["spec"]["template"]["spec"]["containers"][0]
+    process = pod_spec_of(direct)["containers"][0]
+    downloader = pod_spec_of(download)["containers"][0]
+    upload = pod_spec_of(workspace_upload)["containers"][0]
     assert process["resources"]["requests"] == {
         "cpu": "32",
         "memory": "320Gi",
@@ -56,7 +57,7 @@ def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
     assert "nvidia.com/gpu" not in process["resources"]["limits"]
     assert "nvidia.com/gpu" not in process["resources"]["requests"]
     assert process["image"] == DIRECT_ODM_PROCESS_IMAGE
-    pod_spec = direct["spec"]["template"]["spec"]
+    pod_spec = pod_spec_of(direct)
     assert direct["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
     assert download["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
     assert workspace_upload["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
@@ -99,8 +100,8 @@ def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
     assert "\n  --config /config/rclone/rclone.conf" in download_script
     assert "\n+  --orthophoto" not in process["args"][0]
     for container in (
-        *download["spec"]["template"]["spec"]["containers"],
-        *direct["spec"]["template"]["spec"]["containers"],
+        *pod_spec_of(download)["containers"],
+        *pod_spec_of(direct)["containers"],
     ):
         assert "\n+  " not in container["args"][0]
 
@@ -163,8 +164,8 @@ def test_direct_odm_resources_scale_only_for_complete_small_source_inventories()
             stage="source-download",
             batch_id="capacity-test",
         )
-        process = direct["spec"]["template"]["spec"]["containers"][0]
-        downloader = download["spec"]["template"]["spec"]["containers"][0]
+        process = pod_spec_of(direct)["containers"][0]
+        downloader = pod_spec_of(download)["containers"][0]
 
         assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == profile
         assert process["resources"]["requests"]["cpu"] == cpu
@@ -192,7 +193,7 @@ def test_direct_odm_high_memory_recovery_profile_keeps_concurrency_and_cache_bou
         "odm_resource_profile": "high-memory",
     }
     direct = build_direct_odm_job(entry, batch_id="high-memory-recovery")
-    process = direct["spec"]["template"]["spec"]["containers"][0]
+    process = pod_spec_of(direct)["containers"][0]
 
     assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "high-memory"
     assert process["resources"]["requests"]["cpu"] == "16"
@@ -213,7 +214,7 @@ def test_direct_odm_maximum_memory_recovery_profile_uses_the_per_pod_ceiling() -
         "odm_resource_profile": "maximum-memory",
     }
     direct = build_direct_odm_job(entry, batch_id="maximum-memory-recovery")
-    process = direct["spec"]["template"]["spec"]["containers"][0]
+    process = pod_spec_of(direct)["containers"][0]
 
     assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "maximum-memory"
     assert process["resources"]["requests"]["cpu"] == "16"
@@ -239,9 +240,9 @@ def test_direct_odm_job_dispatches_selected_orthophoto_recovery() -> None:
             "a_srs": "+proj=utm +zone=10 +datum=WGS84 +units=m +no_defs +type=crs",
         },
     }
-    process = build_direct_odm_job(entry, batch_id="sequential-band-recovery")["spec"][
-        "template"
-    ]["spec"]["containers"][0]
+    process = pod_spec_of(build_direct_odm_job(entry, batch_id="sequential-band-recovery"))[
+        "containers"
+    ][0]
     script = process["args"][0]
 
     assert "render_band Red" in script
@@ -308,7 +309,7 @@ def test_quality_processing_preserves_dense_geometry_and_sensor_options(
     entry = direct_odm_entry() | {"asset_class": asset_class}
     builder = build_local_odm_job if local_workspace else build_direct_odm_job
     job = builder(entry, batch_id="quality-policy")
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     process = pod["initContainers"][1] if local_workspace else pod["containers"][0]
     script = process["args"][0]
     if local_workspace:

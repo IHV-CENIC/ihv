@@ -6,6 +6,8 @@ import subprocess
 
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
+
 
 ROOT = Path(__file__).resolve().parents[2]
 COPY_MANIFEST = ROOT / "storage/k8s/chirpstack-archive-backup-east.yaml"
@@ -15,8 +17,8 @@ READBACK_MANIFEST = ROOT / "storage/k8s/chirpstack-archive-backup-east-readback.
 def test_east_copy_keeps_completed_files_and_verifies_new_bytes() -> None:
     """Copy ciphertext into East CephFS without syncing source deletions."""
 
-    claim, cronjob = yaml.safe_load_all(COPY_MANIFEST.read_text())
-    pod = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    claim, cronjob = manifest_documents(COPY_MANIFEST)
+    pod = pod_spec_of(cronjob)
     container = pod["containers"][0]
     script = container["args"][0]
 
@@ -53,7 +55,7 @@ def test_readback_uses_only_the_east_claim() -> None:
     """Verify the East files without the West S3 Secret or write access."""
 
     job = yaml.safe_load(READBACK_MANIFEST.read_text())
-    pod = job["spec"]["template"]["spec"]
+    pod = pod_spec_of(job)
     container = pod["containers"][0]
 
     assert pod["automountServiceAccountToken"] is False
@@ -89,10 +91,8 @@ def test_readback_uses_only_the_east_claim() -> None:
 def test_east_copy_rejects_a_mixed_day_recovery_set() -> None:
     """Exercise the deployed shell guard with matching and mismatched backup days."""
 
-    _claim, cronjob = yaml.safe_load_all(COPY_MANIFEST.read_text())
-    script = cronjob["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0][
-        "args"
-    ][0]
+    _claim, cronjob = manifest_documents(COPY_MANIFEST)
+    script = pod_spec_of(cronjob)["containers"][0]["args"][0]
     match = re.search(r"(?ms)^check_set_day\(\) \{.*?^\}", script)
     assert match is not None
     assert 'check_set_day "${backup_day}"' in script

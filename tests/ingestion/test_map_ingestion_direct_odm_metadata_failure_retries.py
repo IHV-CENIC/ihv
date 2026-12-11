@@ -19,6 +19,7 @@ from ingestion.odm.direct_odm_metadata_job import (
     odm_metadata_job_name,
     odm_retry_metadata_job_name,
 )
+from tests.support.k8s_manifest_support import pod_spec_of
 
 
 def _failed_metadata_entry(workspace: str) -> dict:
@@ -79,7 +80,7 @@ def test_metadata_failure_preflight_and_processor_retry_preserve_original(
     assert manifest_path.read_bytes() == original_bytes
     assert len(api.created) == 1
     assert api.created[0]["metadata"]["name"] == metadata_name
-    assert api.created[0]["spec"]["template"]["spec"]["containers"][0]["name"] == "metadata"
+    assert pod_spec_of(api.created[0])["containers"][0]["name"] == "metadata"
     assert api.deleted == []
     with pytest.raises(ValueError, match="successful orientation metadata Job"):
         retry_failed_direct_odm_entry(**kwargs)
@@ -111,7 +112,7 @@ def test_metadata_failure_preflight_and_processor_retry_preserve_original(
         processor["metadata"]["labels"]["ihv.cenic/retry-of"]
         == (previous["odm_metadata_job_name"][:63])
     )
-    pod = processor["spec"]["template"]["spec"]
+    pod = pod_spec_of(processor)
     if workspace == "node_local":
         process = next(c for c in pod["initContainers"] if c["name"] == "process")
         assert "/" + metadata_name + "/images.json" in process["args"][0]
@@ -248,7 +249,7 @@ def test_processor_after_metadata_recovery_keeps_the_verified_cache_path(
     assert result["job_name"] == direct_odm_retry_job_name(
         dataset_id, "processor-recovery-two"
     )
-    process = api.created[0]["spec"]["template"]["spec"]["initContainers"][1]
+    process = pod_spec_of(api.created[0])["initContainers"][1]
     assert "/" + metadata_name + "/images.json" in process["args"][0]
     assert api.deleted == []
 

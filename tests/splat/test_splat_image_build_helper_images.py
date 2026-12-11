@@ -8,6 +8,8 @@ import subprocess
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import pod_spec_of
+
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULTS = json.loads(
@@ -62,7 +64,7 @@ def test_build_helper_defaults_and_tenant_choices(kind, tenant):
         timeout=10,
     )
     assert result.returncode == 0, result.stderr
-    spec = yaml.safe_load(result.stdout)["spec"]["template"]["spec"]
+    spec = pod_spec_of(yaml.safe_load(result.stdout))
     actual = {
         c["name"]: c["image"]
         for group in ["initContainers", "containers"]

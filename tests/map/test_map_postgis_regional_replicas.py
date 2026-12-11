@@ -2,14 +2,12 @@
 
 from pathlib import Path
 
-import yaml
+from tests.support.k8s_manifest_support import manifest_documents
 
 
 def test_regional_copies_preserve_source_identity_without_synchronous_dependency():
     """Require independent regional storage and streaming from the active replacement."""
-    documents = list(
-        yaml.safe_load_all(Path("map/k8s/postgis-regional-replicas.yaml").read_text())
-    )
+    documents = manifest_documents(Path("map/k8s/postgis-regional-replicas.yaml"))
     assert len(documents) == 2
     classes = set()
     regions = set()
@@ -44,9 +42,7 @@ def test_regional_copies_preserve_source_identity_without_synchronous_dependency
 
 def test_peer_sources_use_verified_regional_endpoints_without_changing_writer():
     """Keep alternate replication routes independent from the canonical writer Service."""
-    documents = list(
-        yaml.safe_load_all(Path("map/k8s/postgis-regional-replicas.yaml").read_text())
-    )
+    documents = manifest_documents(Path("map/k8s/postgis-regional-replicas.yaml"))
     names = {document["metadata"]["name"] for document in documents}
     for document in documents:
         name = document["metadata"]["name"]
@@ -72,12 +68,8 @@ def test_peer_sources_use_verified_regional_endpoints_without_changing_writer():
 
 def test_recovery_copies_preserve_identity_and_move_stable_aliases():
     """Keep original storage separate while preserving TLS, budgets, and regional discovery."""
-    legacy = list(
-        yaml.safe_load_all(Path("map/k8s/postgis-regional-replicas.yaml").read_text())
-    )
-    active = list(
-        yaml.safe_load_all(Path("map/k8s/postgis-regional-recovery-20261012.yaml").read_text())
-    )
+    legacy = manifest_documents(Path("map/k8s/postgis-regional-replicas.yaml"))
+    active = manifest_documents(Path("map/k8s/postgis-regional-recovery-20261012.yaml"))
     assert len(legacy) == len(active) == 2
     active_names = {c["metadata"]["name"] for c in active}
     for old, new in zip(legacy, active):

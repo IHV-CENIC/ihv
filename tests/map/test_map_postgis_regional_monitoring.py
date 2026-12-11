@@ -8,6 +8,7 @@ import subprocess
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 from tests.support.prometheus_alert_test_support import promtool_series, replay_alert_rule
 
 ROOT = Path("map/k8s")
@@ -18,11 +19,9 @@ HUNG_READY = "0+0x10 1+1x50"
 
 def test_metrics_discovery_follows_both_clusters():
     """Keep both standby metrics targets discoverable with their expected role labels."""
-    documents = list(
-        yaml.safe_load_all((ROOT / "postgis-regional-monitoring.yaml").read_text())
-    )
+    documents = manifest_documents(ROOT / "postgis-regional-monitoring.yaml")
     services = [d for d in documents if d["kind"] == "Service"]
-    monitor = next(d for d in documents if d["kind"] == "ServiceMonitor")
+    monitor = manifest_resource(documents, "ServiceMonitor")
     assert {s["spec"]["selector"]["cnpg.io/cluster"] for s in services} == {
         "map-postgis-east-recovery-20261116",
         "map-postgis-pacific-recovery-20261116",
@@ -275,10 +274,8 @@ def test_writer_wal_archive_failure_alerts_before_the_wal_volume_fills(
     tmp_path, in_recovery, failed_at, archived_at, ready, eval_time, fires
 ):
     """Page while the West writer cannot archive WAL, because WAL then stays on its volume."""
-    documents = list(
-        yaml.safe_load_all((ROOT / "postgis-regional-monitoring.yaml").read_text())
-    )
-    monitor = next(d for d in documents if d["kind"] == "ServiceMonitor")
+    documents = manifest_documents(ROOT / "postgis-regional-monitoring.yaml")
+    monitor = manifest_resource(documents, "ServiceMonitor")
     keep = monitor["spec"]["endpoints"][0]["metricRelabelings"][0]["regex"]
     document = yaml.safe_load((ROOT / "postgis-regional-alerts.yaml").read_text())
     rule = next(

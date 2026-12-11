@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 from tests.support.prometheus_alert_test_support import promtool_series, replay_alert_rule
 
 ROOT = Path(__file__).parents[2]
@@ -86,7 +87,7 @@ def test_primary_archives_wal_to_east_without_deleting_archived_objects():
 
 def test_regional_replicas_have_no_backup_section():
     """Keep backups off the regional replicas, which stream from West and archive nothing."""
-    replicas = list(yaml.safe_load_all((REGIONAL / "postgres-replicas.yaml").read_text()))
+    replicas = manifest_documents(REGIONAL / "postgres-replicas.yaml")
     assert len(replicas) == 3
     assert [replica["spec"].get("backup") for replica in replicas] == [None, None, None]
 
@@ -159,8 +160,8 @@ def test_primary_wal_archive_failure_alerts_before_the_wal_volume_fills(
         "cnpg_pg_stat_archiver_last_failed_time": (failed_at, "360+60x60"),
         "cnpg_pg_stat_archiver_last_archived_time": (archived_at, "300+0x60"),
     }
-    documents = list(yaml.safe_load_all((REGIONAL / "postgres-monitoring.yaml").read_text()))
-    monitor = next(doc for doc in documents if doc["kind"] == "ServiceMonitor")
+    documents = manifest_documents(REGIONAL / "postgres-monitoring.yaml")
+    monitor = manifest_resource(documents, "ServiceMonitor")
     keep = monitor["spec"]["endpoints"][0]["metricRelabelings"][0]["regex"]
     for name in (*series, "cnpg_collector_pg_wal_archive_status"):
         assert re.fullmatch(keep, name), name

@@ -2,7 +2,8 @@
 
 import unittest
 from pathlib import Path
-import yaml
+
+from tests.support.k8s_manifest_support import manifest_documents
 
 ROOT = Path("map/k8s")
 
@@ -21,7 +22,7 @@ class FinalManifests(unittest.TestCase):
             "postgis-restart.yaml",
         ]:
             path = ROOT / name
-            docs.extend(yaml.safe_load_all(path.read_text()))
+            docs.extend(manifest_documents(path))
         by_key = {(d["kind"], d["metadata"]["name"]): d for d in docs}
         self.assertEqual(by_key["StatefulSet", "map-postgis"]["spec"]["replicas"], 0)
         service = by_key["Service", "map-postgis"]["spec"]

@@ -8,13 +8,17 @@ import subprocess
 import pytest
 import yaml
 
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
+
 
 def test_backups_use_separate_regions_application_credentials_and_no_database_claims() -> None:
     """Export each region through verified TLS without privileged storage access."""
     root = Path(__file__).resolve().parents[2]
-    docs = list(
-        yaml.safe_load_all((root / "k8s/monitoring/alert-audit-backup.yaml").read_text())
-    )
+    docs = manifest_documents(root / "k8s/monitoring/alert-audit-backup.yaml")
     recipient, *jobs = docs
     assert recipient["immutable"] is True
     assert (
@@ -31,7 +35,7 @@ def test_backups_use_separate_regions_application_credentials_and_no_database_cl
             spec["concurrencyPolicy"] == "Forbid"
             and spec["jobTemplate"]["spec"]["activeDeadlineSeconds"] == 900
         )
-        pod = spec["jobTemplate"]["spec"]["template"]["spec"]
+        pod = pod_spec_of(job)
         assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-" + region
         assert pod["automountServiceAccountToken"] is False
         assert not any("persistentVolumeClaim" in v for v in pod["volumes"])
@@ -76,11 +80,9 @@ def test_backup_freshness_alert_detects_each_missing_or_stale_region(
     root = Path(__file__).resolve().parents[2]
     rule = next(
         item
-        for item in list(
-            yaml.safe_load_all(
-                (root / "k8s/monitoring/alert-audit-monitoring.yaml").read_text()
-            )
-        )[-1]["spec"]["groups"][0]["rules"]
+        for item in manifest_documents(root / "k8s/monitoring/alert-audit-monitoring.yaml")[
+            -1
+        ]["spec"]["groups"][0]["rules"]
         if item.get("alert") == "IHVAlertAuditBackupStale"
     )
     series = []
@@ -146,13 +148,8 @@ def test_backup_freshness_alert_detects_each_missing_or_stale_region(
 def test_regional_backups_run_one_published_image() -> None:
     """Run the same retry and privacy checks in every region from one CI-published image."""
     root = Path(__file__).resolve().parents[2]
-    _, *jobs = yaml.safe_load_all(
-        (root / "k8s/monitoring/alert-audit-backup.yaml").read_text()
-    )
-    images = {
-        job["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]["image"]
-        for job in jobs
-    }
+    _, *jobs = manifest_documents(root / "k8s/monitoring/alert-audit-backup.yaml")
+    images = {pod_spec_of(job)["containers"][0]["image"] for job in jobs}
     (image,) = images
     repository = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup"
     assert image.startswith(repository + "@sha256:")
@@ -161,15 +158,13 @@ def test_regional_backups_run_one_published_image() -> None:
 def test_regional_backups_save_failed_logs_without_messages() -> None:
     """Save a failed backup's redacted output to S3 before NRP removes the finished Pod."""
     root = Path(__file__).resolve().parents[2]
-    _, *jobs = yaml.safe_load_all(
-        (root / "k8s/monitoring/alert-audit-backup.yaml").read_text()
+    _, *jobs = manifest_documents(root / "k8s/monitoring/alert-audit-backup.yaml")
+    cvat = manifest_resource(
+        root / "storage/k8s/cvat-backend-backup.yaml", "CronJob", "cvat-backend-backup-west"
     )
-    cvat = next(
-        yaml.safe_load_all((root / "storage/k8s/cvat-backend-backup.yaml").read_text())
-    )
-    runtime = cvat["spec"]["jobTemplate"]["spec"]["template"]["spec"]["initContainers"][0]
+    runtime = pod_spec_of(cvat)["initContainers"][0]
     for job in jobs:
-        pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        pod = pod_spec_of(job)
         (install,) = pod["initContainers"]
         assert install["image"] == runtime["image"]
         assert install["command"] == runtime["command"]

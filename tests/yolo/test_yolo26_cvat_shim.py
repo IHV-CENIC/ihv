@@ -14,6 +14,11 @@ from common.io import file_hashes
 from yolo.serverless_gateway.registry import discover
 from yolo.scripts import write_yolo26_cvat_provenance as provenance_writer
 from yolo.yolo26_shim import backends, cvat
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 
 def test_semantic_detector_advertises_only_reviewable_vineyard_labels(
@@ -110,19 +115,17 @@ def test_gateway_discovers_separate_ready_shims_and_routes_by_function_name() ->
 def test_cvat_yolo26_manifests_stage_models_but_do_not_claim_gpu_capacity() -> None:
     """Model deployments stay parked until reviewed weights and provenance exist."""
     manifest = Path("yolo/k8s/cvat-yolo26-shims.yaml")
-    documents = yaml.safe_load_all(manifest.read_text(encoding="utf-8"))
+    documents = manifest_documents(manifest)
     resources = {
-        (document["kind"], document["metadata"]["name"]): document
-        for document in documents
-        if document is not None
+        (document["kind"], document["metadata"]["name"]): document for document in documents
     }
     for name, prefix, role in (
         ("cvat-yolo26-sem-shim", "_cvat/models/yolo26m-sem-vineyard-v2-trial", "semantic"),
         ("cvat-yolo26-seg-shim", "_cvat/models/yolo26m-seg-vineyard", "instance"),
     ):
         deployment = resources[("Deployment", name)]
-        init = deployment["spec"]["template"]["spec"]["initContainers"][0]
-        runtime = deployment["spec"]["template"]["spec"]["containers"][0]
+        init = pod_spec_of(deployment)["initContainers"][0]
+        runtime = pod_spec_of(deployment)["containers"][0]
         env = {item["name"]: item["value"] for item in runtime["env"]}
         init_env = {item["name"]: item["value"] for item in init["env"]}
 
@@ -138,8 +141,7 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     gateway_document = gateway_manifest.read_text(encoding="utf-8").split("---", 1)[1]
     gateway = yaml.safe_load(gateway_document)
     env = {
-        item["name"]: item["value"]
-        for item in gateway["spec"]["template"]["spec"]["containers"][0]["env"]
+        item["name"]: item["value"] for item in pod_spec_of(gateway)["containers"][0]["env"]
     }
     build_script = Path("yolo/scripts/build_cvat_runtime_image_in_k8s.sh").read_text(
         encoding="utf-8"
@@ -277,15 +279,10 @@ def test_predict_uses_the_ultralytics_defaults(
 
 def _model_sync_script(deployment: str, model_dir: Path) -> str:
     """Return a shim Deployment's model-sync script, writing to ``model_dir``."""
-    documents = yaml.safe_load_all(Path("yolo/k8s/cvat-yolo26-shims.yaml").read_text())
-    manifest = next(
-        document
-        for document in documents
-        if document
-        and document["kind"] == "Deployment"
-        and document["metadata"]["name"] == deployment
+    manifest = manifest_resource(
+        Path("yolo/k8s/cvat-yolo26-shims.yaml"), "Deployment", deployment
     )
-    (init,) = manifest["spec"]["template"]["spec"]["initContainers"]
+    (init,) = pod_spec_of(manifest)["initContainers"]
     assert init["command"] == ["sh", "-ceu"]
     return init["args"][0].replace("/models/yolo26", str(model_dir))
 

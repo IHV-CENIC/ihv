@@ -10,6 +10,7 @@ import sys
 import zipfile
 
 from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
+from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 
 def test_runtime_archive_is_reproducible_and_keeps_the_application_path(tmp_path):
@@ -48,7 +49,6 @@ def test_runtime_archive_is_reproducible_and_keeps_the_application_path(tmp_path
 
 def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
     """Keep application commands, helper limits, and notification ownership."""
-    import yaml
 
     root = Path(__file__).resolve().parents[2]
     targets = {
@@ -75,12 +75,8 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
         ],
     }
     for name, command in targets.items():
-        job = next(
-            d
-            for d in yaml.safe_load_all((root / name).read_text())
-            if d.get("kind") == "CronJob"
-        )
-        pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+        job = manifest_resource(root / name, "CronJob")
+        pod = pod_spec_of(job)
         child = pod["containers"][0]
         archive_path = child["command"][1]
         assert child["command"][:3] == [command[0], archive_path, "--"]

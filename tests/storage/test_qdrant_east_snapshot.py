@@ -8,9 +8,9 @@ import subprocess
 import sys
 
 import pytest
-import yaml
 
 from tests.support.http_server_support import serving
+from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
 MANIFEST = Path("storage/k8s/qdrant-snapshot-east.yaml")
@@ -66,10 +66,8 @@ def test_copy_publishes_only_a_matching_east_snapshot(
             deleted.append(self.path)
             self.reply(True)
 
-    resources = list(yaml.safe_load_all(MANIFEST.read_text()))
-    code = resources[1]["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0][
-        "args"
-    ][0]
+    resources = manifest_documents(MANIFEST)
+    code = pod_spec_of(resources[1])["containers"][0]["args"][0]
     assert 'base = "http://qdrant:6333"' in code
     assert 'root = Path("/backup")' in code
     with serving(ThreadingHTTPServer(("127.0.0.1", 0), Source)) as server:
