@@ -356,6 +356,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_sorted_datasets.py`                   | sorted-media metadata and registration flows                                      |
 | `test_map_ingestion_sorted_odm_*`                         | direct planning, products, physical sources, and RTK evidence                     |
 | `test_odm_import_direction.py`                            | no sorting or workflow module imports the ODM pipeline                            |
+| `test_dagster_import_direction.py`                        | no ingestion package outside `ingestion/dagster/` imports a Dagster module        |
 | `test_map_ingestion_sorted_metadata_report.py`            | report assembly, extraction, CLI, and preview flows                               |
 | `test_map_ingestion_sorted_metadata_report_owners.py`     | direct report owners and S3 text transport                                        |
 | `test_map_ingestion_sorted_metadata_report_inventory.py`  | sorted S3 inventory filters and fan-out ownership                                 |

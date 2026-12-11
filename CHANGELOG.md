@@ -7,7 +7,9 @@
   `s3_report_artifacts`. Neither module imports Dagster, and the intake and sorting set-report
   caches use them too. Only their docstrings and one import path changed. Their 8 tests now run
   in the main suite as `tests/ingestion/test_map_ingestion_report_artifacts.py`, and the
-  Dagster suite keeps the per-set partial path test.
+  Dagster suite keeps the per-set partial path test. A new guard,
+  `tests/ingestion/test_dagster_import_direction.py`, fails if any ingestion package outside
+  `ingestion/dagster/` imports a Dagster module.
 - The sorted-media metadata report entry point, its options, and the sorted-set validation
   modules moved from `ingestion/media/` to `ingestion/sorting/` as `sorted_metadata_report`,
   `sorted_metadata_report_options`, `sorted_set_validation`, and
