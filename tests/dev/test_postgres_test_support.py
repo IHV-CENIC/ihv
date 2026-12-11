@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from typing import Any
+
 import pytest
 
 from tests.support.postgres_test_support import RecordingConnection, RecordingCursor
@@ -32,8 +35,27 @@ def test_fetches_take_staged_results_in_order_from_separate_queues() -> None:
     assert cursor.fetchone() == (1,)
     assert cursor.fetchone() is None
     assert cursor.fetchall() == []
-    assert connection.fetchone_results == []
-    assert connection.fetchall_results == []
+    connection.assert_drained()
+
+
+@pytest.mark.parametrize(
+    ("fetchone_results", "fetchall_results", "leftover"),
+    [
+        ([(1,)], [], "fetchone=[(1,)], fetchall=[]"),
+        ([], [[(2,)]], "fetchone=[], fetchall=[[(2,)]]"),
+    ],
+)
+def test_assert_drained_fails_on_a_result_that_no_fetch_took(
+    fetchone_results: list[Any], fetchall_results: list[list[Any]], leftover: str
+) -> None:
+    """Fail when either queue keeps a staged result, and show what is left in each."""
+
+    connection = RecordingConnection(
+        fetchone_results=fetchone_results, fetchall_results=fetchall_results
+    )
+
+    with pytest.raises(AssertionError, match=re.escape(leftover)):
+        connection.assert_drained()
 
 
 def test_empty_queues_answer_like_a_query_without_rows() -> None:

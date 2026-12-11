@@ -131,7 +131,8 @@ class RecordingConnection:
 
     Every cursor writes to one statement log, so a test reads one ordered list. ``fetchone``
     and ``fetchall`` each take the next result from their own queue. When a queue is empty,
-    they return ``None`` and ``[]``, as psycopg2 does when a query matches no rows.
+    they return ``None`` and ``[]``, as psycopg2 does when a query matches no rows. A test
+    calls ``assert_drained`` last, so a staged result that the code never fetches fails it.
 
     Attributes:
         executed: ``(query, parameters)`` for each statement, in the order it ran.
@@ -172,6 +173,19 @@ class RecordingConnection:
         """Return a new cursor that writes to this connection's log."""
 
         return RecordingCursor(self)
+
+    def assert_drained(self) -> None:
+        """Fail when the code under test did not fetch every staged result.
+
+        Raises:
+            AssertionError: If either fetch queue still holds a staged result.
+        """
+
+        if self.fetchone_results or self.fetchall_results:
+            raise AssertionError(
+                "staged results were never fetched: "
+                f"fetchone={self.fetchone_results!r}, fetchall={self.fetchall_results!r}"
+            )
 
 
 __all__ = [

@@ -36,6 +36,12 @@
 
 ## 2026-12-10
 
+- `RecordingConnection.assert_drained()` in `tests/support/postgres_test_support.py` replaces
+  17 hand-written empty-queue checks in five Field Capture, live-catalog, and support test
+  files. It checks both fetch queues, and its error shows what is left in each. A site that
+  checked one queue now checks both, and every site passes. Four tests that staged a lone
+  `None` on an unnamed connection now stage nothing, which gives the same answer. A new
+  contract test covers a leftover result in each queue.
 - Three mixed test modules now split by production owner, and an AST check shows every moved
   test unchanged apart from the fake S3 server's new name and one repeated import that is now
   gone. `tests/dev/test_image_source_lists.py` takes the image source-list checks from

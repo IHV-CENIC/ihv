@@ -57,7 +57,7 @@ def test_shared_ownership_predicate_preserves_private_authorization_contracts() 
 
     with pytest.raises(FieldCaptureNotFoundError, match=str(session_id)):
         field_capture_persistence.require_owned_record(
-            RecordingConnection(fetchone_results=[None]),
+            RecordingConnection(),
             "gis",
             session_id,
             owner_id,
@@ -74,7 +74,7 @@ def test_shared_ownership_predicate_preserves_private_authorization_contracts() 
     assert "_require_owned_session" not in FieldCaptureRepository.__dict__
     assert "_require_owned_parent" not in FieldCaptureRepository.__dict__
     assert "_require_owned_session" not in ScoutRouteRepository.__dict__
-    assert connection.fetchone_results == []
+    connection.assert_drained()
 
 
 def test_repository_connection_registers_psycopg_uuid_adaptation(
@@ -265,4 +265,4 @@ def test_media_job_owner_retains_atomic_claim_sql_and_repository_binds_it() -> N
     assert ".media_jobs.queue_media_processing" in Path(
         "map/field_capture/media_service.py"
     ).read_text(encoding="utf-8")
-    assert connection.fetchone_results == []
+    connection.assert_drained()

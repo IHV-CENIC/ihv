@@ -42,8 +42,7 @@ def test_private_scout_route_requires_the_verified_session_owner() -> None:
     assert ownership_parameters == (session_id, "user_123")
     assert "field_capture_track_points" in route_query
     assert route_parameters[0:2] == (session_id, "user_123")
-    assert connection.fetchall_results == []
-    assert connection.fetchone_results == []
+    connection.assert_drained()
 
 
 def test_public_scout_route_derives_its_window_only_from_a_public_event() -> None:
@@ -65,8 +64,7 @@ def test_public_scout_route_derives_its_window_only_from_a_public_event() -> Non
     assert event_parameters == (event_id,)
     assert "field_capture_track_points" in route_query
     assert route_parameters[0:2] == (session_id, "public_owner")
-    assert connection.fetchall_results == []
-    assert connection.fetchone_results == []
+    connection.assert_drained()
 
 
 def test_public_scout_route_hides_private_or_missing_events() -> None:
@@ -75,5 +73,5 @@ def test_public_scout_route_hides_private_or_missing_events() -> None:
     event_id = uuid4()
 
     with pytest.raises(FieldCaptureNotFoundError, match=str(event_id)):
-        repository = ScoutRouteRepository(RecordingConnection(fetchone_results=[None]), "gis")
+        repository = ScoutRouteRepository(RecordingConnection(), "gis")
         repository.list_public_track_points(event_id)

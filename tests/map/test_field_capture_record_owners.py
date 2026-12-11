@@ -215,7 +215,7 @@ def test_scout_event_visibility_owner_requires_the_verified_event_owner() -> Non
 
     with pytest.raises(FieldCaptureNotFoundError, match=str(event_id)):
         visibility.set_event_visibility(event_id, "different_user", "private")
-    assert connection.fetchone_results == []
+    connection.assert_drained()
 
 
 def test_capture_record_owner_preserves_session_track_and_event_writes(
@@ -266,7 +266,7 @@ def test_capture_record_owner_preserves_session_track_and_event_writes(
     assert isinstance(connection.executed[0][1][3], json_type)  # type: ignore[index]
     assert isinstance(connection.executed[2][1][8], json_type)  # type: ignore[index]
     assert isinstance(connection.executed[4][1][8], json_type)  # type: ignore[index]
-    assert connection.fetchone_results == []
+    connection.assert_drained()
 
 
 def test_media_record_owner_preserves_parent_checks_and_playback_storage_lookups(
@@ -338,12 +338,8 @@ def test_media_record_owner_preserves_parent_checks_and_playback_storage_lookups
     assert public_parameters == (media_id,)
 
     with pytest.raises(FieldCaptureNotFoundError, match=str(media_id)):
-        MediaRecordRepository(
-            RecordingConnection(fetchone_results=[None]), "gis"
-        ).media_storage(media_id, "user_123")
+        MediaRecordRepository(RecordingConnection(), "gis").media_storage(media_id, "user_123")
     with pytest.raises(FieldCaptureNotFoundError, match=str(media_id)):
-        MediaRecordRepository(
-            RecordingConnection(fetchone_results=[None]), "gis"
-        ).public_media_storage(media_id)
-    assert connection.fetchone_results == []
-    assert public_connection.fetchone_results == []
+        MediaRecordRepository(RecordingConnection(), "gis").public_media_storage(media_id)
+    connection.assert_drained()
+    public_connection.assert_drained()

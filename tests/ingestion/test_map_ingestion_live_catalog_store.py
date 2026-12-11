@@ -141,7 +141,7 @@ def test_live_catalog_reconciles_only_superseded_same_name_boundary_rows() -> No
     assert "boundary_name = any(%s)" in queries
     assert "delete from gis.map_catalog_boundaries" in queries
     assert _has_audit_action(connection, "misclassified_boundary_removed")
-    assert connection.fetchall_results == []
+    connection.assert_drained()
 
 
 def test_live_catalog_save_sensor_upserts_point_and_audit_row() -> None:
@@ -251,7 +251,7 @@ def test_live_catalog_stac_component_creates_and_updates_collections() -> None:
         )
         == 2
     )
-    assert connection.fetchone_results == []
+    connection.assert_drained()
 
 
 def test_live_catalog_persists_and_reads_related_asset_and_product_records() -> None:
@@ -313,7 +313,7 @@ def test_live_catalog_persists_and_reads_related_asset_and_product_records() -> 
     assert product_params[3].adapted == product
     assert _has_audit_action(connection, "asset_attached")
     assert _has_audit_action(connection, "asset_processed")
-    assert connection.fetchall_results == []
+    connection.assert_drained()
 
 
 def test_live_catalog_load_and_list_datasets_validate_records() -> None:
@@ -330,8 +330,7 @@ def test_live_catalog_load_and_list_datasets_validate_records() -> None:
 
     assert loaded.dataset_id == "i360-20260107-h4-vid-022"
     assert [record.dataset_id for record in listed] == ["i360-20260107-h4-vid-022"]
-    assert connection.fetchall_results == []
-    assert connection.fetchone_results == []
+    connection.assert_drained()
 
 
 def test_live_catalog_geojson_params_keep_spatial_geometries() -> None:
