@@ -70,17 +70,6 @@ Keep reviewed scan segments separate before the union. A qualifying block does n
 complete coverage of its Big route. Check native raster geometry and valid coverage before
 publication.
 
-`metadata_match_projection.project_metadata_matches` reads matching summaries from complete
-sorted or unsorted metadata reports. It supports the maintained writer's two-space JSON format.
-It retains all set records, source paths, grouping members, GPS geometry, and matching
-summaries. It skips heavy per-image fields. Retained values have an 8 MiB default limit.
-
-The reader checks retained values and record framing. It does not validate omitted JSON values.
-Callers must verify the report identity, transport length, and declared set count. An S3
-section read must preserve the complete primary set array and its enclosing report suffix.
-Retain its object identity and exact byte range. A projection of a current report object does
-not prove that its source inventory is current.
-
 Reconcile every report member with a fresh source inventory before confirming matches. Keep
 missing source locations, sparse GPS, and conflicting evidence held for review. Report GPS
 supports geographic association. Native source identity, image families, scan selection, and

@@ -36,6 +36,13 @@
 
 ## 2026-12-10
 
+- We removed three modules that only their own tests used. `regional_qualification.py` and
+  `regional_qualification_client.py` in `sensors/thingsboard/` held the disposable PostgreSQL
+  fixtures of the finished October 7 ThingsBoard recovery qualification.
+  `ingestion/media/metadata_match_projection.py` read reports for the October 27 capture-match
+  audit. Their 33 tests and the two README paragraphs about the reader went with them. The four
+  splat workflow modules, the H4 validity-mask command, and the backfill-report merge command
+  stay: open splat work, a deferred H4 task, and hand-run backfills use them.
 - Two READMEs now name files that exist. `sensors/dashboard/README.md` gives the local InfluxDB
   handoff file as `_private/credentials/influxdb-credentials.secret.yaml`, the path that
   `sensors/influxdb/influxdb_auth.py` reads. `splat/scripts/README.md` gives the manual job
