@@ -42,20 +42,21 @@ done.
         [Image](tmp/tasks/dev/backup-retries-1210/README.md#image-with-32-identity-workers)
   - [WAIT] Record the proof load time of the first CronJob run with 32 identity workers, now on
     `c0086a56`. Expect about 7 to 9 minutes, against 26.8 minutes with 8 workers. Wait: the
-    first CronJob run after the sharded reader Job passes, about December 12 or 13.
-  - [WAIT] Record the startup time, the batch times, and the gaps between batches of
-    `ihv-data-mirror-east-manual-1210`. By 15:38 UTC on December 10 it checked 29 batches of
-    about 21 GB, at 22 MB each second on average. The East reads set the rate. The 679 GB left
-    can end at about 22:00 UTC on December 10 to 00:15 UTC on December 11, before the deadline
-    at 03:16 UTC. If the run completes, a watcher starts the sharded reader and unsuspends the
-    CronJob only after the reader Job completes. If the run fails, it unsuspends at once.
-    [First batches](tmp/tasks/dev/backup-retries-1210/README.md#first-batches-of-manual-1210)
-    and [batches to 15:38 UTC](tmp/tasks/dev/backup-retries-1210/README.md#batches-to-1538-utc)
-    By 22:03 UTC it checked 1,123.9 GB. The large files after 19:27 UTC read at about 9 MB each
-    second, so the run can end near 02:55 UTC, close to the deadline. A deadline loses only the
-    batch in progress, and the 10:13 UTC CronJob run continues from the saved proofs.
-    [Batches to 22:03 UTC](tmp/tasks/dev/backup-retries-1210/README.md#batches-to-2203-utc)
-    Wait: the end of the run.
+    CronJob run at 10:13 UTC on December 11, the first one after the manual run reached its
+    deadline.
+  - [x] Record the startup time, the batch times, and the gaps between batches of
+        `ihv-data-mirror-east-manual-1210`. By 15:38 UTC on December 10 it checked 29 batches
+        of about 21 GB, at 22 MB each second on average. The East reads set the rate.
+        [First batches](tmp/tasks/dev/backup-retries-1210/README.md#first-batches-of-manual-1210)
+        and
+        [batches to 15:38 UTC](tmp/tasks/dev/backup-retries-1210/README.md#batches-to-1538-utc)
+        By 22:03 UTC it checked 1,123.9 GB. The large files after 19:27 UTC read at about 9 MB
+        each second.
+        [Batches to 22:03 UTC](tmp/tasks/dev/backup-retries-1210/README.md#batches-to-2203-utc)
+        The run reached its deadline at 03:16 UTC on December 11, during a batch of 21.5 GB. At
+        03:16:49 UTC the watcher unsuspended the CronJob, and its 10:13 UTC run continues from
+        the saved proofs. The failure-logging wrapper saved the whole log to S3 at the
+        deadline. [Deadline](tmp/tasks/dev/backup-retries-1210/README.md#deadline-at-0316-utc)
   - [x] Limit the work that a failure or a deadline loses. A batch now ends before its
         estimated read time passes 30 minutes: 10 milliseconds for each file plus 1 second for
         each 12 MB, from the measured batches. The source hashes of an unfinished batch are not
@@ -250,11 +251,12 @@ done.
   that stays idle for one hour. Prometheus shows no user server Pod from November 28 to 03:05
   UTC on December 9, and the culler polls every 10 minutes with HTTP 200. The hub restarts at
   03:00 UTC every second day and loses its log, so read the log before the next restart, at
-  03:00 UTC on December 11. The restart on December 9 lost a log from a time with no user
+  03:00 UTC on December 13. The restart on December 9 lost a log from a time with no user
   server.
   [Check](tmp/tasks/dev/waits-check-1209/README.md#hub-culler-log-at-the-december-9-restart) At
-  15:39 UTC on December 10 the log had no user server since 03:05 UTC on December 9.
-  [Log check](tmp/tasks/dev/waits-check-1210/README.md#hub-log-before-the-december-11-restart)
+  02:40 UTC on December 11 the saved log still had no user server since 03:05 UTC on
+  December 9.
+  [Log check](tmp/tasks/dev/jhub-culler-role-1203/README.md#log-before-the-december-11-restart)
 
 - [SKIP] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 to about
   14:40 UTC on December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waited up
