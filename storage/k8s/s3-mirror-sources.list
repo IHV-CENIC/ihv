@@ -1,3 +1,4 @@
+storage/recovery/central_s3_redirects.py
 storage/recovery/regional_s3_artifact_copy.sh
 storage/recovery/regional_s3_artifact_readback.sh
 storage/recovery/regional_s3_artifact_repair.py

@@ -16,9 +16,10 @@ import tempfile
 import time
 from typing import Any
 import urllib.error
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, urlencode
 
 from storage.recovery.anonymous_denial import require_anonymous_denial
+from storage.recovery.central_s3_redirects import prepare_repeat, repeatable_redirect
 from storage.recovery.s3_exact_version import (
     is_stored_version,
     read_version,
@@ -32,37 +33,21 @@ PREFIX = "_backups/cvat_cloud/v1/"
 MAX_OBJECT_BYTES = 64 * 1024 * 1024
 MAX_TOTAL_BYTES = 8 * 1024 * 1024 * 1024
 PROGRESS_EVERY = 64
+CENTRAL_READS = frozenset(
+    {"GetBucketVersioning", "HeadObject", "GetObject", "GetObjectAcl", "ListObjectVersions"}
+)
 
 
 def _central_read_retry(response, attempts, operation, request_dict, **_kwargs):
     """Retry an exact Central read self-redirect at most twice without following it."""
-    if response is None or response[0].status_code != 302:
-        return None
-    url = request_dict["url"]
-    target = urlsplit(url)
-    if (
-        operation.name
-        in {
-            "GetBucketVersioning",
-            "HeadObject",
-            "GetObject",
-            "GetObjectAcl",
-            "ListObjectVersions",
-        }
-        and request_dict["method"] in {"GET", "HEAD"}
-        and target.scheme == "https"
-        and target.hostname == "s3-central.nrp-nautilus.io"
-        and target.port in {None, 443}
-        and target.username is None
-        and response[0].headers.get("location") == url
+    if response is None or not repeatable_redirect(
+        response, operation, request_dict, reads=CENTRAL_READS
     ):
-        # All SDK retry handlers run. Prevent the region redirector from changing
-        # this known same-URL retry or issuing an extra HeadBucket request.
-        request_dict.setdefault("context", {}).setdefault("s3_redirect", {})["redirected"] = (
-            True
-        )
-        return False if attempts >= 3 else 0.25 * attempts
-    return None
+        return None
+    # Botocore runs every handler. False wins as the first answer that is not None, so the SDK
+    # raises the 302, and the mark keeps the region redirector from following it.
+    delay = prepare_repeat(request_dict, attempts)
+    return False if delay is None else delay
 
 
 def validate_inventory(rows: list[dict[str, Any]]) -> None:

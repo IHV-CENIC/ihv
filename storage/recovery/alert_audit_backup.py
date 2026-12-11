@@ -13,7 +13,6 @@ import re
 import subprocess
 import tempfile
 from typing import Any
-from urllib.parse import urlsplit
 from uuid import uuid4
 
 import boto3
@@ -24,6 +23,14 @@ from psycopg2 import sql
 
 from storage.recovery.anonymous_denial import require_anonymous_denial
 from storage.recovery.archive_pair_retention import RECEIPT_SUFFIX, ArchivePairSeries
+from storage.recovery.central_s3_redirects import (
+    is_central_request,
+    is_create_only_put,
+    is_delete_self_redirect,
+    is_read,
+    prepare_repeat,
+    repeatable_redirect,
+)
 from storage.recovery.s3_exact_version import (
     is_stored_version,
     require_private_version,
@@ -33,6 +40,9 @@ from storage.recovery.s3_exact_version import (
 PREFIX = "_backups/ihv_alert_audit/v1/"
 # Central answers HTTP 503 Slow Down for short periods under load.
 CENTRAL_BUSY_ATTEMPTS = 5
+CENTRAL_READS = frozenset(
+    {"GetBucketVersioning", "HeadObject", "GetObject", "GetObjectAcl", "ListObjectVersions"}
+)
 BUCKET = "ihv-cenic"
 RECIPIENT_SHA256 = "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6"
 ARCHIVE_NAME = re.compile(r"alert-audit-\d{8}T\d{6}Z-[0-9a-f]{8}\.dump\.age\Z")
@@ -60,32 +70,18 @@ def _safe_request_id(value: str) -> str:
 
 
 def _central_response_retry(response, attempts, operation, request_dict, **_kwargs):
-    """Repeat Central reads and create-only PUTs after HTTP 503 or a same-target 302."""
-    if response is None:
+    """Repeat Central reads and create-only PUTs after HTTP 503 or a same-target 302.
+
+    A redirected DeleteObject raises ``_CentralSelfRedirect`` so the retention code can check
+    the exact version. Any other Central 302 raises ``ClientError``.
+    """
+    if response is None or not is_central_request(request_dict):
         return None
-    url = request_dict["url"]
-    target = urlsplit(url)
-    if not (
-        target.scheme == "https"
-        and target.hostname == "s3-central.nrp-nautilus.io"
-        and target.port in {None, 443}
-        and target.username is None
-    ):
-        return None
-    read = operation.name in {
-        "GetBucketVersioning",
-        "HeadObject",
-        "GetObject",
-        "GetObjectAcl",
-        "ListObjectVersions",
-    } and request_dict["method"] in {"GET", "HEAD"}
-    create = (
-        operation.name == "PutObject"
-        and request_dict["method"] == "PUT"
-        and request_dict["headers"].get("If-None-Match") == "*"
-    )
     status, headers = response[0].status_code, response[0].headers
-    if status == 503 and (read or create):
+    if status == 503 and (
+        is_read(operation, request_dict, CENTRAL_READS)
+        or is_create_only_put(operation, request_dict)
+    ):
         LOGGER.warning(
             "Central S3 HTTP 503 operation=%s attempt=%d s3_request_id=%s",
             operation.name,
@@ -97,9 +93,8 @@ def _central_response_retry(response, attempts, operation, request_dict, **_kwar
     if status != 302:
         return None
     location = headers.get("location")
-    same_target = location == url
     location_class = "absent"
-    if same_target:
+    if location == request_dict["url"]:
         location_class = "same"
     elif location:
         location_class = "different"
@@ -112,16 +107,14 @@ def _central_response_retry(response, attempts, operation, request_dict, **_kwar
         _safe_request_id(headers.get("x-amz-request-id", "")),
         _safe_request_id(headers.get("x-request-id", "")),
     )
-    retry_read = same_target and read
-    retry_create = (same_target or not location) and create
-    if retry_read or retry_create:
-        request_dict.setdefault("context", {}).setdefault("s3_redirect", {})["redirected"] = (
-            True
-        )
-        if attempts >= 3:
+    if repeatable_redirect(
+        response, operation, request_dict, reads=CENTRAL_READS, create_only_puts=True
+    ):
+        delay = prepare_repeat(request_dict, attempts)
+        if delay is None:
             raise ClientError(response[1], operation.name)
-        return 0.25 * attempts
-    if same_target and operation.name == "DeleteObject" and request_dict["method"] == "DELETE":
+        return delay
+    if is_delete_self_redirect(response, operation, request_dict):
         raise _CentralSelfRedirect(response[1], operation.name)
     raise ClientError(response[1], operation.name)
 

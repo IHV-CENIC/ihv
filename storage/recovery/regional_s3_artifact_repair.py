@@ -15,6 +15,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError, ConnectionClosedError, ReadTimeoutError
 
+from storage.recovery.central_s3_redirects import prepare_repeat, repeatable_redirect
 from storage.recovery.s3_exact_version import is_stored_version, require_private_version
 
 BUCKET = "ihv-cenic"
@@ -48,26 +49,19 @@ def failed_keys(lines: list[str], inventory: set[str]) -> list[str]:
 
 
 def retry_central(response, attempts, operation, request_dict, **_kwargs):
-    """Retry known Central 302 responses on the same request URL."""
+    """Retry known Central 302 responses on the same request URL.
+
+    Any other 302, and a third repeatable one, raises ``ClientError``.
+    """
     if response is None or response[0].status_code != 302:
         return None
-    url = request_dict["url"]
-    location = response[0].headers.get("location")
-    method = request_dict["method"]
-    conditional = (
-        operation.name == "PutObject"
-        and method == "PUT"
-        and request_dict["headers"].get("If-None-Match") == "*"
-    )
-    allowed = (
-        url.startswith(CENTRAL + "/")
-        and (location == url or (conditional and not location))
-        and (conditional or (operation.name in READS and method in {"GET", "HEAD"}))
-    )
-    if not allowed or attempts >= 3:
-        raise ClientError(response[1], operation.name)
-    request_dict.setdefault("context", {}).setdefault("s3_redirect", {})["redirected"] = True
-    return 0.25 * attempts
+    if repeatable_redirect(
+        response, operation, request_dict, reads=READS, create_only_puts=True
+    ):
+        delay = prepare_repeat(request_dict, attempts)
+        if delay is not None:
+            return delay
+    raise ClientError(response[1], operation.name)
 
 
 def _guard(client: Any, endpoint: str, keys: list[str]) -> None:

@@ -66,6 +66,15 @@ stored version ID is a non-empty string other than `"null"`.
 Keep restore proof separate from upload success. Retain all required archive and receipt pairs
 before deleting aged versions.
 
+Under load, the Central endpoint can answer with an HTTP 302 back to the request URL. The
+shared checks treat two requests as safe to repeat: a read that the command names, after a
+same-URL 302, and a create-only PUT, after a same-URL 302 or a 302 with no `Location`. They
+never repeat a delete, because the outcome of a redirected delete is unknown.
+[`central_s3_redirects.py`](recovery/central_s3_redirects.py) owns these checks, the limit of
+three attempts, and the wait between them. Each command keeps its own read list and its own
+action after the last attempt and after a redirected delete. Only the alert-audit backup and
+the artifact repair repeat create-only PUTs.
+
 The alert-audit publisher's latest-object readback remains a documented limitation. Do not
 claim an exact uploaded version from its current receipt. The existing backup and independent
 restore results remain valid for the versions captured in those qualification records.

@@ -27,6 +27,15 @@
 
 ## 2026-12-10
 
+- `storage/recovery/central_s3_redirects.py` now owns the Central S3 redirect rules that four
+  recovery commands copied: the alert-audit backup, the regional artifact repair, the CVAT
+  cloud copy, and the CVAT backend publication. The rules say what counts as Central, which
+  reads and create-only PUTs may repeat after an HTTP 302, how long to wait before each of
+  three attempts, and which context mark keeps the botocore region redirector away. Each
+  command keeps its read list, its action after the last attempt, and its delete policy. A
+  review ran the old and new handlers on the same 1,674,000 inputs and found no reachable
+  difference. The alert-audit-backup and s3-mirror images stage the new module.
+  `storage/s3-write-contracts.md` names the owner.
 - Every test that pytest collects now has a contract docstring. 264 tests in 50 files under
   `tests/splat`, `tests/ingestion`, `tests/yolo`, `tests/map`, and `tests/dev` get one, and an
   AST comparison shows that only docstrings changed. `tests/dev/test_suite_contracts.py` keeps

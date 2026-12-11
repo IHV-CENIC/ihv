@@ -14,11 +14,15 @@ from pathlib import Path
 import re
 import subprocess
 from typing import Any
-from urllib.parse import urlsplit
 
 from storage.recovery import cvat_backend_backup as backend_archive
 from storage.recovery.anonymous_denial import require_anonymous_denial
 from storage.recovery.archive_pair_retention import RECEIPT_SUFFIX, ArchivePairSeries
+from storage.recovery.central_s3_redirects import (
+    is_delete_self_redirect,
+    prepare_repeat,
+    repeatable_redirect,
+)
 from storage.recovery.s3_exact_version import is_stored_version, verify_version
 
 
@@ -26,6 +30,9 @@ BUCKET = "ihv-cenic"
 
 
 PREFIX = "_backups/cvat_backend/periodic/v1/"
+CENTRAL_READS = frozenset(
+    {"GetBucketVersioning", "HeadObject", "GetObject", "ListObjectVersions"}
+)
 
 
 RECIPIENT_SHA256 = "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6"
@@ -54,36 +61,16 @@ SERIES = ArchivePairSeries(
 
 def _central_response_retry(response, attempts, operation, request_dict, **_kwargs):
     """Bound Central read retries and defer uncertain deletes to exact-version checks."""
-    if response is None or response[0].status_code != 302:
+    if response is None:
         return None
-    url = request_dict["url"]
-    target = urlsplit(url)
-    exact_target = (
-        target.scheme == "https"
-        and target.hostname == "s3-central.nrp-nautilus.io"
-        and target.port in {None, 443}
-        and target.username is None
-        and response[0].headers.get("location") == url
-    )
-    if (
-        exact_target
-        and operation.name == "DeleteObject"
-        and request_dict["method"] == "DELETE"
-    ):
+    if is_delete_self_redirect(response, operation, request_dict):
         raise _CentralDeleteRedirect("Central exact-version delete returned a self-redirect")
-    if (
-        exact_target
-        and operation.name
-        in {"GetBucketVersioning", "HeadObject", "GetObject", "ListObjectVersions"}
-        and request_dict["method"] in {"GET", "HEAD"}
-    ):
-        request_dict.setdefault("context", {}).setdefault("s3_redirect", {})["redirected"] = (
-            True
-        )
-        if attempts >= 3:
-            raise RuntimeError("Central read self-redirect limit exceeded")
-        return 0.25 * attempts
-    return None
+    if not repeatable_redirect(response, operation, request_dict, reads=CENTRAL_READS):
+        return None
+    delay = prepare_repeat(request_dict, attempts)
+    if delay is None:
+        raise RuntimeError("Central read self-redirect limit exceeded")
+    return delay
 
 
 def encrypt(archive: Path, recipient: Path, destination: Path) -> None:

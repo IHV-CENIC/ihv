@@ -7,7 +7,8 @@ COPY storage/recovery/shared_media_mirror.py /opt/ihv/shared_media_mirror.py
 COPY storage/recovery/shared_media_proofs.py /opt/ihv/shared_media_proofs.py
 COPY storage/recovery/shared_media_verification.py /opt/ihv/shared_media_verification.py
 COPY storage/recovery/regional_s3_artifact_copy.sh storage/recovery/regional_s3_artifact_readback.sh /opt/ihv/
-COPY storage/recovery/regional_s3_artifact_repair.py storage/recovery/s3_exact_version.py \
+COPY storage/recovery/central_s3_redirects.py storage/recovery/regional_s3_artifact_repair.py \
+    storage/recovery/s3_exact_version.py \
     /opt/ihv/storage/recovery/
 COPY failure-logging.pyz /opt/ihv/failure-logging.pyz
 RUN pip install --no-cache-dir boto3==1.43.74
