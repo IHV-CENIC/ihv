@@ -8,7 +8,7 @@ import re
 from itertools import pairwise
 from typing import Any
 
-from ingestion.media.filename_metadata import filename_metadata_timestamp
+from ingestion.contracts.filename_metadata import filename_metadata_timestamp
 from ingestion.contracts.report_sets import report_capture_source, report_set_reference
 from ingestion.contracts.set_lineage import combination_lineage_markers
 from ingestion.contracts.set_relation_candidates import append_unique_set_candidate

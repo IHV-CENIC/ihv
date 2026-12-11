@@ -22,7 +22,7 @@ from ingestion.gps.gps_sidecar_parsing import (
 from ingestion.gps.gps_sampling import sample_gps_points
 import csv
 from collections.abc import Mapping
-from ingestion.media.altitude_samples import (
+from ingestion.gps.altitude_samples import (
     AltitudeSample as _AltitudeSample,
     altitude_sample as _altitude_sample,
 )

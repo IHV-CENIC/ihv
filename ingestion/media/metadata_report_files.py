@@ -14,7 +14,7 @@ from ingestion.media.extractor_object_recording import (
 from ingestion.media.extractor_recording_config import (
     ExtractorOutputConfig as _ExtractorOutputConfig,
 )
-from ingestion.media.filename_metadata import (
+from ingestion.contracts.filename_metadata import (
     parse_filename_metadata as _parse_filename_metadata,
 )
 from ingestion.contracts.metadata_file_contracts import (

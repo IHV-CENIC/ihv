@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, cast
 
-from ingestion.media.altitude_samples import (
+from ingestion.gps.altitude_samples import (
     coerce_altitude_samples as _coerce_altitude_samples,
 )
 from ingestion.media.gps_metadata_summary import gps_file_summary as _gps_file_summary

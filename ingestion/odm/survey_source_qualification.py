@@ -19,7 +19,7 @@ from ingestion.odm.survey_source_headers import (
     validate_native_survey_headers,
     native_tag_number,
 )
-from ingestion.media.altitude_summaries import altitude_summary_from_samples
+from ingestion.gps.altitude_summaries import altitude_summary_from_samples
 from ingestion.media.capture_telemetry_time import (
     calibrate_mrk_photo_clock,
     mrk_exposure_time,

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.media.altitude_samples import AltitudeSample
+from ingestion.gps.altitude_samples import AltitudeSample
 from ingestion.media import embedded_gps
 from ingestion.media import embedded_gps_local
 from ingestion.media import gps_metadata_summary

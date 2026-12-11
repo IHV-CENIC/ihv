@@ -15,7 +15,7 @@ from sensors.thingsboard import (
     thingsboard_variables,
     thingsboard_variable_traversal,
 )
-from ingestion.media import altitude_samples
+from ingestion.gps import altitude_samples
 from ingestion.intake import asset_organizer
 from ingestion.spatial import boundaries
 from ingestion.workflows import derivative_planning
@@ -23,7 +23,7 @@ from ingestion.workflows import derived_product_links
 from ingestion.odm import direct_odm_batch_approval
 from ingestion.odm import direct_odm_batch_process_job
 from ingestion.odm import direct_odm_batch_transfer_jobs
-from ingestion.media import filename_metadata
+from ingestion.contracts import filename_metadata
 from ingestion.media import i360_embedded_metadata
 from ingestion.media import i360_stitch_job_support
 from ingestion.kubernetes import kubernetes_job_identity

@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from ingestion.media.altitude_samples import AltitudeSample, altitude_sample
+from ingestion.gps.altitude_samples import AltitudeSample, altitude_sample
 
 
 NATIVE_HEADER_TAGS = (

@@ -6,7 +6,7 @@ import pytest
 
 from ingestion.intake.unsorted_intake_inventory import set_listing_prefix
 from ingestion.intake.unsorted_intake_paths import capture_date_for_set, source_from_path
-from ingestion.media.filename_metadata import parse_filename_metadata
+from ingestion.contracts.filename_metadata import parse_filename_metadata
 from ingestion.storage.s3_media_objects import S3MediaObject
 
 

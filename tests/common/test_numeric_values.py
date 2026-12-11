@@ -18,9 +18,9 @@ from sensors.thingsboard import (
     ksts_daily_summary_gaps,
     weather_gov_telemetry,
 )
-from ingestion.media import altitude_summaries
+from ingestion.gps import altitude_summaries
 from ingestion.odm import direct_odm_batch_profiles
-from ingestion.media import filename_metadata
+from ingestion.contracts import filename_metadata
 from ingestion.media import i360_embedded_metadata
 from ingestion.review import review_table_rows
 from ingestion.sorting import sorted_media_tag_mismatches

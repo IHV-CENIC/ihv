@@ -339,7 +339,7 @@ implementation contracts. They do not establish deployment or source qualificati
 cross-set relation and lineage-marker contracts (`set_relation_candidates.py` and
 `set_lineage.py`), the media file role and kind contract (`metadata_file_contracts.py`), and
 the record validation contracts. Every other ingestion package can import it, and it imports no
-other ingestion package. `tests/ingestion/test_contracts_import_direction.py` guards that
+other ingestion package. `tests/ingestion/test_leaf_package_import_direction.py` guards that
 direction.
 
 ### Configuration and orchestration
@@ -455,8 +455,10 @@ through the fit-report owner.
 
 Local embedded GPS extraction owns its requested ExifTool fields and CSV normalization in
 `embedded_gps_local`. Its single-file and batch APIs retain subprocess injection.
-`ingestion/gps/` owns the shared ExifTool and sidecar text parsers, coordinate validation, and
-point sampling. Altitude sampling remains in its own module.
+`ingestion/gps/` owns the shared ExifTool and sidecar text parsers, coordinate validation,
+point sampling, and altitude values and summaries (`altitude_samples.py` and
+`altitude_summaries.py`). Like `contracts/`, it imports no other ingestion package, and the
+same test guards it.
 
 ### Artifacts, commands, and processing owners
 

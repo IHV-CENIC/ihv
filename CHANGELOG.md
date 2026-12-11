@@ -2,6 +2,14 @@
 
 ## 2026-12-11
 
+- `altitude_samples` and `altitude_summaries` moved from `ingestion/media/` to
+  `ingestion/gps/`. They normalize and summarize the altitude part of GPS telemetry, beside the
+  coordinate and sampling owners. `filename_metadata` moved from `ingestion/media/` to
+  `ingestion/contracts/`, because six ingestion folders share its date, timestamp, and
+  file-order rules. Spatial now imports one media module, not six. Only one import path changed
+  inside the files. The contracts guard is now
+  `tests/ingestion/test_leaf_package_import_direction.py`, and it also keeps `ingestion/gps/`
+  from importing any other ingestion package.
 - Three more leaf contracts moved to `ingestion/contracts/`: `set_relation_candidates` and
   `set_lineage` from `ingestion/sorting/`, and `metadata_file_contracts` from
   `ingestion/media/`. They import no ingestion code. The move removes the two-way imports
@@ -28,8 +36,8 @@
   `ingestion/sorting/`. They import no ingestion code, and 5 to 10 ingestion folders use each
   one. The move removes 4 of the 15 two-way imports between ingestion folders (catalog and
   media, catalog and sorting, sorting and storage, sorting and workflows). File contents are
-  unchanged. `tests/ingestion/test_contracts_import_direction.py` keeps `ingestion/contracts/`
-  from importing any other ingestion package.
+  unchanged. `tests/ingestion/test_leaf_package_import_direction.py` keeps
+  `ingestion/contracts/` from importing any other ingestion package.
 - The public CVAT frontend, its workers, Nuclio, and the import autoscaler run on West. The
   frontend replaces its single replica with one extra Pod and keeps a ready endpoint. The CVAT
   manifests require West for subsequent service and worker rollouts.

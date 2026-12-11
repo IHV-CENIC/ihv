@@ -19,7 +19,7 @@ from ingestion.gps.gps_exiftool_parsing import (
 )
 import csv
 import re
-from ingestion.media.altitude_samples import (
+from ingestion.gps.altitude_samples import (
     AltitudeSample as _AltitudeSample,
     altitude_sample as _altitude_sample,
 )

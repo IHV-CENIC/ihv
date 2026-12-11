@@ -11,7 +11,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from ingestion.media.altitude_samples import (
+from ingestion.gps.altitude_samples import (
     RELATIVE_ALTITUDE_REFERENCE as _RELATIVE_ALTITUDE_REFERENCE,
     AltitudeSample as _AltitudeSample,
     coerce_altitude_m as _coerce_altitude_m,

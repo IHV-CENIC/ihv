@@ -10,12 +10,12 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ingestion.media.altitude_samples import (
+from ingestion.gps.altitude_samples import (
     ELLIPSOID_ALTITUDE_REFERENCE,
     RELATIVE_ALTITUDE_REFERENCE,
     coerce_altitude_m,
 )
-from ingestion.media.altitude_summaries import has_only_altitude_reference
+from ingestion.gps.altitude_summaries import has_only_altitude_reference
 from ingestion.spatial.spatial_boundary_labels import (
     is_big_route_boundary as _is_big_route_boundary,
 )

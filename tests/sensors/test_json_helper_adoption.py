@@ -52,7 +52,7 @@ REPOSITORY_TOLERANT_MAPPING_CONSUMERS = (
     "ingestion/dagster/dagster_media_report_previews.py",
     "ingestion/dagster/dagster_registration_preview.py",
     "ingestion/dagster/dagster_validation_preview.py",
-    "ingestion/media/filename_metadata.py",
+    "ingestion/contracts/filename_metadata.py",
     "ingestion/review/review_action_split_sets.py",
     "ingestion/review/review_table_rows.py",
     "ingestion/sorting/single_block_source_grouping.py",

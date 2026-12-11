@@ -86,10 +86,10 @@ external-tool execution over every object.
   assignment. They keep valid points before or after a dropout. A set with no usable sidecar,
   embedded, or inferred points enters `missing_gps` review and has no block candidate. A dated
   `NO_GPS` source move still needs the normal review and approval.
-- `ingestion.media.altitude_samples` owns finite-value coercion, source tags, and
-  altitude-reference classification. `ingestion.media.altitude_summaries` owns report-facing
-  and weighted set-level aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers
-  import their direct owner.
+- `ingestion.gps.altitude_samples` owns finite-value coercion, source tags, and
+  altitude-reference classification. `ingestion.gps.altitude_summaries` owns report-facing and
+  weighted set-level aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers import
+  their direct owner.
 - `ingestion.media.embedded_gps` can localize bounded media samples and parse ExifTool
   latitude/longitude and altitude output when embedded GPS sampling is explicitly enabled.
 - `ingestion.media.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to

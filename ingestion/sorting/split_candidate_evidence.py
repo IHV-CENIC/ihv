@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from ingestion.media.filename_metadata import (
+from ingestion.contracts.filename_metadata import (
     file_order_key as _filename_file_order_key,
     filename_metadata_timestamp as _filename_metadata_timestamp,
 )

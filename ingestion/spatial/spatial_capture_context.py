@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
-from ingestion.media.altitude_samples import coerce_altitude_m
+from ingestion.gps.altitude_samples import coerce_altitude_m
 from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons
 from ingestion.spatial.spatial_capture_boundary_policy import (
     SINGLE_BLOCK_SOURCE_TOKENS,

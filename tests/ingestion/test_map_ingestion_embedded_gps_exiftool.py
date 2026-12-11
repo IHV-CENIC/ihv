@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ingestion.media import embedded_gps_local
-from ingestion.media.altitude_samples import AltitudeSample
+from ingestion.gps.altitude_samples import AltitudeSample
 from ingestion.media.embedded_gps_local import _update_exiftool_gps_metadata_results
 
 

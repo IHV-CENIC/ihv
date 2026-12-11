@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ingestion.intake import unsorted_intake_sidecar_gps
-from ingestion.media.altitude_samples import AltitudeSample
+from ingestion.gps.altitude_samples import AltitudeSample
 from ingestion.intake.unsorted_intake_sidecar_gps import (
     _parse_sidecar_altitude_samples_text as parse_sidecar_altitude_samples_text,
 )

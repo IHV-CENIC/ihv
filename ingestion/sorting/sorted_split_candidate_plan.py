@@ -11,7 +11,7 @@ from common.io.json_helpers import mapping_or_empty as _mapping
 from common.values.text_values import report_text as _text
 from collections import Counter
 from dataclasses import dataclass
-from ingestion.media.filename_metadata import file_order_key as _filename_file_order_key
+from ingestion.contracts.filename_metadata import file_order_key as _filename_file_order_key
 from common.values.numeric_values import nonnegative_int_or_none as _positive_int
 
 

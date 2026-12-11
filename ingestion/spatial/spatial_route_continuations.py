@@ -9,7 +9,7 @@ from itertools import combinations, pairwise
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from ingestion.media.filename_metadata import filename_metadata_timestamp
+from ingestion.contracts.filename_metadata import filename_metadata_timestamp
 from ingestion.contracts.metadata_file_contracts import is_primary_media_file
 from ingestion.contracts.report_sets import report_capture_source, report_set_reference
 from ingestion.contracts.set_relation_candidates import append_unique_set_candidate

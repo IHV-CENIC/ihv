@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from ingestion.media.altitude_summaries import (
+from ingestion.gps.altitude_summaries import (
     aggregate_altitude_summaries,
     altitude_summary_from_samples,
 )

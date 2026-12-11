@@ -9,7 +9,7 @@ from typing import Any as _Any, Mapping as _Mapping, cast as _cast, Sequence as 
 from common.values.text_values import (
     sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
 )
-from ingestion.media.filename_metadata import (
+from ingestion.contracts.filename_metadata import (
     filename_metadata_timestamp as _filename_metadata_timestamp,
 )
 from ingestion.contracts.metadata_file_contracts import (

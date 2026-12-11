@@ -11,7 +11,7 @@ import pytest
 
 from ingestion.media import embedded_gps_s3
 from ingestion.storage import s3_clients
-from ingestion.media.altitude_samples import AltitudeSample
+from ingestion.gps.altitude_samples import AltitudeSample
 from ingestion.media.embedded_gps_s3 import (
     load_s3_embedded_gps_metadata,
     load_s3_embedded_gps_metadata_batch,

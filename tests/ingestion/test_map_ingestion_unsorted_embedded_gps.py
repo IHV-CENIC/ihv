@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ingestion.media.altitude_samples import AltitudeSample
+from ingestion.gps.altitude_samples import AltitudeSample
 from ingestion.intake import unsorted_embedded_gps
 from ingestion.intake import unsorted_embedded_gps_records
 from ingestion.intake.unsorted_embedded_gps import (
