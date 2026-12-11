@@ -514,17 +514,20 @@ done.
       full suite at the end. All 25 slices are pushed, and the full gate passed at `281bfea8`.
       [Plan](tmp/tasks/dev/simplify-pass-1209b/README.md)
 
-- [/] Run a third simplify/docs pass of up to 25 slices. Prefer refactors at module scale: one
-  owner for each concept across modules, and package boundaries that match ownership. Commit
-  each slice after its focused tests pass. Run the full suite at the end.
-  [Plan](tmp/tasks/dev/simplify-pass-1210/README.md)
-  - [WAIT] Update the sibling `mcp` repo when its `IHV_REF` moves past `056b6938`, which moved
-    the Kubernetes shell libraries to `k8s/`. In the same commit, change
-    `splat/scripts/kubectl_runtime.sh` to `k8s/runtime/kubectl_runtime.sh` in `.gitlab-ci.yml`
-    (two lines), and `splat/scripts/manifest_rendering.sh` to `k8s/jobs/manifest_rendering.sh`
-    in `scripts/image_pipeline.py` and `tests/test_image_pipeline.py`. Until then, local `mcp`
-    image runs against the live `../ihv` checkout cannot find those two files. Wait: the next
-    `mcp` pin bump.
+- [x] Run a third simplify/docs pass of up to 25 slices. Prefer refactors at module scale: one
+      owner for each concept across modules, and package boundaries that match ownership.
+      Commit each slice after its focused tests pass. Run the full suite at the end. The
+      candidates ran out after 17 slices. The full gate passed at `969e145b`: 8363 main tests,
+      175 Dagster tests, and the npm and Mac shell checks. The slices are not pushed yet.
+      [Plan](tmp/tasks/dev/simplify-pass-1210/README.md)
+
+- [WAIT] Update the sibling `mcp` repo when its `IHV_REF` moves past `056b6938`, which moved
+  the Kubernetes shell libraries to `k8s/`. In the same commit, change
+  `splat/scripts/kubectl_runtime.sh` to `k8s/runtime/kubectl_runtime.sh` in `.gitlab-ci.yml`
+  (two lines), and `splat/scripts/manifest_rendering.sh` to `k8s/jobs/manifest_rendering.sh` in
+  `scripts/image_pipeline.py` and `tests/test_image_pipeline.py`. Until then, local `mcp` image
+  runs against the live `../ihv` checkout cannot find those two files. Wait: the next `mcp` pin
+  bump.
 
 - [x] Decide where the older changelog history lives. We decided on December 10 to keep it in
       the tracked `CHANGELOG.md.bak`. That file holds the entries from 2026-01-06 to
