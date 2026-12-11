@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sensors.chirpstack import sensor_store_frame_identity as frame_identity
+from sensors.reconciliation import sensor_store_frame_identity as frame_identity
 from sensors.thingsboard.ts_kv import integer_value, source_value_from_columns, value_columns
 
 

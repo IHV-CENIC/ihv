@@ -10,23 +10,28 @@ from typing import Any
 import psycopg2
 from psycopg2.extras import register_uuid
 
-from sensors.chirpstack.classify_sensor_store_payload_mismatches import (
+from sensors.reconciliation.classify_sensor_store_payload_mismatches import (
     classify_sensor_store_payload_mismatches,
 )
-from sensors.chirpstack.reconcile_postgres_payload_fields import (
+from sensors.reconciliation.reconcile_postgres_payload_fields import (
     reconcile_postgres_payload_fields,
 )
-from sensors.chirpstack.reconcile_sensor_store_parity import (
+from sensors.reconciliation.reconcile_sensor_store_parity import (
     reconcile_sensor_store_parity,
 )
-from sensors.chirpstack.reconcile_thingsboard_only_frames import (
+from sensors.reconciliation.reconcile_thingsboard_only_frames import (
     InfluxWriteTarget,
     reconcile_thingsboard_only_frames,
 )
-from sensors.chirpstack.reconcile_thingsboard_payload_fields import (
+from sensors.reconciliation.reconcile_thingsboard_payload_fields import (
     reconcile_thingsboard_payload_fields,
 )
-from sensors.chirpstack.sensor_store_parity import audit_sensor_store_parity
+from sensors.reconciliation.sensor_store_connections import (
+    connect_map_postgres,
+    connect_thingsboard,
+    secret_value,
+)
+from sensors.reconciliation.sensor_store_parity import audit_sensor_store_parity
 from sensors.influxdb.sensor_notebook import DEFAULT_BUCKET, DEFAULT_ORG
 from ingestion.sensors.repository import SensorRepository
 from common.io.file_hashes import sha256_file
@@ -52,34 +57,6 @@ _ACTIONS = frozenset(
         "thingsboard-payload-fields",
     }
 )
-
-
-def _secret_value(name: str) -> str:
-    """Read one secret from the environment, or from the file the environment names.
-
-    The file form is what a Kubernetes secret mount provides, and it is preferred over
-    putting the value in an environment variable a process listing can show.
-
-    Args:
-        name: Environment variable holding the value, or naming the file with ``_FILE``.
-
-    Returns:
-        The secret value.
-
-    Raises:
-        ValueError: If neither form is set, or the named file is empty.
-    """
-
-    value = os.getenv(name, "")
-    if value:
-        return value
-    path = os.getenv(f"{name}_FILE", "")
-    if not path:
-        raise ValueError(f"{name} or {name}_FILE is required")
-    value = Path(path).read_text(encoding="utf-8").strip()
-    if not value:
-        raise ValueError(f"{name}_FILE is empty")
-    return value
 
 
 def _enabled(name: str) -> bool:
@@ -149,54 +126,6 @@ def _require_reviewed_apply(report_path: Path, *, apply: bool) -> None:
         )
 
 
-def _connect_thingsboard() -> Any:
-    """Open the ThingsBoard database connection this job reads from."""
-
-    connection = psycopg2.connect(
-        host=os.getenv(
-            "TB_PG_HOST",
-            "thingsboard-native-postgres-rw.nrp-thingsboard.svc.cluster.local",
-        ),
-        port=int(os.getenv("TB_PG_PORT", "5432")),
-        dbname=os.getenv("TB_PG_DATABASE", "thingsboard"),
-        user=os.getenv("TB_PG_USER", "thingsboard"),
-        password=_secret_value("TB_PG_PASSWORD"),
-        connect_timeout=20,
-        application_name="ihv-sensor-store-reconciliation",
-    )
-    connection.set_session(readonly=True)
-    return connection
-
-
-def _connect_postgres(*, readonly: bool) -> Any:
-    """Open the sensor-store connection, read-only unless the run will mutate.
-
-    A planning run connects read-only, so a coding mistake cannot write during a run
-    the operator asked to be a preview.
-
-    Args:
-        readonly: Whether to refuse writes on this connection.
-
-    Returns:
-        The open connection.
-    """
-
-    connection = psycopg2.connect(
-        host=os.getenv(
-            "POSTGRES_HOST",
-            "map-postgis.ihv-cenic.svc.cluster.local",
-        ),
-        port=int(os.getenv("POSTGRES_PORT", "5432")),
-        dbname=os.getenv("POSTGRES_DB", "ihv-cenic"),
-        user=required_raw_env("POSTGRES_USER"),
-        password=_secret_value("POSTGRES_PASSWORD"),
-        connect_timeout=20,
-        application_name="ihv-sensor-store-reconciliation",
-    )
-    connection.set_session(readonly=readonly)
-    return connection
-
-
 def run_reconciliation_job() -> tuple[dict[str, Any], int]:
     """Run one environment-selected reconciliation action inside Kubernetes."""
 
@@ -211,8 +140,8 @@ def run_reconciliation_job() -> tuple[dict[str, Any], int]:
     if action != "audit":
         _require_reviewed_apply(parity_path, apply=apply)
     parity_report = load_json_object(parity_path) if action != "audit" else None
-    thingsboard_connection = _connect_thingsboard()
-    postgres_connection = _connect_postgres(
+    thingsboard_connection = connect_thingsboard()
+    postgres_connection = connect_map_postgres(
         readonly=not (
             action in {"thingsboard-only-frames", "thingsboard-payload-fields"} and apply
         )
@@ -296,7 +225,7 @@ def run_reconciliation_job() -> tuple[dict[str, Any], int]:
                     "http://nrp-thingsboard-influxdb-influxdb2.nrp-thingsboard"
                     ".svc.cluster.local",
                 ),
-                token=(_secret_value("INFLUXDB_TOKEN") if apply else "dry-run"),
+                token=(secret_value("INFLUXDB_TOKEN") if apply else "dry-run"),
                 org=os.getenv("INFLUXDB_ORG", DEFAULT_ORG),
                 bucket=os.getenv("INFLUXDB_BUCKET", DEFAULT_BUCKET),
                 batch_lines=int(os.getenv("INFLUXDB_BATCH_LINES", "2500")),

@@ -128,7 +128,7 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
 REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "sensors/chirpstack/local_archive/cutover.py",
     "sensors/chirpstack/local_archive/install.py",
-    "sensors/chirpstack/sensor_store_reconciliation_job.py",
+    "sensors/reconciliation/sensor_store_reconciliation_job.py",
     "sensors/influxdb/backfill_thingsboard_fleet.py",
     "sensors/influxdb/rebuild_dragino_numeric_history.py",
     "sensors/influxdb/replay_primary_device_window.py",

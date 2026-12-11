@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from sensors.chirpstack.payload_scalars import ScalarValue, is_scalar_value
-from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation.payload_scalars import ScalarValue, is_scalar_value
+from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
 
 
 _RAW_ALIAS_KEYS = frozenset({"data_data_sum", "data_datas_sum", "data_sum"})

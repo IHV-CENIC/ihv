@@ -17,4 +17,4 @@ COPY --chown=reconciliation:reconciliation ingestion/ /workspace/ingestion/
 RUN chmod a+r /workspace/sensors/chirpstack/reconciliation/sensor-store-parity.json
 
 USER reconciliation
-ENTRYPOINT ["python", "-m", "sensors.chirpstack.sensor_store_reconciliation_job"]
+ENTRYPOINT ["python", "-m", "sensors.reconciliation.sensor_store_reconciliation_job"]

@@ -258,8 +258,8 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
 
     consumers = (
         "sensors/purpleair/verify_historical.py",
-        "sensors/chirpstack/sensor_store_frame_identity.py",
-        "sensors/chirpstack/sensor_store_parity.py",
+        "sensors/reconciliation/sensor_store_frame_identity.py",
+        "sensors/reconciliation/sensor_store_parity.py",
         "sensors/chirpstack/history_recovery.py",
         "sensors/influxdb/dragino_numeric_materialization.py",
         "sensors/influxdb/fleet_backfill_influx.py",
@@ -276,7 +276,7 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
     )
     assert 'timespec="auto"' in history_source
     assert "def format_utc_timestamp_ms(" in history_source
-    frame_source = (ROOT / "sensors/chirpstack/sensor_store_frame_identity.py").read_text(
+    frame_source = (ROOT / "sensors/reconciliation/sensor_store_frame_identity.py").read_text(
         encoding="utf-8"
     )
     assert "def format_frame_timestamp(" not in frame_source

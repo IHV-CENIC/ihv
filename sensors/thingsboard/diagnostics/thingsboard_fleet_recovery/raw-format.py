@@ -1,20 +1,20 @@
 import json
 import re
 from psycopg2.extras import register_uuid
-from sensors.chirpstack.sensor_store_reconciliation_job import (
-    _connect_postgres,
-    _connect_thingsboard,
+from sensors.reconciliation.sensor_store_connections import (
+    connect_map_postgres,
+    connect_thingsboard,
 )
-from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
 from sensors.thingsboard.ts_kv import frame_counter_key_id
-from sensors.chirpstack.sensor_store_frame_identity import (
+from sensors.reconciliation.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
 
 register_uuid()
-tb = _connect_thingsboard()
-pg = _connect_postgres(readonly=True)
+tb = connect_thingsboard()
+pg = connect_map_postgres(readonly=True)
 sources = ThingsBoardSourceIndex.from_connection(tb)
 fc_key = frame_counter_key_id(tb)
 out = []

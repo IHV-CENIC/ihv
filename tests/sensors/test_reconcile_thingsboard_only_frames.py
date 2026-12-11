@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from sensors.chirpstack.reconcile_thingsboard_only_frames import (
+from sensors.reconciliation.reconcile_thingsboard_only_frames import (
     recovered_packets,
     recovery_packets_from_rows,
     reported_frame_identities,

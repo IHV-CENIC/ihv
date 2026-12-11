@@ -198,7 +198,7 @@ def _assert_copy_sources_staged(
         (
             "sensor-reconciliation",
             "sensors/chirpstack/Dockerfile.reconciliation",
-            "sensors/chirpstack/sensor_store_reconciliation_job.py",
+            "sensors/reconciliation/sensor_store_reconciliation_job.py",
         ),
         ("collectors", "sensors/k8s/Dockerfile.collectors", "sensors/purpleair/sync.py"),
         (
@@ -387,7 +387,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                         "dagster": ("ingestion.review.review_action_copy_requests",),
                         "sorter": ("ingestion.sorter.sort_unsorted_media_by_block",),
                         "sensor-reconciliation": (
-                            "sensors.chirpstack.sensor_store_reconciliation_job",
+                            "sensors.reconciliation.sensor_store_reconciliation_job",
                             "ingestion.sensors.backfill_influx",
                         ),
                         "sensor-notebook": ("sensors.influxdb.sensor_csv_analysis_cache",),

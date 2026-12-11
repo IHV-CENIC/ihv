@@ -9,13 +9,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sensors.chirpstack import postgres_payload_repair_plan as repair_plan
-from sensors.chirpstack.sensor_store_frame_identity import (
+from sensors.reconciliation import postgres_payload_repair_plan as repair_plan
+from sensors.reconciliation.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
-from sensors.chirpstack.sensor_store_frame_reads import read_thingsboard_frames
-from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store_frame_reads import read_thingsboard_frames
+from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
 from sensors.thingsboard import ts_kv
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_telemetry_writes import write_planned_device_telemetry

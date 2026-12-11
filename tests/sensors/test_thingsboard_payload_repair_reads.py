@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from sensors.chirpstack import thingsboard_payload_repair_reads as reads
-from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation import thingsboard_payload_repair_reads as reads
+from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
 
 
 class _Cursor:

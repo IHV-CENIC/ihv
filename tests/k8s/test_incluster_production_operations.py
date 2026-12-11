@@ -34,11 +34,12 @@ def test_heavy_reconciliation_modules_have_no_standalone_cli() -> None:
     """Keep every heavy reconciliation module free of a CLI entry point and localhost."""
 
     for relative_path in (
-        "sensors/chirpstack/sensor_store_parity.py",
-        "sensors/chirpstack/reconcile_sensor_store_parity.py",
-        "sensors/chirpstack/reconcile_postgres_payload_fields.py",
-        "sensors/chirpstack/reconcile_thingsboard_payload_fields.py",
-        "sensors/chirpstack/reconcile_thingsboard_only_frames.py",
+        "sensors/reconciliation/sensor_store_parity.py",
+        "sensors/reconciliation/reconcile_sensor_store_parity.py",
+        "sensors/reconciliation/reconcile_postgres_payload_fields.py",
+        "sensors/reconciliation/reconcile_thingsboard_payload_fields.py",
+        "sensors/reconciliation/reconcile_thingsboard_only_frames.py",
+        "sensors/reconciliation/sensor_store_connections.py",
     ):
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert 'if __name__ == "__main__":' not in source
@@ -48,7 +49,7 @@ def test_heavy_reconciliation_modules_have_no_standalone_cli() -> None:
 def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
     """Run the reconciliation Job in cluster with approval hashes and apply turned off."""
 
-    source = (ROOT / "sensors/chirpstack/sensor_store_reconciliation_job.py").read_text(
+    source = (ROOT / "sensors/reconciliation/sensor_store_reconciliation_job.py").read_text(
         encoding="utf-8"
     )
     manifest = manifest_documents(

@@ -1,26 +1,26 @@
 """Verify shared live payload readback, then report and check rollout frame coverage."""
 
 from datetime import datetime, timezone
-from sensors.chirpstack.sensor_store_frame_identity import (
+from sensors.reconciliation.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
-from sensors.chirpstack.sensor_store_frame_reads import read_thingsboard_frames
+from sensors.reconciliation.sensor_store_frame_reads import read_thingsboard_frames
 
 import json
 import time
 from psycopg2.extras import register_uuid
-from sensors.chirpstack.sensor_store_reconciliation_job import (
-    _connect_postgres,
-    _connect_thingsboard,
+from sensors.reconciliation.sensor_store_connections import (
+    connect_map_postgres,
+    connect_thingsboard,
 )
-from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
 from sensors.thingsboard.ts_kv import frame_counter_key_id
 from sensors.thingsboard.diagnostics.live_payload_readback import read_latest_payload_values
 
 register_uuid()
-tb = _connect_thingsboard()
-pg = _connect_postgres(readonly=True)
+tb = connect_thingsboard()
+pg = connect_map_postgres(readonly=True)
 sources = ThingsBoardSourceIndex.from_connection(tb)
 fc_key = frame_counter_key_id(tb)
 end = int(time.time() * 1000) - 120000

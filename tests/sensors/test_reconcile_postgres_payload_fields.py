@@ -2,14 +2,14 @@
 
 import pytest
 
-from sensors.chirpstack import postgres_payload_repair_plan
-from sensors.chirpstack import reconcile_postgres_payload_fields as reconciler
-from sensors.chirpstack.postgres_payload_repair_plan import missing_thingsboard_values
-from sensors.chirpstack.reconcile_postgres_payload_fields import (
+from sensors.reconciliation import postgres_payload_repair_plan
+from sensors.reconciliation import reconcile_postgres_payload_fields as reconciler
+from sensors.reconciliation.postgres_payload_repair_plan import missing_thingsboard_values
+from sensors.reconciliation.reconcile_postgres_payload_fields import (
     _read_scalar_postgres_rows,
 )
-from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
-from sensors.chirpstack.sensor_store_frame_reads import read_thingsboard_frames
+from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation.sensor_store_frame_reads import read_thingsboard_frames
 
 
 class _Cursor:

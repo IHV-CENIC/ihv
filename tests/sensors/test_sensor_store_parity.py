@@ -2,8 +2,8 @@
 
 import pytest
 
-from sensors.chirpstack import sensor_store_parity
-from sensors.chirpstack.sensor_store_frame_identity import (
+from sensors.reconciliation import sensor_store_parity
+from sensors.reconciliation.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )

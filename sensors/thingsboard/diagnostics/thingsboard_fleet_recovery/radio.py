@@ -3,19 +3,19 @@ import json
 import os
 from pathlib import Path
 from psycopg2.extras import register_uuid
-from sensors.chirpstack.sensor_store_reconciliation_job import (
-    _connect_postgres,
-    _connect_thingsboard,
+from sensors.reconciliation.sensor_store_connections import (
+    connect_map_postgres,
+    connect_thingsboard,
 )
-from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
 from sensors.chirpstack.local_archive.payloads import _best_rx_value
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches
 from sensors.thingsboard.thingsboard_telemetry_writes import write_device_batch
 
 register_uuid()
-tb = _connect_thingsboard()
-pg = _connect_postgres(readonly=True)
+tb = connect_thingsboard()
+pg = connect_map_postgres(readonly=True)
 sources = ThingsBoardSourceIndex.from_connection(tb)
 report = json.loads(Path("/input/parity.json").read_text())
 plans: dict[str, list[dict[str, Any]]] = {}

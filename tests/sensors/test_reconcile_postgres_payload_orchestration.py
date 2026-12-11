@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from sensors.chirpstack import reconcile_postgres_payload_fields as reconciler
-from sensors.chirpstack import sensor_store_sources
-from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation import reconcile_postgres_payload_fields as reconciler
+from sensors.reconciliation import sensor_store_sources
+from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
 from sensors.thingsboard import thingsboard_telemetry_writes as telemetry_writes
 
 

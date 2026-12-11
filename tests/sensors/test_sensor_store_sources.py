@@ -6,19 +6,19 @@ from pathlib import Path
 
 import pytest
 
-from sensors.chirpstack import sensor_store_sources
-from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation import sensor_store_sources
+from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 RECONCILERS = (
-    "sensors/chirpstack/classify_sensor_store_payload_mismatches.py",
-    "sensors/chirpstack/sensor_store_parity.py",
-    "sensors/chirpstack/reconcile_postgres_payload_fields.py",
-    "sensors/chirpstack/reconcile_sensor_store_parity.py",
-    "sensors/chirpstack/reconcile_thingsboard_only_frames.py",
-    "sensors/chirpstack/reconcile_thingsboard_payload_fields.py",
+    "sensors/reconciliation/classify_sensor_store_payload_mismatches.py",
+    "sensors/reconciliation/sensor_store_parity.py",
+    "sensors/reconciliation/reconcile_postgres_payload_fields.py",
+    "sensors/reconciliation/reconcile_sensor_store_parity.py",
+    "sensors/reconciliation/reconcile_thingsboard_only_frames.py",
+    "sensors/reconciliation/reconcile_thingsboard_payload_fields.py",
 )
 
 

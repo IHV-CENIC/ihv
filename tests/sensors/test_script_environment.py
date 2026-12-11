@@ -88,7 +88,7 @@ def test_runtime_list_settings_use_the_shared_environment_owner() -> None:
         Path("ingestion/dagster/dagster_step_config.py"),
         Path("sensors/chirpstack/local_archive/mqtt_archive.py"),
         Path("sensors/chirpstack/local_archive/replay.py"),
-        Path("sensors/chirpstack/sensor_store_reconciliation_job.py"),
+        Path("sensors/reconciliation/sensor_store_reconciliation_job.py"),
     )
     for path in consumers:
         source = path.read_text(encoding="utf-8")
@@ -199,7 +199,7 @@ def test_exact_environment_consumers_use_the_shared_owner() -> None:
         Path("sensors/chirpstack/application_integration_command.py"),
         Path("sensors/chirpstack/local_archive/mqtt_archive.py"),
         Path("sensors/chirpstack/local_archive/status.py"),
-        Path("sensors/chirpstack/sensor_store_reconciliation_job.py"),
+        Path("sensors/reconciliation/sensor_store_reconciliation_job.py"),
         Path("sensors/influxdb/backfill_thingsboard_fleet.py"),
         Path("sensors/influxdb/rebuild_dragino_numeric_history.py"),
         Path("sensors/influxdb/replay_primary_device_window.py"),

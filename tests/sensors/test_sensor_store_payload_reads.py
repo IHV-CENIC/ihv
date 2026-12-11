@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from sensors.chirpstack import sensor_store_payload_reads
+from sensors.reconciliation import sensor_store_payload_reads
 
 
 class _Cursor:

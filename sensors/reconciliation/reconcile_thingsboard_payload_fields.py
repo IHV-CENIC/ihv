@@ -5,14 +5,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from sensors.chirpstack.sensor_store_frame_identity import (
+from sensors.reconciliation.sensor_store_frame_identity import (
     match_frame_identities,
 )
-from sensors.chirpstack.sensor_store_frame_reads import read_thingsboard_frames
-from sensors.chirpstack import thingsboard_payload_repair_plan as repair_plan
-from sensors.chirpstack import thingsboard_payload_repair_reads as repair_reads
-from sensors.chirpstack import thingsboard_payload_repair_writes as repair_writes
-from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store_frame_reads import read_thingsboard_frames
+from sensors.reconciliation import thingsboard_payload_repair_plan as repair_plan
+from sensors.reconciliation import thingsboard_payload_repair_reads as repair_reads
+from sensors.reconciliation import thingsboard_payload_repair_writes as repair_writes
+from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
 from sensors.thingsboard.ts_kv import frame_counter_key_id
 from common.values.time_helpers import rfc3339_timestamp_ms, utc_now_iso
 

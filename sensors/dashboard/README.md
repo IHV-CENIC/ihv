@@ -1266,7 +1266,7 @@ sed "s|__SENSOR_STORE_RECONCILIATION_IMAGE__|$SENSOR_STORE_RECONCILIATION_IMAGE|
 ```
 
 Production parity scans and repairs have one executable owner:
-`sensors.chirpstack.sensor_store_reconciliation_job`, deployed with
+`sensors.reconciliation.sensor_store_reconciliation_job`, deployed with
 `sensors/chirpstack/k8s/sensor-store-reconciliation.job.yaml`. The underlying comparison
 modules are import-only libraries and cannot be launched as workstation CLIs. The Job uses
 cluster DNS, non-root/read-only filesystem controls, and read-only database transactions. An

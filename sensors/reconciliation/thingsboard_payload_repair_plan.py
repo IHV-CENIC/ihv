@@ -8,8 +8,8 @@ import hashlib
 import json
 from typing import Any
 
-from sensors.chirpstack.payload_scalars import ScalarValue, scalar_values_equal
-from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation.payload_scalars import ScalarValue, scalar_values_equal
+from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
 
 
 @dataclass(frozen=True)

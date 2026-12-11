@@ -8,10 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from sensors.chirpstack import sensor_store_frame_reads, sensor_store_reconciliation_job
-from sensors.chirpstack import sensor_store_sources
+from sensors.reconciliation import sensor_store_connections, sensor_store_frame_reads
+from sensors.reconciliation import sensor_store_sources
 from sensors.thingsboard import ts_kv
-from sensors.chirpstack.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -100,8 +100,8 @@ def _run_diagnostic(monkeypatch, name, defect):
         trace.append(("clock",))
         return stamp / 1000 + 180
 
-    monkeypatch.setattr(sensor_store_reconciliation_job, "_connect_thingsboard", connect_tb)
-    monkeypatch.setattr(sensor_store_reconciliation_job, "_connect_postgres", connect_pg)
+    monkeypatch.setattr(sensor_store_connections, "connect_thingsboard", connect_tb)
+    monkeypatch.setattr(sensor_store_connections, "connect_map_postgres", connect_pg)
     monkeypatch.setattr(
         sensor_store_sources.ThingsBoardSourceIndex, "from_connection", source_index
     )

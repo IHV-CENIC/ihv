@@ -7,16 +7,16 @@ import os
 from datetime import datetime, timezone
 from typing import Any
 
-from sensors.chirpstack.sensor_store_frame_identity import (
+from sensors.reconciliation.sensor_store_frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
-from sensors.chirpstack.sensor_store_frame_reads import read_thingsboard_frames
+from sensors.reconciliation.sensor_store_frame_reads import read_thingsboard_frames
 from common.values.time_helpers import rfc3339_timestamp_ms as parse_timestamp
 
-from sensors.chirpstack.sensor_store_reconciliation_job import (
-    _connect_postgres,
-    _connect_thingsboard,
+from sensors.reconciliation.sensor_store_connections import (
+    connect_map_postgres,
+    connect_thingsboard,
 )
 from sensors.influxdb.fleet_backfill_sources import read_thingsboard_devices
 from sensors.thingsboard.ts_kv import frame_counter_key_id
@@ -68,8 +68,8 @@ def _counter_continuity(frames: list[FrameIdentity]) -> dict[str, int | None]:
 def main() -> int:
     start_ms = parse_timestamp(os.environ["PACKET_AUDIT_START"])
     end_ms = parse_timestamp(os.environ["PACKET_AUDIT_END"])
-    thingsboard = _connect_thingsboard()
-    archive = _connect_postgres(readonly=True)
+    thingsboard = connect_thingsboard()
+    archive = connect_map_postgres(readonly=True)
     try:
         for connection in (thingsboard, archive):
             with connection.cursor() as cursor:

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from common.io.file_hashes import sha256_file
-from sensors.chirpstack import sensor_store_reconciliation_job as reconciliation
+from sensors.reconciliation import sensor_store_reconciliation_job as reconciliation
 from sensors.influxdb import dragino_numeric_mutation as mutation
 
 

@@ -2,6 +2,13 @@
 
 ## 2026-12-11
 
+- Sensor-store reconciliation moved from `sensors/chirpstack/` to its own package,
+  `sensors/reconciliation/`. Its 18 modules compare ThingsBoard with the map PostgreSQL sensor
+  store and import no ChirpStack code, and a new guard keeps it that way. The two database
+  openers and the secret reader are public in `sensor_store_connections.py`, so eight
+  diagnostics no longer import private names from the Job entrypoint. The image recipe, source
+  list, Jobs, and parity report stay in `sensors/chirpstack/`. The diagnostics that run inside
+  the sensor-reconciliation image need its next build, which carries the new layout.
 - The hub requests only the CILogon scopes `openid`, `email`, and `org.cilogon.userinfo`.
   OAuthenticator 17.6.0 in chart 4.5.0 added `profile` to its default scopes. Our CILogon
   client lacks it, so each sign-in failed from 05:49 to 17:05 UTC on December 11.

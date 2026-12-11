@@ -4,7 +4,7 @@ import math
 from typing import Any
 
 from sensors.chirpstack.local_archive.payloads import _flatten_thingsboard
-from sensors.chirpstack.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
 
 
 def read_latest_payload_values(
