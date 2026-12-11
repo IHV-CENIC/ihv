@@ -762,8 +762,8 @@ We need:
 
 If we want a local handoff file, copy
 `sensors/dashboard/influxdb-credentials.secret.yaml.example` to
-`sensors/influxdb-credentials.secret.yaml`, fill in the live values, and keep the populated
-`.secret.yaml` file out of git.
+`_private/credentials/influxdb-credentials.secret.yaml`, fill in the live values, and keep the
+populated `.secret.yaml` file out of git.
 
 If we only have a username and password, the shared request context can try
 `POST /api/v2/signin` with HTTP Basic auth. Prefer the dedicated bucket-read token below for

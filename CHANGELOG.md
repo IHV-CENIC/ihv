@@ -36,6 +36,11 @@
 
 ## 2026-12-10
 
+- Two READMEs now name files that exist. `sensors/dashboard/README.md` gives the local InfluxDB
+  handoff file as `_private/credentials/influxdb-credentials.secret.yaml`, the path that
+  `sensors/influxdb/influxdb_auth.py` reads. `splat/scripts/README.md` gives the manual job
+  templates under `splat/k8s/`, because a bare `k8s/` path in that README means the root
+  folder, which does not hold them.
 - `RecordingConnection.assert_drained()` in `tests/support/postgres_test_support.py` replaces
   17 hand-written empty-queue checks in five Field Capture, live-catalog, and support test
   files. It checks both fetch queues, and its error shows what is left in each. A site that

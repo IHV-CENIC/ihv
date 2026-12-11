@@ -241,10 +241,10 @@ server runner keeps its existing upload behavior.
 
 ## Manual job templates
 
-- `k8s/jobs/export-splat.job.yaml`: export the Gaussian splat and upload exports to S3
-- `k8s/jobs/push-image-from-pod.job.yaml`: relay an existing `/workspace/image.tar` from a
-  source pod into a separate in-cluster skopeo push job, paired with
-  `k8s/rbac/push-image-from-pod.rbac.yaml`
+- `splat/k8s/jobs/export-splat.job.yaml`: export the Gaussian splat and upload exports to S3
+- `splat/k8s/jobs/push-image-from-pod.job.yaml`: relay an existing `/workspace/image.tar` from
+  a source pod into a separate in-cluster skopeo push job, paired with
+  `splat/k8s/rbac/push-image-from-pod.rbac.yaml`
 
 ## GPU smoke tests
 
