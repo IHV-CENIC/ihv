@@ -27,7 +27,7 @@ from ingestion.media import filename_metadata
 from ingestion.media import i360_embedded_metadata
 from ingestion.media import i360_stitch_job_support
 from ingestion.kubernetes import kubernetes_job_identity
-from ingestion.media import metadata_set_validation
+from ingestion.sorting import sorted_set_validation
 from ingestion.workflows import publish_service
 from ingestion.media import report_sets
 from ingestion.review import review_queue
@@ -307,9 +307,7 @@ def test_generic_text_consumers_use_the_repository_owner() -> None:
     assert s3_media_objects._optional_str is text_values.optional_str
     for owner in (dagster_upload_watcher_snapshot, dagster_upload_watcher_state):
         assert owner._optional_text is text_values.nonempty_string_or_none
-    assert (
-        metadata_set_validation._optional_stripped_text is text_values.optional_stripped_text
-    )
+    assert sorted_set_validation._optional_stripped_text is text_values.optional_stripped_text
     assert spatial_capture_context._optional_text is text_values.optional_stripped_text
     assert spatial_classifier.optional_stripped_text is text_values.optional_stripped_text
     for owner in (review_queue, publish_service):

@@ -1,7 +1,7 @@
 """Assemble grouped sorted-media validation records for metadata reports.
 
 This module owns grouping, classification, and validation summaries. Finding policy lives in
-:mod:`ingestion.media.metadata_set_validation_findings`.
+:mod:`ingestion.sorting.sorted_set_validation_findings`.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from ingestion.media.grouping_helpers import (
     group_items_by_key as _group_items_by_key,
     latest_timestamp as _latest_timestamp,
 )
-from ingestion.media.metadata_set_validation_findings import (
+from ingestion.sorting.sorted_set_validation_findings import (
     SortedSetFindingContext as _SortedSetFindingContext,
     build_sorted_set_findings as _build_sorted_set_findings,
 )

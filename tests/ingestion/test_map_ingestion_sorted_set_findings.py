@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from ingestion.media import metadata_set_validation
-from ingestion.media import metadata_set_validation_findings
-from ingestion.media.metadata_set_validation_findings import (
+from ingestion.sorting import sorted_set_validation
+from ingestion.sorting import sorted_set_validation_findings
+from ingestion.sorting.sorted_set_validation_findings import (
     SortedSetFindingContext,
     build_sorted_relation_findings,
     build_sorted_set_findings,
@@ -14,13 +14,13 @@ from ingestion.media.metadata_set_validation_findings import (
 def test_sorted_set_validation_assembly_and_finding_owners_are_bounded() -> None:
     """Keep set assembly separate from path and evidence review policy."""
 
-    assert metadata_set_validation.__all__ == ["build_sorted_set_validation"]
-    assert metadata_set_validation_findings.__all__ == [
+    assert sorted_set_validation.__all__ == ["build_sorted_set_validation"]
+    assert sorted_set_validation_findings.__all__ == [
         "SortedSetFindingContext",
         "build_sorted_relation_findings",
         "build_sorted_set_findings",
     ]
-    for module in (metadata_set_validation, metadata_set_validation_findings):
+    for module in (sorted_set_validation, sorted_set_validation_findings):
         for name in ("classify_sorted_media_set", "is_route_boundary", "SortedMediaSet"):
             assert name not in module.__dict__
 

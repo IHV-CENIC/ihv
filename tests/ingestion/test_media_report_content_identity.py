@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 
 from ingestion.media.media_report_content_options import MediaReportContentOptions
-from ingestion.media.metadata_report_options import MetadataReportOptions
+from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
 from ingestion.sorting.sorted_set_report_cache import SortedSetReportCache
 from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
 from ingestion.intake.unsorted_set_report_cache import unsorted_set_report_cache_path

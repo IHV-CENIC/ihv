@@ -21,7 +21,7 @@ MAP_COUNT_CONSUMERS = (
     "ingestion.intake.asset_organizer",
     "ingestion.workflows.derivative_planning",
     "ingestion.media.i360_stitch_runner",
-    "ingestion.media.metadata_set_validation",
+    "ingestion.sorting.sorted_set_validation",
     "ingestion.workflows.publish_service",
     "ingestion.media.report_update_helpers",
     "ingestion.review.review_queue",

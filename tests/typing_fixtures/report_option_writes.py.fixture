@@ -1,6 +1,6 @@
 from collections.abc import Mapping
 from typing import Any, NamedTuple
-from ingestion.media.metadata_report_options import MetadataReportOptions
+from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
 from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
 from ingestion.sorting.sorted_metadata_report_inventory import SortedMetadataReportInventoryOptions
 from ingestion.sorting.sorted_set_report_cache import SortedSetReportCache

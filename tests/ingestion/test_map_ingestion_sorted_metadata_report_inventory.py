@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ingestion.sorting import sorted_metadata_report_inventory
-from ingestion.media.metadata_report_options import MetadataReportOptions
+from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
 from ingestion.sorting.sorted_metadata_report_inventory import (
     discover_sorted_metadata_set_paths,
     list_sorted_metadata_objects,

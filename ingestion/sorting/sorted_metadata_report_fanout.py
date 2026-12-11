@@ -5,7 +5,7 @@ from __future__ import annotations
 import typing as _typing
 
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.media.metadata_report_options import (
+from ingestion.sorting.sorted_metadata_report_options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
 from ingestion.storage.s3_media_objects import S3ObjectLister as _S3ObjectLister

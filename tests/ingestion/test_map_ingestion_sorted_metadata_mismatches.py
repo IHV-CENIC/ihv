@@ -7,9 +7,9 @@ import json
 from pathlib import Path
 
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.media.metadata_report import build_sorted_media_metadata_report
-from ingestion.media.metadata_report_options import MetadataReportOptions
-from ingestion.media.metadata_set_validation import build_sorted_set_validation
+from ingestion.sorting.sorted_metadata_report import build_sorted_media_metadata_report
+from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
+from ingestion.sorting.sorted_set_validation import build_sorted_set_validation
 from ingestion.sorting.sorted_media_tag_mismatches import (
     build_sorted_media_tag_mismatch_report,
     write_sorted_media_tag_mismatch_reports,

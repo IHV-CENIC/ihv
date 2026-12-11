@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+- The sorted-media metadata report entry point, its options, and the sorted-set validation
+  modules moved from `ingestion/media/` to `ingestion/sorting/` as `sorted_metadata_report`,
+  `sorted_metadata_report_options`, `sorted_set_validation`, and
+  `sorted_set_validation_findings`. They now sit beside the report's assembly, fan-out,
+  inventory, and merge parts, and 8 of the 10 imports from media into sorting are gone. Only
+  import lines changed in the moved modules.
 - The sensor-reconciliation image recipe, its source list, the parity report, and the four
   reconciliation manifests moved from `sensors/chirpstack/` to `sensors/reconciliation/` and
   its `k8s/` folder, so the package holds its code, image, and Jobs. The image catalog row, the

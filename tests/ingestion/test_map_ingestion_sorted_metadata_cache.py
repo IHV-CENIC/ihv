@@ -6,8 +6,8 @@ from pathlib import Path
 
 from ingestion.sorting import sorted_set_report_cache
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.media.metadata_report import build_sorted_media_metadata_report
-from ingestion.media.metadata_report_options import MetadataReportOptions
+from ingestion.sorting.sorted_metadata_report import build_sorted_media_metadata_report
+from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
 from ingestion.storage.s3_media_objects import S3MediaObject
 from ingestion.sorting.sorted_metadata_report_fanout import (
     build_sorted_media_metadata_report_for_set,

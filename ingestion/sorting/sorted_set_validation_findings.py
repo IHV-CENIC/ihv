@@ -2,7 +2,7 @@
 
 This module compares sorted paths with classifier, split-candidate, spatial, and cross-set
 relation evidence. Set grouping and report-summary assembly stay in
-:mod:`ingestion.media.metadata_set_validation`.
+:mod:`ingestion.sorting.sorted_set_validation`.
 """
 
 from __future__ import annotations

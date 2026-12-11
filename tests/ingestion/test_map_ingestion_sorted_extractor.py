@@ -8,7 +8,7 @@ from ingestion.dagster.dagster_sorted_extractor_config import (
     map_sorted_extractor_run_config,
 )
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.media.metadata_report_options import MetadataReportOptions
+from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
 from ingestion.sorting.sorted_extractor import build_selected_sorted_extractor_report
 
 from tests.support.subprocess_test_support import RecordingTextCommandRunner

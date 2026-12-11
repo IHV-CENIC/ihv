@@ -2109,15 +2109,15 @@ bounded S3 header range before falling back to a full object download. Within ea
 the selected local range/full downloads are parsed through batched ExifTool calls instead of
 one ExifTool process per media file.
 
-`ingestion.media.metadata_report` owns the full-inventory entrypoint,
+`ingestion.sorting.sorted_metadata_report` owns the full-inventory entrypoint,
 `ingestion.sorting.sorted_metadata_report_fanout` owns per-set discovery, cache routing,
 construction, and merging, and `ingestion.sorting.sorted_metadata_report_assembly` owns shared
 object-to-envelope assembly.
 
-`ingestion.media.metadata_report_options` owns the immutable sorted-report configuration shared
-by the CLI, Dagster, inventory, and record assembly.
+`ingestion.sorting.sorted_metadata_report_options` owns the immutable sorted-report
+configuration shared by the CLI, Dagster, inventory, and record assembly.
 
-`ingestion.media.metadata_set_validation_findings` owns all sorted-set review finding
+`ingestion.sorting.sorted_set_validation_findings` owns all sorted-set review finding
 construction, including cross-set combination and mixed split evidence.
 `ingestion.spatial.spatial_set_relations` only discovers and annotates those relationships.
 `tests/ingestion/test_map_ingestion_sorted_set_findings.py` guards that direct policy

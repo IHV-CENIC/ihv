@@ -18,8 +18,8 @@ from ingestion.dagster.dagster_artifact_io import ArtifactLocation as _ArtifactL
 from ingestion.dagster.dagster_report_writers import (
     write_configured_report as _write_configured_report,
 )
-import ingestion.media.metadata_report as _metadata_report
-from ingestion.media.metadata_report_options import (
+import ingestion.sorting.sorted_metadata_report as _metadata_report
+from ingestion.sorting.sorted_metadata_report_options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
 from ingestion.media.media_inspection_options import (

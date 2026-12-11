@@ -538,7 +538,7 @@ These focused owners implement the behavior in this document:
   one selected input and actual settings. S3 acquisition retains its concrete adapter.
 - `extractor_output_summary.py` - pure per-report status and tool aggregation.
 - `extractor_recording.py` - threaded output attachment to report file collections.
-- `metadata_report.py` - full-inventory sorted-report entrypoint.
+- `sorted_metadata_report.py` - full-inventory sorted-report entrypoint.
 - `sorted_metadata_report_fanout.py` - per-set discovery, cache routing, construction, and
   merge entrypoints for parallel and selected-set workflows.
 - `dagster_production_assets.py` - ordered production stages.
@@ -563,8 +563,8 @@ These focused owners implement the behavior in this document:
   persistence, and local/S3 dispatch for sorted and unsorted extraction.
 - `embedded_gps_cache_s3.py` - reusable bounded boto3 client, cache-URI validation, streaming
   GET cleanup, PUT serialization, and direct-S3 error translation.
-- `metadata_set_validation.py` and `metadata_set_validation_findings.py` - sorted-set grouping
-  and classification plus path, classifier, split, and spatial review-finding policy.
+- `sorted_set_validation.py` and `sorted_set_validation_findings.py` - sorted-set grouping and
+  classification plus path, classifier, split, and spatial review-finding policy.
 - `spatial_boundary_source.py` and `postgis_reference.py` - typed current boundary loading and
   revision ownership directly from PostGIS.
 - `spatial_kml.py` - typed physical-block and UgCS-route parsing for explicit KML/KMZ archive

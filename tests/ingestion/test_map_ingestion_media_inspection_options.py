@@ -9,7 +9,7 @@ from ingestion.media.media_inspection_options import (
     MediaInspectionOptions,
     add_media_inspection_arguments,
 )
-from ingestion.media.metadata_report_options import MetadataReportOptions
+from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
 from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
 
 

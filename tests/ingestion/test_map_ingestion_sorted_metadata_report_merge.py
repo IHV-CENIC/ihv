@@ -203,7 +203,7 @@ def test_merge_sorted_media_metadata_reports_accepts_reciprocal_combo_markers() 
     merge_source = Path("ingestion/sorting/sorted_metadata_report_merge.py").read_text(
         encoding="utf-8"
     )
-    assert "from ingestion.media.metadata_set_validation_findings import" in merge_source
+    assert "from ingestion.sorting.sorted_set_validation_findings import" in merge_source
     assert "relation_findings as _relation_findings" not in merge_source
 
 

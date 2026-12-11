@@ -2,7 +2,7 @@
 
 from ingestion.sorting.sorted_set_contamination import sorted_set_contamination_findings
 from ingestion.sorting.sorted_set_duplicate_lineage import annotate_sorted_set_duplicates
-from ingestion.media.metadata_set_validation import build_sorted_set_validation
+from ingestion.sorting.sorted_set_validation import build_sorted_set_validation
 
 
 def _media(key: str) -> dict[str, str]:

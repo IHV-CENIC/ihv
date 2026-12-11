@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Sequence
 
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.media.metadata_report import build_sorted_media_metadata_report
-from ingestion.media.metadata_report_options import MetadataReportOptions
+from ingestion.sorting.sorted_metadata_report import build_sorted_media_metadata_report
+from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
 from tests.support.block_polygon_test_support import h4_block_polygons
 from tests.support.map_ingestion_unsorted_report_support import (
     recording_embedded_gps_loader,

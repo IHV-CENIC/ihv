@@ -98,7 +98,7 @@ def test_current_gis_runtime_has_no_kmz_reference_adapter() -> None:
     repo_root = Path(__file__).resolve().parents[2]
     runtime_paths = (
         "ingestion/spatial/spatial_boundary_source.py",
-        "ingestion/media/metadata_report.py",
+        "ingestion/sorting/sorted_metadata_report.py",
         "ingestion/sorting/sorted_metadata_report_fanout.py",
         "ingestion/intake/unsorted_intake.py",
         "ingestion/spatial/spatial_classifier.py",

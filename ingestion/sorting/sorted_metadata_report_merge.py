@@ -11,7 +11,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 from itertools import tee
 
-from ingestion.media.metadata_set_validation_findings import (
+from ingestion.sorting.sorted_set_validation_findings import (
     build_sorted_relation_findings as _build_sorted_relation_findings,
 )
 from ingestion.sorting.set_quality_flags import (

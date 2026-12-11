@@ -31,7 +31,7 @@ from ingestion.media.metadata_report_files import (
 from ingestion.media.metadata_report_files import (
     sidecars_for_media as _sidecars_for_media,
 )
-from ingestion.media.metadata_set_validation import (
+from ingestion.sorting.sorted_set_validation import (
     build_sorted_set_validation as _build_sorted_set_validation,
 )
 from ingestion.storage.prefixes import sorted_collection_path
@@ -53,7 +53,7 @@ from ingestion.intake.unsorted_embedded_gps_cache import (
 from ingestion.intake.unsorted_intake_sets import build_set_records as _build_set_records
 
 if TYPE_CHECKING:
-    from ingestion.media.metadata_report_options import MetadataReportOptions
+    from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
 
 
 def _annotate_embedded_gps_cache_status(

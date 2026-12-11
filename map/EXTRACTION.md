@@ -215,19 +215,19 @@ external-tool execution over every object.
   scannable-object filtering, derivative exclusion, bounded extractor-media selection, and
   independently processable set discovery for full reports, selected-set extraction, and
   Dagster fan-out.
-- `ingestion.media.metadata_report.build_sorted_media_metadata_report` owns the full-inventory
-  sorted-report entrypoint. `sorted_metadata_report_fanout` owns per-set discovery, cache
-  routing, construction, and merging. `sorted_metadata_report_assembly` owns shared
-  object-to-envelope assembly. `metadata_file_contracts` owns extensions, sidecar-loader
+- `ingestion.sorting.sorted_metadata_report.build_sorted_media_metadata_report` owns the
+  full-inventory sorted-report entrypoint. `sorted_metadata_report_fanout` owns per-set
+  discovery, cache routing, construction, and merging. `sorted_metadata_report_assembly` owns
+  shared object-to-envelope assembly. `metadata_file_contracts` owns extensions, sidecar-loader
   typing, and file role/kind policy. `metadata_report_files` owns extractor-backed file records
   and sidecar relation payloads.
 - `ingestion.sorting.sorted_set_report_cache.SortedSetReportCache` binds source, inventory,
   options, and boundary revision across per-set lookup and publication. Each operation reads
   the current referenced inputs; shared optional local/S3 JSON transport keeps its best-effort
   contract.
-- `ingestion.media.metadata_set_validation` groups sorted files, classifies each set, and
+- `ingestion.sorting.sorted_set_validation` groups sorted files, classifies each set, and
   builds validation summary counts.
-- `ingestion.media.metadata_set_validation_findings` compares sorted paths with classifier,
+- `ingestion.sorting.sorted_set_validation_findings` compares sorted paths with classifier,
   split, and spatial evidence to produce the set's review findings.
 - `ingestion.sorting.sorted_metadata_report_assembly` reuses current unsorted-intake set
   assembly for sorted reports and preserves embedded-GPS cache status before validation runs.
@@ -316,7 +316,7 @@ external-tool execution over every object.
 - [ingestion/intake/unsorted_intake_metadata.py](../ingestion/intake/unsorted_intake_metadata.py)
 - [ingestion/media/metadata_file_contracts.py](../ingestion/media/metadata_file_contracts.py)
 - [ingestion/media/metadata_report_files.py](../ingestion/media/metadata_report_files.py)
-- [ingestion/media/metadata_report.py](../ingestion/media/metadata_report.py)
+- [ingestion/sorting/sorted_metadata_report.py](../ingestion/sorting/sorted_metadata_report.py)
 - [ingestion/sorting/sorted_metadata_report_fanout.py](../ingestion/sorting/sorted_metadata_report_fanout.py)
 - [ingestion/sorting/sorted_metadata_report_merge.py](../ingestion/sorting/sorted_metadata_report_merge.py)
 - [ingestion/sorting/single_block_source_grouping_policy.py](../ingestion/sorting/single_block_source_grouping_policy.py)
@@ -325,8 +325,8 @@ external-tool execution over every object.
 - [ingestion/spatial/spatial_boundary_geometry.py](../ingestion/spatial/spatial_boundary_geometry.py)
 - [ingestion/spatial/spatial_footprint_geometry.py](../ingestion/spatial/spatial_footprint_geometry.py)
 - [ingestion/spatial/spatial_set_relations.py](../ingestion/spatial/spatial_set_relations.py)
-- [ingestion/media/metadata_set_validation.py](../ingestion/media/metadata_set_validation.py)
-- [ingestion/media/metadata_set_validation_findings.py](../ingestion/media/metadata_set_validation_findings.py)
+- [ingestion/sorting/sorted_set_validation.py](../ingestion/sorting/sorted_set_validation.py)
+- [ingestion/sorting/sorted_set_validation_findings.py](../ingestion/sorting/sorted_set_validation_findings.py)
 - [ingestion/sorting/sorted_metadata_report_inventory.py](../ingestion/sorting/sorted_metadata_report_inventory.py)
 - [ingestion/sorting/sorted_metadata_report_assembly.py](../ingestion/sorting/sorted_metadata_report_assembly.py)
 - [ingestion/intake/asset_organizer.py](../ingestion/intake/asset_organizer.py)

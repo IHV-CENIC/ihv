@@ -10,7 +10,7 @@ from ingestion.sorting.sorted_metadata_report_fanout import (
     merge_sorted_media_metadata_reports,
 )
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.media.metadata_report_options import MetadataReportOptions
+from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
 
 
 def test_sorted_media_metadata_report_supports_per_set_split_and_merge() -> None:
