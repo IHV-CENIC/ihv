@@ -15,7 +15,7 @@ from ingestion.spatial.spatial_assignment import (
 )
 from ingestion.spatial.spatial_capture_context import SpatialCaptureContext
 from ingestion.spatial.spatial_capture_geometry import points_from_capture_geometry
-from ingestion.spatial.spatial_boundary_source import load_spatial_boundary_snapshot
+from ingestion.catalog.spatial_boundary_source import load_spatial_boundary_snapshot
 from ingestion.spatial.spatial_record_candidates import (
     build_spatial_record_candidates,
     capture_path_route_id,

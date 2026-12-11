@@ -356,7 +356,9 @@ imports them from there and `spatial/` never imports `sorter/`. Report registrat
 `workflows/stac_registrar.py`, calls the workflow `register_dataset` step, so it is in
 `workflows/` and `catalog/` never imports `workflows/`. The sorted set layout parser is
 `storage/sorted_paths.py`, so intake, media, and sorting read it from storage, and neither
-`media/` nor `storage/` imports `sorting/`.
+`media/` nor `storage/` imports `sorting/`. The live PostGIS boundary readers,
+`catalog/postgis_reference.py` and `catalog/spatial_boundary_source.py`, query the catalog
+tables, so they are in `catalog/` and `spatial/` never imports `catalog/`.
 `tests/ingestion/test_ingestion_package_direction.py` guards these directions.
 
 ### Configuration and orchestration

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 
-from ingestion.spatial.postgis_reference import load_postgis_spatial_boundary_polygons
+from ingestion.catalog.postgis_reference import load_postgis_spatial_boundary_polygons
 from ingestion.spatial.spatial_kml import (
     BlockPolygons,
     SpatialBoundaryPolygons,

@@ -19,9 +19,9 @@ from typing import Any
 from ingestion.media.capture_coverage_estimate import measure_footprint_area
 from ingestion.media.capture_coverage_sources import ReviewedCaptureSource
 from ingestion.catalog.live_catalog import LiveCatalogStore
-from ingestion.spatial.postgis_reference import spatial_boundary_polygons_from_records
+from ingestion.catalog.postgis_reference import spatial_boundary_polygons_from_records
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
-from ingestion.spatial.spatial_boundary_source import (
+from ingestion.catalog.spatial_boundary_source import (
     POSTGIS_BOUNDARY_SOURCE,
     _snapshot,
 )

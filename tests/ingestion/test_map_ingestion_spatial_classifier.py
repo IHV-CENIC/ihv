@@ -9,7 +9,7 @@ import pytest
 from tests.support.block_polygon_test_support import h4_block_polygons
 from ingestion.intake import spatial_classifier
 from ingestion.commands.cli import main as ingestion_main
-from ingestion.spatial.spatial_boundary_source import POSTGIS_BOUNDARY_SOURCE
+from ingestion.catalog.spatial_boundary_source import POSTGIS_BOUNDARY_SOURCE
 from ingestion.intake.spatial_classifier import classify_unsorted_report_spatially
 from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons
 
@@ -70,7 +70,7 @@ def test_cli_spatial_classify_writes_augmented_report(
     output_path = tmp_path / "classified.json"
     report_path.write_text(json.dumps(_intake_report()), encoding="utf-8")
     monkeypatch.setattr(
-        "ingestion.spatial.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
+        "ingestion.catalog.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
         lambda: SpatialBoundaryPolygons.vineyard_only(h4_block_polygons()),
     )
 

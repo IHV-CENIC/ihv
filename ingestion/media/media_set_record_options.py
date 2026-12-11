@@ -27,7 +27,7 @@ from ingestion.media.media_report_content_options import (
 )
 from ingestion.contracts.metadata_file_contracts import SidecarLoader
 from ingestion.storage.s3_text_objects import load_s3_text_object
-from ingestion.spatial.spatial_boundary_source import (
+from ingestion.catalog.spatial_boundary_source import (
     SpatialBoundarySnapshot,
     load_spatial_boundary_snapshot,
 )

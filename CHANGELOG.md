@@ -2,6 +2,13 @@
 
 ## 2026-12-11
 
+- `postgis_reference` and `spatial_boundary_source` moved from `ingestion/spatial/` to
+  `ingestion/catalog/`. They read boundary geometry from the live catalog tables through
+  `LiveCatalogStore`. Only one import path changed inside the files. This removes the two-way
+  imports between catalog and spatial. The sorter source list names the new path, and the
+  exported sorter context passes the Dockerfile import checks.
+  `tests/ingestion/test_ingestion_package_direction.py` now keeps spatial from importing
+  catalog.
 - `sorted_paths` moved from `ingestion/sorting/` to `ingestion/storage/`, and
   `source_normalization` moved from `ingestion/intake/` to `ingestion/contracts/`. The sorted
   set layout parser serves intake, media, and sorting, and the capture-source label rule is a

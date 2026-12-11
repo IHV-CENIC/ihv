@@ -7,7 +7,7 @@ from zipfile import ZipFile
 
 import pytest
 from ingestion.spatial import geojson_polygon_geometry
-from ingestion.spatial import postgis_reference
+from ingestion.catalog import postgis_reference
 from ingestion.spatial.geojson_polygon_geometry import (
     outer_rings_from_geojson,
     polygon_groups_from_geojson,
@@ -137,7 +137,7 @@ def test_boundary_owners_keep_current_runtime_directly_on_postgis() -> None:
         "sorter_cli": "ingestion/sorter/sorter_cli.py",
         "run_setup": "ingestion/sorter/orchestration_run_setup.py",
         "postgis_export": "ingestion/sorter/postgis_boundaries.py",
-        "postgis_reference": "ingestion/spatial/postgis_reference.py",
+        "postgis_reference": "ingestion/catalog/postgis_reference.py",
         "geojson_geometry": "ingestion/spatial/geojson_polygon_geometry.py",
         "ugcs_summary": "GIS/scripts/extract_ugcs_route_summaries.py",
         "manual_job": "ingestion/sorter/k8s/sort-unsorted-job.yaml",

@@ -82,7 +82,7 @@ COLLAPSED_TEXT_CONSUMER_MODULES = (
     "GIS.scripts.ugcs_route_boundaries",
     "GIS.scripts.ugcs_route_outputs",
     "GIS.scripts.ugcs_route_sources",
-    "ingestion.spatial.postgis_reference",
+    "ingestion.catalog.postgis_reference",
     "ingestion.catalog.sensor_catalog",
 )
 

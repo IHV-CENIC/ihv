@@ -29,7 +29,7 @@ from ingestion.catalog.live_catalog import LiveCatalogStore
 from storage.s3.s3_client import is_missing_object_error
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from ingestion.spatial.spatial_boundary_labels import block_alias, route_boundary_alias
-from ingestion.spatial.spatial_boundary_source import load_spatial_boundary_snapshot
+from ingestion.catalog.spatial_boundary_source import load_spatial_boundary_snapshot
 from storage.s3.s3_uri import parse_s3_uri
 
 

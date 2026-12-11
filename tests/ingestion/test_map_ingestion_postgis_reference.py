@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 import psycopg2
 import pytest
 
-from ingestion.spatial import postgis_reference
+from ingestion.catalog import postgis_reference
 
 
 @pytest.mark.parametrize(

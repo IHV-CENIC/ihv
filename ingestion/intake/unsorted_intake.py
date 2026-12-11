@@ -41,7 +41,7 @@ from ingestion.sorting.set_quality_flags import (
 from ingestion.sorting.single_block_source_grouping import (
     group_single_block_source_sets as _group_single_block_source_sets,
 )
-from ingestion.spatial.spatial_boundary_source import (
+from ingestion.catalog.spatial_boundary_source import (
     load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
 )
 from ingestion.spatial.spatial_kml import BlockPolygons as _BlockPolygons

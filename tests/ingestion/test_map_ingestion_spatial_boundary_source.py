@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.spatial.postgis_reference import spatial_boundary_polygons_from_records
-from ingestion.spatial.spatial_boundary_source import (
+from ingestion.catalog.postgis_reference import spatial_boundary_polygons_from_records
+from ingestion.catalog.spatial_boundary_source import (
     POSTGIS_BOUNDARY_SOURCE,
     load_spatial_boundary_snapshot,
 )
@@ -58,7 +58,7 @@ def test_current_snapshot_reads_postgis_and_fingerprints_both_categories(
 
     boundaries = _typed_boundaries()
     monkeypatch.setattr(
-        "ingestion.spatial.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
+        "ingestion.catalog.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
         lambda: boundaries,
     )
 
@@ -72,7 +72,7 @@ def test_current_snapshot_reads_postgis_and_fingerprints_both_categories(
     assert first.revision == second.revision
 
     monkeypatch.setattr(
-        "ingestion.spatial.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
+        "ingestion.catalog.spatial_boundary_source.load_postgis_spatial_boundary_polygons",
         lambda: SpatialBoundaryPolygons(
             vineyard_blocks=boundaries.vineyard_blocks,
             ugcs_route_boundaries={
@@ -97,7 +97,7 @@ def test_current_gis_runtime_has_no_kmz_reference_adapter() -> None:
 
     repo_root = Path(__file__).resolve().parents[2]
     runtime_paths = (
-        "ingestion/spatial/spatial_boundary_source.py",
+        "ingestion/catalog/spatial_boundary_source.py",
         "ingestion/sorting/sorted_metadata_report.py",
         "ingestion/sorting/sorted_metadata_report_fanout.py",
         "ingestion/intake/unsorted_intake.py",

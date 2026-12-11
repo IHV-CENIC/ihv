@@ -44,7 +44,7 @@ from ingestion.storage.sorted_paths import parse_sorted_set_path as _parse_sorte
 from ingestion.sorting.sorted_set_metadata_coordinates import (
     coordinate_summary as _coordinate_summary,
 )
-from ingestion.spatial.spatial_boundary_source import (
+from ingestion.catalog.spatial_boundary_source import (
     SpatialBoundarySnapshot as _SpatialBoundarySnapshot,
 )
 from ingestion.intake.unsorted_embedded_gps_cache import (

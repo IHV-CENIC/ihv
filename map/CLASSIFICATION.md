@@ -48,7 +48,7 @@ cases carry review reasons forward for routing into the review queue.
   embedded-GPS budgets. Its direct `unsorted_intake_set_records` owner constructs each
   reviewable set record, inferring capture dates from folders, filename metadata, embedded
   camera metadata, or S3 last-modified time.
-- `ingestion.spatial.spatial_boundary_source` loads typed current geometry directly from
+- `ingestion.catalog.spatial_boundary_source` loads typed current geometry directly from
   PostGIS, and `ingestion.spatial.spatial_assignment` intersects parsed sidecar or embedded GPS
   points with those polygons. It binds shared evidence privately across drone containment and
   ordinary or single-block point-vote decisions.

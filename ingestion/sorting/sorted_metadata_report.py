@@ -22,7 +22,7 @@ from ingestion.sorting.sorted_metadata_report_inventory import (
 from ingestion.sorting.sorted_metadata_report_inventory import (
     sorted_metadata_report_source as _sorted_metadata_report_source,
 )
-from ingestion.spatial.spatial_boundary_source import (
+from ingestion.catalog.spatial_boundary_source import (
     load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
 )
 

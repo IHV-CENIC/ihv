@@ -8,6 +8,7 @@ from tests.support.python_import_support import forbidden_imports
 
 # Each pair is (user, provider): the user package imports the provider, never the reverse.
 ONE_WAY = [
+    ("catalog", "spatial"),
     ("intake", "media"),
     ("intake", "spatial"),
     ("media", "spatial"),
