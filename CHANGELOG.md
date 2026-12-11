@@ -113,6 +113,11 @@
 
 ## 2026-12-10
 
+- Update the Studio checkout to `638e0f33` and start a fresh ChirpStack 4.19.2 ARM64 build.
+  Keep the prior checkout with its local changes. The isolated broker restart test delivered
+  seven queued uplinks once each. Studio returned HTTP 200 and sent new measurements to
+  InfluxDB, PostgreSQL, and ThingsBoard.
+  [Running image](sensors/chirpstack/server-patches/README.md#running-image)
 - We removed three modules that only their own tests used. `regional_qualification.py` and
   `regional_qualification_client.py` in `sensors/thingsboard/` held the disposable PostgreSQL
   fixtures of the finished October 7 ThingsBoard recovery qualification.

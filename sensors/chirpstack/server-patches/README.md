@@ -1,8 +1,7 @@
 # ChirpStack server repairs
 
-The repair image is `ihv/chirpstack:4.19.2-ihv.3`, with DevStatus and MQTT session repairs for
-application and gateway connections. The task record distinguishes image qualification from
-production activation. Complete regional recovery remains separate.
+The ChirpStack 4.19.2 repair image includes DevStatus and MQTT session repairs for application
+and gateway connections. See [Running image](#running-image) for the active Studio build.
 
 The DevStatus patch decodes the signed six-bit margin after masking its two reserved bits.
 ChirpStack checks the original frame MIC before decoding MAC commands. The raw gateway archive
@@ -68,12 +67,24 @@ and the
 
 ## Running image
 
-On 2026-12-09 the Studio `chirpstack` service ran the tag `ihv/chirpstack:4.19.2-ihv.3`, with
-image ID `sha256:e98ba6491674bda47e18b401e7695f048f64d82c8562099cef44525e46fb5464` for
-`linux/arm64`. Docker created the image at 2026-11-17 19:30:22 UTC. The container started at
-19:58 UTC on the same day. The old build script gave every build the same tag, so use the image
-ID to identify this image. The Studio does not keep the import archive, so this record has no
-archive hash.
+The Studio `chirpstack` service started this build at `2026-12-10T06:44:11Z`.
+
+| Build field          | Value                                                                     |
+| -------------------- | ------------------------------------------------------------------------- |
+| Tag                  | `ihv/chirpstack:4.19.2-ihv.3-20261210T063237Z-5e086a83-dab679`            |
+| Image ID             | `sha256:aa38eb3d29ad434bd7bece46e327663269d39b4925eadfba99c37fcc6585e88d` |
+| Platform             | `linux/arm64`                                                             |
+| Archive SHA-256      | `2746611a82a698cfc00f502bf0a0f795302fd6aad0007c986de7388aac2e41e6`        |
+| Upstream commit      | `9cebc094436f6bb532656c515db15777b3ca8d23`                                |
+| Patch inputs SHA-256 | `5e086a837f31f3c3a6925aeddd71a0197f8bfb7cf336c83eae6a585623798804`        |
+| Build completed      | `2026-12-10T06:43:27Z`                                                    |
+
+The isolated broker restart test delivered all seven queued uplinks once. On Studio, the UI
+returned HTTP 200 and new uplinks reached InfluxDB, PostgreSQL, and ThingsBoard. The previous
+tag `ihv/chirpstack:4.19.2-ihv.3` and image ID
+`sha256:e98ba6491674bda47e18b401e7695f048f64d82c8562099cef44525e46fb5464` provide rollback with
+the saved Compose file. See the
+[rollout record](../../../tmp/tasks/sensors/chirpstack-fresh-build-20261209/README.md).
 
 ## Gateway receipt continuity
 
