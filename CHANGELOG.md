@@ -2,6 +2,13 @@
 
 ## 2026-12-11
 
+- Python import reading now has one owner, `imported_names` in
+  `dev/tools/python_source_facts.py`. It resolves relative imports and also gives each name
+  imported from a module, because that name can be a submodule. The maintainability report, the
+  two import-direction guards, the image source-list test, and the failure-runtime inventory
+  test use it, and three private copies are gone. The report's importer counts now include
+  relative imports and `from pkg import module`. On the current tree, 27 of 169 large-module
+  rows rise, 19 of them from zero, and none fall.
 - An in-cluster image build now repeats a lost registry digest lookup after 5, 10, and 20
   seconds. In pipeline 97200 six builds published their image and then failed on one DNS fault
   in that lookup. `gitlab_registry.repeated_manifest_digest` now owns the retry for the

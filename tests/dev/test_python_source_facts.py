@@ -9,7 +9,12 @@ import pytest
 
 from dev.tools import python_maintainability as maintainability
 from dev.analysis import forwarding_families as families
-from dev.tools.python_source_facts import collected_tests, parse_module, parse_modules
+from dev.tools.python_source_facts import (
+    collected_tests,
+    imported_names,
+    parse_module,
+    parse_modules,
+)
 
 
 SOURCE = '''import external.worker
@@ -63,14 +68,16 @@ def source_repo(tmp_path, monkeypatch):
     return root, path
 
 
-def test_full_facts_keep_body_fields_nested_functions_and_import_policy(source_repo):
-    """Keep exact public model fields while full facts include nested definitions."""
+def test_full_facts_keep_body_fields_nested_functions_and_imports(source_repo):
+    """Keep exact model fields, nested definitions, and resolved import names."""
     root, path = source_repo
     module = parse_module(root, path)
     assert module.path == Path("app.py")
     assert module.module_name == "app"
     assert module.definition_count == 4
-    assert module.imports == frozenset({"external.worker", "package.worker"})
+    assert module.imports == frozenset(
+        {"external.worker", "package.worker", "package.worker.run"}
+    )
     records = {record.name: record for record in module.functions}
     assert set(records) == {
         "top",
@@ -164,6 +171,28 @@ def test_direct_forwarders_preserve_lexical_symlink_paths(source_repo, tmp_path)
     ]
     with pytest.raises(ValueError):
         parse_module(root, alias)
+
+
+def test_imported_names_resolve_relative_imports_and_submodule_candidates() -> None:
+    """Resolve each relative import against the package and keep each imported name."""
+    tree = ast.parse(
+        "import a.b\nfrom . import c\nfrom ..d import e\nfrom f import g\n"
+        "def lazy():\n    from .h import i\n"
+        "from ...too_far import j\nfrom .k import *\n"
+    )
+    assert imported_names(ast.walk(tree), ("pkg", "sub")) == {
+        "a.b",
+        "pkg.sub",
+        "pkg.sub.c",
+        "pkg.d",
+        "pkg.d.e",
+        "f",
+        "f.g",
+        "pkg.sub.h",
+        "pkg.sub.h.i",
+        "pkg.sub.k",
+    }
+    assert imported_names(tree.body[:1], ("pkg",)) == {"a.b"}
 
 
 def test_collected_tests_ignore_helpers_and_non_test_classes() -> None:

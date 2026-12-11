@@ -14,6 +14,7 @@ import sys
 
 import pytest
 
+from dev.tools.python_source_facts import imported_names
 from k8s.failure_logging.failure_logging_runtime import ASSET_LISTS, ROOT, asset_inventory
 
 FAILURE_RUNTIME_SOURCES = ROOT / "k8s/images/failure-runtime-sources.list"
@@ -83,17 +84,13 @@ def _python_loads(path: str) -> tuple[set[str], set[str], set[str]]:
     eager: set[str] = set()
     lazy: set[str] = set()
     for node in ast.walk(tree):
-        names: list[str] = []
-        if isinstance(node, ast.Import):
-            names = [alias.name for alias in node.names]
-        elif isinstance(node, ast.ImportFrom):
+        if isinstance(node, ast.ImportFrom):
             assert node.level == 0 and node.module, f"{path} uses a relative import"
-            names = [node.module, *(f"{node.module}.{alias.name}" for alias in node.names)]
         elif isinstance(node, ast.Constant) and isinstance(node.value, str):
             if MODULE_NAME.match(node.value):
                 first.add(node.value)
             continue
-        for name in names:
+        for name in imported_names([node], ()):
             top = name.split(".")[0]
             if top in FIRST_PARTY:
                 first.add(name)

@@ -46,10 +46,12 @@ GIS_PYTHON=/opt/homebrew/bin/python3.15 make all
 The GIS group retains native source analysis with `--follow-untyped-imports`. This cache repair
 adds no source exclusions or diagnostic suppressions.
 
-`dev.tools.python_source_facts` owns parsed module records, normalized function bodies, and
-direct forwarder facts. Maintainability scoring and report formatting stay in
-`dev.tools.python_maintainability`. Strict queries raise source errors. Batch queries collect
-them.
+`dev.tools.python_source_facts` owns parsed module records, normalized function bodies, direct
+forwarder facts, and the import reader. `imported_names` resolves relative imports and also
+gives each name imported from a module, because that name can be a submodule. The
+maintainability fan-in, the import-direction tests, and the image source-list test use it.
+Maintainability scoring and report formatting stay in `dev.tools.python_maintainability`.
+Strict queries raise source errors. Batch queries collect them.
 
 Direct forwarders keep lexical paths and immediate module or class scope. Full module facts
 resolve paths and retain nested functions. `FunctionRecord` stays exported through the public

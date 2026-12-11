@@ -16,6 +16,7 @@ import subprocess
 
 import pytest
 
+from dev.tools.python_source_facts import imported_names
 from k8s.images.native_image_catalog import load_native_image_catalog
 
 
@@ -165,18 +166,8 @@ def _repository_imports(path: str) -> set[str]:
     lazy path imports. It skips ``if TYPE_CHECKING:`` blocks, which never run. A name that
     resolves to no repository file is a third-party module.
     """
-    package = PurePosixPath(path).parent.parts
-    modules: set[str] = set()
-    for node in _runtime_nodes(
-        ast.parse((REPOSITORY_ROOT / path).read_text(encoding="utf-8"))
-    ):
-        if isinstance(node, ast.Import):
-            modules.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            base = ".".join(package[: len(package) - node.level + 1]) if node.level else ""
-            module = ".".join(part for part in (base, node.module or "") if part)
-            modules.add(module)
-            modules.update(f"{module}.{alias.name}" for alias in node.names)
+    tree = ast.parse((REPOSITORY_ROOT / path).read_text(encoding="utf-8"))
+    modules = imported_names(_runtime_nodes(tree), PurePosixPath(path).parent.parts)
     return {
         candidate
         for module in modules

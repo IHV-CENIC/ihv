@@ -85,7 +85,10 @@ def parse_module(root: Path, path: Path) -> ParsedModule:
 
     Returns:
         Immutable module facts. Function order follows ``ast.walk``; definition counts
-        cover only immediate module definitions. Imports include absolute imports only.
+        cover only immediate module definitions. Imports come from ``imported_names`` over
+        the whole tree, so they include relative imports and imports inside functions.
+        They also hold candidate names such as ``pkg.mod.func`` that are not modules, so
+        callers match them against known module names.
 
     Raises:
         OSError: If source cannot be read or its path cannot be resolved.
@@ -95,6 +98,7 @@ def parse_module(root: Path, path: Path) -> ParsedModule:
 
     source, tree = _read_tree(path)
     relative_path = _relative_path(root, path)
+    package = _import_parts(relative_path)[:-1]
     return ParsedModule(
         path=relative_path,
         module_name=_module_name(relative_path),
@@ -103,7 +107,7 @@ def parse_module(root: Path, path: Path) -> ParsedModule:
             isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
             for node in tree.body
         ),
-        imports=frozenset(_imported_modules(tree)),
+        imports=frozenset(imported_names(ast.walk(tree), package)),
         functions=tuple(
             _function_record(relative_path, node)
             for node in ast.walk(tree)
@@ -167,6 +171,39 @@ def collected_tests(tree: ast.Module) -> list[ast.FunctionDef | ast.AsyncFunctio
     return [node for node in tests if node.name.startswith("test")]
 
 
+def imported_names(nodes: Iterable[ast.AST], package: Sequence[str]) -> set[str]:
+    """Return the absolute dotted names that the import statements in ``nodes`` name.
+
+    Relative imports resolve against ``package``. Each name imported from a module also
+    gives ``module.name``, because the name can be a submodule. Callers decide which
+    names are real modules or files. A relative import that climbs above the top package
+    cannot resolve, so it gives no names, and a ``*`` import gives only its module.
+
+    Args:
+        nodes: AST nodes to read, such as ``ast.walk(tree)``. A caller that skips blocks,
+            such as ``if TYPE_CHECKING:``, passes only the nodes it keeps.
+        package: The parts of the importing file's package. For ``pkg/sub/mod.py`` and
+            ``pkg/sub/__init__.py`` this is ``("pkg", "sub")``.
+
+    Returns:
+        Dotted names. ``from . import c`` in package ``pkg.sub`` gives ``pkg.sub`` and
+        ``pkg.sub.c``.
+    """
+
+    names: set[str] = set()
+    for node in nodes:
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level > len(package):
+                continue
+            base = package[: len(package) - node.level + 1] if node.level else ()
+            module = ".".join((*base, *([node.module] if node.module else [])))
+            names.add(module)
+            names.update(f"{module}.{alias.name}" for alias in node.names if alias.name != "*")
+    return names
+
+
 def _read_tree(path: Path) -> tuple[str, ast.Module]:
     """Read UTF-8 source and retain its original path in parser diagnostics."""
     source = path.read_text(encoding="utf-8")
@@ -225,27 +262,22 @@ def _relative_path(root: Path, path: Path) -> Path:
     return path.resolve().relative_to(root.resolve())
 
 
-def _module_name(path: Path) -> str:
-    """Convert a repository-relative Python path to its absolute import name."""
+def _import_parts(path: Path) -> list[str]:
+    """Return the import path parts of a repository-relative Python path, file stem last."""
 
     parts = list(path.with_suffix("").parts)
     if parts[:2] == ["mcp", "src"]:
         parts = parts[2:]
+    return parts
+
+
+def _module_name(path: Path) -> str:
+    """Convert a repository-relative Python path to its absolute import name."""
+
+    parts = _import_parts(path)
     if parts[-1] == "__init__":
         parts.pop()
     return ".".join(parts)
-
-
-def _imported_modules(tree: ast.Module) -> set[str]:
-    """Return absolute modules imported anywhere in a parsed source tree."""
-
-    modules: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            modules.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            modules.add(node.module)
-    return modules
 
 
 def _source_tokens(source: str) -> tuple[str, ...]:
@@ -272,6 +304,7 @@ __all__ = [
     "ParsedModule",
     "collected_tests",
     "direct_forwarders",
+    "imported_names",
     "parse_module",
     "parse_modules",
 ]

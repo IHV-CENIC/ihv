@@ -58,6 +58,7 @@ def similar(value):
     consumer = _write(
         tmp_path / "pkg" / "consumer.py",
         """import pkg.left
+from . import right
 
 def wrapper():
     return pkg.left.duplicate_left()
@@ -82,7 +83,8 @@ def wrapper():
     ]
     modules = {item.path: item for item in report.modules}
     assert modules[Path("pkg/left.py")].importer_count == 1
-    assert modules[Path("pkg/right.py")].importer_count == 0
+    assert modules[Path("pkg/right.py")].importer_count == 1
+    assert modules[Path("pkg/consumer.py")].importer_count == 0
     assert report.parse_failures == ()
 
     rendered = render_report(report)
