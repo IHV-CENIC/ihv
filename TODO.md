@@ -213,11 +213,11 @@ done.
       required node affinity.
       [Hub move](tmp/tasks/dev/jhub-proxy-west-1211/README.md#hub-off-the-core-services-nodes)
 
-- [ ] Fix the two Mypy errors in `storage/recovery/shared_media_mirror.py`, so `make lint`
-      passes again. Since `302199b8`, the `ReadbackShard` NamedTuple fields `index` and `count`
-      replace the `tuple.index` and `tuple.count` methods. The East mirror work owns the module
-      and its pinned image, so make the fix with the next change to that module.
-      [Mypy output](tmp/tasks/dev/readback-shard-mypy-1210/README.md)
+- [x] Fix the two Mypy errors in `storage/recovery/shared_media_mirror.py`, so `make lint`
+      passes again. `ReadbackShard` is now a frozen dataclass with the same fields, so the
+      fields no longer hide tuple methods. The full Mypy check passes on 1,299 files. The East
+      writer and reader keep their pinned image `c0086a56` until the next mirror image build.
+      [Mypy output and fix](tmp/tasks/dev/readback-shard-mypy-1210/README.md)
 
 - [WAIT] Stop the WAL receipt check before its Job deadline, so a slow run keeps its log. On
   December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes

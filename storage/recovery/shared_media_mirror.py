@@ -7,6 +7,7 @@ from collections import deque
 from collections.abc import Collection, Iterable
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 import fcntl
 import hashlib
@@ -665,11 +666,13 @@ def _verified_receipt_bytes(path: Path, digest: str, expected: str | None) -> by
     return encoded
 
 
-class ReadbackShard(NamedTuple):
+@dataclass(frozen=True)
+class ReadbackShard:
     """One share of a readback: the receipt paths whose SHA-256 gives this index.
 
     The shares of one count hold each path once, so an Indexed Job with one Pod for each
-    index reads the whole receipt, and a failed Pod repeats only its share.
+    index reads the whole receipt, and a failed Pod repeats only its share. A NamedTuple
+    cannot have these field names, because they hide the tuple methods `index` and `count`.
     """
 
     index: int

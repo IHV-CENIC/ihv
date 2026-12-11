@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- `ReadbackShard` in `storage/recovery/shared_media_mirror.py` is now a frozen dataclass. As a
+  NamedTuple, its fields `index` and `count` hid the tuple methods and gave two Mypy errors, so
+  `make lint` failed. The fields, the `holds` method, and the behavior stay the same. The full
+  Mypy check passes on 1,299 files. [Record](tmp/tasks/dev/readback-shard-mypy-1210/README.md)
 - The JupyterHub proxy now prefers West nodes and avoids the `core-services` excluded nodes, as
   the map frontend does. Before, it had no node rule. From November 27 to December 11 it ran on
   known-West nodes for 25 of 71 hours. From 22:24 to 22:55 UTC on December 10 the hub could not
