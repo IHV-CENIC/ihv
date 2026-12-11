@@ -1,4 +1,4 @@
-"""Tests for the GitLab registry v2 probe helpers."""
+"""Tests for the GitLab registry v2 probe report and its blob traces."""
 
 from __future__ import annotations
 
@@ -8,92 +8,11 @@ import subprocess
 import pytest
 
 from k8s.dev import gitlab_registry_v2_probe as probe
-from k8s.dev import gitlab_registry_challenge as challenge
-from k8s.dev.registry_secret_helpers import extract_registry_credentials
-from k8s.dev.gitlab_registry_v2_probe_helpers import (
-    build_basic_auth_header,
-    build_manifest_url,
-    build_parser,
-    build_token_url,
-    collect_blob_digests,
-    filter_trace_lines,
-    parse_www_authenticate,
-)
-
-
-def test_parse_www_authenticate_extracts_realm_service_and_scope() -> None:
-    """Verify the Bearer challenge parser captures the realm, service, and repository scope."""
-    header = (
-        'Bearer realm="https://gitlab.nrp-nautilus.io/jwt/auth",'
-        'service="container_registry",'
-        'scope="repository:ihv-cenic1/ihv/colmap-runner:pull"'
-    )
-
-    parsed = parse_www_authenticate(header)
-
-    assert parsed["scheme"] == "Bearer"
-    assert parsed["realm"] == "https://gitlab.nrp-nautilus.io/jwt/auth"
-    assert parsed["service"] == "container_registry"
-    assert parsed["scope"] == "repository:ihv-cenic1/ihv/colmap-runner:pull"
-
-
-def test_registry_diagnose_classifies_gitlab_bearer_challenge() -> None:
-    """Verify the diagnostic CLI consumes the shared challenge parser directly."""
-    header = (
-        'Bearer realm="https://gitlab.nrp-nautilus.io/jwt/auth",'
-        'service="container_registry",'
-        'scope="repository:ihv-cenic1/ihv/colmap-runner:pull"'
-    )
-
-    assert (
-        challenge.classify_registry_401(header)
-        == challenge.RegistryAuthOutcome.BEARER_CHALLENGE
-    )
-    assert (
-        challenge.classify_registry_401('Basic realm="registry"')
-        == challenge.RegistryAuthOutcome.UNAUTHORIZED
-    )
-
-
-def test_build_token_url_quotes_service_and_scope() -> None:
-    """Verify token URLs percent-encode the scope while preserving the base auth endpoint."""
-    token_url = build_token_url(
-        "https://gitlab.nrp-nautilus.io/jwt/auth",
-        "container_registry",
-        "repository:ihv-cenic1/ihv/colmap-runner:pull",
-    )
-
-    assert token_url == (
-        "https://gitlab.nrp-nautilus.io/jwt/auth?service=container_registry"
-        "&scope=repository%3Aihv-cenic1/ihv/colmap-runner%3Apull"
-    )
-
-
-def test_build_basic_auth_header_encodes_credentials() -> None:
-    """Verify JWT token exchange requests can authenticate preemptively."""
-
-    assert build_basic_auth_header("gitlab-user", "gitlab-token") == (
-        "Basic Z2l0bGFiLXVzZXI6Z2l0bGFiLXRva2Vu"
-    )
-
-
-def test_build_manifest_url_joins_registry_repo_and_tag() -> None:
-    """Verify manifest URLs point at the repository/tag manifest endpoint."""
-    manifest_url = build_manifest_url(
-        "gitlab-registry.nrp-nautilus.io",
-        "ihv-cenic1/ihv/colmap-runner",
-        "20260414-rebuild3",
-    )
-
-    assert manifest_url == (
-        "https://gitlab-registry.nrp-nautilus.io/v2/"
-        "ihv-cenic1/ihv/colmap-runner/manifests/20260414-rebuild3"
-    )
 
 
 def test_build_parser_uses_registry_probe_defaults() -> None:
-    """Verify the shared parser owner keeps the documented default options."""
-    args = build_parser().parse_args(
+    """Verify the probe parser keeps the documented default options."""
+    args = probe.build_parser().parse_args(
         [
             "--registry-repo",
             "ihv-cenic1/ihv/colmap-runner",
@@ -110,27 +29,6 @@ def test_build_parser_uses_registry_probe_defaults() -> None:
     assert args.layer_limit == 1
 
 
-def test_extract_registry_credentials_accepts_https_prefixed_auth_keys() -> None:
-    """Verify credential extraction falls back to ``https://host`` auth entries."""
-
-    dockerconfig = {
-        "auths": {
-            "https://gitlab-registry.nrp-nautilus.io": {
-                "username": "gitlab-user",
-                "password": "gitlab-token",
-            }
-        }
-    }
-
-    username, password = extract_registry_credentials(
-        dockerconfig,
-        "gitlab-registry.nrp-nautilus.io",
-    )
-
-    assert username == "gitlab-user"
-    assert password == "gitlab-token"
-
-
 def test_collect_blob_digests_keeps_config_plus_limited_layers() -> None:
     """Verify blob tracing includes the config digest and only the requested layer count."""
     manifest = {
@@ -141,7 +39,7 @@ def test_collect_blob_digests_keeps_config_plus_limited_layers() -> None:
         ],
     }
 
-    digests = collect_blob_digests(manifest, layer_limit=1)
+    digests = probe.collect_blob_digests(manifest, layer_limit=1)
 
     assert digests == ["sha256:config", "sha256:layer-1"]
 
@@ -160,7 +58,7 @@ def test_filter_trace_lines_keeps_redirect_and_content_headers() -> None:
         ]
     )
 
-    assert filter_trace_lines(output) == [
+    assert probe.filter_trace_lines(output) == [
         "HTTP/2 307 ",
         "location: https://objects.example/blob",
         "content-type: application/octet-stream",
@@ -204,11 +102,8 @@ def test_complete_registry_probe_renders_acquired_evidence(
         calls.append("blob")
         return [f"trace-{index}" for index in range(9)]
 
-    monkeypatch.setattr(probe, "load_dockerconfig", lambda *args: {})
     monkeypatch.setattr(
-        probe,
-        "extract_registry_credentials",
-        lambda *args: ("fixture-user", "fixture-password"),
+        probe, "registry_credentials", lambda *args, **kwargs: ("fixture-user", "fixture-pw")
     )
     monkeypatch.setattr(probe, "fetch_registry_token", token)
     monkeypatch.setattr(probe, "fetch_manifest", manifest)
@@ -227,7 +122,7 @@ def test_complete_registry_probe_renders_acquired_evidence(
         *[f"trace-{index}" for index in range(8)],
     ]
     assert calls == ["token", "manifest", "blob"]
-    assert "fixture-token" not in captured.out and "fixture-password" not in captured.out
+    assert "fixture-token" not in captured.out and "fixture-pw" not in captured.out
 
 
 @pytest.mark.parametrize("failed_digest", ["sha256:config", "sha256:layer"])
@@ -235,11 +130,8 @@ def test_complete_probe_failure_prints_no_partial_report(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], failed_digest: str
 ) -> None:
     """Retain subprocess status and error without printing incomplete acquisition results."""
-    monkeypatch.setattr(probe, "load_dockerconfig", lambda *args: {})
     monkeypatch.setattr(
-        probe,
-        "extract_registry_credentials",
-        lambda *args: ("fixture-user", "fixture-password"),
+        probe, "registry_credentials", lambda *args, **kwargs: ("fixture-user", "fixture-pw")
     )
     monkeypatch.setattr(
         probe, "fetch_registry_token", lambda *args: ("fixture-token", "Bearer realm=fixture")

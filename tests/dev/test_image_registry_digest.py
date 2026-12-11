@@ -1,4 +1,4 @@
-"""Registry digest resolution tests using local probe output and command evidence."""
+"""Registry digest resolution tests for the shared image-builder shell function."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ DIGEST = "sha256:" + "a" * 64
 
 @pytest.mark.parametrize("builder", BUILDERS)
 def test_builders_use_shared_registry_digest_resolution(builder: str) -> None:
-    """Keep every builder on the shared probe while retaining its own image exports."""
+    """Keep every builder on the shared digest lookup while retaining its own image exports."""
 
     source = (REPO_ROOT / builder).read_text()
     assert (
@@ -37,63 +37,44 @@ def test_builders_use_shared_registry_digest_resolution(builder: str) -> None:
     assert "probe_output=" not in source
 
 
-@pytest.mark.parametrize("digest_label", [None, "digest"])
 @pytest.mark.parametrize("inherited_path", [None, "existing/python/path"])
 @pytest.mark.parametrize(
-    ("probe_output", "probe_status", "expected_status"),
+    ("lookup_output", "lookup_error", "lookup_status"),
     [
-        (f"MANIFEST_GET 200 {DIGEST} 12\n", 0, 0),
-        (f"MANIFEST_GET 200 {DIGEST}\nMANIFEST_GET 200 sha256:{'b' * 64}\n", 0, 0),
-        (f"MANIFEST_HEAD 200 {DIGEST}\nMANIFEST_GET 200 sha256:short\n", 0, 1),
-        (f"MANIFEST_GET 200 sha256:{'A' * 64}\n", 0, 1),
-        ("", 0, 1),
-        (f"MANIFEST_GET 200 {DIGEST}\n", 7, 7),
-        (f"MANIFEST_GET 200 {DIGEST}\n", 0, 13),
+        (f"{DIGEST}\n", "", 0),
+        ("", "Registry has no manifest for the image.\n", 1),
     ],
-    ids=[
-        "valid",
-        "first-valid",
-        "wrong-row-or-length",
-        "uppercase",
-        "empty",
-        "probe-failure",
-        "parser-failure",
-    ],
+    ids=["digest", "absent"],
 )
-def test_registry_digest_preserves_probe_contract(
+def test_registry_digest_hands_the_image_to_the_lookup_command(
     tmp_path: Path,
-    digest_label: str | None,
     inherited_path: str | None,
-    probe_output: str,
-    probe_status: int,
-    expected_status: int,
+    lookup_output: str,
+    lookup_error: str,
+    lookup_status: int,
 ) -> None:
-    """Preserve probe arguments, environment, first digest selection, and failure output."""
+    """Pass the image, Secret, and package path to the lookup and keep its result."""
 
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
-    if expected_status == 13:
-        write_executable(
-            fake_bin / "awk", '#!/usr/bin/env bash\nprintf "parser failed\\n" >&2\nexit 13\n'
-        )
     write_executable(
         fake_bin / "python3",
         "#!/usr/bin/env bash\n"
-        'printf "%s\\n" "$PYTHONPATH" "$@" > "$PROBE_LOG"\n'
-        'printf "%s" "$PROBE_OUTPUT"\n'
-        'printf "%s" "$PROBE_ERROR" >&2\n'
-        'exit "$PROBE_STATUS"\n',
+        'printf "%s\\n" "$PYTHONPATH" "$@" > "$LOOKUP_LOG"\n'
+        'printf "%s" "$LOOKUP_OUTPUT"\n'
+        'printf "%s" "$LOOKUP_ERROR" >&2\n'
+        'exit "$LOOKUP_STATUS"\n',
     )
     checkout = tmp_path / "checkout with spaces"
     image = "registry.example:5000/group/nested/image:review-tag"
-    log = tmp_path / "probe.log"
+    log = tmp_path / "lookup.log"
     env = os.environ.copy()
     env.update(
         PATH=f"{fake_bin}:{os.environ['PATH']}",
-        PROBE_LOG=str(log),
-        PROBE_OUTPUT=probe_output,
-        PROBE_STATUS=str(probe_status),
-        PROBE_ERROR="probe failed\n" if probe_status else "",
+        LOOKUP_LOG=str(log),
+        LOOKUP_OUTPUT=lookup_output,
+        LOOKUP_ERROR=lookup_error,
+        LOOKUP_STATUS=str(lookup_status),
     )
     if inherited_path is None:
         env.pop("PYTHONPATH", None)
@@ -111,41 +92,22 @@ def test_registry_digest_preserves_probe_contract(
             image,
             "review-ns",
             "push-secret",
-            *([digest_label] if digest_label else []),
         ],
         capture_output=True,
         text=True,
         check=False,
         env=env,
     )
-    assert proc.returncode == expected_status, proc.stderr
-    assert proc.stdout == (DIGEST + "\n" if expected_status == 0 else "")
-    expected_error = ""
-    if probe_status:
-        expected_error = "probe failed\n"
-    elif expected_status == 13:
-        expected_error = "parser failed\n"
-    elif expected_status:
-        expected_error = (
-            f"Registry probe did not return a {digest_label or 'manifest digest'} "
-            f"for {image}.\n"
-            f"{probe_output.rstrip(chr(10))}\n"
-        )
-    assert proc.stderr == expected_error
+    assert proc.returncode == lookup_status, proc.stderr
+    assert proc.stdout == lookup_output
+    assert proc.stderr == lookup_error
     assert log.read_text().splitlines() == [
         str(checkout) + (f":{inherited_path}" if inherited_path else ""),
         "-m",
-        "k8s.dev.gitlab_registry_v2_probe",
-        "--registry-host",
-        "registry.example:5000",
-        "--registry-repo",
-        "group/nested/image",
-        "--tag",
-        "review-tag",
+        "k8s.images.gitlab_registry",
+        image,
         "--secret-namespace",
         "review-ns",
         "--secret-name",
         "push-secret",
-        "--layer-limit",
-        "0",
     ]

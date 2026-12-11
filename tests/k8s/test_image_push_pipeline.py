@@ -399,12 +399,15 @@ def test_failures_do_not_claim_publication(tmp_path, monkeypatch, failure):
 
 def _registry_calls(monkeypatch, token_errors, manifest_errors):
     """Fail each registry call with its listed errors, then return a digest."""
-    from k8s.dev import gitlab_registry_v2_probe as probe
-    from k8s.dev import registry_secret_helpers as secrets
+    from k8s.images import gitlab_registry as registry
 
-    monkeypatch.setattr(secrets, "load_dockerconfig", lambda *args: {})
-    monkeypatch.setattr(secrets, "extract_registry_credentials", lambda *args: ("u", "p"))
-    calls = {"token": 0, "manifest": 0, "sleep": []}
+    calls = {"token": 0, "manifest": 0, "sleep": [], "secret": 0}
+
+    def credentials(*args, **kwargs):
+        calls["secret"] += 1
+        return ("u", "p")
+
+    monkeypatch.setattr(registry, "registry_credentials", credentials)
 
     def answer(name, errors, value):
         calls[name] += 1
@@ -412,12 +415,13 @@ def _registry_calls(monkeypatch, token_errors, manifest_errors):
             raise errors.pop(0)
         return value
 
+    token = ("t", "c")
     monkeypatch.setattr(
-        probe, "fetch_registry_token", lambda *args: answer("token", token_errors, ("t", "c"))
+        registry, "fetch_registry_token", lambda *args: answer("token", token_errors, token)
     )
     manifest = ({}, {}, "d")
     monkeypatch.setattr(
-        probe, "fetch_manifest", lambda *args: answer("manifest", manifest_errors, manifest)
+        registry, "fetch_manifest", lambda *args: answer("manifest", manifest_errors, manifest)
     )
     monkeypatch.setattr(pipeline.time, "sleep", calls["sleep"].append)
     return calls
@@ -434,6 +438,8 @@ def test_registry_lookup_retries_network_errors_before_any_http_status(monkeypat
     assert pipeline.registry_digest("registry.test/group/image:tag") == "d"
     assert calls["token"] == 4 and calls["manifest"] == 3
     assert calls["sleep"] == [5, 10, 20]
+    # The Secret is read once, so a retry does not depend on the Kubernetes API.
+    assert calls["secret"] == 1
 
 
 def test_registry_lookup_raises_the_last_network_error_after_four_attempts(monkeypatch):

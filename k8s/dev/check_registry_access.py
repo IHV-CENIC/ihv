@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Probe GitLab API v4 registry access with the live push-secret credentials.
 
-The helper loads the ``gitlab-registry-push`` Kubernetes Secret, reuses the shared Docker
-config credential extraction helper, and uses GitLab API v4 endpoints to confirm project and
-registry repository visibility.
+The helper reads the ``gitlab-registry-push`` Kubernetes Secret through
+:func:`k8s.images.gitlab_registry.registry_credentials`, and uses GitLab API v4 endpoints to
+confirm project and registry repository visibility.
 
 For Docker Registry HTTP API v2 Bearer-token, manifest, and blob transfer diagnostics, use
 ``k8s.dev.gitlab_registry_v2_probe``.
@@ -15,10 +15,7 @@ import json
 import urllib.error
 import urllib.request
 
-from k8s.dev.registry_secret_helpers import (
-    extract_registry_credentials,
-    load_dockerconfig,
-)
+from k8s.images.gitlab_registry import registry_credentials
 
 
 def fetch(url: str, token: str) -> tuple[int, str]:
@@ -60,14 +57,14 @@ def main() -> int:
 
     Raises:
         KeyError: If the Secret does not contain credentials for the expected registry host.
-        ValueError: If the Secret has no ``.dockerconfigjson`` key.
-        json.JSONDecodeError: If the Secret, project response, or repository response is not
-            valid JSON on a successful HTTP status.
-        subprocess.CalledProcessError: If ``kubectl get secret`` fails.
+        ValueError: If the Secret has no ``.dockerconfigjson`` key, or its value is not
+            base64-encoded UTF-8 JSON.
+        json.JSONDecodeError: If the project or repository response is not valid JSON on a
+            successful HTTP status.
+        common.io.kubectl.KubectlError: If kubectl cannot read the Secret.
     """
 
-    dockerconfig = load_dockerconfig("ihv-cenic", "gitlab-registry-push")
-    _, token = extract_registry_credentials(dockerconfig, "gitlab-registry.nrp-nautilus.io")
+    _, token = registry_credentials("gitlab-registry.nrp-nautilus.io")
 
     base = "https://gitlab.nrp-nautilus.io/api/v4"
     project_status, project_body = fetch(f"{base}/projects/ihv-cenic%2Fihv", token)

@@ -1,79 +1,88 @@
-"""Protect direct GitLab registry diagnosis transport owners."""
+"""Protect the GitLab registry diagnosis command and its API v4 client."""
 
 from __future__ import annotations
 
-from io import BytesIO
-from email.message import Message
-from pathlib import Path
-import urllib.error
-
 import pytest
 
-from k8s.dev import gitlab_registry_challenge as challenge
 from k8s.dev import gitlab_registry_diagnose as diagnose
 from k8s.dev import gitlab_registry_v4_client as v4
 
 
-def test_registry_diagnosis_uses_direct_transport_owners() -> None:
-    """Keep challenge and API v4 transport out of the command composition owner."""
-
-    assert challenge.__all__ == [
-        "RegistryAuthOutcome",
-        "classify_registry_401",
-        "probe_registry_challenge",
-    ]
-    assert v4.__all__ == [
-        "build_v4_project_url",
-        "build_v4_registry_repositories_url",
-        "build_v4_registry_tag_url",
-        "http_get_json",
-        "lookup_v4_registry_tag",
-    ]
-    assert diagnose.__all__ == ["main"]
-    retired_command_exports = [*challenge.__all__, *v4.__all__]
-    assert all(not hasattr(diagnose, name) for name in retired_command_exports)
-
-    source = Path(diagnose.__file__).read_text(encoding="utf-8")
-    assert "_challenge.probe_registry_challenge(manifest_url)" in source
-    assert "_challenge.classify_registry_401(www_authenticate)" in source
-    assert "_v4.lookup_v4_registry_tag(" in source
+GITLAB_CHALLENGE = (
+    'Bearer realm="https://gitlab.example/jwt/auth",'
+    'service="container_registry",'
+    'scope="repository:group/project/image:pull"'
+)
 
 
-def test_registry_challenge_probe_preserves_unauthenticated_head_response(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Return the Registry v2 status and challenge from an HTTP error response."""
-
-    manifest_url = "https://registry.example/v2/group/image/manifests/latest"
-    headers = Message()
-    headers["WWW-Authenticate"] = (
-        'Bearer realm="https://gitlab.example/jwt/auth",service="container_registry"'
-    )
-    captured: dict[str, object] = {}
-
-    def _urlopen(request: object, *, timeout: int) -> object:
-        """Capture the direct HEAD request and return the fixture challenge."""
-
-        captured.update(request=request, timeout=timeout)
-        error = urllib.error.HTTPError(
-            manifest_url,
-            401,
+@pytest.mark.parametrize(
+    ("header", "classification", "next_step"),
+    [
+        (
+            GITLAB_CHALLENGE,
+            "bearer_challenge",
+            "V2_NEXT_STEP registry challenge -> use GitLab API v4 metadata lookup before"
+            " calling the credentials bad",
+        ),
+        (
+            'Basic realm="registry"',
             "unauthorized",
-            headers,
-            BytesIO(),
-        )
-        captured["error"] = error
-        raise error
+            "V2_NEXT_STEP registry request failed without a GitLab Bearer challenge",
+        ),
+        (
+            'Bearer realm="https://auth.example/token",service="container_registry"',
+            "unauthorized",
+            "V2_NEXT_STEP registry request failed without a GitLab Bearer challenge",
+        ),
+    ],
+    ids=["gitlab-bearer", "basic", "other-bearer"],
+)
+def test_diagnosis_classifies_the_registry_challenge(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    header: str,
+    classification: str,
+    next_step: str,
+) -> None:
+    """Print the challenge status, class, and next step for one unauthenticated probe."""
 
-    monkeypatch.setattr(challenge.urllib.request, "urlopen", _urlopen)
+    probed: list[str] = []
 
-    status, header = challenge.probe_registry_challenge(manifest_url)
+    def _probe(manifest_url: str) -> tuple[int, str]:
+        probed.append(manifest_url)
+        return 401, header
 
-    assert status == 401
-    assert header == headers["WWW-Authenticate"]
-    assert captured["request"].get_method() == "HEAD"
-    assert captured["timeout"] == 30
-    assert captured["error"].closed
+    monkeypatch.setattr(diagnose, "probe_registry_challenge", _probe)
+
+    status = diagnose.main(
+        [
+            "--project-path",
+            "group/project",
+            "--registry-repo",
+            "group/project/image",
+            "--tag",
+            "release",
+            "--registry-host",
+            "registry.example",
+            "--skip-v4",
+        ]
+    )
+
+    assert status == 0
+    assert probed == ["https://registry.example/v2/group/project/image/manifests/release"]
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[:4] == [
+        "V2_STATUS 401",
+        f"V2_CLASSIFICATION {classification}",
+        f"V2_WWW_AUTHENTICATE {header}",
+        next_step,
+    ]
+    if classification == "bearer_challenge":
+        assert lines[4:] == [
+            "V2_REALM https://gitlab.example/jwt/auth",
+            "V2_SERVICE container_registry",
+            "V2_SCOPE repository:group/project/image:pull",
+        ]
 
 
 def test_v4_url_builders_quote_project_and_tag_paths() -> None:

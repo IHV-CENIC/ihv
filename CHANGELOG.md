@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+- The GitLab registry client moved from `k8s/dev/` to `k8s/images/gitlab_registry.py`. It reads
+  the push Secret, exchanges the token, and fetches manifests for image publishing, the
+  in-cluster builders, and the registry probe and diagnosis commands.
+  `python3 -m k8s.images.gitlab_registry <image>` prints only the digest, so
+  `k8s_image_registry_digest` no longer parses the probe report with awk. Builders now record
+  the digest of the manifest bytes, the same value the push pipeline records. Three helper
+  modules in `k8s/dev/` are gone.
 - Ten dashboard-only modules moved from `sensors/thingsboard/` to
   `sensors/dashboard/thingsboard/`. The five grouped-layout modules are now
   `thingsboard_grouped_layout.py`, and its `grouped_layout_positions` returns the render order

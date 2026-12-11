@@ -9,14 +9,46 @@ registry is requesting a token exchange, not that the credentials are necessaril
 from __future__ import annotations
 
 import argparse
+from enum import Enum
 import os
 
-from k8s.dev import gitlab_registry_challenge as _challenge
 from k8s.dev import gitlab_registry_v4_client as _v4
-from k8s.dev.gitlab_registry_v2_probe_helpers import (
+from k8s.images.gitlab_registry import (
     build_manifest_url,
     parse_www_authenticate,
+    probe_registry_challenge,
 )
+
+
+class _RegistryAuthOutcome(str, Enum):
+    """Classify the response from a registry challenge probe.
+
+    The enum distinguishes the expected GitLab Bearer-token exchange from a plain unauthorized
+    response so the summary can report the next step clearly.
+    """
+
+    BEARER_CHALLENGE = "bearer_challenge"
+    UNAUTHORIZED = "unauthorized"
+
+
+def _classify_challenge(header: str | None) -> _RegistryAuthOutcome:
+    """Classify a registry response by its auth challenge.
+
+    Args:
+        header: Raw ``WWW-Authenticate`` header from the registry response.
+
+    Returns:
+        ``BEARER_CHALLENGE`` for a GitLab ``jwt/auth`` Bearer challenge, else ``UNAUTHORIZED``.
+    """
+
+    params = parse_www_authenticate(header)
+    if (
+        params.get("scheme", "").lower() == "bearer"
+        and "jwt/auth" in params.get("realm", "")
+        and params.get("service", "") in {"", "container_registry"}
+    ):
+        return _RegistryAuthOutcome.BEARER_CHALLENGE
+    return _RegistryAuthOutcome.UNAUTHORIZED
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -68,15 +100,15 @@ def main(argv: list[str] | None = None) -> int:
         args.registry_repo,
         args.tag,
     )
-    status, www_authenticate = _challenge.probe_registry_challenge(manifest_url)
+    status, www_authenticate = probe_registry_challenge(manifest_url)
     print(f"V2_STATUS {status}")
 
-    challenge = _challenge.classify_registry_401(www_authenticate)
+    challenge = _classify_challenge(www_authenticate)
     print(f"V2_CLASSIFICATION {challenge.value}")
     if www_authenticate:
         params = parse_www_authenticate(www_authenticate)
         print(f"V2_WWW_AUTHENTICATE {www_authenticate}")
-        if challenge == _challenge.RegistryAuthOutcome.BEARER_CHALLENGE:
+        if challenge == _RegistryAuthOutcome.BEARER_CHALLENGE:
             print(
                 "V2_NEXT_STEP registry challenge -> use GitLab API v4 metadata lookup before"
                 " calling the credentials bad"

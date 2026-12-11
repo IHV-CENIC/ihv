@@ -3,7 +3,9 @@
 
 The helper loads credentials from the configured registry push Secret, follows the Bearer-token
 exchange advertised by the registry challenge, fetches one manifest, and prints a small header
-trace for the config blob plus a configurable number of layer blobs.
+trace for the config blob plus a configurable number of layer blobs. The credential, token, and
+manifest requests come from :mod:`k8s.images.gitlab_registry`. This module adds the blob trace
+and the operator report.
 
 Examples:
     python3 -m k8s.dev.gitlab_registry_v2_probe \
@@ -15,27 +17,21 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
-import hashlib
-import json
 import subprocess
 import sys
 import urllib.error
-import urllib.request
-from typing import Any, cast
+import urllib.parse
+from typing import Any
 
 from common.io.subprocess_helpers import run_text_command
-from k8s.dev.gitlab_registry_v2_probe_helpers import (
-    build_basic_auth_header,
+from k8s.images.gitlab_registry import (
+    DEFAULT_SECRET_NAME,
+    DEFAULT_SECRET_NAMESPACE,
     build_manifest_url,
-    build_parser,
-    build_token_url,
-    collect_blob_digests,
-    filter_trace_lines,
+    fetch_manifest,
+    fetch_registry_token,
     parse_www_authenticate,
-)
-from k8s.dev.registry_secret_helpers import (
-    extract_registry_credentials,
-    load_dockerconfig,
+    registry_credentials,
 )
 
 
@@ -101,85 +97,104 @@ class _RegistryProbeReport:
         return lines
 
 
-def fetch_registry_token(manifest_url: str, username: str, password: str) -> tuple[str, str]:
-    """Follow the registry Bearer challenge and exchange secret credentials for a token.
-
-    Args:
-        manifest_url: Manifest URL to probe without auth.
-        username: Registry username from the Docker config Secret.
-        password: Registry password from the Docker config Secret.
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser for the registry v2 manifest/blob probe.
 
     Returns:
-        A tuple of ``(token, raw_challenge_header)``.
+        Parser configured with the registry repository, tag, host, Secret location, and layer
+        trace limit options used by the probe entrypoint.
     """
-
-    request = urllib.request.Request(manifest_url, method="HEAD")
-    try:
-        urllib.request.urlopen(request, timeout=30)
-    except urllib.error.HTTPError as exc:
-        with exc:
-            if exc.code != 401:
-                raise RuntimeError(f"Expected 401 challenge, got {exc.code}") from exc
-            challenge_header = exc.headers.get("WWW-Authenticate")
-        params = parse_www_authenticate(challenge_header)
-        realm = params.get("realm")
-        scope = params.get("scope")
-        if not challenge_header or not realm or not scope:
-            raise RuntimeError(f"Unparseable registry auth challenge: {challenge_header}")
-
-        token_url = build_token_url(
-            realm,
-            params.get("service", ""),
-            scope,
-        )
-        token_request = urllib.request.Request(
-            token_url,
-            headers={
-                "Authorization": build_basic_auth_header(
-                    username,
-                    password,
-                )
-            },
-        )
-        with urllib.request.urlopen(token_request, timeout=30) as response:
-            payload = cast(dict[str, Any], json.loads(response.read().decode()))
-        token = str(payload["token"])
-        return token, challenge_header
-    else:
-        raise RuntimeError("Unexpectedly accessed manifest without a Bearer challenge")
-
-
-def fetch_manifest(
-    manifest_url: str,
-    token: str,
-) -> tuple[dict[str, Any], dict[str, str], str]:
-    """Fetch one registry manifest with the supplied Bearer token.
-
-    Args:
-        manifest_url: Manifest URL to fetch.
-        token: Bearer token acquired from the registry challenge exchange.
-
-    Returns:
-        A tuple of ``(manifest_payload, response_headers, manifest_digest)``. The digest is
-        calculated from the response bytes so it remains available when a registry omits the
-        optional ``Docker-Content-Digest`` response header.
-    """
-
-    request = urllib.request.Request(
-        manifest_url,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.docker.distribution.manifest.v2+json",
-        },
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--registry-repo",
+        required=True,
+        help="Registry repository path, e.g. ihv-cenic1/ihv/colmap-runner",
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        manifest_bytes = response.read()
-        manifest = cast(dict[str, Any], json.loads(manifest_bytes.decode()))
-        return (
-            manifest,
-            dict(response.headers.items()),
-            f"sha256:{hashlib.sha256(manifest_bytes).hexdigest()}",
-        )
+    parser.add_argument("--tag", required=True, help="Registry tag to inspect")
+    parser.add_argument(
+        "--registry-host",
+        default="gitlab-registry.nrp-nautilus.io",
+        help="Registry hostname for the /v2 manifest and blob probes",
+    )
+    parser.add_argument(
+        "--secret-namespace",
+        default=DEFAULT_SECRET_NAMESPACE,
+        help=f"Registry push Secret namespace (default: {DEFAULT_SECRET_NAMESPACE})",
+    )
+    parser.add_argument(
+        "--secret-name",
+        default=DEFAULT_SECRET_NAME,
+        help=f"Registry push Secret name (default: {DEFAULT_SECRET_NAME})",
+    )
+    parser.add_argument(
+        "--layer-limit",
+        type=int,
+        default=1,
+        help="Number of layer blobs to trace in addition to the config blob (default: 1)",
+    )
+    return parser
+
+
+def collect_blob_digests(manifest: dict[str, Any], layer_limit: int) -> list[str]:
+    """Collect the config digest plus a bounded number of layer digests.
+
+    Args:
+        manifest: Docker distribution manifest payload returned by the registry.
+        layer_limit: Maximum number of layer digests to include after the config digest.
+            Negative values behave like zero.
+
+    Returns:
+        Digest strings in the order the probe should trace them: config blob first, then
+        selected layers in manifest order.
+
+    Raises:
+        KeyError: If the manifest config digest, or a selected layer digest, is missing.
+    """
+    digests = [str(manifest["config"]["digest"])]
+    layers = manifest.get("layers")
+    if not isinstance(layers, list):
+        return digests
+    for layer in layers[: max(layer_limit, 0)]:
+        if isinstance(layer, dict):
+            digests.append(str(layer["digest"]))
+    return digests
+
+
+def filter_trace_lines(output: str) -> list[str]:
+    """Keep only useful redirect and content headers from ``curl -sSI -L`` output.
+
+    Args:
+        output: Raw header trace emitted by curl while following registry blob redirects.
+
+    Returns:
+        Header lines that explain transfer routing and blob identity: HTTP status lines,
+        redacted redirect destinations, Docker content digests, content lengths, and content
+        types. Signed query strings are removed from redirects so diagnostic output never
+        exposes a short-lived object-store credential.
+    """
+    kept: list[str] = []
+    for line in output.splitlines():
+        lower_line = line.lower()
+        if (
+            line.startswith("HTTP/")
+            or lower_line.startswith("docker-content-digest:")
+            or (
+                lower_line.startswith("content-length:")
+                or lower_line.startswith("content-type:")
+            )
+        ):
+            kept.append(line)
+        elif lower_line.startswith("location:"):
+            location = line.partition(":")[2].strip()
+            parsed_location = urllib.parse.urlsplit(location)
+            if parsed_location.scheme and parsed_location.netloc:
+                kept.append(
+                    f"location: {parsed_location.scheme}://{parsed_location.netloc}"
+                    f"{parsed_location.path}"
+                )
+            else:
+                kept.append("location: [redacted]")
+    return kept
 
 
 def fetch_blob_trace(blob_url: str, token: str) -> list[str]:
@@ -221,8 +236,9 @@ def _acquire_registry_probe_report(
         Private evidence with bound rendering, after complete authenticated acquisition.
     """
 
-    dockerconfig = load_dockerconfig(args.secret_namespace, args.secret_name)
-    username, password = extract_registry_credentials(dockerconfig, args.registry_host)
+    username, password = registry_credentials(
+        args.registry_host, namespace=args.secret_namespace, secret_name=args.secret_name
+    )
     token, challenge_header = fetch_registry_token(manifest_url, username, password)
     manifest, headers, calculated_digest = fetch_manifest(manifest_url, token)
     blob_traces = tuple(

@@ -88,8 +88,8 @@ bash() {
     command bash "$@"
 }
 python3() {
-    if [[ "$*" == *gitlab_registry_v2_probe* ]]; then
-        printf 'MANIFEST_GET 200 sha256:%064d\n' 0
+    if [[ "$*" == *k8s.images.gitlab_registry* ]]; then
+        printf 'sha256:%064d\n' 0
         return 0
     fi
     command python3 "$@"

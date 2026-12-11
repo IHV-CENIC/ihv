@@ -106,7 +106,7 @@ WAIT_TIMEOUT="${WAIT_TIMEOUT:-${IMAGE_BUILD_DEADLINE_SECONDS:-14400}s}" \
     "${job_name}" "${destination_image}" "yolo/k8s/${dockerfile_name}"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
-    "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}" "digest")"
+    "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"
 
 immutable_image="${REGISTRY_REPO}/${image_name}@${image_digest}"
 echo "Built and pushed immutable CVAT image: ${immutable_image}" >&2

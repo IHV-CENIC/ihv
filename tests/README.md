@@ -419,14 +419,15 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_submit_scene_execution.py`                          | direct scene submission lifecycle owners and order                                |
 | `test_scene_gpu_preflight.py`                             | preflight manifest/execution owners and valid YAML                                |
 | `test_k8s_image_build_common.py`                          | image context, manifest, and sequencing owners                                    |
-| `test_image_registry_digest.py`                           | registry probe arguments, digests, and failure behavior                           |
+| `test_image_registry_digest.py`                           | builder digest lookup arguments and result passthrough                            |
+| `test_gitlab_registry.py`                                 | registry credentials, token exchange, manifest digest, and digest command         |
 | `test_yolo_cvat_seed_task_client.py`                      | typed CVAT seed lifecycle and lazy source owner                                   |
 | `test_failure_log_upload.py`                              | upload transport, settings, and failure-log owner boundaries                      |
 | `test_k8s_failure_capture.py`                             | workload and Job capture of resources, dependents, and Pods                       |
 | `test_k8s_failure_bundle_artifacts.py`                    | log text, Pod logs, and init-container logs in the bundle                         |
 | `test_job_failure_logging_common.py`                      | bounded target lookup and shared shell helpers                                    |
 | `test_check_job_failure_logging.py`                       | S3 failure bundles from job inspection                                            |
-| `test_gitlab_registry_diagnose.py`                        | direct challenge, API v4, and CLI owner boundaries                                |
+| `test_gitlab_registry_diagnose.py`                        | challenge classification summary and API v4 lookup sequence                       |
 | `test_wait_job_failure_logging.py`                        | S3 failure bundles from shared job waiting                                        |
 | `test_persist_k8s_failure_logs_statefulset.py`            | statefulset failure-log bundle persistence                                        |
 | `test_run_with_python_failure_logging.py`                 | Python wrapper failure bundle and alerts                                          |
@@ -543,9 +544,9 @@ its resume path, the RF-loss window with the DR2 extension audit, and local hist
 with its matching and resume rules. Each suite imports its own audit modules directly, so a
 failure names the audit that broke.
 
-GitLab registry coverage imports challenge, API v4 client, parser/filter, and typed report
-owners directly. It verifies request and lookup sequencing plus stable operator rendering, and
-keeps both command modules limited to composition without forwarding transport or report APIs.
+GitLab registry coverage tests the `k8s.images.gitlab_registry` client through its requests and
+digest command. The probe and diagnosis suites test their operator reports, with fake registry
+answers in place of the client calls.
 
 Weather.gov regressions separate observation-page decoding, bounded history orchestration,
 rolling collector composition, reference-device ownership, and Kubernetes provisioning. The

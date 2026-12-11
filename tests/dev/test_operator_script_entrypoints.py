@@ -20,18 +20,18 @@ RETIRED_NEXTCLOUD_CLIENT_PATHS = (
     "scripts/nextcloud_webdav.py",
     "scripts/nextcloud_webdav_protocol.py",
 )
-BUILD_PROBE_SCRIPTS = (
+BUILD_DIGEST_SCRIPTS = (
     "k8s/images/build_runtime_image_in_k8s.sh",
     "map/scripts/build_frontend_image_in_k8s.sh",
 )
 IMAGE_BUILD_SCRIPTS = (
     "k8s/images/build_support_image_in_k8s.sh",
     "ingestion/dagster/build_dagster_image_in_k8s.sh",
-    *BUILD_PROBE_SCRIPTS,
+    *BUILD_DIGEST_SCRIPTS,
 )
 ARCHIVE_BUILD_SCRIPTS = (
     "ingestion/dagster/build_dagster_image_in_k8s.sh",
-    *BUILD_PROBE_SCRIPTS,
+    *BUILD_DIGEST_SCRIPTS,
     "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
     "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
 )
@@ -63,15 +63,15 @@ def test_retired_nextcloud_client_paths_stay_absent() -> None:
     assert "nextcloud" not in (REPO_ROOT / "k8s/README.md").read_text(encoding="utf-8").lower()
 
 
-def test_build_probe_scripts_declare_operator_package_paths() -> None:
-    """Keep image builders on the registry probe's package-owned module command."""
+def test_builders_run_the_digest_command_from_the_checkout_package() -> None:
+    """Keep image builders on the registry digest's package-owned module command."""
 
     expected_path = 'PYTHONPATH="${root}${PYTHONPATH:+:${PYTHONPATH}}"'
     common = (REPO_ROOT / "k8s/images/k8s_image_build_common.sh").read_text(encoding="utf-8")
     assert expected_path in common
-    assert "python3 -m k8s.dev.gitlab_registry_v2_probe" in common
-    assert "gitlab_registry_v2_probe.py" not in common
-    for relative_path in BUILD_PROBE_SCRIPTS:
+    assert "python3 -m k8s.images.gitlab_registry" in common
+    assert "gitlab_registry.py" not in common
+    for relative_path in BUILD_DIGEST_SCRIPTS:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "k8s_image_registry_digest" in source
         assert "REGISTRY_PROBE" not in source

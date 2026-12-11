@@ -92,38 +92,20 @@ k8s_image_sanitize_tag() {
 	printf '%s\n' "${raw}" | tr -cd 'A-Za-z0-9_.-'
 }
 
-# k8s_image_registry_digest resolves the first valid digest from the registry probe.
+# k8s_image_registry_digest prints the manifest digest of one tagged registry image.
 # Args:
-#   $1: repository checkout root containing the Python probe package
+#   $1: repository checkout root containing the Python package
 #   $2: tagged destination image, including registry host and repository path
 #   $3: namespace containing the registry credential Secret
 #   $4: registry credential Secret name
-#   $5: optional missing-result label (default: manifest digest)
 # Outputs:
-#   The digest on stdout; probe diagnostics on stderr when resolution fails.
+#   The sha256 digest on stdout. The reason goes to stderr when the lookup fails.
 # Returns:
-#   The probe or parser failure status, or 1 when no valid digest was reported.
+#   0 with a digest, or 1 when the manifest is absent or the lookup fails.
 k8s_image_registry_digest() {
 	local root="$1" destination_image="$2" namespace="$3" secret_name="$4"
-	local digest_label="${5:-manifest digest}"
-	local image_repository="${destination_image%:*}"
-	local tag="${destination_image##*:}" probe_output image_digest
-	probe_output="$(
-		PYTHONPATH="${root}${PYTHONPATH:+:${PYTHONPATH}}" python3 -m k8s.dev.gitlab_registry_v2_probe \
-			--registry-host "${image_repository%%/*}" \
-			--registry-repo "${image_repository#*/}" \
-			--tag "${tag}" \
-			--secret-namespace "${namespace}" \
-			--secret-name "${secret_name}" \
-			--layer-limit 0
-	)" || return $?
-	image_digest="$(awk '$1 == "MANIFEST_GET" && $3 ~ /^sha256:[0-9a-f]+$/ && length($3) == 71 { print $3; exit }' <<<"${probe_output}")" || return $?
-	if [[ -z "${image_digest}" ]]; then
-		echo "Registry probe did not return a ${digest_label} for ${destination_image}." >&2
-		echo "${probe_output}" >&2
-		return 1
-	fi
-	printf '%s\n' "${image_digest}"
+	PYTHONPATH="${root}${PYTHONPATH:+:${PYTHONPATH}}" python3 -m k8s.images.gitlab_registry \
+		"${destination_image}" --secret-namespace "${namespace}" --secret-name "${secret_name}"
 }
 
 # Stage one trusted repository file at its relative path in a disposable context.

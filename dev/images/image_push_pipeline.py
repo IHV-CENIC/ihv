@@ -17,6 +17,7 @@ import time
 import urllib.error
 
 from dev.images.image_build_lifecycle import NativeBuild, reconcile
+from k8s.images import gitlab_registry
 from k8s.images.native_image_catalog import load_native_image_catalog
 
 
@@ -244,30 +245,34 @@ def builder_environment(image: Image) -> dict[str, str]:
 
 
 def registry_digest(reference: str) -> str | None:
-    """Return an authenticated digest. Only a manifest 404 means an absent image."""
-    from k8s.dev.gitlab_registry_v2_probe import fetch_manifest, fetch_registry_token
-    from k8s.dev.gitlab_registry_v2_probe_helpers import build_manifest_url
-    from k8s.dev.registry_secret_helpers import extract_registry_credentials, load_dockerconfig
+    """Return the authenticated manifest digest of one tagged image.
 
-    repository, tag = reference.rsplit(":", 1)
-    host, path = repository.split("/", 1)
-    dockerconfig = load_dockerconfig(
-        os.environ.get("K8S_NAMESPACE", "ihv-cenic"),
-        os.environ.get("REGISTRY_SECRET_NAME", "gitlab-registry-push"),
+    ``K8S_NAMESPACE`` and ``REGISTRY_SECRET_NAME`` select the credential Secret, which is read
+    once. A lost request repeats after each wait in ``_REGISTRY_RETRY_SECONDS``.
+
+    Args:
+        reference: Tagged image reference, ``host/repository/path:tag``.
+
+    Returns:
+        The ``sha256:`` digest, or ``None`` when the manifest request returns 404. Only
+        that 404 means an absent image.
+
+    Raises:
+        urllib.error.HTTPError: For any other HTTP status. The lookup does not repeat it.
+        urllib.error.URLError: If the last attempt gets no answer. ``ConnectionError`` and
+            ``TimeoutError`` escape the same way.
+    """
+    namespace = os.environ.get("K8S_NAMESPACE", gitlab_registry.DEFAULT_SECRET_NAMESPACE)
+    secret_name = os.environ.get("REGISTRY_SECRET_NAME", gitlab_registry.DEFAULT_SECRET_NAME)
+    credentials = gitlab_registry.registry_credentials(
+        gitlab_registry.split_reference(reference)[0],
+        namespace=namespace,
+        secret_name=secret_name,
     )
-    username, password = extract_registry_credentials(dockerconfig, host)
-    url = build_manifest_url(host, path, tag)
     waits = iter(_REGISTRY_RETRY_SECONDS)
     while True:
         try:
-            token, _ = fetch_registry_token(url, username, password)
-            try:
-                return fetch_manifest(url, token)[2]
-            except urllib.error.HTTPError as exc:
-                with exc:
-                    if exc.code != 404:
-                        raise
-                    return None
+            return gitlab_registry.manifest_digest(reference, credentials)
         except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
             # An HTTP status is an answer from the registry, so only a lost request repeats.
             wait = next(waits, None)

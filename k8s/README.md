@@ -299,19 +299,24 @@ python3 -m k8s.dev.gitlab_registry_diagnose \
   --tag <tag>
 ```
 
-The diagnosis command composes two direct transport owners. The `gitlab_registry_challenge`
-module runs the unauthenticated Registry v2 HEAD probe and classifies the GitLab Bearer
-challenge. The `gitlab_registry_v4_client` module owns quoted project/repository/tag URLs and
-private-token metadata lookup. The command owns only arguments, operator guidance, and the
-combined line-oriented summary. It does not expose either transport API.
+The diagnosis command composes two transport owners. The `k8s.images.gitlab_registry` module
+sends the unauthenticated Registry v2 HEAD probe. The `gitlab_registry_v4_client` module owns
+quoted project/repository/tag URLs and private-token metadata lookup. The command owns the
+arguments, the GitLab Bearer challenge classification, operator guidance, and the combined
+line-oriented summary.
 
 Use
 `python3 -m k8s.dev.gitlab_registry_v2_probe --registry-repo <group>/<repo>/<image> --tag <tag>`
 when we need the live Bearer-token exchange, manifest fetch, and blob redirect/header trace.
 That probe reads the `gitlab-registry-push` Secret instead of the higher-level GitLab API
-metadata check. The command owns authenticated acquisition and private evidence with bound
-rendering. It prints stable challenge, manifest, and bounded blob traces only after acquisition
-completes. Token and manifest readers remain shared with native image publishing.
+metadata check. The command owns the blob traces and the report. It prints stable challenge,
+manifest, and bounded blob traces only after acquisition completes. The credential, token, and
+manifest requests come from `k8s.images.gitlab_registry`, which native image publishing and the
+in-cluster builders also use.
+
+To print only the digest of one tagged image, use
+`python3 -m k8s.images.gitlab_registry <host>/<group>/<repo>/<image>:<tag>`. The command exits
+with status 1 when the registry has no manifest for that tag or the lookup fails.
 
 ## Process and capability node policy
 
