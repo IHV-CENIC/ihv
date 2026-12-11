@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import quote as _url_quote
 
-from ingestion.media.media_storage_paths import (
+from ingestion.storage.media_storage_paths import (
     ODM_ORTHOPHOTO_PATH,
     odm_output_key,
     published_cog_key,

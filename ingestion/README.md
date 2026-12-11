@@ -605,9 +605,10 @@ mismatch artifacts, and spatial analysis. Those consumers retain raw conversion 
 resource tiers, report decisions, refresh policy, and unavailable-total rendering. The Dagster,
 sensor-ingestion, and sorter images stage the direct owner.
 
-`path_helpers.py` owns relative-parent normalization shared by sorted reports, scanners, and
-unsorted grouping. `filename_metadata.py` owns capture-token parsing, date/timestamp rendering,
-and stable report-file ordering for scanners, review tables, and split-candidate planning.
+`storage/object_grouping.py` owns relative-parent normalization, key grouping, and the newest
+modified time shared by sorted reports, scanners, sorted-set validation, and unsorted grouping.
+`filename_metadata.py` owns capture-token parsing, date/timestamp rendering, and stable
+report-file ordering for scanners, review tables, and split-candidate planning.
 `report_sets.py` owns normalized report source, set, path, and explicit-or-derived filename
 accessors. Combination and duplicate-lineage reconciliation share that filename projection. It
 also owns the capture source resolved across extracted, path, and sorting-candidate projections

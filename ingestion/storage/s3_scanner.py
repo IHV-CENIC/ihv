@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from typing import Iterable as _Iterable
 
-from ingestion.media.grouping_helpers import (
+from ingestion.storage.object_grouping import (
     group_items_by_key as _group_items_by_key,
     latest_timestamp as _latest_timestamp,
+    relative_parent_path as _relative_parent_path,
 )
-from ingestion.media.path_helpers import relative_parent_path as _relative_parent_path
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject
 from ingestion.storage.s3_media_objects import S3ObjectLister as _S3ObjectLister
 from ingestion.contracts.sorted_media_scan_contracts import (

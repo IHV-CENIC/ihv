@@ -11,6 +11,7 @@ ONE_WAY = [
     ("intake", "media"),
     ("intake", "spatial"),
     ("media", "spatial"),
+    ("media", "storage"),
     ("review", "media"),
 ]
 

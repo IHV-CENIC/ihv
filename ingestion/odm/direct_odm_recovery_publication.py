@@ -14,7 +14,7 @@ from typing import Any
 from botocore.exceptions import BotoCoreError, ClientError
 
 from common.io.json_helpers import load_json_object, write_json_object_atomically
-from ingestion.media.media_storage_paths import ODM_STATS_PATH, odm_output_key
+from ingestion.storage.media_storage_paths import ODM_STATS_PATH, odm_output_key
 from ingestion.odm.direct_odm_batch_context import ExecutionContext
 from ingestion.odm.publication_readback import published_map_readback
 from ingestion.odm.direct_odm_batch_registration import register_publication as _register

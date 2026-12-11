@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from ingestion.media.grouping_helpers import (
+from ingestion.storage.object_grouping import (
     group_items_by_key as _group_items_by_key,
 )
 from ingestion.media.media_set_record_options import SetRecordOptions

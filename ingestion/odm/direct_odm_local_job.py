@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from common.values.text_values import identifier_slug
-from ingestion.media.media_storage_paths import (
+from ingestion.storage.media_storage_paths import (
     ODM_ORTHOPHOTO_PATH,
     ODM_STATS_PATH,
     odm_checkpoint_key,

@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import PurePosixPath
 
 from ingestion.catalog.dataset_contracts import DatasetRecord
-from ingestion.media.media_storage_paths import published_set_prefix
+from ingestion.storage.media_storage_paths import published_set_prefix
 from ingestion.spatial.spatial_boundary_labels import (
     route_directory_name,
     block_directory_name,

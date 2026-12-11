@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any as _Any, Mapping as _Mapping, Sequence as _Sequence
 
 from ingestion.intake.classifier import classify_sorted_media_set as _classify_sorted_media_set
-from ingestion.media.grouping_helpers import (
+from ingestion.storage.object_grouping import (
     group_items_by_key as _group_items_by_key,
     latest_timestamp as _latest_timestamp,
 )

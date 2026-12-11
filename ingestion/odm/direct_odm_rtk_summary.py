@@ -15,7 +15,7 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from ingestion.media.media_storage_paths import odm_output_key, published_prefix_of_cog
+from ingestion.storage.media_storage_paths import odm_output_key, published_prefix_of_cog
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from storage.s3.s3_uri import parse_s3_uri
 

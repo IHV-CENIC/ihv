@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from ingestion.media.grouping_helpers import latest_timestamp as _latest_timestamp
+from ingestion.storage.object_grouping import latest_timestamp as _latest_timestamp
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject
 from ingestion.intake.unsorted_intake_set_record_analysis import (
     analyze_set_record as _analyze_set_record,

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from ingestion.media import metadata_report_files
-from ingestion.media import path_helpers
+from ingestion.storage import object_grouping
 from ingestion.storage import s3_scanner
 from ingestion.sorting import sorted_metadata_report_inventory
 from ingestion.intake import unsorted_intake
@@ -15,7 +15,7 @@ from ingestion.intake import unsorted_intake_grouping
 from ingestion.intake import unsorted_intake_inventory
 from ingestion.intake import unsorted_intake_paths
 from ingestion.intake import unsorted_intake_sets
-from ingestion.media.path_helpers import relative_parent_path
+from ingestion.storage.object_grouping import relative_parent_path
 from ingestion.intake.unsorted_intake_grouping import group_path
 
 
@@ -93,7 +93,11 @@ def test_grouping_consumers_use_the_direct_owner_without_a_path_facade() -> None
     ]
 
     assert unsorted_intake_grouping.__all__ == ["group_path"]
-    assert path_helpers.__all__ == ["relative_parent_path"]
+    assert object_grouping.__all__ == [
+        "group_items_by_key",
+        "latest_timestamp",
+        "relative_parent_path",
+    ]
     assert relative_parent_path("file.jpg") == ""
     assert relative_parent_path("set/file.jpg") == "set"
     assert metadata_report_files._relative_parent_path is relative_parent_path

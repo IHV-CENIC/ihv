@@ -2,6 +2,13 @@
 
 ## 2026-12-11
 
+- `ingestion/storage/` no longer imports `ingestion/media/`. `media_storage_paths` moved to
+  `ingestion/storage/`. It owns the raw and published set layout, and no media module uses it.
+  Its file is unchanged. `grouping_helpers` and `path_helpers` merged into
+  `ingestion/storage/object_grouping.py`, because every caller uses them together to group
+  listed objects into sets by key path. The three function bodies are unchanged. 5 ingestion
+  folder cycles remain, and `tests/ingestion/test_ingestion_package_direction.py` now keeps
+  storage from importing media.
 - `spatial_classifier` moved from `ingestion/spatial/` to `ingestion/intake/`. It runs block
   assignment again on an unsorted intake report and rebuilds intake sorting candidates, so it
   is an intake step. `report_update_helpers` moved from `ingestion/media/` to

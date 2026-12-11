@@ -18,7 +18,7 @@ from pathlib import Path
 from collections.abc import Mapping
 from typing import Any, Literal
 
-from ingestion.media.media_storage_paths import odm_output_key, published_set_prefix
+from ingestion.storage.media_storage_paths import odm_output_key, published_set_prefix
 from ingestion.odm.direct_odm_batch_job_support import (
     DIRECT_ODM_JOB_NAMESPACE,
     direct_odm_scratch_workspace_volume,

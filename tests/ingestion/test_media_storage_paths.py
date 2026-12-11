@@ -2,7 +2,7 @@
 
 import pytest
 
-from ingestion.media.media_storage_paths import (
+from ingestion.storage.media_storage_paths import (
     ODM_ORTHOPHOTO_PATH,
     ODM_STATS_PATH,
     canonical_set_path,

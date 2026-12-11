@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from ingestion.workflows.derived_product_links import vegetation_index_product_links
-from ingestion.media.media_storage_paths import published_set_prefix
+from ingestion.storage.media_storage_paths import published_set_prefix
 from ingestion.storage.prefixes import append_prefix_tail
 from common.io.json_helpers import load_json_object
 from ingestion.contracts.report_sets import report_set_id, report_source_bucket

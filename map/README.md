@@ -2146,11 +2146,11 @@ One-shot partial iterables retain their set records through file admission and v
 projection. Combination and duplicate-lineage owners share its explicit or path-derived
 filename contract while retaining their marker and inventory policy. Relative-parent
 normalization used by sorted report files, inventories, scanners, and unsorted capture grouping
-comes directly from `ingestion.media.path_helpers`. Focused tests mirror that boundary: fanout
-discovery, per-set assembly, wrapper deduplication, and daily i360 grouping stay separate from
-direct reconciliation and final payload-summary coverage. Fixture-free owner tests separately
-guard the report module surfaces and configured S3 text transport. Builder integration tests
-retain report assembly, extraction, CLI output, and preview behavior.
+comes directly from `ingestion.storage.object_grouping`. Focused tests mirror that boundary:
+fanout discovery, per-set assembly, wrapper deduplication, and daily i360 grouping stay
+separate from direct reconciliation and final payload-summary coverage. Fixture-free owner
+tests separately guard the report module surfaces and configured S3 text transport. Builder
+integration tests retain report assembly, extraction, CLI output, and preview behavior.
 
 The Dagster UI can launch `standalone_sorted_media_metadata_report_job` without pasting a
 run-config YAML block. The job ships with defaults for every config field, and the run page

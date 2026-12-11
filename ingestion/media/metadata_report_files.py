@@ -22,7 +22,7 @@ from ingestion.contracts.metadata_file_contracts import (
     SIDECAR_EXTENSIONS as _SIDECAR_EXTENSIONS,
     SidecarLoader as _SidecarLoader,
 )
-from ingestion.media.path_helpers import relative_parent_path as _relative_parent_path
+from ingestion.storage.object_grouping import relative_parent_path as _relative_parent_path
 from storage.s3.s3_uri import s3_uri as _s3_uri
 
 

@@ -17,7 +17,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from common.io.json_helpers import write_json_object_atomically
 from storage.s3.s3_client import is_missing_object_error
-from ingestion.media.media_storage_paths import (
+from ingestion.storage.media_storage_paths import (
     ODM_STATS_PATH,
     odm_output_key,
     published_set_prefix,
