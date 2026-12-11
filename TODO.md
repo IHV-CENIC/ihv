@@ -89,8 +89,8 @@ done.
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
   receipt passes an independent destination-only readback. Wait: the daily East CronJob runs,
-  which save file proofs in each batch. The manual run can publish the first receipt at about
-  22:00 UTC on December 10 to 00:15 UTC on December 11.
+  which save file proofs in each batch. The manual run reached its deadline at 03:16 UTC on
+  December 11, so the CronJob run at 10:13 UTC can publish the first receipt.
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
   - [/] Read the whole East receipt with an Indexed Job of 32 shards, and keep the writer
     schedule suspended until the reader Job ends, as we chose on December 10. Probes on an East
@@ -109,9 +109,15 @@ done.
     - [x] Start the reader from a watcher when the manual run completes, with the digest of its
           receipt. The watcher unsuspends the writer schedule only after the reader Job
           completes, and it saves each shard Pod's log. From 17:15 UTC on December 10.
+    - [x] Follow the CronJob run of 10:13 UTC on December 11 with a new watcher, because the
+          manual run reached its deadline. If the run completes, the watcher holds the schedule
+          with a guarded patch, starts the reader, and unsuspends the schedule after the reader
+          Job completes. If the run fails, the schedule stays active. From 04:58 UTC on
+          December 11.
+          [Watcher](tmp/tasks/dev/backup-retries-1210/east-switch/cron1211_watch_v4.sh)
     - [WAIT] Record the reader result: each shard's time and bytes, the failed indexes, and
       peak memory. Then confirm that the watcher unsuspended the CronJob. Wait: the end of the
-      manual run and then of the reader Job, about December 12.
+      CronJob run of 10:13 UTC on December 11 and then of the reader Job, about December 13.
   - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
     health until then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December
     2, and its Pod is gone. At 03:17 UTC on December 3, Pacific Ceph still reported slow
@@ -129,7 +135,7 @@ done.
     change under the writer lock. Namespace access cannot create VolumeSnapshots.
     [Throughput check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md) and
     [source reconciliation](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
-    Wait: a full East run that publishes a receipt, about December 11.
+    Wait: a full East run that publishes a receipt, about December 11 or 12.
   - [WAIT] Measure the first East CronJob run that reuses proofs. At 23:25 UTC on December 4
     the live CronJob image changed from `16658f87` to `ihv-s3-mirror@sha256:09bf1032…` of
     `7f5fbb81`, and the schedule stayed active. The East writer and reader manifests pin it.
