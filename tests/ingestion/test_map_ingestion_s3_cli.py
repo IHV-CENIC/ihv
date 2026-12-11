@@ -10,7 +10,7 @@ import subprocess
 
 import pytest
 
-from ingestion.dagster import dagster_artifact_io, dagster_artifact_s3, dagster_report_writers
+from ingestion.dagster import dagster_report_writers
 from ingestion.media import embedded_gps_s3
 from ingestion.media import extractor_s3_materialization
 from ingestion.review import review_action_copy_report
@@ -20,6 +20,7 @@ from ingestion.review import review_action_requests
 from ingestion.review import review_action_rollback_requests
 from ingestion.review import review_action_s3_operations
 from ingestion.review import review_action_s3_transport
+from ingestion.storage import report_artifacts, s3_report_artifacts
 from ingestion.storage import s3_text_objects
 from ingestion.storage import s3_scanner
 from ingestion.sorting import sorted_mismatch_corrections
@@ -64,8 +65,8 @@ def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
         s3_scanner,
         extractor_s3_materialization,
         embedded_gps_s3,
-        dagster_artifact_io,
-        dagster_artifact_s3,
+        report_artifacts,
+        s3_report_artifacts,
         dagster_report_writers,
         runtime_s3,
         s3_text_objects,

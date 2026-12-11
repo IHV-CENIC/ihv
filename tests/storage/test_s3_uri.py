@@ -83,7 +83,7 @@ def test_operational_modules_reuse_shared_s3_uri_construction() -> None:
     for relative_path in (
         "GIS/scripts/ugcs_route_sources.py",
         "ingestion/sorter/s3_media_localization.py",
-        "ingestion/dagster/dagster_artifact_s3.py",
+        "ingestion/storage/s3_report_artifacts.py",
         "ingestion/dagster/dagster_registration_preview.py",
         "ingestion/media/embedded_gps_s3.py",
         "ingestion/media/extractor_s3_materialization.py",

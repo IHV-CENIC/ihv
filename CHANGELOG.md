@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+- The report artifact modules moved from `ingestion/dagster/` to `ingestion/storage/`.
+  `dagster_artifact_io` is now `report_artifacts` and `dagster_artifact_s3` is now
+  `s3_report_artifacts`. Neither module imports Dagster, and the intake and sorting set-report
+  caches use them too. Only their docstrings and one import path changed. Their 8 tests now run
+  in the main suite as `tests/ingestion/test_map_ingestion_report_artifacts.py`, and the
+  Dagster suite keeps the per-set partial path test.
 - The sorted-media metadata report entry point, its options, and the sorted-set validation
   modules moved from `ingestion/media/` to `ingestion/sorting/` as `sorted_metadata_report`,
   `sorted_metadata_report_options`, `sorted_set_validation`, and

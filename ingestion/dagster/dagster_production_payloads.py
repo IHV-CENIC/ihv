@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from ingestion.dagster.dagster_artifact_io import ArtifactLocation as _ArtifactLocation
+from ingestion.storage.report_artifacts import ArtifactLocation as _ArtifactLocation
 
 import ingestion.intake.asset_organizer as _asset_organizer
 import ingestion.catalog.catalog_backends as _catalog_backends

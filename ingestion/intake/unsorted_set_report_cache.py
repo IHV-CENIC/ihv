@@ -1,7 +1,7 @@
 """Define unsorted per-set cache identity.
 
 This module retains the unsorted intake cache key and schema. Intake callers use
-``dagster_artifact_io`` directly for best-effort local and S3 cache transport.
+``ingestion.storage.report_artifacts`` directly for best-effort local and S3 cache transport.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from ingestion.media.media_report_content_options import (
     MediaReportContentOptions as _MediaReportContentOptions,
     media_report_content_identity as _media_report_content_identity,
 )
-from ingestion.dagster.dagster_artifact_io import (
+from ingestion.storage.report_artifacts import (
     ArtifactLocation as _ArtifactLocation,
     join_artifact_uri as _join_artifact_uri,
 )

@@ -15,10 +15,10 @@ from common.values.summary_values import sorted_string_counts
 from storage.s3.s3_cli import list_s3_objects as _list_s3_objects
 from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
 
-from ingestion.dagster.dagster_artifact_io import (
+from ingestion.storage.report_artifacts import (
     read_optional_json_report as _read_optional_json_report,
 )
-from ingestion.dagster.dagster_artifact_io import (
+from ingestion.storage.report_artifacts import (
     write_optional_json_report as _write_optional_json_report,
 )
 from ingestion.media.glasses_i360_matching import (

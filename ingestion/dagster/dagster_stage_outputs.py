@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from ingestion.dagster.dagster_artifact_io import ArtifactLocation as _ArtifactLocation
+from ingestion.storage.report_artifacts import ArtifactLocation as _ArtifactLocation
 
 
 def report_stage_output(path: _ArtifactLocation, report: Mapping[str, Any]) -> dict[str, Any]:

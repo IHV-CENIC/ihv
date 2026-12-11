@@ -13,7 +13,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Mapping
 
-from ingestion.dagster.dagster_artifact_io import ArtifactLocation as _ArtifactLocation
+from ingestion.storage.report_artifacts import ArtifactLocation as _ArtifactLocation
 
 from ingestion.dagster.dagster_report_writers import (
     write_configured_report as _write_configured_report,

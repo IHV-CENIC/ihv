@@ -37,10 +37,10 @@ from ingestion.dagster.dagster_operator_schemas import (
 from ingestion.dagster.dagster_media_report_previews import (
     sorted_media_metadata_preview as _sorted_media_metadata_preview,
 )
-from ingestion.dagster.dagster_artifact_io import (
+from ingestion.storage.report_artifacts import (
     read_json_reports as _read_json_reports,
 )
-from ingestion.dagster.dagster_artifact_s3 import (
+from ingestion.storage.s3_report_artifacts import (
     publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
 )
 from ingestion.dagster.dagster_report_writers import (

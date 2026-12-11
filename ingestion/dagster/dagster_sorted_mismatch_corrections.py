@@ -9,7 +9,7 @@ from __future__ import annotations
 import os as _os
 from typing import Any
 
-from ingestion.dagster.dagster_artifact_s3 import (
+from ingestion.storage.s3_report_artifacts import (
     publish_local_artifacts_to_s3 as _publish_local_artifacts_to_s3,
 )
 from ingestion.sorting.sorted_mismatch_corrections import (

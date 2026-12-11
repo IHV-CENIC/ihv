@@ -390,6 +390,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_text_values.py`                                     | optional/report text, IDs, Markdown, and direct owners                            |
 | `test_time_helpers.py`                                    | shared Z/offset UTC, Unix rendering, and timestamp parsing                        |
 | `test_map_ingestion_s3_cli.py`                            | shared S3 CLI execution, pagination, and command recording                        |
+| `test_map_ingestion_report_artifacts.py`                  | local and S3 report artifact persistence, transport, and retry policy             |
 | `test_map_ingestion_publish_service.py`                   | report-driven dataset publish selection and transitions                           |
 | `test_s3_object_metadata.py`                              | shared S3 ETag and placeholder metadata ownership                                 |
 | `test_s3_uri.py`                                          | canonical S3 URI handling and ownership guards                                    |
@@ -422,7 +423,6 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_map_ingestion_dagster_module_surfaces.py`           | direct job, schedule, and preview owner boundaries                                |
 | `test_map_ingestion_dagster_definitions.py`               | assembled jobs, schedules, sensors, and assets                                    |
 | `test_map_ingestion_dagster_artifacts.py`                 | file-backed artifacts and direct preview behavior                                 |
-| `test_map_ingestion_dagster_artifact_s3.py`               | direct S3 artifact transport and retry policy                                     |
 | `test_map_ingestion_dagster_image_contract.py`            | dependency pins, isolated discovery, and immutable image payloads                 |
 | `test_map_ingestion_dagster_pod_contract.py`              | service storage, worker settings, placement, and RBAC                             |
 | `test_map_ingestion_dagster_config_defaults.py`           | direct workflow defaults and environment boundaries                               |

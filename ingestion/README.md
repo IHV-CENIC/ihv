@@ -456,9 +456,9 @@ production and standalone materializations, specialized sorted report assets, pa
 merges, and file-backed report reconstruction without importing Dagster.
 `dagster_stage_metadata.py` owns the common path, summary, and preview metadata shared by
 production, standalone, sorted-parallel, and unsorted-parallel materializations. Parallel merge
-owners retain their specialized metadata and full report outputs. `dagster_artifact_io.py` owns
-local/S3 location normalization, stable local JSON persistence, remote dispatch, and
-best-effort optional-cache behavior. `dagster_artifact_s3.py` owns S3 JSON transfer,
+owners retain their specialized metadata and full report outputs. `storage/report_artifacts.py`
+owns local/S3 location normalization, stable local JSON persistence, remote dispatch, and
+best-effort optional-cache behavior. `storage/s3_report_artifacts.py` owns S3 JSON transfer,
 same-parent batch downloads, final report publication, endpoint selection, and bounded AWS CLI
 retries. Review-action, mismatch-correction, and parallel report publishers import that
 transport directly instead of routing publication through the generic IO owner. File-backed

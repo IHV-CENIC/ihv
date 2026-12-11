@@ -9,17 +9,16 @@ from pathlib import Path
 import pytest
 
 from ingestion.dagster import (
-    dagster_artifact_io,
-    dagster_artifact_s3,
     dagster_asset_payloads,
     dagster_media_report_previews,
     dagster_registration_preview,
     dagster_report_writers,
     dagster_validation_preview,
 )
+from ingestion.storage import report_artifacts, s3_report_artifacts
 
 
-def test_dagster_artifact_io_and_report_coordination_have_direct_boundaries() -> None:
+def test_report_artifacts_and_report_coordination_have_direct_boundaries() -> None:
     """Keep generic dispatch, S3 transport, and report coordination separate."""
 
     for name in (
@@ -38,7 +37,7 @@ def test_dagster_artifact_io_and_report_coordination_have_direct_boundaries() ->
         "set_mapping_key",
         "write_configured_report",
     }
-    assert dagster_artifact_io.__all__ == [
+    assert report_artifacts.__all__ == [
         "ArtifactLocation",
         "join_artifact_uri",
         "read_json_report",
@@ -47,7 +46,7 @@ def test_dagster_artifact_io_and_report_coordination_have_direct_boundaries() ->
         "write_json_report",
         "write_optional_json_report",
     ]
-    assert dagster_artifact_s3.__all__ == [
+    assert s3_report_artifacts.__all__ == [
         "publish_local_artifacts_to_s3",
         "read_json_report",
         "read_json_reports",
@@ -59,7 +58,7 @@ def test_dagster_artifact_io_and_report_coordination_have_direct_boundaries() ->
         "publish_local_artifacts_to_s3",
         "time",
     ):
-        assert name not in dagster_artifact_io.__dict__
+        assert name not in report_artifacts.__dict__
 
 
 def test_dagster_asset_payloads_exposes_only_payload_operations() -> None:

@@ -1,8 +1,8 @@
-"""Persist and publish Dagster report artifacts through the AWS CLI.
+"""Persist and publish ingestion report artifacts through the AWS CLI.
 
 This module owns S3 JSON transfer, same-parent batch downloads, final report publication,
 endpoint configuration, and bounded retry policy. Generic local/S3 location dispatch and
-best-effort cache behavior remain in :mod:`ingestion.dagster.dagster_artifact_io`.
+best-effort cache behavior remain in :mod:`ingestion.storage.report_artifacts`.
 """
 
 from __future__ import annotations

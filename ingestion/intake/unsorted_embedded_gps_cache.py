@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import ingestion.media.embedded_gps_cache_s3 as _cache_s3
-from ingestion.dagster.dagster_artifact_io import (
+from ingestion.storage.report_artifacts import (
     ArtifactLocation as _ArtifactLocation,
     join_artifact_uri as _join_artifact_uri,
     read_json_report as _read_json_report,

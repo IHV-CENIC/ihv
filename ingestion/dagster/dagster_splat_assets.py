@@ -18,7 +18,7 @@ from dagster import (  # type: ignore[import-not-found]
 )
 
 from ingestion.dagster.dagster_artifact_config import dagster_artifact_root_default
-from ingestion.dagster.dagster_artifact_io import (
+from ingestion.storage.report_artifacts import (
     join_artifact_uri,
     read_json_report,
     read_json_reports,

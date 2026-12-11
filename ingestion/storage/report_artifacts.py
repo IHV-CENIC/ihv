@@ -1,9 +1,9 @@
-"""Dispatch local or S3-backed Dagster report artifact persistence.
+"""Dispatch local or S3-backed report artifact persistence.
 
-Dagster report coordinators and caches use this module for artifact-location normalization,
-local JSON persistence, remote dispatch, and best-effort optional cache behavior. S3 transfer,
-Publication, endpoint, and retry mechanics belong to
-:mod:`ingestion.dagster.dagster_artifact_s3`.
+Dagster report coordinators and the intake and sorting set-report caches use this module for
+artifact-location normalization, local JSON persistence, remote dispatch, and best-effort
+optional cache behavior. S3 transfer, publication, endpoint, and retry mechanics belong to
+:mod:`ingestion.storage.s3_report_artifacts`.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Mapping
 
-import ingestion.dagster.dagster_artifact_s3 as _artifact_s3
+import ingestion.storage.s3_report_artifacts as _artifact_s3
 from common.io.json_helpers import load_json_object, write_json
 from storage.s3.s3_uri import is_s3_uri as _is_s3_uri
 

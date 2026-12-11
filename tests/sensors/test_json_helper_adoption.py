@@ -74,7 +74,7 @@ REPOSITORY_TOLERANT_MAPPING_CONSUMERS = (
 MAP_OBJECT_REPORT_READERS = (
     "ingestion/intake/asset_organizer.py",
     "ingestion/commands/cli_derivative_commands.py",
-    "ingestion/dagster/dagster_artifact_io.py",
+    "ingestion/storage/report_artifacts.py",
     "ingestion/dagster/dagster_cluster_smoke.py",
     "ingestion/dagster/dagster_outputs.py",
     "ingestion/workflows/derivative_planning.py",

@@ -319,7 +319,7 @@ def test_sorter_boundary_export_uses_only_canonical_postgres_settings(monkeypatc
 def test_dagster_artifact_endpoint_ignores_the_retired_aws_alias(monkeypatch) -> None:
     """Retain only the S3 endpoint name mapped by the Dagster manifests."""
 
-    module = import_module("ingestion.dagster.dagster_artifact_s3")
+    module = import_module("ingestion.storage.s3_report_artifacts")
     monkeypatch.delenv("S3_ENDPOINT_URL", raising=False)
     monkeypatch.setenv("AWS_ENDPOINT_URL", "https://legacy.example.test")
 
@@ -348,7 +348,7 @@ def test_map_owned_environment_readers_do_not_restore_generic_aliases() -> None:
             "PGUSER",
             "PGPASSWORD",
         ),
-        "ingestion/dagster/dagster_artifact_s3.py": ("AWS_ENDPOINT_URL",),
+        "ingestion/storage/s3_report_artifacts.py": ("AWS_ENDPOINT_URL",),
     }
 
     for relative_path, retired_names in sources.items():

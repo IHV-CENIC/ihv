@@ -1,7 +1,7 @@
 """Coordinate Dagster report configuration, partial paths, and mapping keys.
 
-Generic artifact dispatch belongs to :mod:`ingestion.dagster.dagster_artifact_io`, while S3
-transport belongs to :mod:`ingestion.dagster.dagster_artifact_s3`. This module keeps only
+Generic artifact dispatch belongs to :mod:`ingestion.storage.report_artifacts`, while S3
+transport belongs to :mod:`ingestion.storage.s3_report_artifacts`. This module keeps only
 workflow-facing report configuration and stable per-set partial-report naming.
 """
 
@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 from typing import Any, Mapping
 
-import ingestion.dagster.dagster_artifact_io as _artifact_io
+import ingestion.storage.report_artifacts as _artifact_io
 from storage.s3.s3_uri import is_s3_uri as _is_s3_uri
 
 

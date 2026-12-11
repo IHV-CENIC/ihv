@@ -1,4 +1,4 @@
-"""Regression coverage for direct Dagster S3 artifact transport."""
+"""Regression coverage for local and S3 report artifact persistence."""
 
 from __future__ import annotations
 
@@ -9,9 +9,66 @@ from typing import Any
 
 import pytest
 
-from ingestion.dagster import dagster_artifact_s3 as artifact_s3
-from ingestion.dagster import dagster_artifact_io as artifact_io
+from ingestion.storage import report_artifacts
+from ingestion.storage import s3_report_artifacts
 from storage.s3 import s3_cli
+
+
+def test_join_artifact_uri_handles_local_and_s3_roots(tmp_path: Path) -> None:
+    """Artifact path joins should preserve local paths and S3 URI roots."""
+
+    assert report_artifacts.join_artifact_uri(tmp_path, "run", "part.json") == (
+        tmp_path / "run" / "part.json"
+    )
+    assert (
+        report_artifacts.join_artifact_uri(
+            "s3://ihv-cenic/root/",
+            "/run/",
+            "part.json",
+        )
+        == "s3://ihv-cenic/root/run/part.json"
+    )
+
+
+def test_write_and_read_json_report_handles_local_paths(tmp_path: Path) -> None:
+    """Local artifact writes should keep the existing stable JSON format."""
+
+    path = tmp_path / "nested" / "report.json"
+
+    report_artifacts.write_json_report(path, {"ok": True})
+
+    assert report_artifacts.read_json_report(path) == {"ok": True}
+
+
+def test_optional_json_report_helpers_keep_cache_io_best_effort(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Optional cache helpers should ignore missing, malformed, and unavailable entries."""
+
+    path = tmp_path / "cache.json"
+
+    assert report_artifacts.read_optional_json_report(None) is None
+    assert report_artifacts.read_optional_json_report(path) is None
+
+    report_artifacts.write_optional_json_report(path, {"cached": True})
+
+    assert report_artifacts.read_optional_json_report(path) == {"cached": True}
+
+    path.write_text("{not json", encoding="utf-8")
+
+    assert report_artifacts.read_optional_json_report(path) is None
+
+    def unavailable(*_args, **_kwargs) -> None:
+        raise RuntimeError("cache backend unavailable")
+
+    monkeypatch.setattr(report_artifacts, "read_json_report", unavailable)
+
+    assert report_artifacts.read_optional_json_report(path) is None
+
+    monkeypatch.setattr(report_artifacts, "write_json_report", unavailable)
+
+    report_artifacts.write_optional_json_report(path, {"cached": False})
 
 
 def test_publish_local_artifacts_to_s3_copies_finished_reports(
@@ -26,12 +83,12 @@ def test_publish_local_artifacts_to_s3_copies_finished_reports(
 
     monkeypatch.setenv("MAP_AWS_CLI", "aws")
     monkeypatch.setattr(
-        artifact_s3,
+        s3_report_artifacts,
         "_run_aws",
         lambda command, **_kwargs: calls.append(command),
     )
 
-    published = artifact_s3.publish_local_artifacts_to_s3(
+    published = s3_report_artifacts.publish_local_artifacts_to_s3(
         {"review_csv": report},
         "s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports",
     )
@@ -67,9 +124,9 @@ def test_write_json_report_uses_aws_cli_for_s3(
         assert json.loads(payload_path.read_text(encoding="utf-8")) == {"ok": True}
         return subprocess.CompletedProcess(command, 0, "", "")
 
-    monkeypatch.setattr(artifact_s3, "_run_aws", fake_run_aws)
+    monkeypatch.setattr(s3_report_artifacts, "_run_aws", fake_run_aws)
 
-    artifact_io.write_json_report("s3://ihv-cenic/root/report.json", {"ok": True})
+    report_artifacts.write_json_report("s3://ihv-cenic/root/report.json", {"ok": True})
 
     assert calls
     assert calls[0][-1] == "s3://ihv-cenic/root/report.json"
@@ -101,9 +158,9 @@ def test_read_json_reports_batches_same_s3_parent(
             )
         return subprocess.CompletedProcess(command, 0, "", "")
 
-    monkeypatch.setattr(artifact_s3, "_run_aws", fake_run_aws)
+    monkeypatch.setattr(s3_report_artifacts, "_run_aws", fake_run_aws)
 
-    reports = artifact_io.read_json_reports(
+    reports = report_artifacts.read_json_reports(
         [
             "s3://ihv-cenic/root/run/b.json",
             "s3://ihv-cenic/root/run/a.json",
@@ -118,7 +175,7 @@ def test_read_json_reports_rejects_s3_bucket_without_an_object_key() -> None:
     """Artifact batching should retain its report-object requirement after parser sharing."""
 
     with pytest.raises(ValueError, match="must include bucket and key"):
-        artifact_s3.read_json_reports(["s3://ihv-cenic"])
+        s3_report_artifacts.read_json_reports(["s3://ihv-cenic"])
 
 
 def test_run_aws_retries_transient_cli_failure(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -143,13 +200,15 @@ def test_run_aws_retries_transient_cli_failure(monkeypatch: pytest.MonkeyPatch) 
         return subprocess.CompletedProcess(command, 0, "", "")
 
     monkeypatch.setattr(s3_cli.subprocess, "run", fake_run)
-    monkeypatch.setattr(artifact_s3.time, "sleep", lambda seconds: sleeps.append(seconds))
+    monkeypatch.setattr(
+        s3_report_artifacts.time, "sleep", lambda seconds: sleeps.append(seconds)
+    )
 
-    result = artifact_s3._run_aws(["aws", "s3", "cp", "source", "dest"])
+    result = s3_report_artifacts._run_aws(["aws", "s3", "cp", "source", "dest"])
 
     assert result.returncode == 0
     assert calls == [
         ["aws", "s3", "cp", "source", "dest"],
         ["aws", "s3", "cp", "source", "dest"],
     ]
-    assert sleeps == [artifact_s3.AWS_CLI_RETRY_DELAY_SECONDS]
+    assert sleeps == [s3_report_artifacts.AWS_CLI_RETRY_DELAY_SECONDS]
