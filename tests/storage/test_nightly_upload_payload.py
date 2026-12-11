@@ -13,6 +13,7 @@ import sys
 import pytest
 
 from storage.scripts import nightly_upload_state
+from tests.support.shell_script_test_support import write_executable
 
 
 def test_nightly_wrapper_runs_reconcile_and_forces_copy_only_upload() -> None:
@@ -272,22 +273,22 @@ def test_nightly_durable_claim_releases_only_after_success(
         p.parent.mkdir(parents=True, exist_ok=True)
         p.touch()
     uploader = root / "upload_ihv_data.sh"
-    uploader.write_text(
+    write_executable(
+        uploader,
         "#!/bin/bash\n"
         f'echo "$UPLOAD_MODE" >> "{tmp_path}/modes.txt"\n'
         f'if [[ "$UPLOAD_MODE" == audit ]]; then exit {audit_exit}; fi\n'
-        f"exit {upload_exit}\n"
+        f"exit {upload_exit}\n",
     )
-    uploader.chmod(0o755)
     fake_python = root / "python-fixture"
     calls = tmp_path / "calls.jsonl"
-    fake_python.write_text(
+    write_executable(
+        fake_python,
         f"#!{sys.executable}\n"
         "import json,sys\n"
         f'with open({str(calls)!r}, "a") as f: f.write(json.dumps(sys.argv[1:])+"\\n")\n'
-        'if "acquire" in sys.argv: print("fixture-token")\n'
+        'if "acquire" in sys.argv: print("fixture-token")\n',
     )
-    fake_python.chmod(0o755)
     result = subprocess.run(
         ["bash", str(root / "run-nightly-upload.sh")],
         capture_output=True,

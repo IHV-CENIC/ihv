@@ -18,6 +18,7 @@ from tests.support.k8s_manifest_support import (
     manifest_resource,
     pod_spec_of,
 )
+from tests.support.shell_script_test_support import write_executable
 
 
 ROOT = Path(__file__).parents[2]
@@ -546,8 +547,7 @@ def test_valkey_probes_require_successful_pong(tmp_path, probe_name, reply, cli_
     probe = pod_spec_of(document)["containers"][0][probe_name]
     assert "tcpSocket" not in probe
     fake = tmp_path / "valkey-cli"
-    fake.write_text('#!/bin/sh\nprintf \'%s\\n\' "$REPLY"\nexit "$CLI_EXIT"\n')
-    fake.chmod(0o755)
+    write_executable(fake, '#!/bin/sh\nprintf \'%s\\n\' "$REPLY"\nexit "$CLI_EXIT"\n')
     result = subprocess.run(
         probe["exec"]["command"],
         env={

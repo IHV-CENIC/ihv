@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import pytest
+from tests.support.shell_script_test_support import write_executable
 
 
 @pytest.mark.parametrize("audit_exit", [0, 7])
@@ -18,22 +19,22 @@ def test_independent_audit_reports_its_own_result(tmp_path: Path, audit_exit: in
     root.mkdir()
     shutil.copyfile("storage/macos/run-checksum-audit.sh", root / "run-checksum-audit.sh")
     uploader = root / "upload_ihv_data.sh"
-    uploader.write_text(
+    write_executable(
+        uploader,
         f'#!/bin/bash\necho "$UPLOAD_MODE:$DELETE_REMOVED" > "{tmp_path}/mode"\n'
-        f"exit {audit_exit}\n"
+        f"exit {audit_exit}\n",
     )
-    uploader.chmod(0o755)
     calls = tmp_path / "calls"
     python = root / "python-fixture"
-    python.write_text(
+    write_executable(
+        python,
         f"#!{sys.executable}\nimport sys,json,os\n"
         f"with open({str(calls)!r}, 'a') as f: f.write(json.dumps(sys.argv[1:])+'\\n')\n"
         "if 'storage.scripts.local_operation_lock' in sys.argv:\n"
         " os.environ['IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD']='1'\n"
         " command=sys.argv[sys.argv.index('--')+1:]\n"
-        " os.execvp('bash',['bash',*command])\n"
+        " os.execvp('bash',['bash',*command])\n",
     )
-    python.chmod(0o755)
     result = subprocess.run(
         ["bash", str(root / "run-checksum-audit.sh")],
         env={

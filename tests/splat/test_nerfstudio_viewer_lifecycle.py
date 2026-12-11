@@ -8,6 +8,7 @@ import subprocess
 
 import pytest
 import yaml
+from tests.support.shell_script_test_support import write_executable
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,7 +21,8 @@ def test_viewer_service_requires_running_pod_and_tracks_job(
     """Do not create dangling Services, and let Job deletion collect valid Services."""
     kubectl = tmp_path / "kubectl"
     capture = tmp_path / "applied.yaml"
-    kubectl.write_text(
+    write_executable(
+        kubectl,
         "#!/usr/bin/env bash\n"
         'case " $* " in\n'
         '  *" get job "*) printf job-uid ;;\n'
@@ -29,9 +31,7 @@ def test_viewer_service_requires_running_pod_and_tracks_job(
         '  *" apply "*) cat "${@: -1}" > "$VIEWER_TEST_CAPTURE" ;;\n'
         "  *) exit 8 ;;\n"
         "esac\n",
-        encoding="utf-8",
     )
-    kubectl.chmod(0o755)
     result = subprocess.run(
         ["bash", str(ROOT / "splat/scripts/expose_nerfstudio_viewer.sh"), "viewer-job"],
         env={

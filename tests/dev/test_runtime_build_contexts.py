@@ -14,6 +14,7 @@ import pytest
 
 from dev.images import image_push_pipeline as pipeline
 from k8s.images.native_image_catalog import load_native_image_catalog
+from tests.support.shell_script_test_support import write_executable
 
 
 @pytest.mark.parametrize(
@@ -33,7 +34,8 @@ def test_runtime_context_excludes_changing_finder_metadata(
     real_cp = shutil.which("cp")
     assert real_cp
     copier = bin_dir / "cp"
-    copier.write_text(
+    write_executable(
+        copier,
         f"#!{sys.executable}\n"
         "import os,subprocess,sys\n"
         "from pathlib import Path, PurePosixPath\n"
@@ -42,12 +44,10 @@ def test_runtime_context_excludes_changing_finder_metadata(
         "if target.is_dir() and target.name==os.environ['FINDER_TEST_TARGET']:\n"
         " for folder in (target,target.parent,target.parent.parent):\n"
         "  (folder/'.DS_Store').write_text(os.environ['FINDER_TEST_CONTENT'])\n"
-        " (target/'notes.DS_Store.txt').write_text(os.environ['PAYLOAD_TEST_CONTENT'])\n"
+        " (target/'notes.DS_Store.txt').write_text(os.environ['PAYLOAD_TEST_CONTENT'])\n",
     )
-    copier.chmod(0o755)
     kubectl = bin_dir / "kubectl"
-    kubectl.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
-    kubectl.chmod(0o755)
+    write_executable(kubectl, "#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
     monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
     monkeypatch.setenv("FINDER_TEST_TARGET", copy_target)
     monkeypatch.setenv("FINDER_TEST_CONTENT", "first Finder state")
@@ -103,8 +103,7 @@ def _export_context(
     """
     executable = tmp_path / "bin" / "kubectl"
     executable.parent.mkdir()
-    executable.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
-    executable.chmod(0o755)
+    write_executable(executable, "#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
     archive = tmp_path / "context.tgz"
     env = {
         **os.environ,

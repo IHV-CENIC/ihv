@@ -15,6 +15,7 @@ from ingestion.odm.direct_odm_batch_transfer_jobs import (
 )
 from tests.support.direct_odm_job_test_support import direct_odm_entry
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 def _same_day_source_members() -> list[dict[str, str]]:
@@ -297,8 +298,7 @@ def test_group_download_preserves_unique_names_and_rejects_collision(tmp_path: P
     import subprocess
 
     executable = tmp_path / "rclone"
-    executable.write_text('#!/bin/sh\nmkdir -p "$3"\nprintf image > "$3/same.jpg"\n')
-    executable.chmod(0o755)
+    write_executable(executable, '#!/bin/sh\nmkdir -p "$3"\nprintf image > "$3/same.jpg"\n')
     entry = direct_odm_entry()
     entry["path_metadata"] = {"capture_date": "2026-05-27"}
     entry["source_inputs"] = _same_day_source_members()
@@ -326,13 +326,13 @@ def test_group_download_restarts_after_later_member_failure(tmp_path: Path) -> N
 
     executable = tmp_path / "rclone"
     marker = tmp_path / "failed-once"
-    executable.write_text(
+    write_executable(
+        executable,
         "#!/bin/sh\n"
         'case "$2" in *1338*) if [ ! -e "$FAIL_MARKER" ]; then '
         'touch "$FAIL_MARKER"; exit 1; fi;; esac\n'
-        'mkdir -p "$3"\nprintf image > "$3/$(basename "$2").jpg"\n'
+        'mkdir -p "$3"\nprintf image > "$3/$(basename "$2").jpg"\n',
     )
-    executable.chmod(0o755)
     entry = direct_odm_entry()
     entry["path_metadata"] = {"capture_date": "2026-05-27"}
     entry["source_inputs"] = _same_day_source_members()

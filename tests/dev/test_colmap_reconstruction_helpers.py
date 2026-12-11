@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.support.shell_script_test_support import run_shell
+from tests.support.shell_script_test_support import run_shell, write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -436,15 +436,15 @@ def test_gpu_mapping_stops_when_fallback_is_reported(tmp_path: Path) -> None:
     write_preset(config)
     executable = tmp_path / "bin" / "colmap"
     executable.parent.mkdir()
-    executable.write_text(
+    write_executable(
+        executable,
         f"#!{sys.executable}\n"
         "import sys,time\n"
         "if '-h' in sys.argv or '--version' in sys.argv:\n"
         "    print('--Mapper.ba_use_gpu'); raise SystemExit(0)\n"
         "print('GPU bundle adjustment failed, retrying with CPU.',flush=True)\n"
-        "time.sleep(10)\n"
+        "time.sleep(10)\n",
     )
-    executable.chmod(0o755)
     started = time.monotonic()
     proc = run_reconstruction_shell(
         'unset -f colmap\nexport PATH="$FAKE_BIN:$PATH"\n'

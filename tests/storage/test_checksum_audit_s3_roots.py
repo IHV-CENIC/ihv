@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from tests.support.http_server_support import serving
+from tests.support.shell_script_test_support import write_executable
 
 
 SCRIPT = Path(__file__).parents[2] / "storage/scripts/upload_ihv_data.sh"
@@ -101,8 +102,7 @@ def test_audit_downloads_directory_contents_despite_exact_key_objects(
     for directory in (raw, sorted_root):
         (directory / "fixture.bin").write_bytes(CONTENT)
     aws = fake_bin / "aws"
-    aws.write_text("#!/bin/sh\nexit 0\n")
-    aws.chmod(0o755)
+    write_executable(aws, "#!/bin/sh\nexit 0\n")
     command_path = os.pathsep.join(
         (str(fake_bin), str(Path(rclone).parent), os.environ["PATH"])
     )

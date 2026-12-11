@@ -9,6 +9,7 @@ import sys
 import pytest
 
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 @pytest.mark.parametrize(
@@ -22,7 +23,8 @@ def test_report_completion_requires_every_selected_byte_comparison(
     script = tmp_path / "copy.sh"
     script.write_bytes((root / "storage/scripts/copy_regional_s3_reports.sh").read_bytes())
     fake = tmp_path / "rclone"
-    fake.write_text(
+    write_executable(
+        fake,
         f"#!{sys.executable}\n"
         + """import json,os,sys
 from pathlib import Path
@@ -46,9 +48,8 @@ elif args[0]=='check':
  if scenario=='missing-check':names=names[:-1]
  Path(args[args.index('--combined')+1]).write_text(''.join('= '+n+'\\n' for n in names))
 elif args[0]!='copyto':raise AssertionError(args)
-"""
+""",
     )
-    fake.chmod(0o755)
     calls = tmp_path / "calls.jsonl"
     result = subprocess.run(
         ["bash", str(script)],

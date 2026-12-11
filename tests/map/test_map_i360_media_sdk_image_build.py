@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tarfile
 import zipfile
+from tests.support.shell_script_test_support import write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -143,11 +144,9 @@ def test_staged_mediasdk_adapter_executes_without_command_stage_dependency(tmp_p
         package / "i360_media_sdk_adapter.py",
     )
     executable = tmp_path / "fixture-sdk"
-    executable.write_text(
-        f"#!{sys.executable}\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n",
-        encoding="utf-8",
+    write_executable(
+        executable, f"#!{sys.executable}\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n"
     )
-    executable.chmod(0o755)
     env = os.environ.copy()
     env["PYTHONPATH"] = str(tmp_path)
     env.pop("I360_MEDIASDK_MODEL_ROOT", None)

@@ -12,6 +12,7 @@ import pytest
 
 from tests.support.failure_log_kubectl_test_support import write_job_failure_log_kubectl_fake
 from tests.support.failure_log_s3_test_support import setup_fake_s3_failure_log_harness
+from tests.support.shell_script_test_support import write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -26,7 +27,8 @@ def test_wait_job_finishes_and_reaps_both_condition_watchers(tmp_path, outcome):
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     fake = fake_bin / "kubectl"
-    fake.write_text(
+    write_executable(
+        fake,
         "#!/usr/bin/env python3\n"
         "import os, signal, sys, time\n"
         "from pathlib import Path\n"
@@ -47,9 +49,8 @@ def test_wait_job_finishes_and_reaps_both_condition_watchers(tmp_path, outcome):
         "if outcome in ('complete', 'observer-error'):\n"
         " time.sleep(0.2); print('complete:0', flush=True); raise SystemExit(0)\n"
         "if outcome == 'timeout': time.sleep(0.2); raise SystemExit(1)\n"
-        "time.sleep(30); raise SystemExit(1)\n"
+        "time.sleep(30); raise SystemExit(1)\n",
     )
-    fake.chmod(0o755)
     env = {
         **os.environ,
         "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],

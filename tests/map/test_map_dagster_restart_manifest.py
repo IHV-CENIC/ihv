@@ -10,6 +10,7 @@ import subprocess
 import pytest
 
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,8 +51,7 @@ def test_restart_script_failure_paths(
     cronjob = manifest_resource(MANIFEST, "CronJob")
     script = pod_spec_of(cronjob)["containers"][0]["command"][-1]
     fake = tmp_path / "kubectl"
-    fake.write_text(FAKE_KUBECTL)
-    fake.chmod(0o755)
+    write_executable(fake, FAKE_KUBECTL)
     log = tmp_path / "calls.jsonl"
     result = subprocess.run(
         ["bash", "-ceu", script],

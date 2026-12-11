@@ -19,6 +19,7 @@ from tests.support.failure_logging_test_support import (
     wrapped_command_failure_alert_args,
     wrapped_command_ok_alert_args,
 )
+from tests.support.shell_script_test_support import write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -157,7 +158,8 @@ def test_rclone_wrapper_keeps_upload_credentials_outside_failure_bundle(
     """Upload diagnostics without the temporary credential configuration."""
     harness = setup_alert_module_python_harness(tmp_path)
     binary = tmp_path / "bin" / "rclone"
-    binary.write_text(
+    write_executable(
+        binary,
         f"#!{sys.executable}\n"
         "import os, pathlib, shutil, sys\n"
         "config = pathlib.Path(sys.argv[sys.argv.index('--config') + 1])\n"
@@ -165,9 +167,8 @@ def test_rclone_wrapper_keeps_upload_credentials_outside_failure_bundle(
         "assert config.stat().st_mode & 0o077 == 0\n"
         "pathlib.Path(os.environ['CONFIG_PATH_RECORD']).write_text(str(config))\n"
         "shutil.copytree(sys.argv[2], os.environ['UPLOADED_BUNDLE'])\n"
-        "sys.exit(int(os.environ['UPLOAD_STATUS']))\n"
+        "sys.exit(int(os.environ['UPLOAD_STATUS']))\n",
     )
-    binary.chmod(0o755)
     destination = tmp_path / "uploaded"
     config_record = tmp_path / "config-path"
     result = subprocess.run(
@@ -210,7 +211,8 @@ def _start_terminable_wrapper(
     """
     harness = setup_alert_module_python_harness(tmp_path)
     binary = tmp_path / "bin" / "rclone"
-    binary.write_text(
+    write_executable(
+        binary,
         f"#!{sys.executable}\n"
         "import os, shutil, signal, sys\n"
         "with open(os.environ['UPLOAD_LOG'], 'a+') as log:\n"
@@ -219,9 +221,8 @@ def _start_terminable_wrapper(
         "    first = log.read() == 'upload\\n'\n"
         "if first and os.environ.get('RCLONE_TERMS_WRAPPER') == '1':\n"
         "    os.kill(os.getppid(), signal.SIGTERM)\n"
-        "shutil.copytree(sys.argv[2], os.environ['UPLOADED_BUNDLE'], dirs_exist_ok=True)\n"
+        "shutil.copytree(sys.argv[2], os.environ['UPLOADED_BUNDLE'], dirs_exist_ok=True)\n",
     )
-    binary.chmod(0o755)
     destination = tmp_path / "uploaded"
     output = tmp_path / "wrapper-stdout"
     with output.open("w") as stdout:
@@ -361,8 +362,7 @@ def test_rclone_wrapper_stops_an_upload_that_outlasts_its_limit(tmp_path: Path) 
     """A stalled upload ends at its limit, so the wrapper exits inside the Pod grace."""
     harness = setup_alert_module_python_harness(tmp_path)
     binary = tmp_path / "bin" / "rclone"
-    binary.write_text("#!/bin/sh\nexec sleep 60\n")
-    binary.chmod(0o755)
+    write_executable(binary, "#!/bin/sh\nexec sleep 60\n")
     env = harness.env_with(
         AWS_ACCESS_KEY_ID="demo-access",
         AWS_SECRET_ACCESS_KEY="demo-secret",
@@ -404,15 +404,15 @@ def test_rclone_wrapper_hides_the_upload_keys_from_the_command_on_request(
     """Only FAILURE_LOG_HIDE_S3_KEYS=1 hides the keys from the command. The upload has them."""
     harness = setup_alert_module_python_harness(tmp_path)
     binary = tmp_path / "bin" / "rclone"
-    binary.write_text(
+    write_executable(
+        binary,
         f"#!{sys.executable}\n"
         "import os, pathlib, shutil, sys\n"
         "config = pathlib.Path(sys.argv[sys.argv.index('--config') + 1])\n"
         "text = config.read_text()\n"
         "assert 'demo-access' in text and 'demo-secret' in text\n"
-        "shutil.copytree(sys.argv[2], os.environ['UPLOADED_BUNDLE'])\n"
+        "shutil.copytree(sys.argv[2], os.environ['UPLOADED_BUNDLE'])\n",
     )
-    binary.chmod(0o755)
     destination = tmp_path / "uploaded"
     flag = {} if hide is None else {"FAILURE_LOG_HIDE_S3_KEYS": hide}
     result = subprocess.run(

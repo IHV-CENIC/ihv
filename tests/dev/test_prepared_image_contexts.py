@@ -13,6 +13,7 @@ import tarfile
 import pytest
 
 from dev.images.image_push_pipeline import IMAGES
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,8 +51,7 @@ def test_native_builder_uploads_supplied_archive_without_staging(tmp_path, key):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
     wait = root / "k8s/jobs/wait_job.sh"
-    wait.write_text("#!/bin/sh\nexit 99\n")
-    wait.chmod(0o755)
+    write_executable(wait, "#!/bin/sh\nexit 99\n")
     upload = root / "k8s/images/upload_buildctx_from_archive.sh"
     upload.write_text('#!/bin/sh\nprintf "%s" "$ARCHIVE_PATH" > "$UPLOAD_RECORD"\nexit 97\n')
     archive = tmp_path / "prepared context.tgz"
@@ -64,8 +64,7 @@ def test_native_builder_uploads_supplied_archive_without_staging(tmp_path, key):
     commands = tmp_path / "bin"
     commands.mkdir()
     kubectl = commands / "kubectl"
-    kubectl.write_text("#!/bin/sh\nexit 99\n")
-    kubectl.chmod(0o755)
+    write_executable(kubectl, "#!/bin/sh\nexit 99\n")
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     env = {

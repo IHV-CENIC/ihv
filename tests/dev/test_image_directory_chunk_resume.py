@@ -27,6 +27,7 @@ import uuid
 import pytest
 
 from tests.support.http_server_support import serving
+from tests.support.shell_script_test_support import write_executable
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -265,8 +266,7 @@ def _tool_path(tmp_path: Path) -> Path:
     for command in ("dd", "sha256sum"):
         (bin_dir / command).symlink_to(_gnu_coreutils(command))
     fake_date = bin_dir / "date"
-    fake_date.write_text(FAKE_DATE, encoding="utf-8")
-    fake_date.chmod(0o755)
+    write_executable(fake_date, FAKE_DATE)
     return bin_dir
 
 

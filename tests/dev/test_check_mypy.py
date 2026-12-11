@@ -7,6 +7,7 @@ import subprocess
 import os
 
 from dev.checks import check_mypy
+from tests.support.shell_script_test_support import write_executable
 
 
 def test_mypy_checks_sources_and_propagates_failure(tmp_path, monkeypatch) -> None:
@@ -155,8 +156,7 @@ def test_mypy_cache_follows_path_selected_interpreter(tmp_path, monkeypatch):
         directory = tmp_path / folder
         directory.mkdir()
         executable = directory / "gis-python"
-        executable.write_text("#!/bin/sh\nexit 0\n")
-        executable.chmod(0o755)
+        write_executable(executable, "#!/bin/sh\nexit 0\n")
         monkeypatch.setenv("PATH", str(directory))
         assert check_mypy.main() == 0
     caches = [c[c.index("--cache-dir") + 1] for c in commands]

@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,7 +65,8 @@ def test_full_backup_publishes_only_verified_data(tmp_path, mode):
         executable = shutil.which("g" + command) or shutil.which(command)
         (bin_dir / command).symlink_to(executable)
     fake = bin_dir / "influx"
-    fake.write_text(
+    write_executable(
+        fake,
         "#!/usr/bin/env python3\n"
         "import sys,os,pathlib,gzip\n"
         "p=pathlib.Path(sys.argv[2]);mode=os.environ['TEST_MODE']\n"
@@ -73,9 +75,8 @@ def test_full_backup_publishes_only_verified_data(tmp_path, mode):
         "(p/'test.sqlite.gz').write_bytes(gzip.compress(b'sqlite'))\n"
         "payload=b'\\0'*8192 if mode=='zero_bolt' else b'x'*8192\n"
         "(p/'test.bolt.gz').write_bytes(gzip.compress(payload))\n"
-        "if mode=='broken_gzip':(p/'test.tsm.gz').write_bytes(b'bad')\n"
+        "if mode=='broken_gzip':(p/'test.tsm.gz').write_bytes(b'bad')\n",
     )
-    fake.chmod(0o755)
     root = tmp_path / "backup"
     previous = root / "full/2020-01-01T000000Z"
     previous.mkdir(parents=True)

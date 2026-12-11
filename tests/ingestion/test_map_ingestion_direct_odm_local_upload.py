@@ -17,6 +17,7 @@ from ingestion.odm.direct_odm_local_job import (
 )
 from tests.support.direct_odm_job_test_support import local_rgb_entry
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 @pytest.mark.parametrize(
@@ -32,13 +33,13 @@ def test_upload_verifies_before_cleanup(
     (work / "odm_orthophoto/odm_orthophoto.tif").write_text("raster")
     (work / "local-process.exit").write_text(str(processor_exit))
     executable = tmp_path / "rclone"
-    executable.write_text(
+    write_executable(
+        executable,
         '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n'
         'case " $* " in *" --files-from-raw "*) '
         'if [ "$CHECK_STAGE" = bulk ]; then exit 0; fi ;; esac\n'
-        'if [ "$1" = check ]; then exit "$CHECK_EXIT"; fi\n'
+        'if [ "$1" = check ]; then exit "$CHECK_EXIT"; fi\n',
     )
-    executable.chmod(0o755)
     calls = tmp_path / "calls"
     script = _upload_script(str(work), "IHV/SORTED/example", "example").replace(
         "/config/rclone", str(tmp_path / "config")
@@ -91,8 +92,7 @@ def test_diagnostic_upload_stays_outside_public_derivatives(tmp_path, processor_
     (work / "odm_orthophoto/odm_orthophoto.tif").write_text("raster")
     (work / "local-process.exit").write_text(str(processor_exit))
     executable = tmp_path / "rclone"
-    executable.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n')
-    executable.chmod(0o755)
+    write_executable(executable, '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n')
     calls = tmp_path / "calls"
     script = (
         pod["containers"][0]["args"][0]
@@ -161,13 +161,13 @@ def test_bulk_upload_failure_retains_verified_orthomosaic_and_reviews(tmp_path):
         target.write_bytes(data)
     (work / "local-process.exit").write_text("0\n")
     wrapper = tmp_path / "rclone"
-    wrapper.write_text(
+    write_executable(
+        wrapper,
         '#!/bin/sh\ncase " $* " in\n'
         '  *" --files-from-raw "*) ;;\n'
         '  *) if [ "$1" = copy ]; then exit 19; fi ;;\nesac\n'
-        f'exec {shlex.quote(rclone)} "$@"\n'
+        f'exec {shlex.quote(rclone)} "$@"\n',
     )
-    wrapper.chmod(0o755)
     script = _upload_result_script(str(work), str(output), str(tmp_path / "checkpoint"))
     result = subprocess.run(
         ["/bin/sh", "-c", script.replace("/config/rclone", str(tmp_path / "config"))],
@@ -215,7 +215,8 @@ def test_upload_retries_only_temporary_verification_failures(
     calls = tmp_path / "calls"
     sleeps = tmp_path / "sleeps"
     binary = tmp_path / "rclone"
-    binary.write_text(
+    write_executable(
+        binary,
         '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n'
         'stage=bulk\ncase " $* " in *" --files-from-raw "*) stage=priority;; esac\n'
         'if [ "$1" = check ] && [ "$stage" = "$FAIL_STAGE" ]; then\n'
@@ -223,12 +224,10 @@ def test_upload_retries_only_temporary_verification_failures(
         '  count=$((count + 1)); printf "%s" "$count" > "$COUNTER"\n'
         '  if [ "$count" -le "$FAILURES" ]; then\n'
         '    printf "injected verification failure\\n" >&2; exit "$CHECK_EXIT"\n'
-        "  fi\nfi\nexit 0\n"
+        "  fi\nfi\nexit 0\n",
     )
-    binary.chmod(0o755)
     sleep = tmp_path / "sleep"
-    sleep.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$SLEEPS"\n')
-    sleep.chmod(0o755)
+    write_executable(sleep, '#!/bin/sh\nprintf "%s\\n" "$*" >> "$SLEEPS"\n')
     diagnostics = tmp_path / "diagnostics"
     command = _upload_result_script(str(work), "output", "checkpoint")
     script = _local_upload_script(command, str(diagnostics)).replace(
@@ -291,11 +290,11 @@ def test_upload_diagnostics_survive_local_workspace_cleanup(
     (work / "odm_orthophoto/odm_orthophoto.tif").write_text("raster")
     (work / "local-process.exit").write_text(str(processor_exit))
     executable = tmp_path / "rclone"
-    executable.write_text(
+    write_executable(
+        executable,
         '#!/bin/sh\nprintf "transfer stdout\\n"\nprintf "transfer stderr\\n" >&2\n'
-        'exit "$TRANSFER_EXIT"\n'
+        'exit "$TRANSFER_EXIT"\n',
     )
-    executable.chmod(0o755)
     evidence = tmp_path / "evidence"
     script = (
         upload["args"][0]
@@ -376,8 +375,7 @@ def test_upload_receipt_failure_preserves_upload_error(tmp_path, upload_exit, bl
 def test_upload_fifo_cleanup_does_not_replace_captured_status(tmp_path, upload_exit):
     """Disposable FIFO cleanup cannot change the recorded upload outcome."""
     executable = tmp_path / "rm"
-    executable.write_text("#!/bin/sh\nexit 8\n")
-    executable.chmod(0o755)
+    write_executable(executable, "#!/bin/sh\nexit 8\n")
     script = _local_upload_script(f"exit {upload_exit}", str(tmp_path / "diagnostics"))
     script = script.replace("/config/rclone", str(tmp_path / "config"))
     result = subprocess.run(

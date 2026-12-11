@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 # The resume Job pins the SHA-256 of this October 9 copy script.
 ORIGINAL_SCRIPT = "storage/scripts/copy_regional_s3_reports.sh"
@@ -52,7 +53,8 @@ def test_resume_guards_selection_before_writes_and_retains_full_check(
     retained = tmp_path / "retained.txt"
     retained.write_text(names)
     fake = tmp_path / "rclone"
-    fake.write_text(
+    write_executable(
+        fake,
         f"#!{sys.executable}\n"
         + """import json,os,sys
 from pathlib import Path
@@ -82,9 +84,8 @@ elif args[0]=='check':
  Path(args[args.index('--combined')+1]).write_text(''.join('= '+n+'\\n' for n in names))
 elif args[0]=='copyto':pass
 else:raise AssertionError(args)
-"""
+""",
     )
-    fake.chmod(0o755)
     calls = tmp_path / "calls.jsonl"
     result = subprocess.run(
         ["bash", str(script)],

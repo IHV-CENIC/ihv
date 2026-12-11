@@ -13,6 +13,7 @@ import yaml
 
 from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 from tests.support.prometheus_alert_test_support import promtool_series, replay_alert_rule
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).parents[2]
 NATIVE = ROOT / "sensors/thingsboard/k8s/native"
@@ -41,7 +42,8 @@ def _copy_secret(tmp_path: Path, source: dict[str, Any]) -> subprocess.Completed
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     fake = bin_dir / "kubectl"
-    fake.write_text(
+    write_executable(
+        fake,
         "#!/usr/bin/env bash\n"
         'if [[ "$*" == "-n ihv-cenic get secret s3-credentials -o json" ]]; then\n'
         '  cat "$FAKE_DIR/source.json"; exit 0\n'
@@ -50,9 +52,8 @@ def _copy_secret(tmp_path: Path, source: dict[str, Any]) -> subprocess.Completed
         '  printf "%s\\n" "$*" > "$FAKE_DIR/apply-args"; cat > "$FAKE_DIR/applied.json"\n'
         '  echo "secret/thingsboard-wal-archive-s3 serverside-applied"; exit 0\n'
         "fi\n"
-        "exit 64\n"
+        "exit 64\n",
     )
-    fake.chmod(0o755)
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "FAKE_DIR": str(tmp_path)}
     return subprocess.run(
         ["bash", str(NATIVE / "sync_wal_archive_secret.sh")],

@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -21,8 +22,7 @@ PUBLISHER = REPOSITORY_ROOT / "k8s/images/publish_image_archive.sh"
 def _write_executable(path: Path, source: str) -> None:
     """Write one executable test double."""
 
-    path.write_text(source, encoding="utf-8")
-    path.chmod(0o755)
+    write_executable(path, source)
 
 
 def _archive_inputs(tmp_path: Path) -> dict[str, str]:

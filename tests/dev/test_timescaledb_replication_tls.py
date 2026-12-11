@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 
 import yaml
+from tests.support.shell_script_test_support import write_executable
 
 
 RUNTIME = Path(__file__).resolve().parents[2] / "sensors/influxdb/runtime"
@@ -20,14 +21,13 @@ def _run_startup(
     """Run the actual filter with harmless process controls and a recording Patroni stub."""
     for name in ("chrt", "chpst"):
         tool = tmp_path / name
-        tool.write_text("#!/bin/sh\nexit 1\n")
-        tool.chmod(0o755)
+        write_executable(tool, "#!/bin/sh\nexit 1\n")
     if fail_enumeration:
         python = tmp_path / "python3"
-        python.write_text("#!/bin/sh\nexit 7\n")
-        python.chmod(0o755)
+        write_executable(python, "#!/bin/sh\nexit 7\n")
     patroni = tmp_path / "patroni"
-    patroni.write_text(
+    write_executable(
+        patroni,
         "#!/bin/sh\nset -eu\n"
         + "touch "
         + shlex.quote(str(tmp_path / "patroni-started"))
@@ -37,9 +37,8 @@ def _run_startup(
         'test -z "${PATRONI_REPLICATION_CONNECT_TIMEOUT+x}"\n'
         'test -z "${UNRELATED_SECRET+x}"\n'
         'test -z "${PATRONI_SUPERUSER_PASSWORD+x}"\n'
-        'printf "TLS policy retained; secrets removed\\n"\n'
+        'printf "TLS policy retained; secrets removed\\n"\n',
     )
-    patroni.chmod(0o755)
     return subprocess.run(
         ["/bin/sh", "-e", str(STARTUP)],
         env={

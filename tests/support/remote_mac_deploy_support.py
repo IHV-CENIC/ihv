@@ -19,6 +19,7 @@ import subprocess
 import sys
 
 from k8s.failure_logging.remote_alert_env import SMTP_KEYS
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[2]
 TOKEN = "private-fixture-token"
@@ -60,11 +61,9 @@ def install_stand_ins(tmp_path: Path) -> dict[str, str]:
     bin_directory.mkdir()
     for tool in ("ssh", "rsync", "scp", "kubectl", "launchctl", "sleep"):
         script = bin_directory / tool
-        script.write_text(f"#!{sys.executable}\n{_STAND_IN}", encoding="utf-8")
-        script.chmod(0o755)
+        write_executable(script, f"#!{sys.executable}\n{_STAND_IN}")
     python = bin_directory / "python3"
-    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
-    python.chmod(0o755)
+    write_executable(python, f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
     environment = {
         key: value for key, value in os.environ.items() if not key.startswith("IHV_")
     }

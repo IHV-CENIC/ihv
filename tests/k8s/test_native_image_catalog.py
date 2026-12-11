@@ -6,7 +6,7 @@ import shlex
 import pytest
 
 from k8s.images.native_image_catalog import load_native_image_catalog
-from tests.support.shell_script_test_support import run_shell
+from tests.support.shell_script_test_support import run_shell, write_executable
 
 ROOT = Path(__file__).resolve().parents[2]
 ENTRIES = load_native_image_catalog()
@@ -79,8 +79,9 @@ def test_unknown_component_fails_before_any_native_build_command(
     bin_dir.mkdir()
     for name in ("kubectl", "git", "python3", "tar"):
         executable = bin_dir / name
-        executable.write_text("#!/bin/sh\necho 'Unexpected build command' >&2\nexit 99\n")
-        executable.chmod(0o755)
+        write_executable(
+            executable, "#!/bin/sh\necho 'Unexpected build command' >&2\nexit 99\n"
+        )
     result = run_shell(
         "set -euo pipefail\n"
         + f'PATH={shlex.quote(str(bin_dir))}:"$PATH" '

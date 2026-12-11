@@ -17,6 +17,7 @@ from ingestion.odm.direct_odm_geometry_guard import (
     guard_project,
 )
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 @pytest.mark.parametrize(
@@ -117,12 +118,11 @@ def test_runtime_guard_records_pdal_decision(
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     pdal = bin_dir / "pdal"
-    pdal.write_text(
+    write_executable(
+        pdal,
         '#!/bin/sh\ntest "$1" = info && test "$2" = --summary || exit 2\n'
         'cat "$GUARD_TEST_SUMMARY"\n',
-        encoding="utf-8",
     )
-    pdal.chmod(0o755)
     env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}")
     env["GUARD_TEST_SUMMARY"] = str(summary)
     module = Path(sys.modules[guard_project.__module__].__file__ or "")

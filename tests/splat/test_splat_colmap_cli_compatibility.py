@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import pytest
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).parents[2]
 
@@ -19,11 +20,12 @@ def test_colmap_runner_uses_native_option_family_and_balanced_video_preset(
 ):
     """Use the installed COLMAP flag names and preset values, and fix intrinsics by policy."""
     python = tmp_path / "python3"
-    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
-    python.chmod(0o755)
+    write_executable(python, f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
     executable = tmp_path / "colmap"
     capture = tmp_path / "commands.jsonl"
-    executable.write_text(f"""#!{sys.executable}
+    write_executable(
+        executable,
+        f"""#!{sys.executable}
 import json,os,sys
 if '-h' in sys.argv:
     prefix = 'Feature' if {modern!r} else 'Sift'
@@ -31,8 +33,8 @@ if '-h' in sys.argv:
     if sys.argv[1] == 'mapper' and {modern!r}: print('--Mapper.ba_use_gpu')
 else:
     with open(os.environ['COLMAP_CAPTURE'], 'a') as f: f.write(json.dumps(sys.argv[1:])+'\\n')
-""")
-    executable.chmod(0o755)
+""",
+    )
     work = tmp_path / "work"
     (work / "logs").mkdir(parents=True)
     (work / "masks").mkdir()

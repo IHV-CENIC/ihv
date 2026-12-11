@@ -10,6 +10,7 @@ import sys
 import pytest
 
 from dev.images import image_push_pipeline as pipeline
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -23,8 +24,7 @@ def test_context_cleanup_handles_late_files_without_hiding_persistent_errors(
     commands = tmp_path / "bin"
     commands.mkdir()
     kubectl = commands / "kubectl"
-    kubectl.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
-    kubectl.chmod(0o755)
+    write_executable(kubectl, "#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
     real_rm = shutil.which("rm")
     assert real_rm
     monkeypatch.setenv("PATH", str(commands) + os.pathsep + os.environ["PATH"])
@@ -33,20 +33,21 @@ def test_context_cleanup_handles_late_files_without_hiding_persistent_errors(
     real_mktemp = shutil.which("mktemp")
     assert real_mktemp
     temporary = commands / "mktemp"
-    temporary.write_text(
+    write_executable(
+        temporary,
         f"#!{sys.executable}\nimport os,sys\n"
         f"real={real_mktemp!r}\nargs=sys.argv[1:]\n"
         "if args==['-d']:\n"
         f" args=['-d',{str(scratch / 'context.XXXXXX')!r}]\n"
-        "os.execv(real,[real,*args])\n"
+        "os.execv(real,[real,*args])\n",
     )
-    temporary.chmod(0o755)
     expected = pipeline.prepare(
         ROOT, pipeline.IMAGES[image_key], tmp_path / "normal.tgz"
     ).inputs_sha256
     state = tmp_path / "cleanup.json"
     remover = commands / "rm"
-    remover.write_text(
+    write_executable(
+        remover,
         f"#!{sys.executable}\n"
         "import errno,json,os,shutil,sys\n"
         "from pathlib import Path\n"
@@ -76,9 +77,8 @@ def test_context_cleanup_handles_late_files_without_hiding_persistent_errors(
         "except OSError as error:\n"
         " assert error.errno==errno.ENOTEMPTY,error\n"
         " print('late file: '+str(error),file=sys.stderr)\n"
-        " raise SystemExit(1)\n"
+        " raise SystemExit(1)\n",
     )
-    remover.chmod(0o755)
     try:
         if persistent:
             with pytest.raises(subprocess.CalledProcessError):

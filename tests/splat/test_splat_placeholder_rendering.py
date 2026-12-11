@@ -9,6 +9,7 @@ import shutil
 import subprocess
 
 import pytest
+from tests.support.shell_script_test_support import write_executable
 
 
 RENDERER = Path(__file__).resolve().parents[2] / "k8s/jobs/manifest_rendering.sh"
@@ -52,10 +53,10 @@ def test_many_placeholders_use_one_sed_process(tmp_path: Path) -> None:
     sed = shutil.which("sed")
     assert sed is not None
     wrapper = binary / "sed"
-    wrapper.write_text(
-        f'#!/bin/sh\nprintf \'sed\\n\' >> "$SED_CALL_LOG"\nexec {shlex.quote(sed)} "$@"\n'
+    write_executable(
+        wrapper,
+        f'#!/bin/sh\nprintf \'sed\\n\' >> "$SED_CALL_LOG"\nexec {shlex.quote(sed)} "$@"\n',
     )
-    wrapper.chmod(0o755)
     pairs = ["FIRST", "__SECOND__", "SECOND", r"literal\&|value"]
     for index in range(40):
         pairs.extend([f"KEY_{index}", f"value-{index}"])

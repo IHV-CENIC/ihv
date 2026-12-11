@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- Test doubles that write a script and then set its mode now call `write_executable` from
+  `tests/support/shell_script_test_support.py`. The change replaces 69 pairs of `write_text`
+  and `chmod(0o755)` calls in 42 test and support files, so one helper owns the UTF-8 encoding
+  and the executable mode.
 - Tracked-source discovery and the pytest collection rule now each have one owner in
   `dev/tools/`. `tracked_source_paths` lists tracked files for any Git pathspec, and
   `tracked_python_paths` uses it. `collected_tests` in `python_source_facts.py` replaces the

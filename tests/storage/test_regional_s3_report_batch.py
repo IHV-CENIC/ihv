@@ -9,6 +9,7 @@ import sys
 
 import pytest
 import yaml
+from tests.support.shell_script_test_support import write_executable
 
 
 @pytest.mark.parametrize(
@@ -45,7 +46,8 @@ def test_batch_guards_reads_and_requires_exact_downloaded_coverage(
     retained = tmp_path / "retained.txt"
     retained.write_text(names)
     fake = tmp_path / "rclone"
-    fake.write_text(
+    write_executable(
+        fake,
         f"#!{sys.executable}\n"
         + """import json,os,sys
 from pathlib import Path
@@ -79,9 +81,8 @@ elif args[0]=='check':
  Path(args[args.index('--combined')+1]).write_text(content)
 elif args[0]=='copyto':pass
 else:raise AssertionError(args)
-"""
+""",
     )
-    fake.chmod(0o755)
     calls = tmp_path / "calls.jsonl"
     result = subprocess.run(
         ["bash", str(root / "storage/scripts/copy_regional_s3_report_batch.sh")],

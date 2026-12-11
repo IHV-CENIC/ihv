@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from tests.support.shell_script_test_support import write_executable
 
 __all__ = ["ROOT", "Studio"]
 
@@ -78,10 +79,9 @@ class Studio:
         stub_bin = root / "bin"
         stub_bin.mkdir()
         pg_dump = stub_bin / "pg_dump"
-        pg_dump.write_text(
-            '#!/bin/sh\nprintf "dump:%s" "$*"\nexit "${STUB_PG_DUMP_EXIT:-0}"\n'
+        write_executable(
+            pg_dump, '#!/bin/sh\nprintf "dump:%s" "$*"\nexit "${STUB_PG_DUMP_EXIT:-0}"\n'
         )
-        pg_dump.chmod(0o755)
         (root / "stubs.bash").write_text(STUBS)
         self.calls.write_text("")
         self.env = {

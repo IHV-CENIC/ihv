@@ -8,20 +8,20 @@ import shutil
 import subprocess
 
 import pytest
+from tests.support.shell_script_test_support import write_executable
 
 
 def _fake_rclone(tmp_path: Path, *, mount_exit: int = 0) -> Path:
     """Write a fake rclone that records its arguments and exits with the given code."""
 
     executable = tmp_path / "rclone"
-    executable.write_text(
+    write_executable(
+        executable,
         "#!/bin/sh\n"
         'if [ "$1" = obscure ]; then printf obscured; exit 0; fi\n'
         'printf "%s\\n" "$@" >"$RCLONE_ARGS_PATH"\n'
         f"exit {mount_exit}\n",
-        encoding="utf-8",
     )
-    executable.chmod(0o755)
     return executable
 
 

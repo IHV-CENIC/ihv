@@ -7,6 +7,7 @@ import tarfile
 import pytest
 
 from dev.images import image_push_pipeline as pipeline
+from tests.support.shell_script_test_support import write_executable
 
 
 @pytest.mark.parametrize("image_key", ["sorter", "publisher"])
@@ -14,8 +15,7 @@ def test_core_support_context_contains_no_mcp_source(tmp_path, monkeypatch, imag
     """Core sorter and publisher recipes must export without retrieval-package inputs."""
     executable = tmp_path / "bin/kubectl"
     executable.parent.mkdir()
-    executable.write_text('#!/bin/sh\necho "Unexpected cluster call" >&2\nexit 99\n')
-    executable.chmod(0o755)
+    write_executable(executable, '#!/bin/sh\necho "Unexpected cluster call" >&2\nexit 99\n')
     monkeypatch.setenv("PATH", str(executable.parent) + os.pathsep + os.environ["PATH"])
     archive = tmp_path / "context.tgz"
     pipeline.prepare(Path(__file__).parents[2], pipeline.IMAGES[image_key], archive)

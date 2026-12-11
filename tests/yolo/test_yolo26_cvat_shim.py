@@ -19,6 +19,7 @@ from tests.support.k8s_manifest_support import (
     manifest_resource,
     pod_spec_of,
 )
+from tests.support.shell_script_test_support import write_executable
 
 
 def test_semantic_detector_advertises_only_reviewable_vineyard_labels(
@@ -302,10 +303,10 @@ def test_model_sync_names_a_missing_model_file(
     stub_dir = tmp_path / "bin"
     stub_dir.mkdir()
     # The stub stands in for a sync that copies only the staged files.
-    (stub_dir / "aws").write_text(
-        "#!/bin/sh\n" + "".join(f'printf x > "{model_dir / name}"\n' for name in staged)
+    write_executable(
+        stub_dir / "aws",
+        "#!/bin/sh\n" + "".join(f'printf x > "{model_dir / name}"\n' for name in staged),
     )
-    (stub_dir / "aws").chmod(0o755)
     result = subprocess.run(
         ["sh", "-ceu", _model_sync_script(deployment, model_dir)],
         capture_output=True,

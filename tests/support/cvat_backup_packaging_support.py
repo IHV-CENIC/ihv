@@ -7,6 +7,7 @@ import sys
 
 from storage.recovery import cvat_backend_backup as backup
 from tests.support.k8s_manifest_support import manifest_documents
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -30,14 +31,14 @@ def render_backup_jobs(tmp_path, monkeypatch, script: str, *arguments: str):
     commands.mkdir()
     record = tmp_path / "applied.yaml"
     kubectl = commands / "kubectl"
-    kubectl.write_text(
+    write_executable(
+        kubectl,
         f"#!{sys.executable}\n"
         "import os,sys\nfrom pathlib import Path\n"
         "record=Path(os.environ['APPLY_RECORD'])\n"
         "assert sys.argv[1:]==['apply','-f','-']\n"
-        "record.write_text(sys.stdin.read())\n"
+        "record.write_text(sys.stdin.read())\n",
     )
-    kubectl.chmod(0o755)
     monkeypatch.setenv("PATH", str(commands) + os.pathsep + os.environ["PATH"])
     monkeypatch.setenv("APPLY_RECORD", str(record))
     result = subprocess.run(

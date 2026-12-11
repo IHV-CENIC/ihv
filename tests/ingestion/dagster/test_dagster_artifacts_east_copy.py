@@ -13,6 +13,7 @@ import pytest
 import yaml
 
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -201,8 +202,7 @@ def _run_east_copy(
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir(exist_ok=True)
     rclone = fake_bin / "rclone"
-    rclone.write_text(f"#!{sys.executable}\n" + _FAKE_RCLONE)
-    rclone.chmod(0o755)
+    write_executable(rclone, f"#!{sys.executable}\n" + _FAKE_RCLONE)
     for name, text in {
         "flock": "#!/bin/sh\nexit 0\n",
         "df": (
@@ -211,8 +211,7 @@ def _run_east_copy(
         ),
     }.items():
         path = fake_bin / name
-        path.write_text(text)
-        path.chmod(0o755)
+        write_executable(path, text)
     script = _east_copy_script()
     # Shrink the fixture's inventory floor. Keep the actual copy/check/publish commands intact.
     # Rewrite script-owned scratch paths before inserting fixture paths containing /tmp/.
@@ -529,8 +528,7 @@ def test_east_only_readback_rejects_a_zero_filled_journal(
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     rclone = fake_bin / "rclone"
-    rclone.write_text("#!/bin/sh\nprintf 'Checked destination bytes.\\n'\n")
-    rclone.chmod(0o755)
+    write_executable(rclone, "#!/bin/sh\nprintf 'Checked destination bytes.\\n'\n")
 
     manifest = yaml.safe_load(
         (ROOT / "storage/k8s/dagster-artifacts-east-readback.job.yaml").read_text()

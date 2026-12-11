@@ -15,6 +15,7 @@ import yaml
 from tests.support.influx_runtime_test_support import prepend_image_source_dirs
 from tests.support.influx_runtime_test_support import watchdog as watchdog
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -169,8 +170,7 @@ def test_restore_drill_uses_selected_pool_and_cleans_scratch(tmp_path, valid):
         "influx": '#!/bin/sh\nprintf "ID\\nfirst\\nsecond\\n"\n',
     }.items():
         path = bin_dir / name
-        path.write_text(script)
-        path.chmod(0o755)
+        write_executable(path, script)
     result = subprocess.run(
         ["bash", str(RUNTIME / "restore_drill.sh")],
         env={

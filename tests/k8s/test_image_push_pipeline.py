@@ -289,8 +289,7 @@ def test_canonical_context_is_available_without_cluster_calls(tmp_path, monkeypa
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     kubectl = bin_dir / "kubectl"
-    kubectl.write_text("#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
-    kubectl.chmod(0o755)
+    write_executable(kubectl, "#!/bin/sh\necho 'Unexpected cluster call' >&2\nexit 99\n")
     monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
     prepared = pipeline.prepare(ROOT, pipeline.IMAGES[key], tmp_path / "context.tgz")
     assert prepared.image == pipeline.IMAGES[key]

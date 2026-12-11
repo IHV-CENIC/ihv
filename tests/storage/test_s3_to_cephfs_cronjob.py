@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 MANIFEST = Path("storage/k8s/s3-to-cephfs-cronjob.yaml")
@@ -109,12 +110,12 @@ def test_media_refresh_reports_sorted_failure_to_lease_sidecar(tmp_path: Path) -
     script = sync["args"][0].replace("/lease-status", str(status_dir))
     script = script.replace("/tmp/rclone.conf", str(tmp_path / "rclone.conf"))
     binary = tmp_path / "rclone"
-    binary.write_text(
+    write_executable(
+        binary,
         "#!/bin/sh\n"
         'printf "%s|%s|%s\\n" "$1" "$2" "$3" >> "$CALL_LOG"\n'
-        'if [ "$1" = copy ]; then exit 7; fi\n'
+        'if [ "$1" = copy ]; then exit 7; fi\n',
     )
-    binary.chmod(0o755)
     log = tmp_path / "calls.txt"
     env = {
         **os.environ,

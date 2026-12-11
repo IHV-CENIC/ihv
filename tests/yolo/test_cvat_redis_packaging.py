@@ -13,6 +13,7 @@ from dev.images.image_push_pipeline import IMAGES, prepare
 from tests.support.cvat_backup_packaging_support import render_backup_jobs
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.native_image_context import unpack_native_context
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,8 +23,7 @@ def test_operations_context_loads_the_flat_autoscaler_entrypoint(tmp_path, monke
     commands = tmp_path / "bin"
     commands.mkdir()
     kubectl = commands / "kubectl"
-    kubectl.write_text("#!/bin/sh\nexit 99\n")
-    kubectl.chmod(0o755)
+    write_executable(kubectl, "#!/bin/sh\nexit 99\n")
     monkeypatch.setenv("PATH", str(commands) + os.pathsep + os.environ["PATH"])
     archive = tmp_path / "operations.tgz"
     prepare(ROOT, IMAGES["operations"], archive)

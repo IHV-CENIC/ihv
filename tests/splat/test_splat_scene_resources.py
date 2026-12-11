@@ -13,6 +13,7 @@ import yaml
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
 from k8s.dev.k8s_resource_ratio import find_ratio_violations
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
+from tests.support.shell_script_test_support import write_executable
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -80,7 +81,8 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
     captured.mkdir()
     fake = tmp_path / "bin/kubectl"
     fake.parent.mkdir()
-    fake.write_text(
+    write_executable(
+        fake,
         f"#!{sys.executable}\n"
         "import os, pathlib, sys\n"
         "args = sys.argv[1:]\n"
@@ -105,9 +107,8 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
         "elif args[2] == 'logs':\n"
         "    pass\n"
         "else:\n"
-        "    raise SystemExit('Unexpected Kubernetes operation: ' + repr(args))\n"
+        "    raise SystemExit('Unexpected Kubernetes operation: ' + repr(args))\n",
     )
-    fake.chmod(0o755)
     keys = (
         set(settings)
         | set(PROFILES["alpha"])
@@ -306,7 +307,8 @@ def test_server_render_only_is_read_only_and_honors_stage_selection(tmp_path, co
     fake = tmp_path / "kubectl"
     state = tmp_path / "state.json"
     state.write_text(json.dumps({"unrelated-job": "preserve"}))
-    fake.write_text(
+    write_executable(
+        fake,
         f"#!{sys.executable}\n"
         "import json, os, pathlib, sys, yaml\n"
         "args = sys.argv[1:]\n"
@@ -322,9 +324,8 @@ def test_server_render_only_is_read_only_and_honors_stage_selection(tmp_path, co
         "elif args[2:4] == ['get', 'pvc']: pass\n"
         "elif args[2:4] == ['get', 'job']:\n"
         "    print('1' if args[-1].endswith('succeeded}') else '0')\n"
-        "else: raise SystemExit('Unexpected call: ' + repr(args))\n"
+        "else: raise SystemExit('Unexpected call: ' + repr(args))\n",
     )
-    fake.chmod(0o755)
     scene = tmp_path / "scene.yaml"
     scene.write_text(
         yaml.safe_dump(
@@ -390,12 +391,12 @@ def test_artifact_upload_preserves_configured_path_arguments(tmp_path):
     container = pod_spec_of(job)["containers"][0]
     aws = tmp_path / "bin/aws"
     calls = tmp_path / "aws.jsonl"
-    aws.write_text(
+    write_executable(
+        aws,
         f"#!{sys.executable}\nimport json, os, sys\n"
         "with open(os.environ['AWS_CALLS'], 'a') as log:\n"
-        "    log.write(json.dumps(sys.argv[1:]) + '\\n')\n"
+        "    log.write(json.dumps(sys.argv[1:]) + '\\n')\n",
     )
-    aws.chmod(0o755)
     env = {
         **os.environ,
         "PATH": f"{aws.parent}:{os.environ['PATH']}",

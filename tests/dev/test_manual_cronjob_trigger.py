@@ -6,7 +6,11 @@ import os
 import subprocess
 from pathlib import Path
 
-from tests.support.shell_script_test_support import read_lines, write_arg_logger_executable
+from tests.support.shell_script_test_support import (
+    read_lines,
+    write_arg_logger_executable,
+    write_executable,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -64,16 +68,14 @@ def test_storage_trigger_uses_shared_manual_cronjob_helper(tmp_path: Path) -> No
     storage_scripts_dir.mkdir(parents=True)
     shared_scripts_dir.mkdir(parents=True)
 
-    (storage_scripts_dir / "trigger_s3_to_cephfs_now.sh").write_text(
+    write_executable(
+        storage_scripts_dir / "trigger_s3_to_cephfs_now.sh",
         TRIGGER.read_text(encoding="utf-8"),
-        encoding="utf-8",
     )
-    (storage_scripts_dir / "trigger_s3_to_cephfs_now.sh").chmod(0o755)
-    (shared_scripts_dir / "cronjob_manual_trigger_common.sh").write_text(
+    write_executable(
+        shared_scripts_dir / "cronjob_manual_trigger_common.sh",
         HELPER.read_text(encoding="utf-8"),
-        encoding="utf-8",
     )
-    (shared_scripts_dir / "cronjob_manual_trigger_common.sh").chmod(0o755)
 
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()

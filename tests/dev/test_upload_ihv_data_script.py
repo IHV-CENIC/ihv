@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import subprocess
+from tests.support.shell_script_test_support import write_executable
 
 
 SCRIPT = Path(__file__).parents[2] / "storage/scripts/upload_ihv_data.sh"
@@ -128,23 +129,21 @@ def _run_uploader(
     fake_bin = upload_root.parent / "bin"
     fake_bin.mkdir()
     aws = fake_bin / "aws"
-    aws.write_text(
+    write_executable(
+        aws,
         "#!/usr/bin/env bash\n"
         'if [[ "$*" == *"get-bucket-versioning"* ]]; then\n'
         "    printf '%s\\n' \"${FAKE_VERSIONING_STATUS:-Enabled}\"\n"
         "fi\n",
-        encoding="utf-8",
     )
-    aws.chmod(0o755)
     rclone = fake_bin / "rclone"
-    rclone.write_text(
+    write_executable(
+        rclone,
         "#!/usr/bin/env bash\n"
         'printf "%s\\n" "$*" >> "$FAKE_CALLS"\n'
         'if [[ "$1" == check && "$*" == *IHV_UPLOAD* ]]; then\n'
         '  exit "$FAKE_AUDIT_FAILURE"\nfi\n',
-        encoding="utf-8",
     )
-    rclone.chmod(0o755)
     env = os.environ | {
         "AWS_ACCESS_KEY_ID": "test-key",
         "AWS_SECRET_ACCESS_KEY": "test-secret",
