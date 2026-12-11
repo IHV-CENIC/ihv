@@ -53,6 +53,7 @@ EXPECTED_CRONJOBS = {
     "ihv-wal-archive-receipt-check",
     "influxdb-backup",
     "influxdb-backup-central",
+    "influxdb-backup-south-east",
     "influxdb-metadata-snapshot",
     "influxdb-metadata-snapshot-central",
     "influxdb-restore-drill",
@@ -155,9 +156,10 @@ def test_east_archive_copy_has_independent_freshness_alert() -> None:
         "cvat-backend-backup-central",
         "cvat-backend-backup-east",
         "cvat-coordinated-backup-east",
+        "influxdb-backup-south-east",
     ),
 )
-def test_regional_s3_copy_alerts_cover_failure_staleness_and_deadline(cronjob: str) -> None:
+def test_regional_backup_alerts_cover_failure_staleness_and_deadline(cronjob: str) -> None:
     """Keep each regional copy visible after its daily schedule is enabled."""
 
     rules = _rule()["spec"]["groups"][0]["rules"]

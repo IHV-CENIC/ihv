@@ -130,7 +130,8 @@ items:
             metadata: {}
             spec:
               containers:
-                - args: *full-backup-command
+                - &regional-backup-container
+                  args: *full-backup-command
                   command:
                     - /bin/bash
                     - -c
@@ -179,3 +180,46 @@ items:
       schedule: 47 3 * * *
       successfulJobsHistoryLimit: 3
       suspend: false
+  - apiVersion: batch/v1
+    kind: CronJob
+    metadata:
+      name: influxdb-backup-south-east
+      namespace: nrp-thingsboard
+    spec:
+      schedule: 17 4 * * *
+      timeZone: Etc/UTC
+      concurrencyPolicy: Forbid
+      failedJobsHistoryLimit: 5
+      successfulJobsHistoryLimit: 3
+      jobTemplate:
+        spec:
+          activeDeadlineSeconds: 18000
+          backoffLimit: 2
+          template:
+            spec:
+              automountServiceAccountToken: false
+              containers:
+                - <<: *regional-backup-container
+                  env:
+                    - name: INFLUX_HOST
+                      value: http://nrp-thingsboard-influxdb-influxdb2:80
+                    - name: INFLUX_TOKEN
+                      valueFrom:
+                        secretKeyRef:
+                          key: admin-token
+                          name: nrp-thingsboard-influxdb-influxdb2-auth
+                    - name: RETAIN
+                      value: "14"
+                    - name: BACKUP_ROOT
+                      value: /backup/south-east-archives
+              nodeSelector:
+                kubernetes.io/hostname: rich-gw-40g-ps.gatech.edu
+              restartPolicy: Never
+              tolerations:
+                - effect: NoSchedule
+                  key: nautilus.io/reservation
+                  operator: Exists
+              volumes:
+                - name: backup
+                  persistentVolumeClaim:
+                    claimName: influxdb-standby-data

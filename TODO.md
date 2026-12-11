@@ -466,10 +466,13 @@ done.
     [Full-rule replay](tmp/tasks/dev/memory-rule-replay-2256-20261126-Yy69Xc/README.md) Wait:
     the next kube-state-metrics exporter recovery. Namespace access cannot repair the exporter.
 
-- [WAIT] Delete the old InfluxDB standby claim `influxdb-standby-data` on
-  `rook-ceph-block-south-east`. The standby now uses the West claim
-  `influxdb-standby-west-data`. On December 5 we answered "not yet". Wait: our approval of that
-  deletion.
+- [x] Keep the South-East InfluxDB claim `influxdb-standby-data` as a regional recovery copy.
+      The daily job backs up the West primary to a separate directory on the claim. An isolated
+      restore read all 98 archived shards and matched 979 source rows. The former standby files
+      remain on the claim.
+      [Restore check](tmp/tasks/dev/influx-south-east-20261211/verified.json)
+  - [WAIT] Verify the first natural `influxdb-backup-south-east` run at 04:17 UTC. The manual
+    run from the same CronJob passed. The failure and backup age alerts include the schedule.
 
 - [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,

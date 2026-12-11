@@ -427,19 +427,25 @@ the image resumes the old mirror from its original state without deleting the ne
 
 ## Independent full backups
 
-The deployment bundle at `sensors/influxdb/full-backup.yaml` defines two independent jobs.
+The deployment bundle at `sensors/influxdb/full-backup.yaml` defines three independent jobs.
 Apply that bundle with `kubectl -n nrp-thingsboard apply -f sensors/influxdb/full-backup.yaml`.
 The jobs share one command through a YAML anchor. Each mounts only its own backup PVC. West
 retains the `influxdb-backup` name and 03:17 UTC schedule. Central uses
 `influxdb-backup-central` at 03:47 UTC and retains the existing Central RWO node placement.
-Both use the pinned InfluxDB 2.7.12 image and retain 14 complete backups per destination.
+South-East uses `influxdb-backup-south-east` at 04:17 UTC. All three jobs use the pinned
+InfluxDB 2.9.1 tools and keep the newest 14 complete backups at each destination.
 
-Each job backs up the full instance directly. Regional backups therefore represent separate
-capture times. Neither job reads the other region. The command validates required metadata
-files, gzip integrity, and Bolt size and nonzero-byte counts. It publishes the timestamped
-backup directory only after those checks pass. Failed copies do not prune existing backups.
-These checks do not replace a restore drill. Independent alerts allow 30 hours between
-successes.
+Each job backs up the West primary directly at a different time. The command checks the
+required metadata files, gzip integrity, and Bolt size and nonzero-byte counts. It publishes
+the timestamped backup directory after those checks pass. Failed jobs preserve existing
+backups. Independent alerts allow 30 hours between successes.
+
+South-East uses the existing `influxdb-standby-data` claim on `rook-ceph-block-south-east`. The
+backup job mounts the claim at `/backup` and writes only under
+`/backup/south-east-archives/full`. Keep the former standby files on the claim. To verify a
+South-East backup, mount the claim read-only and select its exact timestamp. Restore to scratch
+storage with the original operator token. Use the isolation and row checks in the
+[full restore guide](../engine/README.md#restored-copy-rehearsal).
 
 The October 2 outage also blocked the full West backup on a node without the CephFS driver. The
 recovered backup completed on another West node at 04:36:10 UTC on October 3. A separate

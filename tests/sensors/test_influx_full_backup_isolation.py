@@ -18,14 +18,14 @@ MANIFEST = ROOT / "sensors/influxdb/full-backup.yaml"
 
 
 def jobs():
-    """Load the two full-backup jobs from their deployment bundle."""
+    """Load the full-backup jobs from their deployment bundle."""
     return yaml.safe_load(MANIFEST.read_text())["items"]
 
 
 def test_full_backup_jobs_have_independent_pvc_dependencies():
-    """A Central mount outage cannot prevent the West backup from starting."""
+    """Each regional full backup can run with only its own claim mounted."""
     items = jobs()
-    assert len(items) == 2
+    assert len(items) == 3
     claims = set()
     scripts = set()
     for item in items:
@@ -49,10 +49,19 @@ def test_full_backup_jobs_have_independent_pvc_dependencies():
                     "values": ["bw6600-01.ts.fresnostate.edu"],
                 }
             ]
-        else:
+        elif claim == "influx-backup-central":
             assert pod["nodeSelector"] == {"kubernetes.io/hostname": "nrp-c16.nysernet.org"}
             assert "affinity" not in pod
-    assert claims == {"influx-backup", "influx-backup-central"}
+        else:
+            assert pod["nodeSelector"] == {
+                "kubernetes.io/hostname": "rich-gw-40g-ps.gatech.edu"
+            }
+            assert not pod["automountServiceAccountToken"]
+            env = {entry["name"]: entry.get("value") for entry in container["env"]}
+            assert env["BACKUP_ROOT"] == "/backup/south-east-archives"
+            assert item["spec"]["schedule"] == "17 4 * * *"
+            assert item["spec"]["timeZone"] == "Etc/UTC"
+    assert claims == {"influx-backup", "influx-backup-central", "influxdb-standby-data"}
     assert len(scripts) == 1
 
 

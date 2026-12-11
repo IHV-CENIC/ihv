@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- The South-East InfluxDB claim now receives a daily full backup from West. Backups use a
+  separate directory on the former standby claim. The first isolated restore read all 98
+  archived shards and matched 979 source rows.
+  [Restore check](tmp/tasks/dev/influx-south-east-20261211/verified.json)
 - Alert-audit, ThingsBoard, and Map PostGIS have staggered daily base backup schedules on their
   existing East S3 paths. Automatic expiry stays off while fresh restores are checked. The
   alert-audit restore matched 6,857 source events. A separate namespace WAL-G probe wrote a
