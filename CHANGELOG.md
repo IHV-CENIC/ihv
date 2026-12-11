@@ -18,6 +18,12 @@
   `kubectl patch` still owned the hub's required node affinity, so the first upgrade failed
   with no change, and revision 60 used `--force-conflicts` to give the field to Helm.
   [Hub move](tmp/tasks/dev/jhub-proxy-west-1211/README.md#hub-off-the-core-services-nodes)
+- The December 11 node review kept all 14 due records until December 18. Each node still had a
+  fault, or more than 10 not-Ready minutes in seven days, or a not-Ready minute in the last 72
+  hours. Native DNS probes on both Northwestern nodes again timed out to one CoreDNS Pod in all
+  10 rounds, and the control node passed. The `core-services` profile keeps its nine nodes. The
+  live review registry matches the repository file.
+  [Review](tmp/tasks/dev/node-review-1211/README.md)
 
 ## 2026-12-10
 

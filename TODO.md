@@ -307,29 +307,38 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 11, 15, and 16 reviews in the subtasks.
+  Wait: the December 15, 16, and 18 reviews in the subtasks.
   - [WAIT] Review the seven records kept on December 9. Wait: their review date, December 16.
   - [WAIT] Review the 23 rules kept on December 8 for a current fault by December 15. Wait:
     their review date, December 15.
+  - [WAIT] Review the 14 records kept on December 11. Each one still had a fault or did not
+    meet the release rule. [December 11 review](tmp/tasks/dev/node-review-1211/README.md) Wait:
+    their review date, December 18.
   - [WAIT] Review the 18 records due January 2. Their workloads have no copy that runs without
     side effects.
     [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md#registry-result)
     Wait: their review date, January 2.
-  - [WAIT] Recheck the `starlightdtn108` and `gdc-mren-dtn` CoreDNS paths on December 11 with
-    the Northwestern native Jobs. On December 4 `starlightdtn108`, and on December 8
-    `gdc-mren-dtn`, could not reach the CoreDNS Pod on `ps-sdmz.southalabama.edu` over UDP or
-    TCP, and the control node could. Their holds stay.
-    [December 4 check](tmp/tasks/dev/northwestern-dns-1204/README.md) and
-    [December 8 check](tmp/tasks/dev/node-review-1208/README.md#gdc-mren-dtn-dns-probe) Wait:
-    December 11.
-  - [WAIT] Review the `core-services` profile on December 11 with a new seven-day boot count.
-    Four of the moved services now share `exp-19-11.sdsc.optiputer.net`. Count
-    `k8s-haosu-07.sdsc.optiputer.net` too. It booted 4 times in seven days, the last at 10:59
-    UTC on December 4. In the next 80 minutes, two short-deadline Jobs on it failed while the
-    node went not Ready. On December 5 three alert senders on it and two on
-    `k8s-haosu-03.sdsc.optiputer.net` failed by deadline, after image pulls waited 1 to 9
-    minutes in the node queue. [Failures](tmp/tasks/dev/haosu07-deadlines-1204/README.md) Wait:
-    December 11, for a full seven-day boot count.
+  - [x] Recheck the `starlightdtn108` and `gdc-mren-dtn` CoreDNS paths on December 11 with the
+        Northwestern native Jobs. On December 4 `starlightdtn108`, and on December 8
+        `gdc-mren-dtn`, could not reach the CoreDNS Pod on `ps-sdmz.southalabama.edu` over UDP
+        or TCP, and the control node could.
+        [December 4 check](tmp/tasks/dev/northwestern-dns-1204/README.md) and
+        [December 8 check](tmp/tasks/dev/node-review-1208/README.md#gdc-mren-dtn-dns-probe) At
+        05:02 UTC on December 11 both nodes still timed out to that Pod in all 10 rounds, and
+        the control node passed all 450 checks. Their holds stay until December 18.
+        [December 11 check](tmp/tasks/dev/node-review-1211/README.md#northwestern-dns-probe)
+  - [x] Review the `core-services` profile on December 11 with a new seven-day boot count. Four
+        of the moved services now share `exp-19-11.sdsc.optiputer.net`. Count
+        `k8s-haosu-07.sdsc.optiputer.net` too. It booted 4 times in seven days, the last at
+        10:59 UTC on December 4. In the next 80 minutes, two short-deadline Jobs on it failed
+        while the node went not Ready. On December 5 three alert senders on it and two on
+        `k8s-haosu-03.sdsc.optiputer.net` failed by deadline, after image pulls waited 1 to 9
+        minutes in the node queue. [Failures](tmp/tasks/dev/haosu07-deadlines-1204/README.md)
+        On December 11 `ucm-fiona01` booted 44 times in seven days, `ry-gpu-08` 33, and
+        `k8s-chase-ci-07` 26, so the profile keeps its nine nodes. `exp-19-11` and
+        `k8s-haosu-07` booted once each, so `k8s-haosu-07` does not join it. The hub now uses
+        the profile too.
+        [Boots](tmp/tasks/dev/node-review-1211/README.md#core-services-profile)
   - [WAIT] Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five
     CNPG Cluster consumers at their next coordinated restart. An affinity change restarts their
     instances. On December 3 an affinity-only patch added the exclusion to the four CronJobs
@@ -352,10 +361,12 @@ done.
     `nautilus.io/issue` taints and GPU capacity block the original workload checks. Only the
     platform can remove the taints.
   - [WAIT] Qualify production delivery and capture on `bak-hpc1.csub.edu`. The node was
-    cordoned at 02:14 UTC on December 4, so its copies could not run. Review on December 11.
+    cordoned at 02:14 UTC on December 4, so its copies could not run.
     [CSU retry fixture](tmp/tasks/dev/csub-retry-nPJEGi/README.md) and
-    [December 4 review](tmp/tasks/dev/node-review-1204/README.md#current-faults) Wait: the
-    December 11 review. The node was cordoned on December 4.
+    [December 4 review](tmp/tasks/dev/node-review-1204/README.md#current-faults) On December 11
+    it was no longer cordoned, but it had 13 not-Ready minutes in seven days, the last at 21:05
+    UTC on December 10. [December 11 review](tmp/tasks/dev/node-review-1211/README.md) Wait:
+    the December 18 review.
   - [WAIT] Qualify scheduled backend backup and coordinated cloud capture on Fullerton GPU 06.
     Namespace access cannot trace the link that drops full-size TLS segments. Keep the hold.
     Repeat the paired TLS Jobs monthly, and clear the hold only after the default attempts
