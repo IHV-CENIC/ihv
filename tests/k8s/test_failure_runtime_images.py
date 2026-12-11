@@ -25,7 +25,7 @@ def _runtime_package_markers() -> list[str]:
 # qualify the Bash, Python, and rclone sender paths on a new digest before changing it here.
 QUALIFIED_RUNTIME_IMAGE = (
     "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
-    "ac170f6afb78da9baf4d6c68881b6800e44a2b3eaa3885fd86f73b7625582ddc"
+    "322a63b42ff2c15c91e1fa64c6b3ec9fab999e0c35d021b9439498f0fbfa13ac"
 )
 # Failure-alert senders keep the archive settings for a future enabled notification.
 SENDER_CRONJOBS = frozenset(
