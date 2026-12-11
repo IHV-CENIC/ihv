@@ -11,6 +11,7 @@ from typing import Any
 
 import requests
 
+from tests.support.http_server_support import serving
 from tests.support.map_frontend_nginx_support import (
     FRONTEND_NGINX_CONFIG,
     running_frontend_nginx,
@@ -71,11 +72,8 @@ class _CountingServer(ThreadingHTTPServer):
 
 def test_frontend_reuses_one_connection_for_each_service(tmp_path: Path) -> None:
     """Two requests on each proxied route must share one connection to its Service."""
-    upstream = _CountingServer()
-    thread = threading.Thread(target=upstream.serve_forever, daemon=True)
-    thread.start()
     statuses = []
-    try:
+    with serving(_CountingServer()) as upstream:
         services = dict.fromkeys(SERVICES, upstream.server_port)
         with running_frontend_nginx(tmp_path, services=services) as url:
             with requests.Session() as session:
@@ -84,10 +82,6 @@ def test_frontend_reuses_one_connection_for_each_service(tmp_path: Path) -> None
                     for _ in range(2):
                         response = session.get(f"{url}{route}probe", timeout=5)
                         statuses.append(response.status_code)
-    finally:
-        upstream.shutdown()
-        upstream.server_close()
-        thread.join(timeout=5)
 
     assert statuses == [200] * 2 * len(SERVICES)
     assert upstream.requests == [("HTTP/1.1", None)] * 2 * len(SERVICES)

@@ -3,12 +3,12 @@
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 from sensors.influxdb.public_client import load_public_readings
+from tests.support.http_server_support import serving
 
 
 @contextmanager
@@ -66,15 +66,8 @@ def anonymous_api(extra_field=False, metadata=False, timestamps=None, depth=Fals
         def log_message(self, *args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
         yield f"http://127.0.0.1:{server.server_port}/anonymous/v1", requests
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
 
 
 def test_public_reader_has_no_credentials_or_private_fields(monkeypatch):

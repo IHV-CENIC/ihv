@@ -6,10 +6,11 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from threading import Thread
 
 import pytest
 import yaml
+
+from tests.support.http_server_support import serving
 
 
 MANIFEST = Path("storage/k8s/qdrant-snapshot-east.yaml")
@@ -71,20 +72,14 @@ def test_copy_publishes_only_a_matching_east_snapshot(
     ][0]
     assert 'base = "http://qdrant:6333"' in code
     assert 'root = Path("/backup")' in code
-    with ThreadingHTTPServer(("127.0.0.1", 0), Source) as server:
-        thread = Thread(target=server.serve_forever)
-        thread.start()
-        try:
-            code = code.replace(
-                'base = "http://qdrant:6333"',
-                f'base = "http://127.0.0.1:{server.server_port}"',
-            ).replace('root = Path("/backup")', f"root = Path({str(tmp_path)!r})")
-            result = subprocess.run(
-                [sys.executable, "-c", code], capture_output=True, text=True, timeout=15
-            )
-        finally:
-            server.shutdown()
-            thread.join()
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Source)) as server:
+        code = code.replace(
+            'base = "http://qdrant:6333"',
+            f'base = "http://127.0.0.1:{server.server_port}"',
+        ).replace('root = Path("/backup")', f"root = Path({str(tmp_path)!r})")
+        result = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, timeout=15
+        )
 
     assert deleted == ["/snapshots/" + SNAPSHOT_NAME]
     assert not (tmp_path / "snapshots" / (SNAPSHOT_NAME + ".part")).exists()

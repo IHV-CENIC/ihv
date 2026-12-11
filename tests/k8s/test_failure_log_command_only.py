@@ -8,13 +8,13 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from threading import Thread
 
 import pytest
 import yaml
 
 from k8s.failure_logging import persist_k8s_failure_logs as persistence
 from tests.support.cvat_backup_packaging_support import render_backup_jobs
+from tests.support.http_server_support import serving
 from tests.support.native_image_context import unpack_native_context
 
 JOB_LIBRARY = Path(__file__).resolve().parents[2] / "k8s/jobs/kubernetes_manifest_jobs.sh"
@@ -36,15 +36,8 @@ def _s3_uploads():
             self.send_header("Content-Length", "0")
             self.end_headers()
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
         yield f"http://127.0.0.1:{server.server_port}", uploads
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
 
 
 @pytest.mark.parametrize("exit_code", [0, 7])

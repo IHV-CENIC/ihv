@@ -1,8 +1,9 @@
 """Protect interval summaries: alignment, statistics, decoding, aliases, and admission."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
-import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -11,6 +12,7 @@ from sensors.influxdb.public_api import server as public_server
 from sensors.influxdb.public_api.query import ResponseLimit, Selection, public_rows
 from sensors.influxdb.public_api.server import PublicAPI
 from sensors.influxdb.public_api.summaries import SummarySelection, summarize
+from tests.support.http_server_support import serving
 
 NOW = datetime(2026, 9, 17, tzinfo=timezone.utc)
 WINDOW = "start=2026-09-16T00:00:00Z&stop=2026-09-16T03:00:00Z"
@@ -172,8 +174,9 @@ def test_flux_reads_the_readings_source_without_sorting_or_paging() -> None:
     assert selection.interval_seconds == 300
 
 
-def upstream_server(body: bytes) -> ThreadingHTTPServer:
-    """Serve one fixed standby response on a local port."""
+@contextmanager
+def upstream_server(body: bytes) -> Iterator[ThreadingHTTPServer]:
+    """Serve one fixed standby response on a local port until the block exits."""
 
     class Upstream(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:
@@ -185,15 +188,13 @@ def upstream_server(body: bytes) -> ThreadingHTTPServer:
             self.end_headers()
             self.wfile.write(body)
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    return server
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Upstream)) as server:
+        yield server
 
 
 def test_summary_route_streams_the_standby_response() -> None:
     """The route returns summaries from a real upstream HTTP response."""
-    upstream = upstream_server(rows(("2026-09-16T00:05:00Z", "7", SENSOR_A)).encode())
-    try:
+    with upstream_server(rows(("2026-09-16T00:05:00Z", "7", SENSOR_A)).encode()) as upstream:
         api = PublicAPI("token", b"a" * 32, host=f"http://127.0.0.1:{upstream.server_port}")
         status, body = api.get(
             f"/anonymous/v1/summaries?measurement=temperature&{WINDOW}&interval_seconds=3600"
@@ -201,24 +202,17 @@ def test_summary_route_streams_the_standby_response() -> None:
         assert status == 200
         assert body["series"][0]["buckets"][0]["mean"] == 7.0
         assert api.get("/anonymous/v1/summaries?interval_seconds=oops")[0] == 400
-    finally:
-        upstream.shutdown()
-        upstream.server_close()
 
 
 def test_summary_response_limit_is_measured(monkeypatch: pytest.MonkeyPatch) -> None:
     """A standby body over the summary limit fails with a redacted 502 and a metric."""
     monkeypatch.setattr(public_server, "SUMMARY_MAX_RESPONSE_BYTES", 64)
     many = [("2026-09-16T00:05:00Z", "7", SENSOR_A)] * 10
-    upstream = upstream_server(rows(*many).encode())
-    try:
+    with upstream_server(rows(*many).encode()) as upstream:
         api = PublicAPI("token", b"a" * 32, host=f"http://127.0.0.1:{upstream.server_port}")
         status, body = api.get(f"/anonymous/v1/summaries?{WINDOW}&interval_seconds=3600")
         assert status == 502 and "private" not in json.dumps(body)
         assert b'stage="body",reason="response_limit"} 1' in api.metrics()
-    finally:
-        upstream.shutdown()
-        upstream.server_close()
 
 
 def test_summaries_have_their_own_query_capacity() -> None:
@@ -271,27 +265,19 @@ def test_interval_cap_counts_as_a_response_limit(monkeypatch: pytest.MonkeyPatch
 
     monkeypatch.setattr(summaries, "MAX_TOTAL_BUCKETS", 1)
     body = rows(*((f"2026-09-16T00:0{i}:00Z", "1", f"device-{i}") for i in range(2)))
-    upstream = upstream_server(body.encode())
-    try:
+    with upstream_server(body.encode()) as upstream:
         api = PublicAPI("token", b"a" * 32, host=f"http://127.0.0.1:{upstream.server_port}")
         assert api.get(f"/anonymous/v1/summaries?{WINDOW}")[0] == 502
         assert b'stage="body",reason="response_limit"} 1' in api.metrics()
-    finally:
-        upstream.shutdown()
-        upstream.server_close()
 
 
 def test_summary_stream_deadline_is_measured(monkeypatch: pytest.MonkeyPatch) -> None:
     """A stream past its total deadline fails as a timeout with a redacted 502."""
     monkeypatch.setattr(public_server, "SUMMARY_DEADLINE_SECONDS", -1.0)
-    upstream = upstream_server(rows(("2026-09-16T00:05:00Z", "7", SENSOR_A)).encode())
-    try:
+    with upstream_server(rows(("2026-09-16T00:05:00Z", "7", SENSOR_A)).encode()) as upstream:
         api = PublicAPI("token", b"a" * 32, host=f"http://127.0.0.1:{upstream.server_port}")
         assert api.get(f"/anonymous/v1/summaries?{WINDOW}")[0] == 502
         assert b'stage="body",reason="timeout"} 1' in api.metrics()
-    finally:
-        upstream.shutdown()
-        upstream.server_close()
 
 
 @pytest.mark.parametrize("route", ["readings", "summaries"])
@@ -309,12 +295,7 @@ def test_a_cut_upstream_stream_returns_502(route: str) -> None:
             self.end_headers()
             self.wfile.write(HEADER.encode())
 
-    upstream = ThreadingHTTPServer(("127.0.0.1", 0), Short)
-    threading.Thread(target=upstream.serve_forever, daemon=True).start()
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Short)) as upstream:
         api = PublicAPI("token", b"a" * 32, host=f"http://127.0.0.1:{upstream.server_port}")
         assert api.get(f"/anonymous/v1/{route}?{WINDOW}")[0] == 502
         assert b'stage="body",reason="transport"} 1' in api.metrics()
-    finally:
-        upstream.shutdown()
-        upstream.server_close()

@@ -6,7 +6,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import re
-from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -14,6 +13,7 @@ import pytest
 from sensors.influxdb.public_api.server import PublicAPI, handler_for
 from sensors.influxdb.public_client import load_public_readings
 from sensors.influxdb.public_readings import COLUMNS, METADATA_COLUMNS
+from tests.support.http_server_support import serving
 
 QUALITY = ("response_format", "checksum_status", "potential_quality", "temperature_quality")
 
@@ -71,24 +71,13 @@ def api_pair(*, gap=False, corrupt=False):
             super().do_GET()
 
     public = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threads = [
-        Thread(target=server.serve_forever, daemon=True) for server in (standby, public)
-    ]
-    for thread in threads:
-        thread.start()
-    try:
+    # The public server stops first because it forwards to the standby server.
+    with serving(standby), serving(public):
         yield (
             f"http://127.0.0.1:{public.server_port}/anonymous/v1",
             upstream_requests,
             public_requests,
         )
-    finally:
-        for server in (public, standby):
-            server.shutdown()
-            server.server_close()
-        for thread in threads:
-            thread.join(timeout=5)
-            assert not thread.is_alive()
 
 
 @pytest.mark.parametrize("metadata", [False, True])

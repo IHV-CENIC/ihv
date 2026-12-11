@@ -10,10 +10,11 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+
+from tests.support.http_server_support import serving
 
 
 SCRIPT = Path(__file__).parents[2] / "storage/scripts/upload_ihv_data.sh"
@@ -81,15 +82,8 @@ def _s3_directory_fixture() -> Iterator[tuple[str, list[tuple[str, str]]]]:
             self.end_headers()
             self.wfile.write(body)
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
         yield f"http://127.0.0.1:{server.server_port}", requests
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
 
 
 def test_audit_downloads_directory_contents_despite_exact_key_objects(

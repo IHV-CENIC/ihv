@@ -6,12 +6,12 @@ from contextlib import contextmanager
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import threading
 
 import pytest
 
 from ingestion.dagster.dagster_application_health import check_application, main
 from tests.support.dagster_run_pod_health_test_support import run_health_script
+from tests.support.http_server_support import serving
 
 
 HEALTHY = {
@@ -44,15 +44,8 @@ def graphql_server(payload, status=200):
         def log_message(self, format, *args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
         yield f"http://127.0.0.1:{server.server_port}/graphql", requests
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join()
 
 
 def test_application_health_reads_runs_and_repository():

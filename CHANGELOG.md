@@ -2,6 +2,12 @@
 
 ## 2026-12-10
 
+- Nineteen test files now run their local HTTP servers through `serving` in
+  `tests/support/http_server_support.py`. It stops the server, closes its socket, and joins the
+  thread, even when the test body fails. Before, each test did this by hand. The public summary
+  tests never joined their server threads, and five other joins had no time limit. Every join
+  now stops after 5 seconds and fails the test if the thread is still alive. Two tests cover
+  the helper.
 - The failure-alert state store and the CVAT import autoscaler now build their Kubernetes
   client with `KubernetesServiceAccountClient.from_environment`. The autoscaler no longer
   carries its own token, CA, and strict X.509 setup, and the operations image now ships

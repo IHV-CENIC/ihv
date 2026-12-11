@@ -2,7 +2,6 @@
 
 from http.client import HTTPConnection
 import json
-import threading
 from unittest.mock import MagicMock, Mock
 
 import pytest
@@ -14,6 +13,7 @@ from map.postgres.postgres_tls_service import (
     health_server,
     reload_database,
 )
+from tests.support.http_server_support import serving
 
 
 @pytest.mark.parametrize("fails", [False, True])
@@ -66,10 +66,9 @@ def test_failed_check_removes_success_and_next_check_recovers():
 
 
 def test_http_endpoint_reports_reload_state_without_database_access():
+    """Answer health and unknown routes from reload state alone."""
     health = ReloadHealth()
-    with health_server(health, ("127.0.0.1", 0)) as server:
-        worker = threading.Thread(target=server.serve_forever, daemon=True)
-        worker.start()
+    with serving(health_server(health, ("127.0.0.1", 0))) as server:
         connection = HTTPConnection("127.0.0.1", server.server_port, timeout=2)
         try:
             connection.request("GET", "/healthz")
@@ -90,9 +89,6 @@ def test_http_endpoint_reports_reload_state_without_database_access():
             response.read()
         finally:
             connection.close()
-            server.shutdown()
-            worker.join(2)
-        assert not worker.is_alive()
 
 
 @pytest.mark.parametrize("tls_only", [False, True])

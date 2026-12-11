@@ -2,11 +2,11 @@
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-import threading
 
 import pytest
 import requests
 
+from tests.support.http_server_support import serving
 from tests.support.map_frontend_nginx_support import running_frontend_nginx
 
 
@@ -36,19 +36,12 @@ class EchoHeaders(BaseHTTPRequestHandler):
 def stac_proxy(tmp_path_factory):
     """Run the authored proxy fragment against one local header echo server."""
     temporary = tmp_path_factory.mktemp("stac-proxy")
-    server = ThreadingHTTPServer(("127.0.0.1", 0), EchoHeaders)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), EchoHeaders)) as server:
         services = {"map-stac-api:8080": server.server_port}
         with running_frontend_nginx(temporary, services=services) as url:
             with requests.Session() as session:
                 session.trust_env = False
                 yield session, url
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
 
 
 @pytest.mark.parametrize(

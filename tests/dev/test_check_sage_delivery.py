@@ -10,6 +10,8 @@ import threading
 
 import pytest
 
+from tests.support.http_server_support import serving
+
 
 PLUGIN = "registry.sagecontinuum.org/ordingj/ihv-cenic-chirpstack-devices:0.2.5"
 
@@ -66,16 +68,12 @@ def _server(body, status=200, content_length=None, slow=False):
                 pass
 
     stopped = threading.Event()
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = threading.Thread(target=lambda: server.serve_forever(poll_interval=0.01))
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{server.server_port}/query", requests
-    finally:
-        stopped.set()
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=2)
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/query", requests
+        finally:
+            # Release slow streams before the server stops.
+            stopped.set()
 
 
 def _run(body, status=200, content_length=None, slow=False, timeout_seconds=20):

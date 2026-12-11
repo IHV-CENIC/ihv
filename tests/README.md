@@ -7,6 +7,10 @@ Test cases follow the production domain under named subfolders. Shared test help
 run from `ingestion/dagster/` in the separate Map dependency environment. The Makefile retains
 that split for both collection and execution.
 
+`support/http_server_support.py` owns the local test-server lifecycle. Each test builds its own
+handler and server, and `serving(server)` runs it on a daemon thread. When the block ends, even
+when the block raises, `serving` stops the server, closes its socket, and joins the thread.
+
 `test_s3_media_localization.py` checks temporary-file cleanup after normal exits, consumer
 errors, partial sidecar staging, and GPS parser errors. Downloads use local test files.
 

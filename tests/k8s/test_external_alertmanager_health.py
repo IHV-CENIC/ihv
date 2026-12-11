@@ -7,13 +7,13 @@ from pathlib import Path
 import copy
 import shutil
 import subprocess
-import threading
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import yaml
 
 from k8s.monitoring import external_cluster_monitor as monitor
+from tests.support.http_server_support import serving
 
 
 @contextmanager
@@ -49,17 +49,8 @@ def _server(alert_payload):
             self.end_headers()
             self.wfile.write(body)
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = threading.Thread(
-        target=lambda: server.serve_forever(poll_interval=0.01), daemon=True
-    )
-    thread.start()
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
         yield f"http://127.0.0.1:{server.server_port}", requests
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=2)
 
 
 def _payload(value):

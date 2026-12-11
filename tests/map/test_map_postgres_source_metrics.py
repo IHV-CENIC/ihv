@@ -1,7 +1,6 @@
 """Verify native source telemetry against PostgreSQL and through the cached HTTP route."""
 
 from http.client import HTTPConnection
-import threading
 from unittest.mock import MagicMock, Mock
 
 import psycopg2
@@ -9,6 +8,7 @@ import pytest
 
 from map.postgres.postgres_source_metrics import SourceMetrics
 from map.postgres.postgres_tls_service import ReloadHealth, health_server
+from tests.support.http_server_support import serving
 from tests.support.postgres_runtime_test_support import postgres_socket  # noqa: F401
 
 
@@ -77,9 +77,7 @@ def test_http_stale_failure_recovery_does_not_change_certificate_health(monkeypa
     read = Mock(side_effect=[b"metric 1\n", RuntimeError("private detail"), b"metric 2\n"])
     monkeypatch.setattr(metrics, "_read_database", read)
     health = ReloadHealth()
-    with health_server(health, ("127.0.0.1", 0), metrics) as server:
-        worker = threading.Thread(target=server.serve_forever, daemon=True)
-        worker.start()
+    with serving(health_server(health, ("127.0.0.1", 0), metrics)) as server:
         connection = HTTPConnection("127.0.0.1", server.server_port, timeout=2)
         try:
             for collect, advance, expected in [
@@ -99,8 +97,6 @@ def test_http_stale_failure_recovery_does_not_change_certificate_health(monkeypa
                 assert health.response()[0] == 503
         finally:
             connection.close()
-            server.shutdown()
-            worker.join(2)
 
 
 def test_missing_wal_row_returns_unavailable(monkeypatch):

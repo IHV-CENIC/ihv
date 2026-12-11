@@ -3,7 +3,6 @@
 from datetime import datetime, timezone
 import json
 from pathlib import Path
-import threading
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from http.server import ThreadingHTTPServer
@@ -13,6 +12,7 @@ import pytest
 from sensors.influxdb.public_api import query as public_query
 from sensors.influxdb.public_api.query import Selection, public_rows
 from sensors.influxdb.public_api.server import PublicAPI, handler_for
+from tests.support.http_server_support import serving
 
 METADATA_FIELDS = {
     "device_name",
@@ -137,11 +137,8 @@ def test_rate_and_concurrency_rejections_are_measurable() -> None:
 def test_http_mutations_and_raw_queries_are_rejected() -> None:
     """Exercise the real HTTP handler without connecting to any database."""
     api = PublicAPI("secret", b"a" * 32)
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(api))
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    base = f"http://127.0.0.1:{server.server_port}"
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), handler_for(api))) as server:
+        base = f"http://127.0.0.1:{server.server_port}"
         for method in ("POST", "PUT", "DELETE", "PATCH"):
             with pytest.raises(HTTPError) as caught:
                 urlopen(Request(base + "/anonymous/v1/readings", method=method), timeout=2)
@@ -154,10 +151,6 @@ def test_http_mutations_and_raw_queries_are_rejected() -> None:
             urlopen(base + "/anonymous/v1/readings?query=secret", timeout=2)
         assert caught.value.code == 400
         caught.value.close()
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join()
 
 
 def test_source_nanoseconds_are_preserved() -> None:
@@ -199,10 +192,7 @@ def test_upstream_transport_does_not_follow_redirects_or_leak_errors(status: int
 
         do_GET = do_POST
 
-    upstream = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
-    thread = threading.Thread(target=upstream.serve_forever, daemon=True)
-    thread.start()
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Upstream)) as upstream:
         api = PublicAPI(
             "test-read-token", b"a" * 32, host=f"http://127.0.0.1:{upstream.server_port}"
         )
@@ -213,10 +203,6 @@ def test_upstream_transport_does_not_follow_redirects_or_leak_errors(status: int
             assert body["readings"][0]["altitude_asl_m"] == 40.171
         assert len(calls) == 1
         assert "private-" not in json.dumps(body)
-    finally:
-        upstream.shutdown()
-        upstream.server_close()
-        thread.join()
 
 
 def test_reading_publishes_canonical_device_metadata() -> None:

@@ -14,6 +14,7 @@ import time
 import pytest
 
 from ingestion.odm.direct_odm_local_job import _local_upload_script, _upload_result_script
+from tests.support.http_server_support import serving
 
 
 def test_upload_resumes_after_http_failures_without_resending_verified_raster(tmp_path: Path):
@@ -111,28 +112,18 @@ def test_upload_resumes_after_http_failures_without_resending_verified_raster(tm
                     time.sleep(0.05)
             else:
                 pytest.fail("Loopback rclone server did not start")
-            with ThreadingHTTPServer(("127.0.0.1", 0), Proxy) as proxy:
-                thread = threading.Thread(target=proxy.serve_forever, daemon=True)
-                thread.start()
-                try:
-                    destination = (
-                        f":webdav,url='http://127.0.0.1:{proxy.server_port}':/output/"
-                    )
-                    command = _upload_result_script(
-                        str(work), destination, "unused-checkpoint"
-                    )
-                    script = _local_upload_script(command, str(tmp_path / "diagnostics"))
-                    script = script.replace("/config/rclone", str(tmp_path / "config"))
-                    result = subprocess.run(
-                        ["/bin/sh", "-c", script],
-                        capture_output=True,
-                        text=True,
-                        timeout=90,
-                        env={**os.environ, "AWS_S3_ENDPOINT": "https://example.invalid"},
-                    )
-                finally:
-                    proxy.shutdown()
-                    thread.join(timeout=5)
+            with serving(ThreadingHTTPServer(("127.0.0.1", 0), Proxy)) as proxy:
+                destination = f":webdav,url='http://127.0.0.1:{proxy.server_port}':/output/"
+                command = _upload_result_script(str(work), destination, "unused-checkpoint")
+                script = _local_upload_script(command, str(tmp_path / "diagnostics"))
+                script = script.replace("/config/rclone", str(tmp_path / "config"))
+                result = subprocess.run(
+                    ["/bin/sh", "-c", script],
+                    capture_output=True,
+                    text=True,
+                    timeout=90,
+                    env={**os.environ, "AWS_S3_ENDPOINT": "https://example.invalid"},
+                )
         finally:
             backend.terminate()
             backend.wait(timeout=10)

@@ -26,6 +26,8 @@ import uuid
 
 import pytest
 
+from tests.support.http_server_support import serving
+
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 CHUNKED_PUBLISHER = REPOSITORY_ROOT / "k8s/images/publish_image_directory_chunks.sh"
@@ -346,14 +348,8 @@ def publisher(tmp_path: Path) -> Iterator[Publisher]:
         "IMAGE_PUBLISH_CHUNK_SIZE_BYTES": str(CHUNK_BYTES),
         "IMAGE_PUBLISH_REQUEST_TIMEOUT": str(REQUEST_TIMEOUT),
     }
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
+    with serving(server):
         yield Publisher(registry, directory, environment)
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
 
 
 def test_attempt_stops_between_chunks_before_its_deadline_and_the_next_attempt_resumes(

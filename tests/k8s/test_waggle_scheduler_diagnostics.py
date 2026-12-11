@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from k8s.waggle.waggle_scheduler_diagnostics import collect
+from tests.support.http_server_support import serving
 
 
 PRIVATE = "PRIVATE_PAYLOAD_OR_TOKEN"
@@ -374,7 +375,6 @@ def test_native_query_worker_uses_configured_credential_without_returning_values
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     import os
     import sys
-    import threading
     from k8s.waggle.waggle_scheduler_diagnostics import QUERY_CODE
 
     calls = []
@@ -400,10 +400,7 @@ def test_native_query_worker_uses_configured_credential_without_returning_values
             self.end_headers()
             self.wfile.write(raw)
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
         result = subprocess.run(
             [sys.executable, "-c", QUERY_CODE],
             capture_output=True,
@@ -422,10 +419,6 @@ def test_native_query_worker_uses_configured_credential_without_returning_values
         assert PRIVATE not in result.stdout + result.stderr
         assert all(c[1] == "Token " + PRIVATE for c in calls)
         assert calls[1][2]["query"].endswith("|> group() |> limit(n:1)")
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=2)
 
 
 def test_unscheduled_scheduler_returns_partial_context():

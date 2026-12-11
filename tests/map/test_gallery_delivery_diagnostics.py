@@ -4,11 +4,11 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import subprocess
-from threading import Thread
 
 import pytest
 
 from map.scripts.check_gallery_delivery import collect, probe
+from tests.support.http_server_support import serving
 
 
 @pytest.mark.parametrize("payload", [b'{"sets":[{},{}]}', b"<html>gateway</html>"])
@@ -25,15 +25,8 @@ def test_probe_records_status_and_hash_without_body(payload):
         def log_message(self, *_args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
         result = probe(f"http://127.0.0.1:{server.server_port}/", manifest=True)
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join()
     assert result["status"] == 200
     assert result["sha256"] == hashlib.sha256(payload).hexdigest()
     assert result["bytes"] == len(payload)
