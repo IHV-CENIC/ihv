@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- The WAL receipt check runs `ihv-alert-audit-backup@sha256:35edb33c…` with the 240-second time
+  limit, from 15:45 UTC. A slow run now ends with a result line before the Job deadline can
+  delete its log. The first run passed in 39 seconds.
+  [Build and pin](tmp/tasks/dev/wal-receipt-time-limit-1210/README.md#build-and-pin-december-11)
 - The JupyterHub chart is now the stable 4.5.0 release. It keeps JupyterHub 5.5.5. The hub
   image updates kubespawner to 7.2.1 and OAuthenticator to 17.6.0, which fixes advisory
   GHSA-6rxj-xhrq-cww6 for the OIDC, Google, and Auth0 authenticators. Our CILogon hub was not

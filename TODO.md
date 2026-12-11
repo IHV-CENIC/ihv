@@ -231,14 +231,16 @@ done.
 - [WAIT] Stop the WAL receipt check before its Job deadline, so a slow run keeps its log. On
   December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes
   deleted the Pods, so no log stayed, and each failure paged.
-  [Time limit](tmp/tasks/dev/wal-receipt-time-limit-1210/README.md) Wait: the end of the
-  rollout of build `2e09ce4c` at 06:27 UTC on December 11.
+  [Time limit](tmp/tasks/dev/wal-receipt-time-limit-1210/README.md) The time limit is live from
+  15:45 UTC on December 11. Wait: the coordinated restart in the last subtask.
   - [x] Stop the run after 240 seconds with a result line, and limit each S3 request to 2
         attempts of at most 35 seconds. The live Job deadline is 600 seconds from 09:25 UTC on
         December 10, so a slow Pod start still leaves time for the run.
-  - [WAIT] Build `ihv-alert-audit-backup` with the time limit and pin it on
-    `ihv-wal-archive-receipt-check` only. Wait: the end of the rollout of build `2e09ce4c` at
-    06:27 UTC on December 11.
+  - [x] Build `ihv-alert-audit-backup` with the time limit and pin it on
+        `ihv-wal-archive-receipt-check` only. Pipeline 97199 built `35edb33c` from `7783b4ef`,
+        and a guarded patch pinned it at 15:45 UTC on December 11. The first run passed at
+        15:51 UTC in 39 seconds.
+        [Build and pin](tmp/tasks/dev/wal-receipt-time-limit-1210/README.md#build-and-pin-december-11)
   - [x] Record the failed checks at 18:51 and 19:06 UTC on December 10. The Central alert-audit
         primary ran on `k8s-haosu-09`, which was not Ready from 18:55 to 19:06 UTC. The first
         run reached its Job deadline without a log, and the second found no archiver
