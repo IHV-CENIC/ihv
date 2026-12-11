@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from ingestion.sorter.block_hit_summaries import UNKNOWN_BLOCK
+from ingestion.spatial.block_hit_summaries import UNKNOWN_BLOCK
 from ingestion.sorter.models import FileAssignment
 
 

@@ -13,7 +13,7 @@ from common.values.numeric_values import (
     percentage_or_zero as _percent,
     positive_int_or_zero as _positive_int,
 )
-from ingestion.sorter.block_hit_summaries import (
+from ingestion.spatial.block_hit_summaries import (
     ordered_block_count_payload,
     ranked_block_counts,
 )

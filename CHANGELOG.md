@@ -2,6 +2,15 @@
 
 ## 2026-12-11
 
+- `block_polygon_lookup`, `block_hit_summaries`, and `kml_distance` moved from
+  `ingestion/sorter/` to `ingestion/spatial/`. The sorter, map spatial assignment, split
+  planning, and two GIS sensor-sheet scripts share these block geometry modules. Only one
+  import path changed inside the files. This removes the two-way imports between sorter and
+  spatial and leaves 4 ingestion folder cycles. The sorter source list names the new paths, and
+  the exported sorter context passes the Dockerfile import checks. The kml distance tests are
+  now `tests/ingestion/test_kml_distance.py`, and
+  `tests/ingestion/test_ingestion_package_direction.py` now keeps spatial from importing the
+  sorter.
 - `ingestion/storage/` no longer imports `ingestion/media/`. `media_storage_paths` moved to
   `ingestion/storage/`. It owns the raw and published set layout, and no media module uses it.
   Its file is unchanged. `grouping_helpers` and `path_helpers` merged into

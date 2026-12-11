@@ -14,7 +14,7 @@ from ingestion.spatial.spatial_assignment_contract import (
     block_assignment_payload as _block_assignment_payload,
 )
 from ingestion.spatial.spatial_assignment_outliers import TAKEOFF_LANDING_OUTLIER_RATIO
-from ingestion.sorter.block_hit_summaries import ordered_block_count_payload
+from ingestion.spatial.block_hit_summaries import ordered_block_count_payload
 
 
 @dataclass(frozen=True, kw_only=True)

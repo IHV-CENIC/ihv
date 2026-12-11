@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ingestion.spatial.postgis_reference import load_postgis_block_polygons
-from ingestion.sorter.block_polygon_lookup import build_block_bounds
+from ingestion.spatial.block_polygon_lookup import build_block_bounds
 
 
 def load_block_context() -> tuple[

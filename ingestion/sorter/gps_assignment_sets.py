@@ -15,7 +15,7 @@ from typing import Protocol
 from .gps_assignment import assign_media_file_to_block, assignment_for_point
 from .gps_localization import parse_folder_sidecar_points_s3
 from .gps_sidecar import parse_folder_sidecar_points
-from .block_hit_summaries import UNKNOWN_BLOCK
+from ingestion.spatial.block_hit_summaries import UNKNOWN_BLOCK
 from ingestion.gps.gps_sampling import aligned_point_indices, evenly_spaced_indices
 from .models import FileAssignment, MediaSet, S3Context
 

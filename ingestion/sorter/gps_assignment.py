@@ -11,13 +11,13 @@ from collections import Counter
 from pathlib import Path
 
 from ingestion.sorter.media_analysis import analyze_localized_media_file
-from ingestion.sorter.block_hit_summaries import (
+from ingestion.spatial.block_hit_summaries import (
     UNKNOWN_BLOCK,
     count_point_block_hits,
     ranked_block_counts,
 )
-from ingestion.sorter.block_polygon_lookup import blocks_for_point
-from ingestion.sorter.kml_distance import (
+from ingestion.spatial.block_polygon_lookup import blocks_for_point
+from ingestion.spatial.kml_distance import (
     nearest_block_across_points,
     nearest_block_for_point,
 )

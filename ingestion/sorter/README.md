@@ -317,10 +317,12 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   `ingestion/gps/gps_exiftool_parsing.py` parses compact and expanded GPS text and samples the
   resulting points.
 
-- `block_polygon_lookup.py` and `block_hit_summaries.py`: direct polygon containment/bounds and
-  block-hit counting/ranking/report contracts. The `kml_distance.py` module owns nearest-block
-  traversal. The `common.values.geographic_distance` module supplies the shared unit-selected
-  Haversine calculation that this traversal and seam analysis use
+- `ingestion/spatial/block_polygon_lookup.py` and `ingestion/spatial/block_hit_summaries.py`:
+  direct polygon containment/bounds and block-hit counting/ranking/report contracts.
+  `ingestion/spatial/kml_distance.py` owns nearest-block traversal. The sorter and map spatial
+  assignment share these three modules, so they live in `ingestion/spatial/`. The
+  `common.values.geographic_distance` module supplies the shared unit-selected Haversine
+  calculation that this traversal and seam analysis use
 
 - remaining `gps_*` modules: GPS sampling, sidecar handling, and block assignment
 

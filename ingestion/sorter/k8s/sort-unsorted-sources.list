@@ -40,8 +40,6 @@ ingestion/gps/gps_coordinates.py
 ingestion/gps/gps_exiftool_parsing.py
 ingestion/gps/gps_sampling.py
 ingestion/gps/gps_sidecar_parsing.py
-ingestion/sorter/block_hit_summaries.py
-ingestion/sorter/block_polygon_lookup.py
 ingestion/sorter/dji_capture_keys.py
 ingestion/sorter/field_extraction.py
 ingestion/sorter/gps_assignment.py
@@ -49,7 +47,6 @@ ingestion/sorter/gps_assignment_sets.py
 ingestion/sorter/gps_exiftool.py
 ingestion/sorter/gps_localization.py
 ingestion/sorter/gps_sidecar.py
-ingestion/sorter/kml_distance.py
 ingestion/sorter/media_analysis.py
 ingestion/sorter/models.py
 ingestion/sorter/orchestration_discovery.py
@@ -84,11 +81,14 @@ ingestion/sorter/set_reports.py
 ingestion/sorter/set_reuse.py
 ingestion/sorter/sort_unsorted_media_by_block.py
 ingestion/sorter/sorter_cli.py
+ingestion/spatial/block_hit_summaries.py
+ingestion/spatial/block_polygon_lookup.py
 ingestion/spatial/geojson_polygon_geometry.py
 ingestion/spatial/gis_reference_archive.py
 ingestion/spatial/gis_reference_geometry.py
 ingestion/spatial/gis_reference_kml.py
 ingestion/spatial/gis_reference_kml_queries.py
+ingestion/spatial/kml_distance.py
 ingestion/spatial/postgis_reference.py
 ingestion/spatial/spatial_kml.py
 k8s/runtime/incluster_runtime.py

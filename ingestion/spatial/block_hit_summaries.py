@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
-from ingestion.sorter.block_polygon_lookup import blocks_for_point as _blocks_for_point
+from ingestion.spatial.block_polygon_lookup import blocks_for_point as _blocks_for_point
 
 UNKNOWN_BLOCK = "UNKNOWN"
 

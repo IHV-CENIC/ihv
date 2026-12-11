@@ -13,6 +13,7 @@ ONE_WAY = [
     ("media", "spatial"),
     ("media", "storage"),
     ("review", "media"),
+    ("sorter", "spatial"),
 ]
 
 

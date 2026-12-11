@@ -14,7 +14,7 @@ from ingestion.sorter.field_extraction import (
     int_field as _int_field,
     text_field as _text_field,
 )
-from ingestion.sorter.block_hit_summaries import UNKNOWN_BLOCK as _UNKNOWN_BLOCK
+from ingestion.spatial.block_hit_summaries import UNKNOWN_BLOCK as _UNKNOWN_BLOCK
 
 import ingestion.sorter.report_section_chunks as _report_section_chunks
 

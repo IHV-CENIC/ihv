@@ -27,9 +27,9 @@ from GIS.kmz.polygon_interior_search import (
     point_to_polygon_signed_distance,
     polylabel_point,
 )
-from ingestion.sorter import block_hit_summaries, block_polygon_lookup
-from ingestion.sorter.block_polygon_lookup import blocks_for_point, build_block_bounds
-from ingestion.sorter.kml_distance import nearest_block_across_points
+from ingestion.spatial import block_hit_summaries, block_polygon_lookup
+from ingestion.spatial.block_polygon_lookup import blocks_for_point, build_block_bounds
+from ingestion.spatial.kml_distance import nearest_block_across_points
 from tests.support.kmz_test_support import REPO_ROOT
 
 SQUARE = [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0)]
@@ -117,7 +117,7 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
     geometry_source = (REPO_ROOT / "GIS" / "kmz" / "kml_polygon_geometry.py").read_text(
         encoding="utf-8"
     )
-    lookup_source = (REPO_ROOT / "ingestion/sorter/block_polygon_lookup.py").read_text(
+    lookup_source = (REPO_ROOT / "ingestion/spatial/block_polygon_lookup.py").read_text(
         encoding="utf-8"
     )
     label_source = (REPO_ROOT / "GIS" / "kmz" / "kmz_label_geometry.py").read_text(

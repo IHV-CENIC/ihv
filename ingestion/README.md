@@ -349,7 +349,9 @@ in `sidecar_gps.py`. `intake/` imports `media/`, and `media/` never imports `int
 `spatial/` holds boundary geometry and block assignment. The intake step that runs block
 assignment again on an unsorted report is `intake/spatial_classifier.py`. The report payload
 helpers that rebuild the review queue are in `review/report_update_helpers.py`. So `spatial/`
-imports neither `intake/` nor `media/`, and `media/` never imports `review/`.
+imports neither `intake/` nor `media/`, and `media/` never imports `review/`. The block lookup,
+block-hit summary, and nearest-block distance modules are also in `spatial/`, so the sorter
+imports them from there and `spatial/` never imports `sorter/`.
 `tests/ingestion/test_ingestion_package_direction.py` guards these directions.
 
 ### Configuration and orchestration

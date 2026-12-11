@@ -29,7 +29,7 @@ from common.values.numeric_values import (
 from common.io.json_helpers import mapping_or_empty as _mapping
 from collections import Counter
 from dataclasses import dataclass
-from ingestion.sorter.block_polygon_lookup import (
+from ingestion.spatial.block_polygon_lookup import (
     build_block_bounds as _build_block_bounds,
     blocks_for_point as _blocks_for_point,
 )

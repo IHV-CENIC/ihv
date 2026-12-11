@@ -1020,7 +1020,7 @@ Current limitations:
   fields are present.
 
   `common.values.planar_polygon` owns GeoJSON-ordered coordinate bounds.
-  `ingestion.sorter.block_polygon_lookup` groups those bounds for named-polygon point lookup,
+  `ingestion.spatial.block_polygon_lookup` groups those bounds for named-polygon point lookup,
   while `block_hit_summaries` owns shared hit counting, ranking, and report ordering.
 
   `spatial_footprint_geometry.py` owns segmented convex-footprint construction,

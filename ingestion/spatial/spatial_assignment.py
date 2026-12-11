@@ -32,16 +32,16 @@ from ingestion.spatial.spatial_best_fit import (
     best_fit_block_suggestion as _best_fit_block_suggestion,
     build_best_fit_analysis as _build_best_fit_analysis,
 )
-from ingestion.sorter.block_hit_summaries import ranked_block_counts as _ranked_block_counts
+from ingestion.spatial.block_hit_summaries import ranked_block_counts as _ranked_block_counts
 from ingestion.spatial.spatial_points import valid_lon_lat_points as _valid_lon_lat_points
-from ingestion.sorter.block_hit_summaries import (
+from ingestion.spatial.block_hit_summaries import (
     count_point_block_hits as _count_point_block_hits,
 )
-from ingestion.sorter.block_polygon_lookup import (
+from ingestion.spatial.block_polygon_lookup import (
     build_block_bounds as _build_block_bounds,
     blocks_for_point as _blocks_for_point,
 )
-from ingestion.sorter.kml_distance import (
+from ingestion.spatial.kml_distance import (
     nearest_block_across_points as _nearest_block_across_points,
 )
 

@@ -1,9 +1,9 @@
-"""Tests for sorter KML distance helpers."""
+"""Tests for the shared KML nearest-block distance helpers."""
 
 from __future__ import annotations
 
-from ingestion.sorter import kml_distance
-from ingestion.sorter.kml_distance import (
+from ingestion.spatial import kml_distance
+from ingestion.spatial.kml_distance import (
     nearest_block_across_points,
     nearest_block_for_point,
 )

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from ingestion.sorter.field_extraction import as_dict, int_field, text_field
-from ingestion.sorter.block_hit_summaries import UNKNOWN_BLOCK
+from ingestion.spatial.block_hit_summaries import UNKNOWN_BLOCK
 from common.values.summary_values import format_count as _format_count
 
 
