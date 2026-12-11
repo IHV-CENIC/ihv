@@ -22,7 +22,7 @@ from GIS.scripts.enrich_sensor_sheet_postgis import (
 )
 from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
 from GIS.scripts.gis_files import DEVICE_INVENTORY_XLSX
-from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.sensor_sheet_command import (
     DEFAULT_SENSOR_CSV,
     build_sensor_sheet_command as _build_sensor_sheet_command,

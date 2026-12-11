@@ -15,7 +15,7 @@ from common.io.json_helpers import load_json_object
 from dataclasses import dataclass
 from typing import Any
 
-from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 from sensors.thingsboard.thingsboard_entities import (
     entity_id_from_item as _entity_id_from_item,
 )

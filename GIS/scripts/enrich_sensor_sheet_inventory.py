@@ -8,7 +8,7 @@ from __future__ import annotations
 import zipfile
 from pathlib import Path
 from GIS.scripts import sensor_inventory_names as inventory_names
-from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.xlsx_workbook import iter_xlsx_rows, xlsx_shared_strings, xlsx_sheet_targets
 from common.values.text_values import collapsed_text as _collapsed_text
 from collections import Counter

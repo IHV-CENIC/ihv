@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.enrich_sensor_sheet_rows import parse_float
-from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.sensor_sheet_command import (
     REPO_ROOT,
     build_sensor_sheet_command as _build_sensor_sheet_command,

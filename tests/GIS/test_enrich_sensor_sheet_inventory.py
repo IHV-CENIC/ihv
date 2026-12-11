@@ -13,7 +13,7 @@ from GIS.scripts.enrich_sensor_sheet_inventory import (
     _unique_inventory_name_map as unique_inventory_name_map,
     _apply_inventory_record as apply_inventory_record,
 )
-from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

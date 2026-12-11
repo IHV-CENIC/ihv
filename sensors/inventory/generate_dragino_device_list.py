@@ -9,7 +9,7 @@ import re
 from collections.abc import Sequence
 
 from GIS.scripts.gis_files import SENSOR_INVENTORY_CSV
-from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

@@ -2,6 +2,11 @@
 
 ## 2026-12-11
 
+- The policy that excludes devices without an IHV deployment moved from `GIS/scripts/` to
+  `sensors/inventory/sensor_inventory_policy.py`. The ThingsBoard sync, the device health
+  dashboard, the Dragino list, the catalog, and four GIS scripts import it from there. The
+  Dagster source list names the new path. The sensors and GIS guides link to it. Behavior stays
+  the same.
 - The ODM pipeline now lives in one package, `ingestion/odm/`. It took the five `sorted_odm_*`
   modules from `ingestion/sorting/`, the twelve `survey_*` modules from `ingestion/workflows/`,
   and `publication_readback.py`. Before, those folders and ODM imported each other. Now ODM

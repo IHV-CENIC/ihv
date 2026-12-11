@@ -11,7 +11,6 @@ GIS/scripts/gis_files.py
 GIS/scripts/se0x_names.py
 GIS/scripts/sensor_altitude_policy.py
 GIS/scripts/sensor_inventory_names.py
-GIS/scripts/sensor_inventory_policy.py
 GIS/scripts/text_normalization.py
 GIS/scripts/ugcs_route_boundaries.py
 GIS/scripts/ugcs_route_cli.py
@@ -64,6 +63,7 @@ map/postgres/postgres_json.py
 requirements-dagster.txt
 sensors/data/probe_depths.json
 sensors/influxdb/probe_depths.py
+sensors/inventory/sensor_inventory_policy.py
 storage/s3/__init__.py
 storage/s3/s3_cli.py
 storage/s3/s3_client.py

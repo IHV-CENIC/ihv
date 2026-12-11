@@ -77,7 +77,7 @@ COLLAPSED_TEXT_CONSUMER_MODULES = (
     "GIS.scripts.generate_device_block_map",
     "GIS.scripts.se0x_names",
     "GIS.scripts.sensor_altitude_policy",
-    "GIS.scripts.sensor_inventory_policy",
+    "sensors.inventory.sensor_inventory_policy",
     "GIS.scripts.text_normalization",
     "GIS.scripts.ugcs_route_boundaries",
     "GIS.scripts.ugcs_route_outputs",

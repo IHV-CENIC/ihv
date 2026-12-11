@@ -9,7 +9,7 @@ from typing import Any
 
 from GIS.scripts.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.sensor_altitude_policy import derived_altitude_provenance
-from GIS.scripts.sensor_inventory_policy import is_ignored_sensor_identity
+from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.text_normalization import normalize_eui_hint, normalize_optional_text
 from common.values.text_values import collapsed_text as _collapsed_text
 from common.values.text_values import identifier_slug as _identifier_slug
