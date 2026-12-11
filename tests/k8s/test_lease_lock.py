@@ -91,6 +91,7 @@ def _lock(api: FakeApi, holder: str = "sync-retry") -> lease_lock.LeaseLock:
 
 
 def test_acquire_creates_the_lease_when_none_exists() -> None:
+    """Create a Lease with the requesting Pod as its holder."""
     api = FakeApi()
 
     message = _lock(api).acquire(duration_seconds=90000, now=NOW)
@@ -102,6 +103,7 @@ def test_acquire_creates_the_lease_when_none_exists() -> None:
 
 
 def test_acquire_keeps_out_while_the_holder_pod_runs() -> None:
+    """Keep a running Pod's Lease when another Pod tries to take it."""
     api = FakeApi(_held_lease("sync-first"), {"sync-first": _pod("Running")})
 
     with pytest.raises(lease_lock.LeaseLockError) as raised:
@@ -137,6 +139,7 @@ def test_acquire_takes_over_the_lease_of_a_pod_that_ended(pods, reason) -> None:
 
 
 def test_acquire_keeps_out_when_the_holder_pod_cannot_be_read() -> None:
+    """Keep the Lease when the API denies access to the holder Pod."""
     api = FakeApi(_held_lease("sync-first"), {"sync-first": 403})
 
     with pytest.raises(lease_lock.LeaseLockError) as raised:
@@ -147,6 +150,7 @@ def test_acquire_keeps_out_when_the_holder_pod_cannot_be_read() -> None:
 
 
 def test_acquire_preserves_an_expired_lease_if_the_pod_could_still_run() -> None:
+    """Require evidence that the holder stopped even after the Lease term expires."""
     api = FakeApi(
         _held_lease("sync-old", acquired="2026-12-09T00:00:00Z"),
         {"sync-old": _pod("Unknown")},
@@ -160,6 +164,7 @@ def test_acquire_preserves_an_expired_lease_if_the_pod_could_still_run() -> None
 
 
 def test_acquire_reports_a_lost_race_for_the_lease() -> None:
+    """Reject a takeover if another request changed the Lease after the read."""
     api = FakeApi(_held_lease("sync-first"), {"sync-first": _pod("Failed")})
     original = api.request
 
@@ -187,6 +192,7 @@ def _status(tmp_path: Path, exit_code: str | None) -> Path:
 
 
 def test_release_deletes_the_lease_after_the_status_file(tmp_path: Path) -> None:
+    """Release promptly when the sync container records success."""
     api = FakeApi(_held_lease("sync-first"))
     lock = _lock(api, holder="sync-first")
 
@@ -218,6 +224,7 @@ def test_release_follows_a_sync_container_that_ended_without_its_status_file(
 
 
 def test_release_waits_while_the_sync_container_runs(tmp_path: Path) -> None:
+    """Wait until the running sync container records its exit code."""
     api = FakeApi(_held_lease("sync-first"), {"sync-first": _pod("Running", {"running": {}})})
     lock = _lock(api, holder="sync-first")
     status_dir = _status(tmp_path, None)
@@ -250,6 +257,7 @@ def test_release_keeps_waiting_after_a_pod_read_timeout(tmp_path: Path) -> None:
 
 
 def test_release_leaves_a_lease_that_another_pod_took_over() -> None:
+    """Keep another Pod's Lease during delayed cleanup by the previous holder."""
     api = FakeApi(_held_lease("sync-retry"))
 
     message = _lock(api, holder="sync-first").release(1)
@@ -259,6 +267,7 @@ def test_release_leaves_a_lease_that_another_pod_took_over() -> None:
 
 
 def test_release_accepts_a_lease_that_is_already_gone() -> None:
+    """Treat cleanup as complete when the Lease is already absent."""
     message = _lock(FakeApi(), holder="sync-first").release(0)
 
     assert message == "Lease already gone after sync exit code 0."
