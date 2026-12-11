@@ -6,7 +6,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from ingestion.intake.source_normalization import normalize_source
+from ingestion.contracts.source_normalization import normalize_source
 from ingestion.storage.object_grouping import relative_parent_path as _relative_parent_path
 from ingestion.intake.unsorted_intake_i360 import i360_group_path
 from ingestion.sorter.dji_capture_keys import groupable_dji_capture_key

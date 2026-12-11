@@ -337,10 +337,11 @@ implementation contracts. They do not establish deployment or source qualificati
 `contracts/` is the lowest ingestion layer. It holds the serialized report contracts
 (`report_sets.py`, `sorting_candidates.py`, and `sorted_media_scan_contracts.py`), the
 cross-set relation and lineage-marker contracts (`set_relation_candidates.py` and
-`set_lineage.py`), the media file role and kind contract (`metadata_file_contracts.py`), and
-the record validation contracts. Every other ingestion package can import it, and it imports no
-other ingestion package. `tests/ingestion/test_leaf_package_import_direction.py` guards that
-direction.
+`set_lineage.py`), the media file role and kind contract (`metadata_file_contracts.py`), the
+filename date and order rules (`filename_metadata.py`), the capture-source labels
+(`source_normalization.py`), and the record validation contracts. Every other ingestion package
+can import it, and it imports no other ingestion package.
+`tests/ingestion/test_leaf_package_import_direction.py` guards that direction.
 
 `media/` holds the set inspection parts that sorted reports and unsorted intake share: the
 `SetRecordOptions` settings record in `media_set_record_options.py` and the sidecar GPS decoder
@@ -353,7 +354,9 @@ imports neither `intake/` nor `media/`, and `media/` never imports `review/`. Th
 block-hit summary, and nearest-block distance modules are also in `spatial/`, so the sorter
 imports them from there and `spatial/` never imports `sorter/`. Report registration,
 `workflows/stac_registrar.py`, calls the workflow `register_dataset` step, so it is in
-`workflows/` and `catalog/` never imports `workflows/`.
+`workflows/` and `catalog/` never imports `workflows/`. The sorted set layout parser is
+`storage/sorted_paths.py`, so intake, media, and sorting read it from storage, and neither
+`media/` nor `storage/` imports `sorting/`.
 `tests/ingestion/test_ingestion_package_direction.py` guards these directions.
 
 ### Configuration and orchestration

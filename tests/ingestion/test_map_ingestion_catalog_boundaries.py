@@ -26,7 +26,7 @@ from ingestion.contracts import contract_validation
 from ingestion.catalog import dataset_contracts
 from ingestion.catalog import dataset_review_policy
 from ingestion.contracts import note_contracts
-from ingestion.intake import source_normalization
+from ingestion.contracts import source_normalization
 from ingestion.contracts import validation
 from ingestion.catalog import store as catalog_store_module
 from ingestion.catalog.live_catalog import LiveCatalogStore

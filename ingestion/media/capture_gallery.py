@@ -24,7 +24,7 @@ from ingestion.media.capture_date_scope import (
     same_date_capture_files,
 )
 from ingestion.contracts.report_sets import report_capture_source
-from ingestion.sorting.sorted_paths import parse_sorted_set_path
+from ingestion.storage.sorted_paths import parse_sorted_set_path
 from ingestion.catalog.live_catalog import LiveCatalogStore
 from storage.s3.s3_client import is_missing_object_error
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client

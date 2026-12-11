@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from ingestion.contracts import contract_validation
-from ingestion.intake import source_normalization
+from ingestion.contracts import source_normalization
 from ingestion.catalog.dataset_contracts import validate_dataset_record
 from ingestion.contracts.note_contracts import validate_note_record
 from ingestion.workflows.pipeline import load_metadata

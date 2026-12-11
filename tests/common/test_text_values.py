@@ -34,7 +34,7 @@ from ingestion.review import review_queue
 from ingestion.storage import s3_media_objects
 from ingestion.catalog import sensor_catalog as sensors
 from ingestion.sorting import single_block_source_grouping_policy
-from ingestion.intake import source_normalization
+from ingestion.contracts import source_normalization
 from ingestion.spatial import spatial_capture_context
 from ingestion.intake import spatial_classifier
 from ingestion.catalog import stac_query
@@ -47,7 +47,7 @@ from ingestion.odm import sorted_odm_contracts
 from ingestion.odm import sorted_odm_planning
 from ingestion.odm import sorted_odm_publication
 from ingestion.odm import sorted_odm_registration
-from ingestion.sorting import sorted_paths
+from ingestion.storage import sorted_paths
 from ingestion.sorting import sorted_set_duplicate_lineage
 from ingestion.sorting import sorted_split_candidate_plan
 from ingestion.workflows import stac_registrar

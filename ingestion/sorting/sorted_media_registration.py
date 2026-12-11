@@ -16,7 +16,7 @@ from ingestion.workflows.pipeline import register_dataset
 from ingestion.storage.s3_media_objects import S3ObjectLister
 from ingestion.storage.s3_scanner import scan_sorted_media
 from ingestion.contracts.sorted_media_scan_contracts import DEFAULT_SORTED_MEDIA_URI
-from ingestion.sorting.sorted_paths import dataset_metadata_from_sorted_set
+from ingestion.storage.sorted_paths import dataset_metadata_from_sorted_set
 
 
 def register_sorted_media_scan(

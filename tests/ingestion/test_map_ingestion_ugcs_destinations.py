@@ -10,7 +10,7 @@ import pytest
 from ingestion.intake.asset_organizer import organize_unsorted_report_assets
 from ingestion.review.review_action_updates import apply_review_actions
 from ingestion.storage.s3_scanner import scan_sorted_media
-from ingestion.sorting.sorted_paths import (
+from ingestion.storage.sorted_paths import (
     dataset_metadata_from_sorted_set,
     parse_sorted_set_path,
 )

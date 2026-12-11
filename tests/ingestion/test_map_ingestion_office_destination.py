@@ -4,7 +4,7 @@ import pytest
 
 from ingestion.storage.prefixes import processed_prefix, sorted_set_prefix
 from ingestion.review.review_action_candidate_updates import apply_block_override
-from ingestion.sorting.sorted_paths import parse_sorted_set_path
+from ingestion.storage.sorted_paths import parse_sorted_set_path
 from ingestion.intake.unsorted_intake_paths import sorting_destination_prefix
 
 

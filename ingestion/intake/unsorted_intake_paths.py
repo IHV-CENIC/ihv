@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
-from ingestion.intake.source_normalization import normalize_source
+from ingestion.contracts.source_normalization import normalize_source
 from ingestion.contracts.filename_metadata import filename_metadata_date
 from ingestion.storage.object_grouping import latest_timestamp
 from ingestion.storage.s3_media_objects import S3MediaObject

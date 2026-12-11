@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+- `sorted_paths` moved from `ingestion/sorting/` to `ingestion/storage/`, and
+  `source_normalization` moved from `ingestion/intake/` to `ingestion/contracts/`. The sorted
+  set layout parser serves intake, media, and sorting, and the capture-source label rule is a
+  leaf. Only one import path changed inside the files. This removes the two-way imports between
+  media and sorting. `tests/ingestion/test_ingestion_package_direction.py` now keeps media and
+  storage from importing sorting.
 - The two Map PostGIS manifest tests accept the archive image on a regional replica. Each
   replica may run the pinned Alpine PostGIS image or the West writer's archive image, which is
   built on it. The active East replica moved to the archive image in `742c027e`, and Pacific

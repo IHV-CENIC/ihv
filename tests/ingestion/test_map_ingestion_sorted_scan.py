@@ -10,7 +10,7 @@ from ingestion.storage.s3_scanner import scan_sorted_media
 from ingestion.contracts.sorted_media_scan_contracts import (
     DEFAULT_SORTED_MEDIA_URI,
 )
-from ingestion.sorting.sorted_paths import parse_sorted_set_path
+from ingestion.storage.sorted_paths import parse_sorted_set_path
 
 
 def test_sorted_media_scanner_default_uses_only_the_canonical_prefix() -> None:

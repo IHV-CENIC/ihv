@@ -40,7 +40,7 @@ from ingestion.storage.s3_text_objects import load_s3_text_object as _load_s3_te
 from ingestion.sorting.sorted_metadata_report_merge import (
     merge_sorted_metadata_report_payloads as _merge_sorted_metadata_report_payloads,
 )
-from ingestion.sorting.sorted_paths import parse_sorted_set_path as _parse_sorted_set_path
+from ingestion.storage.sorted_paths import parse_sorted_set_path as _parse_sorted_set_path
 from ingestion.sorting.sorted_set_metadata_coordinates import (
     coordinate_summary as _coordinate_summary,
 )

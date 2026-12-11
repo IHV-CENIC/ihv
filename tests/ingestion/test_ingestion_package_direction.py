@@ -14,6 +14,8 @@ ONE_WAY = [
     ("media", "storage"),
     ("review", "media"),
     ("sorter", "spatial"),
+    ("sorting", "media"),
+    ("sorting", "storage"),
     ("workflows", "catalog"),
 ]
 
