@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ingestion.media.report_update_helpers import (
+from ingestion.review.report_update_helpers import (
     updated_report_payload,
     updated_review_queue_report_payload,
 )

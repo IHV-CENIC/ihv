@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from ingestion.media.report_update_helpers import updated_review_queue_report_payload
+from ingestion.review.report_update_helpers import updated_review_queue_report_payload
 from ingestion.contracts.report_sets import report_source_bucket
 from ingestion.spatial.spatial_assignment import (
     assign_points_to_block,

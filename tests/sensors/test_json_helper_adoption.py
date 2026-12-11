@@ -88,7 +88,7 @@ MAP_OBJECT_REPORT_READERS = (
     "ingestion/odm/sorted_odm_planning.py",
     "ingestion/odm/sorted_odm_registration.py",
     "ingestion/sorting/sorting_approval_workflow.py",
-    "ingestion/spatial/spatial_classifier.py",
+    "ingestion/intake/spatial_classifier.py",
     "ingestion/catalog/stac_registrar.py",
     "ingestion/storage/storage_locations.py",
 )

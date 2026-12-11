@@ -65,7 +65,7 @@ def test_spatial_geometry_owners_are_direct() -> None:
         source = Path(path).read_text(encoding="utf-8")
         assert f"from ingestion.spatial.{owner} import" in source
         assert "spatial_geometry" not in source
-    classifier_source = Path("ingestion/spatial/spatial_classifier.py").read_text(
+    classifier_source = Path("ingestion/intake/spatial_classifier.py").read_text(
         encoding="utf-8"
     )
     assert "from ingestion.spatial.spatial_capture_geometry import" in classifier_source

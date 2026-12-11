@@ -15,7 +15,7 @@ from typing import Any
 from ingestion.storage.prefixes import sorted_route_set_prefix
 from ingestion.storage.prefixes import DEFAULT_ROOT as _DEFAULT_ROOT
 from ingestion.storage.prefixes import sorted_set_prefix as _sorted_set_prefix
-from ingestion.media.report_update_helpers import (
+from ingestion.review.report_update_helpers import (
     updated_review_queue_report_payload as _updated_review_queue_report_payload,
 )
 from ingestion.contracts.report_sets import (

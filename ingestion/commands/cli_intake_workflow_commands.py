@@ -20,7 +20,7 @@ from ingestion.storage.prefixes import DEFAULT_ROOT as _DEFAULT_ROOT
 from ingestion.sorting.sorting_approval_workflow import (
     write_sorting_approval_workflow as _write_sorting_approval_workflow,
 )
-from ingestion.spatial.spatial_classifier import (
+from ingestion.intake.spatial_classifier import (
     build_spatial_classification_report as _build_spatial_classification_report,
 )
 from ingestion.storage.storage_locations import (

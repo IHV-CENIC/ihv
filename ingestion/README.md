@@ -345,7 +345,12 @@ direction.
 `media/` holds the set inspection parts that sorted reports and unsorted intake share: the
 `SetRecordOptions` settings record in `media_set_record_options.py` and the sidecar GPS decoder
 in `sidecar_gps.py`. `intake/` imports `media/`, and `media/` never imports `intake/`.
-`tests/ingestion/test_ingestion_package_direction.py` guards that direction.
+
+`spatial/` holds boundary geometry and block assignment. The intake step that runs block
+assignment again on an unsorted report is `intake/spatial_classifier.py`. The report payload
+helpers that rebuild the review queue are in `review/report_update_helpers.py`. So `spatial/`
+imports neither `intake/` nor `media/`, and `media/` never imports `review/`.
+`tests/ingestion/test_ingestion_package_direction.py` guards these directions.
 
 ### Configuration and orchestration
 

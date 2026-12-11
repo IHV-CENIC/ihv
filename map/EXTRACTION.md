@@ -127,7 +127,7 @@ external-tool execution over every object.
   unassigned, ambiguous, or empty destinations. `ingestion.sorting.sorted_split_candidate_plan`
   applies route and combination safety gates, duplicates complete sidecars, and emits plaintext
   split-lineage marker plans.
-- `ingestion.spatial.spatial_classifier` can re-run block and route assignment against an
+- `ingestion.intake.spatial_classifier` can re-run block and route assignment against an
   existing unsorted intake report when `capture_geometry` already exists.
 - `ingestion.intake.asset_organizer` rewrites ready sorting candidates from an intake report
   into `IHV/SORTED/BLOCKS/<block>/<date>/<source>/<set>/` destinations for approval planning.
@@ -353,7 +353,7 @@ external-tool execution over every object.
 - [ingestion/catalog/live_catalog_related_record_queries.py](../ingestion/catalog/live_catalog_related_record_queries.py)
 - [ingestion/catalog/live_catalog_related_record_writes.py](../ingestion/catalog/live_catalog_related_record_writes.py)
 - [ingestion/workflows/publish_service.py](../ingestion/workflows/publish_service.py)
-- [ingestion/spatial/spatial_classifier.py](../ingestion/spatial/spatial_classifier.py)
+- [ingestion/intake/spatial_classifier.py](../ingestion/intake/spatial_classifier.py)
 - [ingestion/spatial/spatial_capture_geometry.py](../ingestion/spatial/spatial_capture_geometry.py)
 - [ingestion/spatial/spatial_record_candidates.py](../ingestion/spatial/spatial_record_candidates.py)
 - [ingestion/sorting/sorting_approval_candidates.py](../ingestion/sorting/sorting_approval_candidates.py)

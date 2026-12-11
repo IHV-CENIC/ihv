@@ -18,7 +18,7 @@ from ingestion.media.media_storage_paths import published_set_prefix
 from ingestion.storage.prefixes import append_prefix_tail
 from common.io.json_helpers import load_json_object
 from ingestion.contracts.report_sets import report_set_id, report_source_bucket
-from ingestion.media.report_update_helpers import updated_report_payload
+from ingestion.review.report_update_helpers import updated_report_payload
 from ingestion.contracts.sorting_candidates import (
     SORTING_CANDIDATE_NOT_READY_REASON,
     is_ready_sorting_candidate,

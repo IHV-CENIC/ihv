@@ -153,7 +153,7 @@ def test_production_ingestion_payload_writes_intermediate_reports(
         }
 
     monkeypatch.setattr(
-        "ingestion.spatial.spatial_classifier.build_spatial_classification_report",
+        "ingestion.intake.spatial_classifier.build_spatial_classification_report",
         fake_spatial,
     )
     monkeypatch.setattr(

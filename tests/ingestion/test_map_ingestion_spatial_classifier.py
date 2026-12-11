@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 from tests.support.block_polygon_test_support import h4_block_polygons
-from ingestion.spatial import spatial_classifier
+from ingestion.intake import spatial_classifier
 from ingestion.commands.cli import main as ingestion_main
 from ingestion.spatial.spatial_boundary_source import POSTGIS_BOUNDARY_SOURCE
-from ingestion.spatial.spatial_classifier import classify_unsorted_report_spatially
+from ingestion.intake.spatial_classifier import classify_unsorted_report_spatially
 from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons
 
 

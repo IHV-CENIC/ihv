@@ -2,6 +2,14 @@
 
 ## 2026-12-11
 
+- `spatial_classifier` moved from `ingestion/spatial/` to `ingestion/intake/`. It runs block
+  assignment again on an unsorted intake report and rebuilds intake sorting candidates, so it
+  is an intake step. `report_update_helpers` moved from `ingestion/media/` to
+  `ingestion/review/`, beside the review queue that it rebuilds. Only the classifier's import
+  of the helpers changed inside the files. This removes the two-way imports between intake and
+  spatial, media and spatial, and media and review, and leaves 6 ingestion folder cycles.
+  `tests/ingestion/test_ingestion_package_direction.py` now keeps `ingestion/spatial/` from
+  importing intake or media, and `ingestion/media/` from importing review.
 - `ingestion/media/` no longer imports `ingestion/intake/`. The glasses-to-I360 matcher moved
   to `ingestion/intake/`, its only user. The sidecar GPS decoder moved from
   `ingestion/intake/unsorted_intake_sidecar_gps.py` to `ingestion/media/sidecar_gps.py`, beside
