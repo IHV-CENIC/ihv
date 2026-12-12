@@ -1,0 +1,56 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-workload-availability
+  namespace: nrp-thingsboard
+  labels:
+    prometheus: k8s
+    role: alert-rules
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  groups:
+    - name: ihv-workloads.availability
+      interval: 30s
+      rules:
+        # The cluster rules KubeDeploymentReplicasMismatch and KubePodCrashLooping carry no
+        # team label, so the bridge does not forward them. These rules give the same signal
+        # for IHV workloads with the labels that the bridge selects. The kube-state-metrics
+        # scrape often fails for up to 20 minutes. last_over_time keeps the last observed
+        # sample through such a gap, so a gap does not reset the 30-minute pending time.
+        - alert: IHVDeploymentUnavailable
+          expr: >-
+            max by (namespace, deployment)
+            (last_over_time(kube_deployment_spec_replicas{job="kube-state-metrics", namespace=~"ihv-cenic|nrp-thingsboard"}[25m]))
+            > on (namespace, deployment)
+            max by (namespace, deployment)
+            (last_over_time(kube_deployment_status_replicas_available{job="kube-state-metrics", namespace=~"ihv-cenic|nrp-thingsboard"}[25m]))
+          for: 30m
+          labels:
+            severity: critical
+            team: ihv
+            runbook: ihv-monitoring
+          annotations:
+            summary: An IHV Deployment has fewer available replicas than it requests
+            description: >-
+              Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has had fewer
+              available replicas than its replica count for 30 minutes. Read the Pod status
+              and the previous container log before a restart. A Pod in CrashLoopBackOff with
+              "Address already in use" needs a new Pod sandbox: delete the Pod.
+        - alert: IHVStatefulSetUnavailable
+          expr: >-
+            max by (namespace, statefulset)
+            (last_over_time(kube_statefulset_replicas{job="kube-state-metrics", namespace=~"ihv-cenic|nrp-thingsboard"}[25m]))
+            > on (namespace, statefulset)
+            max by (namespace, statefulset)
+            (last_over_time(kube_statefulset_status_replicas_ready{job="kube-state-metrics", namespace=~"ihv-cenic|nrp-thingsboard"}[25m]))
+          for: 30m
+          labels:
+            severity: critical
+            team: ihv
+            runbook: ihv-monitoring
+          annotations:
+            summary: An IHV StatefulSet has fewer ready replicas than it requests
+            description: >-
+              StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} has had fewer
+              ready replicas than its replica count for 30 minutes. Read the Pod status and
+              the previous container log. Do not delete its claims.

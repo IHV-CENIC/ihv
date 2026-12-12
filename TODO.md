@@ -228,6 +228,16 @@ done.
 
 ### Priority
 
+- [x] Alert when an IHV Deployment or StatefulSet stays below its replica count. The public
+      `splat-review` viewer crash-looped from about 21:36 UTC on December 11 to 22:45 UTC on
+      December 12, and no alert reached us. The new `IHVDeploymentUnavailable` and
+      `IHVStatefulSetUnavailable` rules send a critical alert when a workload in `ihv-cenic` or
+      `nrp-thingsboard` stays below its replica count for 30 minutes. They keep the last sample
+      through kube-state-metrics scrape gaps of up to 25 minutes. The alert reconciler applies
+      them. On December 12 we restarted the viewer and one ThingsBoard CoAP replica. Both had
+      lost their port to a leftover process on `ry-gpu-06`. The viewer now prefers the West
+      region instead of that host. [Incident](tmp/tasks/splat/review-crashloop-1212/README.md)
+
 - [WAIT] Keep the result line of each mirror reader shard in its Pod status. On December 12 the
   nodes no longer served the container logs of 5 of the 32 finished shards of
   `ihv-data-mirror-east-readback-1212`, although their Pods remained.

@@ -14,6 +14,19 @@ spec:
         app: splat-review
     spec:
       automountServiceAccountToken: false
+      # Persistent services run in West. A region preference keeps the viewer there without
+      # tying it to one host: a December 5 host preference kept it on a node that left its
+      # port held by an earlier container for 25 hours.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
       imagePullSecrets:
         - name: gitlab-registry-push
       containers:

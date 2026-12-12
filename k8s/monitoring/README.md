@@ -740,6 +740,28 @@ Replay the candidate with `promtool` on `PATH`:
 .venv/bin/python -m pytest -q tests/k8s/monitoring/patches/test_container_waiting_alert.py
 ```
 
+## Workload availability alerts
+
+`workload-availability-alerts.yaml` holds `IHVDeploymentUnavailable` and
+`IHVStatefulSetUnavailable`. Each fires as a critical alert when a Deployment or StatefulSet in
+`ihv-cenic` or `nrp-thingsboard` has had fewer available or ready replicas than its replica
+count for 30 minutes. The shared `KubeDeploymentReplicasMismatch` and `KubePodCrashLooping`
+rules give the same signal, but they carry no `team` label, so the bridge does not forward
+them. On December 12 the `splat-review` viewer had been down for about 25 hours, and no alert
+had reached us.
+
+The kube-state-metrics scrape often fails for up to 20 minutes. Each side of the rule uses
+`last_over_time` with a 25-minute window. A gap therefore keeps the last observed value and
+does not reset the pending time. A longer gap resets it. A workload scaled to zero does not
+alert.
+
+Apply the rule with `kubectl apply -f k8s/monitoring/workload-availability-alerts.yaml`. Replay
+it with `promtool` on `PATH`:
+
+```bash
+.venv/bin/python -m pytest -q tests/k8s/monitoring/test_workload_availability_alerts.py
+```
+
 ## Attachment alert continuity
 
 The shared `VolumeAttachmentNoPod` rule lost its Pacific attachment timers during
