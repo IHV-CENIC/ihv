@@ -2,6 +2,11 @@
 
 ## 2026-12-12
 
+- Record that `tmp/tasks/splat/` was absent on December 12. Tracked docs have 186 links to 43
+  absent Splat evidence targets. Open items in `splat/TODO.md` hold 118 of these links. No Git,
+  backup, or worktree copy exists. A new wait in `splat/TODO.md` holds the restore decision.
+  ([record](tmp/tasks/splat/evidence-missing-1212/README.md))
+
 - Three Splat items now wait on our viewer review, because no compute step remains. They are
   the DA3 and PaGeR comparison on the 190-position i360 section, the DA3 canopy version of the
   P July 24 lane-crossing patch, and the corrected 0.75 4k comparison with the complete P drone

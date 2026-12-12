@@ -55,6 +55,11 @@ done.
       skyline and leaves more sky opacity.
       [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
+- [WAIT] Restore or replace the 43 absent Splat evidence folders that open items link.
+  `tmp/tasks/splat/` was absent on December 12. No Git, backup, or worktree copy exists. Wait:
+  our decision on whether the removal was on purpose or a copy exists in a different location.
+  [Search record](../tmp/tasks/splat/evidence-missing-1212/README.md)
+
 - [WAIT] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
   panorama, and calibration checks qualify reuse of 548 score maps per model. Run the pinned
   inference images on the remaining 173 views across 46 new positions. Both DA3 masks now cover
