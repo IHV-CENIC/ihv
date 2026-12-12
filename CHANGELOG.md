@@ -17,14 +17,6 @@
   since 22:52 UTC. A `kubectl patch` on December 5 made the viewer prefer `ry-gpu-06` and one
   other West host. `splat/review/deployment.yaml` now prefers the `us-west` region instead, and
   the live Deployment matches it. ([record](tmp/tasks/splat/review-crashloop-1212/README.md))
-- `sensors/thingsboard/` has three new subfolders for the telemetry that we derive or replay:
-  `gdd/` (16 modules), `rainfall/` (3), and `apogee_uv/` (4). The KSTS modules went into
-  `gdd/`, because KSTS is the reference station for growing degree days and the two families
-  import each other. Names lost their family prefix, so `block_gdd_plan` is now
-  `gdd/block_plan`. The confusing pairs got clear names: `hybrid_gdd_backfill` is
-  `gdd/hybrid_temperatures`, and `apogee_uv_backfill` is `apogee_uv/replay_execution`. A new
-  test keeps the shared root modules free of the subfolders. The reconciliation image source
-  list changed.
 - `normalized_python` moved from `dev/checks/check_source_preservation.py` to
   `dev/tools/python_source_facts.py`. The docstring tool in `dev/tools` imported it from a
   check, while three checks import `dev/tools`, so the two packages imported each other. Now
