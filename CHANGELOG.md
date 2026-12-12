@@ -2,6 +2,10 @@
 
 ## 2026-12-12
 
+- Three Splat items now wait on our viewer review, because no compute step remains. They are
+  the DA3 and PaGeR comparison on the 190-position i360 section, the DA3 canopy version of the
+  P July 24 lane-crossing patch, and the corrected 0.75 4k comparison with the complete P drone
+  composition. Each model to review is in the public viewer catalog.
 - The public Splat viewer returned HTTP 503 from about 21:36 UTC on December 11 to 22:45 UTC on
   December 12. No alert reached us. Its nginx container on `ry-gpu-06` could not bind port
   8080, because a process from an earlier container still held it in the Pod sandbox. One

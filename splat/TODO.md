@@ -55,13 +55,13 @@ done.
       skyline and leaves more sky opacity.
       [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
-- [/] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image, panorama,
-  and calibration checks qualify reuse of 548 score maps per model. Run the pinned inference
-  images on the remaining 173 views across 46 new positions. Both DA3 masks now cover all 721
-  views. Two PaGeR CPU shards reuse the pinned model and four previously GPU-scored views per
-  shard to check mask agreement. The first shard finishes 87 new views, with at most 0.11%
-  disagreement on the checks. The second originally had no evaluation images and failed the
-  native split check. Its retry uses an evaluation panorama for the cross-device test. Both
+- [WAIT] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
+  panorama, and calibration checks qualify reuse of 548 score maps per model. Run the pinned
+  inference images on the remaining 173 views across 46 new positions. Both DA3 masks now cover
+  all 721 views. Two PaGeR CPU shards reuse the pinned model and four previously GPU-scored
+  views per shard to check mask agreement. The first shard finishes 87 new views, with at most
+  0.11% disagreement on the checks. The second originally had no evaluation images and failed
+  the native split check. Its retry uses an evaluation panorama for the cross-device test. Both
   shards pass, and the PaGeR 0.50 and 0.95 masks cover all 721 views. PaGeR 0.95 and DA3 0.90
   train, export, and appear in the viewer. Their matched 71-render comparison gives 20.46%
   sky-edge opacity for DA3 and 33.82% for PaGeR. Protected skyline below half opacity is 64.38%
@@ -119,6 +119,8 @@ done.
   [DA3 boundary trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3boundary2k)
   [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
   [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
+  All trials are published. Wait: our viewer review of the stippled texture, and our choice of
+  mask and density schedule.
 
 - [x] Diagnose high floaters in the 190-position B North i360 DA3 boundary splat. The aligned
       seeds and source observations identify distant treeline tracks with small triangulation
@@ -375,7 +377,7 @@ done.
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
-- [/] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
+- [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
   post more than 1.5 m off. The 64-capture revisit has masks and features. Matching its saved
   descriptors to the earlier i360 pass gave six candidate poses with held-out median error
@@ -427,6 +429,7 @@ done.
   [Aerial and ground post audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-independent-post-proof.json)
   [Ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingground2k).
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
+  Wait: our viewer review of the visible sky in the DA3 canopy version.
 
 - [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
   reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and published
@@ -698,10 +701,11 @@ done.
       depth, camera bearings and Gaussian scales before choosing a new constraint. Preserve the
       current references and the no-height-filter policy.
 
-- [ ] Finish visual review of the corrected 0.75 4k comparison (`corrected0754k`) and the
-      complete P drone composition. Keep the earlier allocation failure and its scoped node
-      exclusion. Preserve the full-set coverage holds and source files. See the
-      [full-set qualification](BASELINE.md#complete-capture-patch-qualification-november-19).
+- [WAIT] Finish visual review of the corrected 0.75 4k comparison (`corrected0754k`) and the
+  complete P drone composition. Keep the earlier allocation failure and its scoped node
+  exclusion. Preserve the full-set coverage holds and source files. See the
+  [full-set qualification](BASELINE.md#complete-capture-patch-qualification-november-19). Both
+  are in the public viewer catalog. Wait: our viewer review.
 
 - [ ] Extend measured planner and compositor resource qualification to larger captures. The
       100-patch composition completes with a measured memory peak near 8.0 GB. Replace dense
