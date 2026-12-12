@@ -15,7 +15,7 @@ from ingestion.contracts.related_record_contracts import RelatedRecordKind
 from ingestion.catalog.store import CatalogStore as _CatalogStore
 
 if TYPE_CHECKING:
-    from sensors.influxdb.probe_depths import ProbeDepths
+    from sensors.inventory.probe_depths import ProbeDepths
 
 
 class DatasetQuery(Protocol):

@@ -299,7 +299,7 @@ The repository file `sensors/data/probe_depths.json` is the source of this table
 API image and the readings export read the same file. To record a redeployment:
 
 1. Run
-   `python3 -m sensors.influxdb.probe_depth_record record --dev-eui <DevEUI> --channel <0-4> --effective-from <UTC time> --depth-cm <cm>`.
+   `python3 -m sensors.inventory.probe_depth_record record --dev-eui <DevEUI> --channel <0-4> --effective-from <UTC time> --depth-cm <cm>`.
    Add `--device-name <name>` for a probe that the file does not list.
 2. Commit the changed file.
 3. Deploy the new public API image and the new Dagster image.

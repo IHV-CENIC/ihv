@@ -29,7 +29,7 @@ from ingestion.catalog.live_catalog_stac import LiveStacCatalog
 from k8s.runtime.incluster_runtime import require_incluster_runtime
 
 if TYPE_CHECKING:
-    from sensors.influxdb.probe_depths import ProbeDepths
+    from sensors.inventory.probe_depths import ProbeDepths
 
 
 def _connect(**kwargs: Any) -> Any:

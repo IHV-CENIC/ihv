@@ -86,8 +86,8 @@ choice.
         `sensors/influxdb` fleet backfill and Dragino numeric history plus the chirpstack SE01
         and ATMOS replay modules to `sensors/replay/`. Ends the chirpstack and influxdb cycle.
         Reconciliation image stages 6.
-14. [ ] `sensors/influxdb/probe_depths*` to `sensors/inventory/`. `kubectl_batch_api` to
-        `ingestion/kubernetes/`.
+14. [x] `sensors/influxdb/probe_depths*` to `sensors/inventory/` (slice 17).
+        `kubectl_batch_api` to `ingestion/kubernetes/`.
 
 ### Wave 4: splits with manifest or installed paths
 
@@ -240,6 +240,13 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   guards and one retired-path guard, re-sorted the reconciliation list, and replaced 21 bare
   file names in two sensor guides. We added a direction test, and `sensors/influxdb` now
   imports no `sensors/chirpstack` module.
+- Slice 17: `probe_depths` and `probe_depth_record` moved to `sensors/inventory/`, and
+  `kubectl_batch_api` moved to `ingestion/kubernetes/`. The mover stops at an import line with
+  a `noqa` comment, so we changed that line by hand first. The public API Dockerfile copied
+  several files to one folder in one line, so we gave `probe_depths.py` its own COPY line. A
+  copy of that layout imports the server and finds the depth file. The Dagster list now also
+  stages `sensors/inventory/__init__.py`. Follow-up: teach the mover to keep a trailing comment
+  on an import line.
 
 ## Images and Mac bundles with changed code
 
@@ -257,3 +264,5 @@ blocks with no domain rules. Tests mirror the source sub-packages.
 - Slice 15 (`k8s/alerting`): failure runtime, S3 mirror, alert audit backup, and sorter. Mac:
   the external cluster monitor and the ChirpStack watchdog bundles.
 - Slice 16 (`sensors/replay`): reconciliation.
+- Slice 17 (`sensors/inventory` probe depths, `ingestion/kubernetes`): public API, Dagster, and
+  sorter.

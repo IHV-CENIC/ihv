@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+- `probe_depths` and `probe_depth_record` moved from `sensors/influxdb/` to
+  `sensors/inventory/`. They answer where each soil probe is installed, which is inventory
+  data, and the catalog, the readings export, and the public API use them. The record command
+  is now `python3 -m sensors.inventory.probe_depth_record`. `kubectl_batch_api` moved from
+  `k8s/jobs/` to `ingestion/kubernetes/`, next to the other batch helpers, because only the ODM
+  commands use it. The public API image copies `probe_depths.py` to its new folder. The public
+  API, Dagster, and sorter images get the new paths with their next build.
 - Close the Splat item that moved CPU workers and Dagster execution out of code ConfigMaps. The
   Splat workflow modules ship in the Dagster image, and the only Splat ConfigMap holds COLMAP
   settings. No suspended Job uses a Splat map. The December 12 scan also read `binaryData`

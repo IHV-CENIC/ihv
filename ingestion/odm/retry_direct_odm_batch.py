@@ -18,7 +18,7 @@ from collections.abc import Sequence
 
 from ingestion.odm.direct_odm_batch_retries import retry_failed_direct_odm_entry
 from ingestion.odm.direct_odm_preflight_retries import preflight_failed_direct_odm_entry
-from k8s.jobs import kubectl_batch_api
+from ingestion.kubernetes import kubectl_batch_api
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:

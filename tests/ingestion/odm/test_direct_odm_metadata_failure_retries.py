@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 import ingestion.odm.retry_direct_odm_batch as retry_cli
-from k8s.jobs import kubectl_batch_api
+from ingestion.kubernetes import kubectl_batch_api
 from tests.support.direct_odm_batch_runner_test_support import BatchApiDouble
 from ingestion.odm.direct_odm_batch_job_support import direct_odm_retry_job_name
 from ingestion.odm.direct_odm_batch_retries import retry_failed_direct_odm_entry

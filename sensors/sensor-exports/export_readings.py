@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import api_capture  # noqa: E402
 import device_inventory  # noqa: E402
 from common.io.json_helpers import write_json_object_atomically  # noqa: E402
-from sensors.influxdb import probe_depths  # noqa: E402
+from sensors.inventory import probe_depths  # noqa: E402
 from sensor_snapshot import write_snapshot  # noqa: E402
 
 COLUMNS = (

@@ -10,7 +10,7 @@ import sys
 
 import pytest
 
-from sensors.influxdb import probe_depths
+from sensors.inventory import probe_depths
 from sensors.influxdb.public_api import query
 from sensors.influxdb.public_api.query import Selection, public_rows
 from sensors.influxdb.public_readings import PublicReadingsContract

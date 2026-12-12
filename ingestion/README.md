@@ -559,18 +559,21 @@ owns the rclone image, secret, generated configuration volume/mount, S3 bootstra
 filtered source-download lifecycle, and default low-resource profile shared by I360 publish,
 direct-ODM workspace upload, and full-resolution COG publication containers. Download owners
 retain their source-type filters and larger stage-specific reservations. Each source download
-writes an rclone progress line each minute and one at its end.
-`direct_odm_batch_job_support.py` owns the direct-ODM namespace, scratch-PVC contract, node
-placement, and processor/retry names. Each stage Job avoids the nodes in the `dagster-runs`
-exclusion profile and prefers `us-west`. There one reader read the West CephFS scratch claim
-four times faster than in `us-east`. `direct_odm_batch_process_job.py` owns the high-resource
-ODM processor manifest, while `direct_odm_batch_transfer_jobs.py` owns one stage-parameterized
-name and Job surface for low-resource source download and workspace publication.
-`direct_odm_batch_context.py` owns the shared read-only context fields. Retry and registration
-retain narrow views; ordinary and publication states use their combined execution view.
-`direct_odm_batch_transitions.py` owns the typed transition view plus queued, source-download,
-and ODM processor advancement. `direct_odm_batch_publication.py` consumes that structural
-contract and owns the later workspace-upload and COG state registry plus observation policy.
+writes an rclone progress line each minute and one at its end. `kubectl_batch_api.py` adapts
+`common.io.kubectl` Job reads and creates to the minimal Batch read/create interface. It maps
+NotFound, AlreadyExists, and other command failures to status values. The ODM retry and
+diagnostic commands use it. `direct_odm_batch_job_support.py` owns the direct-ODM namespace,
+scratch-PVC contract, node placement, and processor/retry names. Each stage Job avoids the
+nodes in the `dagster-runs` exclusion profile and prefers `us-west`. There one reader read the
+West CephFS scratch claim four times faster than in `us-east`.
+`direct_odm_batch_process_job.py` owns the high-resource ODM processor manifest, while
+`direct_odm_batch_transfer_jobs.py` owns one stage-parameterized name and Job surface for
+low-resource source download and workspace publication. `direct_odm_batch_context.py` owns the
+shared read-only context fields. Retry and registration retain narrow views; ordinary and
+publication states use their combined execution view. `direct_odm_batch_transitions.py` owns
+the typed transition view plus queued, source-download, and ODM processor advancement.
+`direct_odm_batch_publication.py` consumes that structural contract and owns the later
+workspace-upload and COG state registry plus observation policy.
 `direct_odm_batch_kubernetes.py` owns create/delete/observe transport, typed persisted-stage
 Job identity resolution, canonical namespace fallback, and identity persistence shared by
 ordinary transitions, publication, and retries. Retry replacement probes retain direct

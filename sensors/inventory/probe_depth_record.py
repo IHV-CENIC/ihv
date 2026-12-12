@@ -9,7 +9,7 @@ only after its next image deploy.
 
 Usage::
 
-    python3 -m sensors.influxdb.probe_depth_record record --dev-eui a84041d7245dcd90 \\
+    python3 -m sensors.inventory.probe_depth_record record --dev-eui a84041d7245dcd90 \\
         --channel 2 --effective-from 2027-03-01T17:30:00Z --depth-cm 30.48
 """
 
@@ -26,7 +26,7 @@ from typing import Any
 
 from common.io.json_helpers import write_json_object_atomically
 from common.values.time_helpers import format_aware_rfc3339
-from sensors.influxdb.probe_depths import PROBE_DEPTHS_PATH, parse_probe_depths
+from sensors.inventory.probe_depths import PROBE_DEPTHS_PATH, parse_probe_depths
 
 
 def record_probe_depth_change(

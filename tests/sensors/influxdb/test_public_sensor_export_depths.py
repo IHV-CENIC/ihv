@@ -3,7 +3,7 @@
 import csv
 import json
 
-from sensors.influxdb import probe_depths
+from sensors.inventory import probe_depths
 from sensors.influxdb.public_readings import PublicReadingsContract
 from tests.support.sensor_export_test_support import exporter as exporter
 

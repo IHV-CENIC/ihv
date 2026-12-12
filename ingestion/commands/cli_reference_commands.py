@@ -16,7 +16,7 @@ import ingestion.spatial.boundaries as _boundaries
 import ingestion.catalog.catalog_backends as _catalog_backends
 import ingestion.spatial.gis_reference_archive as _gis_reference_archive
 import ingestion.catalog.sensor_catalog as _sensors
-from sensors.influxdb import probe_depths as _probe_depths
+from sensors.inventory import probe_depths as _probe_depths
 
 _Subcommands = argparse._SubParsersAction
 _DEPTH_FILE = "sensors/data/probe_depths.json"

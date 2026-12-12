@@ -20,7 +20,7 @@ from sensors.influxdb.public_api.decoded_measurements import (
     decode_reading,
     source_devices,
 )
-from sensors.influxdb.probe_depths import load_probe_depths
+from sensors.inventory.probe_depths import load_probe_depths
 from sensors.influxdb.public_quality import PublicReadingQuality
 from sensors.influxdb.public_readings import (
     PublicDeviceMetadata,

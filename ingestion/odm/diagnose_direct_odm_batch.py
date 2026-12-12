@@ -8,7 +8,7 @@ import json
 from collections.abc import Sequence
 
 from ingestion.odm.direct_odm_batch_diagnostics import diagnose_failed_local_odm_entry
-from k8s.jobs import kubectl_batch_api
+from ingestion.kubernetes import kubectl_batch_api
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:

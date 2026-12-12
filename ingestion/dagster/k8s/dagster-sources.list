@@ -52,6 +52,7 @@ ingestion/diagnostics/
 ingestion/gps/
 ingestion/intake/
 ingestion/kubernetes/
+ingestion/kubernetes/kubectl_batch_api.py
 ingestion/media/
 ingestion/odm/
 ingestion/review/
@@ -62,14 +63,14 @@ ingestion/spatial/
 ingestion/storage/
 ingestion/workflows/
 k8s/config/cluster-node-exclusions.json
-k8s/jobs/kubectl_batch_api.py
 k8s/nodes/cluster_node_exclusions.py
 k8s/runtime/incluster_runtime.py
 k8s/runtime/k8s_service_account.py
 map/fixtures/datasets/
 requirements-dagster.txt
 sensors/data/probe_depths.json
-sensors/influxdb/probe_depths.py
+sensors/inventory/__init__.py
+sensors/inventory/probe_depths.py
 sensors/inventory/sensor_altitude_policy.py
 sensors/inventory/sensor_inventory_policy.py
 storage/scripts/__init__.py

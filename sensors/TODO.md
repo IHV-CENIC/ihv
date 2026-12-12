@@ -98,10 +98,10 @@ in a fresh checkout.
       The [design](../tmp/tasks/sensors/probe-depth-history-1204/README.md) stores change
       points, so periods cannot overlap.
   - [x] Add one depth lookup and a repository depth file with the 24 probes at 45.72 cm.
-        `sensors/influxdb/probe_depths.py` reads `sensors/data/probe_depths.json`.
+        `sensors/inventory/probe_depths.py` reads `sensors/data/probe_depths.json`.
   - [x] Add `depth_cm` to the export and snapshot commands.
   - [x] Add the catalog table, its audit rows, and a command that records a redeployment.
-        `sensors/influxdb/probe_depth_record.py` updates the depth file, and
+        `sensors/inventory/probe_depth_record.py` updates the depth file, and
         `load-probe-depths` loads it into `map_catalog_probe_depths` without deletes. The full
         schema plan ran twice in a throwaway Pod with the live catalog image (PostGIS 3.6.4,
         PostgreSQL 18.6). Read-only queries showed that the live audit table matches the plan.

@@ -18,7 +18,7 @@ from common.values.time_helpers import format_aware_rfc3339
 from ingestion.catalog.live_catalog_audit import write_audit as _write_audit
 
 if TYPE_CHECKING:
-    from sensors.influxdb.probe_depths import ProbeDepths
+    from sensors.inventory.probe_depths import ProbeDepths
 
 _Key = tuple[str, int, datetime | None]
 

@@ -280,7 +280,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             } <= names
         if component == "dagster":
             assert {
-                "k8s/jobs/kubectl_batch_api.py",
+                "ingestion/kubernetes/kubectl_batch_api.py",
                 "common/io/kubectl.py",
             } <= names
             assert not any(name.startswith("mcp/") for name in names)

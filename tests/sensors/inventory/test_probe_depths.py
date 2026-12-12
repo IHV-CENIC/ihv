@@ -8,8 +8,8 @@ import stat
 
 import pytest
 
-from sensors.influxdb.probe_depth_record import main, record_probe_depth_change
-from sensors.influxdb.probe_depths import (
+from sensors.inventory.probe_depth_record import main, record_probe_depth_change
+from sensors.inventory.probe_depths import (
     SINGLE_PROBE_CHANNEL,
     load_probe_depths,
     parse_probe_depths,

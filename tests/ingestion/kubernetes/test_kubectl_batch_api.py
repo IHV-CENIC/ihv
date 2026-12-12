@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from common.io import kubectl
-from k8s.jobs import kubectl_batch_api
+from ingestion.kubernetes import kubectl_batch_api
 from tests.support.subprocess_test_support import (
     RecordingTextCommandRunner,
     SequencedTextCommandRunner,

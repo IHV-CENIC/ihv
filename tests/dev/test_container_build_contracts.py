@@ -18,7 +18,7 @@ def test_dagster_copies_the_operator_cli_batch_transport() -> None:
     """Keep context-only CLI imports consistent with the final image filesystem."""
     source = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text()
     staged = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
-    assert {"k8s/jobs/kubectl_batch_api.py", "common/io/kubectl.py"} <= set(staged)
+    assert {"ingestion/kubernetes/kubectl_batch_api.py", "common/io/kubectl.py"} <= set(staged)
     for directory in ("common", "k8s"):
         assert f"COPY {directory}/ /workspace/{directory}/" in source
 
