@@ -382,8 +382,10 @@ done.
   from 6 to 5 at about 20:00 UTC on December 9, so recovery stays at about one group each day.
   [Pool state](tmp/tasks/dev/waits-check-1209/README.md#west-rbd-pool) At 22:15 UTC on December
   10, 2 groups were still degraded, with 0 incomplete. Three groups recovered in 24 hours.
-  [Pool state](tmp/tasks/dev/waits-check-1210/README.md#west-rbd-pool) Wait: the West RBD pool
-  recovery. Recheck daily, next at about 22:15 UTC on December 11.
+  [Pool state](tmp/tasks/dev/waits-check-1210/README.md#west-rbd-pool) At 18:10 UTC on December
+  12, 1 group was still degraded, with 0 incomplete. The count fell from 2 to 1 at about 20:00
+  UTC on December 11. [Pool state](tmp/tasks/dev/waits-check-1212/README.md#west-rbd-pool)
+  Wait: the West RBD pool recovery. Recheck daily, next at about 18:00 UTC on December 13.
 
 - [WAIT] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
   restart. Verify the owning Pod, original claims, and WAL catch-up. Keep the West production
@@ -497,8 +499,11 @@ done.
       restore read all 98 archived shards and matched 979 source rows. The former standby files
       remain on the claim.
       [Restore check](tmp/tasks/dev/influx-south-east-20261211/verified.json)
-  - [WAIT] Verify the first natural `influxdb-backup-south-east` run at 04:17 UTC. The manual
-    run from the same CronJob passed. The failure and backup age alerts include the schedule.
+  - [x] Verify the first natural `influxdb-backup-south-east` run at 04:17 UTC. The manual run
+        from the same CronJob passed. The failure and backup age alerts include the schedule.
+        The run at 04:17 UTC on December 12 passed in 61 seconds and printed
+        `backup complete: 2026-12-12T041717Z verified`.
+        [Run](tmp/tasks/dev/waits-check-1212/README.md#influxdb-south-east-backup)
 
 - [x] Keep the CVAT frontend, workers, Nuclio, gateway, and import autoscaler on West. The
       public frontend and API checks passed. All public Ingress backends in both namespaces
@@ -507,8 +512,10 @@ done.
 
 - [WAIT] Move the GitLab runner manager to West and verify the next CI Pod. The Helm dry run
   passed for the runner manager and CI Pod selectors. The move waits for active CI and native
-  image build Jobs to finish. Job `208656` was active at the last check.
-  [Runner move](tmp/tasks/dev/west-service-placement-20261211/runner-cutover.log)
+  image build Jobs to finish. Job `208656` was active at the last check. At 18:10 UTC on
+  December 12 main pipelines 97443 and 97444 ran image builds.
+  [Runner move](tmp/tasks/dev/west-service-placement-20261211/runner-cutover.log) Wait: a time
+  with no active CI Pod or native image build Job.
 
 - [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
