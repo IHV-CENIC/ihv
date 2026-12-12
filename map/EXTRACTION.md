@@ -99,7 +99,9 @@ external-tool execution over every object.
   must span the capture instant, and its nearest sample must be within 60 seconds. Native GPS
   stays authoritative. Same-track distance ties choose the earlier sample; conflicting equally
   close positions across tracks or at one timestamp remain unresolved. Each match keeps the
-  source key, ETag, sample time, distance in seconds and method in file provenance.
+  source key, ETag, sample time, distance in seconds and method in file provenance. When every
+  native point of a file is more than 150 m from its time-matched I360 sample, the file keeps
+  its native GPS and records the sample in `i360_gps_conflict`. Its set then needs review.
 - Intake analysis excludes nested folders that explicitly name another capture date from all
   three GPS summaries. Direct files and unmarked child folders remain; the complete file
   inventory stays intact. This scope does not validate every file's capture timestamp.

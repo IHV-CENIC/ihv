@@ -870,8 +870,15 @@ Defer advanced 3D polish until the core space-time data model is stable.
       originals that still need a separate copy. Find the receipts under
       `s3://ihv-cenic/_backups/pvc-archive/v1/ihv-cenic/`.
 
-- [ ] Include sorted I360 telemetry in glasses time and location matching.
-  - [ ] Add the three July 23 recordings and their 41,813 GPS samples to the reference input.
-        Keep the filename time and Pacific timezone for videos.
-  - [ ] Flag location conflicts with time-matched I360 GPS. Review the H5 placement of chunk
-        002, which crosses H4 and H5, before changing sorted associations.
+- [WAIT] Include sorted I360 telemetry in glasses time and location matching. Wait: the third
+  subtask.
+  - [x] Add the three July 23 recordings and their 41,813 GPS samples to the reference input.
+        Keep the filename time and Pacific timezone for videos. The reference file already
+        holds them, and all 25 glasses files match an I360 sample within 0.1 seconds.
+        [Evidence](../tmp/tasks/map/glasses-i360-conflict-1212/README.md)
+  - [x] Flag location conflicts with time-matched I360 GPS. A set now needs review when native
+        GPS is more than 150 m from the time-matched sample. All 23 July 23 files are 817 to
+        940 m away.
+  - [WAIT] Review the H5 placement of chunk 002, which crosses H4 and H5, before changing
+    sorted associations. Chunk 002 matches eight glasses captures that we approved for H4 and
+    two for H5. Wait: our decision on the sorted block of chunk 002.

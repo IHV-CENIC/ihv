@@ -2,6 +2,14 @@
 
 ## 2026-12-12
 
+- Glasses intake now flags native GPS that conflicts with time-matched I360 GPS. When every
+  native point of a file is more than 150 m from its matched I360 sample, the file keeps its
+  native GPS, records the sample in `i360_gps_conflict`, and its set needs review. The 23 July
+  23 glasses files carry two reused fixes 817 to 940 m from the I360 track. Those fixes fall
+  outside every block, so the sets went to review. A reused fix inside a block would sort its
+  set without review. The I360 reference file already holds the three sorted July 23 recordings
+  with 41,813 samples. The change reaches the cluster with the next Dagster build.
+  [Evidence](tmp/tasks/map/glasses-i360-conflict-1212/README.md)
 - The `k8s` and `storage` tests now mirror their source folders. 91 of the 96 flat files in
   `tests/k8s/` and 64 of the 65 in `tests/storage/` moved, for example to
   `tests/k8s/failure_logging/` and `tests/storage/recovery/`. Tests of shell scripts and

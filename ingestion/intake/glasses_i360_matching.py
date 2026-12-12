@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from common.values.geographic_distance import haversine_distance
 from ingestion.media.gps_evidence.summary import gps_file_summary
 from ingestion.gps.gps_coordinates import coerce_nonzero_gps_point
 from ingestion.storage.s3_media_objects import S3MediaObject
@@ -20,6 +21,9 @@ from ingestion.media.media_set_record_options import SetRecordOptions
 
 PACIFIC = ZoneInfo("America/Los_Angeles")
 MAX_MATCH_SECONDS = 60.0
+# Walking for the full match window covers about 85 m. Two GPS fixes add their own error.
+MAX_CONFLICT_METERS = 150.0
+NATIVE_GPS_KEYS = ("embedded_gps_metadata", "sidecar_gps_metadata")
 
 
 @dataclass(frozen=True)
@@ -44,7 +48,9 @@ def match_glasses_to_i360(
     Native GPS remains authoritative. Matches require capture timestamps, a source track
     spanning that instant, and a sample within 60 seconds. Same-track distance ties use
     the earlier sample. Conflicting equal-time positions remain unresolved.
-    Inferred coordinates and source object identity stay in each file.
+    Inferred coordinates and source object identity stay in each file. When every native
+    point is more than 150 m from the time-matched sample, the file keeps its native GPS,
+    records the conflict, and sends its set to review.
     """
 
     tracks = _tracks(
@@ -61,17 +67,22 @@ def match_glasses_to_i360(
         record = deepcopy(dict(source_record))
         files = record.get("files", [])
         changed = False
+        conflicts: list[str] = []
         for file in files:
             if file.get("role") != "media":
                 continue
-            if any(
-                file.get(key, {}).get("point_count", 0)
-                for key in (
-                    "embedded_gps_metadata",
-                    "sidecar_gps_metadata",
-                    "inferred_gps_metadata",
-                )
-            ):
+            if any(file.get(key, {}).get("point_count", 0) for key in NATIVE_GPS_KEYS):
+                native = _native_points(file)
+                conflict = _native_conflict(file, files, native, tracks) if native else None
+                if conflict is not None:
+                    file["i360_gps_conflict"] = conflict
+                    name = file.get("file_name") or Path(str(file.get("key", ""))).name
+                    conflicts.append(
+                        f"native GPS of {name} is {conflict['distance_meters']:.0f} m "
+                        "from the time-matched I360 sample"
+                    )
+                continue
+            if file.get("inferred_gps_metadata", {}).get("point_count", 0):
                 continue
             capture = _capture_time(file, files)
             if capture is None:
@@ -110,8 +121,63 @@ def match_glasses_to_i360(
                 extracted_metadata=analysis.extracted_metadata,
                 sorting_candidate=analysis.sorting_candidate,
             )
+        if conflicts:
+            candidate = dict(record.get("sorting_candidate") or {})
+            reasons = list(candidate.get("reasons") or [])
+            candidate["reasons"] = reasons + [r for r in conflicts if r not in reasons]
+            candidate["status"] = "needs_review"
+            record["sorting_candidate"] = candidate
         output.append(record)
     return output
+
+
+def _native_points(file: Mapping[str, Any]) -> list[list[float]]:
+    points = []
+    for key in NATIVE_GPS_KEYS:
+        metadata = file.get(key) or {}
+        if not metadata.get("point_count", 0):
+            continue
+        for value in metadata.get("points") or []:
+            point = (
+                coerce_nonzero_gps_point(*value)
+                if isinstance(value, (list, tuple)) and len(value) == 2
+                else None
+            )
+            if isinstance(point, (list, tuple)) and len(point) == 2:
+                points.append([float(point[0]), float(point[1])])
+    return points
+
+
+def _native_conflict(
+    file: Mapping[str, Any],
+    files: Sequence[Mapping[str, Any]],
+    native: Sequence[Sequence[float]],
+    tracks: list[_GpsTrack],
+) -> dict[str, Any] | None:
+    """Return the time-matched I360 sample when every native point is far from it."""
+
+    capture = _capture_time(file, files)
+    if capture is None:
+        return None
+    match = _nearest(capture, tracks)
+    if match is None:
+        return None
+    longitude, latitude = match["point"]
+    distances = [
+        haversine_distance(point[1], point[0], latitude, longitude, unit="m")
+        for point in native
+    ]
+    nearest = min(range(len(distances)), key=distances.__getitem__)
+    if distances[nearest] <= MAX_CONFLICT_METERS:
+        return None
+    return {
+        **match,
+        "native_point": list(native[nearest]),
+        "distance_meters": round(distances[nearest], 1),
+        "max_distance_meters": MAX_CONFLICT_METERS,
+        "capture_timestamp": capture.isoformat(),
+        "method": "nearest_i360_timestamp",
+    }
 
 
 def _timestamp(value: Any, *, allow_local: bool = False) -> datetime | None:

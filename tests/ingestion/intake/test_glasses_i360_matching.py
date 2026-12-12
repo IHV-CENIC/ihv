@@ -203,3 +203,115 @@ def test_parallel_merge_matches_across_partial_reports():
     assert glasses["extracted_metadata"]["inferred_gps_summary"]["point_count"] == 1
     assert "no_gps" not in glasses["set_flags"]
     assert "inferred_gps_summary" not in report["sets"][-1]["extracted_metadata"]
+
+
+@pytest.mark.parametrize(
+    ("i360_point", "conflict"),
+    [([-122.4, 38.508], True), ([-122.4, 38.5005], False)],
+)
+def test_native_gps_far_from_the_matched_i360_sample_needs_review(
+    i360_point, conflict, tmp_path
+):
+    """Native GPS stays, but a distant time-matched I360 sample sends the set to review."""
+    stem = "IHV_UPLOAD/_unsorted/glasses/20260723_092658_2184047b"
+    i360 = "IHV/SORTED/BLOCKS/H4/2026-07-23/i360/VID_20260723_092316_00_001.insv"
+    reference = tmp_path / "reference.json"
+    reference.write_text(
+        json.dumps(
+            {
+                "files": [
+                    {
+                        "key": i360,
+                        "etag": "etag-1",
+                        "size": 1000,
+                        "embedded_gps_metadata": {
+                            "gps_samples": [
+                                {
+                                    "timestamp": "2026-07-23T16:26:58+00:00",
+                                    "point": i360_point,
+                                },
+                                {
+                                    "timestamp": "2026-07-23T16:27:20+00:00",
+                                    "point": i360_point,
+                                },
+                            ]
+                        },
+                    }
+                ]
+            }
+        )
+    )
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(
+            parse_embedded_gps_content=True,
+            i360_reference_report_path=str(reference),
+        ),
+        object_lister=object_lister([s3_object(stem + ".jpg", size=200)]),
+        readers=MediaInspectionReaders(
+            embedded_gps_loader=lambda *_: {
+                "capture_datetime": "2026-07-23T09:26:58-07:00",
+                "points": [[-122.4, 38.5]],
+            },
+        ),
+        block_polygons=h4_block_polygons(),
+    )
+    record = report["sets"][0]
+    file = next(f for f in record["files"] if f["role"] == "media")
+    assert file["embedded_gps_metadata"]["point_count"] == 1
+    assert "inferred_gps_metadata" not in file
+    assert record["sorting_candidate"]["block_id"] == "H4"
+    assert (record["sorting_candidate"]["status"] == "needs_review") == conflict
+    reasons = [r for r in record["sorting_candidate"]["reasons"] if "I360" in r]
+    if conflict:
+        evidence = file["i360_gps_conflict"]
+        assert evidence["source_key"] == i360
+        assert evidence["native_point"] == [-122.4, 38.5]
+        assert evidence["point"] == i360_point
+        assert evidence["distance_meters"] == pytest.approx(890, abs=5)
+        assert evidence["max_distance_meters"] == 150.0
+        assert reasons == [
+            "native GPS of 20260723_092658_2184047b.jpg is 890 m from the time-matched "
+            "I360 sample"
+        ]
+    else:
+        assert "i360_gps_conflict" not in file
+        assert reasons == []
+
+
+def test_merge_flags_a_native_gps_conflict_once():
+    """A repeated merge keeps one conflict reason for the I360 sample it found."""
+    from ingestion.intake.unsorted_intake import merge_unsorted_media_intake_reports
+
+    stem = "IHV_UPLOAD/_unsorted/glasses/photo"
+    i360 = "IHV_UPLOAD/_unsorted/I360/VID_20260723_092316_00_001.insv"
+    samples = [
+        {"timestamp": "2026-07-23T16:26:58+00:00", "point": [-122.4, 38.508]},
+        {"timestamp": "2026-07-23T16:27:20+00:00", "point": [-122.4, 38.508]},
+    ]
+    report = build_unsorted_media_intake_report(
+        UnsortedIntakeOptions(parse_embedded_gps_content=True),
+        object_lister=object_lister(
+            [s3_object(stem + ".jpg", size=200), s3_object(i360, size=1000)]
+        ),
+        readers=MediaInspectionReaders(
+            embedded_gps_loader=lambda _b, key, _e, _m: (
+                {"gps_samples": samples}
+                if key == i360
+                else {
+                    "capture_datetime": "2026-07-23T09:26:58-07:00",
+                    "points": [[-122.4, 38.5]],
+                }
+            ),
+        ),
+        block_polygons=h4_block_polygons(),
+    )
+    merged = merge_unsorted_media_intake_reports([{"sets": [s]} for s in report["sets"]])
+    again = merge_unsorted_media_intake_reports([merged])
+    for result in (merged, again):
+        glasses = next(
+            s for s in result["sets"] if s["sorting_candidate"]["source"] == "glasses"
+        )
+        assert glasses["sorting_candidate"]["status"] == "needs_review"
+        assert [r for r in glasses["sorting_candidate"]["reasons"] if "I360" in r] == [
+            "native GPS of photo.jpg is 890 m from the time-matched I360 sample"
+        ]
