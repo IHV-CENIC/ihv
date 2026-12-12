@@ -26,8 +26,8 @@ flowchart LR
     Reports --> Artifacts[Retained reports and evidence]
 ```
 
-Reviewed coverage uses `capture_coverage_sources.py` to verify S3 inventories and sidecar
-footprints against one checked boundary snapshot. `capture_coverage_review.py` owns the
+Reviewed coverage uses `capture/coverage_sources.py` to verify S3 inventories and sidecar
+footprints against one checked boundary snapshot. `capture/coverage_review.py` owns the
 read-only SQL snapshot, area measurements and same-day group decisions.
 
 A report is evidence for a decision. It is not authority to copy, remove, process, or publish

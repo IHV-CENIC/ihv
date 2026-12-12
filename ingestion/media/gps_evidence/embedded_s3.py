@@ -1,8 +1,7 @@
 """S3 media loading helpers for embedded GPS extraction.
 
-Local extraction is owned by :mod:`ingestion.media.embedded_gps_local`; this module owns only
-the
-S3 download and range-read workflow.
+Local extraction is owned by :mod:`ingestion.media.gps_evidence.embedded_local`. This module
+owns only the S3 download and range-read workflow.
 """
 
 from __future__ import annotations
@@ -16,9 +15,9 @@ from pathlib import Path
 import tempfile
 from typing import Any
 
-import ingestion.media.embedded_gps as _embedded_gps
-import ingestion.media.embedded_gps_local as _embedded_gps_local
-from ingestion.media.embedded_gps_insv_range import (
+import ingestion.media.gps_evidence.embedded as _embedded_gps
+import ingestion.media.gps_evidence.embedded_local as _embedded_gps_local
+from ingestion.media.gps_evidence.embedded_insv_range import (
     load_insv_range_metadata as _load_insv_range_metadata,
 )
 from ingestion.storage.s3_clients import MEDIA_READ_PROFILE, s3_client

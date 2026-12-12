@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from ingestion.media.capture_area_partitions import (
+from ingestion.media.capture.area_partitions import (
     CaptureFamily,
     CaptureSource,
     plan_capture_area_partitions,

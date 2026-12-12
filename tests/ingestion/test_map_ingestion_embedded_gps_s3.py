@@ -9,10 +9,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from ingestion.media import embedded_gps_s3
+from ingestion.media.gps_evidence import embedded_s3 as embedded_gps_s3
 from ingestion.storage import s3_clients
 from ingestion.gps.altitude_samples import AltitudeSample
-from ingestion.media.embedded_gps_s3 import (
+from ingestion.media.gps_evidence.embedded_s3 import (
     load_s3_embedded_gps_metadata,
     load_s3_embedded_gps_metadata_batch,
 )
@@ -52,7 +52,7 @@ def test_load_s3_embedded_gps_metadata_passes_sample_density(
 
     monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
     monkeypatch.setattr(
-        "ingestion.media.embedded_gps_local.extract_local_embedded_gps_metadata",
+        "ingestion.media.gps_evidence.embedded_local.extract_local_embedded_gps_metadata",
         fake_extract,
     )
     metadata = load_s3_embedded_gps_metadata(
@@ -94,7 +94,7 @@ def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
 
     monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
     monkeypatch.setattr(
-        "ingestion.media.embedded_gps_local.extract_local_embedded_gps_metadata_batch",
+        "ingestion.media.gps_evidence.embedded_local.extract_local_embedded_gps_metadata_batch",
         fake_batch,
     )
 
@@ -131,7 +131,7 @@ def test_load_s3_embedded_gps_metadata_uses_image_header_range(
 
     monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
     monkeypatch.setattr(
-        "ingestion.media.embedded_gps_local.extract_local_embedded_gps_metadata",
+        "ingestion.media.gps_evidence.embedded_local.extract_local_embedded_gps_metadata",
         fake_extract,
     )
 
@@ -171,7 +171,7 @@ def test_load_s3_embedded_gps_metadata_falls_back_after_empty_image_range(
 
     monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
     monkeypatch.setattr(
-        "ingestion.media.embedded_gps_local.extract_local_embedded_gps_metadata",
+        "ingestion.media.gps_evidence.embedded_local.extract_local_embedded_gps_metadata",
         fake_extract,
     )
     monkeypatch.setenv("MAP_AWS_CLI", "aws")
@@ -295,7 +295,7 @@ def test_image_range_failure_uses_full_download(monkeypatch, tmp_path, code) -> 
     runner = RecordingTextCommandRunner()
     monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
     monkeypatch.setattr(
-        "ingestion.media.embedded_gps_local.extract_local_embedded_gps_metadata",
+        "ingestion.media.gps_evidence.embedded_local.extract_local_embedded_gps_metadata",
         lambda *args, **kwargs: {"points": [(1.0, 2.0)], "altitude_samples": []},
     )
     result = load_s3_embedded_gps_metadata("bucket", "image.tif", None, 10)

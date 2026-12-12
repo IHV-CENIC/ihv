@@ -15,10 +15,10 @@ from pathlib import Path as _Path
 import tempfile as _tempfile
 from typing import Any as _Any, Iterator as _Iterator
 
-from ingestion.media.extractor_recording_config import (
+from ingestion.media.extractor.recording_config import (
     ExtractorOutputConfig as _ExtractorOutputConfig,
 )
-from ingestion.media.extractor_s3_materialization import (
+from ingestion.media.extractor.s3_materialization import (
     download_s3_object as _download_s3_object,
 )
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ingestion.media.capture_telemetry_time import calibrate_mrk_photo_clock
+from ingestion.media.capture.telemetry_time import calibrate_mrk_photo_clock
 
 
 def test_mrk_photo_first_exposure_calibrates_one_hour_camera_offset() -> None:

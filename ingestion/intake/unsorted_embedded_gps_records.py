@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from ingestion.media import embedded_gps as _embedded_gps
+from ingestion.media.gps_evidence import embedded as _embedded_gps
 
 
 def eligible_embedded_gps_media(

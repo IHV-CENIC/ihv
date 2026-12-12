@@ -13,7 +13,7 @@ from typing import Any
 
 from botocore.exceptions import BotoCoreError, ClientError
 
-from ingestion.media.embedded_gps_local import extract_local_embedded_gps_metadata
+from ingestion.media.gps_evidence.embedded_local import extract_local_embedded_gps_metadata
 from ingestion.storage.s3_clients import MEDIA_READ_PROFILE, s3_runtime
 from storage.s3.s3_client import build_s3_client
 

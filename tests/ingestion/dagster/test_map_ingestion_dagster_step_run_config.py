@@ -9,7 +9,7 @@ import pytest
 
 from storage.s3 import s3_cli
 from ingestion.storage.s3_text_objects import load_s3_text_object
-from ingestion.media.sidecar_gps import sidecar_gps_metadata
+from ingestion.media.gps_evidence.sidecar import sidecar_gps_metadata
 
 from ingestion.dagster.dagster_artifact_config import DEFAULT_DAGSTER_S3_ARTIFACT_ROOT
 from ingestion.dagster.dagster_run_config import (

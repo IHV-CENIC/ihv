@@ -6,7 +6,7 @@ import pytest
 
 from ingestion.contracts import metadata_file_contracts
 from ingestion.media import metadata_report_files
-from ingestion.media.extractor_requirements import extraction_requirements
+from ingestion.media.extractor.requirements import extraction_requirements
 from ingestion.contracts.metadata_file_contracts import is_primary_media_file
 from ingestion.intake.unsorted_intake_metadata import classification, file_role, media_kind
 

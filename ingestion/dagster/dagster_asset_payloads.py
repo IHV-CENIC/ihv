@@ -7,7 +7,7 @@ validation and standalone jobs.
 
 from __future__ import annotations
 
-from ingestion.media.capture_gallery import publish_report_gallery as _publish_report_gallery
+from ingestion.media.capture.gallery import publish_report_gallery as _publish_report_gallery
 
 import os
 from datetime import datetime, timezone

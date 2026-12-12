@@ -941,10 +941,10 @@ extractor outputs from local files. It does not execute those external extractor
 media files by default or automatically execute derivative processors.
 
 Immutable recording settings and injectable runner, Rasterio-reader, and materializer types
-live in `ingestion.media.extractor_recording_config`. Complete per-object input admission,
+live in `ingestion.media.extractor.recording_config`. Complete per-object input admission,
 command execution, Rasterio inspection, and bounded output normalization live in
-`ingestion.media.extractor_object_recording`. Pure report aggregation lives in
-`ingestion.media.extractor_output_summary`. Concurrent file attachment retains its direct
+`ingestion.media.extractor.object_recording`. Pure report aggregation lives in
+`ingestion.media.extractor.output_summary`. Concurrent file attachment retains its direct
 owner.
 
 The pipeline can now write a derivative-generation plan for ready organized sets. The

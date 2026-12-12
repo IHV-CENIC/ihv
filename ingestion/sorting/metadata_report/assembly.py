@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
-from ingestion.media.embedded_gps import (
+from ingestion.media.gps_evidence.embedded import (
     media_supports_embedded_gps as _media_supports_embedded_gps,
 )
 from ingestion.media.media_set_record_options import MediaInspectionReaders

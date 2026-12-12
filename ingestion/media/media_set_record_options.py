@@ -11,12 +11,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from ingestion.media.embedded_gps import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
-from ingestion.media.embedded_gps_s3 import (
+from ingestion.media.gps_evidence.embedded import EmbeddedGpsBatchLoader, EmbeddedGpsLoader
+from ingestion.media.gps_evidence.embedded_s3 import (
     load_s3_embedded_gps_metadata,
     load_s3_embedded_gps_metadata_batch,
 )
-from ingestion.media.extractor_recording_config import (
+from ingestion.media.extractor.recording_config import (
     ExtractorOutputConfig,
     ExtractorRunner,
     RasterioReader,

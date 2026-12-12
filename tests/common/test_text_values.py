@@ -53,7 +53,7 @@ from ingestion.sorting import sorted_split_candidate_plan
 from ingestion.workflows import stac_registrar
 from ingestion.storage import storage_locations
 from ingestion.intake import unsorted_intake_paths
-from ingestion.media import sidecar_gps
+from ingestion.media.gps_evidence import sidecar as sidecar_gps
 from ingestion.dagster import dagster_upload_watcher_snapshot, dagster_upload_watcher_state
 from common.values import text_values
 from ingestion.gps import gps_sidecar_parsing

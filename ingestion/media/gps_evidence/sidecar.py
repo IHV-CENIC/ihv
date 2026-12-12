@@ -11,7 +11,7 @@ from functools import partial
 from collections.abc import Callable
 import re
 from typing import Any
-from ingestion.media.gps_metadata_summary import gps_file_summary as _gps_file_summary
+from ingestion.media.gps_evidence.summary import gps_file_summary as _gps_file_summary
 from ingestion.contracts.metadata_file_contracts import SidecarLoader
 from ingestion.gps.gps_coordinates import coerce_nonzero_gps_point
 from ingestion.gps.gps_sidecar_parsing import (

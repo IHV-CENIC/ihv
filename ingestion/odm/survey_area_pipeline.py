@@ -24,7 +24,7 @@ from common.io.json_helpers import (
     write_json_object_atomically,
 )
 from ingestion.catalog.catalog_backends import catalog_store_from_settings
-from ingestion.media.capture_coverage_estimate import measure_footprint_area
+from ingestion.media.capture.coverage_estimate import measure_footprint_area
 from ingestion.odm.direct_odm_batch_entry import (
     DirectOdmBatchEntryContext,
     advance_direct_odm_batch_entry,

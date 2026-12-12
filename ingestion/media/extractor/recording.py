@@ -1,9 +1,9 @@
 """Attach bounded metadata-extractor records to report file collections.
 
-Complete per-object execution belongs to ``ingestion.media.extractor_object_recording``.
-Pure per-report aggregation belongs to ``ingestion.media.extractor_output_summary``. Immutable
+Complete per-object execution belongs to ``ingestion.media.extractor.object_recording``.
+Pure per-report aggregation belongs to ``ingestion.media.extractor.output_summary``. Immutable
 settings and injectable callback types belong to
-``ingestion.media.extractor_recording_config``.
+``ingestion.media.extractor.recording_config``.
 This module owns threaded attachment of resulting records to report file payloads.
 """
 
@@ -13,10 +13,10 @@ from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from ingestion.media.extractor_object_recording import (
+from ingestion.media.extractor.object_recording import (
     extractor_outputs_for_key as _extractor_outputs_for_key,
 )
-from ingestion.media.extractor_recording_config import (
+from ingestion.media.extractor.recording_config import (
     ExtractorOutputConfig as _ExtractorOutputConfig,
 )
 

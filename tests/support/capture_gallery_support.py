@@ -14,8 +14,8 @@ import threading
 from botocore.exceptions import ClientError
 import pytest
 
-from ingestion.media import capture_gallery
-from ingestion.media import capture_gallery_render
+from ingestion.media.capture import gallery as capture_gallery
+from ingestion.media.capture import gallery_render as capture_gallery_render
 
 
 class GalleryStorage:

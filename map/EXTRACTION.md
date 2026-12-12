@@ -63,25 +63,25 @@ external-tool execution over every object.
 - `ingestion.intake.unsorted_intake_set_record_analysis` owns derived capture, classification,
   altitude, spatial, split, and sorting evidence. `..._set_records` assembles those direct
   payloads into the stable report envelope.
-- `ingestion.media.extractor_requirements.extraction_requirements` enumerates the planned
+- `ingestion.media.extractor.requirements.extraction_requirements` enumerates the planned
   toolchain for each file type:
   - `exiftool` for image and container metadata.
   - `ffmpeg` / `ffprobe` for video streams and timing.
   - `gdalinfo` for raster spatial metadata.
   - `rasterio` for Python-side raster inspection.
   - `sidecar_parser` for GPS-bearing text sidecars.
-- `ingestion.media.extractor_recording_config` owns immutable recording options, shared runner,
+- `ingestion.media.extractor.recording_config` owns immutable recording options, shared runner,
   Rasterio-reader and S3-materializer types, and normalized config construction.
-- `ingestion.media.extractor_object_recording` owns complete per-object input admission,
+- `ingestion.media.extractor.object_recording` owns complete per-object input admission,
   commands, Rasterio reads, bounded output decoding, and normalized outcomes. Private execution
   binds the selected local input and actual settings. S3 acquisition retains its concrete
   adapter.
-- `ingestion.media.extractor_recording` owns concurrent attachment of extractor records to
+- `ingestion.media.extractor.recording` owns concurrent attachment of extractor records to
   report file collections.
-- `ingestion.media.extractor_output_summary` owns pure per-report status and tool aggregation
+- `ingestion.media.extractor.output_summary` owns pure per-report status and tool aggregation
   without importing local execution policy.
-- `ingestion.media.sidecar_gps.sidecar_gps_metadata` loads bounded sidecar text and summarizes
-  GPS points plus DJI altitude samples when parsing is enabled.
+- `ingestion.media.gps_evidence.sidecar.sidecar_gps_metadata` loads bounded sidecar text and
+  summarizes GPS points plus DJI altitude samples when parsing is enabled.
 - Sidecar parsers drop `(0, 0)` missing-GPS markers before point counts, samples, and spatial
   assignment. They keep valid points before or after a dropout. A set with no usable sidecar,
   embedded, or inferred points enters `missing_gps` review and has no block candidate. A dated
@@ -90,7 +90,7 @@ external-tool execution over every object.
   altitude-reference classification. `ingestion.gps.altitude_summaries` owns report-facing and
   weighted set-level aggregation. Sidecar, ExifTool, embedded-GPS, and spatial consumers import
   their direct owner.
-- `ingestion.media.embedded_gps` can localize bounded media samples and parse ExifTool
+- `ingestion.media.gps_evidence.embedded` can localize bounded media samples and parse ExifTool
   latitude/longitude and altitude output when embedded GPS sampling is explicitly enabled.
 - `ingestion.media.i360_embedded_metadata` links I360 sets with parsed embedded GPS points to
   the GPS telemetry rows in `metadata/I360_EMBEDDED.csv`.
@@ -309,11 +309,11 @@ external-tool execution over every object.
 - [ingestion/intake/unsorted_intake_set_records.py](../ingestion/intake/unsorted_intake_set_records.py)
 - [ingestion/intake/unsorted_intake_set_record_files.py](../ingestion/intake/unsorted_intake_set_record_files.py)
 - [ingestion/intake/unsorted_intake_set_record_analysis.py](../ingestion/intake/unsorted_intake_set_record_analysis.py)
-- [ingestion/media/extractor_requirements.py](../ingestion/media/extractor_requirements.py)
-- [ingestion/media/extractor_recording_config.py](../ingestion/media/extractor_recording_config.py)
-- [ingestion/media/extractor_object_recording.py](../ingestion/media/extractor_object_recording.py)
-- [ingestion/media/extractor_recording.py](../ingestion/media/extractor_recording.py)
-- [ingestion/media/extractor_output_summary.py](../ingestion/media/extractor_output_summary.py)
+- [ingestion/media/extractor/requirements.py](../ingestion/media/extractor/requirements.py)
+- [ingestion/media/extractor/recording_config.py](../ingestion/media/extractor/recording_config.py)
+- [ingestion/media/extractor/object_recording.py](../ingestion/media/extractor/object_recording.py)
+- [ingestion/media/extractor/recording.py](../ingestion/media/extractor/recording.py)
+- [ingestion/media/extractor/output_summary.py](../ingestion/media/extractor/output_summary.py)
 - [ingestion/intake/unsorted_intake_metadata.py](../ingestion/intake/unsorted_intake_metadata.py)
 - [ingestion/contracts/metadata_file_contracts.py](../ingestion/contracts/metadata_file_contracts.py)
 - [ingestion/media/metadata_report_files.py](../ingestion/media/metadata_report_files.py)

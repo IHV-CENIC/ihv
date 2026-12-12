@@ -2,7 +2,7 @@
 
 import re
 import textwrap
-from ingestion.media.capture_gallery_map import draw_capture_map
+from ingestion.media.capture.gallery_map import draw_capture_map
 
 import matplotlib.pyplot as plt
 

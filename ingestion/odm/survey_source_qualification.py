@@ -20,13 +20,13 @@ from ingestion.odm.survey_source_headers import (
     native_tag_number,
 )
 from ingestion.gps.altitude_summaries import altitude_summary_from_samples
-from ingestion.media.capture_telemetry_time import (
+from ingestion.media.capture.telemetry_time import (
     calibrate_mrk_photo_clock,
     mrk_exposure_time,
     photo_filename_time,
 )
 from ingestion.spatial.spatial_capture_boundary_policy import big_route_boundaries_apply_to
-from ingestion.media.sidecar_gps import parse_sidecar_gps_points_text
+from ingestion.media.gps_evidence.sidecar import parse_sidecar_gps_points_text
 
 
 def qualify_survey_source(

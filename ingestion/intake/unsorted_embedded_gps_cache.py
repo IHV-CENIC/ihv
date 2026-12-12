@@ -1,7 +1,7 @@
 """Own embedded-GPS cache identity, metadata envelopes, and local/S3 dispatch.
 
 Reusable direct-S3 client and object-transport mechanics belong to
-:mod:`ingestion.media.embedded_gps_cache_s3`.
+:mod:`ingestion.media.gps_evidence.embedded_cache_s3`.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-import ingestion.media.embedded_gps_cache_s3 as _cache_s3
+import ingestion.media.gps_evidence.embedded_cache_s3 as _cache_s3
 from ingestion.storage.report_artifacts import (
     ArtifactLocation as _ArtifactLocation,
     join_artifact_uri as _join_artifact_uri,

@@ -8,8 +8,8 @@ from typing import Any
 from xml.etree import ElementTree
 
 from ingestion.intake.classifier import classify_media_signals
-from ingestion.media.extractor_recording_config import ExtractorOutputConfig
-from ingestion.media.extractor_requirements import extraction_requirements
+from ingestion.media.extractor.recording_config import ExtractorOutputConfig
+from ingestion.media.extractor.requirements import extraction_requirements
 from ingestion.contracts.metadata_file_contracts import (
     SidecarLoader,
     file_role as base_file_role,
@@ -18,7 +18,7 @@ from ingestion.contracts.metadata_file_contracts import (
 from ingestion.media.metadata_report_files import (
     scanned_file_record,
 )
-from ingestion.media.sidecar_gps import (
+from ingestion.media.gps_evidence.sidecar import (
     GPS_SIDECAR_EXTENSIONS,
     sidecar_gps_metadata,
 )

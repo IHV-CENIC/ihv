@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence, Mapping
 from pathlib import Path
 import subprocess
 from typing import Any
-from ingestion.media.embedded_gps import (
+from ingestion.media.gps_evidence.embedded import (
     EXPANDED_VIDEO_GPS_EXTENSIONS as _EXPANDED_VIDEO_GPS_EXTENSIONS,
     VIDEO_EXTENSIONS as _VIDEO_EXTENSIONS,
 )

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from ingestion.media.extractor_output_summary import extractor_output_summary
+from ingestion.media.extractor.output_summary import extractor_output_summary
 from ingestion.media.media_set_record_options import MediaInspectionReaders
 from ingestion.sorting.metadata_report.options import MetadataReportOptions
 from ingestion.storage.s3_media_objects import S3ObjectLister

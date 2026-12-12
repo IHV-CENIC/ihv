@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ingestion.media.capture_coverage_review import (
+from ingestion.media.capture.coverage_review import (
     estimate_reviewed_sets as _estimate_reviewed_sets,
 )
-from ingestion.media.capture_gallery import publish_report_gallery as _publish_report_gallery
+from ingestion.media.capture.gallery import publish_report_gallery as _publish_report_gallery
 
 from functools import partial
 from typing import Any

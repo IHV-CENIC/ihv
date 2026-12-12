@@ -1,6 +1,6 @@
 """Define shared embedded-GPS result contracts and report metadata summaries.
 
-Local ExifTool process execution lives in ``embedded_gps_local``; S3 loaders and
+Local ExifTool process execution lives in ``gps_evidence.embedded_local``; S3 loaders and
 sorted/unsorted orchestration import the shared types and pure normalization helpers here.
 """
 
@@ -12,7 +12,7 @@ from typing import Any, cast
 from ingestion.gps.altitude_samples import (
     coerce_altitude_samples as _coerce_altitude_samples,
 )
-from ingestion.media.gps_metadata_summary import gps_file_summary as _gps_file_summary
+from ingestion.media.gps_evidence.summary import gps_file_summary as _gps_file_summary
 
 VIDEO_EXTENSIONS = frozenset({".avi", ".insv", ".lrf", ".lrv", ".m4v", ".mkv", ".mov", ".mp4"})
 EXPANDED_VIDEO_GPS_EXTENSIONS = frozenset({".insv"})

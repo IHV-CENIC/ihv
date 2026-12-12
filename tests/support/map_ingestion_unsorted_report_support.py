@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 
-from ingestion.media.embedded_gps import EmbeddedGpsLoader
+from ingestion.media.gps_evidence.embedded import EmbeddedGpsLoader
 from ingestion.contracts.metadata_file_contracts import SidecarLoader
 
 UNSORTED_PREFIX = "IHV_UPLOAD/_unsorted"

@@ -11,7 +11,7 @@ import boto3
 from botocore.exceptions import ClientError
 from botocore.response import StreamingBody
 
-from ingestion.media import embedded_gps_cache_s3
+from ingestion.media.gps_evidence import embedded_cache_s3 as embedded_gps_cache_s3
 from ingestion.intake import unsorted_embedded_gps_cache
 from ingestion.storage import s3_clients
 from ingestion.intake.unsorted_embedded_gps_cache import (

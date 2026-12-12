@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from ingestion.media import capture_gallery
+from ingestion.media.capture import gallery as capture_gallery
 from tests.support.capture_gallery_support import gallery_publisher as gallery_publisher
 
 

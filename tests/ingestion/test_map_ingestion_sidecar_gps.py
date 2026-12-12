@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from inspect import signature
 
-from ingestion.media import gps_metadata_summary
-from ingestion.media import sidecar_gps
-from ingestion.media.sidecar_gps import (
+from ingestion.media.gps_evidence import summary as gps_metadata_summary
+from ingestion.media.gps_evidence import sidecar as sidecar_gps
+from ingestion.media.gps_evidence.sidecar import (
     parse_sidecar_gps_points_text,
     sidecar_gps_metadata,
 )

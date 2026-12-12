@@ -85,7 +85,7 @@ in each review and approval record. Classify missing evidence as unknown. GPS fo
 estimates; use valid raster pixels for final orthomosaic coverage when available.
 
 The read-only area estimator is
-[`capture_coverage_review.py`](../ingestion/media/capture_coverage_review.py). It reads
+[`capture/coverage_review.py`](../ingestion/media/capture/coverage_review.py). It reads
 [`reviewed_capture_scans.json`](../ingestion/config/reviewed_capture_scans.json). It checks the
 source file listing and each sidecar SHA-256. PostGIS measures the union of separate scan hulls
 within the assigned boundary in UTM zone 10. The manifest stores zero-based GPS ranges. The
@@ -530,14 +530,14 @@ These focused owners implement the behavior in this document:
   downstream report stages and lineage reconciliation, including the normalized capture source
   resolved across extracted, path, and candidate projections and the set reference used to name
   cross-set candidate members.
-- `extractor_recording_config.py` - immutable recording options, shared runner,
+- `extractor/recording_config.py` - immutable recording options, shared runner,
   Rasterio-reader, and S3-materializer types, and config construction without
   temporary-download effects.
-- `extractor_object_recording.py` - complete per-object admission, command and Rasterio
+- `extractor/object_recording.py` - complete per-object admission, command and Rasterio
   execution, bounded output decoding, and normalized outcomes. Private local execution binds
   one selected input and actual settings. S3 acquisition retains its concrete adapter.
-- `extractor_output_summary.py` - pure per-report status and tool aggregation.
-- `extractor_recording.py` - threaded output attachment to report file collections.
+- `extractor/output_summary.py` - pure per-report status and tool aggregation.
+- `extractor/recording.py` - threaded output attachment to report file collections.
 - `metadata_report/report.py` - full-inventory sorted-report entrypoint.
 - `metadata_report/fanout.py` - per-set discovery, cache routing, construction, and merge
   entrypoints for parallel and selected-set workflows.
@@ -561,8 +561,8 @@ These focused owners implement the behavior in this document:
   loader dispatch without record-policy exports.
 - `unsorted_embedded_gps_cache.py` - shared cache identity, metadata envelopes, local JSON
   persistence, and local/S3 dispatch for sorted and unsorted extraction.
-- `embedded_gps_cache_s3.py` - reusable bounded boto3 client, cache-URI validation, streaming
-  GET cleanup, PUT serialization, and direct-S3 error translation.
+- `gps_evidence/embedded_cache_s3.py` - reusable bounded boto3 client, cache-URI validation,
+  streaming GET cleanup, PUT serialization, and direct-S3 error translation.
 - `set_validation/records.py` and `set_validation/findings.py` - sorted-set grouping and
   classification plus path, classifier, split, and spatial review-finding policy.
 - `spatial_boundary_source.py` and `postgis_reference.py` - typed current boundary loading and

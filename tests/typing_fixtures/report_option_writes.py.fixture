@@ -6,8 +6,8 @@ from ingestion.sorting.metadata_report.inventory import SortedMetadataReportInve
 from ingestion.sorting.metadata_report.set_cache import SortedSetReportCache
 from ingestion.intake.unsorted_set_report_cache import UnsortedSetReportCacheOptions
 from ingestion.media.media_set_record_options import MediaSetRecordOptionsConfig
-from ingestion.media.embedded_gps import EmbeddedGpsBatchLoader
-from ingestion.media.embedded_gps_s3 import load_s3_embedded_gps_metadata_batch
+from ingestion.media.gps_evidence.embedded import EmbeddedGpsBatchLoader
+from ingestion.media.gps_evidence.embedded_s3 import load_s3_embedded_gps_metadata_batch
 
 inventory: SortedMetadataReportInventoryOptions = MetadataReportOptions()
 sorted_cache = SortedSetReportCache(

@@ -19,7 +19,7 @@ import tempfile
 from typing import Any, Mapping
 from datetime import datetime, timezone
 
-from ingestion.media.capture_date_scope import (
+from ingestion.media.capture.date_scope import (
     capture_date_from_prefix,
     same_date_capture_files,
 )
@@ -249,7 +249,7 @@ def _publish_gallery_records(
     observed_at: str | None = None,
 ) -> dict[str, Any]:
     """Render a private state snapshot, then reconcile its manifest under the database lock."""
-    from ingestion.media.capture_gallery_render import render
+    from ingestion.media.capture.gallery_render import render
 
     observed_at = observed_at or datetime.now(timezone.utc).isoformat()
     bucket, prefix = parse_s3_uri(uri)

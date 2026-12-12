@@ -8,10 +8,10 @@ from collections.abc import Sequence as _Sequence
 from pathlib import Path as _Path
 from typing import Any as _Any
 
-from ingestion.media.extractor_object_recording import (
+from ingestion.media.extractor.object_recording import (
     extractor_outputs_for_key as _extractor_outputs_for_key,
 )
-from ingestion.media.extractor_recording_config import (
+from ingestion.media.extractor.recording_config import (
     ExtractorOutputConfig as _ExtractorOutputConfig,
 )
 from ingestion.contracts.filename_metadata import (

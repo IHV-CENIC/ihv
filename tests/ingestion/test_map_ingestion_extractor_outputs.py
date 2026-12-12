@@ -9,18 +9,18 @@ from typing import Any
 
 import pytest
 
-from ingestion.media import extractor_object_recording
-from ingestion.media import extractor_output_summary as extractor_output_summary_owner
-from ingestion.media import extractor_recording
-from ingestion.media import extractor_recording_config
-from ingestion.media.extractor_output_summary import extractor_output_summary
-from ingestion.media.extractor_object_recording import extractor_outputs_for_key
-from ingestion.media.extractor_recording import attach_extractor_outputs
-from ingestion.media.extractor_recording_config import (
+from ingestion.media.extractor import object_recording as extractor_object_recording
+from ingestion.media.extractor import output_summary as extractor_output_summary_owner
+from ingestion.media.extractor import recording as extractor_recording
+from ingestion.media.extractor import recording_config as extractor_recording_config
+from ingestion.media.extractor.output_summary import extractor_output_summary
+from ingestion.media.extractor.object_recording import extractor_outputs_for_key
+from ingestion.media.extractor.recording import attach_extractor_outputs
+from ingestion.media.extractor.recording_config import (
     ExtractorOutputConfig,
     build_extractor_output_config,
 )
-from ingestion.media.extractor_requirements import (
+from ingestion.media.extractor.requirements import (
     extraction_requirements,
     required_extractor_packages,
     required_tools,

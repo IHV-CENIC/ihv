@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+- `ingestion/media/` now groups 22 of its 39 modules by job: `capture/` (9) plans capture
+  coverage, galleries, and date scope, `extractor/` (6) records full-media extractor outputs,
+  and `gps_evidence/` (7) reads and summarizes GPS that media files carry. The new names drop
+  the `capture_`, `extractor_`, and `embedded_gps` prefixes, for example
+  `ingestion.media.gps_evidence.sidecar`. The 12 I360 modules stay at the top of `media/`,
+  because the I360 media SDK image copies six of them and runs two by module path. Only the
+  Dagster image changes.
 - `sensors/purpleair/` now groups 13 of its 25 modules by job: `historical/` (7) downloads,
   caches, replays, and verifies PurpleAir history, `provisioning/` (3) provisions the
   ThingsBoard and InfluxDB sinks, and `atmos41/` (3) compares PurpleAir with ATMOS 41. The

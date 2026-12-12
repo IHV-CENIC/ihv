@@ -42,7 +42,7 @@ required sets complete.
 
 ## Survey-area partition review
 
-`capture_area_partitions.plan_capture_area_partitions` drafts separate products for survey
+`capture.area_partitions.plan_capture_area_partitions` drafts separate products for survey
 areas from complete multispectral image families. Provide physical `CaptureSource` records,
 ordered `CaptureFamily` records, and named route polygons. Sources must share one Pacific
 capture date and processing profile. The planner preserves original source keys and the
@@ -345,7 +345,12 @@ can import it, and it imports no other ingestion package.
 
 `media/` holds the set inspection parts that sorted reports and unsorted intake share: the
 `SetRecordOptions` settings record in `media_set_record_options.py` and the sidecar GPS decoder
-in `sidecar_gps.py`. `intake/` imports `media/`, and `media/` never imports `intake/`.
+in `gps_evidence/sidecar.py`. `intake/` imports `media/`, and `media/` never imports `intake/`.
+Inside `media/`, `capture/` plans capture coverage, galleries, date scope, and camera time
+calibration. `extractor/` records full-media extractor outputs. `gps_evidence/` reads GPS that
+media files carry, embedded or in sidecars, and summarizes it. The I360 stitch and media SDK
+modules stay at the top of `media/`, because the I360 media SDK image runs some of them by
+module path.
 
 `spatial/` holds boundary geometry and block assignment. The intake step that runs block
 assignment again on an unsorted report is `intake/spatial_classifier.py`. The report payload
@@ -449,11 +454,11 @@ stable spatial asset IDs and projection of capture geometry plus block evidence 
 dataset-facing records. Intake analysis, regrouping, extracted-metadata assembly, and spatial
 reclassification import those direct owners.
 
-`gps_metadata_summary.py` owns source-neutral file-level parsed state and one typed
+`gps_evidence/summary.py` owns source-neutral file-level parsed state and one typed
 sidecar/embedded set-evidence projection that reuses a source-record selection for report
-summaries, ordered points, and altitude provenance. `embedded_gps.py` retains complete bounded
-point-list serialization, while `sidecar_gps.py` retains format-specific parsing and its
-separate 500-point sampling policy.
+summaries, ordered points, and altitude provenance. `gps_evidence/embedded.py` retains complete
+bounded point-list serialization, while `gps_evidence/sidecar.py` retains format-specific
+parsing and its separate 500-point sampling policy.
 
 `single_block_source_grouping_policy.py` owns shared readiness/source/block eligibility, stable
 group identity and lineage schema, merged spatial-assignment policy, and one typed projection
@@ -483,7 +488,7 @@ policy. Spatial-record assembly imports footprint geometry directly rather than 
 through the fit-report owner.
 
 Local embedded GPS extraction owns its requested ExifTool fields and CSV normalization in
-`embedded_gps_local`. Its single-file and batch APIs retain subprocess injection.
+`gps_evidence.embedded_local`. Its single-file and batch APIs retain subprocess injection.
 `ingestion/gps/` owns the shared ExifTool and sidecar text parsers, coordinate validation,
 point sampling, and altitude values and summaries (`altitude_samples.py` and
 `altitude_summaries.py`). Like `contracts/`, it imports no other ingestion package, and the

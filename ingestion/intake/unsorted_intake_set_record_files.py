@@ -10,11 +10,11 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Sequence
 
-from ingestion.media.extractor_recording import (
+from ingestion.media.extractor.recording import (
     attach_extractor_outputs as _attach_extractor_outputs,
 )
-from ingestion.media.gps_metadata_summary import gps_evidence as _gps_evidence
-from ingestion.media.capture_date_scope import (
+from ingestion.media.gps_evidence.summary import gps_evidence as _gps_evidence
+from ingestion.media.capture.date_scope import (
     same_date_capture_files as _same_date_capture_files,
 )
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject

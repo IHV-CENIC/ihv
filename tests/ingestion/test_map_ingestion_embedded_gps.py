@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 
 from ingestion.gps.altitude_samples import AltitudeSample
-from ingestion.media import embedded_gps
-from ingestion.media import embedded_gps_local
-from ingestion.media import gps_metadata_summary
-from ingestion.media.embedded_gps_local import (
+from ingestion.media.gps_evidence import embedded as embedded_gps
+from ingestion.media.gps_evidence import embedded_local as embedded_gps_local
+from ingestion.media.gps_evidence import summary as gps_metadata_summary
+from ingestion.media.gps_evidence.embedded_local import (
     extract_local_embedded_gps_metadata,
     extract_local_embedded_gps_metadata_batch,
 )

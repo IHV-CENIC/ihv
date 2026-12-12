@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from typing import Any
 
-from ingestion.media.gps_metadata_summary import SetGpsEvidence as _SetGpsEvidence
+from ingestion.media.gps_evidence.summary import SetGpsEvidence as _SetGpsEvidence
 from ingestion.intake.single_block_source_grouping_policy import (
     build_single_block_source_group as _build_group_identity,
     merge_single_block_assignments as _merge_assignments,

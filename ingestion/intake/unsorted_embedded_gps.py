@@ -1,9 +1,9 @@
 """Coordinate embedded-GPS cache lookup and extraction for unsorted media.
 
 Typed extraction limits plus single/batch loader dispatch live here. Cache identity and
-local/S3 dispatch belong to ``unsorted_embedded_gps_cache``; reusable direct-S3 transport
-belongs to ``embedded_gps_cache_s3``; eligibility and file-record metadata belong to
-``unsorted_embedded_gps_records``.
+local/S3 dispatch belong to ``unsorted_embedded_gps_cache``. Reusable direct-S3 transport
+belongs to ``ingestion.media.gps_evidence.embedded_cache_s3``. Eligibility and file-record
+metadata belong to ``unsorted_embedded_gps_records``.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from itertools import batched
 from pathlib import Path
 from typing import Any
 
-from ingestion.media.embedded_gps import (
+from ingestion.media.gps_evidence.embedded import (
     EmbeddedGpsBatchLoader as _EmbeddedGpsBatchLoader,
     EmbeddedGpsLoader as _EmbeddedGpsLoader,
 )

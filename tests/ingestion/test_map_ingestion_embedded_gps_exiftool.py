@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from ingestion.media import embedded_gps_local
+from ingestion.media.gps_evidence import embedded_local as embedded_gps_local
 from ingestion.gps.altitude_samples import AltitudeSample
-from ingestion.media.embedded_gps_local import _update_exiftool_gps_metadata_results
+from ingestion.media.gps_evidence.embedded_local import _update_exiftool_gps_metadata_results
 
 
 def test_local_embedded_gps_exposes_only_extraction_operations() -> None:

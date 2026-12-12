@@ -1,0 +1,161 @@
+# Fifth simplify/docs pass (December 12)
+
+Goal: up to 25 slices. Prefer refactors at module scale over small edits: one owner for one
+concept across modules, a deep module in place of a family of shallow ones, or a package
+boundary that matches ownership. Docs slices make the guides agree with the code. Each slice
+keeps behavior on reachable paths, runs its focused tests, and gets its own commit. The full
+suite runs at the end. Delete code only with our approval.
+
+Baseline: `058a8104`. Commits use a private Git index, because other sessions share the working
+tree. Slices that change code in an image or a Mac bundle go into the image list at the end of
+this file.
+
+## Evidence
+
+- `package_graph.py` in this folder prints the two-way imports between packages. Run it from
+  the repository root with `DEPTH=1` (top-level folders) or `DEPTH=2` (sub-packages).
+- At depth 2 four two-way edges remain outside `ingestion/`: `dev.checks` and `dev.tools`,
+  `sensors.chirpstack` and `sensors.influxdb`, `sensors.chirpstack` or `sensors.reconciliation`
+  and `sensors.thingsboard` (mostly diagnostics), and `storage.s3` and `storage.scripts`.
+- Three read-only surveys (sensors/storage/security, ingestion/map/GIS/splat/yolo, and
+  k8s/dev/common/tests/docs) give the candidates below.
+
+## Candidates
+
+Status: `[ ]` open, `[/]` active, `[x]` done (commit), `[SKIP]` with the reason, `[WAIT]` with
+the decision it needs.
+
+On December 12 we chose a target layout (see "Target layout" below). The candidates follow its
+waves. Wave 1 splits folders that no manifest names. Wave 2 moves shared libraries down into
+`common/`. Wave 3 moves code between domains. Wave 4 splits folders whose paths a CronJob, a
+Mac installed copy, or a Dockerfile names. Wave 5 renames top-level folders and waits for our
+choice.
+
+### Wave 1: splits with no manifest paths
+
+1. [x] `ingestion/sorting` (33 files): `mismatch/` (12), `metadata_report/` (7, with the
+       per-set cache), `set_validation/` (5), `approval/` (4). Dagster stages the whole folder.
+       A typing fixture names three modules. (slice 1)
+2. [x] `sensors/dashboard/thingsboard` (42): `gdd/` (14), `soil/` (9, with the grouped layout
+       and metric generation), `weather_station/` (3), `device_health/` (2). No image.
+       (slice 2)
+3. [x] `sensors/purpleair` (25): `historical/` (7), `provisioning/` (3), `atmos41/` (3). The
+       collector image modules and shared modules stay at the root. (slice 3)
+4. [x] `ingestion/media` (39): `capture/` (9), `extractor/` (6), `gps_evidence/` (7). The 12
+       I360 modules stay, because the I360 media SDK image copies 6 and runs 2 by module path.
+       They move in wave 4 (candidate 19). (slice 4)
+5. [ ] Tests mirror source sub-packages: `tests/ingestion` (232 flat files) and `tests/sensors`
+       (207). Move each group with its source split. Keep test file names unique, because
+       pytest uses prepend import mode.
+
+### Wave 2: shared libraries into `common/`
+
+6. [ ] `storage/s3` to `common/s3`, except `verified_s3_promotion` (only caller in
+       `ingestion/odm`). About 80 importers outside `storage/`. Ends `storage.s3` and
+       `storage.scripts` cycle. The Mac installer copies 4 files, so a Mac reinstall goes with
+       it.
+7. [ ] `map/postgres` runtime and JSON helpers to `common/postgres`. The TLS sidecar files stay
+       in `map/`. Images: Dagster, sorter, sensor-ingestion, reconciliation, field capture.
+8. [ ] `GIS/common` and the two KML helpers that ingestion uses to `common/gis`.
+9. [ ] Sensor-only config (`common/config/service_urls`, `config_loading`,
+       `config_placeholders`) to `sensors/`. `k8s/runtime/incluster_runtime.py` to `common/`.
+
+### Wave 3: moves between domains
+
+10. [ ] `ingestion/sensors` (22 files) to `sensors/store/`. `migration_sessions.py` goes to
+        `k8s/migrations/`. Coordinated: sensor-ingestion and reconciliation images, five
+        manifests.
+11. [ ] Stop staging `GIS/scripts` in the Dagster and sorter images. No image code imports it.
+        Then split `GIS/scripts` into `GIS/ugcs/` and `GIS/sensor_sheet/`.
+12. [ ] Alert delivery (12 modules) from `k8s/failure_logging` to `k8s/alerting/`. Images:
+        failure-runtime, s3-mirror, alert-audit-backup, sorter. Mac bundles change.
+13. [ ] Replay: `sensors/influxdb` fleet backfill and Dragino numeric history plus the
+        chirpstack SE01 and ATMOS replay modules to `sensors/replay/`. Ends the chirpstack and
+        influxdb cycle. Reconciliation image stages 6.
+14. [ ] `sensors/influxdb/probe_depths*` to `sensors/inventory/`. `kubectl_batch_api` to
+        `ingestion/kubernetes/`.
+
+### Wave 4: splits with manifest or installed paths
+
+15. [ ] `sensors/thingsboard` (75): `gdd/`, `weather_gov/`, `rule_chains/`, `upgrade_backup/`,
+        `kafka/`, `apogee_uv/`. The client stays at the root.
+16. [ ] `sensors/chirpstack` (56): `milesight/` (26). `sensors/influxdb`: `operator/` (12).
+17. [ ] `ingestion/odm` (58): `direct/`, `sorted/`, `survey/`. `ingestion/dagster` (74):
+        `health/`, `production/`, `sorted/`, `upload_watcher/`, `standalone/`, `review/`.
+18. [ ] `storage/recovery` (47): `protection/` and `mirror/`. `k8s/monitoring`:
+        `prometheus_bridge/`, `alert_audit/`, `external_monitor/`, `rules/`.
+19. [ ] `ingestion/catalog` (31), `map/field_capture` (32), `splat/scripts` (33),
+        `yolo/scripts` `cvat/`. `ingestion/media` I360 modules (12) to `i360/`, with an I360
+        media SDK image rebuild and pin.
+
+### Other candidates
+
+20. [ ] One Prometheus API client for the external monitor and the alert query (the WAL check
+        and diagnostics client differ, RISKY).
+21. [ ] Media-file suffix sets: one leaf module of named base sets in `ingestion/contracts/`.
+        Callers keep their own sets (they differ, RISKY to merge).
+22. [ ] One owner for the YOLO vineyard labels (4 copies match the CVAT label JSON).
+23. [ ] Dragino codec merge (`dragino_codec_safety` and `dragino_history_codec`).
+24. [ ] `dev.checks` and `dev.tools` cycle: move `normalized_python` into
+        `python_source_facts`.
+25. [ ] Docs: the layout tables in `README.md` and `ARCHITECTURE.md` (`glasses/`,
+        `dev/images/`), `dev/README.md:27`, `common/README.md`, `tests/README.md` support list,
+        the registry diagnostics project path. Do this after the moves.
+26. [ ] Move `ingestion/deploy/runtime-images.env` to `ingestion/config/`, the name that
+        `sensors/config/runtime-images.env` and REORG.md use for shared settings.
+
+### Wave 5: top-level renames (WAIT)
+
+26. [WAIT] `yolo/` to `vision/`, `splat/` to `reconstruction/`, `GIS/` to `gis/`. Wait: our
+    choice, and a notice to the other teams. [REORG.md](../../../../REORG.md) (`6fecadf6`)
+    keeps the familiar top-level paths.
+
+### Deletion candidates (need our approval)
+
+- `ingestion/kubernetes/splat_training_image.py`: only its test uses it.
+- `sensors/influxdb/dragino_numeric_codec_types.py`: only its test uses it.
+- `dev/tools/list_py_sizes.py`: nothing names it.
+- The `MCP_IMAGE*` exports in `k8s/images/build_support_image_in_k8s.sh:170-173`.
+
+## Target layout
+
+Every domain uses the same inner shape: `README.md`, concept sub-packages with no name
+prefixes, `k8s/` for Kubernetes files, `config/` for shared settings, and `diagnostics/` for
+tools that production code never imports. These folder names follow
+[REORG.md](../../../../REORG.md), which another session added on December 12. Imports go one
+way: `common`, `k8s`, `storage`, `sensors`, `ingestion`, `GIS`, `map`. `common/` holds building
+blocks with no domain rules. Tests mirror the source sub-packages.
+
+## Progress
+
+- Repair `c159f227`: the pin file left the `ingestion/` root for `ingestion/deploy/`. The
+  project layout test missed the first location, because it lists files from the Git index.
+  From here on, checks run against a private index that holds the slice.
+- Tool `cef6f22b`: `dev.tools.move_python_modules` moves modules and rewrites references.
+- Slice 1: `ingestion/sorting` split into four subfolders. Baseline 2,891 focused tests. After:
+  3,567 focused and `tests/dev` tests, 1,929 sensors tests, 167 Dagster tests, and the Mypy
+  gate passed. Review skipped: a mechanical rename by the tested tool, and the moved files
+  changed only in import lines and docstring references.
+
+- Slice 2: `sensors/dashboard/thingsboard` split by dashboard. The mover flagged two soil
+  commands that read `__file__`. Their `parents[3]` root became `sensors/` one level deeper, so
+  they now use `parents[4]`, and a new test checks their default files (red with the old
+  depth). Four source-text assertions named old modules. One was negative and passed without
+  checking anything. They now name the new modules. 2,962 sensors, GIS, dev, and common tests
+  and the Mypy gate passed.
+
+- Tool `d20a20e0` and the next tool commit: the mover adjusts `parents[N]`, reports old names
+  left in strings, comments, and docs, splits mixed imports, and skips the recorded audits in
+  `tests/fixtures/operational_evidence/`.
+- Slice 3: `sensors/purpleair` split by job. The `check` lines found a positive source-text
+  assertion and a `-c` import string that named old modules. Both now name the new modules.
+  4,297 sensors, GIS, dev, common, and k8s tests and the Mypy gate passed.
+- Slice 4: `ingestion/media` split by job. The I360 modules stay, so the I360 media SDK image
+  keeps its inputs. Two docstrings grew past the line limit with full module paths and were
+  rewrapped. 6,110 ingestion, common, storage, sensors, dev, map, and GIS tests, 167 Dagster
+  tests, and the Mypy gate passed.
+
+## Images and Mac bundles with changed code
+
+- Dagster: slice 1 (`ingestion/sorting/`), repair `c159f227` (script headers and the
+  `dagster.yaml` comment), slice 4 (`ingestion/media/`).

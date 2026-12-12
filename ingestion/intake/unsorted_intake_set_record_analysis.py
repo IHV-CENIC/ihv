@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Sequence, TYPE_CHECKING, cast
 
-from ingestion.media.gps_metadata_summary import SetGpsEvidence as _SetGpsEvidence
-from ingestion.media.capture_date_scope import (
+from ingestion.media.gps_evidence.summary import SetGpsEvidence as _SetGpsEvidence
+from ingestion.media.capture.date_scope import (
     same_date_capture_files as _same_date_capture_files,
 )
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject

@@ -11,8 +11,8 @@ import subprocess
 import pytest
 
 from ingestion.dagster import dagster_report_writers
-from ingestion.media import embedded_gps_s3
-from ingestion.media import extractor_s3_materialization
+from ingestion.media.gps_evidence import embedded_s3 as embedded_gps_s3
+from ingestion.media.extractor import s3_materialization as extractor_s3_materialization
 from ingestion.review import review_action_copy_report
 from ingestion.review import review_action_copy_requests
 from ingestion.review import review_actions

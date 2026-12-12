@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
-from ingestion.media.extractor_output_summary import extractor_output_summary
-from ingestion.media.extractor_requirements import (
+from ingestion.media.extractor.output_summary import extractor_output_summary
+from ingestion.media.extractor.requirements import (
     required_extractor_packages,
     required_tools,
 )
-from ingestion.media.gps_metadata_summary import SetGpsEvidence
+from ingestion.media.gps_evidence.summary import SetGpsEvidence
 from ingestion.media.i360_embedded_metadata import i360_embedded_metadata_reference
 from ingestion.spatial.spatial_record_candidates import build_spatial_record_candidates
 from common.values.summary_values import sorted_string_counts

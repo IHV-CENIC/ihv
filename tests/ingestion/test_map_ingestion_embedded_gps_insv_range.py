@@ -6,8 +6,8 @@ import struct
 
 import pytest
 
-from ingestion.media import embedded_gps_insv_range as ranges
-from ingestion.media import embedded_gps_s3 as loader
+from ingestion.media.gps_evidence import embedded_insv_range as ranges
+from ingestion.media.gps_evidence import embedded_s3 as loader
 
 
 class RangeSource:

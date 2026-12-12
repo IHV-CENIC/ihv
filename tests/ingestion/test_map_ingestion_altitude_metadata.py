@@ -5,7 +5,7 @@ from __future__ import annotations
 from importlib.util import find_spec
 
 from ingestion.gps import altitude_summaries
-from ingestion.media import gps_metadata_summary
+from ingestion.media.gps_evidence import summary as gps_metadata_summary
 from ingestion.gps.altitude_samples import altitude_sample, coerce_altitude_m
 from ingestion.gps.altitude_summaries import (
     aggregate_altitude_summaries,

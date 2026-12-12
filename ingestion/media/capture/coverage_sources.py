@@ -8,8 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ingestion.media.capture_coverage_estimate import reviewed_scan_footprint
-from ingestion.media.capture_telemetry_time import calibrate_mrk_photo_clock
+from ingestion.media.capture.coverage_estimate import reviewed_scan_footprint
+from ingestion.media.capture.telemetry_time import calibrate_mrk_photo_clock
 from ingestion.catalog.spatial_boundary_source import SpatialBoundarySnapshot
 
 

@@ -9,10 +9,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import ingestion.media.capture_coverage_review as coverage_review
-import ingestion.media.capture_coverage_sources as coverage_sources
+import ingestion.media.capture.coverage_review as coverage_review
+import ingestion.media.capture.coverage_sources as coverage_sources
 
-from ingestion.media.capture_coverage_estimate import (
+from ingestion.media.capture.coverage_estimate import (
     measure_footprint_area,
     pitch_scan_ranges,
     reviewed_scan_footprint,

@@ -2,7 +2,7 @@
 
 import pytest
 
-from ingestion.media.gps_metadata_summary import GpsEvidence, SetGpsEvidence
+from ingestion.media.gps_evidence.summary import GpsEvidence, SetGpsEvidence
 
 
 @pytest.mark.parametrize("source", ["m3m", "phone", "I360"])

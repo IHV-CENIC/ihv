@@ -2,7 +2,7 @@
 
 Run in the map Dagster image, where S3 and read-only PostGIS access are available::
 
-    python -m ingestion.media.capture_coverage_review \
+    python -m ingestion.media.capture.coverage_review \
       --manifest ingestion/config/reviewed_capture_scans.json \
       --set DJI_202607151114_003
 
@@ -16,8 +16,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ingestion.media.capture_coverage_estimate import measure_footprint_area
-from ingestion.media.capture_coverage_sources import ReviewedCaptureSource
+from ingestion.media.capture.coverage_estimate import measure_footprint_area
+from ingestion.media.capture.coverage_sources import ReviewedCaptureSource
 from ingestion.catalog.live_catalog import LiveCatalogStore
 from ingestion.catalog.postgis_reference import spatial_boundary_polygons_from_records
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
@@ -27,7 +27,7 @@ from ingestion.catalog.spatial_boundary_source import (
 )
 
 _POLICY_PATH = (
-    Path(__file__).resolve().parents[2] / "ingestion/config/capture_coverage_policy.json"
+    Path(__file__).resolve().parents[3] / "ingestion/config/capture_coverage_policy.json"
 )
 
 
