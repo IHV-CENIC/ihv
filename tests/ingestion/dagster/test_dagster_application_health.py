@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import threading
 
 import pytest
 
@@ -145,8 +146,30 @@ def test_application_cli_accepts_an_empty_persisted_run_table(capsys):
 
 
 def test_application_connection_failure_is_redacted(capsys):
-    """An unreachable local endpoint returns a failure without connection details."""
+    """An unreachable endpoint names the error class but no connection details."""
     with graphql_server(HEALTHY) as (url, _):
         pass
     assert main(["--url", url, "--timeout", "1"]) == 1
-    assert capsys.readouterr().err.strip() == "Dagster GraphQL request failed."
+    error = capsys.readouterr().err.strip()
+    assert error == "Dagster GraphQL request failed (ConnectionRefusedError)."
+    assert url.rsplit(":", 1)[-1].split("/")[0] not in error
+
+
+def test_application_timeout_names_the_error_class(capsys):
+    """A server that answers too late fails as a timeout, so a log tells it from a refusal."""
+    release = threading.Event()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            release.wait(5)
+
+        def log_message(self, format, *args):
+            pass
+
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler)) as server:
+        url = f"http://127.0.0.1:{server.server_port}/graphql"
+        try:
+            assert main(["--url", url, "--timeout", "0.2"]) == 1
+        finally:
+            release.set()
+    assert capsys.readouterr().err.strip() == "Dagster GraphQL request failed (TimeoutError)."

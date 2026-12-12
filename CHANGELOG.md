@@ -2,6 +2,11 @@
 
 ## 2026-12-12
 
+- The Dagster application health check now names the error class of a failed GraphQL request,
+  for example `Dagster GraphQL request failed (TimeoutError).`, so a log tells a timeout from a
+  refused connection. The message still holds no host, port, or URL. On December 12 the 05:50
+  UTC run failed with no cause in its log. The change takes effect when the health CronJob pins
+  the next operations build.
 - `ingestion/media/` now groups 22 of its 39 modules by job: `capture/` (9) plans capture
   coverage, galleries, and date scope, `extractor/` (6) records full-media extractor outputs,
   and `gps_evidence/` (7) reads and summarizes GPS that media files carry. The new names drop

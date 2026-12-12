@@ -24,6 +24,16 @@ QUERY = """query MonitoringApplicationHealth {
 MAX_RESPONSE_BYTES = 1024 * 1024
 
 
+def _failure_class(error: OSError) -> str:
+    """Name the class of a failed request without its host, port, or message.
+
+    ``URLError`` wraps the socket error in ``reason``, so a refusal and a timeout stay
+    distinct in the log. The name holds no connection detail.
+    """
+    reason = getattr(error, "reason", None)
+    return type(reason if isinstance(reason, BaseException) else error).__name__
+
+
 def check_application(url: str, *, timeout: float, location: str) -> None:
     """Require a persisted run query and the configured repository to answer.
 
@@ -47,7 +57,8 @@ def check_application(url: str, *, timeout: float, location: str) -> None:
         with error:
             raise ValueError(f"Dagster GraphQL returned HTTP {error.code}.") from None
     except (OSError, TimeoutError) as error:
-        raise ValueError("Dagster GraphQL request failed.") from error
+        kind = _failure_class(error)
+        raise ValueError(f"Dagster GraphQL request failed ({kind}).") from error
     if len(raw) > MAX_RESPONSE_BYTES:
         raise ValueError("Dagster GraphQL response exceeds the size limit.")
     try:

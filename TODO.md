@@ -358,7 +358,7 @@ done.
   02:40 UTC on December 11 the saved log still had no user server since 03:05 UTC on
   December 9.
   [Log check](tmp/tasks/dev/jhub-culler-role-1203/README.md#log-before-the-december-11-restart)
-  At 18:30 UTC on December 12 the hub log since the 17:06 UTC upgrade on December 11 had one
+  At 18:21 UTC on December 12 the hub log since the 17:06 UTC upgrade on December 11 had one
   sign-in that opened the spawn page, but no server started. Prometheus showed no `jupyter-*`
   Pod in the 40 hours before. Read the log again before the 03:00 UTC restart on December 13.
   [Hub log](tmp/tasks/dev/waits-check-1212/README.md#jupyterhub-culler)
@@ -732,6 +732,10 @@ done.
         `ihv-cluster-node-review` CronJob, live from 18:25 UTC on December 10.
   - [WAIT] Record the first node review run on `e6df87c7`. Wait: the 16:00 UTC run on
     December 14.
+  - [WAIT] Pin the next operations build on `map-dagster-run-pod-health`. A failed GraphQL
+    request now names its error class, for example `TimeoutError`, and still hides the host. On
+    December 12 the 05:50 UTC run failed with only "Dagster GraphQL request failed.", and the
+    next runs passed. Wait: the operations build of a main pipeline after this change.
   - [x] Qualify the failure runtime `322a63b4` from pipeline 97106. The rclone, Python, and
         digest sender probes passed, and no message went out.
         [Qualification](tmp/tasks/dev/failure-runtime-qualify-1210/README.md)
