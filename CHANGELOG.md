@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+- The first full East mirror receipt passed its destination-only readback. The Indexed Job
+  `ihv-data-mirror-east-readback-1212` read receipt `e28455435ba0…` in 32 shards and ended at
+  03:56 Pacific, after 23 hours 46 minutes. Every shard passed on its first Pod. Resident
+  memory peaked at 0.55 GiB of the 2 GiB limit. The local watcher stopped before the end, so we
+  applied the guarded resume patch at 09:40 Pacific. The East writer schedule is active again,
+  and its next run starts at 02:13 Pacific on December 13.
+  [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result)
 - The sorter and Dagster image pins moved to `ingestion/runtime-images.env`, outside every
   build context. Before, both pins sat in the Dagster context, because its source list stages
   all of `ingestion/dagster/` and `ingestion/sorter/`. So each pin commit rebuilt the Dagster

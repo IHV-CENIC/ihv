@@ -96,17 +96,18 @@ done.
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full
-  receipt passes an independent destination-only readback. Wait: the East reader in the
-  subtask. The CronJob run at 10:13 UTC on December 11 published the first full East receipt at
-  12:09 UTC, with 1,021,082 files and 8.94 TB.
+  receipt passes an independent destination-only readback. The CronJob run at 10:13 UTC on
+  December 11 published the first full East receipt at 12:09 UTC, with 1,021,082 files and 8.94
+  TB. The East reader passed it on December 12, and the East schedule is active again. Wait:
+  the East writer run at 10:13 UTC on December 13 in the subtasks, and the Pacific repair.
   [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
-  - [WAIT] Read the whole East receipt with an Indexed Job of 32 shards, and keep the writer
-    schedule suspended until the reader Job ends, as we chose on December 10. Probes on an East
-    node read 37 to 51 MB/s with 8 readers and 68 to 74 MB/s with 32, while the writer also
-    read East. One read of the 8.9 TB receipt thus takes about 25 to 37 hours.
-    [Read rate](tmp/tasks/dev/backup-retries-1210/README.md#east-read-rate-for-the-readback)
-    Wait: the reader result in the last subtask.
+  - [x] Read the whole East receipt with an Indexed Job of 32 shards, and keep the writer
+        schedule suspended until the reader Job ends, as we chose on December 10. Probes on an
+        East node read 37 to 51 MB/s with 8 readers and 68 to 74 MB/s with 32, while the writer
+        also read East. One read of the 8.9 TB receipt thus takes about 25 to 37 hours.
+        [Read rate](tmp/tasks/dev/backup-retries-1210/README.md#east-read-rate-for-the-readback)
+        The reader passed in 23 hours 46 minutes.
     - [x] Add `--shard-count` to the reader. Each Pod reads the receipt paths of its completion
           index, and a failed Pod repeats only its share, up to 3 times. Four Pods run at a
           time with 8 checkers each, and the Job deadline is 48 hours.
@@ -125,13 +126,14 @@ done.
           Job completes. If the run fails, the schedule stays active. From 04:58 UTC on
           December 11.
           [Watcher](tmp/tasks/dev/backup-retries-1210/east-switch/cron1211_watch_v4.sh)
-    - [WAIT] Record the reader result: each shard's time and bytes, the failed indexes, and
-      peak memory. Then confirm that the watcher unsuspended the CronJob. The reader Job
-      `ihv-data-mirror-east-readback-1212` started at 12:10 UTC on December 11 with the receipt
-      digest, and the watcher holds the schedule. At 16:10 UTC its four shards read 70 MB/s
-      together, as the probe with 32 readers did.
-      [Run](tmp/tasks/dev/east-readback-shards-1210/README.md#run-of-december-11) Wait: the end
-      of the reader Job, about 23:40 UTC on December 12.
+    - [x] Record the reader result: each shard's time and bytes, the failed indexes, and peak
+          memory. Then confirm that the watcher unsuspended the CronJob. The reader Job
+          `ihv-data-mirror-east-readback-1212` completed at 11:56 UTC on December 12. All 32
+          indexes passed on their first Pod in 1.5 to 4.7 hours each, with no failed index.
+          Resident memory peaked at 0.55 GiB in each shard. The watcher stopped at about 20:33
+          UTC on December 11, so we applied the guarded resume patch at 17:40 UTC on
+          December 12. The nodes no longer served the logs of 5 shards, and their Pods
+          exited 0. [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result)
   - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
     health until then. The Pacific retry ended at its 72-hour deadline at 01:40 UTC on December
     2, and its Pod is gone. At 03:17 UTC on December 3, Pacific Ceph still reported slow
@@ -150,8 +152,8 @@ done.
     [Throughput check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md) and
     [source reconciliation](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
     The CronJob run of December 11 published the first full receipt in 1 hour 57 minutes, far
-    within the limit. Wait: the reader result and the next writer run after it, which shows
-    whether paths change under the writer lock.
+    within the limit. The reader passed on December 12. Wait: the writer run at 10:13 UTC on
+    December 13, which shows whether paths change under the writer lock.
   - [WAIT] Measure the first East CronJob run that reuses proofs. At 23:25 UTC on December 4
     the live CronJob image changed from `16658f87` to `ihv-s3-mirror@sha256:09bf1032…` of
     `7f5fbb81`, and the schedule stayed active. The East writer and reader manifests pin it.
@@ -196,28 +198,37 @@ done.
     working set was 2.24 GiB of 3 GiB, and its CPU averaged 0.13 cores, 0.42 at p95, and 0.60
     at peak of its 2-CPU request.
     [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
-    Wait: the first writer run after the reader ends, which must read only changed files. We
-    size the writer CPU after it.
+    The reader passed on December 12. Wait: the writer run at 10:13 UTC on December 13, which
+    must read only changed files. We size the writer CPU after it.
   - [x] Check the first run on image `38890a03`. The manual run matched 6 batches of at most
         100,000 files with 0 differences in 14 hours 2 minutes. Peak RSS was 1.31 GiB, below
         the 2.16 GiB of December 9. The gap after a batch took 8 seconds after a short batch
         and up to 21 minutes after a long batch. After batch 6, the proof record read 32,588
         destination identities at about 128 files each second.
         [Run end](tmp/tasks/dev/east-mirror-oom-1209/README.md#manual-run-end)
-  - [WAIT] Qualify the published destination-only memory reduction at the existing limit.
-    Verify receipt and file checksums with no source access.
-    [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md) By
-    17:00 UTC on December 11 the first eight shards of `ihv-data-mirror-east-readback-1212`
-    peaked at 0.57 GiB of their 2 GiB limit, and each finished shard reported no source access
-    and no writes. Wait: the end of that reader, about 23:40 UTC on December 12.
-  - [WAIT] Qualify the published readback metadata change from GitLab job 200062 on the full
-    dataset. Verify the destination receipt without source access and record peak memory. The
-    natural East reader now pins `c0086a56`, which is built from later code with this change.
-    [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
-    The reader `ihv-data-mirror-east-readback-1212` runs it on the full receipt from 12:10 UTC
-    on December 11. Wait: the end of that reader, about 23:40 UTC on December 12.
+  - [x] Qualify the published destination-only memory reduction at the existing limit. Verify
+        receipt and file checksums with no source access.
+        [Readback memory checks](tmp/tasks/dev/priority-waits-0031-20261127-1PG4e3/README.md)
+        All 32 shards of `ihv-data-mirror-east-readback-1212` passed. Resident memory peaked at
+        0.55 GiB of the 2 GiB limit in each shard. Every saved result line reported no source
+        access and no writes.
+        [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result)
+  - [x] Qualify the published readback metadata change from GitLab job 200062 on the full
+        dataset. Verify the destination receipt without source access and record peak memory.
+        The natural East reader pins `c0086a56`, which is built from later code with this
+        change.
+        [Published image and smoke checks](tmp/tasks/dev/bridge-mirror-ci-95178-20261129-W6hmgz/README.md)
+        The reader `ihv-data-mirror-east-readback-1212` verified the full receipt
+        `e28455435ba0…` on December 12, with resident memory at most 0.55 GiB.
+        [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result)
 
 ### Priority
+
+- [ ] Keep the result line of each mirror reader shard in its Pod status. On December 12 the
+      nodes no longer served the container logs of 5 of the 32 finished shards of
+      `ihv-data-mirror-east-readback-1212`, although their Pods remained. Write the result JSON
+      to the termination message, so the Pod object keeps it after the node log goes.
+      [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result)
 
 - [x] Fix the two Map PostGIS tests that failed after `742c027e` moved the active East replica
       to the archive image `ihv-map-postgis:18.6-ihv.1`. Each replica may now run the pinned
