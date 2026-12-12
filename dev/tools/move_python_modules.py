@@ -4,7 +4,8 @@ A folder split renames many modules at once. Imports, ``mock.patch`` targets, ``
 commands, image source lists, test path lists, and Markdown links all name the old paths.
 This tool moves the files and rewrites those references in one pass, so a split does not
 depend on a hand-made search. It skips records of the past: ``CHANGELOG.md``,
-``CHANGELOG.md.bak``, ``tmp/``, and ``k8s/archive/``.
+``CHANGELOG.md.bak``, ``tmp/``, ``k8s/archive/``, and the recorded audits in
+``tests/fixtures/operational_evidence/``.
 
 Usage:
     python -m dev.tools.move_python_modules OLD.py=NEW.py [OLD.py=NEW.py ...]
@@ -17,8 +18,11 @@ normal workflow.
 A moved file keeps each ``Path(__file__).parents[N]`` on the same folder when that folder
 sits above both locations, as a repository root does.
 
+An import that names a moved module together with other names becomes one import for the
+names that stay and one import for each moved module.
+
 Exit behavior: exits 1 and changes nothing when a source is missing, a target exists, or an
-import statement imports a moved module together with other names. Exits 0 after a move and
+import of a moved module shares a line with other code. Exits 0 after a move and
 prints the files it rewrote. It also prints a ``check`` line for each ``__file__`` use it
 could not adjust and for each string, comment, or document line that still names an old
 module.
@@ -42,7 +46,7 @@ _FILE_NOTE = "uses __file__; check paths that depend on folder depth"
 _FILE_PARENTS = re.compile(
     r"(Path\(__file__\)(?:\.resolve\(\)|\.absolute\(\))?\.parents\[)(\d+)(\])"
 )
-SKIPPED_PREFIXES = ("tmp/", "k8s/archive/")
+SKIPPED_PREFIXES = ("tmp/", "k8s/archive/", "tests/fixtures/operational_evidence/")
 _MARKDOWN_SUFFIXES = {".md", ".mdx"}
 
 
@@ -70,7 +74,7 @@ def _module_name(path: str) -> str:
 
 
 class MoveBlocked(Exception):
-    """An import statement needs a person to split it before the move can run."""
+    """An import line needs a person to split it before the move can run."""
 
     def __init__(self, problems: list[str]) -> None:
         super().__init__("\n".join(problems))
@@ -103,9 +107,13 @@ def parse_moves(pairs: list[str], map_text: str = "") -> list[Move]:
 def _rewrite_import_from(text: str, moves: list[Move]) -> tuple[str, list[str]]:
     """Rewrite ``from PACKAGE import MODULE`` statements that import a moved module.
 
+    A statement that also imports other names becomes one statement for the names that stay
+    and one statement for each moved module. A moved module keeps its bound name, so the
+    code that uses it does not change.
+
     Returns:
-        The new text and a problem for each statement that mixes a moved module with other
-        names, because that statement needs a person to split it.
+        The new text and a problem for each statement that shares a line with other code,
+        because a person must split that line first.
     """
     by_parent = {
         (move.old_module.rpartition(".")[0], move.old_module.rpartition(".")[2]): move
@@ -124,20 +132,29 @@ def _rewrite_import_from(text: str, moves: list[Move]) -> tuple[str, list[str]]:
         hits = [alias for alias in node.names if (node.module, alias.name) in by_parent]
         if not hits:
             continue
-        if len(node.names) != 1:
-            problems.append(f"line {node.lineno}: split this import before the move")
+        end = node.end_lineno or node.lineno
+        first, last = lines[node.lineno - 1], lines[end - 1]
+        if first[: node.col_offset].strip() or last[node.end_col_offset or 0 :].strip():
+            problems.append(f"line {node.lineno}: split this line before the move")
             continue
-        alias = hits[0]
-        move = by_parent[(node.module, alias.name)]
-        new_parent, _, new_name = move.new_module.rpartition(".")
-        bound = alias.asname or alias.name
-        suffix = "" if bound == new_name else f" as {bound}"
-        line = lines[node.lineno - 1]
-        indent = line[: len(line) - len(line.lstrip())]
-        statement = f"{indent}from {new_parent} import {new_name}{suffix}\n"
-        edits.append((node.lineno, node.end_lineno or node.lineno, statement))
-    for start, end, replacement in sorted(edits, reverse=True):
-        lines[start - 1 : end] = [replacement]
+        indent = first[: node.col_offset]
+        statements = []
+        stays = [alias for alias in node.names if alias not in hits]
+        if stays:
+            names = ", ".join(
+                alias.name + (f" as {alias.asname}" if alias.asname else "") for alias in stays
+            )
+            statements.append(f"{indent}from {node.module} import {names}\n")
+        for alias in hits:
+            new_parent, _, new_name = by_parent[
+                (node.module, alias.name)
+            ].new_module.rpartition(".")
+            bound = alias.asname or alias.name
+            suffix = "" if bound == new_name else f" as {bound}"
+            statements.append(f"{indent}from {new_parent} import {new_name}{suffix}\n")
+        edits.append((node.lineno, end, "".join(statements)))
+    for start, stop, replacement in sorted(edits, reverse=True):
+        lines[start - 1 : stop] = [replacement]
     return "".join(lines), problems
 
 
@@ -255,7 +272,7 @@ def move_modules(
     Raises:
         FileNotFoundError: If a source file is missing.
         FileExistsError: If a target file exists.
-        MoveBlocked: If an import statement mixes a moved module with other names. Nothing
+        MoveBlocked: If an import of a moved module shares a line with other code. Nothing
             changes on disk in that case.
     """
     for move in moves:

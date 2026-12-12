@@ -16,6 +16,7 @@ from dev.tools.move_python_modules import (
 )
 
 REPORT = Move("pkg/sorting/sorted_report.py", "pkg/sorting/report/build.py")
+AUDIT = "tests/fixtures/operational_evidence/audit.json"
 
 
 def _repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, files: dict[str, str]) -> Path:
@@ -51,6 +52,7 @@ def test_move_rewrites_imports_patches_commands_lists_and_links(
             "pkg/README.md": "[report](sorting/sorted_report.py#L1)\n",
             "CHANGELOG.md": "pkg/sorting/sorted_report.py was added.\n",
             "tmp/notes.md": "pkg.sorting.sorted_report\n",
+            AUDIT: '["pkg/sorting/sorted_report.py"]\n',
         },
     )
 
@@ -77,23 +79,48 @@ def test_move_rewrites_imports_patches_commands_lists_and_links(
     )
     assert "sorted_report.py" in (root / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "sorted_report" in (root / "tmp/notes.md").read_text(encoding="utf-8")
+    assert (root / AUDIT).read_text(encoding="utf-8") == '["pkg/sorting/sorted_report.py"]\n'
 
 
-def test_mixed_import_blocks_the_move_and_changes_nothing(
+def test_mixed_import_splits_into_one_statement_per_owner(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """An import that also names other modules needs a person, so nothing moves."""
-    use = "from pkg.sorting import sorted_report, other\n"
+    """Names that stay keep one import, and each moved module keeps its bound name."""
+    use = (
+        "if True:\n"
+        "    from pkg.sorting import (\n"
+        "        other as o,\n"
+        "        sorted_report,\n"
+        "    )\n"
+    )
     root = _repo(
         tmp_path,
         monkeypatch,
         {"pkg/sorting/sorted_report.py": "", "pkg/sorting/other.py": "", "pkg/use.py": use},
     )
 
+    move_modules(root, [REPORT])
+
+    assert (root / "pkg/use.py").read_text(encoding="utf-8") == (
+        "if True:\n"
+        "    from pkg.sorting import other as o\n"
+        "    from pkg.sorting.report import build as sorted_report\n"
+    )
+
+
+def test_import_that_shares_a_line_blocks_the_move_and_changes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A line with other code needs a person to split it, so nothing moves."""
+    use = "import os; from pkg.sorting import sorted_report\n"
+    root = _repo(
+        tmp_path, monkeypatch, {"pkg/sorting/sorted_report.py": "", "pkg/use.py": use}
+    )
+
     with pytest.raises(MoveBlocked) as blocked:
         move_modules(root, [REPORT])
 
-    assert blocked.value.problems == ["pkg/use.py: line 1: split this import before the move"]
+    assert blocked.value.problems == ["pkg/use.py: line 1: split this line before the move"]
     assert (root / REPORT.old).exists()
     assert (root / "pkg/use.py").read_text(encoding="utf-8") == use
 
