@@ -6,7 +6,7 @@ from pathlib import Path
 from dagster import AssetMaterialization, DagsterInstance, MetadataValue, build_sensor_context
 
 from ingestion.dagster.dagster_defs import load_definitions
-from tests.splat.test_splat_video_workflow import report, video_set
+from tests.ingestion.workflows.test_splat_video_workflow import report, video_set
 
 
 def test_dagster_splat_job_materializes_requests_without_gpu_submission(tmp_path):
@@ -104,7 +104,10 @@ def test_incoming_sensor_includes_history_and_skips_missing_path(tmp_path, monke
 
 def test_dagster_drone_variants_stay_separate_unless_grouping_evidence_passes(tmp_path):
     """Drone variants stay separate combinations unless grouping evidence joins them."""
-    from tests.splat.test_splat_video_workflow import complementary_evidence, variant_plan
+    from tests.ingestion.workflows.test_splat_video_workflow import (
+        complementary_evidence,
+        variant_plan,
+    )
 
     input_path = tmp_path / "input.json"
     input_path.write_text(

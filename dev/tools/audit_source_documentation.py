@@ -3,8 +3,8 @@
 Run ``python -m dev.tools.audit_source_documentation --root CHECKOUT``. The audit reads tracked
 Python and shell files through ``tracked_source_paths``, so it skips files marked
 ``ihv-lint-exclude`` and vendor, metadata, reference, and scratch folders. In test files,
-undocumented tests come from ``collected_tests``, which ``tests/dev/test_suite_contracts.py``
-also uses.
+undocumented tests come from ``collected_tests``, which
+``tests/dev/tools/test_suite_contracts.py`` also uses.
 """
 
 from typing import TypedDict

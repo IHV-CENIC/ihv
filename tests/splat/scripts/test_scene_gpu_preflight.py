@@ -1,0 +1,209 @@
+"""Regression tests for the splat GPU preflight shell helpers."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import yaml
+
+from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.shell_script_test_support import (
+    read_lines,
+    run_shell,
+    write_arg_logger_executable,
+    write_executable,
+)
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+GPU_PREFLIGHT_MANIFEST_SH = REPO_ROOT / "splat" / "scripts" / "scene_gpu_preflight_manifest.sh"
+GPU_PREFLIGHT_EXECUTION_SH = (
+    REPO_ROOT / "splat" / "scripts" / "scene_gpu_preflight_execution.sh"
+)
+RETIRED_GPU_PREFLIGHT_SH = REPO_ROOT / "splat" / "scripts" / "scene_gpu_preflight.sh"
+SUBMIT_SCENE_SH = REPO_ROOT / "splat" / "scripts" / "submit_scene.sh"
+
+
+def test_gpu_preflight_owners_are_direct_and_disjoint() -> None:
+    """Keep manifest rendering and Kubernetes execution out of a mixed helper facade."""
+    manifest_source = GPU_PREFLIGHT_MANIFEST_SH.read_text(encoding="utf-8")
+    execution_source = GPU_PREFLIGHT_EXECUTION_SH.read_text(encoding="utf-8")
+    submit_source = SUBMIT_SCENE_SH.read_text(encoding="utf-8")
+    owners = {
+        GPU_PREFLIGHT_MANIFEST_SH: {
+            "build_node_selector_block",
+            "build_node_avoidance_affinity_block",
+            "build_gpu_preflight_manifest",
+        },
+        GPU_PREFLIGHT_EXECUTION_SH: {
+            "print_gpu_preflight_job_diagnostics",
+            "wait_for_gpu_preflight_job_completion",
+            "run_gpu_driver_preflight",
+        },
+    }
+    owner_sources = {path: path.read_text(encoding="utf-8") for path in owners}
+
+    assert not RETIRED_GPU_PREFLIGHT_SH.exists()
+    assert 'source "${here}/scene_gpu_preflight_manifest.sh"' in submit_source
+    assert 'source "${here}/scene_gpu_preflight_execution.sh"' in submit_source
+    assert "kubectl -n" not in manifest_source
+    assert "apiVersion: batch/v1" not in execution_source
+    for owner, functions in owners.items():
+        for function in functions:
+            definition = f"\n{function}() {{"
+            assert definition in owner_sources[owner]
+            assert sum(definition in source for source in owner_sources.values()) == 1
+
+
+def test_gpu_preflight_manifest_keeps_combined_placement_blocks_valid() -> None:
+    """Separate multiple selectors, pull secrets, and failed-node affinity as valid YAML."""
+    script = (
+        "set -euo pipefail\n"
+        f"source '{GPU_PREFLIGHT_MANIFEST_SH}'\n"
+        "pull_secret=$'      imagePullSecrets:\\n        - name: registry-key\\n'\n"
+        'selector="$(build_node_selector_block '
+        "'gpu.vendor/model=A100,topology.kubernetes.io/zone:zone-a')\"\n"
+        "avoid=\"$(build_node_avoidance_affinity_block 'bad-node')\"\n"
+        "build_gpu_preflight_manifest demo-job demo/image:tag 2 "
+        '"$selector" "$avoid" colmap "$pull_secret" | expand -t 2\n'
+    )
+
+    proc = run_shell(script)
+
+    assert proc.returncode == 0, proc.stderr
+    manifest = yaml.safe_load(proc.stdout)
+    pod_spec = pod_spec_of(manifest)
+    assert pod_spec["imagePullSecrets"] == [{"name": "registry-key"}]
+    assert pod_spec["nodeSelector"] == {
+        "gpu.vendor/model": "A100",
+        "topology.kubernetes.io/zone": "zone-a",
+    }
+    assert pod_spec["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"][0]["values"] == ["bad-node"]
+    assert "cudaGetDeviceCount" in pod_spec["containers"][0]["args"][0]
+
+
+def test_print_gpu_preflight_job_diagnostics_respects_log_flag(tmp_path: Path) -> None:
+    """Emit logs only when the caller asks for the full GPU preflight diagnostics set."""
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    kubectl_log = tmp_path / "kubectl.log"
+
+    write_arg_logger_executable(fake_bin / "kubectl", "KUBECTL_LOG")
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "KUBECTL_LOG": str(kubectl_log),
+        }
+    )
+
+    proc = run_shell(
+        "print_gpu_preflight_job_diagnostics demo-job demo-ns 1\n"
+        "print_gpu_preflight_job_diagnostics demo-job demo-ns 0\n",
+        env,
+        sources=[GPU_PREFLIGHT_EXECUTION_SH],
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert read_lines(kubectl_log) == [
+        "-n demo-ns describe job demo-job",
+        "-n demo-ns logs -l job-name=demo-job --all-containers --tail=80 --timestamps",
+        "-n demo-ns describe job demo-job",
+    ]
+
+
+def test_wait_for_gpu_preflight_job_completion_reports_failure_diagnostics(
+    tmp_path: Path,
+) -> None:
+    """On Job failure, poll once then emit both describe and log diagnostics."""
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    kubectl_log = tmp_path / "kubectl.log"
+
+    write_executable(
+        fake_bin / "kubectl",
+        "#!/bin/bash\n"
+        "set -euo pipefail\n"
+        'printf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n'
+        'if [[ "$*" == *" get job "* ]]; then\n'
+        "  printf '0|1'\n"
+        "fi\n",
+    )
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "KUBECTL_LOG": str(kubectl_log),
+        }
+    )
+
+    proc = run_shell(
+        "wait_for_gpu_preflight_job_completion demo-job demo-ns\n",
+        env,
+        sources=[GPU_PREFLIGHT_EXECUTION_SH],
+    )
+
+    assert proc.returncode == 1
+    assert "GPU preflight failed: demo-job" in proc.stderr
+    assert read_lines(kubectl_log) == [
+        '-n demo-ns get job demo-job -o jsonpath={.status.succeeded}{"|"}{.status.failed}',
+        "-n demo-ns describe job demo-job",
+        "-n demo-ns logs -l job-name=demo-job --all-containers --tail=80 --timestamps",
+    ]
+
+
+def test_preflight_retries_keep_registry_pool_and_all_failed_hosts(tmp_path: Path) -> None:
+    """Three attempts must not return to either previously failed worker."""
+    from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    write_executable(
+        fake_bin / "kubectl",
+        '#!/bin/bash\ncase "$*" in *" get pods "*) case "$*" in '
+        "*attempt-1*) echo failed-one;; *) echo failed-two;; esac;; esac\n",
+    )
+    script = f"""set -euo pipefail
+source '{GPU_PREFLIGHT_MANIFEST_SH}'
+source '{GPU_PREFLIGHT_EXECUTION_SH}'
+SCENE_ID=scene
+RUN_ID=run
+tmpdir='{tmp_path}'
+TRAIN_ELIGIBLE_NODES=failed-one,failed-two,healthy
+make_k8s_job_name() {{ echo "attempt-${{3##*-}}"; }}
+apply_staged_k8s_manifest() {{ :; }}
+wait_for_gpu_preflight_job_completion() {{ [[ "$1" == attempt-3 ]]; }}
+run_gpu_driver_preflight train example/image 1 '' demo
+printf '%s' "$TRAIN_AVOID_NODES" > '{tmp_path}/avoided'
+"""
+    env = os.environ.copy()
+    env["PATH"] = f"{fake_bin}:" + env["PATH"]
+    proc = run_shell(script, env)
+    assert proc.returncode == 0, proc.stderr
+    policy = load_manifest(MANIFEST)
+    registry = set(policy["profiles"]["dagster-runs"]) | {
+        rule["hostname"]
+        for rule in policy["process_policies"]["video-splat-gpu"]["exclusions"]
+    }
+    for attempt, failures in [
+        (1, set()),
+        (2, {"failed-one"}),
+        (3, {"failed-one", "failed-two"}),
+    ]:
+        job = yaml.safe_load((tmp_path / f"gpu-preflight-train-{attempt}.yaml").read_text())
+        expressions = pod_spec_of(job)["affinity"]["nodeAffinity"][
+            "requiredDuringSchedulingIgnoredDuringExecution"
+        ]["nodeSelectorTerms"][0]["matchExpressions"]
+        assert set(expressions[0]["values"]) == registry | failures
+        assert (
+            set(expressions[1]["values"]) == {"failed-one", "failed-two", "healthy"} - failures
+        )
+    assert set((tmp_path / "avoided").read_text().strip(",").split(",")) == {
+        "failed-one",
+        "failed-two",
+    }

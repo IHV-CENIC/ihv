@@ -27,7 +27,7 @@ def test_dagster_health_suites_share_unsigned_jwt_support() -> None:
 
     for relative_path in (
         "tests/ingestion/dagster/test_dagster_run_pod_health_analysis.py",
-        "tests/map/test_map_dagster_run_pod_health_auth.py",
+        "tests/ingestion/dagster/test_dagster_run_pod_health_auth.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "from tests.support.jwt_test_support import unsigned_jwt" in source

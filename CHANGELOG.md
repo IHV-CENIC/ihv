@@ -2,6 +2,14 @@
 
 ## 2026-12-12
 
+- Every test domain now mirrors its source folders. 258 flat files moved from `tests/map/`,
+  `tests/dev/`, `tests/splat/`, `tests/yolo/`, `tests/GIS/`, `tests/common/`, and
+  `tests/notebooks/`. 82 of them moved to the domain that they exercise. For example, the
+  credential containment tests are now in `tests/security/`, and the Splat workflow tests are
+  in `tests/ingestion/workflows/`. The test guide states the mirror rule for every domain. The
+  TiTiler check in the Map guide now names its module, `tests.map.tiler.test_titiler_alpha`,
+  because `unittest discover -s tests` would load the `map` test package in place of the
+  source.
 - Glasses intake now flags native GPS that conflicts with time-matched I360 GPS. When every
   native point of a file is more than 150 m from its matched I360 sample, the file keeps its
   native GPS, records the sample in `i360_gps_conflict`, and its set needs review. The 23 July

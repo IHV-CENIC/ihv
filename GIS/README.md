@@ -326,7 +326,7 @@ owners.
 
 Shared GIS helpers. The GIS commands, KMZ tools, field-capture planning, map ingestion, and the
 sensor inventory tools import them. These modules import only the repository `common` package,
-and `tests/GIS/test_gis_common_import_direction.py` guards that rule. `scripts/` keeps the
+and `tests/GIS/common/test_gis_common_import_direction.py` guards that rule. `scripts/` keeps the
 commands and the helpers that only those commands use.
 
 - `gis_files.py`: names the checked-in GIS files.

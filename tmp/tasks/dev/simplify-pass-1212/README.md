@@ -47,10 +47,9 @@ choice.
 4. [x] `ingestion/media` (39): `capture/` (9), `extractor/` (6), `gps_evidence/` (7). The 12
        I360 modules stay, because the I360 media SDK image copies 6 and runs 2 by module path.
        They move in wave 4 (candidate 19). (slice 4)
-5. [/] Tests mirror source sub-packages. `tests/ingestion` (slice 5), `tests/sensors` (slice
-   6), and `tests/k8s` with `tests/storage` (slice 7) are done. Every test folder is a package,
-   so names can repeat across folders. Next: `map`, `dev`, `splat`, `yolo`, `GIS`, `common`,
-   and `notebooks` (282 flat files).
+5. [x] Tests mirror source sub-packages. `tests/ingestion` (slice 5), `tests/sensors` (slice
+       6), `tests/k8s` with `tests/storage` (slice 7), and the other seven domains (slice 8)
+       are done. Every test folder is a package, so names can repeat across folders.
 
 ### Wave 2: shared libraries into `common/`
 
@@ -182,6 +181,15 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   test's subject. Each moved file matched its pre-move blob after the mover's rewrite. A clean
   worktree collected the same 8,427 tests and passed the full main suite (8,418 passed, 9
   skipped) and 167 Dagster tests.
+- Slice 8: the last seven domains mirror their source folders. 258 files moved, and 82 went to
+  the domain they exercise, including the new `tests/security/` and `tests/sage/`. The mover
+  adjusted `parents[N]` text inside the fixture strings of its own test, so that file went back
+  to its base blob. Follow-up: `adjust_file_parents` should skip string literals. The first
+  worktree run also failed `test_mcp_budget_allows_healthy_multichunk_publication[2]` with
+  exit 124. That test has a margin of 1.3 s under the scaled 2 h budget, so load from 8 workers
+  can use it up. It passed 3 of 3 runs alone and in the second full run. Follow-up: widen that
+  margin. The second worktree run collected the same 8,427 tests as HEAD and passed the full
+  main suite (8,418 passed, 9 skipped) and 167 Dagster tests.
 
 ## Images and Mac bundles with changed code
 

@@ -737,7 +737,7 @@ skipped deployment on October 16. Retain the candidate for reference.
 Replay the candidate with `promtool` on `PATH`:
 
 ```bash
-.venv/bin/python -m pytest -q tests/dev/test_container_waiting_alert.py
+.venv/bin/python -m pytest -q tests/k8s/monitoring/patches/test_container_waiting_alert.py
 ```
 
 ## Attachment alert continuity
@@ -757,7 +757,7 @@ alert labels and 15-minute delay. The monitoring owner must replace the existing
 Run the candidate replay with `promtool` on `PATH`:
 
 ```bash
-.venv/bin/python -m pytest -q tests/dev/test_volume_attachment_no_pod_alert.py
+.venv/bin/python -m pytest -q tests/k8s/monitoring/patches/test_volume_attachment_no_pod_alert.py
 ```
 
 ## Durable diagnostics for direct monitoring commands

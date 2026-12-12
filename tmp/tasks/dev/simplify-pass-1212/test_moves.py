@@ -20,12 +20,16 @@ for line in Path(overrides_path).read_text().splitlines():
         over[parts[0]] = parts[1:]
 
 
+# Manifest folders and web-app source trees end a mirrored path.
+CUT_PARTS = {"k8s", "src", "public"}
+
+
 def mirror_parts(owner):
     """Return the folder parts of the package that a test of ``owner`` mirrors."""
     parts = Path(owner).parts
     keep = [parts[0]]
     for part in parts[1:]:
-        if part == "k8s" or not part.isidentifier():
+        if part in CUT_PARTS or not part.isidentifier():
             break
         keep.append(part)
     return tuple(keep)
@@ -42,11 +46,15 @@ for line in Path(owners_path).read_text().splitlines():
     owner = "/".join(parts)
     if new_name is None:
         stem = name
-        for prefix in (f"test_map_{domain}_", f"test_{domain}_"):
-            if stem.startswith(prefix):
-                stem = "test_" + stem[len(prefix) :]
-        last = parts[-1]
         srcs = [p.stem for p in Path(owner).glob("*.py")] if owner != domain else []
+        # A test that leaves its domain keeps the domain prefix when the target's modules
+        # carry it, as ``splat_*`` modules in ``ingestion/workflows`` do.
+        keeps_domain = parts[0] != domain and any(s.startswith(domain + "_") for s in srcs)
+        for prefix in (f"test_map_{domain}_", f"test_{domain}_"):
+            if stem.startswith(prefix) and not keeps_domain:
+                stem = "test_" + stem[len(prefix) :]
+                break
+        last = parts[-1]
         if len(parts) > 1 and stem.startswith(f"test_{last}_"):
             share = sum(s.startswith(last + "_") for s in srcs) / max(len(srcs), 1)
             if share < 0.5:

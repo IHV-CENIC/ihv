@@ -127,7 +127,7 @@ legend and a map value column with the marker color of each device.
 Run the reader, chart projection, overlay, and shared setting checks with:
 
 ```bash
-.venv/bin/python -m pytest -q tests/map/test_map_sensor_history.py tests/map/test_map_sensor_history_aggregation.py tests/map/test_map_sensor_charts.py tests/map/test_map_sensor_overlay.py tests/map/test_map_sensor_view.py
+.venv/bin/python -m pytest -q tests/map/frontend/test_sensor_history.py tests/map/frontend/test_sensor_history_aggregation.py tests/map/frontend/test_sensor_charts.py tests/map/frontend/test_sensor_overlay.py tests/map/frontend/test_sensor_view.py
 ```
 
 ## Documents
@@ -705,9 +705,9 @@ The TiTiler container reads the files from its read-only code mount.
 The COG reader handles float rasters whose alpha band stores byte values from 0 through 255. It
 corrects their mask before statistics, expressions, or image scaling. Standard byte alpha,
 full-range float alpha, and explicit nodata retain their normal behavior. This prevents empty
-map tiles from valid ODM rasters without changing the source COG. Run
-`python -W error -m unittest discover -s tests -p test_map_titiler_alpha.py` in the pinned
-TiTiler image to check real raster fixtures. These tests skip when the image dependencies are
+map tiles from valid ODM rasters without changing the source COG. To check real raster
+fixtures, run `python -W error -m unittest tests.map.tiler.test_titiler_alpha` from the
+repository root in the pinned TiTiler image. These tests skip when the image dependencies are
 absent from the local Python environment.
 
 The deployment reads the dedicated `s3-readonly-credentials` Secret when it needs private S3

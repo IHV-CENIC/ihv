@@ -5,13 +5,11 @@ First-party pytest coverage for shared helpers and operational behavior.
 Test cases mirror the production path. For example, the tests for
 `ingestion/media/capture/gallery.py` are in `ingestion/media/capture/test_gallery.py`. A test
 that covers a whole package, such as an import direction test, stays in that package's folder.
-`ingestion/`, `sensors/`, `k8s/`, and `storage/` follow this rule completely. The other domains
-keep one folder for each domain until their tests move. Each test folder holds an
-`__init__.py`, so pytest names a test module by its full path, and two folders can hold test
-files with the same name. Shared test helpers live in `support/`. The root keeps only this
-guide, package metadata and `conftest.py`. Dagster cases run from `ingestion/dagster/` in the
-separate Map dependency environment. The Makefile retains that split for both collection and
-execution.
+Each test folder holds an `__init__.py`, so pytest names a test module by its full path, and
+two folders can hold test files with the same name. Shared test helpers live in `support/`. The
+root keeps only this guide, package metadata and `conftest.py`. Dagster cases run from
+`ingestion/dagster/` in the separate Map dependency environment. The Makefile retains that
+split for both collection and execution.
 
 `support/http_server_support.py` owns the local test-server lifecycle. Each test builds its own
 handler and server, and `serving(server)` runs it on a daemon thread. When the block ends, even
@@ -61,9 +59,9 @@ local sidecar.
 delivery boundary. Its explicit cases preserve each monitor identity, diagnostic payload, and
 sender return code. The sender is mocked, so these tests do not send email.
 
-`test_cvat_backend_storage.py` checks claim fallback, atomic chart-drift rejection, and
-caller-specific initializer mounts. Its local render requires the Helm CLI. The render makes no
-network request or Kubernetes connection.
+`yolo/cvat/test_cvat_backend_storage.py` checks claim fallback, atomic chart-drift rejection,
+and caller-specific initializer mounts. Its local render requires the Helm CLI. The render
+makes no network request or Kubernetes connection.
 
 Default pytest discovery is scoped to this directory so vendored or upstream-only test suites
 elsewhere in the repo do not run during normal validation.
@@ -95,20 +93,20 @@ checks keep their original cases, assertions and deadlines.
 
 Every test function here carries a docstring that states the contract it protects, so a failure
 names the rule that broke instead of leaving the reader to read its assertions.
-`tests/dev/test_suite_contracts.py` fails when a top-level test function or a test method of a
-`Test` class has no docstring.
+`tests/dev/tools/test_suite_contracts.py` fails when a top-level test function or a test method
+of a `Test` class has no docstring.
 
-`test_yolo_semantic_jobs.py` checks stage submission, pinned images, original serialized run
+`yolo/test_semantic_jobs.py` checks stage submission, pinned images, original serialized run
 specifications, GPU shard order, pause and failure holds, independent manifests, and executable
 indexed coordinate selection. All client operations are mocked.
 
-`test_yolo_semantic_candidates.py` checks marker fields, downloaded hashes, packed arrays, dirt
-bits, publication order, reuse, and complete verification order. S3 operations use local fakes.
-These checks make no CVAT writes.
+`yolo/semantic_launcher/test_semantic_candidates.py` checks marker fields, downloaded hashes,
+packed arrays, dirt bits, publication order, reuse, and complete verification order. S3
+operations use local fakes. These checks make no CVAT writes.
 
-`test_yolo_semantic_hashes.py` checks streamed digests, missing-file errors, and actual
-launcher and YOLO26 build contexts. It stops each build at archive creation before upload or
-cluster operations, then imports launcher stages from the extracted payload.
+`yolo/semantic_launcher/test_semantic_hashes.py` checks streamed digests, missing-file errors,
+and actual launcher and YOLO26 build contexts. It stops each build at archive creation before
+upload or cluster operations, then imports launcher stages from the extracted payload.
 
 `sensors/influxdb/test_sensor_notebook_generation.py` checks exact serialized documents,
 unexpected-file rejection, retained earlier writes after a later failure, and both command
@@ -118,8 +116,8 @@ Sensor export tests follow query, file-format, and publication owners in
 `sensors/influxdb/test_sensor_export_queries.py`,
 `sensors/influxdb/test_sensor_export_files.py`, and
 `sensors/influxdb/test_sensor_export_publication.py`. The isolated notebook image test imports
-the complete runtime payload. `test_split_test_module.py` executes generated modules to protect
-import aliases and dotted import bindings.
+the complete runtime payload. `dev/analysis/test_split_test_module.py` executes generated
+modules to protect import aliases and dotted import bindings.
 
 Readback tests separate guarded selection and delivery, exact-version reads, retained
 checkpoints, and worker publication in the `storage/recovery/test_report_readback_*` family.
@@ -132,9 +130,9 @@ identity in the `ingestion/odm/test_sorted_odm_*` family. The shared metadata bu
 fresh report. Grouped-source builders stay with the source suite.
 
 CVAT cloud-copy tests separate redirect handling, private publication, and uncertain-write
-reconciliation in the `test_cvat_cloud_copy_*` family. Every suite explicitly imports the
-shared `anonymous_denied` fixture so its autouse behavior applies. Bundle setup and uncertain
-store behavior stay with their only consuming suite. Shared store fixtures live in
+reconciliation in the `storage/recovery/test_cvat_cloud_copy_*` family. Every suite explicitly
+imports the shared `anonymous_denied` fixture so its autouse behavior applies. Bundle setup and
+uncertain store behavior stay with their only consuming suite. Shared store fixtures live in
 `cvat_cloud_copy_test_support.py`.
 
 Direct-ODM Job tests follow their source owners. The processor suite,
@@ -150,7 +148,7 @@ shell doubles, local files, and collision, retry, and source-retention assertion
 test cases.
 
 JupyterHub profile tests follow configuration, image, and notebook workflow contracts in the
-`test_jupyterhub_profile_*` family. Shared YAML loading and pinned images live in
+`notebooks/test_jupyterhub_profile_*` family. Shared YAML loading and pinned images live in
 `jupyterhub_profile_test_support.py`. Storage merging and Dockerfile normalization stay with
 their only suite.
 
@@ -166,8 +164,8 @@ and run only in the required isolated Dagster test route. The RTK catalog guard 
 `test_map_ingestion_dagster_rtk_gate.py` uses that route too. It checks that missing source
 evidence stops registration before the catalog opens.
 
-`test_map_static_geojson_exporters.py` owns compact collection and writer contracts for
-boundary and sensor exports. `test_map_frontend_catalog.py` retains public catalog composition,
+`map/scripts/test_static_geojson_exporters.py` owns compact collection and writer contracts for
+boundary and sensor exports. `map/frontend/test_catalog.py` retains public catalog composition,
 assets, pagination, boundary labels, and sensor groups. The existing stylesheet reader remains
 shared.
 
@@ -177,9 +175,9 @@ offline installation, wheel integrity, private state, and durable claim release.
 verifier stays local to the payload suite.
 
 CronJob monitoring tests separate static inventory and routing in
-`test_ihv_cronjob_monitoring_inventory.py` from executable promtool cases in
-`test_ihv_cronjob_monitoring_replay.py`. Both use the same complete rule loaders in
-`cronjob_monitoring_test_support.py`. Replay inputs stay beside their assertions.
+`k8s/monitoring/test_ihv_cronjob_monitoring_inventory.py` from executable promtool cases in
+`k8s/monitoring/test_ihv_cronjob_monitoring_replay.py`. Both use the same complete rule loaders
+in `cronjob_monitoring_test_support.py`. Replay inputs stay beside their assertions.
 
 ## Current Coverage
 
@@ -188,24 +186,24 @@ family is easier to follow from the notes below than from one row for each part.
 
 | File                                                                             | Coverage area                                                                     |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `test_geographic_distance.py`                                                    | shared unit-selected Haversine distance contract                                  |
+| `common/values/test_geographic_distance.py`                                      | shared unit-selected Haversine distance contract                                  |
 | `ingestion/sorter/test_gps_seam_detection.py`                                    | shared seam evidence selection and hard-transition owners                         |
 | `ingestion/sorter/test_gps_exiftool.py`                                          | shared ExifTool pass, subprocess, and track policy                                |
 | `ingestion/gps/test_gps_exiftool_parsing.py`                                     | compact and expanded GPS text parser contracts                                    |
 | `ingestion/sorter/test_gps_sidecar.py`                                           | coordinate, sidecar format, and alignment owners                                  |
-| `test_analyze_drone_schedule_inputs.py`                                          | direct block, cadence, and i360 planning owners                                   |
+| `GIS/field_capture/test_analyze_drone_schedule_inputs.py`                        | direct block, cadence, and i360 planning owners                                   |
 | `sensors/inventory/test_compare_sensor_locations.py`                             | direct sensor-location comparison and CLI boundary                                |
 | `test_container_dependency_pins.py`                                              | reviewed container package and image versions                                     |
 | `test_container_build_contracts.py`                                              | build, installer, and publication contracts                                       |
 | `test_image_source_lists.py`                                                     | image source lists: staged paths, COPY reach, and import closures                 |
-| `test_enrich_sensor_sheet.py`                                                    | typed sensor-sheet source and row enrichment policy                               |
-| `test_enrich_sensor_sheet_inventory.py`                                          | complete inventory enrichment and private matching policy                         |
-| `test_enrich_sensor_sheet_postgis.py`                                            | canonical PostGIS sensor and block reference loading                              |
+| `GIS/scripts/test_enrich_sensor_sheet.py`                                        | typed sensor-sheet source and row enrichment policy                               |
+| `GIS/scripts/test_enrich_sensor_sheet_inventory.py`                              | complete inventory enrichment and private matching policy                         |
+| `GIS/scripts/test_enrich_sensor_sheet_postgis.py`                                | canonical PostGIS sensor and block reference loading                              |
 | `GIS/scripts/test_sensor_sheet_command.py`                                       | shared GIS sensor-sheet CLI and failure lifecycle                                 |
-| `test_kmz_command.py`                                                            | shared ElementTree KMZ CLI and failure lifecycle                                  |
-| `test_kmz_io.py`                                                                 | shared archive and ElementTree rewrite lifecycle                                  |
-| `test_create_sensor_block_kmz.py`                                                | direct shared KML query ownership and export pruning                              |
-| `test_kml_polygon_geometry.py`                                                   | coordinate-bounds, polygon, tree, and label owners                                |
+| `GIS/kmz/test_command.py`                                                        | shared ElementTree KMZ CLI and failure lifecycle                                  |
+| `GIS/kmz/test_io.py`                                                             | shared archive and ElementTree rewrite lifecycle                                  |
+| `GIS/kmz/test_create_sensor_block_kmz.py`                                        | direct shared KML query ownership and export pruning                              |
+| `GIS/kmz/test_kml_polygon_geometry.py`                                           | coordinate-bounds, polygon, tree, and label owners                                |
 | `ingestion/spatial/test_gis_reference_feature_records.py`                        | shared XML names, KML queries, and archive feature projections                    |
 | `ingestion/spatial/test_gis_reference_geometry.py`                               | direct GIS reference geometry conversion owner                                    |
 | `ingestion/catalog/test_live_catalog_owners.py`                                  | aggregate, dataset, and shared pgSTAC read surfaces                               |
@@ -223,7 +221,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/influxdb/runtime/test_metadata.py`                                      | metadata parsing and stored snapshot validation                                   |
 | `sensors/influxdb/runtime/test_images.py`                                        | runtime packaging, clients, and field mapping                                     |
 | `sensors/influxdb/runtime/test_support.py`                                       | shared runtime log line, UTC stamp, and InfluxDB client                           |
-| `test_dashboard_probe_services.py`                                               | shared dashboard service helper contracts                                         |
+| `common/config/test_dashboard_probe_services.py`                                 | shared dashboard service helper contracts                                         |
 | `sensors/thingsboard/test_dashboard_probe_thingsboard_transport.py`              | REST transport, login headers, typed session dispatch                             |
 | `sensors/thingsboard/test_dashboard_probe_thingsboard_dashboards.py`             | dashboard-read client paging and typed transport                                  |
 | `sensors/thingsboard/test_dashboard_probe_thingsboard_inventory.py`              | entity-ID normalization and inventory collection                                  |
@@ -235,7 +233,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/reconciliation/test_import_direction.py`                                | no sensor-store reconciliation module imports the ChirpStack package              |
 | `sensors/thingsboard/test_chirpstack_import_direction.py`                        | no ThingsBoard module outside `diagnostics/` imports the ChirpStack package       |
 | `sensors/thingsboard/test_dashboard_http_transport.py`                           | shared GET/POST opening, decoding, and response evidence                          |
-| `test_numeric_values.py`                                                         | finite/count/percentage values, limits, and direct owners                         |
+| `common/values/test_numeric_values.py`                                           | finite/count/percentage values, limits, and direct owners                         |
 | `sensors/chirpstack/test_history_probe.py`                                       | confirmed and range-limited history probing                                       |
 | `sensors/chirpstack/test_history_recovery.py`                                    | shared UTC, authenticated RPC, device, history contracts                          |
 | `sensors/chirpstack/local_archive/test_watchdog_compose.py`                      | receipt, QoS, backlog, broker, and snapshot checks                                |
@@ -251,7 +249,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/chirpstack/test_em500_co2_status_probe.py`                              | EM500 status readback, resume, and event correlation                              |
 | `sensors/chirpstack/test_em500_co2_rf_audit.py`                                  | EM500 RF-loss window and DR2 extension audits                                     |
 | `sensors/chirpstack/test_em500_co2_local_history.py`                             | EM500 local history integrity, matching, and resume                               |
-| `test_em500_co2_reconciliation_proofs.py`                                        | persisted EM500 and fleet reconciliation artifacts                                |
+| `sensors/chirpstack/test_em500_co2_reconciliation_proofs.py`                     | persisted EM500 and fleet reconciliation artifacts                                |
 | `sensors/chirpstack/test_apogee_uv_codec.py`                                     | UV sink sources, shared uplinks, correlation boundaries                           |
 | `sensors/thingsboard/test_apogee_uv_backfill.py`                                 | direct UV records, sources, and replay runtime                                    |
 | `sensors/thingsboard/test_weather_gov_observation_sync.py`                       | collector composition and RFC3339 owner boundaries                                |
@@ -289,29 +287,29 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/thingsboard/test_block_gdd.py`                                          | block GDD math, plan, reporting, and materialization                              |
 | `sensors/thingsboard/test_block_gdd_dashboard.py`                                | direct block GDD overview/detail and artifact parity                              |
 | `sensors/dashboard/thingsboard/soil/test_generate_sensors_by_block_dashboard.py` | soil widget/layout owners and artifact parity                                     |
-| `test_device_block_map_collection.py`                                            | device-block-map payload collection output                                        |
-| `test_device_block_map_resolution.py`                                            | device-block-map record resolution helpers                                        |
-| `test_device_block_map_wrappers.py`                                              | device-block-map direct text-owner alignment                                      |
-| `test_dev_validation_gates.py`                                                   | tracked-file parser and lint-gate ownership                                       |
+| `GIS/scripts/test_device_block_map_collection.py`                                | device-block-map payload collection output                                        |
+| `GIS/scripts/test_device_block_map_resolution.py`                                | device-block-map record resolution helpers                                        |
+| `GIS/scripts/test_device_block_map_wrappers.py`                                  | device-block-map direct text-owner alignment                                      |
+| `dev/checks/test_validation_gates.py`                                            | tracked-file parser and lint-gate ownership                                       |
 | `sensors/thingsboard/test_sync_thingsboard_device_blocks.py`                     | complete block-sync admission, preview, and authenticated execution               |
 | `sensors/thingsboard/test_device_owners.py`                                      | direct query, indexed snapshot, and inventory owners                              |
 | `sensors/influxdb/test_thingsboard_fleet_influx_backfill.py`                     | shared fleet discovery, execution, and owner boundaries                           |
 | `sensors/influxdb/test_thingsboard_fleet_influx_planning.py`                     | packet, source, time, point, and line policy                                      |
 | `sensors/influxdb/test_dragino_numeric_history_rebuild.py`                       | artifact assembly, cleanup, and mutation guards                                   |
-| `test_extract_ugcs_route_boundaries.py`                                          | UgCS route-boundary KML extraction and shared mutation                            |
-| `test_extract_ugcs_route_sources.py`                                             | UgCS source loading and shared S3 transport boundary                              |
-| `test_extract_ugcs_route_summaries.py`                                           | segment values, aggregation, and CSV export flow                                  |
-| `test_ugcs_route_module_boundaries.py`                                           | route, CLI, and shared KML mutation ownership                                     |
-| `test_gis_common_import_direction.py`                                            | `GIS/common/` imports no GIS command, KMZ, ingestion, or sensor package           |
-| `test_map_frontend_deployment.py`                                                | frontend build, proxy, and release deployment                                     |
-| `test_map_frontend_field_capture.py`                                             | workspace, Scout lifecycle, API owner, auth bounds                                |
-| `test_field_capture_configuration.py`                                            | direct HTTP owners, auth, and settings boundaries                                 |
-| `test_field_capture_media_upload_pipeline.py`                                    | photo jobs, S3 keys, and upload authorization                                     |
-| `test_field_capture_media_workflows.py`                                          | Scout browsing, visibility, routes, and playback                                  |
-| `test_field_capture_stt_audio.py`                                                | direct STT admission and media preparation owner                                  |
-| `test_field_capture_record_owners.py`                                            | capture, Scout/media-job projection, record owners                                |
-| `test_map_postgres_json.py`                                                      | map-wide psycopg JSON adapter ownership                                           |
-| `test_map_postgres_runtime.py`                                                   | shared connection, reconnection, and migration lifecycle                          |
+| `GIS/scripts/test_extract_ugcs_route_boundaries.py`                              | UgCS route-boundary KML extraction and shared mutation                            |
+| `GIS/scripts/test_extract_ugcs_route_sources.py`                                 | UgCS source loading and shared S3 transport boundary                              |
+| `GIS/scripts/test_extract_ugcs_route_summaries.py`                               | segment values, aggregation, and CSV export flow                                  |
+| `GIS/scripts/test_ugcs_route_module_boundaries.py`                               | route, CLI, and shared KML mutation ownership                                     |
+| `GIS/common/test_gis_common_import_direction.py`                                 | `GIS/common/` imports no GIS command, KMZ, ingestion, or sensor package           |
+| `map/frontend/test_deployment.py`                                                | frontend build, proxy, and release deployment                                     |
+| `map/frontend/test_field_capture.py`                                             | workspace, Scout lifecycle, API owner, auth bounds                                |
+| `map/field_capture/test_configuration.py`                                        | direct HTTP owners, auth, and settings boundaries                                 |
+| `map/field_capture/test_media_upload_pipeline.py`                                | photo jobs, S3 keys, and upload authorization                                     |
+| `map/field_capture/test_media_workflows.py`                                      | Scout browsing, visibility, routes, and playback                                  |
+| `map/field_capture/test_stt_audio.py`                                            | direct STT admission and media preparation owner                                  |
+| `map/field_capture/test_record_owners.py`                                        | capture, Scout/media-job projection, record owners                                |
+| `map/postgres/test_postgres_json.py`                                             | map-wide psycopg JSON adapter ownership                                           |
+| `map/postgres/test_postgres_runtime.py`                                          | shared connection, reconnection, and migration lifecycle                          |
 | `ingestion/sensors/test_contracts.py`                                            | settings, uplink normalization, event projections                                 |
 | `ingestion/sensors/test_api.py`                                                  | fail-closed writes, liveness, watchdog heartbeats                                 |
 | `ingestion/sensors/test_repository.py`                                           | schema, connection policy, retries, and writers                                   |
@@ -324,9 +322,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/chirpstack/local_archive/test_installation.py`                          | config edits and installation runtime                                             |
 | `sensors/chirpstack/local_archive/test_cutover.py`                               | database cutover, deploy, and rollout proofs                                      |
 | `test_chirpstack_reconciliation_test_support.py`                                 | credential-free nested reconciliation-key assertions                              |
-| `test_map_frontend_interactions.py`                                              | app-state, UI-state policy/storage, catalog owners                                |
-| `test_map_frontend_catalog.py`                                                   | public raster catalog, reference layers, labels, and pagination                   |
-| `test_map_static_geojson_exporters.py`                                           | compact GeoJSON collection and persistence contracts                              |
+| `map/frontend/test_interactions.py`                                              | app-state, UI-state policy/storage, catalog owners                                |
+| `map/frontend/test_catalog.py`                                                   | public raster catalog, reference layers, labels, and pagination                   |
+| `map/scripts/test_static_geojson_exporters.py`                                   | compact GeoJSON collection and persistence contracts                              |
 | `ingestion/catalog/test_boundaries.py`                                           | catalog composition and persistence boundaries                                    |
 | `ingestion/catalog/test_contracts.py`                                            | dataset, note, and storage-prefix contracts                                       |
 | `ingestion/catalog/test_store.py`                                                | composed local persistence, STAC, and search                                      |
@@ -336,13 +334,13 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/media/test_media_inspection_options.py`                               | shared report inspection CLI and config ownership                                 |
 | `ingestion/media/gps_evidence/test_embedded_exiftool.py`                         | local acquisition CSV GPS and altitude normalization                              |
 | `ingestion/media/test_i360_metadata_attachment.py`                               | I360 attachment, shared digest, integrity, and round trips                        |
-| `test_yolo26_cvat_shim.py`                                                       | YOLO26 contract, shared digest, and runtime validation                            |
+| `yolo/yolo26_shim/test_yolo26_cvat_shim.py`                                      | YOLO26 contract, shared digest, and runtime validation                            |
 | `ingestion/media/test_i360_stitch_jobs.py`                                       | I360 shared transfer-stage and processor-script contracts                         |
 | `ingestion/odm/test_direct_odm_batch_jobs.py`                                    | direct ODM processor resources and recovery dispatch                              |
 | `ingestion/odm/test_direct_odm_transfer_jobs.py`                                 | direct ODM source selection and download execution                                |
 | `ingestion/kubernetes/test_kubernetes_job_owners.py`                             | shared Kubernetes identity, manifest, and rclone owners                           |
 | `ingestion/odm/test_fullres_cog_jobs.py`                                         | COG Job, shared upload-profile, and S3 URI contracts                              |
-| `test_map_i360_media_sdk_image_build.py`                                         | I360 SDK image and shared dependency packaging                                    |
+| `map/scripts/test_i360_media_sdk_image_build.py`                                 | I360 SDK image and shared dependency packaging                                    |
 | `ingestion/media/extractor/test_outputs.py`                                      | extractor object, attachment, and summary owners                                  |
 | `ingestion/storage/test_s3_media_objects.py`                                     | generic S3 object and lister contracts                                            |
 | `ingestion/catalog/test_live_catalog_schema.py`                                  | immutable DDL plan and its cursor execution                                       |
@@ -387,7 +385,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/intake/test_source_grouping_policy.py`                                | typed sorted/unsorted group-identity ownership                                    |
 | `ingestion/intake/test_unsorted_intake_paths.py`                                 | source identity and set-listing path contracts                                    |
 | `ingestion/intake/test_unsorted_intake_set_record_owners.py`                     | direct set-record owner surfaces                                                  |
-| `test_map_upload_watcher.py`                                                     | watcher settings, shared text, state, and scaling                                 |
+| `ingestion/dagster/test_upload_watcher.py`                                       | watcher settings, shared text, state, and scaling                                 |
 | `storage/scripts/test_preupload_reconcile_sorted_plan.py`                        | sorted-prefix report input, inventory, planning, and plan audit                   |
 | `storage/scripts/test_preupload_reconcile_reports.py`                            | report retrieval, URI normalization, and owners                                   |
 | `storage/scripts/test_preupload_reconcile_unsorted.py`                           | processed-unsorted typed planning and execution                                   |
@@ -397,13 +395,13 @@ family is easier to follow from the notes below than from one row for each part.
 | `storage/scripts/test_nightly_upload_payload.py`                                 | offline payload, wheel integrity, private state, and durable claims               |
 | `storage/scripts/test_s3_operation_lock.py`                                      | queued lease policy and direct S3 store ownership                                 |
 | `storage/scripts/test_s3_mount_rclone.py`                                        | direct rclone runtime and mount-mode boundaries                                   |
-| `test_json_helpers_decoding.py`                                                  | strict/tolerant JSON value decoding and validation                                |
-| `test_json_helpers_files.py`                                                     | JSON loading, canonical writing, and atomic replacement                           |
-| `test_json_helpers_reporting.py`                                                 | report emission and the JSON report-command lifecycle                             |
+| `common/io/test_json_helpers_decoding.py`                                        | strict/tolerant JSON value decoding and validation                                |
+| `common/io/test_json_helpers_files.py`                                           | JSON loading, canonical writing, and atomic replacement                           |
+| `common/io/test_json_helpers_reporting.py`                                       | report emission and the JSON report-command lifecycle                             |
 | `common/io/test_json_helper_adoption.py`                                         | repository consumers staying on the shared JSON owners                            |
-| `test_summary_values.py`                                                         | shared count summaries, labels, and retired local owners                          |
-| `test_text_values.py`                                                            | optional/report text, IDs, Markdown, and direct owners                            |
-| `test_time_helpers.py`                                                           | shared Z/offset UTC, Unix rendering, and timestamp parsing                        |
+| `common/values/test_summary_values.py`                                           | shared count summaries, labels, and retired local owners                          |
+| `common/values/test_text_values.py`                                              | optional/report text, IDs, Markdown, and direct owners                            |
+| `common/values/test_time_helpers.py`                                             | shared Z/offset UTC, Unix rendering, and timestamp parsing                        |
 | `ingestion/storage/test_s3_cli.py`                                               | shared S3 CLI execution, pagination, and command recording                        |
 | `ingestion/storage/test_report_artifacts.py`                                     | local and S3 report artifact persistence, transport, and retry policy             |
 | `ingestion/workflows/test_publish_service.py`                                    | report-driven dataset publish selection and transitions                           |
@@ -434,7 +432,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/odm/test_direct_odm_batch_retries.py`                                 | publication and operator-selected retry behavior                                  |
 | `ingestion/odm/test_direct_odm_retry_policy.py`                                  | shared opening checks and audit names for direct ODM operator actions             |
 | `ingestion/odm/test_direct_odm_batch_boundaries.py`                              | runner, Kubernetes observation, and publication ownership                         |
-| `test_map_environment_contract.py`                                               | shared environment readers and retired map facade                                 |
+| `map/field_capture/test_environment_contract.py`                                 | shared environment readers and retired map facade                                 |
 | `test_map_ingestion_dagster_module_surfaces.py`                                  | direct job, schedule, and preview owner boundaries                                |
 | `test_map_ingestion_dagster_definitions.py`                                      | assembled jobs, schedules, sensors, and assets                                    |
 | `test_map_ingestion_dagster_artifacts.py`                                        | file-backed artifacts and direct preview behavior                                 |
@@ -458,33 +456,33 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/sorter/test_scan_discovery_sources.py`                                | direct local/S3 traversal and set-routing ownership                               |
 | `ingestion/sorter/test_scan_discovery_i360.py`                                   | direct I360 capture and LRV discovery ownership                                   |
 | `ingestion/sorter/test_scan_inventory_reports.py`                                | inventory mtime, snapshot, and diff ownership                                     |
-| `test_sort_unsorted_launch_scripts.py`                                           | sort-unsorted CronJob launcher regressions                                        |
-| `test_sort_unsorted_trigger_launch.py`                                           | sort-unsorted manual Job trigger regressions                                      |
-| `test_common_sh_helpers.py`                                                      | direct kubectl, Secret, storage, and RBAC owners                                  |
+| `ingestion/sorter/test_sort_unsorted_launch_scripts.py`                          | sort-unsorted CronJob launcher regressions                                        |
+| `ingestion/scripts/test_sort_unsorted_trigger_launch.py`                         | sort-unsorted manual Job trigger regressions                                      |
+| `splat/scripts/test_common_sh_helpers.py`                                        | direct kubectl, Secret, storage, and RBAC owners                                  |
 | `test_kubernetes_shell_library_ownership.py`                                     | render and Job-lifecycle owners, and shared libraries without `splat/` paths      |
-| `test_splat_run_verification.py`                                                 | direct run transport/stage policy and log snapshots                               |
-| `test_colmap_helper_ownership.py`                                                | COLMAP acquisition/preflight/reconstruction/output                                |
-| `test_colmap_reconstruction_helpers.py`                                          | preset decoding and reconstruction phase order                                    |
-| `test_nerfstudio_helper_ownership.py`                                            | five direct Nerfstudio runtime-owner boundaries                                   |
-| `test_nerfstudio_helpers_entrypoints.py`                                         | direct Nerfstudio command-entrypoint behavior                                     |
-| `test_nerfstudio_dataset_helpers.py`                                             | training-input and processed-dataset behavior                                     |
-| `test_nerfstudio_checkpoint_args.py`                                             | direct Nerfstudio checkpoint-flag selection                                       |
-| `test_run_nerfstudio_standalone_assets.py`                                       | standalone direct-helper asset loading                                            |
-| `test_splat_checkpoint_scheduler.py`                                             | shared scheduler and direct output-owner boundary                                 |
-| `test_splat_s3_upload.py`                                                        | shared transport and direct stage-output policy                                   |
-| `test_submit_scene_execution.py`                                                 | direct scene submission lifecycle owners and order                                |
-| `test_scene_gpu_preflight.py`                                                    | preflight manifest/execution owners and valid YAML                                |
+| `splat/test_run_verification.py`                                                 | direct run transport/stage policy and log snapshots                               |
+| `splat/images/test_colmap_helper_ownership.py`                                   | COLMAP acquisition/preflight/reconstruction/output                                |
+| `splat/images/test_colmap_reconstruction_helpers.py`                             | preset decoding and reconstruction phase order                                    |
+| `splat/scripts/test_nerfstudio_helper_ownership.py`                              | five direct Nerfstudio runtime-owner boundaries                                   |
+| `splat/images/test_nerfstudio_helpers_entrypoints.py`                            | direct Nerfstudio command-entrypoint behavior                                     |
+| `splat/images/test_nerfstudio_dataset_helpers.py`                                | training-input and processed-dataset behavior                                     |
+| `splat/images/test_nerfstudio_checkpoint_args.py`                                | direct Nerfstudio checkpoint-flag selection                                       |
+| `splat/scripts/test_run_nerfstudio_standalone_assets.py`                         | standalone direct-helper asset loading                                            |
+| `splat/test_checkpoint_scheduler.py`                                             | shared scheduler and direct output-owner boundary                                 |
+| `splat/test_s3_upload.py`                                                        | shared transport and direct stage-output policy                                   |
+| `splat/scripts/test_submit_scene_execution.py`                                   | direct scene submission lifecycle owners and order                                |
+| `splat/scripts/test_scene_gpu_preflight.py`                                      | preflight manifest/execution owners and valid YAML                                |
 | `k8s/images/test_k8s_image_build_common.py`                                      | image context, manifest, and sequencing owners                                    |
-| `test_image_registry_digest.py`                                                  | builder digest lookup arguments and result passthrough                            |
+| `k8s/images/test_image_registry_digest.py`                                       | builder digest lookup arguments and result passthrough                            |
 | `k8s/images/test_gitlab_registry.py`                                             | registry credentials, token exchange, manifest digest, and digest command         |
-| `test_yolo_cvat_seed_task_client.py`                                             | typed CVAT seed lifecycle and lazy source owner                                   |
-| `test_cvat_import_worker_autoscaler.py`                                          | queue-aware CVAT import worker scaling                                            |
-| `test_cvat_seed_sources.py`                                                      | I360 seed frame Job and the two seed-task creators                                |
-| `test_cvat_operator_scripts.py`                                                  | CVAT deploy, check, image-build, and CLI operator scripts                         |
+| `yolo/scripts/test_cvat_seed_task_client.py`                                     | typed CVAT seed lifecycle and lazy source owner                                   |
+| `yolo/scripts/test_cvat_import_worker_autoscaler.py`                             | queue-aware CVAT import worker scaling                                            |
+| `yolo/scripts/test_cvat_seed_sources.py`                                         | I360 seed frame Job and the two seed-task creators                                |
+| `yolo/scripts/test_cvat_operator_scripts.py`                                     | CVAT deploy, check, image-build, and CLI operator scripts                         |
 | `k8s/failure_logging/test_failure_log_upload.py`                                 | upload transport, settings, and failure-log owner boundaries                      |
 | `k8s/failure_logging/test_failure_capture.py`                                    | workload and Job capture of resources, dependents, and Pods                       |
 | `k8s/failure_logging/test_failure_bundle_artifacts.py`                           | log text, Pod logs, and init-container logs in the bundle                         |
-| `test_job_failure_logging_common.py`                                             | bounded target lookup and shared shell helpers                                    |
+| `k8s/failure_logging/test_job_failure_logging_common.py`                         | bounded target lookup and shared shell helpers                                    |
 | `k8s/jobs/test_check_job_failure_logging.py`                                     | S3 failure bundles from job inspection                                            |
 | `k8s/dev/test_gitlab_registry_diagnose.py`                                       | challenge classification summary and API v4 lookup sequence                       |
 | `k8s/jobs/test_wait_job_failure_logging.py`                                      | S3 failure bundles from shared job waiting                                        |
@@ -495,9 +493,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `k8s/failure_logging/test_wrap_k8s_job_with_logging.py`                          | wrapper fallback, temp cleanup, bundle, and alerts                                |
 | `test_failure_log_s3_test_support.py`                                            | signed-PUT fake S3 endpoint for the failure-log upload tests                      |
 | `test_dagster_run_pod_health_analysis.py`                                        | shared freshness CLI, health, and JWT fixtures                                    |
-| `test_map_dagster_run_pod_health.py`                                             | pod-health policy and shell runtime                                               |
-| `test_map_dagster_run_pod_health_auth.py`                                        | authentication and stale-invocation policy                                        |
-| `test_map_dagster_run_pod_health_manifest.py`                                    | Dagster health schedule, alert identity, and RBAC                                 |
+| `ingestion/dagster/test_dagster_run_pod_health.py`                               | pod-health policy and shell runtime                                               |
+| `ingestion/dagster/test_dagster_run_pod_health_auth.py`                          | authentication and stale-invocation policy                                        |
+| `ingestion/dagster/test_dagster_run_pod_health_manifest.py`                      | Dagster health schedule, alert identity, and RBAC                                 |
 | `k8s/failure_logging/test_send_k8s_failure_alert_transitions.py`                 | typed/file/JSON dispatch and validation pair owner                                |
 | `k8s/failure_logging/test_send_k8s_failure_alert_contracts.py`                   | notification, state-runtime, and skip-reason ownership                            |
 | `k8s/failure_logging/test_send_k8s_failure_alert_packaging.py`                   | package-import contract and embedded ConfigMap assets                             |
@@ -517,18 +515,18 @@ family is easier to follow from the notes below than from one row for each part.
 | `k8s/monitoring/test_prometheus_alert_bridge_deployment.py`                      | bridge manifest, staged harness assets, and audit query                           |
 | `k8s/monitoring/test_alert_delivery_audit_query.py`                              | audit sources, read-only SQL, deadlines, and JSON Lines                           |
 | `sensors/chirpstack/test_archive_deadman.py`                                     | external heartbeat, SMTP state, and least privilege                               |
-| `test_ihv_cronjob_monitoring_inventory.py`                                       | CronJob coverage, routing, runbooks, and checked-in rules                         |
-| `test_ihv_cronjob_monitoring_replay.py`                                          | executable suspension, failure, freshness, and recovery replays                   |
+| `k8s/monitoring/test_ihv_cronjob_monitoring_inventory.py`                        | CronJob coverage, routing, runbooks, and checked-in rules                         |
+| `k8s/monitoring/test_ihv_cronjob_monitoring_replay.py`                           | executable suspension, failure, freshness, and recovery replays                   |
 | `test_dagster_artifacts_east_copy.py`                                            | East report race, version retention, and publication guards                       |
 | `k8s/monitoring/test_external_cluster_monitor.py`                                | Mac-side Prometheus and Alertmanager failure-domain checks                        |
 | `common/config/test_script_environment.py`                                       | raw, normalized, and exact environment parsing ownership                          |
 | `k8s/dev/test_check_k8s_resource_ratio.py`                                       | manifest policy owner and package command boundary                                |
-| `test_python_maintainability.py`                                                 | duplicate, wrapper, and module fan-in audit                                       |
+| `dev/tools/test_python_maintainability.py`                                       | duplicate, wrapper, and module fan-in audit                                       |
 | `k8s/dev/test_audit_cluster.py`                                                  | complete cluster-audit tables, timestamps, and command failures                   |
-| `test_emoji_scan.py`                                                             | emoji scan policy and filesystem matching owner                                   |
-| `test_check_emojis.py`                                                           | emoji package-command reporting boundary                                          |
-| `test_subprocess_helpers.py`                                                     | shared subprocess helper behavior                                                 |
-| `test_kubectl.py`                                                                | shared kubectl command line, JSON body and reply, and failure text                |
+| `dev/checks/test_emoji_scan.py`                                                  | emoji scan policy and filesystem matching owner                                   |
+| `dev/checks/test_check_emojis.py`                                                | emoji package-command reporting boundary                                          |
+| `common/io/test_subprocess_helpers.py`                                           | shared subprocess helper behavior                                                 |
+| `common/io/test_kubectl.py`                                                      | shared kubectl command line, JSON body and reply, and failure text                |
 | `k8s/jobs/test_retry_k8s_job.py`                                                 | retry-Job kubectl calls, exit status, and explicit arguments                      |
 | `k8s/dev/test_check_registry_access.py`                                          | registry push-Secret read and GitLab API access probe                             |
 

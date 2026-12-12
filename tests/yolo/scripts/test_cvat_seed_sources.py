@@ -1,0 +1,109 @@
+"""Protect the I360 seed frame Job and the two CVAT seed-task creators.
+
+The sampler Job publishes the 178 frames that the I360 creator lists.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from tests.support.k8s_manifest_support import pod_spec_of
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _i360_fisheye_frame_sampler() -> dict[str, Any]:
+    """Load the standalone raw-fisheye frame extraction Job."""
+    manifest = REPO_ROOT / "yolo" / "k8s" / "i360-fisheye-frame-sampler.yaml"
+    return yaml.safe_load(manifest.read_text())
+
+
+def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
+    """Extract and publish a bounded lossless image set before CVAT import."""
+    sampler = _i360_fisheye_frame_sampler()
+    prefetch, extract = pod_spec_of(sampler)["initContainers"]
+    publish = pod_spec_of(sampler)["containers"][0]
+
+    assert sampler["metadata"]["name"] == "i360-fisheye-frame-sampler"
+    assert sampler["spec"]["backoffLimit"] == 0
+    assert sampler["spec"]["activeDeadlineSeconds"] == 21600
+    assert "IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006" in prefetch["args"][0]
+    assert 'destination="/work/i360-fisheye-source/' in prefetch["args"][0]
+    assert prefetch["envFrom"] == [{"secretRef": {"name": "s3-credentials"}}]
+    assert extract["resources"] == {
+        "requests": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "64Gi"},
+        "limits": {"cpu": "8", "memory": "16Gi", "ephemeral-storage": "64Gi"},
+    }
+    assert pod_spec_of(sampler)["volumes"] == [
+        {"name": "work", "emptyDir": {"sizeLimit": "60Gi"}}
+    ]
+    for container in (prefetch, extract, publish):
+        assert container["resources"]["limits"]["ephemeral-storage"] == "64Gi"
+    assert "select='not(mod(n\\\\,300))'" in extract["args"][0]
+    assert '"${frames}/raw-fisheye-%06d.png"' in extract["args"][0]
+    assert 'test "${frame_count}" = "178"' in extract["args"][0]
+    assert "raw-dual-fisheye" in extract["args"][0]
+    assert publish["env"][2] == {
+        "name": "S3_PREFIX",
+        "value": "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1",
+    }
+    assert 'test "${published_count}" = "178"' in publish["args"][0]
+    assert 'aws ${endpoint_args} s3 sync "${workdir}" "${destination}"' in publish["args"][0]
+
+
+def test_seed_task_creators_keep_each_source_representation_explicit() -> None:
+    """Keep M3M and raw-I360 seed tasks separately reproducible."""
+    from yolo.scripts.create_vineyard_semantic_seed_task import (
+        DEFAULT_FLIGHTS,
+        select_evenly,
+    )
+    from yolo.scripts.create_vineyard_i360_semantic_seed_task import (
+        DEFAULT_CLOUD_STORAGE_ID,
+        DEFAULT_FRAME_COUNT,
+        DEFAULT_FRAME_PREFIX,
+        DEFAULT_SEGMENT_SIZE,
+        frame_paths,
+    )
+
+    labels_path = REPO_ROOT / "yolo/config/vineyard-semantic.cvat-labels.json"
+    labels = json.loads(labels_path.read_text())
+
+    assert DEFAULT_FLIGHTS == (
+        "IHV/SORTED/BLOCKS/G/2026-03-03/m3m/DJI_202603031411_002",
+        "IHV/SORTED/BLOCKS/F/2026-07-15/m3m/DJI_202607151133_004",
+    )
+    assert [label["name"] for label in labels] == [
+        "canopy",
+        "ground_soil",
+        "sky_road",
+        "trellis_row",
+    ]
+    assert select_evenly([str(index) for index in range(10)], 4) == ["0", "3", "6", "9"]
+    assert DEFAULT_CLOUD_STORAGE_ID == 2
+    assert DEFAULT_FRAME_COUNT == 178
+    assert DEFAULT_FRAME_PREFIX == "seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames"
+    assert DEFAULT_SEGMENT_SIZE == 60
+    assert frame_paths(DEFAULT_FRAME_PREFIX, 2) == [
+        "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000001.png",
+        "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000002.png",
+    ]
+    client = (REPO_ROOT / "yolo" / "scripts" / "cvat_seed_task_client.py").read_text()
+    assert '"--image_quality"' in client
+    assert '"--segment_size"' in client
+    assert '"--use_cache"' in client
+    assert '"--cloud_storage_id"' in client
+    m3m_creator = (
+        REPO_ROOT / "yolo" / "scripts" / "create_vineyard_semantic_seed_task.py"
+    ).read_text()
+    i360_creator = (
+        REPO_ROOT / "yolo" / "scripts" / "create_vineyard_i360_semantic_seed_task.py"
+    ).read_text()
+    assert 'source="remote"' in m3m_creator
+    assert "cloud_storage_id=arguments.cloud_storage_id" in m3m_creator
+    assert 'source="remote"' in i360_creator
+    assert "cloud_storage_id=arguments.cloud_storage_id" in i360_creator
