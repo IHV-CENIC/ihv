@@ -270,7 +270,7 @@ def _run_installer_without_sorter_image(
     """Run the CronJob installer with no caller SORTER_IMAGE and a logging kubectl."""
     temp_repo = setup_sort_unsorted_repo(tmp_path)
     if pins is not None:
-        (temp_repo / "ingestion/runtime-images.env").write_text(pins, encoding="utf-8")
+        (temp_repo / "ingestion/deploy/runtime-images.env").write_text(pins, encoding="utf-8")
     logs_dir = tmp_path / "logs"
     fake_bin = tmp_path / "bin"
     logs_dir.mkdir()
@@ -297,7 +297,7 @@ def _run_installer_without_sorter_image(
 
 
 def test_installer_defaults_to_the_checked_in_sorter_pin(tmp_path: Path) -> None:
-    """Without a caller value, the CronJob gets the pin in ingestion/runtime-images.env."""
+    """Without a caller value, the CronJob gets the pin in ingestion/deploy/runtime-images.env."""
     proc, logs_dir = _run_installer_without_sorter_image(tmp_path)
 
     assert proc.returncode == 0, proc.stderr

@@ -6,7 +6,7 @@ set -euo pipefail
 #   bash ingestion/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic diff -f -
 #   bash ingestion/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic apply -f -
 # Inputs: ingestion/dagster/k8s/dagster.yaml and the MAP_DAGSTER_IMAGE pin in
-#   ingestion/runtime-images.env. The manifest names the image as __MAP_DAGSTER_IMAGE__ in the
+#   ingestion/deploy/runtime-images.env. The manifest names the image as __MAP_DAGSTER_IMAGE__ in the
 #   run launcher job_image and in both Deployments.
 # Outputs: The rendered manifest on stdout. stdout stays empty when the pin is not valid, so a
 #   piped kubectl command gets no objects.

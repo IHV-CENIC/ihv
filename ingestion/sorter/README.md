@@ -192,8 +192,8 @@ SORTER_IMAGE="$SUPPORT_IMAGE" \
 ```
 
 Without `SORTER_IMAGE`, both launchers use the `SORTER_IMAGE` pin in
-[runtime-images.env](../runtime-images.env). Update that pin for a release. No build context
-holds that file, so the pin commit rebuilds no image.
+[runtime-images.env](../deploy/runtime-images.env). Update that pin for a release. No build
+context holds that file, so the pin commit rebuilds no image.
 
 The image installs a current `Image::ExifTool` from CPAN plus `psycopg2-binary` for the PostGIS
 boundary query. It packages the sorter plus its shared common, GIS, and map-ingestion imports.

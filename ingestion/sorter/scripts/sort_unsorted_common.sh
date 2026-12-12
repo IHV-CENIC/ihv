@@ -3,7 +3,7 @@
 # Purpose: Supply shared environment defaults and checked-in paths for sorter launchers.
 # Usage: Source before sort_unsorted_manifest.sh.
 # Environment: A caller-set SORTER_IMAGE wins. Otherwise the sorter pin in
-#   ingestion/runtime-images.env sets it.
+#   ingestion/deploy/runtime-images.env sets it.
 # Outputs: Exports shared defaults and the resolved template path for a Job or CronJob.
 # Exit behavior: sort_unsorted_load_common_env_defaults returns 2 when it needs the pin and the
 #   pin is not valid.

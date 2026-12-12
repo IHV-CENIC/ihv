@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
                 {"op": "replace", "path": path, "value": image},
             ],
         )
-    pins_path = Path("ingestion/runtime-images.env")
+    pins_path = Path("ingestion/deploy/runtime-images.env")
     source = pins_path.read_text()
     source, count = re.subn(
         r"^export MAP_DAGSTER_IMAGE=" + re.escape(PREFIX) + r"[a-f0-9]{64}$",

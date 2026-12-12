@@ -41,7 +41,7 @@ service deployment.
 
 - [Service manifest](k8s/dagster.yaml) defines the webserver, daemon, instance configuration,
   and run launcher.
-- [Image pin](../runtime-images.env) holds `MAP_DAGSTER_IMAGE`, outside the image build
+- [Image pin](../deploy/runtime-images.env) holds `MAP_DAGSTER_IMAGE`, outside the image build
   context. [render_dagster_manifest.sh](scripts/render_dagster_manifest.sh) puts it in the
   service manifest for `kubectl diff` and `kubectl apply`.
 - [Report service](k8s/dagster-pvc-webdav.yaml) exposes retained files through authenticated

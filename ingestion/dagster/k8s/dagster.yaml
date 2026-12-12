@@ -7,7 +7,7 @@
 # ingestion/dagster/k8s/dagster-run-pod-health.yaml.
 #
 # Apply into the shared IHV namespace through the renderer. It sets the three image placeholders
-# to the MAP_DAGSTER_IMAGE pin in ingestion/runtime-images.env, which no build context holds.
+# to the MAP_DAGSTER_IMAGE pin in ingestion/deploy/runtime-images.env, which no build context holds.
 # Do not apply this file directly.
 #   bash ingestion/dagster/scripts/configure_runtime_database.sh
 #   bash ingestion/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic apply -f -

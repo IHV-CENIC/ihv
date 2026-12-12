@@ -632,11 +632,18 @@ done.
       [Evidence](tmp/tasks/dev/close-open-items-1211/README.md#image-pins)
 
 - [x] Move the sorter and Dagster image pins to a file outside their build contexts, so a pin
-      commit does not rebuild the Dagster image. `ingestion/runtime-images.env` holds both
-      pins. The sorter launchers read it when no caller sets `SORTER_IMAGE`.
+      commit does not rebuild the Dagster image. `ingestion/deploy/runtime-images.env` holds
+      both pins. The sorter launchers read it when no caller sets `SORTER_IMAGE`.
       `render_dagster_manifest.sh` fills the three image fields in `dagster.yaml` for
       `kubectl diff` and `kubectl apply`. A pin edit leaves both input hashes unchanged.
       [Evidence](tmp/tasks/dev/runtime-image-pins-1212/README.md)
+
+<!-- working-on: Run a fifth simplify/docs pass of up to 25 slices. -->
+
+- [/] Run a fifth simplify/docs pass of up to 25 slices. Prefer refactors at module scale: one
+  owner for each concept, deep modules in place of shallow families, and package boundaries
+  that match ownership. Commit each slice after its focused tests pass. Run the full suite at
+  the end. [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
 - [ ] Strip macOS metadata from the build contexts of three builders.
       `k8s/images/build_support_image_in_k8s.sh`,

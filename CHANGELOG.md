@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+- The ingestion image pins moved from `ingestion/runtime-images.env` to
+  `ingestion/deploy/runtime-images.env`. `tests/dev/test_project_layout.py` keeps code and
+  configuration out of the project roots, and the first location broke that rule. The test did
+  not catch it before the commit, because it lists files from the Git index and the new file
+  was not in the index yet. The Dagster source list leaves out `ingestion/deploy/` by name, so
+  the pins stay outside every build context. The rendered Dagster manifest and the sorter
+  reader give the same digests as before.
 - The first Dagster East copy that reuses hashes took 22 minutes, against 2 hours 11 minutes
   for the full read of December 11. It read 787 changed destination files and verified 149,742
   files. [December 12 run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-12-run)

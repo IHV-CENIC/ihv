@@ -2309,8 +2309,8 @@ Known successful evidence:
   expanded I360 telemetry extraction.
 
 After the image exists, set `MAP_DAGSTER_IMAGE` in
-[runtime-images.env](../ingestion/runtime-images.env) to its immutable digest. No build context
-holds that file, so the pin commit rebuilds no image.
+[runtime-images.env](../ingestion/deploy/runtime-images.env) to its immutable digest. No build
+context holds that file, so the pin commit rebuilds no image.
 [dagster.yaml](../ingestion/dagster/k8s/dagster.yaml) names the image as
 `__MAP_DAGSTER_IMAGE__` in the run launcher `job_image` and in both Deployments.
 [render_dagster_manifest.sh](../ingestion/dagster/scripts/render_dagster_manifest.sh) puts the

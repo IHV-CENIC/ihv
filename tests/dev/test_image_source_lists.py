@@ -308,7 +308,8 @@ def test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image() -> 
 
     The list names each ``ingestion/`` folder and ``GIS/scripts/`` file one by one, so a new
     one needs its own line. The list leaves one out only when that code imports a repository
-    module that the image does not stage, as ``ingestion/sensors/`` does.
+    module that the image does not stage, as ``ingestion/sensors/`` does. It also leaves out
+    ``ingestion/deploy/``, whose image pins stay outside every build context.
     """
     entries = DAGSTER_SOURCES.read_text(encoding="utf-8").split()
     candidates = {
@@ -321,7 +322,13 @@ def test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image() -> 
     }
     omitted = sorted(candidates - set(entries))
     assert "ingestion/sensors/" in omitted
-    assert [item for item in omitted if not _unstaged_imports([*entries, item])] == []
+    assert "ingestion/deploy/" in omitted
+    importable = [
+        item
+        for item in omitted
+        if item != "ingestion/deploy/" and not _unstaged_imports([*entries, item])
+    ]
+    assert importable == []
 
 
 def test_sorter_list_names_the_closure_of_its_entrypoint_and_build_checks() -> None:

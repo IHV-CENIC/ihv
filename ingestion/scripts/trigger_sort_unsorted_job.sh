@@ -11,7 +11,7 @@
 # snapshot under the configured S3 output prefix, making it the manual counterpart to the
 # recurring sorter automation.
 #
-# SORTER_IMAGE defaults to the sorter pin in ingestion/runtime-images.env.
+# SORTER_IMAGE defaults to the sorter pin in ingestion/deploy/runtime-images.env.
 # Exit behavior: Exits 2 before any kubectl call when it needs that pin and the pin is not valid.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

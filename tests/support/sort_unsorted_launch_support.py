@@ -71,7 +71,8 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         REPO_ROOT / "ingestion/scripts/runtime_image_pins.sh",
         temp_repo / "ingestion/scripts/runtime_image_pins.sh",
     )
-    (temp_repo / "ingestion/runtime-images.env").write_text(
+    (temp_repo / "ingestion/deploy").mkdir(parents=True, exist_ok=True)
+    (temp_repo / "ingestion/deploy/runtime-images.env").write_text(
         f"export SORTER_IMAGE={PINNED_SORTER_IMAGE}\n", encoding="utf-8"
     )
 

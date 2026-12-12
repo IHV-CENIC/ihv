@@ -12,7 +12,7 @@ import pytest
 from tests.support.shell_script_test_support import run_shell
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-PIN_FILE = "ingestion/runtime-images.env"
+PIN_FILE = "ingestion/deploy/runtime-images.env"
 READER = "ingestion/scripts/runtime_image_pins.sh"
 DAGSTER_RENDERER = "ingestion/dagster/scripts/render_dagster_manifest.sh"
 DAGSTER_MANIFEST = "ingestion/dagster/k8s/dagster.yaml"
@@ -41,6 +41,7 @@ def _stage_reader(root: Path, pins: str) -> None:
     """Copy the reader under ``root`` beside a pin file that holds ``pins``."""
     (root / READER).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(REPOSITORY_ROOT / READER, root / READER)
+    (root / PIN_FILE).parent.mkdir(parents=True, exist_ok=True)
     (root / PIN_FILE).write_text(pins, encoding="utf-8")
 
 

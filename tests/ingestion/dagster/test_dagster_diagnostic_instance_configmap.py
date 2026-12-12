@@ -277,7 +277,7 @@ def test_alert_release_patches_resolved_identity_and_retains_image_contract(
     root = tmp_path / "tmp/alerts-20260910"
     root.mkdir(parents=True)
     (root / "dagster-build.log").write_text("export MAP_DAGSTER_IMAGE=" + NEW_IMAGE + "\n")
-    pins = tmp_path / "ingestion/runtime-images.env"
+    pins = tmp_path / "ingestion/deploy/runtime-images.env"
     pins.parent.mkdir(parents=True)
     sorter_pin = "export SORTER_IMAGE=registry/sorter@sha256:" + "d" * 64 + "\n"
     pins.write_text("# pins\nexport MAP_DAGSTER_IMAGE=" + OLD_IMAGE + "\n" + sorter_pin)
