@@ -130,3 +130,21 @@ def test_runner_job_pods_avoid_the_registry_ci_nodes() -> None:
         "values": registry["profiles"]["ci-runner-jobs"],
     }
     assert terms and all(excluded in term["match_expressions"] for term in terms)
+
+
+def test_runner_and_native_image_jobs_stay_in_west() -> None:
+    """Keep the manager, CI Pods, and the native builders they start on West."""
+    root = SCRIPTS.parents[3]
+    values = yaml.safe_load((root / "k8s/ci/runner-values.yaml").read_text())
+    kubernetes = tomllib.loads(values["runners"]["config"])["runners"][0]["kubernetes"]
+    region = "topology.kubernetes.io/region"
+    assert values["nodeSelector"][region] == kubernetes["node_selector"][region] == "us-west"
+    for manifest in (
+        "k8s/jobs/build-support-image.job.yaml",
+        "splat/k8s/jobs/build-colmap-image.job.yaml",
+        "splat/k8s/jobs/build-train-image.job.yaml",
+    ):
+        assert (
+            pod_spec_of(yaml.safe_load((root / manifest).read_text()))["nodeSelector"][region]
+            == "us-west"
+        )

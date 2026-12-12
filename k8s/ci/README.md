@@ -94,6 +94,9 @@ read-only TOML mounts from the `-settings` ConfigMap. The chart checksum trigger
 when the TOML changes. The post-renderer drops the chart's ConfigMap with the scripts, so the
 release holds no code in a ConfigMap.
 
+The runner manager, CI pods, and their native build jobs require West compute. The runner keeps
+its existing CPU architecture and node exclusions.
+
 Use the current image pin in the command below. For a new image, set `RUNNER_IMAGE` to the
 verified `immutable_image` from its GitLab CI receipt. Run the command from the repository root
 with the repository Python environment.

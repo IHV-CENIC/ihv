@@ -24,6 +24,7 @@ resources:
     memory: 512Mi
 nodeSelector:
   kubernetes.io/arch: amd64
+  topology.kubernetes.io/region: us-west
 affinity:
   nodeAffinity:
     requiredDuringSchedulingIgnoredDuringExecution:
@@ -72,6 +73,7 @@ runners:
         poll_timeout = 300
         [runners.kubernetes.node_selector]
           "kubernetes.io/arch" = "amd64"
+          "topology.kubernetes.io/region" = "us-west"
         [[runners.kubernetes.affinity.node_affinity.required_during_scheduling_ignored_during_execution.node_selector_terms]]
           [[runners.kubernetes.affinity.node_affinity.required_during_scheduling_ignored_during_execution.node_selector_terms.match_expressions]]
             key = "nvidia.com/gpu.present"

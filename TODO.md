@@ -485,8 +485,8 @@ done.
       [Ingress audit](tmp/tasks/dev/west-service-placement-20261211/ingress-placements.tsv)
 
 - [WAIT] Move the GitLab runner manager to West and verify the next CI Pod. The Helm dry run
-  passed for the runner manager and CI Pod selectors. The move waits for image-publish job
-  `208655` to finish.
+  passed for the runner manager and CI Pod selectors. The move waits for active CI and native
+  image build Jobs to finish. Job `208656` was active at the last check.
   [Runner move](tmp/tasks/dev/west-service-placement-20261211/runner-cutover.log)
 
 - [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
