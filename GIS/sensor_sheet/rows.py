@@ -1,7 +1,7 @@
 """Apply normalized coordinate evidence to GIS sensor-sheet rows.
 
 This pure policy owner keeps CSV header normalization and row-level enrichment separate from
-the authenticated source loading and file writes composed by ``enrich_sensor_sheet``.
+the authenticated source loading and file writes composed by ``enrich``.
 """
 
 from __future__ import annotations
@@ -9,11 +9,11 @@ from __future__ import annotations
 from typing import Any
 
 from common.gis.coordinate_parsing import format_coordinate_pair, format_decimal
-from GIS.scripts.enrich_sensor_sheet_blocks import (
+from GIS.sensor_sheet.blocks import (
     infer_block_from_coords,
     nearest_block_for_field,
 )
-from GIS.scripts.enrich_sensor_sheet_reference import (
+from GIS.sensor_sheet.reference import (
     SensorSheetEnrichmentReference,
     SensorSheetRowEvidence,
 )

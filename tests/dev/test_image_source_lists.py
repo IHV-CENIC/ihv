@@ -306,7 +306,7 @@ def test_each_support_list_stages_the_modules_that_its_python_imports(name: str)
 def test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image() -> None:
     """The Dagster image ships the ingestion tree and GIS scripts for commands in its Pods.
 
-    The list names each ``ingestion/`` folder and ``GIS/scripts/`` file one by one, so a new
+    The list names each ``ingestion/`` folder and GIS command file one by one, so a new
     one needs its own line. The list leaves one out only when that code imports a repository
     module that the image does not stage, as ``ingestion/sensors/`` does. It also leaves out
     ``ingestion/deploy/``, whose image pins stay outside every build context.
@@ -318,7 +318,8 @@ def test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image() -> 
         if path.is_dir() and not path.name.startswith((".", "__"))
     } | {
         path.relative_to(REPOSITORY_ROOT).as_posix()
-        for path in (REPOSITORY_ROOT / "GIS/scripts").glob("*.py")
+        for folder in ("GIS/sensor_sheet", "GIS/ugcs")
+        for path in (REPOSITORY_ROOT / folder).glob("*.py")
     }
     omitted = sorted(candidates - set(entries))
     assert "ingestion/sensors/" in omitted

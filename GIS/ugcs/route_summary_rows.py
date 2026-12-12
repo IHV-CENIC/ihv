@@ -7,18 +7,18 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
-from GIS.scripts.ugcs_route_coverage import route_blocks_covered
-from GIS.scripts.ugcs_route_points import (
+from GIS.ugcs.route_coverage import route_blocks_covered
+from GIS.ugcs.route_points import (
     COORDINATE_UNITS,
     route_points_from_segments,
     coerce_route_point,
 )
-from GIS.scripts.ugcs_route_outputs import (
+from GIS.ugcs.route_outputs import (
     SourceRouteBoundaryOutputs,
     plan_route_boundary_outputs,
 )
-from GIS.scripts.ugcs_route_sources import SourcePayload
-from GIS.scripts.ugcs_route_summary_values import (
+from GIS.ugcs.route_sources import SourcePayload
+from GIS.ugcs.route_summary_values import (
     joined_counts,
     joined_unique,
     json_cell,

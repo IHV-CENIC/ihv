@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from GIS.scripts import enrich_sensor_sheet_inventory as inventory_owner
-from GIS.scripts.enrich_sensor_sheet_inventory import (
+from GIS.sensor_sheet import inventory as inventory_owner
+from GIS.sensor_sheet.inventory import (
     load_inventory_records,
     merge_rows_with_inventory,
     _inventory_record_by_eui as inventory_record_by_eui,
@@ -17,7 +17,7 @@ from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-ENRICHMENT_COMMAND = REPO_ROOT / "GIS" / "scripts" / "enrich_sensor_sheet.py"
+ENRICHMENT_COMMAND = REPO_ROOT / "GIS" / "sensor_sheet" / "enrich.py"
 
 
 FIELDNAMES = [

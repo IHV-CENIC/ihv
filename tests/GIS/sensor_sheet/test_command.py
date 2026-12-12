@@ -8,8 +8,9 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from GIS.scripts import enrich_sensor_sheet, generate_device_block_map
-from GIS.scripts.sensor_sheet_command import (
+from GIS.sensor_sheet import enrich as enrich_sensor_sheet
+from GIS.sensor_sheet import generate_device_block_map
+from GIS.sensor_sheet.command import (
     DEFAULT_SENSOR_CSV,
     DEFAULT_THINGSBOARD_CONFIG,
     build_sensor_sheet_command,

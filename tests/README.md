@@ -196,10 +196,10 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_container_dependency_pins.py`                                              | reviewed container package and image versions                                     |
 | `test_container_build_contracts.py`                                              | build, installer, and publication contracts                                       |
 | `test_image_source_lists.py`                                                     | image source lists: staged paths, COPY reach, and import closures                 |
-| `GIS/scripts/test_enrich_sensor_sheet.py`                                        | typed sensor-sheet source and row enrichment policy                               |
-| `GIS/scripts/test_enrich_sensor_sheet_inventory.py`                              | complete inventory enrichment and private matching policy                         |
-| `GIS/scripts/test_enrich_sensor_sheet_postgis.py`                                | canonical PostGIS sensor and block reference loading                              |
-| `GIS/scripts/test_sensor_sheet_command.py`                                       | shared GIS sensor-sheet CLI and failure lifecycle                                 |
+| `GIS/sensor_sheet/test_enrich.py`                                                | typed sensor-sheet source and row enrichment policy                               |
+| `GIS/sensor_sheet/test_inventory.py`                                             | complete inventory enrichment and private matching policy                         |
+| `GIS/sensor_sheet/test_postgis.py`                                               | canonical PostGIS sensor and block reference loading                              |
+| `GIS/sensor_sheet/test_command.py`                                               | shared GIS sensor-sheet CLI and failure lifecycle                                 |
 | `GIS/kmz/test_command.py`                                                        | shared ElementTree KMZ CLI and failure lifecycle                                  |
 | `GIS/kmz/test_io.py`                                                             | shared archive and ElementTree rewrite lifecycle                                  |
 | `GIS/kmz/test_create_sensor_block_kmz.py`                                        | direct shared KML query ownership and export pruning                              |
@@ -287,19 +287,19 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/thingsboard/test_block_gdd.py`                                          | block GDD math, plan, reporting, and materialization                              |
 | `sensors/thingsboard/test_block_gdd_dashboard.py`                                | direct block GDD overview/detail and artifact parity                              |
 | `sensors/dashboard/thingsboard/soil/test_generate_sensors_by_block_dashboard.py` | soil widget/layout owners and artifact parity                                     |
-| `GIS/scripts/test_device_block_map_collection.py`                                | device-block-map payload collection output                                        |
-| `GIS/scripts/test_device_block_map_resolution.py`                                | device-block-map record resolution helpers                                        |
-| `GIS/scripts/test_device_block_map_wrappers.py`                                  | device-block-map direct text-owner alignment                                      |
+| `GIS/sensor_sheet/test_device_block_map_collection.py`                           | device-block-map payload collection output                                        |
+| `GIS/sensor_sheet/test_device_block_map_resolution.py`                           | device-block-map record resolution helpers                                        |
+| `GIS/sensor_sheet/test_device_block_map_wrappers.py`                             | device-block-map direct text-owner alignment                                      |
 | `dev/checks/test_validation_gates.py`                                            | tracked-file parser and lint-gate ownership                                       |
 | `sensors/thingsboard/test_sync_thingsboard_device_blocks.py`                     | complete block-sync admission, preview, and authenticated execution               |
 | `sensors/thingsboard/test_device_owners.py`                                      | direct query, indexed snapshot, and inventory owners                              |
 | `sensors/influxdb/test_thingsboard_fleet_influx_backfill.py`                     | shared fleet discovery, execution, and owner boundaries                           |
 | `sensors/influxdb/test_thingsboard_fleet_influx_planning.py`                     | packet, source, time, point, and line policy                                      |
 | `sensors/influxdb/test_dragino_numeric_history_rebuild.py`                       | artifact assembly, cleanup, and mutation guards                                   |
-| `GIS/scripts/test_extract_ugcs_route_boundaries.py`                              | UgCS route-boundary KML extraction and shared mutation                            |
-| `GIS/scripts/test_extract_ugcs_route_sources.py`                                 | UgCS source loading and shared S3 transport boundary                              |
-| `GIS/scripts/test_extract_ugcs_route_summaries.py`                               | segment values, aggregation, and CSV export flow                                  |
-| `GIS/scripts/test_ugcs_route_module_boundaries.py`                               | route, CLI, and shared KML mutation ownership                                     |
+| `GIS/ugcs/test_extract_route_boundaries.py`                                      | UgCS route-boundary KML extraction and shared mutation                            |
+| `GIS/ugcs/test_route_sources.py`                                                 | UgCS source loading and shared S3 transport boundary                              |
+| `GIS/ugcs/test_extract_route_summaries.py`                                       | segment values, aggregation, and CSV export flow                                  |
+| `GIS/ugcs/test_module_boundaries.py`                                             | route, CLI, and shared KML mutation ownership                                     |
 | `GIS/common/test_gis_common_import_direction.py`                                 | `GIS/common/` imports no GIS command, KMZ, ingestion, or sensor package           |
 | `map/frontend/test_deployment.py`                                                | frontend build, proxy, and release deployment                                     |
 | `map/frontend/test_field_capture.py`                                             | workspace, Scout lifecycle, API owner, auth bounds                                |

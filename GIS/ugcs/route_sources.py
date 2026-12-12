@@ -2,7 +2,7 @@
 
 Boundary and summary entrypoints use this module for deterministic source discovery and one
 shared payload contract. CLI argument policy lives in
-:mod:`GIS.scripts.ugcs_route_source_arguments`.
+:mod:`GIS.ugcs.route_source_arguments`.
 """
 
 from __future__ import annotations

@@ -7,7 +7,8 @@ from tests.support.python_import_support import forbidden_imports
 USERS = (
     "GIS.field_capture",
     "GIS.kmz",
-    "GIS.scripts",
+    "GIS.sensor_sheet",
+    "GIS.ugcs",
     "ingestion",
     "map",
     "sensors",

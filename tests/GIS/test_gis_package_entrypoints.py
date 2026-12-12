@@ -10,11 +10,11 @@ GIS_MODULES_WITH_RETIRED_BOOTSTRAPS = (
     "GIS.kmz.create_sensor_block_kmz",
     "GIS.kmz.create_sensor_label_kmz",
     "GIS.kmz.organize_ihv_kmz_photos",
-    "GIS.scripts.enrich_sensor_sheet_blocks",
-    "GIS.scripts.enrich_sensor_sheet_inventory",
-    "GIS.scripts.enrich_sensor_sheet_postgis",
-    "GIS.scripts.extract_ugcs_route_boundaries",
-    "GIS.scripts.extract_ugcs_route_summaries",
+    "GIS.sensor_sheet.blocks",
+    "GIS.sensor_sheet.inventory",
+    "GIS.sensor_sheet.postgis",
+    "GIS.ugcs.extract_route_boundaries",
+    "GIS.ugcs.extract_route_summaries",
 )
 
 ELEMENTTREE_KMZ_COMMAND_MODULES = (
@@ -30,7 +30,8 @@ def test_gis_entrypoints_do_not_restore_direct_execution_bootstraps() -> None:
     """Keep GIS entrypoints on package imports without path-mutating fallback modules."""
 
     assert find_spec("GIS.kmz.direct_script_bootstrap") is None
-    assert find_spec("GIS.scripts.direct_script_bootstrap") is None
+    assert find_spec("GIS.ugcs.direct_script_bootstrap") is None
+    assert find_spec("GIS.sensor_sheet.direct_script_bootstrap") is None
 
     for module_name in GIS_MODULES_WITH_RETIRED_BOOTSTRAPS:
         module_spec = find_spec(module_name)

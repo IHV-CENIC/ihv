@@ -2,7 +2,7 @@
 
 This pure owner bundles the ThingsBoard and PostGIS indexes used during enrichment and
 resolves one sheet row to its matching source records. Row projection remains in
-``enrich_sensor_sheet_rows``.
+``rows``.
 """
 
 from __future__ import annotations
@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from GIS.scripts.sensor_inventory_names import inventory_base_name
-from GIS.scripts.enrich_sensor_sheet_postgis import (
+from GIS.sensor_sheet.inventory_names import inventory_base_name
+from GIS.sensor_sheet.postgis import (
     BlockBounds,
     BlockPolygons,
     PostGISReference,

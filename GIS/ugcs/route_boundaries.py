@@ -1,6 +1,6 @@
 """Extract polygon-bearing route boundaries from normalized UgCS mission data.
 
-Coordinate parsing belongs to :mod:`GIS.scripts.ugcs_route_points`; this module turns those
+Coordinate parsing belongs to :mod:`GIS.ugcs.route_points`; this module turns those
 points into route-level polygon records for the KML exporter and its shared output planner.
 """
 
@@ -11,12 +11,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from GIS.scripts.ugcs_route_points import (
+from GIS.ugcs.route_points import (
     COORDINATE_UNITS,
     UgcsPoint,
     closed_polygon_points,
 )
-from GIS.scripts.ugcs_route_sources import SourcePayload
+from GIS.ugcs.route_sources import SourcePayload
 from common.values.text_values import collapsed_text as _collapsed_text
 
 

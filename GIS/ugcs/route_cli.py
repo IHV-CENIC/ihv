@@ -12,10 +12,10 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from GIS.scripts.ugcs_route_outputs import DEFAULT_ROUTE_OUTPUT_DIR
-from GIS.scripts.ugcs_route_points import add_coordinate_unit_argument
-from GIS.scripts.ugcs_route_source_arguments import add_source_arguments
-from GIS.scripts.ugcs_route_sources import SourcePayload, load_sources
+from GIS.ugcs.route_outputs import DEFAULT_ROUTE_OUTPUT_DIR
+from GIS.ugcs.route_points import add_coordinate_unit_argument
+from GIS.ugcs.route_source_arguments import add_source_arguments
+from GIS.ugcs.route_sources import SourcePayload, load_sources
 from common.io.json_helpers import emit_json_report
 
 

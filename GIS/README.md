@@ -155,15 +155,15 @@ shows the visible label.
 ### UgCS route exports
 
 Extract route boundary polygons from a UgCS JSON export with
-`python3 -m GIS.scripts.extract_ugcs_route_boundaries`. The helper reads a local JSON
-file/directory or an S3 prefix. It skips hidden AppleDouble sidecars and waypoint-only routes.
-It converts radian-looking UgCS coordinates into KML degrees. It writes one KML file per
-polygon-bearing route under a source-filename folder.
+`python3 -m GIS.ugcs.extract_route_boundaries`. The helper reads a local JSON file/directory or
+an S3 prefix. It skips hidden AppleDouble sidecars and waypoint-only routes. It converts
+radian-looking UgCS coordinates into KML degrees. It writes one KML file per polygon-bearing
+route under a source-filename folder.
 
 Regenerate the June 24 export with:
 
 ```bash
-python3 -m GIS.scripts.extract_ugcs_route_boundaries \
+python3 -m GIS.ugcs.extract_route_boundaries \
   --s3-uri s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --output GIS/ugcs-export-2026-06-24-boundaries \
@@ -171,15 +171,15 @@ python3 -m GIS.scripts.extract_ugcs_route_boundaries \
 ```
 
 Write route-parameter CSV summaries beside those KML folders with
-`python3 -m GIS.scripts.extract_ugcs_route_summaries`. The helper reads the same UgCS JSON
-sources and skips non-mission JSON payloads. It links each row to its generated route KML when
-the route has a boundary. It infers covered blocks from the live PostGIS boundary table. It
-records vehicle profile, route altitude/speed settings, pattern parameters, waypoint
-coordinates, and camera actions.
+`python3 -m GIS.ugcs.extract_route_summaries`. The helper reads the same UgCS JSON sources and
+skips non-mission JSON payloads. It links each row to its generated route KML when the route
+has a boundary. It infers covered blocks from the live PostGIS boundary table. It records
+vehicle profile, route altitude/speed settings, pattern parameters, waypoint coordinates, and
+camera actions.
 
 Both commands use the same deterministic boundary-output planner. Each CSV `route_kml` link
 therefore matches the emitted KML path exactly, including duplicate route-name suffixes. Each
-command binds its parser factory and export operation directly to the shared `ugcs_route_cli`
+command binds its parser factory and export operation directly to the shared `route_cli`
 lifecycle. That lifecycle creates a fresh command-specific parser for every invocation before
 it resolves sources and emits the final JSON report. Run the boundary export before
 regenerating summaries when rebuilding the output directory.
@@ -187,7 +187,7 @@ regenerating summaries when rebuilding the output directory.
 Regenerate the June 24 CSVs with:
 
 ```bash
-python3 -m GIS.scripts.extract_ugcs_route_summaries \
+python3 -m GIS.ugcs.extract_route_summaries \
   --s3-uri s3://ihv-cenic/IHV_UPLOAD/GIS/ugcs-export-2026-06-24/ \
   --endpoint-url https://s3-west.nrp-nautilus.io \
   --output GIS/ugcs-export-2026-06-24-boundaries
@@ -195,31 +195,29 @@ python3 -m GIS.scripts.extract_ugcs_route_summaries \
 
 The route implementation keeps direct ownership boundaries:
 
-- `ugcs_route_source_arguments.py` owns the shared local/S3 flags and environment-backed
-  defaults.
+- `route_source_arguments.py` owns the shared local/S3 flags and environment-backed defaults.
 
-- `ugcs_route_cli.py` composes those flags with the common output/coordinate options. It owns
+- `route_cli.py` composes those flags with the common output/coordinate options. It owns
   argument-to-source loading plus the export/report/status lifecycle that both route commands
   share.
 
-- `ugcs_route_sources.py` owns the source payload contract, JSON filtering, and deterministic
+- `route_sources.py` owns the source payload contract, JSON filtering, and deterministic
   local/S3 payload loading.
 
-- `ugcs_route_points.py` retains coordinate-unit and point normalization.
+- `route_points.py` retains coordinate-unit and point normalization.
 
-- `ugcs_route_boundaries.py` extracts polygon-bearing route records.
+- `route_boundaries.py` extracts polygon-bearing route records.
 
-- `ugcs_route_outputs.py` owns path sanitization, the shared default output root, and
-  deterministic KML paths.
+- `route_outputs.py` owns path sanitization, the shared default output root, and deterministic
+  KML paths.
 
-- `ugcs_route_coverage.py` derives vineyard-block evidence.
+- `route_coverage.py` derives vineyard-block evidence.
 
 For CSV summaries:
 
-- `ugcs_route_summary_rows.py` owns complete mission-to-row transformation. Segment decoding,
-  action filtering, and ordered aggregation stay private within that owner.
-- `ugcs_route_summary_values.py` renders stable JSON, scalar, timestamp, and joined-value
-  cells.
+- `route_summary_rows.py` owns complete mission-to-row transformation. Segment decoding, action
+  filtering, and ordered aggregation stay private within that owner.
+- `route_summary_values.py` renders stable JSON, scalar, timestamp, and joined-value cells.
 
 Shared repository owners support both route commands:
 
@@ -242,12 +240,11 @@ shared route CLI delegates canonical operator output to
 
 ### Sensor sheet enrichment
 
-Refresh the sensor sheet enrichment with `python3 -m GIS.scripts.enrich_sensor_sheet`. The
-helper uses `IHV-LoRaWAN devices.xlsx` for inventory identity. It uses live ThingsBoard
-attributes and latest telemetry for device coordinates and firmware. It uses
-`gis.map_catalog_sensors` plus `gis.map_catalog_boundaries` for field-GPS coordinates, NAVD88
-ASL altitude, and `vineyard_block` geometry. Both nearest-block columns exclude UgCS route
-boundaries.
+Refresh the sensor sheet enrichment with `python3 -m GIS.sensor_sheet.enrich`. The helper uses
+`IHV-LoRaWAN devices.xlsx` for inventory identity. It uses live ThingsBoard attributes and
+latest telemetry for device coordinates and firmware. It uses `gis.map_catalog_sensors` plus
+`gis.map_catalog_boundaries` for field-GPS coordinates, NAVD88 ASL altitude, and
+`vineyard_block` geometry. Both nearest-block columns exclude UgCS route boundaries.
 
 Thirty-eight field points carry a measured ASL height. The `Apogee SU-221 UV` device derives
 its ASL height and coordinates from the co-mounted ATMOS 41. The `EM500-PP-4842` and
@@ -268,23 +265,21 @@ nearest-block suggestions can inspect the other coordinate fields separately.
 
 Focused modules own the enrichment internals:
 
-- `enrich_sensor_sheet_postgis` owns authenticated PostGIS reference loading and lookup
-  construction.
-- `enrich_sensor_sheet_reference` combines the ThingsBoard and PostGIS indexes with vineyard
-  geometry and resolves each row to its normalized source evidence.
-- `sensor_inventory_names` owns shared name normalization, family keys, and default
-  descriptions.
-- `enrich_sensor_sheet_inventory` owns complete workbook inventory enrichment: filtering,
-  ordered EUI, hint, name, and placeholder matching, deployed-name preservation, overlays,
-  missing-device synthesis, and stable row merging. Only loading and merging are public.
+- `postgis` owns authenticated PostGIS reference loading and lookup construction.
+- `reference` combines the ThingsBoard and PostGIS indexes with vineyard geometry and resolves
+  each row to its normalized source evidence.
+- `inventory_names` owns shared name normalization, family keys, and default descriptions.
+- `inventory` owns complete workbook inventory enrichment: filtering, ordered EUI, hint, name,
+  and placeholder matching, deployed-name preservation, overlays, missing-device synthesis, and
+  stable row merging. Only loading and merging are public.
 
-- `enrich_sensor_sheet_rows` owns CSV headers and projects normalized evidence into output
-  fields and block suggestions.
+- `rows` owns CSV headers and projects normalized evidence into output fields and block
+  suggestions.
 
-The `enrich_sensor_sheet` package command composes the direct owners and writes the maintained
-CSV. It and `generate_device_block_map` reuse `sensor_sheet_command` for the canonical sensor
-CSV and ThingsBoard configuration defaults, page-size/output arguments, expected source
-failures, and exit status. Their enrichment, mapping, and output policies remain independent.
+The `enrich` package command composes the direct owners and writes the maintained CSV. It and
+`generate_device_block_map` reuse `command` for the canonical sensor CSV and ThingsBoard
+configuration defaults, page-size/output arguments, expected source failures, and exit status.
+Their enrichment, mapping, and output policies remain independent.
 
 Generic surrounding and internal whitespace collapse belongs to `common.values.text_values`.
 Inventory, KMZ, UgCS, dashboard-attribute, and map-reference code consume it directly. The
@@ -314,7 +309,7 @@ The archive contract has four owners:
 The archive command and catalog save consume the complete archive result. Intermediate KML and
 feature projections remain private to archive construction.
 
-The `GIS.scripts.generate_device_block_map` command owns complete row resolution and map
+The `GIS.sensor_sheet.generate_device_block_map` command owns complete row resolution and map
 export, including private live-device projection from authenticated snapshots and attributes.
 Its two resolved indexes share one ordered field projection. Attribute names take precedence
 over device-info names; unusable and non-IHV identities are excluded before matching.
@@ -327,7 +322,8 @@ owners.
 GIS policy that other areas also read. The GIS commands, KMZ tools, field-capture planning, map
 ingestion, and the sensor inventory tools import these modules. They import only the repository
 `common` package, and `tests/GIS/common/test_gis_common_import_direction.py` guards that rule.
-`scripts/` keeps the commands and the helpers that only those commands use.
+`ugcs/` and `sensor_sheet/` keep the UgCS route and sensor-sheet commands and the helpers that
+only those commands use.
 
 - `gis_files.py`: names the checked-in GIS files.
 - `text_normalization.py`: placeholder, EUI-hint, and fix-label text policy.

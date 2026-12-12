@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 
-from GIS.scripts.ugcs_route_boundaries import UgcsRouteBoundaries, extract_route_boundaries
-from GIS.scripts.ugcs_route_sources import SourcePayload
+from GIS.ugcs.route_boundaries import UgcsRouteBoundaries, extract_route_boundaries
+from GIS.ugcs.route_sources import SourcePayload
 from common.values.text_values import collapsed_text as _collapsed_text
 
 

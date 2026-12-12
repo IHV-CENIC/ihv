@@ -19,16 +19,16 @@ from typing import Any, Sequence
 
 from GIS.kmz.kml_tree_mutations import set_child_text as _set_child_text
 from common.gis.kml_tree_queries import KML, KML_NS_URI
-from GIS.scripts.ugcs_route_boundaries import (
+from GIS.ugcs.route_boundaries import (
     UgcsBoundaryPolygon,
     UgcsRouteBoundaries,
 )
-from GIS.scripts.ugcs_route_cli import (
+from GIS.ugcs.route_cli import (
     build_route_export_parser,
     run_route_export_command as _run_route_export_command,
 )
-from GIS.scripts.ugcs_route_outputs import plan_route_boundary_outputs
-from GIS.scripts.ugcs_route_sources import SourcePayload
+from GIS.ugcs.route_outputs import plan_route_boundary_outputs
+from GIS.ugcs.route_sources import SourcePayload
 from common.io.json_helpers import write_json
 
 

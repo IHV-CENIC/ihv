@@ -15,7 +15,8 @@ from GIS.kmz import (
     reorganize_kmz_presentation,
 )
 from GIS.common import gis_files
-from GIS.scripts import enrich_sensor_sheet, sensor_sheet_command
+from GIS.sensor_sheet import enrich as enrich_sensor_sheet
+from GIS.sensor_sheet import command as sensor_sheet_command
 from sensors.inventory import generate_dragino_device_list
 
 from tests.support.kmz_test_support import REPO_ROOT

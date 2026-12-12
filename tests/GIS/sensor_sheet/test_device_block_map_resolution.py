@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from GIS.scripts.generate_device_block_map import _build_by_device_name
-from GIS.scripts.generate_device_block_map import _resolve_entry as resolve_entry
+from GIS.sensor_sheet.generate_device_block_map import _build_by_device_name
+from GIS.sensor_sheet.generate_device_block_map import _resolve_entry as resolve_entry
 
 
 def test_resolve_entry_matches_exact_device_name() -> None:

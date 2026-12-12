@@ -10,18 +10,16 @@ from common.gis.coordinate_parsing import (
     parse_first_kml_coordinate_point,
     parse_kml_coordinate_points,
 )
-from GIS.scripts import (
-    enrich_sensor_sheet,
-    enrich_sensor_sheet_blocks,
-    enrich_sensor_sheet_reference,
-)
-from GIS.scripts.enrich_sensor_sheet_rows import (
+from GIS.sensor_sheet import enrich as enrich_sensor_sheet
+from GIS.sensor_sheet import blocks as enrich_sensor_sheet_blocks
+from GIS.sensor_sheet import reference as enrich_sensor_sheet_reference
+from GIS.sensor_sheet.rows import (
     enrich_row,
     ensure_fieldnames,
     extract_thingsboard_coordinates,
 )
-from GIS.scripts.enrich_sensor_sheet_blocks import infer_block_from_coords
-from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
+from GIS.sensor_sheet.blocks import infer_block_from_coords
+from GIS.sensor_sheet.reference import SensorSheetEnrichmentReference
 from ingestion.spatial.spatial_kml import parse_kml_polygons
 
 
@@ -136,18 +134,15 @@ def test_enrichment_reference_resolves_inventory_base_name_and_exact_postgis_nam
 def test_sensor_enrichment_has_no_kmz_reference_or_compatibility_modules() -> None:
     """Keep live PostGIS as the only GIS source for maintained sensor-sheet enrichment."""
 
-    retired = (
-        Path("GIS/scripts/enrich_sensor_sheet_kmz.py"),
-        Path("GIS/scripts/enrich_sensor_sheet_kmz_points.py"),
-        Path("dashboard/update_csv_locations.py"),
-    )
+    retired = (Path("dashboard/update_csv_locations.py"),)
     active = (
-        Path("GIS/scripts/enrich_sensor_sheet.py"),
-        Path("GIS/scripts/enrich_sensor_sheet_rows.py"),
-        Path("GIS/scripts/enrich_sensor_sheet_postgis.py"),
+        Path("GIS/sensor_sheet/enrich.py"),
+        Path("GIS/sensor_sheet/rows.py"),
+        Path("GIS/sensor_sheet/postgis.py"),
     )
 
     assert all(not path.exists() for path in retired)
+    assert not list(Path("GIS/sensor_sheet").glob("*kmz*"))
     assert all("kmz" not in path.read_text(encoding="utf-8").lower() for path in active)
 
 

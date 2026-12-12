@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from GIS.scripts.enrich_sensor_sheet_postgis import (
+from GIS.sensor_sheet.postgis import (
     build_postgis_reference,
     merge_rows_with_postgis,
 )
-from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
+from GIS.sensor_sheet.reference import SensorSheetEnrichmentReference
 from ingestion.catalog.postgis_reference import block_polygons_from_rows
 
 

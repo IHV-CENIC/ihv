@@ -7,10 +7,8 @@ from importlib.util import find_spec
 
 import pytest
 
-from GIS.scripts import (
-    ugcs_route_summary_rows,
-    ugcs_route_summary_values,
-)
+from GIS.ugcs import route_summary_rows as ugcs_route_summary_rows
+from GIS.ugcs import route_summary_values as ugcs_route_summary_values
 from sensors.thingsboard import (
     thingsboard_variables,
     thingsboard_variable_traversal,
@@ -68,20 +66,20 @@ COLLAPSED_TEXT_CONSUMER_MODULES = (
     "GIS.kmz.normalize_ihv_kmz",
     "GIS.kmz.kmz_sensor_description",
     "common.gis.coordinate_parsing",
-    "GIS.scripts.enrich_sensor_sheet",
-    "GIS.scripts.enrich_sensor_sheet_blocks",
-    "GIS.scripts.enrich_sensor_sheet_inventory",
-    "GIS.scripts.enrich_sensor_sheet_postgis",
-    "GIS.scripts.enrich_sensor_sheet_reference",
-    "GIS.scripts.enrich_sensor_sheet_rows",
-    "GIS.scripts.generate_device_block_map",
+    "GIS.sensor_sheet.enrich",
+    "GIS.sensor_sheet.blocks",
+    "GIS.sensor_sheet.inventory",
+    "GIS.sensor_sheet.postgis",
+    "GIS.sensor_sheet.reference",
+    "GIS.sensor_sheet.rows",
+    "GIS.sensor_sheet.generate_device_block_map",
     "GIS.kmz.se0x_names",
     "sensors.inventory.sensor_altitude_policy",
     "sensors.inventory.sensor_inventory_policy",
     "GIS.common.text_normalization",
-    "GIS.scripts.ugcs_route_boundaries",
-    "GIS.scripts.ugcs_route_outputs",
-    "GIS.scripts.ugcs_route_sources",
+    "GIS.ugcs.route_boundaries",
+    "GIS.ugcs.route_outputs",
+    "GIS.ugcs.route_sources",
     "ingestion.catalog.postgis_reference",
     "ingestion.catalog.sensor_catalog",
 )

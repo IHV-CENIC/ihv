@@ -10,9 +10,9 @@ from argparse import Namespace
 from pathlib import Path
 from typing import Any
 from common.gis.coordinate_parsing import parse_first_canonical_coordinate_pair
-from GIS.scripts.enrich_sensor_sheet_rows import parse_float
+from GIS.sensor_sheet.rows import parse_float
 from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
-from GIS.scripts.sensor_sheet_command import (
+from GIS.sensor_sheet.command import (
     REPO_ROOT,
     build_sensor_sheet_command as _build_sensor_sheet_command,
 )

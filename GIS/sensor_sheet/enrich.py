@@ -2,7 +2,7 @@
 """Compose GIS sensor-sheet source loading, enrichment policy, and CSV writes.
 
 This package command loads inventory, ThingsBoard, and canonical PostGIS evidence before
-delegating pure row policy to ``enrich_sensor_sheet_rows`` and writing the maintained CSV.
+delegating pure row policy to ``rows`` and writing the maintained CSV.
 """
 
 from __future__ import annotations
@@ -11,19 +11,19 @@ import csv
 from pathlib import Path
 
 
-from GIS.scripts import enrich_sensor_sheet_rows
-from GIS.scripts.enrich_sensor_sheet_inventory import (
+from GIS.sensor_sheet import rows as enrich_sensor_sheet_rows
+from GIS.sensor_sheet.inventory import (
     load_inventory_records,
     merge_rows_with_inventory,
 )
-from GIS.scripts.enrich_sensor_sheet_postgis import (
+from GIS.sensor_sheet.postgis import (
     load_postgis_reference,
     merge_rows_with_postgis,
 )
-from GIS.scripts.enrich_sensor_sheet_reference import SensorSheetEnrichmentReference
+from GIS.sensor_sheet.reference import SensorSheetEnrichmentReference
 from GIS.common.gis_files import DEVICE_INVENTORY_XLSX
 from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
-from GIS.scripts.sensor_sheet_command import (
+from GIS.sensor_sheet.command import (
     DEFAULT_SENSOR_CSV,
     build_sensor_sheet_command as _build_sensor_sheet_command,
 )

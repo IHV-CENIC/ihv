@@ -264,7 +264,7 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
         "sensors/influxdb/dragino_numeric_materialization.py",
         "sensors/influxdb/fleet_backfill_influx.py",
         "sensors/influxdb/fleet_backfill_execution.py",
-        "GIS/scripts/ugcs_route_summary_values.py",
+        "GIS/ugcs/route_summary_values.py",
     )
     for relative_path in consumers:
         source = (ROOT / relative_path).read_text(encoding="utf-8")

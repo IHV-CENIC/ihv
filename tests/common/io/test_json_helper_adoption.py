@@ -111,8 +111,8 @@ REPOSITORY_OBJECT_DOCUMENT_READERS = (
 
 REPOSITORY_CANONICAL_JSON_WRITERS = (
     "GIS/field_capture/analyze_drone_schedule_inputs.py",
-    "GIS/scripts/extract_ugcs_route_boundaries.py",
-    "GIS/scripts/extract_ugcs_route_summaries.py",
+    "GIS/ugcs/extract_route_boundaries.py",
+    "GIS/ugcs/extract_route_summaries.py",
     "sensors/dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
     "sensors/thingsboard/thingsboard_rule_chain_command.py",
     "ingestion/media/i360_metadata_attachment.py",
@@ -174,8 +174,8 @@ PURPLEAIR_INSERTION_ORDER_JSON_REPORTERS = (
 )
 
 REPOSITORY_ROUTE_EXPORT_COMMANDS = (
-    "GIS/scripts/extract_ugcs_route_boundaries.py",
-    "GIS/scripts/extract_ugcs_route_summaries.py",
+    "GIS/ugcs/extract_route_boundaries.py",
+    "GIS/ugcs/extract_route_summaries.py",
 )
 
 REPOSITORY_JSON_REPORT_COMMANDS = (

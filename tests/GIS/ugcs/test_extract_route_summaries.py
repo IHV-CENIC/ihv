@@ -9,12 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from GIS.scripts import (
-    ugcs_route_summary_rows,
-)
-from GIS.scripts.extract_ugcs_route_summaries import export_route_summaries
-from GIS.scripts.ugcs_route_summary_rows import route_summary_rows
-from GIS.scripts.ugcs_route_sources import SourcePayload
+from GIS.ugcs import route_summary_rows as ugcs_route_summary_rows
+from GIS.ugcs.extract_route_summaries import export_route_summaries
+from GIS.ugcs.route_summary_rows import route_summary_rows
+from GIS.ugcs.route_sources import SourcePayload
 
 
 def _point(lat: float, lon: float) -> dict[str, float | str]:

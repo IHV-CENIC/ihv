@@ -75,10 +75,11 @@ choice.
 10. [ ] `ingestion/sensors` (22 files) to `sensors/store/`. `migration_sessions.py` goes to
         `k8s/migrations/`. Coordinated: sensor-ingestion and reconciliation images, five
         manifests.
-11. [/] The sorter no longer stages `GIS/scripts` or `GIS/kmz` (slice 13). [WAIT] Dagster:
+11. [WAIT] The sorter no longer stages `GIS/scripts` or `GIS/kmz` (slice 13). `GIS/scripts` is
+    now `GIS/ugcs/` and `GIS/sensor_sheet/` (slice 14). Wait: our choice to keep or drop the
+    GIS commands in the Dagster image.
     `test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image` says the image
-    ships the GIS scripts for commands in its Pods. Wait: our choice to keep or drop them.
-    Next: split `GIS/scripts` into `GIS/ugcs/` and `GIS/sensor_sheet/`.
+    ships them for commands in its Pods.
 12. [ ] Alert delivery (12 modules) from `k8s/failure_logging` to `k8s/alerting/`. Images:
         failure-runtime, s3-mirror, alert-audit-backup, sorter. Mac bundles change.
 13. [ ] Replay: `sensors/influxdb` fleet backfill and Dragino numeric history plus the
@@ -220,6 +221,10 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   closure test still matches the sorter list. We also fixed two test guide rows that slices 11
   and 12 left stale. The guide gives paths relative to `tests/`, and the mover rewrites only
   full paths. Follow-up: teach the mover that form.
+- Slice 14: `GIS/scripts` split into `GIS/ugcs/` (11) and `GIS/sensor_sheet/` (10), with
+  shorter names. The mover rewrote 37 files. By hand we fixed the Dagster folder copies, the
+  Dagster closure test, the GIS direction test, four retired-name guards, one split path, three
+  docstrings, the GIS guide prose, and 11 test guide rows.
 
 ## Images and Mac bundles with changed code
 
@@ -233,3 +238,4 @@ blocks with no domain rules. Tests mirror the source sub-packages.
 - Slice 11 (`common/gis`): Dagster and sorter.
 - Slice 12 (`sensors/transport/service_config`): reconciliation.
 - Slice 13 (sorter GIS staging): sorter.
+- Slice 14 (`GIS/ugcs`, `GIS/sensor_sheet`): Dagster.

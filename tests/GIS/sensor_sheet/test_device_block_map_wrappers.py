@@ -12,7 +12,7 @@ from common.gis.coordinate_parsing import (
     parse_canonical_lon_lat_pairs,
     parse_first_canonical_coordinate_pair,
 )
-from GIS.scripts.enrich_sensor_sheet import (
+from GIS.sensor_sheet.enrich import (
     load_thingsboard_devices as enrich_load_thingsboard_devices,
 )
 from GIS.common.text_normalization import normalize_eui_hint, normalize_optional_text

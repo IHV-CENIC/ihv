@@ -7,7 +7,7 @@ import csv
 import pytest
 from pathlib import Path
 
-from GIS.scripts.generate_device_block_map import collect_mapping
+from GIS.sensor_sheet.generate_device_block_map import collect_mapping
 from sensors.thingsboard.thingsboard_device_queries import DeviceSnapshot
 from tests.support.thingsboard_test_support import probe_session
 

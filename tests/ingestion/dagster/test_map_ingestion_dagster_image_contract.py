@@ -122,7 +122,8 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "COPY k8s/ /workspace/k8s/",
         "COPY sensors/ /workspace/sensors/",
         "COPY storage/ /workspace/storage/",
-        "COPY GIS/scripts/ /workspace/GIS/scripts/",
+        "COPY GIS/sensor_sheet/ /workspace/GIS/sensor_sheet/",
+        "COPY GIS/ugcs/ /workspace/GIS/ugcs/",
         "COPY GIS/kmz/ /workspace/GIS/kmz/",
         "COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/",
     )
@@ -151,10 +152,10 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "storage/scripts/s3_operation_lock_stores.py",
     } <= set(sources)
     assert '"${root}/ingestion/dagster/k8s/dagster-sources.list"' in build_script
-    assert "import GIS.scripts.ugcs_route_points" in dockerfile
+    assert "import GIS.ugcs.route_points" in dockerfile
     assert "import common.gis.xml_namespaces" in dockerfile
     assert (
-        'PYTHONDONTWRITEBYTECODE=1 python -c "import GIS.scripts.ugcs_route_points; '
+        'PYTHONDONTWRITEBYTECODE=1 python -c "import GIS.ugcs.route_points; '
         "import common.gis.xml_namespaces; import ingestion.spatial.spatial_boundary_fit;"
         in dockerfile
     )

@@ -11,23 +11,21 @@ from pathlib import Path
 import pytest
 
 from GIS.kmz import kml_tree_mutations
-from GIS.scripts import (
-    extract_ugcs_route_boundaries,
-    extract_ugcs_route_summaries,
-    ugcs_route_boundaries,
-    ugcs_route_cli,
-    ugcs_route_coverage,
-    ugcs_route_outputs,
-    ugcs_route_points,
-    ugcs_route_source_arguments,
-    ugcs_route_sources,
-)
+from GIS.ugcs import extract_route_boundaries as extract_ugcs_route_boundaries
+from GIS.ugcs import extract_route_summaries as extract_ugcs_route_summaries
+from GIS.ugcs import route_boundaries as ugcs_route_boundaries
+from GIS.ugcs import route_cli as ugcs_route_cli
+from GIS.ugcs import route_coverage as ugcs_route_coverage
+from GIS.ugcs import route_outputs as ugcs_route_outputs
+from GIS.ugcs import route_points as ugcs_route_points
+from GIS.ugcs import route_source_arguments as ugcs_route_source_arguments
+from GIS.ugcs import route_sources as ugcs_route_sources
 
 
 def test_ugcs_route_geometry_contracts_use_focused_direct_owners() -> None:
     """Keep coordinate, boundary, and coverage contracts out of one catch-all module."""
 
-    assert find_spec("GIS.scripts.ugcs_route_geometry") is None
+    assert find_spec("GIS.ugcs.route_geometry") is None
     assert ugcs_route_points.__all__ == [
         "COORDINATE_UNITS",
         "UgcsPoint",
@@ -120,7 +118,7 @@ def test_ugcs_route_entrypoints_use_shared_direct_cli_owners() -> None:
         assert "load_s3_sources" not in source
         assert not hasattr(module, "DEFAULT_OUTPUT_DIR")
     summary_source = Path(extract_ugcs_route_summaries.__file__).read_text(encoding="utf-8")
-    assert "from GIS.scripts.extract_ugcs_route_boundaries import" not in summary_source
+    assert "from GIS.ugcs.extract_route_boundaries import" not in summary_source
 
 
 def test_ugcs_route_boundary_kml_uses_shared_tree_mutation_owner() -> None:

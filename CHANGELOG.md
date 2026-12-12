@@ -2,6 +2,12 @@
 
 ## 2026-12-12
 
+- `GIS/scripts/` is now two folders. `GIS/ugcs/` holds the 11 UgCS route modules, and
+  `GIS/sensor_sheet/` holds the 10 sensor-sheet modules. The names lost their repeated parts,
+  so the commands are now `python3 -m GIS.ugcs.extract_route_boundaries`,
+  `GIS.ugcs.extract_route_summaries`, `GIS.sensor_sheet.enrich`, and
+  `GIS.sensor_sheet.generate_device_block_map`. Their tests mirror the new folders. The Dagster
+  image copies both folders and gets the new paths with its next build.
 - The sorter image no longer stages `GIS/scripts/` and `GIS/kmz/`. The sorter reads block
   geometry from PostGIS, so no sorter code imports a GIS command or KMZ tool. Two Dockerfile
   build checks kept those files from the older KMZ path, and they are gone too. The sorter gets
