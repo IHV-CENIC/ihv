@@ -231,14 +231,18 @@ done.
 - [WAIT] Keep the result line of each mirror reader shard in its Pod status. On December 12 the
   nodes no longer served the container logs of 5 of the 32 finished shards of
   `ihv-data-mirror-east-readback-1212`, although their Pods remained.
-  [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result) Wait: the s3-mirror image
-  in the last subtask.
+  [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result) Wait: the pin in the last
+  subtask.
   - [x] Write the verify result JSON to `/dev/termination-log` when the file exists, so the Pod
         status keeps it. A failed write prints a warning and does not fail the shard.
-  - [WAIT] Pin the next s3-mirror image on the East reader after a smoke Job shows the result
-    in its Pod status. Reuse the
-    [smoke Job](tmp/tasks/dev/east-readback-shards-1210/image/smoke.yaml). Wait: the s3-mirror
-    build of the main pipeline after this change.
+  - [x] Build the s3-mirror image and show the result in the Pod status. Pipeline 97451 built
+        `4877d9b5` at 18:38 UTC on December 12. A smoke Job in East used the reader's user,
+        read-only root filesystem, and dropped capabilities. Its Pod status held the result
+        line of shard 3 of 4. [Smoke](tmp/tasks/dev/reader-termination-1212/README.md)
+  - [WAIT] Pin `4877d9b5` on the East reader and the East writer together, because
+    `test_east_writer_saves_the_log_of_a_failed_copy` requires one image for both. The writer
+    image also holds newer failure-logging files, so the move waits for the writer
+    qualification run. Wait: the East writer run at 10:13 UTC on December 13.
 
 - [x] Fix the two Map PostGIS tests that failed after `742c027e` moved the active East replica
       to the archive image `ihv-map-postgis:18.6-ihv.1`. Each replica may now run the pinned
