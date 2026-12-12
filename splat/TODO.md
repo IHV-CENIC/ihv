@@ -721,9 +721,7 @@ done.
   faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on
   both first B North pilot maps.
 
-<!-- working-on: Extend standard batch monitoring to Jobs rejected before Pod creation. -->
-
-- [/] Extend standard batch monitoring to Jobs rejected before Pod creation. Cover
+- [WAIT] Extend standard batch monitoring to Jobs rejected before Pod creation. Cover
   `FailedCreate`, quota admission, bounded no-Pod waits, and intentional suspension. Preserve
   rejection evidence through the existing archive owner. Bind events and logs to exact UIDs.
   Keep outcomes unknown when a valid UID is absent. Verify archival readback for a naturally
@@ -731,6 +729,10 @@ done.
   [Live rule and native checks](../tmp/tasks/dev/splat-admission-live-20261129-RaJMiyEu/README.md)
   and
   [archive identity checks](../tmp/tasks/dev/batch-archive-uid-1557-20261126-jP970h/README.md).
+  The code and the live rule are in place. On December 12 no Splat Job had run since three
+  mapping Jobs completed on December 6, and no `FailedCreate` event was current. Wait: a
+  naturally rejected Splat Job and a real delegated Splat run.
+  [Check](../tmp/tasks/dev/waits-check-1212/README.md#splat-pre-pod-monitoring)
 
 - [ ] Connect approved splat promotion to the existing ingestion workflow. Use the existing
       approved splat publisher and list new splats after it verifies the public receipt. Keep

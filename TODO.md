@@ -358,6 +358,10 @@ done.
   02:40 UTC on December 11 the saved log still had no user server since 03:05 UTC on
   December 9.
   [Log check](tmp/tasks/dev/jhub-culler-role-1203/README.md#log-before-the-december-11-restart)
+  At 18:30 UTC on December 12 the hub log since the 17:06 UTC upgrade on December 11 had one
+  sign-in that opened the spawn page, but no server started. Prometheus showed no `jupyter-*`
+  Pod in the 40 hours before. Read the log again before the 03:00 UTC restart on December 13.
+  [Hub log](tmp/tasks/dev/waits-check-1212/README.md#jupyterhub-culler)
 
 - [SKIP] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 to about
   14:40 UTC on December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waited up
