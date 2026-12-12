@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+- The March 26 Ironhorse capture from `nodeodm-images-pvc` is now in the M3M intake. No
+  readable bucket held a copy of its 435 files: no name, no ETag, no source CaptureUUID in
+  235,191 image headers, and no member of 2,158 archives matched. All 435 files went to
+  `IHV_UPLOAD/_unsorted/M3M/DJI_202603261147_001/` with create-only PUTs, and each readback
+  matched the source size and SHA-256. Image 87 is truncated and has no band images. The survey
+  journal reads the folder when its crawl reaches it.
+  [Record](tmp/tasks/map/ironhorse-0326-ingest-1212/README.md)
 - Every test domain now mirrors its source folders. 258 flat files moved from `tests/map/`,
   `tests/dev/`, `tests/splat/`, `tests/yolo/`, `tests/GIS/`, `tests/common/`, and
   `tests/notebooks/`. 82 of them moved to the domain that they exercise. For example, the

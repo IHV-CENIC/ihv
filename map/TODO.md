@@ -139,16 +139,24 @@ done.
 
 ## Same-day survey-area recovery
 
-- [ ] Check the March 26, 2026 Ironhorse survey for duplicates, then ingest the missing files.
-      Compare the 431 images and four positioning files from `nodeodm-images-pvc` with current
-      and retained IHV objects. Check renamed files and files inside archives. Use SHA-256 to
-      check byte matches. Compare capture times and bands for re-encoded images. Copy only
-      missing files into the correct capture folder under
-      `s3://ihv-cenic/IHV_UPLOAD/_unsorted/M3M/`. Keep the source names and positioning files
-      with the capture. Verify the stored objects and the ingestion readback. Use the PVC or
-      its verified archive under
-      `s3://ihv-cenic/_backups/pvc-archive/v1/ihv-cenic/nodeodm-images-pvc/`.
-      [Initial duplicate check](../tmp/tasks/dev/pvc-content-qualification-1211-WMRGDO/nodeodm-etag.log)
+- [WAIT] Check the March 26, 2026 Ironhorse survey for duplicates, then ingest the missing
+  files. Compare the 431 images and four positioning files from `nodeodm-images-pvc` with
+  current and retained IHV objects. Check renamed files and files inside archives. Use SHA-256
+  to check byte matches. Compare capture times and bands for re-encoded images. Copy only
+  missing files into the correct capture folder under
+  `s3://ihv-cenic/IHV_UPLOAD/_unsorted/M3M/`. Keep the source names and positioning files with
+  the capture. Verify the stored objects and the ingestion readback. Use the PVC or its
+  verified archive under
+  `s3://ihv-cenic/_backups/pvc-archive/v1/ihv-cenic/nodeodm-images-pvc/`.
+  [Initial duplicate check](../tmp/tasks/dev/pvc-content-qualification-1211-WMRGDO/nodeodm-etag.log)
+  Wait: the second subtask.
+  - [x] Check for copies and copy the missing files. No readable bucket holds a copy by name,
+        ETag, CaptureUUID, or archive member. On December 12 all 435 files went to
+        `IHV_UPLOAD/_unsorted/M3M/DJI_202603261147_001/`, and each readback matched the source
+        SHA-256. Image 87 is truncated and has no band images.
+        [Record](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md)
+  - [WAIT] Verify the ingestion readback in the survey journal. Wait: the survey crawl reaches
+    `IHV_UPLOAD/_unsorted/M3M/`, near 01:00 UTC on December 13.
 
 - [WAIT] Resolve the discovery holds that need a source selection. On December 5 the journal
   held 175 sources: 153 not qualified, 10 with too few area families, 2 with too little field
