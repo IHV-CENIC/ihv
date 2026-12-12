@@ -737,10 +737,12 @@ done.
     `35edb33c` one region at a time, as with `2e09ce4c`. Do not run the backups by hand,
     because they prune older copies. On December 11 guarded patches moved the three alert-audit
     backups from 16:00 to 16:26 UTC, and their first runs passed with the same result fields.
-    At 17:24 UTC the CVAT backend West and coordinated East backups moved. The CVAT backend
-    Central and East backups follow, and then the repository pins all seven.
-    [Rollout](tmp/tasks/dev/alert-audit-35edb33c-1211/README.md) Wait: the runs at 06:07 and
-    06:47 UTC on December 12.
+    At 17:24 UTC the CVAT backend West and coordinated East backups moved, and both first runs
+    passed on December 12 with the same result fields. The CVAT backend East backup moved at
+    17:59 UTC on December 12. The Central run of December 12 failed in an image pull, so
+    Central moves after its next passed run. Then the repository pins all seven.
+    [Rollout](tmp/tasks/dev/alert-audit-35edb33c-1211/README.md#step-4-cvat-backend-central-and-east)
+    Wait: the Central and East runs at 06:17 and 06:27 UTC on December 13.
   - [x] Pin the Dagster image `bd2a78ca` from pipeline 97108 on the webserver, the daemon, and
         the run Jobs. Live from 19:26 UTC on December 10. The first Pods landed on the unstable
         node `k8s-haosu-09`, so the `dagster-services` profile now excludes it. The
