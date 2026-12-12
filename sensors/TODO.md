@@ -23,9 +23,11 @@ in a fresh checkout.
       [Evidence](../tmp/tasks/sensors/chirpstack-deadman-1208/README.md#recovery-on-december-9)
 - [SKIP] Clear the Mac archive delivery backlog. From 09:22:59 UTC on December 10, each
   `chirpstack-archive` heartbeat fails `delivery-backlog`, and the cluster dead-man fails each
-  minute. The sensor API, InfluxDB, and ThingsBoard still get current data from all 25 devices,
-  so the cluster loses no reading. The heartbeat holds only the check name. A `blocked` row or
-  a stuck replay worker can cause it, and only the Mac log shows which.
+  minute. The backlog cleared at 14:11 UTC on December 11 and returned at 09:23:58 UTC on
+  December 12. Each failure starts within four minutes after the Mac backup at 09:20 UTC. The
+  sensor API, InfluxDB, and ThingsBoard still get current data from all 25 devices, so the
+  cluster loses no reading. The heartbeat holds only the check name. A `blocked` row or a stuck
+  replay worker can cause it, and only the Mac log shows which.
   [Evidence](../tmp/tasks/sensors/chirpstack-deadman-1210/README.md) Blocker: a person on the
   Mac must read `~/Library/Logs/ihv/chirpstack-archive-watchdog.log`, or we must approve SSH to
   the Mac Studio.
