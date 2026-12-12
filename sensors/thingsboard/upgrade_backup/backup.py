@@ -2,8 +2,8 @@
 """Execute the guarded ThingsBoard pre-upgrade backup and clone drill.
 
 Pure request validation and live-resource selection belong to
-:mod:`sensors.thingsboard.thingsboard_upgrade_backup_policy`; Kubernetes and remote-helper
-transport belong to :mod:`sensors.thingsboard.thingsboard_upgrade_backup_kubernetes`. This
+:mod:`sensors.thingsboard.upgrade_backup.policy`; Kubernetes and remote-helper
+transport belong to :mod:`sensors.thingsboard.upgrade_backup.kubernetes_io`. This
 command owns backup sequencing, output, and CLI orchestration.
 """
 
@@ -14,13 +14,13 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-from sensors.thingsboard import thingsboard_upgrade_backup_policy as _backup_policy
-from sensors.thingsboard import thingsboard_upgrade_backup_kubernetes as _kubernetes
+from sensors.thingsboard.upgrade_backup import policy as _backup_policy
+from sensors.thingsboard.upgrade_backup import kubernetes_io as _kubernetes
 from common.values.time_helpers import utc_now_compact
 
 _HELPER_DIR = Path(__file__).resolve().parent
-_BACKUP_HELPER = _HELPER_DIR / "thingsboard_upgrade_backup_remote.sh"
-_DRILL_HELPER = _HELPER_DIR / "thingsboard_upgrade_drill_remote.sh"
+_BACKUP_HELPER = _HELPER_DIR / "backup_remote.sh"
+_DRILL_HELPER = _HELPER_DIR / "drill_remote.sh"
 
 
 def _create_upgrade_backup(

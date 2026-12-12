@@ -193,7 +193,7 @@ install-git-hooks:
 	git config core.hooksPath .githooks
 
 thingsboard-upgrade-backup:
-	PYTHONPATH=. $(PYTHON) -m sensors.thingsboard.backup_thingsboard_upgrade \
+	PYTHONPATH=. $(PYTHON) -m sensors.thingsboard.upgrade_backup.backup \
 		--upgrade-drill --target-version $(THINGSBOARD_TARGET_VERSION)
 
 thingsboard-native-stage:
@@ -205,7 +205,7 @@ thingsboard-native-validate:
 	./sensors/thingsboard/k8s/native/validate_native_stack.sh
 
 thingsboard-kafka-topic-durability:
-	PYTHONPATH=. $(PYTHON) -m sensors.thingsboard.kafka_topic_durability \
+	PYTHONPATH=. $(PYTHON) -m sensors.thingsboard.kafka.topic_durability \
 		$(KAFKA_TOPIC_DURABILITY_ARGS)
 
 thingsboard-influxdb-monitoring-reconcile:

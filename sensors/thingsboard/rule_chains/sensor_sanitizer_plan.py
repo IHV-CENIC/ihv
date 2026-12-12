@@ -12,19 +12,19 @@ from __future__ import annotations
 import copy as _copy
 from typing import Any as _Any
 
-from sensors.thingsboard.thingsboard_rule_chain_scripts import (
+from sensors.thingsboard.rule_chains.scripts import (
     load_rule_chain_script as _load_rule_chain_script,
 )
-from sensors.thingsboard.thingsboard_rule_chain_metadata import (
+from sensors.thingsboard.rule_chains.metadata import (
     append_missing_connections as _append_missing_connections,
 )
-from sensors.thingsboard.thingsboard_rule_chain_metadata import (
+from sensors.thingsboard.rule_chains.metadata import (
     rule_chain_connection_exists as _rule_chain_connection_exists,
 )
-from sensors.thingsboard.thingsboard_rule_chain_metadata import (
+from sensors.thingsboard.rule_chains.metadata import (
     rule_chain_node as _rule_chain_node,
 )
-from sensors.thingsboard.thingsboard_rule_chain_metadata import (
+from sensors.thingsboard.rule_chains.metadata import (
     rule_node_index as _rule_node_index,
 )
 

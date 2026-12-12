@@ -432,7 +432,7 @@ def test_native_validator_requires_live_topic_durability_readback() -> None:
     """Keep topic override verification in the authoritative native-stack gate."""
     script = (MANIFEST_DIR / "validate_native_stack.sh").read_text()
 
-    assert "sensors.thingsboard.kafka_topic_durability --verify" in script
+    assert "sensors.thingsboard.kafka.topic_durability --verify" in script
     assert 'PYTHONPATH="${repo_root}"' in script
     assert ".lastState.terminated.finishedAt != null" in script
     assert '(.lastState.terminated.reason // "") != "OOMKilled"' in script

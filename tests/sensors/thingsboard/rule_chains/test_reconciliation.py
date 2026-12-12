@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from sensors.thingsboard import thingsboard_rule_chain_command as owner
+from sensors.thingsboard.rule_chains import command as owner
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from tests.support.thingsboard_test_support import probe_session
 

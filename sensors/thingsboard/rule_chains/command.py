@@ -20,7 +20,7 @@ from sensors.thingsboard.thingsboard_transport import (
     session_request as _session_request,
 )
 from enum import StrEnum as _StrEnum
-from sensors.thingsboard.thingsboard_rule_chain_metadata import (
+from sensors.thingsboard.rule_chains.metadata import (
     fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata,
 )
 from common.io.json_helpers import write_json as _write_json

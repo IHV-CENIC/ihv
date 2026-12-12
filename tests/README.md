@@ -268,15 +268,15 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/dashboard/thingsboard/test_thingsboard_dashboard_command.py`            | shared mutation CLI, errors, and output dispatch                                  |
 | `sensors/dashboard/thingsboard/test_thingsboard_dashboard_reconciliation.py`     | shared checked-in dashboard save lifecycle                                        |
 | `sensors/thingsboard/test_variable_inventory.py`                                 | complete redacted dashboard-variable inventories                                  |
-| `sensors/thingsboard/test_rule_chain_scripts.py`                                 | typed script loading, test transport, and result contract                         |
-| `sensors/thingsboard/test_rule_chain_command.py`                                 | complete command auth, CLI, test, and status dispatch                             |
-| `sensors/thingsboard/test_rule_chain_reconciliation.py`                          | command-owned snapshot-protected mutation lifecycle                               |
-| `sensors/thingsboard/test_sensor_telemetry_sanitizer.py`                         | sanitizer transform and direct graph-plan owner                                   |
+| `sensors/thingsboard/rule_chains/test_scripts.py`                                | typed script loading, test transport, and result contract                         |
+| `sensors/thingsboard/rule_chains/test_command.py`                                | complete command auth, CLI, test, and status dispatch                             |
+| `sensors/thingsboard/rule_chains/test_reconciliation.py`                         | command-owned snapshot-protected mutation lifecycle                               |
+| `sensors/thingsboard/rule_chains/test_sensor_sanitizer.py`                       | sanitizer transform and direct graph-plan owner                                   |
 | `k8s/monitoring/test_thingsboard_influxdb_monitoring.py`                         | reliability scrape and alert thresholds                                           |
-| `sensors/thingsboard/test_upgrade_backup.py`                                     | upgrade-backup policy, transport, and helper guards                               |
+| `sensors/thingsboard/upgrade_backup/test_backup.py`                              | upgrade-backup policy, transport, and helper guards                               |
 | `sensors/thingsboard/test_wal_archive.py`                                        | WAL archive settings, credential copy, and archive failure alert                  |
 | `sensors/thingsboard/test_public_transport_contract.py`                          | fail-closed native public-port cutover audit                                      |
-| `sensors/thingsboard/test_kafka_topic_durability.py`                             | Kafka plan, Kubernetes, and rollback-owner guards                                 |
+| `sensors/thingsboard/kafka/test_topic_durability.py`                             | Kafka plan, Kubernetes, and rollback-owner guards                                 |
 | `sensors/thingsboard/test_telemetry_reads.py`                                    | direct snapshot and windowed read ownership                                       |
 | `sensors/dashboard/thingsboard/weather_station/test_chart_specs.py`              | immutable chart specification and owner boundaries                                |
 | `sensors/dashboard/thingsboard/weather_station/test_chart_policy.py`             | exported widget mutation policy and composition                                   |

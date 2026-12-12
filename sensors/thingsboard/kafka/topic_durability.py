@@ -13,8 +13,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from sensors.thingsboard import kafka_topic_durability_kubernetes as durability_kubernetes
-from sensors.thingsboard import kafka_topic_durability_plan as durability_plan
+from sensors.thingsboard.kafka import kubernetes_io as durability_kubernetes
+from sensors.thingsboard.kafka import plan as durability_plan
 from common.io.json_helpers import load_json_object, write_json_object_atomically
 from common.values.time_helpers import utc_now_iso
 
@@ -117,7 +117,7 @@ def apply_plan(
         report["rollback_command"] = [
             ".venv/bin/python",
             "-m",
-            "sensors.thingsboard.kafka_topic_durability",
+            "sensors.thingsboard.kafka.topic_durability",
             "--rollback-report",
             str(report_path),
             "--approved-plan-sha256",

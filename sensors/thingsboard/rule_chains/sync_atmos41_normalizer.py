@@ -1,7 +1,7 @@
 """Test or install the narrowly scoped ATMOS 41 telemetry normalizer.
 
 Rule-node reconciliation and graph planning belong to
-:mod:`sensors.thingsboard.atmos41_normalizer_rule_chain`. This command retains its
+:mod:`sensors.thingsboard.rule_chains.atmos41_normalizer_plan`. This command retains its
 JavaScript-engine test input, graph planner, and exact messages while the shared command owner
 handles authentication, common flags, output, and reconciliation dispatch.
 """
@@ -11,17 +11,17 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from sensors.thingsboard import atmos41_normalizer_rule_chain
-from sensors.thingsboard.thingsboard_rule_chain_command import (
+from sensors.thingsboard.rule_chains import atmos41_normalizer_plan
+from sensors.thingsboard.rule_chains.command import (
     RuleChainCommandMessages as _RuleChainCommandMessages,
 )
-from sensors.thingsboard.thingsboard_rule_chain_command import (
+from sensors.thingsboard.rule_chains.command import (
     build_rule_chain_command as _build_rule_chain_command,
 )
-from sensors.thingsboard.thingsboard_rule_chain_scripts import (
+from sensors.thingsboard.rule_chains.scripts import (
     load_rule_chain_script as _load_rule_chain_script,
 )
-from sensors.thingsboard.thingsboard_rule_chain_scripts import (
+from sensors.thingsboard.rule_chains.scripts import (
     run_update_script_test as _run_update_script_test,
 )
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
@@ -51,7 +51,7 @@ def _normalizer_test_result(
         session,
         script=_load_rule_chain_script("atmos41-normalizer"),
         message={"data_data_sum": args.test_raw},
-        metadata={"deviceName": atmos41_normalizer_rule_chain.DEVICE_NAME},
+        metadata={"deviceName": atmos41_normalizer_plan.DEVICE_NAME},
     )
 
 
@@ -63,7 +63,7 @@ _parser.add_argument(
 main = _build_rule_chain_command(
     _parser,
     test_runner=_normalizer_test_result,
-    plan_update=atmos41_normalizer_rule_chain.normalizer_metadata_update,
+    plan_update=atmos41_normalizer_plan.normalizer_metadata_update,
     messages=_RuleChainCommandMessages(
         current="ATMOS 41 normalizer is already current",
         ready="ATMOS 41 normalizer update is ready; rerun with --apply to persist it",

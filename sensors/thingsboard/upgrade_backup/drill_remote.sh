@@ -1,7 +1,7 @@
 #!/bin/sh
 # Purpose: Restore the backup and migrate an isolated clone, never the live database.
 # Usage: The Python upgrade command streams this into the container. Do not run it by hand.
-#   thingsboard_upgrade_drill_remote.sh BACKUP_DIR TARGET_VERSION
+#   drill_remote.sh BACKUP_DIR TARGET_VERSION
 # Side effects: Creates and drops a clone database. The live database is untouched.
 # Exit: 2 for a backup directory outside /backup/docker/thingsboard-upgrade, or for a target
 #   version that is not numeric.

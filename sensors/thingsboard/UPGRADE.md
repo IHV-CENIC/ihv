@@ -68,16 +68,15 @@ Create the actual pre-upgrade bundle from the repository root:
 make thingsboard-upgrade-backup
 ```
 
-The command validates parsed operator settings through the direct
-`thingsboard_upgrade_backup_policy.py` owner before cluster access. That policy confines bundle
-paths to the backup PVC and requires pinned numeric target releases. It permits existing-bundle
-reuse only for a clone drill below the configured root. It selects exactly one fully ready Pod
-from the read-only Pod response. It derives the reconstruction-resource snapshot from the
-Deployment.
+The command validates parsed operator settings through the direct `upgrade_backup/policy.py`
+owner before cluster access. That policy confines bundle paths to the backup PVC and requires
+pinned numeric target releases. It permits existing-bundle reuse only for a clone drill below
+the configured root. It selects exactly one fully ready Pod from the read-only Pod response. It
+derives the reconstruction-resource snapshot from the Deployment.
 
-The direct `thingsboard_upgrade_backup_kubernetes.py` owner executes checked namespace-scoped
-kubectl reads. It streams the checked-in helpers into the selected manager container. It writes
-the reconstruction snapshot with a private umask. The command retains only backup sequencing,
+The direct `upgrade_backup/kubernetes_io.py` owner executes checked namespace-scoped kubectl
+reads. It streams the checked-in helpers into the selected manager container. It writes the
+reconstruction snapshot with a private umask. The command retains only backup sequencing,
 arguments, diagnostics, and output. It does not re-export policy or transport APIs.
 
 The command keeps production online while it:
@@ -242,11 +241,10 @@ updated Kafka replicas. It rejects broker durability drift, a missing KRaft vote
 and excessive metadata follower lag. It also rejects a replication factor other than 3 and any
 offline or under-replicated partition.
 
-`kafka_topic_durability_state.py` owns output parsing and topic-state records.
-`kafka_topic_durability_plan.py` owns validation and deterministic hashing.
-`kafka_topic_durability_kubernetes.py` owns checked live capture and bounded topic mutations.
-`kafka_topic_durability.py` retains durable reports and CLI sequencing. The plan SHA-256 covers
-the complete topic inventory, not only the proposed changes.
+`kafka/state.py` owns output parsing and topic-state records. `kafka/plan.py` owns validation
+and deterministic hashing. `kafka/kubernetes_io.py` owns checked live capture and bounded topic
+mutations. `kafka/topic_durability.py` retains durable reports and CLI sequencing. The plan
+SHA-256 covers the complete topic inventory, not only the proposed changes.
 
 Apply only the current reviewed hash to a durable repository reconciliation report:
 

@@ -93,8 +93,9 @@ choice.
 
 15. [/] `sensors/thingsboard` (75): `gdd/`, `weather_gov/`, `rule_chains/`, `upgrade_backup/`,
     `kafka/`, `apogee_uv/`. The client stays at the root. Slice 20 made `gdd/` (with KSTS),
-    `rainfall/`, and `apogee_uv/`. [WAIT] `weather_gov/`. Wait: the collector image stages it
-    and a CronJob names it, so it moves with an image rebuild and pin.
+    `rainfall/`, and `apogee_uv/`. Slice 21 made `rule_chains/`, `upgrade_backup/`, and
+    `kafka/`. [WAIT] `weather_gov/`. Wait: the collector image stages it and a CronJob names
+    it, so it moves with an image rebuild and pin.
 16. [ ] `sensors/chirpstack` (56): `milesight/` (26). `sensors/influxdb`: `operator/` (12).
 17. [ ] `ingestion/odm` (58): `direct/`, `sorted/`, `survey/`. `ingestion/dagster` (74):
         `health/`, `production/`, `sorted/`, `upload_watcher/`, `standalone/`, `review/`.
@@ -266,6 +267,11 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   moved to `tests/sensors/dashboard/thingsboard/gdd/`. A direction test keeps the root modules
   free of the three folders. Rolling rainfall still reads the ATMOS 41 device ID from the GDD
   calendar contract, and the test names that one exception.
+- Slice 21: `sensors/thingsboard/` gained `rule_chains/`, `upgrade_backup/`, and `kafka/`. The
+  JavaScript transforms and the remote shell helpers moved with the modules that read them by
+  sibling path. The helpers are streamed over stdin, so their new names never reach the
+  cluster. The Makefile targets and the native validation script call the new module paths. No
+  image stages these files.
 
 ## Images and Mac bundles with changed code
 

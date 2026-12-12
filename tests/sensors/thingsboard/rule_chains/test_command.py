@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from sensors.thingsboard import sync_atmos41_telemetry_normalizer as normalizer_command
-from sensors.thingsboard import sync_sensor_telemetry_sanitizer as sanitizer_command
-from sensors.thingsboard import thingsboard_rule_chain_command as command_owner
-from sensors.thingsboard.thingsboard_rule_chain_command import (
+from sensors.thingsboard.rule_chains import sync_atmos41_normalizer as normalizer_command
+from sensors.thingsboard.rule_chains import sync_sensor_sanitizer as sanitizer_command
+from sensors.thingsboard.rule_chains import command as command_owner
+from sensors.thingsboard.rule_chains.command import (
     _RuleChainReconciliationStatus,
 )
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
-from sensors.thingsboard.thingsboard_rule_chain_scripts import load_rule_chain_script
+from sensors.thingsboard.rule_chains.scripts import load_rule_chain_script
 from tests.support.thingsboard_test_support import patch_function_globals, probe_session
 
 

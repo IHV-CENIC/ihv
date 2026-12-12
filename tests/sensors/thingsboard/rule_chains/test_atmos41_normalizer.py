@@ -6,12 +6,12 @@ import json
 import subprocess
 from pathlib import Path
 
-from sensors.thingsboard import atmos41_normalizer_rule_chain as rule_chain
-from sensors.thingsboard import sync_atmos41_telemetry_normalizer as command
-from sensors.thingsboard.thingsboard_rule_chain_scripts import load_rule_chain_script
+from sensors.thingsboard.rule_chains import atmos41_normalizer_plan as rule_chain
+from sensors.thingsboard.rule_chains import sync_atmos41_normalizer as command
+from sensors.thingsboard.rule_chains.scripts import load_rule_chain_script
 
 
-SCRIPT_PATH = Path("sensors/thingsboard/atmos41_telemetry_normalizer.js")
+SCRIPT_PATH = Path("sensors/thingsboard/rule_chains/atmos41_telemetry_normalizer.js")
 RAW_R0 = "0+1004.1+0.000+0+0+2.31+95.5+3.65+26.2+1.89+100.79+0.55+28.9+0.0-1.5+0-0.22+2."
 
 
@@ -222,9 +222,6 @@ def test_normalizer_command_delegates_rule_chain_plan_ownership() -> None:
         "def normalizer_metadata_update(",
     ):
         assert moved_definition not in command_source
-    assert (
-        "plan_update=atmos41_normalizer_rule_chain.normalizer_metadata_update"
-        in command_source
-    )
+    assert "plan_update=atmos41_normalizer_plan.normalizer_metadata_update" in command_source
     assert "class _RuleNodeSpec:" in plan_source
     assert "def _upsert_node(" in plan_source

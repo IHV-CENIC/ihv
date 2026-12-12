@@ -9,12 +9,12 @@ from typing import Any
 
 import pytest
 
-from sensors.thingsboard import sync_atmos41_telemetry_normalizer as normalizer_command
-from sensors.thingsboard import sync_sensor_telemetry_sanitizer as sanitizer_command
-from sensors.thingsboard import thingsboard_rule_chain_scripts
-from sensors.thingsboard.atmos41_normalizer_rule_chain import DEVICE_NAME
+from sensors.thingsboard.rule_chains import sync_atmos41_normalizer as normalizer_command
+from sensors.thingsboard.rule_chains import sync_sensor_sanitizer as sanitizer_command
+from sensors.thingsboard.rule_chains import scripts
+from sensors.thingsboard.rule_chains.atmos41_normalizer_plan import DEVICE_NAME
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
-from sensors.thingsboard.thingsboard_rule_chain_scripts import (
+from sensors.thingsboard.rule_chains.scripts import (
     load_rule_chain_script,
     run_update_script_test,
 )
@@ -74,7 +74,7 @@ def test_update_script_test_uses_the_shared_endpoint_and_decodes_output(
             },
         )
     ]
-    assert thingsboard_rule_chain_scripts.__all__ == [
+    assert scripts.__all__ == [
         "RuleChainScriptKind",
         "load_rule_chain_script",
         "run_update_script_test",
@@ -94,7 +94,7 @@ def test_rule_chain_script_loader_selects_exact_checked_in_assets(
 ) -> None:
     """Keep typed script selection byte-identical to the checked-in JavaScript assets."""
 
-    script_path = Path(thingsboard_rule_chain_scripts.__file__).with_name(filename)
+    script_path = Path(scripts.__file__).with_name(filename)
 
     assert load_rule_chain_script(kind) == script_path.read_text(encoding="utf-8")
 

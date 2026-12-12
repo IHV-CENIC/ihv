@@ -50,7 +50,7 @@ for voter_id in 0 1 2; do
 done
 
 PYTHONPATH="${repo_root}" "${python}" -m \
-  sensors.thingsboard.kafka_topic_durability --verify
+  sensors.thingsboard.kafka.topic_durability --verify
 
 gateway_pod=$(
   kubectl -n "$namespace" get pods -l app=thingsboard-native-gateway -o json |

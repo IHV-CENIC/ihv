@@ -12,7 +12,7 @@ from pathlib import Path
 import subprocess
 from typing import Any, Sequence
 
-from sensors.thingsboard.thingsboard_upgrade_backup_policy import UpgradeBackupRequest
+from sensors.thingsboard.upgrade_backup.policy import UpgradeBackupRequest
 
 
 def _run_checked(

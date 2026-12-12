@@ -1,4 +1,4 @@
-"""Keep the shared ThingsBoard modules below the derived-telemetry folders."""
+"""Keep the shared ThingsBoard modules below the workflow folders."""
 
 from __future__ import annotations
 
@@ -6,13 +6,13 @@ import pytest
 
 from tests.support.python_import_support import forbidden_imports
 
-FAMILIES = ("gdd", "rainfall", "apogee_uv")
+FAMILIES = ("gdd", "rainfall", "apogee_uv", "rule_chains", "upgrade_backup", "kafka")
 GDD_CALENDAR = "sensors.thingsboard.gdd.daily_contract"
 
 
 @pytest.mark.parametrize("family", FAMILIES)
 def test_only_the_family_folder_imports_its_modules(family: str) -> None:
-    """Transport, telemetry, and device modules serve every family, so none imports one.
+    """Transport, telemetry, and device modules serve every folder, so none imports one.
 
     Rolling rainfall is the one exception. It reads the ATMOS 41 device ID and the day length
     from the GDD calendar contract.

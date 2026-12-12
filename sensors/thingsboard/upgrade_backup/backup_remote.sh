@@ -1,7 +1,7 @@
 #!/bin/sh
 # Purpose: Take the ThingsBoard upgrade backup inside the manager container.
 # Usage: The Python upgrade command streams this into the container. Do not run it by hand.
-#   thingsboard_upgrade_backup_remote.sh [--finalize BACKUP_DIR]
+#   backup_remote.sh [--finalize BACKUP_DIR]
 # Environment: POSTGRES_USER and POSTGRES_DB name the database to dump.
 # Side effects: Writes the dump and a sorted SHA256SUMS file into the backup directory.
 # Exit: 2 for a bad invocation, and 0 after a successful finalize.

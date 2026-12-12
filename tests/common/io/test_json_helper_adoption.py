@@ -114,7 +114,7 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "GIS/ugcs/extract_route_boundaries.py",
     "GIS/ugcs/extract_route_summaries.py",
     "sensors/dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
-    "sensors/thingsboard/thingsboard_rule_chain_command.py",
+    "sensors/thingsboard/rule_chains/command.py",
     "ingestion/media/i360_metadata_attachment.py",
     "ingestion/sorter/run_outputs.py",
     "k8s/failure_logging/k8s_failure_bundle_artifacts.py",

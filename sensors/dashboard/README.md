@@ -188,13 +188,13 @@ credentials.
   ThingsBoard v4.2.1 frontend patch that retains the native time-window picker while changing
   its input locale and fixed-range label to U.S. month/day/year formatting
 
-- `sensors/thingsboard/thingsboard_upgrade_backup_policy.py`: the pure upgrade-backup request
-  validator and live Pod/reconstruction-resource selector
+- `sensors/thingsboard/upgrade_backup/policy.py`: the pure upgrade-backup request validator and
+  live Pod/reconstruction-resource selector
 
-- `sensors/thingsboard/thingsboard_upgrade_backup_kubernetes.py`: checked namespace-scoped
-  kubectl queries, streamed remote helpers, and private reconstruction-resource snapshot writes
+- `sensors/thingsboard/upgrade_backup/kubernetes_io.py`: checked namespace-scoped kubectl
+  queries, streamed remote helpers, and private reconstruction-resource snapshot writes
 
-- `sensors/thingsboard/backup_thingsboard_upgrade.py`: guarded backup sequencing, arguments,
+- `sensors/thingsboard/upgrade_backup/backup.py`: guarded backup sequencing, arguments,
   diagnostics, and output for the consistent PostgreSQL dump, full clone restore, and isolated
   target database migration rehearsal
 
@@ -208,16 +208,16 @@ credentials.
 - `sensors/thingsboard/UPGRADE.md`: the active 4.2.1-to-4.3.1.3 topology, staging gates,
   production cutover sequence, and database-aware rollback runbook
 
-- `sensors/thingsboard/kafka_topic_durability_state.py`: pure Kafka topic/config/quorum parsing
-  and the topic-state record
+- `sensors/thingsboard/kafka/state.py`: pure Kafka topic/config/quorum parsing and the
+  topic-state record
 
-- `sensors/thingsboard/kafka_topic_durability_plan.py`: fail-closed three-broker validation and
-  deterministic complete-inventory plan hashing
+- `sensors/thingsboard/kafka/plan.py`: fail-closed three-broker validation and deterministic
+  complete-inventory plan hashing
 
-- `sensors/thingsboard/kafka_topic_durability_kubernetes.py`: checked live StatefulSet, broker,
-  quorum, and topic capture plus bounded Kafka topic-config mutations
+- `sensors/thingsboard/kafka/kubernetes_io.py`: checked live StatefulSet, broker, quorum, and
+  topic capture plus bounded Kafka topic-config mutations
 
-- `sensors/thingsboard/kafka_topic_durability.py`: dry-run-first, plan-hash-gated Kafka topic
+- `sensors/thingsboard/kafka/topic_durability.py`: dry-run-first, plan-hash-gated Kafka topic
   `min.insync.replicas` workflow with durable exact-override rollback reports and CLI
   sequencing
 
@@ -547,27 +547,28 @@ credentials.
 - `sensors/thingsboard/apogee_uv/backfill.py`: dry-run-first replay, apply verification, final
   result classification, and report command orchestration
 
-- `sensors/thingsboard/atmos41_telemetry_normalizer.js`: the versioned ATMOS 41 Gen2 `R0!`
-  decoder used by the scoped ThingsBoard rule-chain branch
+- `sensors/thingsboard/rule_chains/atmos41_telemetry_normalizer.js`: the versioned ATMOS 41
+  Gen2 `R0!` decoder used by the scoped ThingsBoard rule-chain branch
 
-- `sensors/thingsboard/atmos41_normalizer_rule_chain.py`: checked-in script and fail-closed
-  filter ownership plus consolidated, idempotent filter/transform node and connection planning
+- `sensors/thingsboard/rule_chains/atmos41_normalizer_plan.py`: checked-in script and
+  fail-closed filter ownership plus consolidated, idempotent filter/transform node and
+  connection planning
 
-- `sensors/thingsboard/thingsboard_rule_chain_command.py`: complete authenticated command
-  lifecycle, tenant-test JSON output, root readback, dry-run/apply classification, required
-  recovery snapshot before mutation, and exact terminal status selection
+- `sensors/thingsboard/rule_chains/command.py`: complete authenticated command lifecycle,
+  tenant-test JSON output, root readback, dry-run/apply classification, required recovery
+  snapshot before mutation, and exact terminal status selection
 
-- `sensors/thingsboard/sync_atmos41_telemetry_normalizer.py`: ATMOS tenant test input,
+- `sensors/thingsboard/rule_chains/sync_atmos41_normalizer.py`: ATMOS tenant test input,
   graph-planner selection, and exact operator messages configured through the shared command
   owner
 
-- `sensors/thingsboard/sensor_telemetry_sanitizer.js`: the versioned transform that removes
-  documented unavailable-value sentinels before telemetry persistence
+- `sensors/thingsboard/rule_chains/sensor_telemetry_sanitizer.js`: the versioned transform that
+  removes documented unavailable-value sentinels before telemetry persistence
 
-- `sensors/thingsboard/sensor_telemetry_sanitizer_rule_chain.py`: checked-in script ownership,
+- `sensors/thingsboard/rule_chains/sensor_sanitizer_plan.py`: checked-in script ownership,
   idempotent sanitizer-node/connection planning, and guarded obsolete-TEROS route removal
 
-- `sensors/thingsboard/sync_sensor_telemetry_sanitizer.py`: sanitizer tenant test inputs and
+- `sensors/thingsboard/rule_chains/sync_sensor_sanitizer.py`: sanitizer tenant test inputs and
   validation, graph-planner selection, and exact operator messages configured through the
   shared command owner
 
@@ -652,12 +653,12 @@ credentials.
   records in batches to the device telemetry path and stops after the first failed batch. The
   two ChirpStack repair reconcilers share its report counter loop
 
-- `sensors/thingsboard/thingsboard_rule_chain_metadata.py`: root-rule-chain discovery plus
-  canonical node and missing-connection insertion primitives used by the ATMOS normalizer and
-  telemetry sanitizer while each keeps its branch-specific update policy
+- `sensors/thingsboard/rule_chains/metadata.py`: root-rule-chain discovery plus canonical node
+  and missing-connection insertion primitives used by the ATMOS normalizer and telemetry
+  sanitizer while each keeps its branch-specific update policy
 
-- `sensors/thingsboard/thingsboard_rule_chain_scripts.py`: typed checked-in normalizer and
-  sanitizer script selection/loading plus the shared tenant JavaScript test-engine request and
+- `sensors/thingsboard/rule_chains/scripts.py`: typed checked-in normalizer and sanitizer
+  script selection/loading plus the shared tenant JavaScript test-engine request and
   object-result validation used by both rule-chain synchronizers
 
 - `sensors/thingsboard/thingsboard_dashboards.py`: direct dashboard endpoint operations for
@@ -1649,8 +1650,8 @@ envelope, causing one rule-engine failure per message without contributing curre
 Preview or apply the idempotent repair from the repository root:
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m sensors.thingsboard.sync_sensor_telemetry_sanitizer
-PYTHONPATH=. .venv/bin/python -m sensors.thingsboard.sync_sensor_telemetry_sanitizer \
+PYTHONPATH=. .venv/bin/python -m sensors.thingsboard.rule_chains.sync_sensor_sanitizer
+PYTHONPATH=. .venv/bin/python -m sensors.thingsboard.rule_chains.sync_sensor_sanitizer \
   --apply --snapshot tmp/thingsboard-root-rule-chain-before-sanitizer.json
 ```
 
@@ -1697,10 +1698,11 @@ authentication and snapshot-protected root rule-chain installation. Rolling rain
 separate, current ThingsBoard 4.3 Script calculated field and is not part of the packet
 decoder.
 
-`atmos41_normalizer_rule_chain.py` directly owns the checked-in transform, fail-closed device
-filter, consolidated node reconciliation, and required graph connections. The sync command
-consumes that plan without forwarding its symbols and retains only tenant test input and exact
-operator messages. Common CLI and mutation dispatch stay in the shared command owners.
+`sensors/thingsboard/rule_chains/atmos41_normalizer_plan.py` directly owns the checked-in
+transform, fail-closed device filter, consolidated node reconciliation, and required graph
+connections. The sync command consumes that plan without forwarding its symbols and retains
+only tenant test input and exact operator messages. Common CLI and mutation dispatch stay in
+the shared command owners.
 
 The tracked dashboard surfaces every non-compatibility ATMOS measurement in separate air,
 solar, wind, pressure/humidity, rain/lightning, and orientation widgets. `Air Temperature`

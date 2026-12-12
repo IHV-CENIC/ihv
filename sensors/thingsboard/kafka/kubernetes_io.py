@@ -1,8 +1,8 @@
 """Capture and mutate Kafka topic durability state through Kubernetes.
 
 This module owns the checked kubectl/Kafka administrative commands used by the reconciliation
-workflow. Output parsing belongs to :mod:`sensors.thingsboard.kafka_topic_durability_state`
-and plan construction to :mod:`sensors.thingsboard.kafka_topic_durability_plan`. This module
+workflow. Output parsing belongs to :mod:`sensors.thingsboard.kafka.state`
+and plan construction to :mod:`sensors.thingsboard.kafka.plan`. This module
 performs no report persistence or CLI orchestration.
 """
 
@@ -14,8 +14,8 @@ import re
 from typing import Any
 
 from common.io import kubectl
-from sensors.thingsboard import kafka_topic_durability_plan as durability_plan
-from sensors.thingsboard import kafka_topic_durability_state as durability_state
+from sensors.thingsboard.kafka import plan as durability_plan
+from sensors.thingsboard.kafka import state as durability_state
 
 
 DEFAULT_NAMESPACE = "nrp-thingsboard"

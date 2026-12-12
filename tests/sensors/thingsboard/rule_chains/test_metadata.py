@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
-from sensors.thingsboard.thingsboard_rule_chain_metadata import (
+from sensors.thingsboard.rule_chains.metadata import (
     append_missing_connections,
     fetch_root_rule_chain_metadata,
     rule_chain_connection_exists,
@@ -112,23 +112,23 @@ def test_fetch_root_rule_chain_metadata_uses_the_authenticated_session_transport
 
 def test_synchronizers_use_the_shared_rule_chain_owners() -> None:
     """Prevent local graph, reconciliation, and cross-synchronizer owners from returning."""
-    owner_source = Path("sensors/thingsboard/thingsboard_rule_chain_metadata.py").read_text(
+    owner_source = Path("sensors/thingsboard/rule_chains/metadata.py").read_text(
         encoding="utf-8"
     )
-    command_owner_source = Path(
-        "sensors/thingsboard/thingsboard_rule_chain_command.py"
-    ).read_text(encoding="utf-8")
+    command_owner_source = Path("sensors/thingsboard/rule_chains/command.py").read_text(
+        encoding="utf-8"
+    )
     normalizer_plan_source = Path(
-        "sensors/thingsboard/atmos41_normalizer_rule_chain.py"
+        "sensors/thingsboard/rule_chains/atmos41_normalizer_plan.py"
     ).read_text(encoding="utf-8")
     normalizer_command_source = Path(
-        "sensors/thingsboard/sync_atmos41_telemetry_normalizer.py"
+        "sensors/thingsboard/rule_chains/sync_atmos41_normalizer.py"
     ).read_text(encoding="utf-8")
     sanitizer_plan_source = Path(
-        "sensors/thingsboard/sensor_telemetry_sanitizer_rule_chain.py"
+        "sensors/thingsboard/rule_chains/sensor_sanitizer_plan.py"
     ).read_text(encoding="utf-8")
     sanitizer_command_source = Path(
-        "sensors/thingsboard/sync_sensor_telemetry_sanitizer.py"
+        "sensors/thingsboard/rule_chains/sync_sensor_sanitizer.py"
     ).read_text(encoding="utf-8")
 
     for source in (normalizer_plan_source, sanitizer_plan_source):
@@ -153,7 +153,7 @@ def test_synchronizers_use_the_shared_rule_chain_owners() -> None:
         "rule_chain_connection_exists as _rule_chain_connection_exists"
         in sanitizer_plan_source
     )
-    assert "sync_atmos41_telemetry_normalizer import" not in sanitizer_plan_source
+    assert "sync_atmos41_normalizer import" not in sanitizer_plan_source
     assert "def sanitizer_metadata_update" not in sanitizer_command_source
     assert "def fetch_root_rule_chain_metadata" not in normalizer_plan_source
     assert "fetch_root_rule_chain_metadata as _fetch_root_rule_chain_metadata" in (

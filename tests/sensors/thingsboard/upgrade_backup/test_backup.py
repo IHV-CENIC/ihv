@@ -7,12 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from sensors.thingsboard import backup_thingsboard_upgrade as backup_command
-from sensors.thingsboard import (
-    thingsboard_upgrade_backup_kubernetes as backup_kubernetes,
-)
-from sensors.thingsboard import thingsboard_upgrade_backup_policy as backup_policy
-from sensors.thingsboard.thingsboard_upgrade_backup_policy import (
+from sensors.thingsboard.upgrade_backup import backup as backup_command
+from sensors.thingsboard.upgrade_backup import kubernetes_io as backup_kubernetes
+from sensors.thingsboard.upgrade_backup import policy as backup_policy
+from sensors.thingsboard.upgrade_backup.policy import (
     UpgradeBackupRequest,
     select_ready_upgrade_pod,
     upgrade_backup_snapshot_resources,
@@ -155,14 +153,14 @@ def test_policy_and_kubernetes_transport_are_direct_owners() -> None:
     ):
         assert moved_name not in backup_command.__dict__
 
-    repository = Path(__file__).resolve().parents[3]
-    command_source = (
-        repository / "sensors/thingsboard/backup_thingsboard_upgrade.py"
-    ).read_text(encoding="utf-8")
+    repository = Path(__file__).resolve().parents[4]
+    command_source = (repository / "sensors/thingsboard/upgrade_backup/backup.py").read_text(
+        encoding="utf-8"
+    )
     transport_source = (
-        repository / "sensors/thingsboard/thingsboard_upgrade_backup_kubernetes.py"
+        repository / "sensors/thingsboard/upgrade_backup/kubernetes_io.py"
     ).read_text(encoding="utf-8")
-    assert "thingsboard_upgrade_backup_kubernetes as _kubernetes" in command_source
+    assert "kubernetes_io as _kubernetes" in command_source
     assert "subprocess" not in command_source
     assert "def _run_checked(" not in command_source
     assert "def kubectl_json(" not in command_source
@@ -301,9 +299,9 @@ def test_resource_snapshot_pipes_yaml_to_private_remote_file(
 def test_remote_helpers_never_stop_or_replace_the_live_compose_service() -> None:
     """Backup and drill helpers may only mutate disposable drill containers."""
 
-    helper_dir = Path("sensors/thingsboard")
-    backup = (helper_dir / "thingsboard_upgrade_backup_remote.sh").read_text()
-    drill = (helper_dir / "thingsboard_upgrade_drill_remote.sh").read_text()
+    helper_dir = Path("sensors/thingsboard/upgrade_backup")
+    backup = (helper_dir / "backup_remote.sh").read_text()
+    drill = (helper_dir / "drill_remote.sh").read_text()
     combined = f"{backup}\n{drill}"
 
     assert "docker compose stop" not in combined

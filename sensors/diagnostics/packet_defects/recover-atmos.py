@@ -14,7 +14,7 @@ from sensors.thingsboard.thingsboard_auth import (
 )
 from sensors.thingsboard.thingsboard_telemetry_snapshot_reads import fetch_timeseries_keys
 from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
-from sensors.thingsboard.thingsboard_rule_chain_scripts import (
+from sensors.thingsboard.rule_chains.scripts import (
     load_rule_chain_script,
     run_update_script_test,
 )

@@ -3,7 +3,7 @@
 The live reconciliation command supplies Kubernetes and Kafka command output to this module.
 This module owns fail-closed three-broker validation and the stable inventory hash used for
 operator approval. Parsing belongs to
-:mod:`sensors.thingsboard.kafka_topic_durability_state`.
+:mod:`sensors.thingsboard.kafka.state`.
 Neither module performs cluster or filesystem I/O.
 """
 
@@ -15,7 +15,7 @@ import hashlib
 import json
 from typing import Any
 
-from sensors.thingsboard import kafka_topic_durability_state as durability_state
+from sensors.thingsboard.kafka import state as durability_state
 
 
 ALLOWED_CONTEXTS = frozenset({"ihv-cenic", "nrp-ordingj"})

@@ -1,7 +1,7 @@
 """Test or install the documented sensor-sentinel sanitizer.
 
 Rule-node reconciliation and graph planning belong to
-:mod:`sensors.thingsboard.sensor_telemetry_sanitizer_rule_chain`. The shared reconciliation
+:mod:`sensors.thingsboard.rule_chains.sensor_sanitizer_plan`. The shared reconciliation
 owner handles root metadata and snapshot-protected mutation; this command retains its
 JavaScript-engine test inputs, validation, graph planner, and exact messages while the shared
 command owner handles authentication, common flags, output, and reconciliation dispatch.
@@ -13,20 +13,20 @@ import argparse as _argparse
 import json as _json
 from typing import Any as _Any
 
-from sensors.thingsboard import sensor_telemetry_sanitizer_rule_chain as _rule_chain
+from sensors.thingsboard.rule_chains import sensor_sanitizer_plan as _rule_chain
 from sensors.thingsboard.thingsboard_transport import (
     ThingsBoardSession as _ThingsBoardSession,
 )
-from sensors.thingsboard.thingsboard_rule_chain_command import (
+from sensors.thingsboard.rule_chains.command import (
     RuleChainCommandMessages as _RuleChainCommandMessages,
 )
-from sensors.thingsboard.thingsboard_rule_chain_command import (
+from sensors.thingsboard.rule_chains.command import (
     build_rule_chain_command as _build_rule_chain_command,
 )
-from sensors.thingsboard.thingsboard_rule_chain_scripts import (
+from sensors.thingsboard.rule_chains.scripts import (
     load_rule_chain_script as _load_rule_chain_script,
 )
-from sensors.thingsboard.thingsboard_rule_chain_scripts import (
+from sensors.thingsboard.rule_chains.scripts import (
     run_update_script_test as _run_update_script_test,
 )
 

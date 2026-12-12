@@ -8,18 +8,18 @@ from pathlib import Path
 
 import pytest
 
-from sensors.thingsboard import kafka_topic_durability as durability_runtime
-from sensors.thingsboard import kafka_topic_durability_kubernetes as durability_kubernetes
-from sensors.thingsboard.kafka_topic_durability import (
+from sensors.thingsboard.kafka import topic_durability as durability_runtime
+from sensors.thingsboard.kafka import kubernetes_io as durability_kubernetes
+from sensors.thingsboard.kafka.topic_durability import (
     _resume_report,
 )
-from sensors.thingsboard.kafka_topic_durability_kubernetes import (
+from sensors.thingsboard.kafka.kubernetes_io import (
     KAFKA_ADMIN_HEAP_OPTS,
     _MUTATION_SCRIPT,
 )
-from sensors.thingsboard.kafka_topic_durability_plan import build_plan
-from sensors.thingsboard import kafka_topic_durability_plan as durability_plan
-from sensors.thingsboard.kafka_topic_durability_state import (
+from sensors.thingsboard.kafka.plan import build_plan
+from sensors.thingsboard.kafka import plan as durability_plan
+from sensors.thingsboard.kafka.state import (
     parse_broker_properties,
     parse_topic_config_overrides,
     parse_topic_descriptions,
