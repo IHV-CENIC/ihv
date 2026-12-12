@@ -77,7 +77,7 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
     consumers = (
         "sensors/chirpstack/local_archive/watchdog.py",
         "sensors/chirpstack/local_archive/watchdog_checks.py",
-        "sensors/purpleair/atmos41_comparison.py",
+        "sensors/purpleair/atmos41/comparison.py",
         "ingestion/odm/direct_odm_batch_approval.py",
         "ingestion/sorting/approval/manifests.py",
         "k8s/failure_logging/k8s_failure_alert_state.py",
@@ -257,7 +257,7 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
     """Keep report and query boundaries off workflow-local datetime conversion."""
 
     consumers = (
-        "sensors/purpleair/verify_historical.py",
+        "sensors/purpleair/historical/verify.py",
         "sensors/reconciliation/sensor_store_frame_identity.py",
         "sensors/reconciliation/sensor_store_parity.py",
         "sensors/chirpstack/history_recovery.py",

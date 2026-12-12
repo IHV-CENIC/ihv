@@ -11,17 +11,14 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from sensors.purpleair import (
-    api_telemetry,
-    request_contract,
-    backfill_historical,
-    historical_cache,
-    historical_live_tail,
-    historical_replay,
-    historical_request_plan,
-    historical_source,
-    verify_historical,
-)
+from sensors.purpleair import api_telemetry, request_contract
+from sensors.purpleair.historical import backfill as backfill_historical
+from sensors.purpleair.historical import cache as historical_cache
+from sensors.purpleair.historical import live_tail as historical_live_tail
+from sensors.purpleair.historical import replay as historical_replay
+from sensors.purpleair.historical import request_plan as historical_request_plan
+from sensors.purpleair.historical import source as historical_source
+from sensors.purpleair.historical import verify as verify_historical
 
 
 def _history_row(timestamp: int, *, value_a: float, value_b: float) -> dict[str, object]:

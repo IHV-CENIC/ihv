@@ -13,13 +13,10 @@ from urllib.error import HTTPError
 import pytest
 
 from sensors.influxdb.influxdb_auth import InfluxRequestContext
-from sensors.purpleair import (
-    environment,
-    influxdb_authorization,
-    provision,
-    provisioning_runtime,
-    thingsboard_device,
-)
+from sensors.purpleair import environment, thingsboard_device
+from sensors.purpleair.provisioning import influxdb_authorization
+from sensors.purpleair.provisioning import provision
+from sensors.purpleair.provisioning import runtime as provisioning_runtime
 
 
 def _influx_context() -> InfluxRequestContext:
@@ -342,11 +339,11 @@ def test_thingsboard_device_profile_and_consumers_are_source_specific() -> None:
     assert attributes["localEndpoint"] == "http://192.168.1.32/json"
 
     for consumer_path in (
-        "sensors/purpleair/compare_atmos41.py",
+        "sensors/purpleair/atmos41/compare.py",
         "sensors/dashboard/purpleair/dashboard_provisioning.py",
-        "sensors/purpleair/historical_live_tail.py",
-        "sensors/purpleair/provisioning_runtime.py",
-        "sensors/purpleair/verify_historical.py",
+        "sensors/purpleair/historical/live_tail.py",
+        "sensors/purpleair/provisioning/runtime.py",
+        "sensors/purpleair/historical/verify.py",
     ):
         source = Path(consumer_path).read_text(encoding="utf-8")
         assert "thingsboard_reference_device as _reference_device" in source

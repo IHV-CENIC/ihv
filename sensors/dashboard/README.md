@@ -329,26 +329,26 @@ credentials.
   validation. Local collection and telemetry adaptation use the firmware timestamp parser
   directly, without a telemetry dependency on the HTTP source owner.
 
-- `sensors/purpleair/atmos41_comparison_series.py`: ThingsBoard comparison-row adaptation over
+- `sensors/purpleair/atmos41/comparison_series.py`: ThingsBoard comparison-row adaptation over
   repository-wide finite-float coercion, PurpleAir corrections, and ATMOS temperature
   conversion
 
-- `sensors/purpleair/atmos41_comparison.py`: complete source/window/correction/siting reports
+- `sensors/purpleair/atmos41/comparison.py`: complete source/window/correction/siting reports
   with private exact timestamp alignment, local-hour selection, error/correlation summaries,
   and hourly bias. Corrected summaries also supply the assessments
 
 - `sensors/purpleair/environment.py`: literal dotenv and Kubernetes env-file parsing plus
   newline-safe private mode-0600 runtime-environment persistence
 
-- `sensors/purpleair/influxdb_authorization.py`: first-match PurpleAir token reuse,
-  recoverable-token validation, and bucket-write authorization creation over the shared
+- `sensors/purpleair/provisioning/influxdb_authorization.py`: first-match PurpleAir token
+  reuse, recoverable-token validation, and bucket-write authorization creation over the shared
   dedicated bucket-authorization type
 
-- `sensors/purpleair/provisioning_runtime.py`: authenticated ThingsBoard/InfluxDB sink
+- `sensors/purpleair/provisioning/runtime.py`: authenticated ThingsBoard/InfluxDB sink
   lifecycle, exact bucket resolution, runtime-environment handoff, and credential-free reports
 
-- `sensors/purpleair/provision.py`: dry-run-first defaults, arguments, credential admission,
-  applied report composition over the repository JSON emitter, and process exit
+- `sensors/purpleair/provisioning/provision.py`: dry-run-first defaults, arguments, credential
+  admission, applied report composition over the repository JSON emitter, and process exit
 
 - `sensors/dashboard/thingsboard/purpleair.json`: the live-exported public PurpleAir dashboard
   with seven charts for particulate A/B channels and raw, estimated, and ATMOS-referenced

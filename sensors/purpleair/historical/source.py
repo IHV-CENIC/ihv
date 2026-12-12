@@ -8,10 +8,10 @@ from dataclasses import asdict
 from typing import Any
 
 from sensors.transport.http_transport import get_json as _http_get_json
-from sensors.purpleair.historical_cache import (
+from sensors.purpleair.historical.cache import (
     CACHE_SCHEMA_VERSION as _CACHE_SCHEMA_VERSION,
 )
-from sensors.purpleair.historical_request_plan import (
+from sensors.purpleair.historical.request_plan import (
     HistoryWindow as _HistoryWindow,
     history_url as _history_url,
 )

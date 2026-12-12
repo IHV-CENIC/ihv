@@ -8,12 +8,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from sensors.purpleair import (
-    atmos41_comparison,
-    atmos41_comparison_series,
-)
-from sensors.purpleair.atmos41_comparison import build_comparison_report
-from sensors.purpleair.atmos41_comparison_series import (
+from sensors.purpleair.atmos41 import comparison as atmos41_comparison
+from sensors.purpleair.atmos41 import comparison_series as atmos41_comparison_series
+from sensors.purpleair.atmos41.comparison import build_comparison_report
+from sensors.purpleair.atmos41.comparison_series import (
     estimated_humidity,
     estimated_temperature,
     timeseries_values,
@@ -21,8 +19,8 @@ from sensors.purpleair.atmos41_comparison_series import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-COMPARISON_MODULE = REPO_ROOT / "sensors/purpleair/atmos41_comparison.py"
-COMPARISON_COMMAND = REPO_ROOT / "sensors/purpleair/compare_atmos41.py"
+COMPARISON_MODULE = REPO_ROOT / "sensors/purpleair/atmos41/comparison.py"
+COMPARISON_COMMAND = REPO_ROOT / "sensors/purpleair/atmos41/compare.py"
 
 
 def _timestamp(hour: int, minute: int = 0) -> int:
@@ -158,4 +156,4 @@ def test_comparison_owners_are_direct_without_report_forwarding() -> None:
     assert not moved_names.intersection(atmos41_comparison.__dict__)
     assert "_metric_summary(" in report_source
     assert "_series_owner.estimated_temperature" in report_source
-    assert "atmos41_comparison_series import timeseries_values" in command_source
+    assert "atmos41.comparison_series import timeseries_values" in command_source

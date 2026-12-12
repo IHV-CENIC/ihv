@@ -1,7 +1,7 @@
 """Run the dry-run-first PurpleAir sink provisioning command.
 
 Authenticated ThingsBoard and InfluxDB sink setup belongs to
-:mod:`sensors.purpleair.provisioning_runtime`; literal environment parsing and private file
+:mod:`sensors.purpleair.provisioning.runtime`; literal environment parsing and private file
 persistence belong to :mod:`sensors.purpleair.environment`. This command owns only defaults,
 arguments, credential admission, dry-run reporting, applied output, and process exit.
 """
@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 
 from sensors.purpleair.environment import load_environment_value
-from sensors.purpleair.provisioning_runtime import (
+from sensors.purpleair.provisioning.runtime import (
     provision_purpleair_sinks as _provision_purpleair_sinks,
 )
 from sensors.purpleair.source import DEFAULT_SENSOR_URL

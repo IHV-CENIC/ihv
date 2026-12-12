@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+- `sensors/purpleair/` now groups 13 of its 25 modules by job: `historical/` (7) downloads,
+  caches, replays, and verifies PurpleAir history, `provisioning/` (3) provisions the
+  ThingsBoard and InfluxDB sinks, and `atmos41/` (3) compares PurpleAir with ATMOS 41. The
+  collector image modules, the CronJob commands, and the shared environment, device, and
+  deployment modules stay at the root, so the collector image and its manifests do not change.
+  The commands have new module paths, for example
+  `python -m sensors.purpleair.provisioning.provision`.
 - `sensors/dashboard/thingsboard/` now groups 28 of its 42 modules by dashboard: `gdd/` (14),
   `soil/` (9), `weather_station/` (3), and `device_health/` (2). The shared dashboard,
   template, widget-shell, and widget-type modules stay at the root with the checked-in JSON

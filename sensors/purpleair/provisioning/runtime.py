@@ -16,7 +16,7 @@ from sensors.purpleair import thingsboard_device as _device_profile
 from sensors.purpleair.environment import (
     write_private_environment_file as _write_private_environment_file,
 )
-from sensors.purpleair.influxdb_authorization import ensure_bucket_write_token
+from sensors.purpleair.provisioning.influxdb_authorization import ensure_bucket_write_token
 from sensors.thingsboard import thingsboard_reference_device as _reference_device
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from common.config.config_placeholders import is_placeholder

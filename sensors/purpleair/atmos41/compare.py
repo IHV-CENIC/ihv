@@ -8,8 +8,8 @@ from pathlib import Path
 import time
 
 from sensors.purpleair import thingsboard_device as _device_profile
-from sensors.purpleair.atmos41_comparison import build_comparison_report
-from sensors.purpleair.atmos41_comparison_series import timeseries_values
+from sensors.purpleair.atmos41.comparison import build_comparison_report
+from sensors.purpleair.atmos41.comparison_series import timeseries_values
 from sensors.thingsboard import thingsboard_reference_device as _reference_device
 from sensors.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session

@@ -2,7 +2,7 @@
 
 This module owns cache-to-telemetry adaptation, bounded idempotent retries, sink batching, and
 credential-free replay accounting. Cache download and command dispatch remain in
-:mod:`sensors.purpleair.backfill_historical`.
+:mod:`sensors.purpleair.historical.backfill`.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from functools import partial
 from typing import Any
 
 from sensors.purpleair.api_telemetry import historical_telemetry_record
-from sensors.purpleair.historical_cache import cache_summary
+from sensors.purpleair.historical.cache import cache_summary
 from sensors.purpleair.influxdb_sink import write_telemetry as _write_influxdb
 from sensors.thingsboard.thingsboard_device_telemetry import (
     upload_telemetry as _write_thingsboard,

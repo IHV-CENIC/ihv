@@ -66,15 +66,15 @@ Run the aligned comparison to refresh
 from the latest seven days of 30-minute ThingsBoard averages:
 
 ```bash
-./.venv/bin/python -m sensors.purpleair.compare_atmos41
+./.venv/bin/python -m sensors.purpleair.atmos41.compare
 ```
 
 Two owners build the comparison:
 
-- `atmos41_comparison_series.py` owns ThingsBoard row decoding, PurpleAir corrections, and
+- `atmos41/comparison_series.py` owns ThingsBoard row decoding, PurpleAir corrections, and
   ATMOS unit conversion. It builds on `common.io.json_helpers` object/list validation and
   `common.values.numeric_values` finite-float normalization.
-- `atmos41_comparison.py` owns complete reports with private exact alignment, local-hour
+- `atmos41/comparison.py` owns complete reports with private exact alignment, local-hour
   selection, error statistics, correlation, and hourly bias. Reported corrected summaries also
   supply the assessments, so each summary is calculated once.
 
@@ -172,9 +172,9 @@ The PurpleAir InfluxDB authorization flow has three owners:
 
 - InfluxDB authorization discovery and creation reuse the authenticated request context and
   JSON transport in `sensors.influxdb.influxdb_auth` and `sensors.influxdb.influxdb_api`.
-- `influxdb_authorization.py` owns first-match token reuse, token recovery, and least-privilege
-  authorization creation. Its public orchestration returns only the token and a flag for
-  whether it created one.
+- `provisioning/influxdb_authorization.py` owns first-match token reuse, token recovery, and
+  least-privilege authorization creation. Its public orchestration returns only the token and a
+  flag for whether it created one.
 - `sensors.influxdb.bucket_authorization` yields the active PurpleAir copies by description and
   checks the bucket-write scope of each copy as the caller reads it. PurpleAir reads only the
   first copy. The operator-read rotation and the public API provisioner share the same type and
@@ -185,8 +185,8 @@ lookup, idempotent creation, ID/token access, attribute transport, and Public as
 the shared `sensors.thingsboard.thingsboard_reference_device` lifecycle directly.
 
 ```bash
-./.venv/bin/python -m sensors.purpleair.provision
-./.venv/bin/python -m sensors.purpleair.provision --apply
+./.venv/bin/python -m sensors.purpleair.provisioning.provision
+./.venv/bin/python -m sensors.purpleair.provisioning.provision --apply
 ```
 
 The default output is `tmp/purpleair.env`. Never commit it. The provisioner reads only the
@@ -283,16 +283,16 @@ Seven modules own the replay path:
 
 - `request_contract.py` owns the API base URL and ordered live and historical field sets.
   Request builders, response validation, and cache validation consume this shared contract.
-- `historical_request_plan.py` owns five non-overlapping, coarse-to-fine API windows.
-- `historical_source.py` validates response fields and rows over the repository object/list
+- `historical/request_plan.py` owns five non-overlapping, coarse-to-fine API windows.
+- `historical/source.py` validates response fields and rows over the repository object/list
   owner and waits 1.1 seconds between calls.
-- `historical_cache.py` owns mode-`0600` persistence, schema validation, and operator
+- `historical/cache.py` owns mode-`0600` persistence, schema validation, and operator
   summaries.
-- `historical_replay.py` owns cache-to-record projection, bounded sink retries, batching, and
+- `historical/replay.py` owns cache-to-record projection, bounded sink retries, batching, and
   the two-sink replay.
-- `historical_live_tail.py` owns typed ThingsBoard readback and exact live-tail restoration to
+- `historical/live_tail.py` owns typed ThingsBoard readback and exact live-tail restoration to
   InfluxDB.
-- `backfill_historical.py` retains preview, download, apply, restore, and report coordination
+- `historical/backfill.py` retains preview, download, apply, restore, and report coordination
   for bounded Kubernetes Jobs.
 
 Download the history once to the ignored, credential-free cache. Preview it by default, then
@@ -305,7 +305,7 @@ daily, 4,307 hourly, and 8,576 ten-minute points spanning 2025-08-28T00:00:00Z t
 2026-08-03T18:20:00Z. The replay restored nine existing live points to InfluxDB after
 field-type normalization. The normal ten-minute collector then succeeded in both sinks.
 
-`verify_historical.py` compares every cached timestamp and value against authenticated
+`historical/verify.py` compares every cached timestamp and value against authenticated
 ThingsBoard and direct InfluxDB readback. Its Flux source and exact-value policy reuse the
 streaming JSON-dialect transport in `sensors.influxdb.query_transport` rather than owning a
 separate HTTP/CSV implementation. The completed report records exact parity for all 12,983

@@ -1,8 +1,8 @@
 """Coordinate PurpleAir history download, replay, live-tail restore, and reporting.
 
 Historical record adaptation and two-sink replay belong to
-:mod:`sensors.purpleair.historical_replay`; ThingsBoard-to-Influx live-tail recovery belongs
-to :mod:`sensors.purpleair.historical_live_tail`. This module retains CLI dispatch, report
+:mod:`sensors.purpleair.historical.replay`; ThingsBoard-to-Influx live-tail recovery belongs
+to :mod:`sensors.purpleair.historical.live_tail`. This module retains CLI dispatch, report
 composition, and the decision to persist durable evidence through the shared atomic owner.
 """
 
@@ -12,18 +12,19 @@ import argparse
 from pathlib import Path
 import time
 
-from sensors.purpleair import historical_live_tail, historical_replay
+from sensors.purpleair.historical import live_tail as historical_live_tail
+from sensors.purpleair.historical import replay as historical_replay
 from sensors.purpleair.environment import load_environment_file, load_environment_value
-from sensors.purpleair.historical_cache import (
+from sensors.purpleair.historical.cache import (
     cache_summary,
     load_history_cache,
 )
-from sensors.purpleair.historical_request_plan import (
+from sensors.purpleair.historical.request_plan import (
     FIRST_LIVE_TIMESTAMP,
     SENSOR_CREATED_TIMESTAMP,
     plan_history_windows,
 )
-from sensors.purpleair.historical_source import download_history
+from sensors.purpleair.historical.source import download_history
 from sensors.purpleair.source import DEFAULT_SENSOR_INDEX
 from common.io.json_helpers import (
     emit_json_report,

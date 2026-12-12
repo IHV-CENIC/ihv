@@ -14,11 +14,9 @@ from pathlib import Path
 import re
 
 from sensors.influxdb import influxdb_api, rotate_operator_read_token
-from sensors.purpleair import (
-    atmos41_comparison_series,
-    historical_source,
-    source as purpleair_source,
-)
+from sensors.purpleair import source as purpleair_source
+from sensors.purpleair.atmos41 import comparison_series as atmos41_comparison_series
+from sensors.purpleair.historical import source as historical_source
 from sensors.dashboard.thingsboard import thingsboard_dashboard_payloads
 from sensors.dashboard.thingsboard import thingsboard_template_payloads
 from sensors.thingsboard import thingsboard_transport
@@ -101,9 +99,9 @@ REPOSITORY_OBJECT_DOCUMENT_READERS = (
     "sensors/chirpstack/verify_em500_local_history.py",
     "sensors/inventory/compare_sensor_locations.py",
     "sensors/influxdb/dragino_numeric_mutation.py",
-    "sensors/purpleair/backfill_historical.py",
-    "sensors/purpleair/historical_cache.py",
-    "sensors/purpleair/verify_historical.py",
+    "sensors/purpleair/historical/backfill.py",
+    "sensors/purpleair/historical/cache.py",
+    "sensors/purpleair/historical/verify.py",
     "sensors/dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
     "ingestion/sensors/merge_backfill_reports.py",
     "ingestion/sorter/scan_inventory_reports.py",
@@ -166,13 +164,13 @@ THINGSBOARD_INSERTION_ORDER_JSON_REPORTERS = (
 )
 
 PURPLEAIR_INSERTION_ORDER_JSON_REPORTERS = (
-    "sensors/purpleair/backfill_historical.py",
-    "sensors/purpleair/compare_atmos41.py",
+    "sensors/purpleair/historical/backfill.py",
+    "sensors/purpleair/atmos41/compare.py",
     "sensors/purpleair/deployment.py",
-    "sensors/purpleair/provision.py",
+    "sensors/purpleair/provisioning/provision.py",
     "sensors/dashboard/purpleair/provision_dashboard.py",
     "sensors/purpleair/sync.py",
-    "sensors/purpleair/verify_historical.py",
+    "sensors/purpleair/historical/verify.py",
 )
 
 REPOSITORY_ROUTE_EXPORT_COMMANDS = (

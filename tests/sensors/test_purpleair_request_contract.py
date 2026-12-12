@@ -5,7 +5,8 @@ import subprocess
 import sys
 from urllib.parse import parse_qs, urlsplit
 
-from sensors.purpleair import historical_request_plan, request_contract, source
+from sensors.purpleair import request_contract, source
+from sensors.purpleair.historical import request_plan as historical_request_plan
 
 
 def test_live_and_history_requests_preserve_ordered_fields():
@@ -42,10 +43,10 @@ def test_history_planning_does_not_import_live_transport():
         [
             sys.executable,
             "-c",
-            "import sys; from sensors.purpleair import historical_request_plan; "
+            "import sys; from sensors.purpleair.historical import request_plan; "
             "assert 'sensors.purpleair.source' not in sys.modules; "
             "assert 'sensors.transport.http_transport' not in sys.modules; "
-            "assert historical_request_plan.plan_history_windows()",
+            "assert request_plan.plan_history_windows()",
         ],
         cwd=Path(__file__).resolve().parents[2],
         capture_output=True,
