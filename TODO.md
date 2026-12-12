@@ -599,6 +599,9 @@ done.
 
 ### Maintenance
 
+- [x] Review [REORG.md](REORG.md) and recommend changes to the migration plan.
+      [Local review](tmp/tasks/dev/reorg-review-1212/README.md)
+
 - [x] Document the proposed IHV directory structure and migration plan in [REORG.md](REORG.md).
 
 - [x] Move code out of the remaining live ConfigMaps. ConfigMaps carry only parameters, as the

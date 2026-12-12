@@ -2,6 +2,10 @@
 
 ## 2026-12-12
 
+- The review of [REORG.md](REORG.md) recommends testing the first chart and a second site
+  before moving notebooks. The analysis reader rejected the 24-column export. Selecting four
+  columns preserved the missing hour. The example also needs a way to read local GeoJSON. The
+  production reader requires PostGIS. [Local review](tmp/tasks/dev/reorg-review-1212/README.md)
 - The March 26 Ironhorse capture from `nodeodm-images-pvc` is now in the M3M intake. No
   readable bucket held a copy of its 435 files: no name, no ETag, no source CaptureUUID in
   235,191 image headers, and no member of 2,158 archives matched. All 435 files went to
