@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- [REORG.md](REORG.md) proposes a shared directory layout, a first sensor exercise, and six
+  phases for adapting IHV to other research sites.
 - The support, CVAT runtime, and i360 SDK image builders now leave macOS metadata out of their
   build context archives, as the Dagster and runtime builders do. Before, a context built on a
   Mac held AppleDouble `._*` entries, so a local sorter plan had 9 extra entries and a
