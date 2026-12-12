@@ -79,7 +79,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:bd2a78ca736af05bcc198a0e38b2523b1c40a20b2abd4515f64d6be9deb30c60
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:75f0a4263c627fc5e89dc8284b4e512ae2b708dacc00a9c32486dee0fc77762f
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance-west-v2
@@ -361,7 +361,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:bd2a78ca736af05bcc198a0e38b2523b1c40a20b2abd4515f64d6be9deb30c60
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:75f0a4263c627fc5e89dc8284b4e512ae2b708dacc00a9c32486dee0fc77762f
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -587,7 +587,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:bd2a78ca736af05bcc198a0e38b2523b1c40a20b2abd4515f64d6be9deb30c60
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:75f0a4263c627fc5e89dc8284b4e512ae2b708dacc00a9c32486dee0fc77762f
           imagePullPolicy: IfNotPresent
           env:
             - name: MAP_CAPTURE_GALLERY_URI

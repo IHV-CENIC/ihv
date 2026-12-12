@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+- The sorter, Dagster, and sensor-reconciliation images now carry the fourth simplify/docs
+  pass. Pipeline 97347 at `1ee0a030` built sorter `702d48d3`, Dagster `75f0a426`, and
+  sensor-reconciliation `fa1c3708`. The sorter and reconciliation images passed smoke Jobs in
+  the cluster, and the Dagster image passed its published-image import check. The sorter
+  CronJob changed only its image. The Dagster webserver and daemon rolled out with no restarts
+  at 21:51 Pacific, and the first queued run started on the new image.
 - The Pacific Dagster v5 archive set in West S3 restores 62,576 files, including 24,777
   recovered during the repair. The receipt records the exact archive versions and the 304 files
   with stalled source reads. The 20 GiB Pacific claim was deleted after the restore check.

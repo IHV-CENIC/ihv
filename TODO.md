@@ -610,12 +610,13 @@ done.
       catalog and spatial, and intake and sorting.
       [Plan and results](tmp/tasks/dev/simplify-pass-1211/README.md)
 
-- [WAIT] Build and pin the sorter, Dagster, and sensor-reconciliation images for the fourth
-  simplify/docs pass. The sorter and Dagster build contexts at `331f34d5` passed their import
-  checks, and the Dagster definitions load. The sensor-reconciliation image needs the source
-  and recipe under its new package. Wait: the CI build slot after the urgent failure-runtime
-  image. Qualify and pin each published digest separately.
-  [Image scope](tmp/tasks/dev/simplify-pass-1211/README.md#images-and-mac-bundles-with-changed-code)
+- [x] Build and pin the sorter, Dagster, and sensor-reconciliation images for the fourth
+      simplify/docs pass. Pipeline 97347 at `1ee0a030` built all three. The sorter `702d48d3`
+      and sensor-reconciliation `fa1c3708` passed smoke Jobs in the cluster. The Dagster
+      `75f0a426` passed its published-image import check. The sorter CronJob and the Dagster
+      webserver, daemon, and run launcher use the new digests from December 11. The
+      reconciliation pin applies to the next on-demand Job.
+      [Evidence](tmp/tasks/dev/close-open-items-1211/README.md#image-pins)
 
 - [x] Update the sibling `mcp` repo when its `IHV_REF` moves past `056b6938`, which moved the
       Kubernetes shell libraries to `k8s/`. MCP `782aecd` moves `IHV_REF` to `1271ef52`, which
