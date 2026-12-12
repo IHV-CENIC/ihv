@@ -10,7 +10,11 @@ import yaml
 
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import read_lines, write_executable
-from tests.support.sort_unsorted_launch_support import build_env, setup_sort_unsorted_repo
+from tests.support.sort_unsorted_launch_support import (
+    PINNED_SORTER_IMAGE,
+    build_env,
+    setup_sort_unsorted_repo,
+)
 
 
 def test_nightly_sorter_keeps_west_preference_with_optional_node_exclusion(
@@ -258,3 +262,54 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
     assert kubectl_lines == [
         next(line for line in kubectl_lines if line.startswith("-n demo-ns apply -f "))
     ]
+
+
+def _run_installer_without_sorter_image(
+    tmp_path: Path, pins: str | None = None
+) -> tuple[subprocess.CompletedProcess[str], Path]:
+    """Run the CronJob installer with no caller SORTER_IMAGE and a logging kubectl."""
+    temp_repo = setup_sort_unsorted_repo(tmp_path)
+    if pins is not None:
+        (temp_repo / "ingestion/runtime-images.env").write_text(pins, encoding="utf-8")
+    logs_dir = tmp_path / "logs"
+    fake_bin = tmp_path / "bin"
+    logs_dir.mkdir()
+    fake_bin.mkdir()
+    write_executable(
+        fake_bin / "kubectl",
+        '#!/usr/bin/env bash\nprintf \'%s\\n\' "$*" >>"$KUBECTL_LOG"\n',
+    )
+    env = build_env(os.environ.copy(), logs_dir)
+    env.pop("SORTER_IMAGE")
+    env["PATH"] = f"{fake_bin}:/usr/bin:/bin"
+    proc = subprocess.run(
+        [
+            "/bin/bash",
+            str(temp_repo / "ingestion/sorter/scripts/install_sort_unsorted_cronjob.sh"),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=temp_repo,
+        env=env,
+    )
+    return proc, logs_dir
+
+
+def test_installer_defaults_to_the_checked_in_sorter_pin(tmp_path: Path) -> None:
+    """Without a caller value, the CronJob gets the pin in ingestion/runtime-images.env."""
+    proc, logs_dir = _run_installer_without_sorter_image(tmp_path)
+
+    assert proc.returncode == 0, proc.stderr
+    assert f"SORTER_IMAGE={PINNED_SORTER_IMAGE}" in read_lines(logs_dir / "render.log")
+    assert f"Image: {PINNED_SORTER_IMAGE}" in proc.stdout
+
+
+def test_installer_stops_before_kubectl_without_a_sorter_pin(tmp_path: Path) -> None:
+    """A missing pin fails before any render or apply, and the error names the pin file."""
+    proc, logs_dir = _run_installer_without_sorter_image(tmp_path, pins="# no pins\n")
+
+    assert proc.returncode == 2
+    assert "runtime-images.env" in proc.stderr
+    assert not (logs_dir / "render.log").exists()
+    assert not (logs_dir / "kubectl.log").exists()

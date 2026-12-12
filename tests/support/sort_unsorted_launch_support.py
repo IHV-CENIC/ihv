@@ -9,6 +9,7 @@ from tests.support.shell_script_test_support import copy_executable, write_execu
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SORT_UNSORTED_TRIGGER_RUN_ID = "20260529112233"
+PINNED_SORTER_IMAGE = "registry.example/ihv-sort-unsorted@sha256:" + "e" * 64
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,13 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
     copy_executable(
         REPO_ROOT / "ingestion/scripts/trigger_sort_unsorted_job.sh",
         temp_repo / "ingestion/scripts/trigger_sort_unsorted_job.sh",
+    )
+    copy_executable(
+        REPO_ROOT / "ingestion/scripts/runtime_image_pins.sh",
+        temp_repo / "ingestion/scripts/runtime_image_pins.sh",
+    )
+    (temp_repo / "ingestion/runtime-images.env").write_text(
+        f"export SORTER_IMAGE={PINNED_SORTER_IMAGE}\n", encoding="utf-8"
     )
 
     (temp_repo / "ingestion" / "sorter" / "k8s" / "sort-unsorted-cronjob.yaml").write_text(

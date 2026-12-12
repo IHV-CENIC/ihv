@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-12
+
+- The sorter and Dagster image pins moved to `ingestion/runtime-images.env`, outside every
+  build context. Before, both pins sat in the Dagster context, because its source list stages
+  all of `ingestion/dagster/` and `ingestion/sorter/`. So each pin commit rebuilt the Dagster
+  image. The sorter launchers read the pin when no caller sets `SORTER_IMAGE`. They exit 2
+  before any `kubectl` call when the pin is missing, repeated, or mutable. `dagster.yaml` names
+  the image as a placeholder in the run launcher and both Deployments.
+  `ingestion/dagster/scripts/render_dagster_manifest.sh` fills it, and we pipe its output to
+  `kubectl diff` and `kubectl apply`. The alert-release `deploy.py` rewrites the pin line. The
+  rendered manifest and the sorter CronJob match the live state. A pin edit leaves the sorter
+  input hash `94abbc3b` and the Dagster input hash `106a2013` unchanged. This change rebuilds
+  the Dagster image once.
+
 ## 2026-12-11
 
 - The sorter, Dagster, and sensor-reconciliation images now carry the fourth simplify/docs

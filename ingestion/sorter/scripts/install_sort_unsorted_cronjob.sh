@@ -10,6 +10,9 @@
 #   S3_BUCKET, CEPHFS_SOURCE_PATH, S3_OUTPUT_PREFIX
 #   POSTGRES_HOST, POSTGRES_PORT, POSTGIS_SCHEMA
 #   CRON_SCHEDULE, CRON_TIME_ZONE, SORTER_IMAGE, S3_SECRET_NAME
+#
+# SORTER_IMAGE defaults to the sorter pin in ingestion/runtime-images.env.
+# Exit behavior: Exits 2 before any kubectl call when it needs that pin and the pin is not valid.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ingestion/sorter/scripts/sort_unsorted_common.sh
@@ -17,7 +20,7 @@ source "${HERE}/sort_unsorted_common.sh"
 # shellcheck source=ingestion/sorter/scripts/sort_unsorted_manifest.sh
 source "${HERE}/sort_unsorted_manifest.sh"
 
-sort_unsorted_load_common_env_defaults
+sort_unsorted_load_common_env_defaults || exit $?
 : "${CRONJOB_NAME:=ihv-sort-unsorted-nightly}"
 : "${S3_SECRET_NAME:=s3-credentials}"
 : "${CRON_SCHEDULE:=0 1 * * *}"

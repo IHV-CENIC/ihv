@@ -277,9 +277,10 @@ def test_alert_release_patches_resolved_identity_and_retains_image_contract(
     root = tmp_path / "tmp/alerts-20260910"
     root.mkdir(parents=True)
     (root / "dagster-build.log").write_text("export MAP_DAGSTER_IMAGE=" + NEW_IMAGE + "\n")
-    manifest = tmp_path / "ingestion/dagster/k8s/dagster.yaml"
-    manifest.parent.mkdir(parents=True)
-    manifest.write_text("\n".join([OLD_IMAGE] * 3))
+    pins = tmp_path / "ingestion/runtime-images.env"
+    pins.parent.mkdir(parents=True)
+    sorter_pin = "export SORTER_IMAGE=registry/sorter@sha256:" + "d" * 64 + "\n"
+    pins.write_text("# pins\nexport MAP_DAGSTER_IMAGE=" + OLD_IMAGE + "\n" + sorter_pin)
     calls = []
     monkeypatch.setattr(alerts, "get", lambda kind, name: fixtures[(kind, name)])
     monkeypatch.setattr(alerts, "patch", lambda *args: calls.append(args))
@@ -302,7 +303,9 @@ def test_alert_release_patches_resolved_identity_and_retains_image_contract(
         },
     ]
     assert [c[1] for c in calls[1:]] == ["map-dagster-webserver", "map-dagster-daemon"]
-    assert manifest.read_text().count(NEW_IMAGE) == 3
+    assert (
+        pins.read_text() == "# pins\nexport MAP_DAGSTER_IMAGE=" + NEW_IMAGE + "\n" + sorter_pin
+    )
     assert (root / "deployed-image.txt").read_text() == NEW_IMAGE + "\n"
 
 

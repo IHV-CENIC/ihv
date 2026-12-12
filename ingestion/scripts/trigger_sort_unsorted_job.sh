@@ -10,6 +10,9 @@
 # geometry from PostGIS and publishes the dated text report plus the persistent JSON state
 # snapshot under the configured S3 output prefix, making it the manual counterpart to the
 # recurring sorter automation.
+#
+# SORTER_IMAGE defaults to the sorter pin in ingestion/runtime-images.env.
+# Exit behavior: Exits 2 before any kubectl call when it needs that pin and the pin is not valid.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ingestion/sorter/scripts/sort_unsorted_common.sh
@@ -17,7 +20,7 @@ source "${HERE}/../sorter/scripts/sort_unsorted_common.sh"
 # shellcheck source=ingestion/sorter/scripts/sort_unsorted_manifest.sh
 source "${HERE}/../sorter/scripts/sort_unsorted_manifest.sh"
 
-sort_unsorted_load_common_env_defaults
+sort_unsorted_load_common_env_defaults || exit $?
 sort_unsorted_require_cmd kubectl || exit 1
 sort_unsorted_resolve_repo_paths "ingestion/sorter/k8s/sort-unsorted-job.yaml"
 

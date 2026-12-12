@@ -6,9 +6,11 @@
 # The run-pod health CronJob has its own manifest and image rollout:
 # ingestion/dagster/k8s/dagster-run-pod-health.yaml.
 #
-# Apply into the shared IHV namespace:
+# Apply into the shared IHV namespace through the renderer. It sets the three image placeholders
+# to the MAP_DAGSTER_IMAGE pin in ingestion/runtime-images.env, which no build context holds.
+# Do not apply this file directly.
 #   bash ingestion/dagster/scripts/configure_runtime_database.sh
-#   kubectl -n ihv-cenic apply -f ingestion/dagster/k8s/dagster.yaml
+#   bash ingestion/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic apply -f -
 #
 # The webserver and daemon use the packaged map Dagster runtime image built from
 # ingestion/dagster/k8s/Dockerfile.dagster. That image carries ExifTool, ffmpeg/ffprobe, GDAL, procps,
@@ -79,7 +81,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:75f0a4263c627fc5e89dc8284b4e512ae2b708dacc00a9c32486dee0fc77762f
+        job_image: __MAP_DAGSTER_IMAGE__
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance-west-v2
@@ -361,7 +363,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: webserver
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:75f0a4263c627fc5e89dc8284b4e512ae2b708dacc00a9c32486dee0fc77762f
+          image: __MAP_DAGSTER_IMAGE__
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -587,7 +589,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: daemon
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:75f0a4263c627fc5e89dc8284b4e512ae2b708dacc00a9c32486dee0fc77762f
+          image: __MAP_DAGSTER_IMAGE__
           imagePullPolicy: IfNotPresent
           env:
             - name: MAP_CAPTURE_GALLERY_URI

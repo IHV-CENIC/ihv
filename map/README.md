@@ -2308,14 +2308,20 @@ Known successful evidence:
   webserver, daemon, and Dagster run launcher, and invalidated embedded GPS/report caches for
   expanded I360 telemetry extraction.
 
-After the image exists, update [dagster.yaml](../ingestion/dagster/k8s/dagster.yaml) with its
-immutable digest. Review the live diff before a full apply. For an image-only runtime update,
-patch the two Deployment images and the run launcher's `job_image` directly. The health CronJob
-uses a separate operations image. Review and apply its manifest on its own schedule.
+After the image exists, set `MAP_DAGSTER_IMAGE` in
+[runtime-images.env](../ingestion/runtime-images.env) to its immutable digest. No build context
+holds that file, so the pin commit rebuilds no image.
+[dagster.yaml](../ingestion/dagster/k8s/dagster.yaml) names the image as
+`__MAP_DAGSTER_IMAGE__` in the run launcher `job_image` and in both Deployments.
+[render_dagster_manifest.sh](../ingestion/dagster/scripts/render_dagster_manifest.sh) puts the
+pin in each field. Do not apply `dagster.yaml` directly. Review the live diff before a full
+apply. For an image-only runtime update, patch the two Deployment images and the run launcher's
+`job_image` directly. The health CronJob uses a separate operations image. Review and apply its
+manifest on its own schedule.
 
 ```bash
-kubectl -n ihv-cenic diff -f ingestion/dagster/k8s/dagster.yaml
-kubectl -n ihv-cenic apply -f ingestion/dagster/k8s/dagster.yaml
+bash ingestion/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic diff -f -
+bash ingestion/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic apply -f -
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
 ```

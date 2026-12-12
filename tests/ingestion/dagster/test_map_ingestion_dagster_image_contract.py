@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import re
 
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.map_ingestion_dagster_test_support import (
@@ -192,7 +191,9 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
 def test_dagster_services_and_run_pods_pin_one_image() -> None:
     """The webserver, the daemon, and each run Pod must load one image revision.
 
-    A deploy changes the run launcher ``job_image`` and both Deployment images by hand.
+    The manifest names the image as a placeholder, so the digest stays outside the Dagster
+    build context. ``render_dagster_manifest.sh`` puts the ``MAP_DAGSTER_IMAGE`` pin in each
+    field.
     """
     launcher = dagster_instance_config()["run_launcher"]["config"]
     deployments = {
@@ -205,8 +206,4 @@ def test_dagster_services_and_run_pods_pin_one_image() -> None:
         launcher["job_image"],
         *(image for pins in deployments.values() for image in pins),
     }
-    assert len(images) == 1, images
-    assert re.fullmatch(
-        r"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:[0-9a-f]{64}",
-        images.pop(),
-    )
+    assert images == {"__MAP_DAGSTER_IMAGE__"}

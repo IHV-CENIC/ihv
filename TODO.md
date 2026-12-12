@@ -618,6 +618,24 @@ done.
       reconciliation pin applies to the next on-demand Job.
       [Evidence](tmp/tasks/dev/close-open-items-1211/README.md#image-pins)
 
+- [x] Move the sorter and Dagster image pins to a file outside their build contexts, so a pin
+      commit does not rebuild the Dagster image. `ingestion/runtime-images.env` holds both
+      pins. The sorter launchers read it when no caller sets `SORTER_IMAGE`.
+      `render_dagster_manifest.sh` fills the three image fields in `dagster.yaml` for
+      `kubectl diff` and `kubectl apply`. A pin edit leaves both input hashes unchanged.
+      [Evidence](tmp/tasks/dev/runtime-image-pins-1212/README.md)
+
+- [ ] Strip macOS metadata from the build contexts of three builders.
+      `k8s/images/build_support_image_in_k8s.sh`,
+      `yolo/scripts/build_cvat_runtime_image_in_k8s.sh`, and
+      `map/scripts/build_i360_media_sdk_image_in_k8s.sh` run plain `tar`. On a Mac, `tar` adds
+      a `._*` file for each staged file with extended attributes. A local sorter plan then has
+      9 extra entries and a different input hash than CI. The Dagster and runtime builders
+      already set `COPYFILE_DISABLE=1` and exclude `._*` and `.DS_Store`. Next step: use the
+      same `tar` flags in the three builders. Constraint: each builder is a recipe input, so
+      its images rebuild once.
+      [Evidence](tmp/tasks/dev/runtime-image-pins-1212/README.md#local-plan-difference)
+
 - [x] Update the sibling `mcp` repo when its `IHV_REF` moves past `056b6938`, which moved the
       Kubernetes shell libraries to `k8s/`. MCP `782aecd` moves `IHV_REF` to `1271ef52`, which
       also moved the review image pipeline to `k8s/images/`. It changes the two
