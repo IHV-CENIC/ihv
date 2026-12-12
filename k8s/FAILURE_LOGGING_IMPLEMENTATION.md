@@ -48,8 +48,8 @@ The kubectl capture of a Deployment or StatefulSet target needs these reads in t
 - `list` on events
 
 Without them, the bundle holds `Forbidden` lines instead of the Pod state and logs.
-`tests/k8s/test_restart_sender_capture_roles.py` requires these reads for each restart sender
-that uses this wrapper.
+`tests/k8s/failure_logging/test_restart_sender_capture_roles.py` requires these reads for each
+restart sender that uses this wrapper.
 
 **Usage:**
 
@@ -106,9 +106,10 @@ but it does not isolate them.
 
 The native builder stages the files from `k8s/failure_logging/failure_logging_asset_paths.sh`.
 The list does not follow imports. When a module gets a new first-party import, add that file to
-the list. `tests/k8s/test_failure_runtime_inventory.py` fails and names the missing file. Build
-the `failure-runtime` component after changing a file on that list. Pin the published digest in
-the workload. The image provides the same package to development and production.
+the list. `tests/k8s/failure_logging/test_failure_runtime_inventory.py` fails and names the
+missing file. Build the `failure-runtime` component after changing a file on that list. Pin the
+published digest in the workload. The image provides the same package to development and
+production.
 
 ### 3. Documentation
 
@@ -237,8 +238,8 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
    managed consumer, including each failure-alert sender, uses one digest. Before the update,
    qualify the Bash, Python, and rclone sender paths on the new digest with failing probes that
    send no message. Then set `QUALIFIED_RUNTIME_IMAGE` in
-   `tests/k8s/test_failure_runtime_images.py` to the new digest. The MCP repository pins its
-   two restart senders and its test digest separately.
+   `tests/k8s/images/test_failure_runtime_images.py` to the new digest. The MCP repository pins
+   its two restart senders and its test digest separately.
 
    ```bash
    python3 -m k8s.images.update_failure_runtime_image "$FAILURE_RUNTIME_IMAGE"

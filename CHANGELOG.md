@@ -2,6 +2,14 @@
 
 ## 2026-12-12
 
+- The `k8s` and `storage` tests now mirror their source folders. 91 of the 96 flat files in
+  `tests/k8s/` and 64 of the 65 in `tests/storage/` moved, for example to
+  `tests/k8s/failure_logging/` and `tests/storage/recovery/`. Tests of shell scripts and
+  manifests follow the folder that holds them, such as `tests/k8s/jobs/` for `k8s/jobs/*.sh`.
+  Three tests moved to the domain they exercise: two migration tests to
+  `tests/ingestion/sensors/` and the S3 media localization test to `tests/ingestion/sorter/`.
+  Tests that cover a whole domain, such as the shell library ownership test, stay at the domain
+  root.
 - The `sensors` tests now mirror their source folders too. 205 of the 207 flat files in
   `tests/sensors/` moved, for example to `tests/sensors/influxdb/public_api/` and
   `tests/sensors/chirpstack/local_archive/`. Names drop the prefix that their folder already

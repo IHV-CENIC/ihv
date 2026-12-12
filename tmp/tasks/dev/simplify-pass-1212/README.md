@@ -47,10 +47,10 @@ choice.
 4. [x] `ingestion/media` (39): `capture/` (9), `extractor/` (6), `gps_evidence/` (7). The 12
        I360 modules stay, because the I360 media SDK image copies 6 and runs 2 by module path.
        They move in wave 4 (candidate 19). (slice 4)
-5. [/] Tests mirror source sub-packages. `tests/ingestion` (slice 5) and `tests/sensors`
-   (slice 6) are done. Every test folder is a package, so names can repeat across folders.
-   Next: `tests/k8s` (96) with `tests/storage` (65), then `map`, `dev`, `splat`, `yolo`, `GIS`,
-   `common`, and `notebooks` (282).
+5. [/] Tests mirror source sub-packages. `tests/ingestion` (slice 5), `tests/sensors` (slice
+   6), and `tests/k8s` with `tests/storage` (slice 7) are done. Every test folder is a package,
+   so names can repeat across folders. Next: `map`, `dev`, `splat`, `yolo`, `GIS`, `common`,
+   and `notebooks` (282 flat files).
 
 ### Wave 2: shared libraries into `common/`
 
@@ -176,6 +176,12 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   matched its pre-move blob after the mover's own rewrite, so no edit from another session came
   in. A clean worktree of the slice tree collected the same 8,427 tests as HEAD and passed the
   full main suite (8,418 passed, 9 skipped) and 167 Dagster tests.
+- Slice 7: `tests/k8s` and `tests/storage` mirror their source folders. `test_moves.py` no
+  longer moves a folder up when it holds no Python file, so a test of `k8s/jobs/*.sh` goes to
+  `tests/k8s/jobs/`. We placed 20 tests by hand, mostly where a shared client outweighed the
+  test's subject. Each moved file matched its pre-move blob after the mover's rewrite. A clean
+  worktree collected the same 8,427 tests and passed the full main suite (8,418 passed, 9
+  skipped) and 167 Dagster tests.
 
 ## Images and Mac bundles with changed code
 

@@ -41,4 +41,4 @@ not change the producer configuration.
 `k8s.failure_logging.failure_log_maintenance` with the namespace S3 credentials. The
 [failure-logging guide](../../FAILURE_LOGGING_IMPLEMENTATION.md) documents that command.
 `k8s/diagnostics/failure_logging/smoke_https.py` sent alert transitions to a local HTTPS
-receiver. `tests/k8s/test_k8s_failure_alert_webhook.py` covers webhook delivery.
+receiver. `tests/k8s/failure_logging/test_failure_alert_webhook.py` covers webhook delivery.

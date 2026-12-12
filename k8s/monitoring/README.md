@@ -124,7 +124,7 @@ telemetry. These alerts are sizing signals, not a guarantee of platform complian
 Run the real Prometheus replay with `promtool` on `PATH`:
 
 ```bash
-direnv exec . python -m pytest -q tests/k8s/test_pod_resource_alerts.py tests/k8s/monitoring/test_thingsboard_influxdb_monitoring.py
+direnv exec . python -m pytest -q tests/k8s/monitoring/test_pod_resource_alerts.py tests/k8s/monitoring/test_thingsboard_influxdb_monitoring.py
 ```
 
 ## Prometheus email bridge

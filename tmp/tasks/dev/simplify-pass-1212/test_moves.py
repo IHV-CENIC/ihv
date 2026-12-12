@@ -4,8 +4,8 @@ Usage: test_moves.py OWNERS.tsv DOMAIN OVERRIDES.txt > moves.txt
 
 OWNERS.tsv comes from ``test_owner.py``. OVERRIDES lines hold ``test_name owner_dir
 [new_name]`` for tests whose best folder is wrong. A folder is cut at its first ``k8s`` part
-or non-identifier part, then moved up until it holds a Python file, so manifest and shell
-tests go to the package that owns them. Collisions go to standard error.
+or non-identifier part, so a manifest test goes to the folder that owns the manifest.
+Collisions go to standard error.
 """
 
 import sys
@@ -28,8 +28,6 @@ def mirror_parts(owner):
         if part == "k8s" or not part.isidentifier():
             break
         keep.append(part)
-    while len(keep) > 1 and not any(Path(*keep).glob("*.py")):
-        keep.pop()
     return tuple(keep)
 
 

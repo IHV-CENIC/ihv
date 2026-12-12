@@ -103,7 +103,7 @@ The failure runtime image includes this module. Verify the packaged files after 
 change:
 
 ```bash
-.venv/bin/python -m pytest -W error tests/k8s/test_send_k8s_failure_alert_packaging.py
+.venv/bin/python -m pytest -W error tests/k8s/failure_logging/test_send_k8s_failure_alert_packaging.py
 ```
 
 Its strict object/list validator centralizes container shape checks for ThingsBoard transport

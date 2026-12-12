@@ -5,12 +5,13 @@ First-party pytest coverage for shared helpers and operational behavior.
 Test cases mirror the production path. For example, the tests for
 `ingestion/media/capture/gallery.py` are in `ingestion/media/capture/test_gallery.py`. A test
 that covers a whole package, such as an import direction test, stays in that package's folder.
-`ingestion/` and `sensors/` follow this rule completely. The other domains keep one folder for
-each domain until their tests move. Each test folder holds an `__init__.py`, so pytest names a
-test module by its full path, and two folders can hold test files with the same name. Shared
-test helpers live in `support/`. The root keeps only this guide, package metadata and
-`conftest.py`. Dagster cases run from `ingestion/dagster/` in the separate Map dependency
-environment. The Makefile retains that split for both collection and execution.
+`ingestion/`, `sensors/`, `k8s/`, and `storage/` follow this rule completely. The other domains
+keep one folder for each domain until their tests move. Each test folder holds an
+`__init__.py`, so pytest names a test module by its full path, and two folders can hold test
+files with the same name. Shared test helpers live in `support/`. The root keeps only this
+guide, package metadata and `conftest.py`. Dagster cases run from `ingestion/dagster/` in the
+separate Map dependency environment. The Makefile retains that split for both collection and
+execution.
 
 `support/http_server_support.py` owns the local test-server lifecycle. Each test builds its own
 handler and server, and `serving(server)` runs it on a daemon thread. When the block ends, even
@@ -48,16 +49,17 @@ staged result and shows what is left in each queue. `transaction_exits` counts e
 `with connection` blocks. A fake that computes rows from the query, returns rows by iteration,
 injects errors, or depends on how its `with` blocks end keeps its own class.
 
-`test_s3_media_localization.py` checks temporary-file cleanup after normal exits, consumer
-errors, partial sidecar staging, and GPS parser errors. Downloads use local test files.
+`ingestion/sorter/test_s3_media_localization.py` checks temporary-file cleanup after normal
+exits, consumer errors, partial sidecar staging, and GPS parser errors. Downloads use local
+test files.
 
 `ingestion/sorter/test_gps_sidecar.py` uses named format cases for SRT casing, short SRT
 labels, short CSV headers, and GPX. Each case checks the complete ordered point list from a
 local sidecar.
 
-`test_monitor_delivery_validation.py` checks both monitor commands at the shared delivery
-boundary. Its explicit cases preserve each monitor identity, diagnostic payload, and sender
-return code. The sender is mocked, so these tests do not send email.
+`k8s/monitoring/test_monitor_delivery_validation.py` checks both monitor commands at the shared
+delivery boundary. Its explicit cases preserve each monitor identity, diagnostic payload, and
+sender return code. The sender is mocked, so these tests do not send email.
 
 `test_cvat_backend_storage.py` checks claim fallback, atomic chart-drift rejection, and
 caller-specific initializer mounts. Its local render requires the Helm CLI. The render makes no
@@ -120,10 +122,10 @@ the complete runtime payload. `test_split_test_module.py` executes generated mod
 import aliases and dotted import bindings.
 
 Readback tests separate guarded selection and delivery, exact-version reads, retained
-checkpoints, and worker publication in the `test_report_readback_*` family. Shared version rows
-and the immutable store fake live in `report_readback_test_support.py`. Range responses and
-checkpoint setup stay with their only test owner. Runtime delivery and recovery rules remain
-with the standalone readback source.
+checkpoints, and worker publication in the `storage/recovery/test_report_readback_*` family.
+Shared version rows and the immutable store fake live in `report_readback_test_support.py`.
+Range responses and checkpoint setup stay with their only test owner. Runtime delivery and
+recovery rules remain with the standalone readback source.
 
 Sorted-ODM pipeline coverage follows planning, product registration, and physical-source
 identity in the `ingestion/odm/test_sorted_odm_*` family. The shared metadata builder returns a
@@ -169,9 +171,10 @@ boundary and sensor exports. `test_map_frontend_catalog.py` retains public catal
 assets, pagination, boundary labels, and sensor groups. The existing stylesheet reader remains
 shared.
 
-`test_preupload_reconcile_cli.py` checks required report handling, local defaults, and package
-entrypoints. `test_nightly_upload_payload.py` owns offline installation, wheel integrity,
-private state, and durable claim release. The wheel verifier stays local to the payload suite.
+`storage/scripts/test_preupload_reconcile_cli.py` checks required report handling, local
+defaults, and package entrypoints. `storage/scripts/test_nightly_upload_payload.py` owns
+offline installation, wheel integrity, private state, and durable claim release. The wheel
+verifier stays local to the payload suite.
 
 CronJob monitoring tests separate static inventory and routing in
 `test_ihv_cronjob_monitoring_inventory.py` from executable promtool cases in
@@ -385,15 +388,15 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/intake/test_unsorted_intake_paths.py`                                 | source identity and set-listing path contracts                                    |
 | `ingestion/intake/test_unsorted_intake_set_record_owners.py`                     | direct set-record owner surfaces                                                  |
 | `test_map_upload_watcher.py`                                                     | watcher settings, shared text, state, and scaling                                 |
-| `test_preupload_reconcile_sorted_plan.py`                                        | sorted-prefix report input, inventory, planning, and plan audit                   |
-| `test_preupload_reconcile_reports.py`                                            | report retrieval, URI normalization, and owners                                   |
-| `test_preupload_reconcile_unsorted.py`                                           | processed-unsorted typed planning and execution                                   |
-| `test_preupload_reconcile_sorted.py`                                             | sorted-prefix local reconciliation                                                |
+| `storage/scripts/test_preupload_reconcile_sorted_plan.py`                        | sorted-prefix report input, inventory, planning, and plan audit                   |
+| `storage/scripts/test_preupload_reconcile_reports.py`                            | report retrieval, URI normalization, and owners                                   |
+| `storage/scripts/test_preupload_reconcile_unsorted.py`                           | processed-unsorted typed planning and execution                                   |
+| `storage/scripts/test_preupload_reconcile_sorted.py`                             | sorted-prefix local reconciliation                                                |
 | `test_dagster_diagnostic_instance_configmap.py`                                  | active instance selection, guarded writes, and release callers                    |
-| `test_preupload_reconcile_cli.py`                                                | required report handling, defaults, and package entrypoints                       |
-| `test_nightly_upload_payload.py`                                                 | offline payload, wheel integrity, private state, and durable claims               |
-| `test_s3_operation_lock.py`                                                      | queued lease policy and direct S3 store ownership                                 |
-| `test_s3_mount_rclone.py`                                                        | direct rclone runtime and mount-mode boundaries                                   |
+| `storage/scripts/test_preupload_reconcile_cli.py`                                | required report handling, defaults, and package entrypoints                       |
+| `storage/scripts/test_nightly_upload_payload.py`                                 | offline payload, wheel integrity, private state, and durable claims               |
+| `storage/scripts/test_s3_operation_lock.py`                                      | queued lease policy and direct S3 store ownership                                 |
+| `storage/scripts/test_s3_mount_rclone.py`                                        | direct rclone runtime and mount-mode boundaries                                   |
 | `test_json_helpers_decoding.py`                                                  | strict/tolerant JSON value decoding and validation                                |
 | `test_json_helpers_files.py`                                                     | JSON loading, canonical writing, and atomic replacement                           |
 | `test_json_helpers_reporting.py`                                                 | report emission and the JSON report-command lifecycle                             |
@@ -404,14 +407,14 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/storage/test_s3_cli.py`                                               | shared S3 CLI execution, pagination, and command recording                        |
 | `ingestion/storage/test_report_artifacts.py`                                     | local and S3 report artifact persistence, transport, and retry policy             |
 | `ingestion/workflows/test_publish_service.py`                                    | report-driven dataset publish selection and transitions                           |
-| `test_s3_object_metadata.py`                                                     | shared S3 ETag and placeholder metadata ownership                                 |
-| `test_s3_uri.py`                                                                 | canonical S3 URI handling and ownership guards                                    |
-| `test_s3_client.py`                                                              | shared typed boto3 client construction                                            |
-| `test_archive_pair_retention.py`                                                 | shared archive and receipt pair retention and Central exact-version deletes       |
-| `test_s3_exact_version.py`                                                       | shared exact-version readbacks and the owner-only ACL rule                        |
-| `test_central_s3_redirects.py`                                                   | shared Central S3 redirect checks for the recovery commands                       |
-| `test_storage_local_files.py`                                                    | shared storage-local filesystem mechanics                                         |
-| `test_windows_storage_mounts.py`                                                 | executable PowerShell mount behavior and failures                                 |
+| `storage/s3/test_s3_object_metadata.py`                                          | shared S3 ETag and placeholder metadata ownership                                 |
+| `storage/s3/test_s3_uri.py`                                                      | canonical S3 URI handling and ownership guards                                    |
+| `storage/s3/test_s3_client.py`                                                   | shared typed boto3 client construction                                            |
+| `storage/recovery/test_archive_pair_retention.py`                                | shared archive and receipt pair retention and Central exact-version deletes       |
+| `storage/recovery/test_s3_exact_version.py`                                      | shared exact-version readbacks and the owner-only ACL rule                        |
+| `storage/recovery/test_central_s3_redirects.py`                                  | shared Central S3 redirect checks for the recovery commands                       |
+| `storage/scripts/test_local_files.py`                                            | shared storage-local filesystem mechanics                                         |
+| `storage/windows/test_storage_mounts.py`                                         | executable PowerShell mount behavior and failures                                 |
 | `ingestion/gps/test_altitude_metadata.py`                                        | shared file/set GPS and altitude summary ownership                                |
 | `ingestion/media/gps_evidence/test_sidecar.py`                                   | GPS sidecar points and metadata summaries                                         |
 | `ingestion/media/gps_evidence/test_sidecar_altitude.py`                          | sidecar altitude format parsing                                                   |
@@ -471,63 +474,63 @@ family is easier to follow from the notes below than from one row for each part.
 | `test_splat_s3_upload.py`                                                        | shared transport and direct stage-output policy                                   |
 | `test_submit_scene_execution.py`                                                 | direct scene submission lifecycle owners and order                                |
 | `test_scene_gpu_preflight.py`                                                    | preflight manifest/execution owners and valid YAML                                |
-| `test_k8s_image_build_common.py`                                                 | image context, manifest, and sequencing owners                                    |
+| `k8s/images/test_k8s_image_build_common.py`                                      | image context, manifest, and sequencing owners                                    |
 | `test_image_registry_digest.py`                                                  | builder digest lookup arguments and result passthrough                            |
-| `test_gitlab_registry.py`                                                        | registry credentials, token exchange, manifest digest, and digest command         |
+| `k8s/images/test_gitlab_registry.py`                                             | registry credentials, token exchange, manifest digest, and digest command         |
 | `test_yolo_cvat_seed_task_client.py`                                             | typed CVAT seed lifecycle and lazy source owner                                   |
 | `test_cvat_import_worker_autoscaler.py`                                          | queue-aware CVAT import worker scaling                                            |
 | `test_cvat_seed_sources.py`                                                      | I360 seed frame Job and the two seed-task creators                                |
 | `test_cvat_operator_scripts.py`                                                  | CVAT deploy, check, image-build, and CLI operator scripts                         |
-| `test_failure_log_upload.py`                                                     | upload transport, settings, and failure-log owner boundaries                      |
-| `test_k8s_failure_capture.py`                                                    | workload and Job capture of resources, dependents, and Pods                       |
-| `test_k8s_failure_bundle_artifacts.py`                                           | log text, Pod logs, and init-container logs in the bundle                         |
+| `k8s/failure_logging/test_failure_log_upload.py`                                 | upload transport, settings, and failure-log owner boundaries                      |
+| `k8s/failure_logging/test_failure_capture.py`                                    | workload and Job capture of resources, dependents, and Pods                       |
+| `k8s/failure_logging/test_failure_bundle_artifacts.py`                           | log text, Pod logs, and init-container logs in the bundle                         |
 | `test_job_failure_logging_common.py`                                             | bounded target lookup and shared shell helpers                                    |
-| `test_check_job_failure_logging.py`                                              | S3 failure bundles from job inspection                                            |
-| `test_gitlab_registry_diagnose.py`                                               | challenge classification summary and API v4 lookup sequence                       |
-| `test_wait_job_failure_logging.py`                                               | S3 failure bundles from shared job waiting                                        |
-| `test_persist_k8s_failure_logs_statefulset.py`                                   | statefulset failure-log bundle persistence                                        |
-| `test_run_with_python_failure_logging.py`                                        | Python wrapper failure bundle and alerts                                          |
-| `test_run_with_python_failure_logging_bounded_logs.py`                           | bounded, redacted failure-log capture and its byte limit                          |
-| `test_run_with_rclone_failure_logging.py`                                        | rclone wrapper failure bundle and alerts                                          |
-| `test_wrap_k8s_job_with_logging.py`                                              | wrapper fallback, temp cleanup, bundle, and alerts                                |
+| `k8s/jobs/test_check_job_failure_logging.py`                                     | S3 failure bundles from job inspection                                            |
+| `k8s/dev/test_gitlab_registry_diagnose.py`                                       | challenge classification summary and API v4 lookup sequence                       |
+| `k8s/jobs/test_wait_job_failure_logging.py`                                      | S3 failure bundles from shared job waiting                                        |
+| `k8s/failure_logging/test_persist_k8s_failure_logs_statefulset.py`               | statefulset failure-log bundle persistence                                        |
+| `k8s/failure_logging/test_run_with_python_failure_logging.py`                    | Python wrapper failure bundle and alerts                                          |
+| `k8s/failure_logging/test_run_with_python_failure_logging_bounded_logs.py`       | bounded, redacted failure-log capture and its byte limit                          |
+| `k8s/failure_logging/test_run_with_rclone_failure_logging.py`                    | rclone wrapper failure bundle and alerts                                          |
+| `k8s/failure_logging/test_wrap_k8s_job_with_logging.py`                          | wrapper fallback, temp cleanup, bundle, and alerts                                |
 | `test_failure_log_s3_test_support.py`                                            | signed-PUT fake S3 endpoint for the failure-log upload tests                      |
 | `test_dagster_run_pod_health_analysis.py`                                        | shared freshness CLI, health, and JWT fixtures                                    |
 | `test_map_dagster_run_pod_health.py`                                             | pod-health policy and shell runtime                                               |
 | `test_map_dagster_run_pod_health_auth.py`                                        | authentication and stale-invocation policy                                        |
 | `test_map_dagster_run_pod_health_manifest.py`                                    | Dagster health schedule, alert identity, and RBAC                                 |
-| `test_send_k8s_failure_alert_transitions.py`                                     | typed/file/JSON dispatch and validation pair owner                                |
-| `test_send_k8s_failure_alert_contracts.py`                                       | notification, state-runtime, and skip-reason ownership                            |
-| `test_send_k8s_failure_alert_packaging.py`                                       | package-import contract and embedded ConfigMap assets                             |
-| `test_failure_runtime_inventory.py`                                              | each failure runtime file list holds every module that its files load             |
-| `test_send_k8s_failure_alert_command.py`                                         | CLI suppression, recovery, and annotation state backends                          |
-| `test_k8s_failure_alert_state_kubernetes.py`                                     | CronJob annotation alert-state API contract                                       |
-| `test_k8s_failure_alert_smtp.py`                                                 | direct SMTP configuration and delivery owner                                      |
-| `test_prometheus_alert_email_bridge.py`                                          | alert selection, transitions, recovery, and outage state                          |
-| `test_prometheus_alert_query.py`                                                 | alert scope settings, scoped firing-series query, and its transport retries       |
-| `test_prometheus_alert_routing.py`                                               | critical-only immediate delivery                                                  |
-| `test_prometheus_failure_targets.py`                                             | owned batch-failure targets and Job-controller rejection pages                    |
-| `test_prometheus_failure_capture.py`                                             | capture queue, state budget, receipts, and child-process errors                   |
-| `test_prometheus_failure_archive.py`                                             | one-alert archive, completion marker, and safe error details                      |
-| `test_prometheus_alert_digest.py`                                                | digest window, history summary, Pacific text, and delivery                        |
-| `test_prometheus_alert_digest_deployment.py`                                     | digest manifest, state owner, schedule, rules, and runtime assets                 |
-| `test_send_k8s_alert_digest.py`                                                  | audited digest email, Slack blocks, and webhook posts                             |
-| `test_prometheus_alert_bridge_deployment.py`                                     | bridge manifest, staged harness assets, and audit query                           |
-| `test_alert_delivery_audit_query.py`                                             | audit sources, read-only SQL, deadlines, and JSON Lines                           |
+| `k8s/failure_logging/test_send_k8s_failure_alert_transitions.py`                 | typed/file/JSON dispatch and validation pair owner                                |
+| `k8s/failure_logging/test_send_k8s_failure_alert_contracts.py`                   | notification, state-runtime, and skip-reason ownership                            |
+| `k8s/failure_logging/test_send_k8s_failure_alert_packaging.py`                   | package-import contract and embedded ConfigMap assets                             |
+| `k8s/failure_logging/test_failure_runtime_inventory.py`                          | each failure runtime file list holds every module that its files load             |
+| `k8s/failure_logging/test_send_k8s_failure_alert_command.py`                     | CLI suppression, recovery, and annotation state backends                          |
+| `k8s/failure_logging/test_failure_alert_state_kubernetes.py`                     | CronJob annotation alert-state API contract                                       |
+| `k8s/failure_logging/test_failure_alert_smtp.py`                                 | direct SMTP configuration and delivery owner                                      |
+| `k8s/monitoring/test_prometheus_alert_email_bridge.py`                           | alert selection, transitions, recovery, and outage state                          |
+| `k8s/monitoring/test_prometheus_alert_query.py`                                  | alert scope settings, scoped firing-series query, and its transport retries       |
+| `k8s/failure_logging/test_prometheus_alert_routing.py`                           | critical-only immediate delivery                                                  |
+| `k8s/monitoring/test_prometheus_failure_targets.py`                              | owned batch-failure targets and Job-controller rejection pages                    |
+| `k8s/monitoring/test_prometheus_failure_capture.py`                              | capture queue, state budget, receipts, and child-process errors                   |
+| `k8s/monitoring/test_prometheus_failure_archive.py`                              | one-alert archive, completion marker, and safe error details                      |
+| `k8s/monitoring/test_prometheus_alert_digest.py`                                 | digest window, history summary, Pacific text, and delivery                        |
+| `k8s/monitoring/test_prometheus_alert_digest_deployment.py`                      | digest manifest, state owner, schedule, rules, and runtime assets                 |
+| `k8s/failure_logging/test_send_k8s_alert_digest.py`                              | audited digest email, Slack blocks, and webhook posts                             |
+| `k8s/monitoring/test_prometheus_alert_bridge_deployment.py`                      | bridge manifest, staged harness assets, and audit query                           |
+| `k8s/monitoring/test_alert_delivery_audit_query.py`                              | audit sources, read-only SQL, deadlines, and JSON Lines                           |
 | `sensors/chirpstack/test_archive_deadman.py`                                     | external heartbeat, SMTP state, and least privilege                               |
 | `test_ihv_cronjob_monitoring_inventory.py`                                       | CronJob coverage, routing, runbooks, and checked-in rules                         |
 | `test_ihv_cronjob_monitoring_replay.py`                                          | executable suspension, failure, freshness, and recovery replays                   |
 | `test_dagster_artifacts_east_copy.py`                                            | East report race, version retention, and publication guards                       |
-| `test_external_cluster_monitor.py`                                               | Mac-side Prometheus and Alertmanager failure-domain checks                        |
+| `k8s/monitoring/test_external_cluster_monitor.py`                                | Mac-side Prometheus and Alertmanager failure-domain checks                        |
 | `common/config/test_script_environment.py`                                       | raw, normalized, and exact environment parsing ownership                          |
-| `test_check_k8s_resource_ratio.py`                                               | manifest policy owner and package command boundary                                |
+| `k8s/dev/test_check_k8s_resource_ratio.py`                                       | manifest policy owner and package command boundary                                |
 | `test_python_maintainability.py`                                                 | duplicate, wrapper, and module fan-in audit                                       |
-| `test_audit_cluster.py`                                                          | complete cluster-audit tables, timestamps, and command failures                   |
+| `k8s/dev/test_audit_cluster.py`                                                  | complete cluster-audit tables, timestamps, and command failures                   |
 | `test_emoji_scan.py`                                                             | emoji scan policy and filesystem matching owner                                   |
 | `test_check_emojis.py`                                                           | emoji package-command reporting boundary                                          |
 | `test_subprocess_helpers.py`                                                     | shared subprocess helper behavior                                                 |
 | `test_kubectl.py`                                                                | shared kubectl command line, JSON body and reply, and failure text                |
-| `test_retry_k8s_job.py`                                                          | retry-Job kubectl calls, exit status, and explicit arguments                      |
-| `test_check_registry_access.py`                                                  | registry push-Secret read and GitLab API access probe                             |
+| `k8s/jobs/test_retry_k8s_job.py`                                                 | retry-Job kubectl calls, exit status, and explicit arguments                      |
+| `k8s/dev/test_check_registry_access.py`                                          | registry push-Secret read and GitLab API access probe                             |
 
 `conftest.py` adds the repo root to `sys.path` so repository tests can import package-owned
 helpers without requiring an editable install.
@@ -961,7 +964,7 @@ package owner and its relevant tests. This example measures only the S3 metadata
 
 ```bash
 ./.venv/bin/python -m pip install pytest-cov
-./.venv/bin/python -m pytest -W error tests/storage/test_s3_object_metadata.py \
+./.venv/bin/python -m pytest -W error tests/storage/s3/test_s3_object_metadata.py \
   --cov=storage.s3.s3_object_metadata \
   --cov-report=term-missing
 ```
