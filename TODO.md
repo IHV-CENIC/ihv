@@ -751,7 +751,13 @@ done.
         dead-man, which reports the Mac delivery backlog as before.
         [Move](tmp/tasks/dev/failure-runtime-qualify-1210/move/README.md)
   - [WAIT] Record the first runs on `322a63b4` of the daily copies, the CVAT backend backups,
-    the sorter, and the restart senders. Wait: their runs on December 12 and 13.
+    the sorter, and the restart senders. On December 12, nine of ten first runs passed: the
+    S3-to-CephFS copy, both regional S3 copies, the Dagster artifact and Qdrant East copies,
+    the CVAT backend West and East backups, the JupyterHub proxy restart, and the sorter. The
+    CVAT backend Central image pull ran out of time.
+    [First runs](tmp/tasks/dev/failure-runtime-qualify-1210/move/first-runs-1212/summary.txt)
+    Wait: the CVAT backend Central run at 06:17 UTC and the eight restart senders on
+    December 13.
   - [WAIT] Move the other live failure runtime consumers to `498566eb`, which passed the
     wrapper, digest, and Lease probes on December 12. The repository pins it on all 40
     references. Only the S3-to-CephFS and CephFS free-space CronJobs run it, from 17:50 UTC on
