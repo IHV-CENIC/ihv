@@ -2,6 +2,15 @@
 
 ## 2026-12-12
 
+- The `sensors` tests now mirror their source folders too. 205 of the 207 flat files in
+  `tests/sensors/` moved, for example to `tests/sensors/influxdb/public_api/` and
+  `tests/sensors/chirpstack/local_archive/`. Names drop the prefix that their folder already
+  says, such as `test_influx_public_` in `public_api/`. Tests whose subject lives in another
+  domain moved there: the 8 sensor-ingestion tests to `tests/ingestion/sensors/`, the 6
+  ChirpStack backup and retention tests to `tests/storage/`, and one test each to
+  `tests/common/config/`, `tests/common/io/`, `tests/GIS/scripts/`, and
+  `tests/k8s/monitoring/`. Two tests that cover several sensor packages stay at the
+  `tests/sensors/` root.
 - A review found no Dagster placement override. The Dagster Deployments, run Pods, and CronJobs
   run in West with audited `NotIn` exclusion profiles. Of the Dagster profiles, only
   `dagster-artifacts-east` excludes `k8s-chase-ci-07.calit2.optiputer.net`, and the regular

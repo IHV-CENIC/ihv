@@ -350,7 +350,7 @@ The shared monitoring reconcile script also applies these alert rules. Run focus
 with:
 
 ```bash
-.venv/bin/python -m pytest -q tests/sensors/test_influx_public_api.py tests/sensors/test_influx_public_monitoring.py tests/sensors/test_influx_public_decoded_measurements.py tests/sensors/test_influx_public_uv_purpleair.py
+.venv/bin/python -m pytest -q tests/sensors/influxdb/public_api/test_api.py tests/sensors/influxdb/public_api/test_monitoring.py tests/sensors/influxdb/public_api/test_decoded_measurements.py tests/sensors/influxdb/public_api/test_uv_purpleair.py
 ```
 
 The monitoring test uses `promtool` to verify burst suppression, sustained firing, and

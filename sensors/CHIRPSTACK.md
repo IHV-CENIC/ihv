@@ -1178,7 +1178,7 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   no-replay decision for the authentication gap.
 - [chirpstack-upgrade.json](../tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json)
   preserves the credential-free version, runtime-owner, backup, and post-upgrade health result.
-- `tests/sensors/test_chirpstack_history_recovery.py` protects query byte order, timestamp
+- `tests/sensors/chirpstack/test_history_recovery.py` protects query byte order, timestamp
   handling, decoding, raw-report authority, deduplication, and settings precedence.
 
 Vendor references:

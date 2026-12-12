@@ -33,7 +33,7 @@ FIELD_CAPTURE_COMPONENT=influx-restore bash k8s/images/build_runtime_image_in_k8
 
 Set changed Python workloads to the emitted `INFLUX_RUNTIME_IMAGE` digest. Set both
 restore-drill manifests to the emitted `INFLUX_RESTORE_IMAGE` digest. Run
-`python -m pytest tests/sensors/test_influx_runtime_images.py` before deployment.
+`python -m pytest tests/sensors/influxdb/runtime/test_images.py` before deployment.
 
 ## Deploy
 
@@ -395,7 +395,7 @@ when the server binaries are outside `PATH`:
 
 ```bash
 INFLUX_TEST_POSTGRES_BIN=/opt/homebrew/opt/postgresql@18/bin direnv exec . \
-  python -m pytest tests/sensors/test_influx_runtime_images.py tests/sensors/test_influx_runtime_recovery.py
+  python -m pytest tests/sensors/influxdb/runtime/test_images.py tests/sensors/influxdb/runtime/test_recovery.py
 ```
 
 The database tests create a private temporary PostgreSQL instance without a TCP listener. They

@@ -1,7 +1,11 @@
 """Propose mirrored test paths from an owner table.
 
 Usage: test_moves.py OWNERS.tsv DOMAIN OVERRIDES.txt > moves.txt
-OVERRIDES lines: test_name owner_dir [new_name]
+
+OWNERS.tsv comes from ``test_owner.py``. OVERRIDES lines hold ``test_name owner_dir
+[new_name]`` for tests whose best folder is wrong. A folder is cut at its first ``k8s`` part
+or non-identifier part, then moved up until it holds a Python file, so manifest and shell
+tests go to the package that owns them. Collisions go to standard error.
 """
 
 import sys
@@ -14,7 +18,21 @@ for line in Path(overrides_path).read_text().splitlines():
     if line.strip() and not line.startswith("#"):
         parts = line.split()
         over[parts[0]] = parts[1:]
-NORMALIZE_TAIL = {"k8s", "scripts", "deploy"}
+
+
+def mirror_parts(owner):
+    """Return the folder parts of the package that a test of ``owner`` mirrors."""
+    parts = Path(owner).parts
+    keep = [parts[0]]
+    for part in parts[1:]:
+        if part == "k8s" or not part.isidentifier():
+            break
+        keep.append(part)
+    while len(keep) > 1 and not any(Path(*keep).glob("*.py")):
+        keep.pop()
+    return tuple(keep)
+
+
 moves = []
 for line in Path(owners_path).read_text().splitlines():
     name, owner, *_ = line.split("\t")
@@ -22,9 +40,7 @@ for line in Path(owners_path).read_text().splitlines():
     if name in over:
         owner = over[name][0]
         new_name = over[name][1] if len(over[name]) > 1 else None
-    parts = Path(owner).parts if owner != "-" else (domain,)
-    while len(parts) > 1 and parts[-1] in NORMALIZE_TAIL:
-        parts = parts[:-1]
+    parts = mirror_parts(owner) if owner != "-" else (domain,)
     owner = "/".join(parts)
     if new_name is None:
         stem = name

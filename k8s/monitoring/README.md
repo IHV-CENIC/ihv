@@ -49,7 +49,7 @@ signals.
 Run the memory regression with `promtool` on `PATH`:
 
 ```bash
-direnv exec . python -m pytest -q tests/sensors/test_thingsboard_influxdb_monitoring.py
+direnv exec . python -m pytest -q tests/k8s/monitoring/test_thingsboard_influxdb_monitoring.py
 ```
 
 The PromQL replay test skips when `promtool` is absent. The other manifest tests still run.
@@ -124,7 +124,7 @@ telemetry. These alerts are sizing signals, not a guarantee of platform complian
 Run the real Prometheus replay with `promtool` on `PATH`:
 
 ```bash
-direnv exec . python -m pytest -q tests/k8s/test_pod_resource_alerts.py tests/sensors/test_thingsboard_influxdb_monitoring.py
+direnv exec . python -m pytest -q tests/k8s/test_pod_resource_alerts.py tests/k8s/monitoring/test_thingsboard_influxdb_monitoring.py
 ```
 
 ## Prometheus email bridge
@@ -636,7 +636,7 @@ applies it. Rules use `team=ihv` and `namespace=nrp-thingsboard` for the existin
 A throttling alert requires at least 30 rejections in a five-minute window for ten minutes. A
 short burst stays silent. See the [API runbook](../../sensors/influxdb/public_api/README.md)
 for limits and response steps. Run its PromQL replay with
-`tests/sensors/test_influx_public_monitoring.py`.
+`tests/sensors/influxdb/public_api/test_monitoring.py`.
 
 ## Independent alert audit during Map recovery
 
