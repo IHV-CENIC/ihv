@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12
+
+- [REORG.md](REORG.md) proposes a shared directory layout, a first sensor exercise, and six
+  phases for adapting IHV to other research sites.
+
 ## 2026-12-11
 
 - Six planar polygon functions moved from the KML parser to `common.values.planar_polygon`. The

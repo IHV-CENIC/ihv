@@ -542,6 +542,8 @@ done.
 
 ### Maintenance
 
+- [x] Document the proposed IHV directory structure and migration plan in [REORG.md](REORG.md).
+
 - [x] Move code out of the remaining live ConfigMaps. ConfigMaps carry only parameters, as the
       Kubernetes ConfigMap guidance describes. The December 9 survey found 55 code ConfigMaps.
       Six more held build contexts: two notebook Dockerfiles and four `buildctx-*` archives.
