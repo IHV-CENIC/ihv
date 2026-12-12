@@ -27,7 +27,7 @@ from sensors.dashboard.thingsboard.weather_station.chart_specs import (
     UV_A_SERIES_SPECS as _UV_A_SERIES_SPECS,
     WIND_COMPONENT_SERIES_SPECS as _WIND_COMPONENT_SERIES_SPECS,
 )
-from sensors.thingsboard.gdd_daily_contract import KSTS_DEVICE_ID as _KSTS_DEVICE_ID
+from sensors.thingsboard.gdd.daily_contract import KSTS_DEVICE_ID as _KSTS_DEVICE_ID
 from sensors.thingsboard.thingsboard_datasource_payloads import (
     configure_data_key_post_processing,
 )

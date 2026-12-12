@@ -55,7 +55,7 @@ sensors/replay/fleet/packets.py
 sensors/replay/fleet/planning.py
 sensors/replay/fleet/serialization.py
 sensors/replay/fleet/sources.py
-sensors/thingsboard/apogee_uv_records.py
+sensors/thingsboard/apogee_uv/records.py
 sensors/thingsboard/thingsboard_auth.py
 sensors/thingsboard/thingsboard_telemetry_batches.py
 sensors/thingsboard/thingsboard_telemetry_writes.py

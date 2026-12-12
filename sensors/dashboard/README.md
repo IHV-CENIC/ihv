@@ -102,27 +102,27 @@ credentials.
 - `sensors/dashboard/thingsboard/block_growing_degree_days.json`: the public five-card block
   GDD dashboard with an overview and four block-specific air/soil comparisons
 
-- `sensors/thingsboard/block_gdd_sources.py`: the exact block, slope, CO2-temperature, and
+- `sensors/thingsboard/gdd/block_sources.py`: the exact block, slope, CO2-temperature, and
   single- or four-probe soil-temperature source mapping owner
 
-- `sensors/thingsboard/block_gdd.py`: corrected air/soil series mathematics. It resolves daily
-  components directly over repository-wide finite-float normalization. It owns one typed KSTS
-  fallback specification and builder for the exact CO2/soil offsets and provenance. Its
+- `sensors/thingsboard/gdd/block_series.py`: corrected air/soil series mathematics. It resolves
+  daily components directly over repository-wide finite-float normalization. It owns one typed
+  KSTS fallback specification and builder for the exact CO2/soil offsets and provenance. Its
   complete-until-gap cumulative policy continues auditing later unresolved dates
 
-- `sensors/thingsboard/block_gdd_plan.py`: complete season preparation binding deterministic
+- `sensors/thingsboard/gdd/block_plan.py`: complete season preparation binding deterministic
   block, slope, and quad-soil corrected telemetry to matching credential-free coverage and
   correction evidence
 
-- `sensors/thingsboard/block_gdd_materialization.py`: one typed curve-kind materializer over
+- `sensors/thingsboard/gdd/block_materialization.py`: one typed curve-kind materializer over
   the exact telemetry key families, plan contract, and deterministic per-device timestamp
   merging and ordering
 
-- `sensors/thingsboard/block_gdd_telemetry.py`: exact vineyard-local server-side daily source
+- `sensors/thingsboard/gdd/block_telemetry.py`: exact vineyard-local server-side daily source
   averages plus derived-field readback verification over repository-wide finite-float
   normalization
 
-- `sensors/thingsboard/backfill_block_gdd.py`: dry-run-first live collection, optional block
+- `sensors/thingsboard/gdd/backfill_block.py`: dry-run-first live collection, optional block
   GDD materialization, exact readback verification, intermediate failure persistence, and CLI
   orchestration over the repository JSON report emitter
 
@@ -232,38 +232,39 @@ credentials.
   finite exact-integer normalization. The PurpleAir, ChirpStack replay, ThingsBoard, fleet
   recovery, Weather.gov, NOAA, sensor history, UgCS, GPS, and altitude adapters reuse it
 
-- `sensors/thingsboard/ksts_archive_normalization.py`: complete NOAA KSTS CSV normalization. It
-  owns unit conversion, daily-summary selection, equal-weighted day/hour aggregation for
-  temperature and humidity, trace rain, local-day timestamps, telemetry keys, rounding, and
-  cumulative GDD over the shared calculation contract. Typed daily recovery remains private
+- `sensors/thingsboard/gdd/ksts_archive_normalization.py`: complete NOAA KSTS CSV
+  normalization. It owns unit conversion, daily-summary selection, equal-weighted day/hour
+  aggregation for temperature and humidity, trace rain, local-day timestamps, telemetry keys,
+  rounding, and cumulative GDD over the shared calculation contract. Typed daily recovery
+  remains private
 
-- `sensors/thingsboard/ksts_archive_source.py`: official LCD version/URL selection, NOAA
+- `sensors/thingsboard/gdd/ksts_archive_source.py`: official LCD version/URL selection, NOAA
   download, inclusive year-range orchestration, and normalized coverage reporting
 
-- `sensors/thingsboard/backfill_ksts_historical.py`: the authenticated, idempotent KSTS archive
-  backfill command and durable report owner over the repository JSON emitter
+- `sensors/thingsboard/gdd/backfill_ksts_historical.py`: the authenticated, idempotent KSTS
+  archive backfill command and durable report owner over the repository JSON emitter
 
-- `sensors/thingsboard/gdd_daily_contract.py`: canonical ATMOS/KSTS device IDs, tracked season
+- `sensors/thingsboard/gdd/daily_contract.py`: canonical ATMOS/KSTS device IDs, tracked season
   range and ATMOS availability, vineyard timezone and exact day/season boundaries,
   base-temperature and unrounded daily/cumulative GDD calculation policy, and stable
   derived-record timestamps
 
-- `sensors/thingsboard/gdd_cli_dates.py`: shared ISO date argument parsing and last-complete
+- `sensors/thingsboard/gdd/cli_dates.py`: shared ISO date argument parsing and last-complete
   vineyard-day defaults for daily GDD materialization commands
 
-- `sensors/thingsboard/hybrid_gdd_records.py`: pure source selection, output telemetry keys,
+- `sensors/thingsboard/gdd/hybrid_records.py`: pure source selection, output telemetry keys,
   and corrected ATMOS/KSTS record serialization
 
-- `sensors/thingsboard/hybrid_gdd_backfill.py`: ThingsBoard aggregate-shape adaptation and
+- `sensors/thingsboard/gdd/hybrid_temperatures.py`: ThingsBoard aggregate-shape adaptation and
   daily ATMOS/KSTS source collection over repository-wide finite-float coercion
 
-- `sensors/thingsboard/backfill_hybrid_gdd.py`: the authenticated 2026 GDD materialization
+- `sensors/thingsboard/gdd/backfill_hybrid.py`: the authenticated 2026 GDD materialization
   command for the ATMOS and KSTS devices, with optional reports delegated to the repository
   JSON emitter
 
-- `sensors/thingsboard/ksts_daily_summary_gaps.py` and `backfill_ksts_daily_summary_gaps.py`:
-  official NCEI Data Service recovery and exact-readback ownership for missing KSTS daily
-  summary temperatures
+- `sensors/thingsboard/gdd/ksts_daily_summary_gaps.py` and
+  `backfill_ksts_daily_summary_gaps.py`: official NCEI Data Service recovery and exact-readback
+  ownership for missing KSTS daily summary temperatures
 
 - `sensors/thingsboard/weather_gov_station.py`: the station identity, GeoJSON adaptation,
   vineyard-distance ranking, and nearest-station owner over the repository shared unit-selected
@@ -534,16 +535,16 @@ credentials.
   credential-free 150,210-row write result and complete zero-missing post-apply reread for
   retained SU-221 raw telemetry
 
-- `sensors/thingsboard/apogee_uv_records.py`: pure SU-221 response decoding, duplicate and
+- `sensors/thingsboard/apogee_uv/records.py`: pure SU-221 response decoding, duplicate and
   conflict policy, bounded invalid-row evidence, and timestamp-preserving missing-record plans
 
-- `sensors/thingsboard/apogee_uv_replay_sources.py`: exact device discovery, first-retained
+- `sensors/thingsboard/apogee_uv/replay_sources.py`: exact device discovery, first-retained
   timestamp lookup, bounded dual-key ThingsBoard reads, row-limit protection, and chunk plans
 
-- `sensors/thingsboard/apogee_uv_backfill.py`: typed replay settings, batched writes, retry
-  accounting, and resumable checkpoint state over direct source plans
+- `sensors/thingsboard/apogee_uv/replay_execution.py`: typed replay settings, batched writes,
+  retry accounting, and resumable checkpoint state over direct source plans
 
-- `sensors/thingsboard/backfill_apogee_uv.py`: dry-run-first replay, apply verification, final
+- `sensors/thingsboard/apogee_uv/backfill.py`: dry-run-first replay, apply verification, final
   result classification, and report command orchestration
 
 - `sensors/thingsboard/atmos41_telemetry_normalizer.js`: the versioned ATMOS 41 Gen2 `R0!`
@@ -570,15 +571,15 @@ credentials.
   validation, graph-planner selection, and exact operator messages configured through the
   shared command owner
 
-- `sensors/thingsboard/rolling_rainfall_contract.py`: immutable ThingsBoard 4.3 owner for the
-  ATMOS 41 rolling 24-hour and 10-day rainfall arguments, payloads, and point/state/TBEL
-  capacity contracts
+- `sensors/thingsboard/rainfall/contract.py`: immutable ThingsBoard 4.3 owner for the ATMOS 41
+  rolling 24-hour and 10-day rainfall arguments, payloads, and point/state/TBEL capacity
+  contracts
 
-- `sensors/thingsboard/rolling_rainfall_backfill.py`: direct owner for pure rolling totals,
+- `sensors/thingsboard/rainfall/backfill.py`: direct owner for pure rolling totals,
   missing-only planning, approval hashes, bounded writes, and exact readback verification
 
-- `sensors/thingsboard/rolling_rainfall_calculated_field.py`: live capacity/expression
-  preflights, idempotent calculated-field reconciliation, evidence output, and CLI composition
+- `sensors/thingsboard/rainfall/calculated_field.py`: live capacity/expression preflights,
+  idempotent calculated-field reconciliation, evidence output, and CLI composition
 
 - `sensors/dashboard/thingsboard/weather_station/chart_specs.py`: immutable owner for ATMOS
   telemetry series, imperial conversion scripts, and stable chart-axis assignments
@@ -1417,7 +1418,7 @@ reads the latest ThingsBoard keys and configured InfluxDB token-probe status.
 `sensors.chirpstack.audit_apogee_uv` owns pure cross-sink correlation, credential-free report
 assembly, and the CLI.
 
-The missing-only `sensors.thingsboard.backfill_apogee_uv` command replayed all 150,210
+The missing-only `sensors.thingsboard.apogee_uv.backfill` command replayed all 150,210
 decodable raw rows that lacked the canonical key. It proved zero remained missing. ThingsBoard
 has no earlier source. The current device appeared 47.834 seconds before its first packet on
 2026-05-28.
@@ -1786,14 +1787,14 @@ normalizer-owned interval value on its left axis and persisted `rainfallRolling2
 `rainfallRolling10d` totals on its right axis. Two ThingsBoard 4.3 Script calculated fields
 parameterize `TS_ROLLING` `atmos41Precipitation` arguments with 86,400,000-ms and
 864,000,000-ms windows, sum the source intervals, and persist each result at `ctx.latestTs`.
-The immutable field/capacity policy lives in `rolling_rainfall_contract`. Reusable pure totals,
-missing-only plans, approved writes, and readback verification live in
-`rolling_rainfall_backfill`. `rolling_rainfall_calculated_field` composes them with live field
-preflights and reconciliation. No aggregate compatibility surface is retained. The dashboard
-converts all three millimetre series to inches with three decimals. `Latest` is independent of
-the selected dashboard time window, and the legend suppresses `Total` because summing an
-already rolling line is not meaningful. Lightning has separate count and distance axes rather
-than sharing the rainfall scale.
+The immutable field/capacity policy lives in `sensors/thingsboard/rainfall/contract.py`.
+Reusable pure totals, missing-only plans, approved writes, and readback verification live in
+`sensors/thingsboard/rainfall/backfill.py`. `sensors/thingsboard/rainfall/calculated_field.py`
+composes them with live field preflights and reconciliation. No aggregate compatibility surface
+is retained. The dashboard converts all three millimetre series to inches with three decimals.
+`Latest` is independent of the selected dashboard time window, and the legend suppresses
+`Total` because summing an already rolling line is not meaningful. Lightning has separate count
+and distance axes rather than sharing the rainfall scale.
 
 The 4,000- and 40,000-point argument limits cover the observed 2,849-point daily maximum and a
 complete 10-day window. The owner refuses to create or update either field unless the tenant
@@ -1810,11 +1811,11 @@ the reported missing-only SHA-256 and value count, then repeat the exact boundar
 approvals:
 
 ```bash
-python -m sensors.thingsboard.rolling_rainfall_calculated_field \
+python -m sensors.thingsboard.rainfall.calculated_field \
   --backfill-end-ts <frozen-source-latest-ts> \
   --backfill-window-days 7 \
   --report tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_10d_plan.json
-python -m sensors.thingsboard.rolling_rainfall_calculated_field \
+python -m sensors.thingsboard.rainfall.calculated_field \
   --apply \
   --snapshot tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_runtime_repair_before.json \
   --report tmp/tasks/sensors/thingsboard/evidence/rolling_rainfall_calculated_fields_10d_live.json \
@@ -1877,14 +1878,15 @@ Internally, `gdd/dashboard_series.py` owns the post-processing scripts, telemetr
 construction, complete cumulative datasource cloning, and daily-versus-cumulative axis policy.
 `gdd/dashboard_widgets.py` consumes that owner directly and retains stable widget IDs and chart
 payloads. `gdd/dashboard_layout.py` independently owns their matching main-layout cells.
-`gdd_daily_contract.py` is the direct owner for the tracked 2020–2026 season range, exact
-January-through-September bounds, vineyard timezone, ATMOS/KSTS device identities, and
-unrounded base-50-F accumulation consumed by the Python generators and embedded JavaScript
-assets. `gdd/dashboard_generation.py` remains the composition root for the selected-year
-timewindow. Strict chart selection belongs to `thingsboard_dashboard_templates.py`, while
-`thingsboard_generated_dashboard_export.py` owns export metadata, server-assigned field
-cleanup, and the shared source/output CLI. The generator consumes those owners and both direct
-widget/layout maps without re-exporting any lower-level construction surface.
+`sensors/thingsboard/gdd/daily_contract.py` is the direct owner for the tracked 2020–2026
+season range, exact January-through-September bounds, vineyard timezone, ATMOS/KSTS device
+identities, and unrounded base-50-F accumulation consumed by the Python generators and embedded
+JavaScript assets. `gdd/dashboard_generation.py` remains the composition root for the
+selected-year timewindow. Strict chart selection belongs to
+`thingsboard_dashboard_templates.py`, while `thingsboard_generated_dashboard_export.py` owns
+export metadata, server-assigned field cleanup, and the shared source/output CLI. The generator
+consumes those owners and both direct widget/layout maps without re-exporting any lower-level
+construction surface.
 
 Corrected ATMOS uses the vineyard sensor whenever a local calendar day has any valid
 `airTemperature` telemetry and consults KSTS only when ATMOS is missing. Through August 4, all
@@ -1926,7 +1928,7 @@ timestamp/value after apply.
 Backfill or refresh the daily archive with:
 
 ```bash
-python -m sensors.thingsboard.backfill_ksts_historical \
+python -m sensors.thingsboard.gdd.backfill_ksts_historical \
   --start-year 2020 \
   --end-year 2026 \
   --apply \
@@ -1936,7 +1938,7 @@ python -m sensors.thingsboard.backfill_ksts_historical \
 Materialize both 2026 GDD series with:
 
 ```bash
-python -m sensors.thingsboard.backfill_hybrid_gdd \
+python -m sensors.thingsboard.gdd.backfill_hybrid \
   --apply \
   --report tmp/tasks/sensors/thingsboard/evidence/hybrid_gdd_2026_backfill.json
 ```
@@ -1973,7 +1975,7 @@ temperatures. Cumulative curves stop rather than resume after any unresolved day
 Refresh or backfill the complete current season with:
 
 ```bash
-python -m sensors.thingsboard.backfill_block_gdd \
+python -m sensors.thingsboard.gdd.backfill_block \
   --apply \
   --report tmp/tasks/sensors/thingsboard/evidence/block_gdd_2026_backfill.json
 ```

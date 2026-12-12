@@ -12,7 +12,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from sensors.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd.daily_contract import (
     ATMOS_GDD_SEASON_YEARS,
     FIRST_GDD_SEASON_YEAR,
     LATEST_GDD_SEASON_YEAR,

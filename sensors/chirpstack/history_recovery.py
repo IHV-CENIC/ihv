@@ -16,7 +16,7 @@ from common.values.time_helpers import (
     format_unix_timestamp_ms,
     parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc,
 )
-from sensors.thingsboard.apogee_uv_records import parse_uv_w_m2
+from sensors.thingsboard.apogee_uv.records import parse_uv_w_m2
 
 
 class MilesightFamily(StrEnum):

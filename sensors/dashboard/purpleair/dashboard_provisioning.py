@@ -10,7 +10,7 @@ from sensors.purpleair import thingsboard_device as _device_profile
 from sensors.dashboard.purpleair.dashboard_chart_specs import DASHBOARD_TITLE
 from sensors.dashboard.purpleair.dashboard_generation import build_public_dashboard
 from sensors.thingsboard import thingsboard_reference_device as _reference_device
-from sensors.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
+from sensors.thingsboard.gdd.daily_contract import ATMOS41_DEVICE_ID
 from sensors.thingsboard.thingsboard_transport import (
     ThingsBoardSession,
     session_request,

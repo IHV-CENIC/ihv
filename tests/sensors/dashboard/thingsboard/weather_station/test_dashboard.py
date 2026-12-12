@@ -10,7 +10,7 @@ from sensors.dashboard.thingsboard.weather_station import (
 from sensors.dashboard.thingsboard.weather_station.dashboard_generation import (
     build_weather_station_dashboard,
 )
-from sensors.thingsboard.gdd_daily_contract import KSTS_DEVICE_ID
+from sensors.thingsboard.gdd.daily_contract import KSTS_DEVICE_ID
 from sensors.dashboard.thingsboard.weather_station.chart_specs import (
     CELSIUS_TO_FAHRENHEIT_POST_FUNC,
     KILOMETERS_TO_MILES_POST_FUNC,
@@ -30,7 +30,7 @@ from sensors.dashboard.thingsboard.weather_station.dashboard_widgets import (
     WIND_WIDGET_ID,
     build_weather_station_widgets,
 )
-from sensors.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd.daily_contract import (
     ATMOS41_DEVICE_ID as WEATHER_STATION_DEVICE_ID,
 )
 from common.io.json_helpers import load_json_object

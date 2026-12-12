@@ -9,21 +9,21 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from sensors.thingsboard.block_gdd_materialization import (
+from sensors.thingsboard.gdd.block_materialization import (
     BLOCK_CUMULATIVE_GDD_KEY as _BLOCK_CUMULATIVE_GDD_KEY,
     BLOCK_SOIL_CUMULATIVE_GDD_KEY as _BLOCK_SOIL_CUMULATIVE_GDD_KEY,
     SOIL_CUMULATIVE_GDD_KEY as _SOIL_CUMULATIVE_GDD_KEY,
 )
-from sensors.thingsboard.block_gdd_sources import BlockGddSources
-from sensors.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd.block_sources import BlockGddSources
+from sensors.thingsboard.gdd.daily_contract import (
     ATMOS41_DEVICE_ID as _ATMOS41_DEVICE_ID,
     KSTS_DEVICE_ID as _KSTS_DEVICE_ID,
 )
 from sensors.dashboard.thingsboard.gdd.dashboard_series import (
     CumulativeGddSeries as _CumulativeGddSeries,
 )
-from sensors.thingsboard.hybrid_gdd_records import CUMULATIVE_GDD_KEY as _CUMULATIVE_GDD_KEY
-from sensors.thingsboard.ksts_archive_normalization import (
+from sensors.thingsboard.gdd.hybrid_records import CUMULATIVE_GDD_KEY as _CUMULATIVE_GDD_KEY
+from sensors.thingsboard.gdd.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY as _KSTS_CUMULATIVE_GDD_KEY,
 )
 from sensors.dashboard.thingsboard.thingsboard_dashboard_templates import (

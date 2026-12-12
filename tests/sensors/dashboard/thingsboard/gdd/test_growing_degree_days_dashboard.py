@@ -10,7 +10,7 @@ import sensors.dashboard.thingsboard.gdd.dashboard_generation as generation
 import sensors.dashboard.thingsboard.gdd.dashboard_layout as layout_owner
 import sensors.dashboard.thingsboard.gdd.dashboard_timewindow as timewindow_owner
 import sensors.dashboard.thingsboard.gdd.dashboard_widgets as widget_owner
-from sensors.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd.daily_contract import (
     ATMOS41_DEVICE_ID,
     DAY_MS,
     KSTS_DEVICE_ID,
@@ -32,11 +32,11 @@ from sensors.dashboard.thingsboard.gdd.dashboard_widgets import (
 from sensors.dashboard.thingsboard.gdd.dashboard_generation import (
     build_growing_degree_days_dashboard,
 )
-from sensors.thingsboard.hybrid_gdd_records import (
+from sensors.thingsboard.gdd.hybrid_records import (
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
 )
-from sensors.thingsboard.ksts_archive_normalization import (
+from sensors.thingsboard.gdd.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
@@ -132,11 +132,11 @@ def test_gdd_generator_composes_direct_widget_and_layout_owners() -> None:
     assert not hasattr(widget_owner, "build_gdd_dashboard_content")
     assert layout_owner.__all__ == ["build_gdd_dashboard_layout"]
     assert "build_gdd_dashboard_widgets" in widget_owner.__all__
-    assert "gdd_daily_contract import" in Path(widget_owner.__file__).read_text(
+    assert "gdd.daily_contract import" in Path(widget_owner.__file__).read_text(
         encoding="utf-8"
     )
     timewindow_source = Path(timewindow_owner.__file__).read_text(encoding="utf-8")
-    assert "gdd_daily_contract import" in timewindow_source
+    assert "gdd.daily_contract import" in timewindow_source
     assert "gdd.dashboard_widgets import" not in timewindow_source
     for retired_widget_export in (
         "DAY_MS",

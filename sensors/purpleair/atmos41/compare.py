@@ -11,7 +11,7 @@ from sensors.purpleair import thingsboard_device as _device_profile
 from sensors.purpleair.atmos41.comparison import build_comparison_report
 from sensors.purpleair.atmos41.comparison_series import timeseries_values
 from sensors.thingsboard import thingsboard_reference_device as _reference_device
-from sensors.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
+from sensors.thingsboard.gdd.daily_contract import ATMOS41_DEVICE_ID
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries
 from common.io.json_helpers import emit_json_report, write_json

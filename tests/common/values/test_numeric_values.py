@@ -12,12 +12,10 @@ from sensors.purpleair import api_telemetry as purpleair_api_telemetry
 from sensors.purpleair import telemetry as purpleair_telemetry
 from sensors.purpleair import telemetry_values as purpleair_telemetry_values
 from sensors.thingsboard import ts_kv
-from sensors.thingsboard import (
-    block_gdd,
-    block_gdd_telemetry,
-    ksts_daily_summary_gaps,
-    weather_gov_telemetry,
-)
+from sensors.thingsboard import weather_gov_telemetry
+from sensors.thingsboard.gdd import block_series
+from sensors.thingsboard.gdd import block_telemetry
+from sensors.thingsboard.gdd import ksts_daily_summary_gaps
 from ingestion.gps import altitude_summaries
 from ingestion.odm import direct_odm_batch_profiles
 from ingestion.contracts import filename_metadata
@@ -241,8 +239,8 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
     ]
     assert find_spec("sensors.dashboard.numeric_values") is None
     assert find_spec("ingestion.value_helpers") is None
-    assert not hasattr(block_gdd, "_finite")
-    assert not hasattr(block_gdd_telemetry, "_finite_value")
+    assert not hasattr(block_series, "_finite")
+    assert not hasattr(block_telemetry, "_finite_value")
     assert not hasattr(ksts_daily_summary_gaps, "_finite_temperature")
     assert ts_kv.exact_int is numeric_values.exact_int
     assert serialization._exact_int is numeric_values.exact_int

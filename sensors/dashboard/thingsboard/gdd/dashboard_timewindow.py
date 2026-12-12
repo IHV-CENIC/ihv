@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sensors.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd.daily_contract import (
     DAY_MS,
     FIRST_GDD_SEASON_YEAR,
     LATEST_GDD_SEASON_YEAR,

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sensors.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd.daily_contract import (
     ATMOS41_DEVICE_ID as _ATMOS41_DEVICE_ID,
     KSTS_DEVICE_ID as _KSTS_DEVICE_ID,
 )
@@ -23,11 +23,11 @@ from sensors.dashboard.thingsboard.gdd.multi_year_widget import (
     dashboard_widget as multi_year_dashboard_widget,
 )
 from sensors.dashboard.thingsboard.gdd.year_selector_widget import dashboard_widget
-from sensors.thingsboard.hybrid_gdd_records import (
+from sensors.thingsboard.gdd.hybrid_records import (
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,
 )
-from sensors.thingsboard.ksts_archive_normalization import (
+from sensors.thingsboard.gdd.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )

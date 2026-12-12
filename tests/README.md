@@ -251,7 +251,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/chirpstack/test_em500_co2_local_history.py`                             | EM500 local history integrity, matching, and resume                               |
 | `sensors/chirpstack/test_em500_co2_reconciliation_proofs.py`                     | persisted EM500 and fleet reconciliation artifacts                                |
 | `sensors/chirpstack/test_apogee_uv_codec.py`                                     | UV sink sources, shared uplinks, correlation boundaries                           |
-| `sensors/thingsboard/test_apogee_uv_backfill.py`                                 | direct UV records, sources, and replay runtime                                    |
+| `sensors/thingsboard/apogee_uv/test_backfill.py`                                 | direct UV records, sources, and replay runtime                                    |
 | `sensors/thingsboard/test_weather_gov_observation_sync.py`                       | collector composition and RFC3339 owner boundaries                                |
 | `sensors/thingsboard/test_weather_gov_provisioning.py`                           | KSTS profile, device, backfill, and CLI ownership                                 |
 | `sensors/thingsboard/test_weather_gov_sync_deployment.py`                        | collector manifest, staging, and importability                                    |
@@ -280,12 +280,12 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/thingsboard/test_telemetry_reads.py`                                    | direct snapshot and windowed read ownership                                       |
 | `sensors/dashboard/thingsboard/weather_station/test_chart_specs.py`              | immutable chart specification and owner boundaries                                |
 | `sensors/dashboard/thingsboard/weather_station/test_chart_policy.py`             | exported widget mutation policy and composition                                   |
-| `sensors/thingsboard/test_hybrid_gdd_backfill.py`                                | direct GDD policy, record, and read owner boundaries                              |
+| `sensors/thingsboard/gdd/test_hybrid.py`                                         | direct GDD policy, record, and read owner boundaries                              |
 | `sensors/dashboard/thingsboard/gdd/test_dashboard_series.py`                     | shared GDD data-key and chart-series policy                                       |
 | `sensors/dashboard/thingsboard/gdd/test_multi_year_widget.py`                    | direct GDD series, template, controller, widget                                   |
 | `sensors/dashboard/thingsboard/gdd/test_growing_degree_days_dashboard.py`        | direct GDD widget, layout, and artifact parity                                    |
-| `sensors/thingsboard/test_block_gdd.py`                                          | block GDD math, plan, reporting, and materialization                              |
-| `sensors/thingsboard/test_block_gdd_dashboard.py`                                | direct block GDD overview/detail and artifact parity                              |
+| `sensors/thingsboard/gdd/test_block.py`                                          | block GDD math, plan, reporting, and materialization                              |
+| `sensors/dashboard/thingsboard/gdd/test_block_dashboard.py`                      | direct block GDD overview/detail and artifact parity                              |
 | `sensors/dashboard/thingsboard/soil/test_generate_sensors_by_block_dashboard.py` | soil widget/layout owners and artifact parity                                     |
 | `GIS/sensor_sheet/test_device_block_map_collection.py`                           | device-block-map payload collection output                                        |
 | `GIS/sensor_sheet/test_device_block_map_resolution.py`                           | device-block-map record resolution helpers                                        |

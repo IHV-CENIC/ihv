@@ -5,7 +5,7 @@ widget controller. It filters supported vineyard seasons and sources, projects t
 one leap-year month/day axis, and returns stable series and axis ticks without DOM access.
 """
 
-from sensors.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd.daily_contract import (
     FIRST_GDD_SEASON_YEAR,
     LATEST_GDD_SEASON_YEAR,
     SEASON_END_DAY,

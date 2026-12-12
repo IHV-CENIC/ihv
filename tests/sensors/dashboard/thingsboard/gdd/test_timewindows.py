@@ -8,7 +8,7 @@ from sensors.dashboard.thingsboard.gdd.dashboard_timewindow import (
     comparison_timewindow,
     configure_gdd_timewindow,
 )
-from sensors.thingsboard.gdd_daily_contract import DAY_MS
+from sensors.thingsboard.gdd.daily_contract import DAY_MS
 
 
 @pytest.mark.parametrize("configuration", [{}, {"timewindow": None}, {"timewindow": []}])

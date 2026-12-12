@@ -1,0 +1,151 @@
+"""Backfill 2026 ATMOS GDD, using KSTS only when ATMOS temperature is missing.
+
+The command composes pure hybrid-GDD planning with the shared ThingsBoard telemetry-write
+owner, then persists an optional audit report for dry-run or applied execution.
+"""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from sensors.thingsboard.gdd.daily_contract import (
+    ATMOS41_DEVICE_ID,
+    KSTS_DEVICE_ID,
+    LATEST_GDD_SEASON_YEAR,
+    TIMEZONE,
+    season_bounds,
+)
+from sensors.thingsboard.gdd.cli_dates import (
+    last_complete_vineyard_date,
+    parse_iso_date_argument,
+)
+from sensors.thingsboard.gdd.hybrid_temperatures import collect_hybrid_temperatures
+from sensors.thingsboard.gdd.hybrid_records import (
+    CUMULATIVE_GDD_KEY,
+    DAILY_GDD_KEY,
+    MEAN_TEMPERATURE_KEY,
+    TEMPERATURE_SOURCE_KEY,
+    build_hybrid_records,
+    build_ksts_gdd_records,
+)
+from sensors.thingsboard.gdd.ksts_archive_normalization import (
+    KSTS_CUMULATIVE_GDD_KEY,
+    KSTS_DAILY_GDD_KEY,
+)
+from sensors.thingsboard.thingsboard_auth import (
+    THINGSBOARD_CREDENTIALS_PATH,
+    load_authenticated_session,
+)
+from sensors.thingsboard.thingsboard_telemetry_writes import write_device_batch
+from common.io.json_helpers import emit_json_report
+from common.values.summary_values import sorted_string_counts as _sorted_string_counts
+
+
+DEFAULT_START_DATE = season_bounds(LATEST_GDD_SEASON_YEAR)[0].date()
+
+
+def main() -> int:
+    """Build the auditable gap-filled series and optionally write it to ATMOS."""
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--start-date", type=parse_iso_date_argument, default=DEFAULT_START_DATE
+    )
+    parser.add_argument(
+        "--end-date",
+        type=parse_iso_date_argument,
+        default=last_complete_vineyard_date(),
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=THINGSBOARD_CREDENTIALS_PATH,
+    )
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument(
+        "--skip-ksts-write",
+        action="store_true",
+        help=(
+            "Write only corrected ATMOS telemetry when KSTS GDD is owned by the archive "
+            "import."
+        ),
+    )
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    if args.start_date > args.end_date:
+        parser.error("--start-date must not be after --end-date")
+    if args.start_date.year != args.end_date.year:
+        parser.error("one run must stay within a single calendar year")
+    if args.apply and args.report is None:
+        parser.error("--report is required with --apply")
+
+    session = load_authenticated_session(args.config)
+    temperatures = collect_hybrid_temperatures(
+        session,
+        start_date=args.start_date,
+        end_date=args.end_date,
+    )
+    records, ksts_filled_dates, unresolved_dates = build_hybrid_records(temperatures)
+    ksts_records, ksts_unresolved_dates = build_ksts_gdd_records(
+        (day, ksts_temperature) for day, _atmos_temperature, ksts_temperature in temperatures
+    )
+    report: dict[str, Any] = {
+        "deviceId": ATMOS41_DEVICE_ID,
+        "startDate": args.start_date.isoformat(),
+        "endDate": args.end_date.isoformat(),
+        "daysConsidered": (args.end_date - args.start_date).days + 1,
+        "records": len(records),
+        "sourceCounts": _sorted_string_counts(
+            record["values"][TEMPERATURE_SOURCE_KEY] for record in records
+        ),
+        "kstsFilledDates": ksts_filled_dates,
+        "unresolvedDates": unresolved_dates,
+        "keys": [
+            DAILY_GDD_KEY,
+            CUMULATIVE_GDD_KEY,
+            MEAN_TEMPERATURE_KEY,
+            TEMPERATURE_SOURCE_KEY,
+        ],
+        "kstsDeviceId": KSTS_DEVICE_ID,
+        "kstsRecords": len(ksts_records),
+        "kstsCumulativeEndDate": (
+            datetime.fromtimestamp(ksts_records[-1]["ts"] / 1000, tz=TIMEZONE)
+            .date()
+            .isoformat()
+            if ksts_records
+            else None
+        ),
+        "kstsUnresolvedDates": ksts_unresolved_dates,
+        "kstsKeys": [KSTS_DAILY_GDD_KEY, KSTS_CUMULATIVE_GDD_KEY],
+        "baseTemperatureC": 10.0,
+        "apply": args.apply,
+        "skipKstsWrite": args.skip_ksts_write,
+        "written": 0,
+        "kstsWritten": 0,
+    }
+    if args.apply and records:
+        retries, failure = write_device_batch(session, ATMOS41_DEVICE_ID, records)
+        report["writeRetries"] = retries
+        if failure is not None:
+            raise RuntimeError(f"hybrid GDD telemetry write failed: {failure}")
+        report["written"] = len(records)
+    if args.apply and ksts_records and not args.skip_ksts_write:
+        retries, failure = write_device_batch(session, KSTS_DEVICE_ID, ksts_records)
+        report["kstsWriteRetries"] = retries
+        if failure is not None:
+            raise RuntimeError(f"KSTS GDD telemetry write failed: {failure}")
+        report["kstsWritten"] = len(ksts_records)
+    emit_json_report(
+        report,
+        output_path=args.report,
+        create_parents=False,
+        sort_keys=False,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

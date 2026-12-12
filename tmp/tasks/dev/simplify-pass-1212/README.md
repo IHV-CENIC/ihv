@@ -91,8 +91,10 @@ choice.
 
 ### Wave 4: splits with manifest or installed paths
 
-15. [ ] `sensors/thingsboard` (75): `gdd/`, `weather_gov/`, `rule_chains/`, `upgrade_backup/`,
-        `kafka/`, `apogee_uv/`. The client stays at the root.
+15. [/] `sensors/thingsboard` (75): `gdd/`, `weather_gov/`, `rule_chains/`, `upgrade_backup/`,
+    `kafka/`, `apogee_uv/`. The client stays at the root. Slice 20 made `gdd/` (with KSTS),
+    `rainfall/`, and `apogee_uv/`. [WAIT] `weather_gov/`. Wait: the collector image stages it
+    and a CronJob names it, so it moves with an image rebuild and pin.
 16. [ ] `sensors/chirpstack` (56): `milesight/` (26). `sensors/influxdb`: `operator/` (12).
 17. [ ] `ingestion/odm` (58): `direct/`, `sorted/`, `survey/`. `ingestion/dagster` (74):
         `health/`, `production/`, `sorted/`, `upload_watcher/`, `standalone/`, `review/`.
@@ -109,7 +111,9 @@ choice.
 21. [ ] Media-file suffix sets: one leaf module of named base sets in `ingestion/contracts/`.
         Callers keep their own sets (they differ, RISKY to merge).
 22. [x] One owner for the YOLO vineyard labels (slice 18) (4 copies match the CVAT label JSON).
-23. [ ] Dragino codec merge (`dragino_codec_safety` and `dragino_history_codec`).
+23. [SKIP] Dragino codec merge (`dragino_codec_safety` and `dragino_history_codec`). Blocker:
+    the local archive image and the Mac archive deploy stage only `dragino_history_codec.py`. A
+    merge would ship the live hardening code to the archive host.
 24. [x] `dev.checks` and `dev.tools` cycle (slice 19): move `normalized_python` into
         `python_source_facts`.
 25. [ ] Docs: the layout tables in `README.md` and `ARCHITECTURE.md` (`glasses/`,
@@ -257,6 +261,11 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   bootstrap, so its documented by-path command still works. Its two normalization tests moved
   to the owner's test file. A direction test keeps `dev/tools` free of `dev.checks`. No image
   stages these files.
+- Slice 20: `sensors/thingsboard/` gained `gdd/` (GDD and KSTS, 16 modules), `rainfall/` (3),
+  and `apogee_uv/` (4). Their tests moved to mirrored folders, and the block dashboard test
+  moved to `tests/sensors/dashboard/thingsboard/gdd/`. A direction test keeps the root modules
+  free of the three folders. Rolling rainfall still reads the ATMOS 41 device ID from the GDD
+  calendar contract, and the test names that one exception.
 
 ## Images and Mac bundles with changed code
 
@@ -277,3 +286,4 @@ blocks with no domain rules. Tests mirror the source sub-packages.
 - Slice 17 (`sensors/inventory` probe depths, `ingestion/kubernetes`): public API, Dagster, and
   sorter.
 - Slice 18 (`yolo/cvat/vineyard_labels`): YOLO26 shim and semantic launcher.
+- Slice 20 (`sensors/thingsboard/apogee_uv/records`): reconciliation.

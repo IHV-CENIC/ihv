@@ -14,7 +14,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from sensors.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd.daily_contract import (
     ATMOS_GDD_SEASON_YEARS,
     SEASON_END_MONTH,
     SEASON_START_MONTH,

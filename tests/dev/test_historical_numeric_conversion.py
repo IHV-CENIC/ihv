@@ -70,7 +70,7 @@ cases = [
         ],
     ),
     (
-        "sensors.thingsboard.apogee_uv_records",
+        "sensors.thingsboard.apogee_uv.records",
         "_existing_values",
         [(([{"ts": 1, "value": v}],), {}) for v in values],
     ),

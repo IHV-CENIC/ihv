@@ -10,7 +10,7 @@ import pytest
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
-from sensors.thingsboard.rolling_rainfall_contract import (
+from sensors.thingsboard.rainfall.contract import (
     REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE,
 )
 from tests.support.k8s_manifest_support import (

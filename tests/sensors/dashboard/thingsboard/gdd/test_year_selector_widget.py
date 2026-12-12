@@ -6,7 +6,7 @@ import json
 import subprocess
 
 import sensors.dashboard.thingsboard.gdd.year_selector_widget as widget_owner
-from sensors.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd.daily_contract import (
     FIRST_GDD_SEASON_YEAR,
     LATEST_GDD_SEASON_YEAR,
     season_bounds,

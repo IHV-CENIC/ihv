@@ -10,7 +10,7 @@ import pytest
 from sensors.dashboard.purpleair import dashboard_chart_specs as specs
 from sensors.dashboard.purpleair import dashboard_generation, dashboard_provisioning
 from sensors.dashboard.purpleair.dashboard_generation import build_public_dashboard
-from sensors.thingsboard.gdd_daily_contract import ATMOS41_DEVICE_ID
+from sensors.thingsboard.gdd.daily_contract import ATMOS41_DEVICE_ID
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 from common.io.json_helpers import load_json_object
 from tests.support.thingsboard_test_support import probe_session

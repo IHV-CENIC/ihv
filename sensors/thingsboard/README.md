@@ -11,6 +11,22 @@ The [legacy HTTP endpoint](http://thingsboard.nrp-nautilus.io:8080/) also serves
 - [Native runtime and supporting services](k8s/native/README.md)
 - [Upgrade and rollback runbook](UPGRADE.md)
 
+## Module folders
+
+The modules at the folder root are shared by every workflow: authentication, transport,
+telemetry reads and writes, device queries, and rule-chain tools. Three subfolders hold the
+telemetry that we derive or replay into ThingsBoard. Each subfolder imports the root modules,
+and no root module imports a subfolder.
+
+| Folder       | Contents                                                                                                                                                                                                                                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gdd/`       | Growing degree days. `daily_contract.py` sets the seasons, the vineyard calendar, and the ATMOS 41 and KSTS device IDs. The `block_*` modules build corrected block series. The `hybrid_*` modules fill ATMOS gaps with KSTS temperatures. The `ksts_*` modules read the NOAA reference station archive. |
+| `rainfall/`  | Rolling-rainfall calculated fields on the ATMOS 41: the field contract, the missing-only backfill, and the reconcile command.                                                                                                                                                                            |
+| `apogee_uv/` | Apogee SU-221 UV replay: `records.py` decodes packets, `replay_sources.py` reads ThingsBoard, `replay_execution.py` writes, and `backfill.py` is the command.                                                                                                                                            |
+
+The `backfill_*` modules in `gdd/` are the commands. Run each one with
+`python -m sensors.thingsboard.gdd.<module>`.
+
 ## Weather.gov image and module contract
 
 The collector runs `sensors.thingsboard.weather_gov_observation_sync`. Each qualified image

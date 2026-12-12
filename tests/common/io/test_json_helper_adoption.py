@@ -131,7 +131,7 @@ REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "sensors/replay/dragino_numeric/rebuild_history.py",
     "sensors/replay/primary_device_window.py",
     "sensors/influxdb/rotate_operator_read_token.py",
-    "sensors/thingsboard/backfill_apogee_uv.py",
+    "sensors/thingsboard/apogee_uv/backfill.py",
     "ingestion/commands/cli.py",
     "ingestion/sensors/backfill_influx.py",
     "ingestion/sensors/merge_backfill_reports.py",
@@ -146,19 +146,19 @@ REPOSITORY_ARTIFACT_STDOUT_JSON_REPORTERS = (
 REPOSITORY_EXISTING_PARENT_JSON_REPORTERS = (
     "sensors/chirpstack/local_archive/cutover.py",
     "sensors/chirpstack/local_archive/install.py",
-    "sensors/thingsboard/backfill_hybrid_gdd.py",
-    "sensors/thingsboard/backfill_ksts_historical.py",
-    "sensors/thingsboard/rolling_rainfall_calculated_field.py",
+    "sensors/thingsboard/gdd/backfill_hybrid.py",
+    "sensors/thingsboard/gdd/backfill_ksts_historical.py",
+    "sensors/thingsboard/rainfall/calculated_field.py",
     "sensors/dashboard/thingsboard/widget_type_provisioning.py",
 )
 
 THINGSBOARD_INSERTION_ORDER_JSON_REPORTERS = (
-    "sensors/thingsboard/backfill_block_gdd.py",
-    "sensors/thingsboard/backfill_hybrid_gdd.py",
-    "sensors/thingsboard/backfill_ksts_daily_summary_gaps.py",
-    "sensors/thingsboard/backfill_ksts_historical.py",
+    "sensors/thingsboard/gdd/backfill_block.py",
+    "sensors/thingsboard/gdd/backfill_hybrid.py",
+    "sensors/thingsboard/gdd/backfill_ksts_daily_summary_gaps.py",
+    "sensors/thingsboard/gdd/backfill_ksts_historical.py",
     "sensors/thingsboard/provision_weather_gov_reference.py",
-    "sensors/thingsboard/rolling_rainfall_calculated_field.py",
+    "sensors/thingsboard/rainfall/calculated_field.py",
     "sensors/thingsboard/weather_gov_observation_sync.py",
     "sensors/dashboard/thingsboard/widget_type_provisioning.py",
 )

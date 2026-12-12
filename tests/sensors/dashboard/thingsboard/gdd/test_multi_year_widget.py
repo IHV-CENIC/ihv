@@ -10,7 +10,7 @@ import sensors.dashboard.thingsboard.gdd.multi_year_controller as controller_own
 import sensors.dashboard.thingsboard.gdd.multi_year_series as series_owner
 import sensors.dashboard.thingsboard.gdd.multi_year_template as template_owner
 import sensors.dashboard.thingsboard.gdd.multi_year_widget as widget_owner
-from sensors.thingsboard.gdd_daily_contract import (
+from sensors.thingsboard.gdd.daily_contract import (
     ATMOS_GDD_SEASON_YEARS,
     FIRST_GDD_SEASON_YEAR,
     LATEST_GDD_SEASON_YEAR,

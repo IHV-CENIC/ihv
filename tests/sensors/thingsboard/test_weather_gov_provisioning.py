@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from sensors.thingsboard import backfill_ksts_historical as ksts_backfill
+from sensors.thingsboard.gdd import backfill_ksts_historical as ksts_backfill
 from sensors.thingsboard import provision_weather_gov_reference as provision
 from sensors.thingsboard import thingsboard_reference_device as reference_device
 from sensors.thingsboard import weather_gov_reference_device as device_profile
@@ -222,13 +222,13 @@ def test_provisioner_does_not_reexport_direct_owner_contracts() -> None:
         assert owner_name not in provision.__dict__
 
     provision_source = Path(provision.__file__).read_text(encoding="utf-8")
-    backfill_source = Path("sensors/thingsboard/backfill_ksts_historical.py").read_text(
+    backfill_source = Path("sensors/thingsboard/gdd/backfill_ksts_historical.py").read_text(
         encoding="utf-8"
     )
     assert "thingsboard_reference_device as _reference_device" in provision_source
     assert "weather_gov_reference_device as _device_profile" in provision_source
     assert "weather_gov_sync_deployment as sync_deployment" in provision_source
     assert "thingsboard_reference_device as _reference_device" in backfill_source
-    assert "gdd_daily_contract import" in backfill_source
+    assert "gdd.daily_contract import" in backfill_source
     assert "REFERENCE_DEVICE_ID" not in backfill_source
     assert "provision_weather_gov_reference import" not in backfill_source

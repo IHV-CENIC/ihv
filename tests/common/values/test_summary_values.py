@@ -7,11 +7,9 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from sensors.replay.fleet import execution
-from sensors.thingsboard import (
-    backfill_hybrid_gdd,
-    block_gdd_plan,
-    ksts_archive_source,
-)
+from sensors.thingsboard.gdd import backfill_hybrid
+from sensors.thingsboard.gdd import block_plan
+from sensors.thingsboard.gdd import ksts_archive_source
 from ingestion.review import review_table
 from common.values import summary_values
 from ingestion.sorter import report_section_chunks
@@ -98,8 +96,8 @@ def test_dashboard_consumers_use_the_repository_summary_owner_directly() -> None
     """Keep report schemas local while retiring the fleet measurement-count facade."""
 
     for consumer in (
-        backfill_hybrid_gdd,
-        block_gdd_plan,
+        backfill_hybrid,
+        block_plan,
         execution,
         ksts_archive_source,
     ):

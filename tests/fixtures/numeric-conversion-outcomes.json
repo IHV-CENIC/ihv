@@ -12,7 +12,7 @@
       "sha256": "299e09ecb54ac54b9471279c72decb08364324bd649f55c75a8e274f7163130d"
     },
     {
-      "current_module": "sensors.thingsboard.apogee_uv_records",
+      "current_module": "sensors.thingsboard.apogee_uv.records",
       "baseline_path": "dashboard/thingsboard/apogee_uv_records.py",
       "sha256": "5d2b297755043e1d5209102d4487c0d8ff44937fcd0ec1caf7c8693d5b3fd454"
     },
