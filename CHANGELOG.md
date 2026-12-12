@@ -18,6 +18,8 @@
   The two soil commands now find the repository root one folder higher, and a new test checks
   that their default template and telemetry files exist. No image or manifest names these
   files.
+- [REORG.md](REORG.md) proposes a shared directory layout, a first sensor exercise, and six
+  phases for adapting IHV to other research sites.
 - The support, CVAT runtime, and i360 SDK image builders now leave macOS metadata out of their
   build context archives, as the Dagster and runtime builders do. Before, a context built on a
   Mac held AppleDouble `._*` entries, so a local sorter plan had 9 extra entries and a
