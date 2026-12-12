@@ -13,7 +13,7 @@ from typing import Any as _Any
 
 from ingestion.storage.prefixes import sorted_location_prefix
 from ingestion.storage.prefixes import sorted_block_path_parts as _sorted_block_path_parts
-from ingestion.sorting.sorted_mismatch_contracts import (
+from ingestion.sorting.mismatch.contracts import (
     ObjectLister as _ObjectLister,
     SortedMismatchCorrectionPlan as _SortedMismatchCorrectionPlan,
     SortedMismatchPlanningSession as _SortedMismatchPlanningSession,
@@ -21,10 +21,10 @@ from ingestion.sorting.sorted_mismatch_contracts import (
     record_planned_destination as _record_planned_destination,
     sorted_destination_prefix as _sorted_destination_prefix,
 )
-from ingestion.sorting.sorted_mismatch_generated_objects import (
+from ingestion.sorting.mismatch.generated_objects import (
     record_generated_text_object as _record_generated_text_object,
 )
-from ingestion.sorting.sorted_mismatch_plan_duplicate import (
+from ingestion.sorting.mismatch.plan_duplicate import (
     add_duplicate_cleanup_plan as _add_duplicate_cleanup_plan,
 )
 

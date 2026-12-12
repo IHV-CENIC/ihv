@@ -25,12 +25,12 @@ from ingestion.review.review_action_copy_requests import (
 from ingestion.review.review_action_rollback_requests import (
     run_rollback_request as _run_rollback_request,
 )
-from ingestion.sorting.sorting_approval import build_sorting_rollback_plan
+from ingestion.sorting.approval.manifests import build_sorting_rollback_plan
 from ingestion.review.review_action_updates import apply_review_actions
 from ingestion.review.review_action_alignment import (
     write_review_action_alignment_artifacts,
 )
-from ingestion.sorting.sorting_approval_workflow import write_sorting_approval_manifest
+from ingestion.sorting.approval.workflow import write_sorting_approval_manifest
 
 
 @dataclass(frozen=True)

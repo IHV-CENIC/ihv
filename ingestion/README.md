@@ -364,6 +364,13 @@ sources a review action already copied, and `contracts/split_candidate_policy.py
 split thresholds that review also reads. Sorting builds on intake, so `intake/` never imports
 `sorting/`. `tests/ingestion/test_ingestion_package_direction.py` guards these directions.
 
+`sorting/` groups its modules by concept. `mismatch/` builds the sorted-media tag-mismatch
+reports and runs the approved corrections. `metadata_report/` builds the full sorted-media
+metadata report and keeps its per-set cache. `set_validation/` groups sorted sets and builds
+their review findings. `approval/` builds the approval and rollback manifests for sorting
+candidates. The modules that register sorted media, extract selected sets, plan reviewed
+splits, and resolve combination lineage stay at the top of `sorting/`.
+
 ### Configuration and orchestration
 
 `common.config.environment` is the direct owner for generic process-environment normalization

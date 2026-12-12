@@ -50,7 +50,7 @@ def test_asset_payload_report_helpers_write_json(
         return {"summary": {"set_count": 2}, "sets": []}
 
     monkeypatch.setattr(
-        "ingestion.sorting.sorted_metadata_report.build_sorted_media_metadata_report",
+        "ingestion.sorting.metadata_report.report.build_sorted_media_metadata_report",
         fake_sorted_report,
     )
     monkeypatch.setattr(

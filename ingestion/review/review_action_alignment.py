@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from ingestion.sorting.sorting_approval_candidates import (
+from ingestion.sorting.approval.candidates import (
     approved_candidates as _approved_candidates,
 )
 from storage.s3.s3_uri import safe_relative_s3_key as _safe_relative_s3_key

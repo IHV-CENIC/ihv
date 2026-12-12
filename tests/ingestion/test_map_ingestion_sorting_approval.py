@@ -8,15 +8,15 @@ import json
 
 from ingestion.review import review_action_alignment
 from ingestion.review import review_action_copy_requests
-from ingestion.sorting import sorting_approval
-from ingestion.sorting import sorting_approval_candidates
-from ingestion.sorting import sorting_approval_workflow
-from ingestion.sorting import sorting_rollback_operations
-from ingestion.sorting.sorting_approval import (
+from ingestion.sorting.approval import manifests as sorting_approval
+from ingestion.sorting.approval import candidates as sorting_approval_candidates
+from ingestion.sorting.approval import workflow as sorting_approval_workflow
+from ingestion.sorting.approval import rollback_operations as sorting_rollback_operations
+from ingestion.sorting.approval.manifests import (
     build_sorting_approval_plan,
     build_sorting_rollback_plan,
 )
-from ingestion.sorting.sorting_approval_workflow import write_sorting_approval_workflow
+from ingestion.sorting.approval.workflow import write_sorting_approval_workflow
 from tests.support.map_ingestion_review_action_support import intake_report
 
 

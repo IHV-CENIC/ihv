@@ -5,10 +5,10 @@ from __future__ import annotations
 import importlib.util
 
 import pytest
-from ingestion.sorting import sorted_metadata_report
+from ingestion.sorting.metadata_report import report as sorted_metadata_report
 from ingestion.media import metadata_report_files
-from ingestion.sorting import sorted_metadata_report_fanout
-from ingestion.sorting import sorted_metadata_report_assembly
+from ingestion.sorting.metadata_report import fanout as sorted_metadata_report_fanout
+from ingestion.sorting.metadata_report import assembly as sorted_metadata_report_assembly
 from ingestion.storage.s3_text_objects import load_s3_text_object
 
 
@@ -49,7 +49,7 @@ def test_metadata_report_owners_expose_only_direct_operations() -> None:
 def test_metadata_report_options_exposes_only_the_configuration_contract() -> None:
     """Consumers should import the sorted-report options from its direct owner."""
 
-    from ingestion.sorting import sorted_metadata_report_options
+    from ingestion.sorting.metadata_report import options as sorted_metadata_report_options
 
     for name in ("DEFAULT_SORTED_MEDIA_URI", "dataclass"):
         assert name not in sorted_metadata_report_options.__dict__

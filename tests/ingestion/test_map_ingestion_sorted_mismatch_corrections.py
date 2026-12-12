@@ -7,16 +7,18 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from ingestion.sorting import sorted_mismatch_contracts
-from ingestion.sorting import sorted_mismatch_destination_preflight
-from ingestion.sorting import sorted_mismatch_execution
-from ingestion.sorting import sorted_mismatch_execution_context
-from ingestion.sorting import sorted_mismatch_generated_objects
-from ingestion.sorting import sorted_mismatch_plan_builder
-from ingestion.sorting import sorted_mismatch_plan_duplicate
-from ingestion.sorting import sorted_mismatch_s3_transport as s3_transport
-from ingestion.sorting import sorted_mismatch_s3_verification as s3_verification
-from ingestion.sorting.sorted_mismatch_contracts import (
+from ingestion.sorting.mismatch import contracts as sorted_mismatch_contracts
+from ingestion.sorting.mismatch import (
+    destination_preflight as sorted_mismatch_destination_preflight,
+)
+from ingestion.sorting.mismatch import execution as sorted_mismatch_execution
+from ingestion.sorting.mismatch import execution_context as sorted_mismatch_execution_context
+from ingestion.sorting.mismatch import generated_objects as sorted_mismatch_generated_objects
+from ingestion.sorting.mismatch import plan_builder as sorted_mismatch_plan_builder
+from ingestion.sorting.mismatch import plan_duplicate as sorted_mismatch_plan_duplicate
+from ingestion.sorting.mismatch import s3_transport
+from ingestion.sorting.mismatch import s3_verification
+from ingestion.sorting.mismatch.contracts import (
     SortedMismatchS3Root,
 )
 

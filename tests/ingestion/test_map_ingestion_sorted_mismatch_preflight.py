@@ -5,12 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from ingestion.sorting import sorted_mismatch_contracts
-from ingestion.sorting import sorted_mismatch_destination_preflight
-from ingestion.sorting import sorted_mismatch_execution_context
-from ingestion.sorting import sorted_mismatch_s3_transport as s3_transport
-from ingestion.sorting import sorted_mismatch_s3_verification as s3_verification
-from ingestion.sorting.sorted_mismatch_contracts import SortedMismatchS3Root
+from ingestion.sorting.mismatch import contracts as sorted_mismatch_contracts
+from ingestion.sorting.mismatch import (
+    destination_preflight as sorted_mismatch_destination_preflight,
+)
+from ingestion.sorting.mismatch import execution_context as sorted_mismatch_execution_context
+from ingestion.sorting.mismatch import s3_transport
+from ingestion.sorting.mismatch import s3_verification
+from ingestion.sorting.mismatch.contracts import SortedMismatchS3Root
 
 
 @pytest.mark.parametrize(

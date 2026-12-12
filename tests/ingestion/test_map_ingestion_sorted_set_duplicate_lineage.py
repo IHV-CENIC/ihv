@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from ingestion.contracts import report_sets
 from ingestion.sorting import sorted_combination_lineage
-from ingestion.sorting import sorted_set_duplicate_lineage
+from ingestion.sorting.set_validation import duplicate_lineage as sorted_set_duplicate_lineage
 from ingestion.contracts.report_sets import report_file_name
-from ingestion.sorting.sorted_set_duplicate_lineage import annotate_sorted_set_duplicates
+from ingestion.sorting.set_validation.duplicate_lineage import annotate_sorted_set_duplicates
 
 
 def test_lineage_owners_share_report_file_name_projection() -> None:

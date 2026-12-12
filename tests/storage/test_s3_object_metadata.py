@@ -74,7 +74,7 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
         "ingestion/review/review_action_s3_transport.py",
         "ingestion/review/review_action_s3_destinations.py",
         "ingestion/storage/s3_scanner.py",
-        "ingestion/sorting/sorted_mismatch_contracts.py",
+        "ingestion/sorting/mismatch/contracts.py",
         "ingestion/sorter/scan_inventory.py",
         "ingestion/sorter/set_reuse.py",
     )
@@ -86,7 +86,7 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
 
     ignored_path_callers = (
         "ingestion/storage/s3_scanner.py",
-        "ingestion/sorting/sorted_metadata_report_inventory.py",
+        "ingestion/sorting/metadata_report/inventory.py",
         "ingestion/intake/unsorted_intake_sets.py",
         "storage/s3/s3_cli.py",
         "ingestion/sorter/runtime_s3.py",

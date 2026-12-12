@@ -161,7 +161,7 @@ Markdown, CSV, JSON, and an editable decisions CSV to the Dagster reports PVC. T
 sheet accepts approval, rejection, block override, or split decisions.
 `operator_review_actions_job` consumes those decisions and emits approval, rollback, copy, and
 audit reports. It defaults to dry-run behavior and must remain guarded when running against
-production media. `sorting_approval_candidates` owns candidate construction plus ordered
+production media. `sorting.approval.candidates` owns candidate construction plus ordered
 approved-status selection shared by manifest summaries, rollback planning, copy requests, and
 local alignment. `review_action_copy_requests` owns approved selection, marker prerequisites
 and stable report assembly. `review_action_copy_execution` owns typed source groups, bounded

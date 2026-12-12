@@ -12,7 +12,7 @@ from ingestion.review.review_action_copy_report import (
 )
 from ingestion.review.review_action_copy_execution import execute_copy_moves
 from ingestion.storage.s3_operation_reports import limited_operations as _limited_operations
-from ingestion.sorting.sorting_approval_candidates import (
+from ingestion.sorting.approval.candidates import (
     approved_candidates as _approved_candidates,
 )
 import os

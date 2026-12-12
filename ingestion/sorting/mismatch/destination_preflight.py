@@ -9,13 +9,13 @@ from __future__ import annotations
 
 from typing import Any as _Any
 
-from ingestion.sorting import sorted_mismatch_s3_transport as _s3_transport
-from ingestion.sorting import sorted_mismatch_s3_verification as _s3_verification
-from ingestion.sorting.sorted_mismatch_contracts import (
+from ingestion.sorting.mismatch import s3_transport as _s3_transport
+from ingestion.sorting.mismatch import s3_verification as _s3_verification
+from ingestion.sorting.mismatch.contracts import (
     SortedMismatchCorrectionPlan as _SortedMismatchCorrectionPlan,
 )
-from ingestion.sorting.sorted_mismatch_contracts import same_size as _same_size
-from ingestion.sorting.sorted_mismatch_execution_context import (
+from ingestion.sorting.mismatch.contracts import same_size as _same_size
+from ingestion.sorting.mismatch.execution_context import (
     SortedMismatchExecutionContext as _SortedMismatchExecutionContext,
 )
 

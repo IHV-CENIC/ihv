@@ -1,8 +1,8 @@
 """Capture identity conflicts in sorted metadata reports."""
 
-from ingestion.sorting.sorted_set_contamination import sorted_set_contamination_findings
-from ingestion.sorting.sorted_set_duplicate_lineage import annotate_sorted_set_duplicates
-from ingestion.sorting.sorted_set_validation import build_sorted_set_validation
+from ingestion.sorting.set_validation.contamination import sorted_set_contamination_findings
+from ingestion.sorting.set_validation.duplicate_lineage import annotate_sorted_set_duplicates
+from ingestion.sorting.set_validation.records import build_sorted_set_validation
 
 
 def _media(key: str) -> dict[str, str]:

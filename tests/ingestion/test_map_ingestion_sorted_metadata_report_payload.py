@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ingestion.sorting.sorted_metadata_report_fanout import (
+from ingestion.sorting.metadata_report.fanout import (
     build_sorted_media_metadata_report_for_set,
     discover_sorted_media_metadata_sets,
     merge_sorted_media_metadata_reports,
 )
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
+from ingestion.sorting.metadata_report.options import MetadataReportOptions
 
 
 def test_sorted_media_metadata_report_supports_per_set_split_and_merge() -> None:
@@ -184,7 +184,7 @@ def test_merge_sorted_media_metadata_reports_groups_daily_i360_sets() -> None:
     assert {item["relative_parent"] for item in merged["files"]} == {
         sets[0]["relative_set_path"]
     }
-    merge_source = Path("ingestion/sorting/sorted_metadata_report_merge.py").read_text(
+    merge_source = Path("ingestion/sorting/metadata_report/merge.py").read_text(
         encoding="utf-8"
     )
     grouping_source = Path("ingestion/intake/single_block_source_grouping.py").read_text(

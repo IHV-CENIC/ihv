@@ -23,8 +23,8 @@ from ingestion.odm import direct_odm_batch_profiles
 from ingestion.contracts import filename_metadata
 from ingestion.media import i360_embedded_metadata
 from ingestion.review import review_table_rows
-from ingestion.sorting import sorted_media_tag_mismatches
-from ingestion.sorting import sorted_media_tag_mismatch_values
+from ingestion.sorting.mismatch import report as sorted_media_tag_mismatches
+from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
 from ingestion.sorting import sorted_split_candidate_plan
 from ingestion.spatial import spatial_best_fit
 from ingestion.contracts import split_candidate_policy

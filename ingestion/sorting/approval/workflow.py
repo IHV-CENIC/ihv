@@ -6,7 +6,7 @@ from collections.abc import Iterable as _Iterable
 from pathlib import Path as _Path
 from typing import Any as _Any
 
-from ingestion.sorting.sorting_approval import (
+from ingestion.sorting.approval.manifests import (
     build_sorting_approval_plan as _build_sorting_approval_plan,
     build_sorting_rollback_plan as _build_sorting_rollback_plan,
 )

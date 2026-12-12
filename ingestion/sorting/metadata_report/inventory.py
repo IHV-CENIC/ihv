@@ -2,7 +2,7 @@
 
 This module owns the S3 inventory policy shared by full sorted reports, selected-set
 extractor runs, and Dagster fan-out. Report payload construction and per-set cache handling
-remain in :mod:`ingestion.sorting.sorted_metadata_report`.
+remain in :mod:`ingestion.sorting.metadata_report.report`.
 """
 
 from __future__ import annotations

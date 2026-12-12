@@ -7,10 +7,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ingestion.sorting import sorted_mismatch_execution as _execution
-from ingestion.sorting import sorted_mismatch_execution_context as _execution_context
-from ingestion.sorting import sorted_mismatch_s3_transport as _s3_transport
-from ingestion.sorting.sorted_mismatch_plan_builder import (
+from ingestion.sorting.mismatch import execution as _execution
+from ingestion.sorting.mismatch import execution_context as _execution_context
+from ingestion.sorting.mismatch import s3_transport as _s3_transport
+from ingestion.sorting.mismatch.plan_builder import (
     build_sorted_mismatch_correction_plan as _build_sorted_mismatch_correction_plan,
 )
 from common.io.json_helpers import load_json_object, write_json

@@ -5,29 +5,29 @@ from __future__ import annotations
 import typing as _typing
 
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.sorting.sorted_metadata_report_options import (
+from ingestion.sorting.metadata_report.options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
 from ingestion.storage.s3_media_objects import S3ObjectLister as _S3ObjectLister
-from ingestion.sorting.sorted_metadata_report_assembly import (
+from ingestion.sorting.metadata_report.assembly import (
     build_sorted_metadata_report_from_objects as _build_sorted_metadata_report_from_objects,
 )
-from ingestion.sorting.sorted_metadata_report_inventory import (
+from ingestion.sorting.metadata_report.inventory import (
     discover_sorted_metadata_set_paths as _discover_sorted_metadata_set_paths,
 )
-from ingestion.sorting.sorted_metadata_report_inventory import (
+from ingestion.sorting.metadata_report.inventory import (
     list_sorted_metadata_objects as _list_sorted_metadata_objects,
 )
-from ingestion.sorting.sorted_metadata_report_inventory import (
+from ingestion.sorting.metadata_report.inventory import (
     list_sorted_metadata_set_objects as _list_sorted_metadata_set_objects,
 )
-from ingestion.sorting.sorted_metadata_report_inventory import (
+from ingestion.sorting.metadata_report.inventory import (
     sorted_metadata_report_source as _sorted_metadata_report_source,
 )
-from ingestion.sorting.sorted_metadata_report_merge import (
+from ingestion.sorting.metadata_report.merge import (
     merge_sorted_metadata_report_payloads as _merge_sorted_metadata_report_payloads,
 )
-from ingestion.sorting.sorted_set_report_cache import (
+from ingestion.sorting.metadata_report.set_cache import (
     SortedSetReportCache as _SortedSetReportCache,
 )
 from ingestion.catalog.spatial_boundary_source import (

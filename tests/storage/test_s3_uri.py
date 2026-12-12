@@ -91,10 +91,10 @@ def test_operational_modules_reuse_shared_s3_uri_construction() -> None:
         "ingestion/review/review_action_candidate_updates.py",
         "ingestion/storage/s3_text_objects.py",
         "ingestion/intake/single_block_source_grouping.py",
-        "ingestion/sorting/sorted_mismatch_execution.py",
+        "ingestion/sorting/mismatch/execution.py",
         "ingestion/storage/sorted_paths.py",
-        "ingestion/sorting/sorting_approval_candidates.py",
-        "ingestion/sorting/sorting_rollback_operations.py",
+        "ingestion/sorting/approval/candidates.py",
+        "ingestion/sorting/approval/rollback_operations.py",
         "ingestion/intake/unsorted_sorting_candidate.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")

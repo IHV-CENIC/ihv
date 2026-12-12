@@ -17,7 +17,7 @@ from ingestion.commands.cli_report_parser import (
     add_report_command_parser as _add_report_command_parser,
 )
 from ingestion.storage.prefixes import DEFAULT_ROOT as _DEFAULT_ROOT
-from ingestion.sorting.sorting_approval_workflow import (
+from ingestion.sorting.approval.workflow import (
     write_sorting_approval_workflow as _write_sorting_approval_workflow,
 )
 from ingestion.intake.spatial_classifier import (

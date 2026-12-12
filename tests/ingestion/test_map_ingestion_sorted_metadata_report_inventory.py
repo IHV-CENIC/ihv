@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from ingestion.sorting import sorted_metadata_report_inventory
-from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
-from ingestion.sorting.sorted_metadata_report_inventory import (
+from ingestion.sorting.metadata_report import inventory as sorted_metadata_report_inventory
+from ingestion.sorting.metadata_report.options import MetadataReportOptions
+from ingestion.sorting.metadata_report.inventory import (
     discover_sorted_metadata_set_paths,
     list_sorted_metadata_objects,
     list_sorted_metadata_set_objects,

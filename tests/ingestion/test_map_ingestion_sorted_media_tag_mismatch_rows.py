@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 
-from ingestion.sorting import sorted_media_tag_mismatches
-from ingestion.sorting import sorted_media_tag_mismatch_values
-from ingestion.sorting.sorted_media_tag_mismatches import (
+from ingestion.sorting.mismatch import report as sorted_media_tag_mismatches
+from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
+from ingestion.sorting.mismatch.report import (
     _sorted_tag_mismatch_rows as sorted_tag_mismatch_rows,
 )
 

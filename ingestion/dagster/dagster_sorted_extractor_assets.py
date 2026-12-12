@@ -29,7 +29,7 @@ from ingestion.dagster.dagster_stage_outputs import report_stage_output as _repo
 from ingestion.dagster.dagster_sorted_extractor_resources import (
     sorted_extractor_resource_profile_name as _sorted_extractor_resource_profile_name,
 )
-from ingestion.sorting.sorted_metadata_report_options import (
+from ingestion.sorting.metadata_report.options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
 from ingestion.sorting.sorted_extractor import (

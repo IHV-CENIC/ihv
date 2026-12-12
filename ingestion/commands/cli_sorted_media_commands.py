@@ -7,10 +7,10 @@ from typing import Any as _Any
 
 from ingestion.commands.cli_command_specs import DirectCommand as _DirectCommand
 from ingestion.commands.cli_output import report_command_result as _report_command_result
-from ingestion.sorting.sorted_metadata_report import (
+from ingestion.sorting.metadata_report.report import (
     build_sorted_media_metadata_report as _build_sorted_media_metadata_report,
 )
-from ingestion.sorting.sorted_metadata_report_options import (
+from ingestion.sorting.metadata_report.options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
 from ingestion.media.media_inspection_options import (

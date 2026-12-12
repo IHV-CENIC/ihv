@@ -10,7 +10,7 @@ import pytest
 from ingestion.intake import asset_organizer
 from ingestion.intake.asset_organizer import organize_unsorted_report_assets
 from ingestion.commands.cli import main as ingestion_main
-from ingestion.sorting.sorting_approval import build_sorting_approval_plan
+from ingestion.sorting.approval.manifests import build_sorting_approval_plan
 
 
 def test_asset_organizer_exposes_only_organization_operations() -> None:

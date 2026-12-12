@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ingestion.gps.altitude_samples import AltitudeSample
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.sorting.sorting_approval import build_sorting_approval_plan
+from ingestion.sorting.approval.manifests import build_sorting_approval_plan
 from ingestion.intake.unsorted_intake import build_unsorted_media_intake_report
 from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
 from tests.support.block_polygon_test_support import h4_block_polygons

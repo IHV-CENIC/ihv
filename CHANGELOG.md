@@ -2,6 +2,14 @@
 
 ## 2026-12-12
 
+- `ingestion/sorting/` now groups 28 of its 33 modules into four subfolders, so each name says
+  its concept once. `mismatch/` holds the tag-mismatch reports and approved corrections,
+  `metadata_report/` the full metadata report and its per-set cache, `set_validation/` the set
+  records and findings, and `approval/` the approval and rollback manifests. The new names drop
+  the `sorted_mismatch_`, `sorted_metadata_report_`, `sorted_set_`, and `sorting_` prefixes.
+  `dev.tools.move_python_modules` rewrote the imports, patch targets, test path lists, and
+  docs. Only import lines and docstring references changed. The Dagster source list stages the
+  whole folder, so the next Dagster build carries the new layout.
 - Each mirror reader shard now writes its JSON result line to its termination message too, so
   the Pod status keeps the result after the node drops the container log. On December 12 the
   nodes no longer served the logs of 5 of the 32 finished East reader shards. The East reader

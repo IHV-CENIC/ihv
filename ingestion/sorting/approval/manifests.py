@@ -11,12 +11,12 @@ from __future__ import annotations
 from typing import Any, Iterable, Mapping
 
 from ingestion.contracts.report_sets import report_source, report_source_bucket
-from ingestion.sorting.sorting_approval_candidates import (
+from ingestion.sorting.approval.candidates import (
     approved_candidates as _approved_candidates,
     build_approval_candidates,
     build_skipped_sets,
 )
-from ingestion.sorting.sorting_rollback_operations import (
+from ingestion.sorting.approval.rollback_operations import (
     build_rollback_operations,
 )
 from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset

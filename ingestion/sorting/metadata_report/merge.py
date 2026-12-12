@@ -11,7 +11,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 from itertools import tee
 
-from ingestion.sorting.sorted_set_validation_findings import (
+from ingestion.sorting.set_validation.findings import (
     build_sorted_relation_findings as _build_sorted_relation_findings,
 )
 from ingestion.intake.set_quality_flags import (
@@ -22,7 +22,7 @@ from ingestion.sorting.sorted_combination_lineage import (
     annotate_sorted_combination_lineage as _annotate_sorted_combination_lineage,
 )
 from ingestion.media.extractor_output_summary import extractor_output_summary
-from ingestion.sorting.sorted_set_duplicate_lineage import (
+from ingestion.sorting.set_validation.duplicate_lineage import (
     annotate_sorted_set_duplicates as _annotate_sorted_set_duplicates,
 )
 from ingestion.intake.single_block_source_grouping import (

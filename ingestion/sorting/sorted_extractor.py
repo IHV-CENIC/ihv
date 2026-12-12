@@ -7,9 +7,9 @@ from typing import Any
 
 from ingestion.media.extractor_output_summary import extractor_output_summary
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
+from ingestion.sorting.metadata_report.options import MetadataReportOptions
 from ingestion.storage.s3_media_objects import S3ObjectLister
-from ingestion.sorting.sorted_metadata_report_fanout import (
+from ingestion.sorting.metadata_report.fanout import (
     build_sorted_media_metadata_report_for_set,
 )
 from ingestion.spatial.spatial_kml import BlockPolygons

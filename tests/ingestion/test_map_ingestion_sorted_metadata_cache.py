@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ingestion.sorting import sorted_set_report_cache
+from ingestion.sorting.metadata_report import set_cache as sorted_set_report_cache
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.sorting.sorted_metadata_report import build_sorted_media_metadata_report
-from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
+from ingestion.sorting.metadata_report.report import build_sorted_media_metadata_report
+from ingestion.sorting.metadata_report.options import MetadataReportOptions
 from ingestion.storage.s3_media_objects import S3MediaObject
-from ingestion.sorting.sorted_metadata_report_fanout import (
+from ingestion.sorting.metadata_report.fanout import (
     build_sorted_media_metadata_report_for_set,
 )
-from ingestion.sorting.sorted_set_report_cache import (
+from ingestion.sorting.metadata_report.set_cache import (
     SORTED_SET_REPORT_CACHE_SCHEMA_VERSION,
     SortedSetReportCache,
 )

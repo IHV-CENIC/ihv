@@ -10,16 +10,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from ingestion.sorting import sorted_mismatch_destination_preflight as _destination_preflight
-from ingestion.sorting import sorted_mismatch_s3_transport as s3_transport
-from ingestion.sorting import sorted_mismatch_s3_verification as s3_verification
-from ingestion.sorting.sorted_mismatch_contracts import (
+from ingestion.sorting.mismatch import destination_preflight as _destination_preflight
+from ingestion.sorting.mismatch import s3_transport
+from ingestion.sorting.mismatch import s3_verification
+from ingestion.sorting.mismatch.contracts import (
     SortedMismatchCorrectionPlan,
 )
-from ingestion.sorting.sorted_mismatch_execution_context import (
+from ingestion.sorting.mismatch.execution_context import (
     SortedMismatchExecutionContext as _SortedMismatchExecutionContext,
 )
-from ingestion.sorting.sorted_mismatch_plan_duplicate import (
+from ingestion.sorting.mismatch.plan_duplicate import (
     verify_duplicate_cleanup_plans as _verify_duplicate_cleanup_plans,
 )
 from storage.s3.s3_uri import s3_uri as _s3_uri

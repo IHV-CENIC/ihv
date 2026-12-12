@@ -31,17 +31,17 @@ from ingestion.media.metadata_report_files import (
 from ingestion.media.metadata_report_files import (
     sidecars_for_media as _sidecars_for_media,
 )
-from ingestion.sorting.sorted_set_validation import (
+from ingestion.sorting.set_validation.records import (
     build_sorted_set_validation as _build_sorted_set_validation,
 )
 from ingestion.storage.prefixes import sorted_collection_path
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject
 from ingestion.storage.s3_text_objects import load_s3_text_object as _load_s3_text_object
-from ingestion.sorting.sorted_metadata_report_merge import (
+from ingestion.sorting.metadata_report.merge import (
     merge_sorted_metadata_report_payloads as _merge_sorted_metadata_report_payloads,
 )
 from ingestion.storage.sorted_paths import parse_sorted_set_path as _parse_sorted_set_path
-from ingestion.sorting.sorted_set_metadata_coordinates import (
+from ingestion.sorting.set_validation.metadata_coordinates import (
     coordinate_summary as _coordinate_summary,
 )
 from ingestion.catalog.spatial_boundary_source import (
@@ -53,7 +53,7 @@ from ingestion.intake.unsorted_embedded_gps_cache import (
 from ingestion.intake.unsorted_intake_sets import build_set_records as _build_set_records
 
 if TYPE_CHECKING:
-    from ingestion.sorting.sorted_metadata_report_options import MetadataReportOptions
+    from ingestion.sorting.metadata_report.options import MetadataReportOptions
 
 
 def _annotate_embedded_gps_cache_status(

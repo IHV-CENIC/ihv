@@ -14,7 +14,7 @@ from ingestion.storage.sorted_paths import (
     dataset_metadata_from_sorted_set,
     parse_sorted_set_path,
 )
-from ingestion.sorting.sorting_approval import build_sorting_approval_plan
+from ingestion.sorting.approval.manifests import build_sorting_approval_plan
 from ingestion.intake.unsorted_sorting_candidate import build_sorting_candidate
 from storage.scripts.preupload_reconcile_unsorted_report import load_processed_unsorted_plans
 
@@ -238,8 +238,8 @@ def test_route_dataset_storage_prefix_stays_sorted() -> None:
 def test_parent_archive_scan_keeps_block_corrections_in_blocks() -> None:
     """A broader scan must not create BLOCKS/BLOCKS or move field media into UGCS."""
 
-    from ingestion.sorting.sorted_mismatch_contracts import SortedMismatchS3Root
-    from ingestion.sorting.sorted_mismatch_plan_builder import (
+    from ingestion.sorting.mismatch.contracts import SortedMismatchS3Root
+    from ingestion.sorting.mismatch.plan_builder import (
         build_sorted_mismatch_correction_plan,
     )
 
@@ -362,7 +362,7 @@ def test_route_alias_input_and_legacy_archive_keep_canonical_identity(
 def test_block_display_and_directory_aliases_across_sorting(canonical: str, path: str) -> None:
     """Review, scan, correction, and products agree on block identity and path spelling."""
     from ingestion.storage.prefixes import processed_prefix, sorted_set_prefix
-    from ingestion.sorting.sorted_mismatch_contracts import (
+    from ingestion.sorting.mismatch.contracts import (
         SortedMismatchS3Root,
         sorted_destination_prefix,
     )

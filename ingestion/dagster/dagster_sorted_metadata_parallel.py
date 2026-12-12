@@ -64,12 +64,12 @@ from ingestion.dagster.dagster_report_coordination import (
     acquire_report_operation_lock as _acquire_report_operation_lock,
     release_report_operation_lock as _release_report_operation_lock,
 )
-from ingestion.sorting.sorted_metadata_report_fanout import (
+from ingestion.sorting.metadata_report.fanout import (
     build_sorted_media_metadata_report_for_set as _build_sorted_metadata_report_for_set,
     discover_sorted_media_metadata_sets as _discover_sorted_metadata_sets,
     merge_sorted_media_metadata_reports as _merge_sorted_metadata_reports,
 )
-from ingestion.sorting.sorted_media_tag_mismatches import (
+from ingestion.sorting.mismatch.report import (
     write_sorted_media_tag_mismatch_reports as _write_sorted_media_tag_mismatch_reports,
 )
 from ingestion.sorting.sorted_media_set_relations import (

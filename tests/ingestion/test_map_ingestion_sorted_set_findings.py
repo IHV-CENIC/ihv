@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from ingestion.sorting import sorted_set_validation
-from ingestion.sorting import sorted_set_validation_findings
-from ingestion.sorting.sorted_set_validation_findings import (
+from ingestion.sorting.set_validation import records as sorted_set_validation
+from ingestion.sorting.set_validation import findings as sorted_set_validation_findings
+from ingestion.sorting.set_validation.findings import (
     SortedSetFindingContext,
     build_sorted_relation_findings,
     build_sorted_set_findings,

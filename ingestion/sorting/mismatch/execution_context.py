@@ -10,10 +10,10 @@ from __future__ import annotations
 from dataclasses import dataclass as _dataclass
 from typing import Any as _Any
 
-from ingestion.sorting.sorted_mismatch_contracts import (
+from ingestion.sorting.mismatch.contracts import (
     SortedMismatchS3Root as _SortedMismatchS3Root,
 )
-from ingestion.sorting.sorted_mismatch_s3_transport import (
+from ingestion.sorting.mismatch.s3_transport import (
     SortedMismatchRuntime as _SortedMismatchRuntime,
 )
 

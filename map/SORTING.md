@@ -538,9 +538,9 @@ These focused owners implement the behavior in this document:
   one selected input and actual settings. S3 acquisition retains its concrete adapter.
 - `extractor_output_summary.py` - pure per-report status and tool aggregation.
 - `extractor_recording.py` - threaded output attachment to report file collections.
-- `sorted_metadata_report.py` - full-inventory sorted-report entrypoint.
-- `sorted_metadata_report_fanout.py` - per-set discovery, cache routing, construction, and
-  merge entrypoints for parallel and selected-set workflows.
+- `metadata_report/report.py` - full-inventory sorted-report entrypoint.
+- `metadata_report/fanout.py` - per-set discovery, cache routing, construction, and merge
+  entrypoints for parallel and selected-set workflows.
 - `dagster_production_assets.py` - ordered production stages.
 - `unsorted_intake_options.py` - unsorted source defaults and immutable discovery, extraction,
   cache, and report settings shared without importing S3 orchestration.
@@ -551,10 +551,10 @@ These focused owners implement the behavior in this document:
   readiness, typed sorted/unsorted identity projection, lineage, and assignment policy plus
   source/day/block record projection for I360, iPhone, phone, and glasses.
 - `unsorted_intake_sets.py` - shared media set assembly.
-- `sorted_set_report_cache.py` - one bound per-set cache scope for source, inventory, content
+- `metadata_report/set_cache.py` - one bound per-set cache scope for source, inventory, content
   options, and boundary revision; identity is recomputed at lookup and publication.
-- `sorted_metadata_report_assembly.py` - complete sorted inspection and adaptation, cache
-  annotations, validation, and complete report assembly.
+- `metadata_report/assembly.py` - complete sorted inspection and adaptation, cache annotations,
+  validation, and complete report assembly.
 - `unsorted_embedded_gps_records.py` - eligible unsorted file selection plus extracted,
   oversized, and sidecar-satisfied record metadata.
 - `unsorted_embedded_gps.py` - typed extraction limits, cache coordination, and single/batch
@@ -563,7 +563,7 @@ These focused owners implement the behavior in this document:
   persistence, and local/S3 dispatch for sorted and unsorted extraction.
 - `embedded_gps_cache_s3.py` - reusable bounded boto3 client, cache-URI validation, streaming
   GET cleanup, PUT serialization, and direct-S3 error translation.
-- `sorted_set_validation.py` and `sorted_set_validation_findings.py` - sorted-set grouping and
+- `set_validation/records.py` and `set_validation/findings.py` - sorted-set grouping and
   classification plus path, classifier, split, and spatial review-finding policy.
 - `spatial_boundary_source.py` and `postgis_reference.py` - typed current boundary loading and
   revision ownership directly from PostGIS.
@@ -590,7 +590,7 @@ These focused owners implement the behavior in this document:
   battery-change continuation chains.
 - `set_quality_flags.py` - explicit no-GPS, tiny-capture, and continuation flags kept separate
   from spatial match identity.
-- `sorted_combination_lineage.py` and `sorted_set_duplicate_lineage.py` - reciprocal marker
+- `sorted_combination_lineage.py` and `set_validation/duplicate_lineage.py` - reciprocal marker
   indexing, per-record combination state, and duplicate classification over the shared report
   filename contract.
 - `unsorted_sorting_candidate.py` and `sorting_candidates.py` - ready/review status and
@@ -615,24 +615,23 @@ These focused owners implement the behavior in this document:
   coercion plus guarded one-decimal percentages shared by direct-ODM inventory tiers, split
   planning, mismatch rows, and spatial analysis while those modules retain resource,
   availability, and report policy.
-- `sorted_media_tag_mismatches.py` - complete mismatch reports, private finding projection, CSV
-  schema, paired Markdown labels and fields, and ordered artifact writes.
-- `sorted_media_tag_mismatch_values.py` - domain-specific percentage, block-count, and
-  split-section formatting.
-- `sorted_mismatch_contracts.py` and `sorted_mismatch_generated_objects.py` - shared S3
-  identity and planning-session contracts plus collision-safe generated text objects. The
-  session binds the source root, listing capability, and accumulated plan across row types.
-- `sorted_mismatch_plan_builder.py` - complete move, split-object, and combination-marker
-  planning. Private split sessions bind source admission, child routing, lineage markers,
-  source retention, and summary counts. Duplicate-retirement verification retains its shared
-  owner because both planning and execution use it.
-- `sorted_mismatch_s3_transport.py`, `sorted_mismatch_s3_verification.py`,
-  `sorted_mismatch_execution_context.py`, `sorted_mismatch_destination_preflight.py`,
-  `sorted_mismatch_execution.py`, and `sorted_mismatch_corrections.py` - operation-specific AWS
-  object mutation, destination verification, shared execution context, conflict-backup
-  preflight, guarded copy/write/delete execution, and report-lifecycle coordination for those
-  plans. Raw listing and pagination come from repository-wide `storage.s3.s3_cli` with the
-  correction runtime's bounded CLI timeout options.
+- `mismatch/report.py` - complete mismatch reports, private finding projection, CSV schema,
+  paired Markdown labels and fields, and ordered artifact writes.
+- `mismatch/report_values.py` - domain-specific percentage, block-count, and split-section
+  formatting.
+- `mismatch/contracts.py` and `mismatch/generated_objects.py` - shared S3 identity and
+  planning-session contracts plus collision-safe generated text objects. The session binds the
+  source root, listing capability, and accumulated plan across row types.
+- `mismatch/plan_builder.py` - complete move, split-object, and combination-marker planning.
+  Private split sessions bind source admission, child routing, lineage markers, source
+  retention, and summary counts. Duplicate-retirement verification retains its shared owner
+  because both planning and execution use it.
+- `mismatch/s3_transport.py`, `mismatch/s3_verification.py`, `mismatch/execution_context.py`,
+  `mismatch/destination_preflight.py`, `mismatch/execution.py`, and `mismatch/corrections.py` -
+  operation-specific AWS object mutation, destination verification, shared execution context,
+  conflict-backup preflight, guarded copy/write/delete execution, and report-lifecycle
+  coordination for those plans. Raw listing and pagination come from repository-wide
+  `storage.s3.s3_cli` with the correction runtime's bounded CLI timeout options.
 - `review_queue.py` - operator-facing review routing.
 - `review_table_base_rows.py` - complete base evidence projection, including private GPS source
   selection, inferred samples, coordinate formatting, timestamps, and duplicate cells.
@@ -647,10 +646,9 @@ These focused owners implement the behavior in this document:
 - `review_action_candidate_updates.py`, `review_action_split_sets.py`, and
   `review_action_updates.py` - reviewed block destination mutation, safe split-child
   materialization, and top-level decision routing.
-- `asset_organizer.py`, `sorting_approval_candidates.py`, `sorting_rollback_operations.py`,
-  `sorting_approval.py`, and `sorting_approval_workflow.py` - canonical destinations, forward
-  copy plans, guarded rollback deletes, composed approval payloads, and manifest filesystem
-  writes.
+- `asset_organizer.py`, `approval/candidates.py`, `approval/rollback_operations.py`,
+  `approval/manifests.py`, and `approval/workflow.py` - canonical destinations, forward copy
+  plans, guarded rollback deletes, composed approval payloads, and manifest filesystem writes.
 - `review_action_copy_requests.py` - complete approved marker/copy/delete lifecycle, bounded
   source-group concurrency, selection-complete deletion, and stable report assembly.
 - `review_action_copy_report.py` - pure copy result payloads and summary counts.

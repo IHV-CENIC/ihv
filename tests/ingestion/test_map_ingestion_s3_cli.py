@@ -23,8 +23,8 @@ from ingestion.review import review_action_s3_transport
 from ingestion.storage import report_artifacts, s3_report_artifacts
 from ingestion.storage import s3_text_objects
 from ingestion.storage import s3_scanner
-from ingestion.sorting import sorted_mismatch_corrections
-from ingestion.sorting import sorted_mismatch_s3_transport
+from ingestion.sorting.mismatch import corrections as sorted_mismatch_corrections
+from ingestion.sorting.mismatch import s3_transport as sorted_mismatch_s3_transport
 from tests.support.subprocess_test_support import RecordingTextCommandRunner
 from storage.s3 import s3_cli
 from ingestion.sorter import runtime_s3

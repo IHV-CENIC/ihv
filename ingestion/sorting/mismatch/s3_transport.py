@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
-from ingestion.sorting.sorted_mismatch_contracts import SortedMismatchS3Root
+from ingestion.sorting.mismatch.contracts import SortedMismatchS3Root
 import storage.s3.s3_cli as _s3_cli
 from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
 

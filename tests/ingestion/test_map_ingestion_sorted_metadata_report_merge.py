@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.sorting.sorted_metadata_report_fanout import merge_sorted_media_metadata_reports
+from ingestion.sorting.metadata_report.fanout import merge_sorted_media_metadata_reports
 
-from ingestion.sorting.sorted_metadata_report_merge import (
+from ingestion.sorting.metadata_report.merge import (
     merge_sorted_metadata_report_payloads,
 )
 
@@ -200,10 +200,10 @@ def test_merge_sorted_media_metadata_reports_accepts_reciprocal_combo_markers() 
             "present_marker_count": 2,
             "missing_markers": [],
         }
-    merge_source = Path("ingestion/sorting/sorted_metadata_report_merge.py").read_text(
+    merge_source = Path("ingestion/sorting/metadata_report/merge.py").read_text(
         encoding="utf-8"
     )
-    assert "from ingestion.sorting.sorted_set_validation_findings import" in merge_source
+    assert "from ingestion.sorting.set_validation.findings import" in merge_source
     assert "relation_findings as _relation_findings" not in merge_source
 
 

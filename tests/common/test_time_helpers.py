@@ -79,7 +79,7 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         "sensors/chirpstack/local_archive/watchdog_checks.py",
         "sensors/purpleair/atmos41_comparison.py",
         "ingestion/odm/direct_odm_batch_approval.py",
-        "ingestion/sorting/sorting_approval.py",
+        "ingestion/sorting/approval/manifests.py",
         "k8s/failure_logging/k8s_failure_alert_state.py",
         "ingestion/sorter/run_outputs.py",
         "ingestion/sorter/set_date_cache.py",
@@ -101,7 +101,7 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
 
     for relative_path in (
         "ingestion/odm/direct_odm_batch_approval.py",
-        "ingestion/sorting/sorting_approval.py",
+        "ingestion/sorting/approval/manifests.py",
     ):
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert 'utc_now_iso_offset(timespec="seconds")' in source

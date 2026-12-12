@@ -7,7 +7,7 @@ import json as _json
 import re as _re
 from typing import Any as _Any
 
-from ingestion.sorting.sorted_mismatch_contracts import (
+from ingestion.sorting.mismatch.contracts import (
     ObjectLister as _ObjectLister,
     SortedMismatchPlanningSession as _SortedMismatchPlanningSession,
     SortedMismatchS3Root as _SortedMismatchS3Root,

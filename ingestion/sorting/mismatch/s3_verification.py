@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-import ingestion.sorting.sorted_mismatch_s3_transport as s3_transport
-from ingestion.sorting.sorted_mismatch_contracts import (
+import ingestion.sorting.mismatch.s3_transport as s3_transport
+from ingestion.sorting.mismatch.contracts import (
     SortedMismatchS3Root,
     same_object as _same_object,
     same_size as _same_size,

@@ -27,7 +27,7 @@ from ingestion.contracts import filename_metadata
 from ingestion.media import i360_embedded_metadata
 from ingestion.media import i360_stitch_job_support
 from ingestion.kubernetes import kubernetes_job_identity
-from ingestion.sorting import sorted_set_validation
+from ingestion.sorting.set_validation import records as sorted_set_validation
 from ingestion.workflows import publish_service
 from ingestion.contracts import report_sets
 from ingestion.review import review_queue
@@ -40,15 +40,15 @@ from ingestion.intake import spatial_classifier
 from ingestion.catalog import stac_query
 from ingestion.sorting import sorted_combination_lineage
 from ingestion.sorting import sorted_media_set_relations
-from ingestion.sorting import sorted_media_tag_mismatch_values
-from ingestion.sorting import sorted_media_tag_mismatches
-from ingestion.sorting import sorted_metadata_report_merge
+from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
+from ingestion.sorting.mismatch import report as sorted_media_tag_mismatches
+from ingestion.sorting.metadata_report import merge as sorted_metadata_report_merge
 from ingestion.odm import sorted_odm_contracts
 from ingestion.odm import sorted_odm_planning
 from ingestion.odm import sorted_odm_publication
 from ingestion.odm import sorted_odm_registration
 from ingestion.storage import sorted_paths
-from ingestion.sorting import sorted_set_duplicate_lineage
+from ingestion.sorting.set_validation import duplicate_lineage as sorted_set_duplicate_lineage
 from ingestion.sorting import sorted_split_candidate_plan
 from ingestion.workflows import stac_registrar
 from ingestion.storage import storage_locations

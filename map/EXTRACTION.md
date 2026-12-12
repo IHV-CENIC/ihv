@@ -212,28 +212,28 @@ external-tool execution over every object.
   chain as numbered Dagster assets: unsorted intake, spatial classification, asset
   organization, derivative planning, storage locations, STAC registration, publish decision,
   and final summary.
-- `ingestion.sorting.sorted_metadata_report_inventory` owns sorted S3 source normalization,
+- `ingestion.sorting.metadata_report.inventory` owns sorted S3 source normalization,
   scannable-object filtering, derivative exclusion, bounded extractor-media selection, and
   independently processable set discovery for full reports, selected-set extraction, and
   Dagster fan-out.
-- `ingestion.sorting.sorted_metadata_report.build_sorted_media_metadata_report` owns the
+- `ingestion.sorting.metadata_report.report.build_sorted_media_metadata_report` owns the
   full-inventory sorted-report entrypoint. `sorted_metadata_report_fanout` owns per-set
   discovery, cache routing, construction, and merging. `sorted_metadata_report_assembly` owns
   shared object-to-envelope assembly. `metadata_file_contracts` owns extensions, sidecar-loader
   typing, and file role/kind policy. `metadata_report_files` owns extractor-backed file records
   and sidecar relation payloads.
-- `ingestion.sorting.sorted_set_report_cache.SortedSetReportCache` binds source, inventory,
+- `ingestion.sorting.metadata_report.set_cache.SortedSetReportCache` binds source, inventory,
   options, and boundary revision across per-set lookup and publication. Each operation reads
   the current referenced inputs; shared optional local/S3 JSON transport keeps its best-effort
   contract.
-- `ingestion.sorting.sorted_set_validation` groups sorted files, classifies each set, and
+- `ingestion.sorting.set_validation.records` groups sorted files, classifies each set, and
   builds validation summary counts.
-- `ingestion.sorting.sorted_set_validation_findings` compares sorted paths with classifier,
-  split, and spatial evidence to produce the set's review findings.
-- `ingestion.sorting.sorted_metadata_report_assembly` reuses current unsorted-intake set
-  assembly for sorted reports and preserves embedded-GPS cache status before validation runs.
-  It also adds sorted-path metadata, sidecar links, sidecar content evidence, and coordinate
-  summaries to those set records.
+- `ingestion.sorting.set_validation.findings` compares sorted paths with classifier, split, and
+  spatial evidence to produce the set's review findings.
+- `ingestion.sorting.metadata_report.assembly` reuses current unsorted-intake set assembly for
+  sorted reports and preserves embedded-GPS cache status before validation runs. It also adds
+  sorted-path metadata, sidecar links, sidecar content evidence, and coordinate summaries to
+  those set records.
 - `ingestion/dagster/k8s/Dockerfile.dagster` packages the cluster runtime tools, product Python
   packages, and immutable fixtures used by extractor-capable Dagster jobs. Run pods do not
   overlay source from ConfigMaps.
@@ -278,8 +278,8 @@ external-tool execution over every object.
   skipped dataset reasons.
 - First-class `review_queue` records for unresolved timestamp, GPS, source-type, and block
   assignment decisions.
-- Approval and rollback payloads composed by `ingestion.sorting.sorting_approval`, with report
-  loading and manifest writes owned by `sorting_approval_workflow`.
+- Approval and rollback payloads composed by `ingestion.sorting.approval.manifests`, with
+  report loading and manifest writes owned by `sorting_approval_workflow`.
   `sorting_approval_candidates` owns forward candidate and copy plans, while
   `sorting_rollback_operations` owns approved-candidate selection and guarded destination
   deletes. These manifests are inert and do not copy, tag, move, or delete S3 objects.
@@ -317,19 +317,19 @@ external-tool execution over every object.
 - [ingestion/intake/unsorted_intake_metadata.py](../ingestion/intake/unsorted_intake_metadata.py)
 - [ingestion/contracts/metadata_file_contracts.py](../ingestion/contracts/metadata_file_contracts.py)
 - [ingestion/media/metadata_report_files.py](../ingestion/media/metadata_report_files.py)
-- [ingestion/sorting/sorted_metadata_report.py](../ingestion/sorting/sorted_metadata_report.py)
-- [ingestion/sorting/sorted_metadata_report_fanout.py](../ingestion/sorting/sorted_metadata_report_fanout.py)
-- [ingestion/sorting/sorted_metadata_report_merge.py](../ingestion/sorting/sorted_metadata_report_merge.py)
+- [ingestion/sorting/metadata_report/report.py](../ingestion/sorting/metadata_report/report.py)
+- [ingestion/sorting/metadata_report/fanout.py](../ingestion/sorting/metadata_report/fanout.py)
+- [ingestion/sorting/metadata_report/merge.py](../ingestion/sorting/metadata_report/merge.py)
 - [ingestion/intake/single_block_source_grouping_policy.py](../ingestion/intake/single_block_source_grouping_policy.py)
 - [ingestion/intake/single_block_source_grouping.py](../ingestion/intake/single_block_source_grouping.py)
 - [ingestion/spatial/spatial_boundary_fit.py](../ingestion/spatial/spatial_boundary_fit.py)
 - [ingestion/spatial/spatial_boundary_geometry.py](../ingestion/spatial/spatial_boundary_geometry.py)
 - [ingestion/spatial/spatial_footprint_geometry.py](../ingestion/spatial/spatial_footprint_geometry.py)
 - [ingestion/spatial/spatial_set_relations.py](../ingestion/spatial/spatial_set_relations.py)
-- [ingestion/sorting/sorted_set_validation.py](../ingestion/sorting/sorted_set_validation.py)
-- [ingestion/sorting/sorted_set_validation_findings.py](../ingestion/sorting/sorted_set_validation_findings.py)
-- [ingestion/sorting/sorted_metadata_report_inventory.py](../ingestion/sorting/sorted_metadata_report_inventory.py)
-- [ingestion/sorting/sorted_metadata_report_assembly.py](../ingestion/sorting/sorted_metadata_report_assembly.py)
+- [ingestion/sorting/set_validation/records.py](../ingestion/sorting/set_validation/records.py)
+- [ingestion/sorting/set_validation/findings.py](../ingestion/sorting/set_validation/findings.py)
+- [ingestion/sorting/metadata_report/inventory.py](../ingestion/sorting/metadata_report/inventory.py)
+- [ingestion/sorting/metadata_report/assembly.py](../ingestion/sorting/metadata_report/assembly.py)
 - [ingestion/intake/asset_organizer.py](../ingestion/intake/asset_organizer.py)
 - [ingestion/workflows/derivative_planning.py](../ingestion/workflows/derivative_planning.py)
 - [ingestion/odm/direct_odm_batch_job_support.py](../ingestion/odm/direct_odm_batch_job_support.py)
@@ -357,10 +357,10 @@ external-tool execution over every object.
 - [ingestion/intake/spatial_classifier.py](../ingestion/intake/spatial_classifier.py)
 - [ingestion/spatial/spatial_capture_geometry.py](../ingestion/spatial/spatial_capture_geometry.py)
 - [ingestion/spatial/spatial_record_candidates.py](../ingestion/spatial/spatial_record_candidates.py)
-- [ingestion/sorting/sorting_approval_candidates.py](../ingestion/sorting/sorting_approval_candidates.py)
-- [ingestion/sorting/sorting_rollback_operations.py](../ingestion/sorting/sorting_rollback_operations.py)
-- [ingestion/sorting/sorting_approval.py](../ingestion/sorting/sorting_approval.py)
-- [ingestion/sorting/sorting_approval_workflow.py](../ingestion/sorting/sorting_approval_workflow.py)
+- [ingestion/sorting/approval/candidates.py](../ingestion/sorting/approval/candidates.py)
+- [ingestion/sorting/approval/rollback_operations.py](../ingestion/sorting/approval/rollback_operations.py)
+- [ingestion/sorting/approval/manifests.py](../ingestion/sorting/approval/manifests.py)
+- [ingestion/sorting/approval/workflow.py](../ingestion/sorting/approval/workflow.py)
 - [ingestion/dagster/dagster_asset_jobs.py](../ingestion/dagster/dagster_asset_jobs.py)
 - [ingestion/dagster/dagster_schedules.py](../ingestion/dagster/dagster_schedules.py)
 - [ingestion/dagster/dagster_defs.py](../ingestion/dagster/dagster_defs.py)

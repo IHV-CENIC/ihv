@@ -9,7 +9,7 @@ import pytest
 from ingestion.media import metadata_report_files
 from ingestion.storage import object_grouping
 from ingestion.storage import s3_scanner
-from ingestion.sorting import sorted_metadata_report_inventory
+from ingestion.sorting.metadata_report import inventory as sorted_metadata_report_inventory
 from ingestion.intake import unsorted_intake
 from ingestion.intake import unsorted_intake_grouping
 from ingestion.intake import unsorted_intake_inventory

@@ -1,7 +1,7 @@
 """Build a fresh full sorted-media metadata report from S3 object inventory.
 
-Per-set cache routing and merging live in ``ingestion.sorting.sorted_metadata_report_fanout``;
-object-to-envelope assembly lives in ``ingestion.sorting.sorted_metadata_report_assembly``.
+Per-set cache routing and merging live in ``ingestion.sorting.metadata_report.fanout``;
+object-to-envelope assembly lives in ``ingestion.sorting.metadata_report.assembly``.
 """
 
 from __future__ import annotations
@@ -9,17 +9,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.sorting.sorted_metadata_report_options import (
+from ingestion.sorting.metadata_report.options import (
     MetadataReportOptions as _MetadataReportOptions,
 )
 from ingestion.storage.s3_media_objects import S3ObjectLister as _S3ObjectLister
-from ingestion.sorting.sorted_metadata_report_assembly import (
+from ingestion.sorting.metadata_report.assembly import (
     build_sorted_metadata_report_from_objects as _build_sorted_metadata_report_from_objects,
 )
-from ingestion.sorting.sorted_metadata_report_inventory import (
+from ingestion.sorting.metadata_report.inventory import (
     list_sorted_metadata_objects as _list_sorted_metadata_objects,
 )
-from ingestion.sorting.sorted_metadata_report_inventory import (
+from ingestion.sorting.metadata_report.inventory import (
     sorted_metadata_report_source as _sorted_metadata_report_source,
 )
 from ingestion.catalog.spatial_boundary_source import (

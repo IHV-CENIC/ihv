@@ -9,14 +9,14 @@ from typing import Any
 
 import pytest
 
-from ingestion.sorting import sorted_mismatch_contracts
-from ingestion.sorting import sorted_mismatch_s3_transport as s3_transport
-from ingestion.sorting.sorted_mismatch_contracts import SortedMismatchS3Root
-from ingestion.sorting.sorted_mismatch_corrections import (
+from ingestion.sorting.mismatch import contracts as sorted_mismatch_contracts
+from ingestion.sorting.mismatch import s3_transport
+from ingestion.sorting.mismatch.contracts import SortedMismatchS3Root
+from ingestion.sorting.mismatch.corrections import (
     SortedMismatchCorrectionRequest,
     apply_sorted_mismatch_corrections,
 )
-from ingestion.sorting.sorted_mismatch_plan_builder import (
+from ingestion.sorting.mismatch.plan_builder import (
     build_sorted_mismatch_correction_plan,
 )
 

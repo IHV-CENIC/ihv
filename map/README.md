@@ -1748,14 +1748,13 @@ approval workflow is intentionally separate from the scanner:
 6. If a copied destination needs rollback, use the generated rollback manifest to delete only
    the approved destination copies. The rollback plan never deletes source objects.
 
-`ingestion.sorting.sorting_approval_candidates` owns ready-candidate construction and the
-ordered approved-status selector reused by approval summaries, rollback planning, review-action
-copy requests, and local alignment.
+`ingestion.sorting.approval.candidates` owns ready-candidate construction and the ordered
+approved-status selector reused by approval summaries, rollback planning, review-action copy
+requests, and local alignment.
 
-`ingestion.sorting.sorting_approval` owns the inert approval and rollback payload policy.
+`ingestion.sorting.approval.manifests` owns the inert approval and rollback payload policy.
 
-`ingestion.sorting.sorting_approval_workflow` owns report loading and manifest filesystem
-writes.
+`ingestion.sorting.approval.workflow` owns report loading and manifest filesystem writes.
 
 ### Review Table Artifacts
 
@@ -2109,24 +2108,24 @@ bounded S3 header range before falling back to a full object download. Within ea
 the selected local range/full downloads are parsed through batched ExifTool calls instead of
 one ExifTool process per media file.
 
-`ingestion.sorting.sorted_metadata_report` owns the full-inventory entrypoint,
-`ingestion.sorting.sorted_metadata_report_fanout` owns per-set discovery, cache routing,
-construction, and merging, and `ingestion.sorting.sorted_metadata_report_assembly` owns shared
-object-to-envelope assembly.
+`ingestion.sorting.metadata_report.report` owns the full-inventory entrypoint,
+`ingestion.sorting.metadata_report.fanout` owns per-set discovery, cache routing, construction,
+and merging, and `ingestion.sorting.metadata_report.assembly` owns shared object-to-envelope
+assembly.
 
-`ingestion.sorting.sorted_metadata_report_options` owns the immutable sorted-report
-configuration shared by the CLI, Dagster, inventory, and record assembly.
+`ingestion.sorting.metadata_report.options` owns the immutable sorted-report configuration
+shared by the CLI, Dagster, inventory, and record assembly.
 
-`ingestion.sorting.sorted_set_validation_findings` owns all sorted-set review finding
-construction, including cross-set combination and mixed split evidence.
+`ingestion.sorting.set_validation.findings` owns all sorted-set review finding construction,
+including cross-set combination and mixed split evidence.
 `ingestion.spatial.spatial_set_relations` only discovers and annotates those relationships.
 `tests/ingestion/test_map_ingestion_sorted_set_findings.py` guards that direct policy
 separately from full report assembly and mismatch artifact coverage.
 
 `ingestion.intake.unsorted_intake_options` owns the corresponding unsorted source and
 extraction contract without importing S3 orchestration.
-`ingestion.sorting.sorted_metadata_report_assembly` configures shared set inspection directly
-from native sorted-report settings and preserves embedded-GPS cache status. It privately adds
+`ingestion.sorting.metadata_report.assembly` configures shared set inspection directly from
+native sorted-report settings and preserves embedded-GPS cache status. It privately adds
 sorted-path, sidecar, and coordinate evidence before validation and complete report assembly.
 
 `ingestion.contracts.metadata_file_contracts` owns shared extensions, sidecar-loader typing,
@@ -2136,11 +2135,11 @@ and file role/kind policy without importing extractor execution.
 payloads. The shared intake owns extraction, cache identity, sidecar-skip payloads, and M3M
 band reuse.
 
-`ingestion.sorting.sorted_metadata_report_merge` owns partial file/set deduplication and the
-ordered spatial-relation, combination-lineage, source-grouping, sibling-split, and
-duplicate-lineage reconciliation pipeline. It also owns the final versioned source envelope and
-private aggregate file/set summaries. Full and per-set workflows share complete reconciliation.
-One-shot partial iterables retain their set records through file admission and validation.
+`ingestion.sorting.metadata_report.merge` owns partial file/set deduplication and the ordered
+spatial-relation, combination-lineage, source-grouping, sibling-split, and duplicate-lineage
+reconciliation pipeline. It also owns the final versioned source envelope and private aggregate
+file/set summaries. Full and per-set workflows share complete reconciliation. One-shot partial
+iterables retain their set records through file admission and validation.
 
 `ingestion.contracts.report_sets` owns stable report source, set, path, and filename
 projection. Combination and duplicate-lineage owners share its explicit or path-derived

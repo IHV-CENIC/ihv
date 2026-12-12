@@ -67,7 +67,7 @@ destructive action happens.
 ## Approval gate before copy/tagging
 
 `ready` means the extraction and classification evidence is sufficient to propose a sorted
-destination. It does not approve S3 writes. `ingestion.sorting.sorting_approval` and the
+destination. It does not approve S3 writes. `ingestion.sorting.approval.manifests` and the
 `sorting-approval-plan` CLI command handle operator approval. The command builds two inert JSON
 artifacts from the unsorted-intake report:
 
@@ -136,7 +136,7 @@ The current queue categories are:
 - [ingestion/intake/unsorted_sorting_candidate.py](../ingestion/intake/unsorted_sorting_candidate.py)
 - [ingestion/spatial/spatial_capture_geometry.py](../ingestion/spatial/spatial_capture_geometry.py)
 - [ingestion/spatial/spatial_record_candidates.py](../ingestion/spatial/spatial_record_candidates.py)
-- [ingestion/sorting/sorting_approval.py](../ingestion/sorting/sorting_approval.py)
+- [ingestion/sorting/approval/manifests.py](../ingestion/sorting/approval/manifests.py)
 - [ingestion/workflows/pipeline.py](../ingestion/workflows/pipeline.py)
 - [ingestion/catalog/catalog_backends.py](../ingestion/catalog/catalog_backends.py)
 - [ingestion/catalog/store.py](../ingestion/catalog/store.py)
