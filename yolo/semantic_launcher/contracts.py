@@ -9,24 +9,13 @@ from __future__ import annotations
 import hashlib
 import json
 
+from yolo.cvat.vineyard_labels import SEMANTIC_LABELS
+
 SOURCE_ROOTS = ("IHV/SORTED/", "IHV_UPLOAD/_unsorted/")
 VIDEO_SUFFIXES = (".mp4", ".insv")
 PROFILE = "vineyard-11-v1"
 OUTPUT_ROOT = "_cvat/semantic/selfservice"
-FINAL_LABELS = (
-    "canopy",
-    "sky",
-    "dirt",
-    "ground_cover",
-    "pole",
-    "fence_post",
-    "trunk",
-    "pipe",
-    "cluster",
-    "human",
-    "vehicle",
-)
-GPU_LABELS = tuple(label for label in FINAL_LABELS if label != "dirt") + ("bare_soil",)
+GPU_LABELS = tuple(label for label in SEMANTIC_LABELS if label != "dirt") + ("bare_soil",)
 
 
 def validate_source_key(key: str) -> str:

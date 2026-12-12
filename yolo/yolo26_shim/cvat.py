@@ -12,22 +12,7 @@ from yolo.cvat.cvat_shim_support import (
     build_cvat_function_document,
     mask_to_cvat_rle as mask_to_cvat_rle,
 )
-
-
-SEMANTIC_LABELS = (
-    "canopy",
-    "sky",
-    "dirt",
-    "ground_cover",
-    "pole",
-    "fence_post",
-    "trunk",
-    "pipe",
-    "cluster",
-    "human",
-    "vehicle",
-)
-INSTANCE_LABELS = ("vine", "trunk", "grape_cluster", "trellis_post", "disease_region")
+from yolo.cvat.vineyard_labels import INSTANCE_LABELS, SEMANTIC_LABELS
 
 
 def model_kind() -> str:

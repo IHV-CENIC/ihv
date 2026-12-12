@@ -11,6 +11,7 @@ COPY common/config/__init__.py /app/common/config/__init__.py
 COPY common/io/file_hashes.py /app/common/io/file_hashes.py
 COPY common/s3/__init__.py /app/common/s3/__init__.py
 COPY common/s3/client.py /app/common/s3/client.py
+COPY yolo/cvat/vineyard_labels.py /app/yolo/cvat/vineyard_labels.py
 COPY yolo/semantic_launcher /app/yolo/semantic_launcher
 COPY yolo/scripts/sam3_dense_semantic_i360_p.py /app/semantic-worker/worker.py
 EXPOSE 8080

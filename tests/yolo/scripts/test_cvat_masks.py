@@ -17,7 +17,7 @@ from yolo.scripts.cvat_image_export import (
     load_label_profile,
 )
 from yolo.scripts.cvat_semantic_export_to_yolo import convert_export, main, semantic_map
-from yolo.yolo26_shim.cvat import SEMANTIC_LABELS
+from yolo.cvat.vineyard_labels import SEMANTIC_LABELS
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -152,12 +152,6 @@ def test_a_failed_semantic_export_leaves_no_partial_dataset(
         "val.zip",
     ]
     assert not any(dataset.iterdir())
-
-
-def test_maintained_profile_matches_the_semantic_detector_labels() -> None:
-    """Keep the default export profile equal to the detector's semantic labels."""
-    profile = REPO_ROOT / "yolo/config/vineyard-semantic-v2.cvat-labels.json"
-    assert load_label_profile(profile) == SEMANTIC_LABELS
 
 
 def test_trial_export_writes_nothing_for_an_image_whose_target_fails(tmp_path: Path) -> None:

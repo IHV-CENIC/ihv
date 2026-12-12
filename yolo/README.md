@@ -645,13 +645,14 @@ output directory. `--labels` selects a versioned CVAT label profile in `yolo/con
 position of each label is its class ID. The default is the 11-label
 [v2 profile](config/vineyard-semantic-v2.cvat-labels.json), and the four-label seed tasks use
 [vineyard-semantic.cvat-labels.json](config/vineyard-semantic.cvat-labels.json). Add a new
-profile file for a new label set. Do not edit a profile that an export already used. The
-converter checks image counts, dimensions, mask bounds, and that the task labels equal the
-profile. It writes images, single-channel PNG masks, `data.yaml`, and a provenance manifest
-with the profile path and SHA-256. Smaller regions override larger regions at overlaps.
-Uncovered pixels remain ignored at value 255. The converter does not establish annotation
-approval or split independence. Use the generated `data.yaml` with the matching semantic
-training environment.
+profile file for a new label set. Do not edit a profile that an export already used.
+`yolo/cvat/vineyard_labels.py` holds the v2 and draft instance label sets for the detectors and
+the semantic launcher. A test keeps them equal to their profiles. The converter checks image
+counts, dimensions, mask bounds, and that the task labels equal the profile. It writes images,
+single-channel PNG masks, `data.yaml`, and a provenance manifest with the profile path and
+SHA-256. Smaller regions override larger regions at overlaps. Uncovered pixels remain ignored
+at value 255. The converter does not establish annotation approval or split independence. Use
+the generated `data.yaml` with the matching semantic training environment.
 
 Hand-reviewed object masks are the separate input for the `yolo26m-seg.pt` instance detector.
 Export accepted instance tasks the same way and convert them with:

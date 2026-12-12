@@ -13,7 +13,8 @@ import pytest
 import zstandard as zstd
 
 from yolo.semantic_launcher import candidates, postprocess, review_tasks
-from yolo.semantic_launcher.contracts import FINAL_LABELS, GPU_LABELS, output_prefix
+from yolo.cvat.vineyard_labels import SEMANTIC_LABELS
+from yolo.semantic_launcher.contracts import GPU_LABELS, output_prefix
 
 
 @pytest.mark.parametrize("corrupt_existing", [False, True])
@@ -107,7 +108,7 @@ def test_resumed_import_checks_pixels_before_sealing(monkeypatch, corrupt_existi
             writes.append(Key)
             objects[Key] = Body
 
-    ids = {label: number for number, label in enumerate(FINAL_LABELS, 10)}
+    ids = {label: number for number, label in enumerate(SEMANTIC_LABELS, 10)}
     full = np.ones((1, 8), dtype=bool)
     wrong = np.array([[True, False, False, False, False, False, False, False]])
     sky = np.array([[False, False, False, False, True, True, True, True]])

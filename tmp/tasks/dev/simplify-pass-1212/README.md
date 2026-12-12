@@ -108,7 +108,7 @@ choice.
         and diagnostics client differ, RISKY).
 21. [ ] Media-file suffix sets: one leaf module of named base sets in `ingestion/contracts/`.
         Callers keep their own sets (they differ, RISKY to merge).
-22. [ ] One owner for the YOLO vineyard labels (4 copies match the CVAT label JSON).
+22. [x] One owner for the YOLO vineyard labels (slice 18) (4 copies match the CVAT label JSON).
 23. [ ] Dragino codec merge (`dragino_codec_safety` and `dragino_history_codec`).
 24. [ ] `dev.checks` and `dev.tools` cycle: move `normalized_python` into
         `python_source_facts`.
@@ -247,6 +247,11 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   copy of that layout imports the server and finds the depth file. The Dagster list now also
   stages `sensors/inventory/__init__.py`. Follow-up: teach the mover to keep a trailing comment
   on an import line.
+- Slice 18: `yolo/cvat/vineyard_labels.py` owns the semantic and instance label sets. The shim
+  and the launcher import it, and `FINAL_LABELS` is gone. Its test moved the two profile checks
+  from the export tests, added the dataset check, and scans `yolo/` for another copy. The trial
+  script copy stays (TRIALS.md). One Dagster build-context test failed once under `-n 8` in the
+  shared checkout and passed alone, while another session edited Dagster files.
 
 ## Images and Mac bundles with changed code
 
@@ -266,3 +271,4 @@ blocks with no domain rules. Tests mirror the source sub-packages.
 - Slice 16 (`sensors/replay`): reconciliation.
 - Slice 17 (`sensors/inventory` probe depths, `ingestion/kubernetes`): public API, Dagster, and
   sorter.
+- Slice 18 (`yolo/cvat/vineyard_labels`): YOLO26 shim and semantic launcher.

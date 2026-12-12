@@ -10,6 +10,7 @@ from common.s3.client import is_missing_object_error
 from botocore.exceptions import ClientError
 from kubernetes import client
 
+from yolo.cvat.vineyard_labels import INSTANCE_LABELS
 from yolo.semantic_launcher import jobs, kubernetes_runtime as kube
 from yolo.semantic_launcher.storage import BUCKET, client as s3_client
 
@@ -26,7 +27,6 @@ MODELS = {
         "function": "pth-ultralytics-yolo26m-seg-vineyard",
     },
 }
-INSTANCE_LABELS = ("vine", "trunk", "grape_cluster", "trellis_post", "disease_region")
 
 
 def expected_labels(role: str) -> tuple[str, ...]:

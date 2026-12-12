@@ -13,6 +13,13 @@
   scene shell passes its `colmap` or `train` stage, and COLMAP recovery passes `colmap`. An
   unknown phase or an incomplete capacity record fails closed.
   ([record](tmp/tasks/splat/node-exclusion-phases-1212/README.md))
+- `yolo/cvat/vineyard_labels.py` now owns the 11 semantic labels and the 5 instance labels. The
+  YOLO26 shim and the semantic launcher each held their own copies, and the launcher called its
+  copy `FINAL_LABELS`. Both now import the owner, and the launcher uses the name
+  `SEMANTIC_LABELS`. A test checks the owner against the CVAT label profiles and the dataset
+  file, and it fails if another module copies a label set. The trial script keeps its copy,
+  because the trial record keeps each script as it ran. The YOLO26 shim and semantic launcher
+  images copy the new module and get it with their next build.
 - `probe_depths` and `probe_depth_record` moved from `sensors/influxdb/` to
   `sensors/inventory/`. They answer where each soil probe is installed, which is inventory
   data, and the catalog, the readings export, and the public API use them. The record command

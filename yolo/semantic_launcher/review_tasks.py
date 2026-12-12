@@ -10,7 +10,7 @@ import time
 from typing import Any
 
 from cvat_sdk import make_client
-from yolo.semantic_launcher.contracts import FINAL_LABELS
+from yolo.cvat.vineyard_labels import SEMANTIC_LABELS
 
 
 def cvat_client():
@@ -172,7 +172,7 @@ def prepare_review_task(client, name: str, images: list[str]) -> PreparedReviewT
         raise ValueError(f"CVAT task {task.id} review frames differ from source manifest")
     labels, _ = client.api_client.labels_api.list(task_id=task.id, page_size=100)
     ids = {label.name: label.id for label in labels.results}
-    if set(ids) != set(FINAL_LABELS):
+    if set(ids) != set(SEMANTIC_LABELS):
         raise ValueError(f"CVAT task {task.id} label contract mismatch")
     existing = {(shape.frame, shape.label_id) for shape in task.get_annotations().shapes}
     return PreparedReviewTask(task, ids, existing)

@@ -10,7 +10,7 @@ from cvat_sdk.masks import decode_mask, encode_mask
 import numpy as np
 
 from yolo.semantic_launcher import candidates
-from yolo.semantic_launcher.contracts import FINAL_LABELS
+from yolo.cvat.vineyard_labels import SEMANTIC_LABELS
 
 
 @dataclass(frozen=True)
@@ -48,7 +48,7 @@ class ReviewMaskSource:
         samples = detail["samples"]
         indexes = [sample["frame"] for sample in samples]
         shapes = []
-        for label in FINAL_LABELS:
+        for label in SEMANTIC_LABELS:
             if all((sample["image_number"] - 1, ids[label]) in existing for sample in samples):
                 continue
             compressed, raw = work / "mask.zst", work / "mask.npy"
@@ -108,7 +108,7 @@ class ReviewMaskSource:
         }
         with tempfile.TemporaryDirectory(prefix="semantic-readback-") as temporary:
             work = Path(temporary)
-            for label in FINAL_LABELS:
+            for label in SEMANTIC_LABELS:
                 shape = next((item for item in shapes if item.label_id == ids[label]), None)
                 if shape is None:
                     continue

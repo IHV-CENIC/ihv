@@ -11,11 +11,8 @@ from PIL import Image
 import pytest
 import yaml
 
-from yolo.scripts.cvat_image_export import load_label_profile
 from yolo.scripts.cvat_instance_export_to_yolo import convert_export, instance_polygons, main
-from yolo.yolo26_shim.cvat import INSTANCE_LABELS
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 LABELS = ("trunk", "grape_cluster")
 
 
@@ -206,9 +203,3 @@ def test_a_failed_export_leaves_no_partial_dataset(
         "train.zip",
         "val.zip",
     ]
-
-
-def test_draft_instance_profile_matches_the_instance_detector_labels() -> None:
-    """Start the draft instance profile from the detector's instance labels."""
-    profile = REPO_ROOT / "yolo/config/vineyard-instance-v1-draft.cvat-labels.json"
-    assert load_label_profile(profile) == INSTANCE_LABELS
