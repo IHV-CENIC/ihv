@@ -2,6 +2,10 @@
 
 ## 2026-12-12
 
+- `map-dagster-run-pod-health` runs operations image `cf84a471`, so a failed GraphQL health
+  request names its error class. A guarded patch changed only that container at 22:04 UTC, and
+  the 22:10 UTC run passed. The init container stays on failure runtime `322a63b4` until the
+  planned move to `498566eb`. [Record](tmp/tasks/dev/run-pod-health-pin-1212/README.md)
 - `GIS/scripts/` is now two folders. `GIS/ugcs/` holds the 11 UgCS route modules, and
   `GIS/sensor_sheet/` holds the 10 sensor-sheet modules. The names lost their repeated parts,
   so the commands are now `python3 -m GIS.ugcs.extract_route_boundaries`,

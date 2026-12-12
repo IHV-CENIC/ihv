@@ -739,10 +739,12 @@ done.
         `ihv-cluster-node-review` CronJob, live from 18:25 UTC on December 10.
   - [WAIT] Record the first node review run on `e6df87c7`. Wait: the 16:00 UTC run on
     December 14.
-  - [WAIT] Pin the next operations build on `map-dagster-run-pod-health`. A failed GraphQL
-    request now names its error class, for example `TimeoutError`, and still hides the host. On
-    December 12 the 05:50 UTC run failed with only "Dagster GraphQL request failed.", and the
-    next runs passed. Wait: the operations build of a main pipeline after this change.
+  - [x] Pin the next operations build on `map-dagster-run-pod-health`. A failed GraphQL request
+        now names its error class, for example `TimeoutError`, and still hides the host.
+        Pipeline 97458 built `cf84a471` from `99ed7814`. A guarded patch moved only the
+        operations container at 22:04 UTC on December 12, and the 22:10 UTC run passed. The
+        init container stays on `322a63b4` until the move to `498566eb` below.
+        [Pin](tmp/tasks/dev/run-pod-health-pin-1212/README.md)
   - [x] Qualify the failure runtime `322a63b4` from pipeline 97106. The rclone, Python, and
         digest sender probes passed, and no message went out.
         [Qualification](tmp/tasks/dev/failure-runtime-qualify-1210/README.md)

@@ -94,7 +94,7 @@ spec:
                   mountPath: /runtime
           containers:
             - name: run-pod-health
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:8a4bae14d72c9d84fdc36e8f2f23f22a24ed0aed8b723bca6081f91229197b3c
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:cf84a471de9b14d700b886a43d157409c831a6db75397bde1482aaf152733153
               imagePullPolicy: IfNotPresent
               workingDir: /
               command:
