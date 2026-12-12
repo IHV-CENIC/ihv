@@ -761,8 +761,11 @@ done.
   [Afternoon failures](tmp/tasks/dev/failed-jobs-1210-pm/README.md) The December 11 check at
   15:48 UTC found 9 failed Jobs and no late Job. Three were new, and each has a cause: the old
   WAL check image, a node fault on `ry-gpu-08`, and a ChirpStack East copy deadline with an
-  empty saved log. [Check](tmp/tasks/dev/data-protection-check-1211/README.md) Wait: the
-  December 12 run, after the Mac Studio backup at 09:20 UTC.
+  empty saved log. [Check](tmp/tasks/dev/data-protection-check-1211/README.md) The December 12
+  check at 17:53 UTC found 7 failed Jobs and no late Job. Four were new, and in each one an
+  image pull from the NRP registry failed or stalled until the Job deadline. The failed-Job
+  archive kept their events. [Check](tmp/tasks/dev/data-protection-check-1212/README.md) Wait:
+  the December 13 run, after the Mac Studio backup at 09:20 UTC.
 
 ## Deferred
 
