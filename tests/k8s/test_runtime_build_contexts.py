@@ -472,3 +472,30 @@ def test_a_component_without_a_source_list_stages_only_its_dockerfile(tmp_path, 
             member.name.removeprefix("./") for member in bundle.getmembers() if member.isfile()
         }
     assert files == {entry.dockerfile}
+
+
+def test_every_builder_archive_leaves_out_macos_metadata():
+    """A context archived on a Mac must match the CI archive of the same inputs.
+
+    On a Mac, plain ``tar`` adds an AppleDouble ``._*`` entry for each staged file with
+    extended attributes. On December 12 a local sorter plan had 9 extra entries and a different
+    input hash than CI for that reason.
+    """
+    root = Path(__file__).resolve().parents[2]
+    builders = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "*build*image*in_k8s.sh"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.split()
+    archive_lines = [
+        (builder, line.strip())
+        for builder in builders
+        for line in (root / builder).read_text().splitlines()
+        if "tar " in line and "-czf" in line
+    ]
+    assert len(archive_lines) >= 5
+    for builder, line in archive_lines:
+        assert line.startswith("COPYFILE_DISABLE=1 tar "), builder
+        assert "--exclude='._*'" in line, builder
+        assert "--exclude='.DS_Store'" in line, builder

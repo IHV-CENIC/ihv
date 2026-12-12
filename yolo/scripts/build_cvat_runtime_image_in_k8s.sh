@@ -92,7 +92,7 @@ else
     find "${tmpdir}/context" -type f -name '*.pyc' -delete
 
     archive_path="${tmpdir}/${image_name}-context.tgz"
-    tar -czf "${archive_path}" -C "${tmpdir}/context" .
+    COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .
 fi
 if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
     k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"

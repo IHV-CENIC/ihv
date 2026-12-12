@@ -116,7 +116,7 @@ else
     fi
     find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
     find "${tmpdir}/context" -type f -name '*.pyc' -delete
-    tar -czf "${archive_path}" -C "${tmpdir}/context" .
+    COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .
 fi
 
 if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then

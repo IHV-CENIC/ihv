@@ -2,6 +2,10 @@
 
 ## 2026-12-12
 
+- The support, CVAT runtime, and i360 SDK image builders now leave macOS metadata out of their
+  build context archives, as the Dagster and runtime builders do. Before, a context built on a
+  Mac held AppleDouble `._*` entries, so a local sorter plan had 9 extra entries and a
+  different input hash than CI. A test checks the archive line of every image builder.
 - `ingestion/sorting/` now groups 28 of its 33 modules into four subfolders, so each name says
   its concept once. `mismatch/` holds the tag-mismatch reports and approved corrections,
   `metadata_report/` the full metadata report and its per-set cache, `set_validation/` the set

@@ -101,7 +101,7 @@ done
 cp "${I360_SDK_ZIP_PATH}" "${tmpdir}/context/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip"
 
 archive_path="${tmpdir}/${IMAGE_NAME}-context.tgz"
-tar -czf "${archive_path}" -C "${tmpdir}/context" .
+COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .
 
 k8s_image_run_archive_build "${root}" "${archive_path}" "${s3_context_key}" "${job_name}" \
     "${destination_image}" "map/k8s/Dockerfile.i360-media-sdk"

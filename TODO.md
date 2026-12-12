@@ -653,16 +653,14 @@ done.
   that match ownership. Commit each slice after its focused tests pass. Run the full suite at
   the end. [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
-- [ ] Strip macOS metadata from the build contexts of three builders.
+- [x] Strip macOS metadata from the build contexts of three builders.
       `k8s/images/build_support_image_in_k8s.sh`,
       `yolo/scripts/build_cvat_runtime_image_in_k8s.sh`, and
-      `map/scripts/build_i360_media_sdk_image_in_k8s.sh` run plain `tar`. On a Mac, `tar` adds
-      a `._*` file for each staged file with extended attributes. A local sorter plan then has
-      9 extra entries and a different input hash than CI. The Dagster and runtime builders
-      already set `COPYFILE_DISABLE=1` and exclude `._*` and `.DS_Store`. Next step: use the
-      same `tar` flags in the three builders. Constraint: each builder is a recipe input, so
-      its images rebuild once.
-      [Evidence](tmp/tasks/dev/runtime-image-pins-1212/README.md#local-plan-difference)
+      `map/scripts/build_i360_media_sdk_image_in_k8s.sh` now archive with `COPYFILE_DISABLE=1`
+      and exclude `._*` and `.DS_Store`, as the Dagster and runtime builders do. A test checks
+      the archive line of every image builder. A sorter context built on the Mac now matches
+      the clean worktree.
+      [Evidence](tmp/tasks/dev/runtime-image-pins-1212/README.md#follow-up-builder-tar-flags)
 
 - [x] Update the sibling `mcp` repo when its `IHV_REF` moves past `056b6938`, which moved the
       Kubernetes shell libraries to `k8s/`. MCP `782aecd` moves `IHV_REF` to `1271ef52`, which
