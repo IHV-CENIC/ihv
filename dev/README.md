@@ -75,6 +75,14 @@ Add `--apply` to write changes. Both commands validate all selected files before
 write stops later writes but does not undo earlier writes. Both tools also support invocation
 by filename without `PYTHONPATH`.
 
+Use `python3 -m dev.tools.move_python_modules --map moves.txt` to move Python modules, for
+example when a folder splits into subfolders. Each map line holds `OLD.py NEW.py`. The tool
+moves the files and rewrites the tracked references: imports, dotted names in strings and
+`-m` commands, file paths in lists and tests, and relative Markdown links. It leaves
+`CHANGELOG.md`, `tmp/`, and `k8s/archive/` unchanged, because they record the past. Add
+`--dry-run` to list the files it would rewrite. An import that names a moved module together
+with other names stops the move before any change. The tool does not change the Git index.
+
 ## Image dependency installers
 
 - `install_exiftool.sh`: installs one checksum-verified upstream ExifTool source release for
