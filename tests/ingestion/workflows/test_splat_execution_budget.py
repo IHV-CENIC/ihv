@@ -106,6 +106,33 @@ def test_actual_gpu_activity_resets_only_the_continuous_idle_clock():
     assert watch.observe(now=5900, gpu_active=False) == "hard_limit"
 
 
+def test_gpu_startup_clock_starts_when_the_pod_is_scheduled():
+    """Image pulls and mounts count from scheduling, before the worker clock can start."""
+    from datetime import datetime, timedelta, timezone
+
+    from ingestion.workflows.splat_execution_budget import gpu_startup_wait
+
+    scheduled = datetime(2026, 12, 12, 23, 0, tzinfo=timezone.utc)
+    for waited, state in ((299, "within_budget"), (300, "soft_limit"), (900, "hard_limit")):
+        wait = gpu_startup_wait(
+            scheduled_at=scheduled, now=scheduled + timedelta(seconds=waited)
+        )
+        assert (wait.state, wait.waited_seconds, wait.mounts_ready_seconds) == (
+            state,
+            waited,
+            None,
+        )
+    ready = gpu_startup_wait(
+        scheduled_at=scheduled,
+        now=scheduled + timedelta(seconds=600),
+        ready_at=scheduled + timedelta(seconds=40),
+    )
+    assert ready.mounts_ready_seconds == 40
+    # A clock behind the API server must not count a negative wait.
+    early = gpu_startup_wait(scheduled_at=scheduled, now=scheduled - timedelta(seconds=5))
+    assert (early.state, early.waited_seconds) == ("within_budget", 0.0)
+
+
 def test_gpu_outer_budget_covers_queue_input_solver_and_publication():
     """The outer cap must not cut off the accepted native compute interval."""
     from ingestion.workflows.splat_execution_budget import gpu_compute_budget

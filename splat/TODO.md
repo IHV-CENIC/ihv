@@ -801,11 +801,24 @@ done.
       and quality. Promote complete PLY payload checks through required export owners. See the
       [completed GPU profiles](../tmp/tasks/splat/shared-pose-direction-20261118/completed-gpu-profiles.json).
 
-- [ ] Enforce GPU idle limits before the container starts through existing monitoring and
-      ingestion owners. The worker clock cannot observe image pulls or volume mounts before
-      Python starts. Keep the 300-second soft and 900-second hard policy across the whole GPU
-      allocation. Record the storage mount delay and preserve checkpoints when releasing
-      stalled allocations.
+- [WAIT] Enforce GPU idle limits before the container starts through existing monitoring and
+  ingestion owners. The worker clock cannot observe image pulls or volume mounts before Python
+  starts. Keep the 300-second soft and 900-second hard policy across the whole GPU allocation.
+  Record the storage mount delay and preserve checkpoints when releasing stalled allocations.
+  The `ihv-gpu-startup` rules are live. They warn at 300 seconds after scheduling and page two
+  minutes after 900 seconds. The Dagster executor and the COLMAP recovery release a GPU Pod
+  whose main container has not started at 900 seconds. They count init containers and record
+  the wait and the mount time. Wait: the next Dagster image build and pin in
+  `ingestion/deploy/runtime-images.env`, which ships the release code.
+  [Record](../tmp/tasks/splat/gpu-startup-idle-1212/README.md)
+
+- [ ] Carry the GPU startup wait into the worker idle clock, so that one 300-second soft and
+      900-second hard budget spans the whole allocation. The worker needs the scheduling time
+      of its Pod, from a downward-API annotation that the owner sets or from read access to its
+      own Pod. Also record the scheduling wait and the mount delay for Pods that start after
+      the soft limit and for GPU Pods that the mount retry replaces at 300 seconds. Ship the
+      change in the next trainer image.
+      [Record](../tmp/tasks/splat/gpu-startup-idle-1212/README.md)
 
 - [/] Recover all four comparisons independently. Keep both verified perpendicular checkpoints,
   the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel checkpoint. Keep

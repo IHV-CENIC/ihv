@@ -8,6 +8,7 @@ iterations, frame selection or geometry acceptance. Callers retain shared Job co
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 import math
 import os
 from pathlib import Path
@@ -164,6 +165,46 @@ class GpuIdleBudget:
         if idle >= self.soft_seconds:
             return "soft_limit"
         return "within_budget"
+
+
+@dataclass(frozen=True)
+class GpuStartupWait:
+    """Idle time of a GPU Pod between scheduling and the start of a main container.
+
+    Attributes:
+        state: ``within_budget``, ``soft_limit`` or ``hard_limit``.
+        waited_seconds: Seconds since scheduling, never negative.
+        mounts_ready_seconds: Seconds until ``PodReadyToStartContainers``, which also
+            includes sandbox and network setup. ``None`` while that is incomplete.
+    """
+
+    state: str
+    waited_seconds: float
+    mounts_ready_seconds: float | None
+
+
+def gpu_startup_wait(
+    *, scheduled_at: datetime, now: datetime, ready_at: datetime | None = None
+) -> GpuStartupWait:
+    """Apply the GPU idle limits to the time before a main container starts.
+
+    Kubernetes binds the GPU when it schedules the Pod. Image pulls, volume mounts and init
+    containers then run before the worker clock in :class:`GpuIdleBudget` can start. Owners
+    outside the container therefore measure this interval from the scheduling time. The
+    worker clock still starts at zero, so each interval has its own 900-second bound.
+
+    Args:
+        scheduled_at: Time of the Pod's ``PodScheduled=True`` transition.
+        now: Current time on a clock comparable with the API server.
+        ready_at: Time of the ``PodReadyToStartContainers=True`` transition, if any.
+
+    Returns:
+        The idle state and the measured wait.
+    """
+    waited = max(0.0, (now - scheduled_at).total_seconds())
+    state = GpuIdleBudget(started_at=0.0).observe(now=waited, gpu_active=False)
+    ready = None if ready_at is None else max(0.0, (ready_at - scheduled_at).total_seconds())
+    return GpuStartupWait(state=state, waited_seconds=waited, mounts_ready_seconds=ready)
 
 
 def gpu_compute_budget() -> dict[str, int]:

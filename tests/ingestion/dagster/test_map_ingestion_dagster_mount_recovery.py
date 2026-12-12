@@ -28,6 +28,10 @@ def client():
             creation_timestamp=datetime.now(timezone.utc) - timedelta(minutes=6),
             owner_references=[NS(kind="Job", name="report-step", controller=True)],
         ),
+        spec=NS(
+            containers=[NS(resources=NS(limits={"cpu": "1"}, requests={"cpu": "1"}))],
+            init_containers=None,
+        ),
         status=NS(
             phase="Pending", conditions=[], container_statuses=[], init_container_statuses=[]
         ),
@@ -114,3 +118,109 @@ def test_step_health_drives_mount_retry_before_terminal_failure(recovery, client
     )
     assert not _check_step_health_after_kubernetes_retries(handler, context).is_healthy
     client.core_api.delete_namespaced_pod.assert_called_once()
+
+
+@pytest.fixture
+def release():
+    """Load the GPU startup release owner in the Dagster test environment."""
+    pytest.importorskip("dagster_k8s")
+    from ingestion.dagster.dagster_k8s_executor import release_stalled_gpu_pods
+
+    return release_stalled_gpu_pods
+
+
+def _gpu_pod(client, *, waited: int, mounted_after: int | None = None, gpus: str = "1"):
+    """Give the fixture pod GPUs, a scheduling time ``waited`` seconds ago, and no events."""
+    pod = client.get_pods_in_job.return_value[0]
+    scheduled = datetime.now(timezone.utc) - timedelta(seconds=waited)
+    pod.spec.containers = [NS(resources=NS(limits={"nvidia.com/gpu": gpus}, requests=None))]
+    pod.status.conditions = [
+        NS(type="PodScheduled", status="True", last_transition_time=scheduled)
+    ]
+    if mounted_after is not None:
+        pod.status.conditions.append(
+            NS(
+                type="PodReadyToStartContainers",
+                status="True",
+                last_transition_time=scheduled + timedelta(seconds=mounted_after),
+            )
+        )
+    client.core_api.list_namespaced_event.return_value = NS(items=[])
+    return pod
+
+
+def test_gpu_pod_is_released_at_the_hard_idle_limit(release, client):
+    """An image pull after a 40-second mount holds the GPU idle until the 900-second limit."""
+    _gpu_pod(client, waited=905, mounted_after=40)
+    [released] = release(client, job_name="report-step", namespace="test")
+    assert released["pod"] == "worker-1"
+    assert 905 <= released["waited_seconds"] < 915
+    assert released["mounts_ready_seconds"] == 40
+    kwargs = client.core_api.delete_namespaced_pod.call_args.kwargs
+    assert kwargs["name"] == "worker-1"
+    assert kwargs["body"].preconditions.uid == "uid-1"
+    assert kwargs["body"].preconditions.resource_version == "123"
+
+
+@pytest.mark.parametrize(
+    "change", ["soft-limit", "cpu-only", "zero-gpu", "unscheduled", "started", "other-owner"]
+)
+def test_gpu_release_preserves_other_pods(release, client, change):
+    """Keep pods inside the idle budget, without a GPU, unscheduled, started, or foreign."""
+    pod = _gpu_pod(client, waited=905)
+    if change == "soft-limit":
+        _gpu_pod(client, waited=600)
+    elif change == "cpu-only":
+        pod.spec.containers = [NS(resources=NS(limits={"cpu": "1"}, requests=None))]
+    elif change == "zero-gpu":
+        _gpu_pod(client, waited=905, gpus="0")
+    elif change == "unscheduled":
+        pod.status.conditions = []
+    elif change == "started":
+        pod.status.container_statuses = [
+            NS(state=NS(running=NS(), terminated=None), restart_count=0, last_state=None)
+        ]
+    elif change == "other-owner":
+        pod.metadata.owner_references[0].name = "another-job"
+    assert release(client, job_name="report-step", namespace="test") == []
+    client.core_api.delete_namespaced_pod.assert_not_called()
+
+
+def test_gpu_release_counts_init_container_time(release, client):
+    """A finished init container does not end the idle clock while the main image pulls."""
+    pod = _gpu_pod(client, waited=905)
+    pod.status.init_container_statuses = [
+        NS(
+            state=NS(running=None, terminated=NS(exit_code=0)),
+            restart_count=0,
+            last_state=None,
+        )
+    ]
+    assert [r["pod"] for r in release(client, job_name="report-step", namespace="test")] == [
+        "worker-1"
+    ]
+
+
+def test_step_health_releases_a_stalled_gpu_pod_once(client):
+    """The step log names the released pod and its incomplete mounts. One delete runs."""
+    pytest.importorskip("dagster_k8s")
+    from ingestion.dagster.dagster_k8s_executor import (
+        _check_step_health_after_kubernetes_retries,
+    )
+
+    _gpu_pod(client, waited=905)
+    client.core_api.list_namespaced_event.return_value = NS(items=[NS(reason="FailedMount")])
+    client.get_job_status.return_value = NS(conditions=[], succeeded=0, failed=0)
+    handler = Mock()
+    handler._api_client = client
+    handler._get_step_key.return_value = "extract"
+    handler._get_k8s_step_job_name.return_value = "report-step"
+    handler._get_container_context.return_value = NS(namespace="test")
+    context = Mock()
+    assert _check_step_health_after_kubernetes_retries(handler, context).is_healthy
+    client.get_pods_in_job.assert_called_once()
+    client.core_api.delete_namespaced_pod.assert_called_once()
+    warning = context.get_step_context.return_value.log.warning
+    warning.assert_called_once()
+    assert "worker-1" in warning.call_args.args
+    assert "mounts incomplete" in warning.call_args.args

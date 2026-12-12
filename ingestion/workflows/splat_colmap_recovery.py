@@ -6,6 +6,7 @@ import os
 import re
 import time
 from collections.abc import Callable, Mapping
+from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from typing import Any
 from urllib.error import URLError
@@ -19,6 +20,7 @@ from ingestion.kubernetes.kubernetes_job_manifest import (
     kubernetes_job_resources,
 )
 from ingestion.workflows.splat_capture_planning import content_id
+from ingestion.workflows.splat_execution_budget import gpu_startup_wait
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
@@ -29,6 +31,9 @@ _DEFAULTS = {
     "mapping": (8, "48Gi", 28800, "model"),
 }
 _INTERRUPTED = {"Evicted", "NodeLost", "Shutdown", "Preempted", "UnexpectedAdmissionError"}
+# Job-level reason for an attempt deleted because its GPU sat idle before any container ran.
+_GPU_STARTUP_RELEASE = "GPUStartupIdle"
+_GPU_CHECK_SECONDS = 30
 
 
 def _check_plan(plan: Mapping[str, Any]) -> None:
@@ -161,6 +166,127 @@ def _request(client: KubernetesServiceAccountClient, path: str, **kwargs: Any) -
             time.sleep(2**retry)
 
 
+def _api_time(value: str | None) -> datetime | None:
+    """Parse an API server timestamp such as ``2026-12-12T23:00:00Z``."""
+    return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
+
+
+def _requests_gpu(spec: Mapping[str, Any]) -> bool:
+    """Return whether a pod spec asks for at least one NVIDIA GPU."""
+    return any(
+        float(container.get("resources", {}).get(kind, {}).get("nvidia.com/gpu", 0) or 0) > 0
+        for container in spec.get("containers", []) + spec.get("initContainers", [])
+        for kind in ("limits", "requests")
+    )
+
+
+def _main_container_started(status: Mapping[str, Any]) -> bool:
+    """Return whether a main container runs, ran, or restarted, ignoring init containers."""
+    for container in status.get("containerStatuses", []):
+        state = container.get("state", {})
+        if (
+            container.get("restartCount")
+            or "running" in state
+            or "terminated" in state
+            or "terminated" in container.get("lastState", {})
+        ):
+            return True
+    return False
+
+
+def _pod_startup_record(pod: Mapping[str, Any], now: datetime) -> dict[str, Any] | None:
+    """Measure a scheduled GPU pod before its first main container starts.
+
+    Returns:
+        The pod, node, idle state, seconds since scheduling, and seconds until the pod was
+        ready to start containers (``None`` while it is not). ``None`` for every other pod.
+    """
+    metadata, spec, status = pod["metadata"], pod.get("spec", {}), pod.get("status", {})
+    if status.get("phase") != "Pending" or metadata.get("deletionTimestamp"):
+        return None
+    if not _requests_gpu(spec) or _main_container_started(status):
+        return None
+    true_at = {
+        condition["type"]: _api_time(condition.get("lastTransitionTime"))
+        for condition in status.get("conditions", [])
+        if condition.get("status") == "True"
+    }
+    scheduled_at = true_at.get("PodScheduled")
+    if scheduled_at is None:
+        return None
+    wait = gpu_startup_wait(
+        scheduled_at=scheduled_at, now=now, ready_at=true_at.get("PodReadyToStartContainers")
+    )
+    return {
+        "pod": metadata["name"],
+        "node": spec.get("nodeName"),
+        "state": wait.state,
+        "waited_seconds": wait.waited_seconds,
+        "mounts_ready_seconds": wait.mounts_ready_seconds,
+    }
+
+
+def _release_stalled_gpu(
+    client: KubernetesServiceAccountClient, job: Mapping[str, Any]
+) -> dict[str, Any] | None:
+    """Delete the exact attempt when its GPU pod reaches the hard idle limit unstarted.
+
+    No pod of the attempt may run a main container, so no checkpoint is in progress. The
+    workspace claim keeps every earlier output. UID and resource-version preconditions skip
+    the delete when the Job changed after it was read, and the next check reads it again.
+    The caller treats the returned condition as an interruption and submits the next attempt.
+    """
+    metadata = job["metadata"]
+    namespace, name, uid = metadata["namespace"], metadata["name"], metadata["uid"]
+    listed = _request(
+        client,
+        f"/api/v1/namespaces/{namespace}/pods",
+        query={"labelSelector": f"job-name={name}"},
+    )
+    owned = [
+        pod
+        for pod in listed.get("items", [])
+        if any(ref.get("uid") == uid for ref in pod["metadata"].get("ownerReferences", []))
+    ]
+    if any(_main_container_started(pod.get("status", {})) for pod in owned):
+        return None
+    now = datetime.now(timezone.utc)
+    for pod in owned:
+        wait = _pod_startup_record(pod, now)
+        if not wait or wait["state"] != "hard_limit":
+            continue
+        try:
+            _request(
+                client,
+                f"/apis/batch/v1/namespaces/{namespace}/jobs/{name}",
+                method="DELETE",
+                payload={
+                    "propagationPolicy": "Background",
+                    "preconditions": {
+                        "uid": uid,
+                        "resourceVersion": metadata["resourceVersion"],
+                    },
+                },
+                content_type="application/json",
+            )
+        except KubernetesApiError as error:
+            if error.status_code == 409:
+                return None
+            if error.status_code != 404:
+                raise
+        return {
+            "type": "Failed",
+            "status": "True",
+            "reason": _GPU_STARTUP_RELEASE,
+            "message": (
+                f"Released {wait['pod']} {wait['waited_seconds']:.0f} seconds after "
+                "scheduling without a started main container"
+            ),
+            "gpu_startup": wait,
+        }
+    return None
+
+
 def _watch(client: KubernetesServiceAccountClient, job: dict[str, Any]) -> tuple[str, Any]:
     """Adopt the exact attempt by annotation and wait for a terminal Job condition."""
     metadata = job["metadata"]
@@ -177,6 +303,8 @@ def _watch(client: KubernetesServiceAccountClient, job: dict[str, Any]) -> tuple
             if conflict.status_code != 409:
                 raise
     deadline = time.monotonic() + job["spec"]["activeDeadlineSeconds"] + 120
+    requests_gpu = _requests_gpu(job["spec"]["template"]["spec"])
+    next_gpu_check = time.monotonic()
     while time.monotonic() < deadline:
         current = _request(client, path)
         if (
@@ -187,6 +315,11 @@ def _watch(client: KubernetesServiceAccountClient, job: dict[str, Any]) -> tuple
         for condition in current.get("status", {}).get("conditions", []):
             if condition["status"] == "True" and condition["type"] in {"Complete", "Failed"}:
                 return str(current["metadata"]["uid"]), condition
+        if requests_gpu and time.monotonic() >= next_gpu_check:
+            next_gpu_check = time.monotonic() + _GPU_CHECK_SECONDS
+            released = _release_stalled_gpu(client, current)
+            if released:
+                return str(current["metadata"]["uid"]), released
         time.sleep(10)
     raise TimeoutError(f"Timed out observing {metadata['name']}; next run can adopt the Job")
 
@@ -285,6 +418,8 @@ def run_colmap_phases(
                 record({**receipt, "status": "observation_failed", "reason": str(error)})
                 raise
             receipt.update(job_uid=uid, reason=condition.get("reason"))
+            if "gpu_startup" in condition:
+                receipt["gpu_startup"] = condition["gpu_startup"]
             if condition["type"] == "Complete":
                 record({**receipt, "status": "complete"})
                 previous = output
@@ -294,7 +429,9 @@ def run_colmap_phases(
             except (KubernetesApiError, URLError, TimeoutError) as error:
                 record({**receipt, "status": "failed", "diagnostic_error": str(error)})
                 raise
-            retryable = any(pod["reason"] in _INTERRUPTED for pod in pods)
+            retryable = receipt["reason"] == _GPU_STARTUP_RELEASE or any(
+                pod["reason"] in _INTERRUPTED for pod in pods
+            )
             record({**receipt, "status": "failed", "pods": pods, "retryable": retryable})
             if not retryable or attempt == 2:
                 raise RuntimeError(f"COLMAP {stage} failed in {name}: {receipt['reason']}")

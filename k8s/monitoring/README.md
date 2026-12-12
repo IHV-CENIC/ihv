@@ -121,10 +121,37 @@ workload latency, throttling, OOM events, and queue depth before increasing capa
 use can be healthy. For missing metrics, check the kubelet or NVIDIA exporter and restore
 telemetry. These alerts are sizing signals, not a guarantee of platform compliance.
 
+### GPU startup idle time
+
+Kubernetes binds a GPU when it schedules the Pod. Image pulls, volume mounts, and init
+containers then run before the idle clock in the worker can start. The `ihv-gpu-startup` group
+measures this interval from the scheduling time of the Pod. It counts only Pending Pods that
+request a GPU and have no running main container.
+
+| Alert                   | Wait after scheduling                     | Severity |
+| ----------------------- | ----------------------------------------- | -------- |
+| `IHVGPUPodStartSlow`    | 300 seconds to below 900 seconds          | warning  |
+| `IHVGPUPodStartStalled` | 900 seconds or more, held for two minutes | critical |
+
+The rules use 25-minute windows to bridge kube-state-metrics scrape gaps. If the exporter still
+reports other Pods but not this one, the rule treats the Pod as deleted and clears. A Pod that
+stays in deletion still holds its GPU, so it can still page.
+
+The Dagster executor and the Splat COLMAP recovery release their own stalled GPU Pods at 900
+seconds, before the critical alert fires. The executor deletes the Pod, and Job backoff limits
+the retries. The COLMAP recovery deletes the attempt Job only when no main container of it
+runs, and then submits its single retry. Both record the wait and the time until the Pod was
+ready to start containers. That time includes volume mounts and sandbox setup. For a Job that
+we submit by hand, delete the Pod or suspend the Job. No main container ran, so no checkpoint
+is lost.
+
+The worker clock still starts at zero when Python starts. Each interval has its own 900-second
+bound until the worker receives the scheduling time.
+
 Run the real Prometheus replay with `promtool` on `PATH`:
 
 ```bash
-direnv exec . python -m pytest -q tests/k8s/monitoring/test_pod_resource_alerts.py tests/k8s/monitoring/test_thingsboard_influxdb_monitoring.py
+direnv exec . python -m pytest -q tests/k8s/monitoring/test_pod_resource_alerts.py tests/k8s/monitoring/test_pod_resource_alerts_gpu_startup.py tests/k8s/monitoring/test_thingsboard_influxdb_monitoring.py
 ```
 
 ## Prometheus email bridge

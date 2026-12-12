@@ -1,5 +1,7 @@
 """Verify split COLMAP stage recovery through the Kubernetes handoff."""
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from ingestion.workflows import splat_colmap_recovery as recovery
@@ -9,13 +11,22 @@ from tests.support.k8s_manifest_support import pod_spec_of
 class FakeCluster:
     """Expose deterministic Jobs and simulate one transient interruption."""
 
-    def __init__(self, *, failure_reason: str = "Evicted") -> None:
+    def __init__(self, *, failure_reason: str = "Evicted", stall_gpu: bool = False) -> None:
         self.jobs = {}
         self.launched = []
         self.failure_reason = failure_reason
         self.failed_matching = False
+        self.stall_gpu = stall_gpu
+        self.stalled_job = ""
+        self.deleted = []
 
     def request(self, path, *, method="GET", payload=None, query=None, **kwargs):
+        if path.endswith("/pods") and query["labelSelector"] == f"job-name={self.stalled_job}":
+            return {"items": [_unstarted_gpu_pod(self.stalled_job, waited=905)]}
+        if method == "DELETE":
+            self.deleted.append((path, payload))
+            self.jobs.pop(path)
+            return {}
         if path.endswith("/pods"):
             return {
                 "items": [
@@ -40,11 +51,15 @@ class FakeCluster:
             stage = metadata["labels"]["ihv.cenic/stage"]
             self.launched.append((stage, payload))
             reason = "Succeeded"
+            if stage == "matches" and self.stall_gpu and not self.failed_matching:
+                self.failed_matching = True
+                self.stalled_job = metadata["name"]
+                reason = ""
             if stage == "matches" and not self.failed_matching:
                 self.failed_matching = True
                 reason = "BackoffLimitExceeded"
             document = {
-                "metadata": {**metadata, "uid": metadata["name"]},
+                "metadata": {**metadata, "uid": metadata["name"], "resourceVersion": "1"},
                 "status": {
                     "conditions": [
                         {
@@ -53,6 +68,8 @@ class FakeCluster:
                             "reason": reason,
                         }
                     ]
+                    if reason
+                    else []
                 },
             }
             self.jobs[f"{path}/{metadata['name']}"] = document
@@ -60,6 +77,44 @@ class FakeCluster:
         if path not in self.jobs:
             raise recovery.KubernetesApiError("GET", path, 404, "not found")
         return self.jobs[path]
+
+
+def _unstarted_gpu_pod(job: str, *, waited: int, mounted_after: int | None = None) -> dict:
+    """Return a scheduled GPU pod of ``job`` whose container has not started."""
+    scheduled = datetime.now(timezone.utc) - timedelta(seconds=waited)
+
+    def stamp(offset: int) -> str:
+        return (scheduled + timedelta(seconds=offset)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    conditions = [{"type": "PodScheduled", "status": "True", "lastTransitionTime": stamp(0)}]
+    if mounted_after is not None:
+        conditions.append(
+            {
+                "type": "PodReadyToStartContainers",
+                "status": "True",
+                "lastTransitionTime": stamp(mounted_after),
+            }
+        )
+    return {
+        "metadata": {"name": f"{job}-pod", "ownerReferences": [{"uid": job}]},
+        "spec": {
+            "nodeName": "test-gpu",
+            "containers": [
+                {"name": "colmap", "resources": {"limits": {"nvidia.com/gpu": "1"}}}
+            ],
+        },
+        "status": {
+            "phase": "Pending",
+            "conditions": conditions,
+            "containerStatuses": [
+                {
+                    "name": "colmap",
+                    "restartCount": 0,
+                    "state": {"waiting": {"reason": "ContainerCreating"}},
+                }
+            ],
+        },
+    }
 
 
 def plan():
@@ -163,3 +218,113 @@ def test_colmap_gpu_placement_names_the_colmap_phase(monkeypatch):
     assert calls
     assert all(call["gpu_process"] == "video-splat-gpu" for call in calls)
     assert all(call["phase"] == "colmap" for call in calls)
+
+
+def test_colmap_releases_a_gpu_attempt_that_never_starts(monkeypatch):
+    """A match Job idle 900 seconds after scheduling is deleted and retried once."""
+    cluster = FakeCluster(stall_gpu=True)
+    clock = iter(range(0, 10**7, 60))
+    monkeypatch.setattr(recovery.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(recovery.time, "sleep", lambda seconds: None)
+    receipts = []
+    recovery.run_colmap_phases(plan(), cluster, receipts.append)
+    assert [stage for stage, _ in cluster.launched] == [
+        "features",
+        "matches",
+        "matches",
+        "mapping",
+    ]
+    [released] = [r for r in receipts if r.get("reason") == "GPUStartupIdle"]
+    assert released["status"] == "failed"
+    assert released["retryable"] is True
+    startup = released["gpu_startup"]
+    assert startup["pod"] == f"{cluster.stalled_job}-pod"
+    assert startup["node"] == "test-gpu"
+    assert 905 <= startup["waited_seconds"] < 915
+    assert startup["mounts_ready_seconds"] is None
+    [(path, body)] = cluster.deleted
+    assert path.endswith(f"/jobs/{cluster.stalled_job}")
+    assert body == {
+        "propagationPolicy": "Background",
+        "preconditions": {"uid": cluster.stalled_job, "resourceVersion": "1"},
+    }
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ("hard", ("hard_limit", 40.0)),
+        ("soft", ("soft_limit", None)),
+        ("init-finished", ("hard_limit", 40.0)),
+        ("started", None),
+        ("cpu-only", None),
+        ("terminating", None),
+        ("unscheduled", None),
+    ],
+)
+def test_pod_startup_record_reads_only_unstarted_gpu_pods(change, expected):
+    """Count init time as startup. Skip started, CPU-only, terminating, unscheduled pods."""
+    pod = _unstarted_gpu_pod("job", waited=905, mounted_after=40)
+    if change == "soft":
+        pod = _unstarted_gpu_pod("job", waited=600)
+    elif change == "init-finished":
+        pod["status"]["initContainerStatuses"] = [
+            {"name": "stage", "restartCount": 0, "state": {"terminated": {"exitCode": 0}}}
+        ]
+    elif change == "started":
+        pod["status"]["containerStatuses"][0]["state"] = {"running": {}}
+    elif change == "cpu-only":
+        pod["spec"]["containers"][0]["resources"] = {"limits": {"cpu": "8"}}
+    elif change == "terminating":
+        pod["metadata"]["deletionTimestamp"] = "2026-12-12T23:00:00Z"
+    elif change == "unscheduled":
+        pod["status"]["conditions"] = []
+    wait = recovery._pod_startup_record(pod, datetime.now(timezone.utc))
+    if expected is None:
+        assert wait is None
+    else:
+        assert (wait["state"], wait["mounts_ready_seconds"]) == expected
+
+
+class PodListClient:
+    """Answer pod listings with fixed pods and record Job deletes."""
+
+    def __init__(self, pods: list[dict], *, delete_status: int | None = None) -> None:
+        self.pods = pods
+        self.delete_status = delete_status
+        self.deletes = []
+
+    def request(self, path, *, method="GET", payload=None, query=None, **kwargs):
+        if method == "DELETE":
+            self.deletes.append(payload)
+            if self.delete_status:
+                raise recovery.KubernetesApiError(
+                    "DELETE", path, self.delete_status, "conflict"
+                )
+            return {}
+        return {"items": self.pods}
+
+
+JOB = {"metadata": {"namespace": "test", "name": "job", "uid": "job", "resourceVersion": "7"}}
+
+
+def test_release_skips_an_attempt_with_a_running_pod():
+    """A running main container may write a checkpoint, so the attempt Job stays."""
+    running = _unstarted_gpu_pod("job", waited=905)
+    running["status"]["phase"] = "Running"
+    running["status"]["containerStatuses"][0]["state"] = {"running": {}}
+    client = PodListClient([_unstarted_gpu_pod("job", waited=905), running])
+    assert recovery._release_stalled_gpu(client, JOB) is None
+    assert client.deletes == []
+
+
+def test_release_skips_the_delete_when_the_job_changed():
+    """A 409 from the resource-version precondition waits for the next check."""
+    client = PodListClient([_unstarted_gpu_pod("job", waited=905)], delete_status=409)
+    assert recovery._release_stalled_gpu(client, JOB) is None
+    assert client.deletes == [
+        {
+            "propagationPolicy": "Background",
+            "preconditions": {"uid": "job", "resourceVersion": "7"},
+        }
+    ]

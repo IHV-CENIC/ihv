@@ -2,6 +2,14 @@
 
 ## 2026-12-12
 
+- GPU Pods now count image pulls, mounts, and init containers against the GPU idle limits of
+  300 and 900 seconds. The new `ihv-gpu-startup` group in `pod-resource-alerts.yaml` warns 300
+  seconds after scheduling and pages two minutes after 900 seconds. It went live at 23:25 UTC.
+  The Dagster executor and the Splat COLMAP recovery release an unstarted GPU Pod at 900
+  seconds and record its wait and mount time. That code ships with the next Dagster image. A
+  new item carries the startup wait into the worker clock.
+  ([record](tmp/tasks/splat/gpu-startup-idle-1212/README.md))
+
 - Record that `tmp/tasks/splat/` was absent on December 12. Tracked docs have 186 links to 43
   absent Splat evidence targets. Open items in `splat/TODO.md` hold 118 of these links. No Git,
   backup, or worktree copy exists. A new wait in `splat/TODO.md` holds the restore decision.

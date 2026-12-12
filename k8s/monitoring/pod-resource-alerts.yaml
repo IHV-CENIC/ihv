@@ -342,3 +342,48 @@ spec:
           annotations:
             summary: IHV pod GPU metrics are incomplete
             description: "{{ $labels.namespace }}/{{ $labels.pod }} has an eligible GPU allocation but incomplete metrics for 30 minutes. Restore telemetry before judging resource use."
+    - name: ihv-gpu-startup
+      interval: 30s
+      rules:
+        # Seconds since scheduling for a GPU Pod whose containers have never started. The
+        # GPU is bound at scheduling, so image pulls, mounts and init containers are idle
+        # allocation time that the in-container worker clock cannot see. Windows of 25
+        # minutes bridge kube-state-metrics scrape gaps. A Pod that the exporter stops
+        # reporting while it still reports other Pods has been deleted.
+        - record: ihv:pod_gpu_start_wait:seconds
+          expr: >-
+            (time() - max by (namespace, pod)
+            (last_over_time(kube_pod_status_scheduled_time{job="kube-state-metrics",namespace=~"ihv-cenic|nrp-thingsboard"}[25m])))
+            and on (namespace, pod) (max by (namespace, pod)
+            (last_over_time(kube_pod_container_resource_requests{job="kube-state-metrics",namespace=~"ihv-cenic|nrp-thingsboard",resource="nvidia_com_gpu"}[25m])) > 0)
+            and on (namespace, pod) (max by (namespace, pod)
+            (last_over_time(kube_pod_status_phase{job="kube-state-metrics",namespace=~"ihv-cenic|nrp-thingsboard",phase="Pending"}[25m])) == 1)
+            unless on (namespace, pod) (max by (namespace, pod)
+            (last_over_time(kube_pod_container_status_running{job="kube-state-metrics",namespace=~"ihv-cenic|nrp-thingsboard"}[25m])) > 0)
+            unless on (namespace, pod) ((max by (namespace, pod)
+            (last_over_time(kube_pod_status_phase{job="kube-state-metrics",namespace=~"ihv-cenic|nrp-thingsboard"}[25m]))
+            unless on (namespace, pod) max by (namespace, pod)
+            (kube_pod_status_phase{job="kube-state-metrics",namespace=~"ihv-cenic|nrp-thingsboard"}))
+            and on () (count(kube_pod_status_phase{job="kube-state-metrics",namespace=~"ihv-cenic|nrp-thingsboard"}) > 0))
+        - alert: IHVGPUPodStartSlow
+          expr: >-
+            (ihv:pod_gpu_start_wait:seconds >= 300) < 900
+          labels:
+            runbook: ihv-monitoring
+            severity: warning
+            team: ihv
+          annotations:
+            summary: IHV GPU pod has not started after the soft idle limit
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} holds a GPU, but no main container has started {{ $value | humanizeDuration }} after scheduling. Image pulls, volume mounts, and init containers count against the 300-second soft and 900-second hard GPU idle limits."
+        - alert: IHVGPUPodStartStalled
+          expr: >-
+            ihv:pod_gpu_start_wait:seconds >= 900
+          # Owners that release their own Pods act first. A hand-submitted Job pages.
+          for: 2m
+          labels:
+            runbook: ihv-monitoring
+            severity: critical
+            team: ihv
+          annotations:
+            summary: IHV GPU pod reached the hard idle limit before it started
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} holds a GPU, and no main container has started {{ $value | humanizeDuration }} after scheduling. Delete the Pod or suspend its Job to release the GPU. No main container ran, so no checkpoint is lost."
