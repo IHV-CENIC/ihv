@@ -1,17 +1,7 @@
 """Regression coverage for the consolidated documentation comparison tools."""
 
 from dev.checks.check_prose_facts import changed_facts
-from dev.checks.check_source_preservation import normalized_python, shell_body
-
-
-def test_python_docstring_changes_preserve_async_logic():
-    """Ignore documentation changes without ignoring an executable return value."""
-    before = 'async def load():\n    """Old docs."""\n    return 1\n'
-    after = 'async def load():\n    """New docs."""\n    return 1\n'
-    assert normalized_python(before) == normalized_python(after)
-    assert normalized_python(before) != normalized_python(
-        after.replace("return 1", "return 2")
-    )
+from dev.checks.check_source_preservation import shell_body
 
 
 def test_shell_header_check_keeps_heredoc_contents():
@@ -41,11 +31,8 @@ def test_prose_facts_keep_fence_language_autolinks_and_numeric_units() -> None:
         assert group in changed_facts(before, before.replace(old, new))
 
 
-def test_shell_interpreter_and_python_type_comments_are_preserved() -> None:
-    """Documentation normalization must retain executable and typecheck contracts."""
+def test_shell_header_check_keeps_the_interpreter_line() -> None:
+    """Documentation normalization must retain the interpreter that runs the script."""
     assert shell_body("#!/bin/sh\n# comment\necho ok\n") != shell_body(
         "#!/bin/bash\n# comment\necho ok\n"
-    )
-    assert normalized_python("x = []  # type: list[int]\n") != normalized_python(
-        "x = []  # type: list[str]\n"
     )

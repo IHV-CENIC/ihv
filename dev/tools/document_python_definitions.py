@@ -14,9 +14,8 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from dev.tools.python_source_facts import normalized_python
 from dev.tools.source_edit_output import output_source_changes
-
-from dev.checks.check_source_preservation import normalized_python
 
 
 DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)

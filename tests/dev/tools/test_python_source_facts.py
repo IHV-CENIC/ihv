@@ -12,6 +12,7 @@ from dev.analysis import forwarding_families as families
 from dev.tools.python_source_facts import (
     collected_tests,
     imported_names,
+    normalized_python,
     parse_module,
     parse_modules,
 )
@@ -207,3 +208,20 @@ def test_collected_tests_ignore_helpers_and_non_test_classes() -> None:
     )
 
     assert [node.name for node in collected_tests(tree)] == ["test_a", "test_b"]
+
+
+def test_normalized_python_ignores_docstrings_but_not_logic() -> None:
+    """Ignore documentation changes without ignoring an executable return value."""
+    before = 'async def load():\n    """Old docs."""\n    return 1\n'
+    after = 'async def load():\n    """New docs."""\n    return 1\n'
+    assert normalized_python(before) == normalized_python(after)
+    assert normalized_python(before) != normalized_python(
+        after.replace("return 1", "return 2")
+    )
+
+
+def test_normalized_python_keeps_type_comments() -> None:
+    """Type checkers read type comments, so a changed one is an executable change."""
+    assert normalized_python("x = []  # type: list[int]\n") != normalized_python(
+        "x = []  # type: list[str]\n"
+    )

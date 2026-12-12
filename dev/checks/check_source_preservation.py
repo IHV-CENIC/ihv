@@ -3,38 +3,14 @@
 from __future__ import annotations
 
 import argparse
-import ast
 from pathlib import Path
+import sys
 
+# Filename entrypoints need the repository root before importing shared dev modules.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-class StripDocstrings(ast.NodeTransformer):
-    """Remove documentation strings while retaining executable syntax."""
-
-    def strip(self, node):
-        """Remove one leading docstring from a module, class, or function."""
-        if (
-            node.body
-            and isinstance(node.body[0], ast.Expr)
-            and isinstance(node.body[0].value, ast.Constant)
-            and isinstance(node.body[0].value.value, str)
-        ):
-            node.body = node.body[1:]
-            if not node.body and not isinstance(node, ast.Module):
-                node.body = [ast.Pass()]
-        return self.generic_visit(node)
-
-    visit_Module = strip
-    visit_ClassDef = strip
-    visit_FunctionDef = strip
-    visit_AsyncFunctionDef = strip
-
-
-def normalized_python(source: str) -> str:
-    """Return executable Python syntax without comments or docstrings."""
-    return ast.dump(
-        StripDocstrings().visit(ast.parse(source, type_comments=True)),
-        include_attributes=False,
-    )
+from dev.tools.python_source_facts import normalized_python
 
 
 def shell_body(source: str) -> str:

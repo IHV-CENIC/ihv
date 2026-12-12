@@ -2,6 +2,11 @@
 
 ## 2026-12-12
 
+- `normalized_python` moved from `dev/checks/check_source_preservation.py` to
+  `dev/tools/python_source_facts.py`. The docstring tool in `dev/tools` imported it from a
+  check, while three checks import `dev/tools`, so the two packages imported each other. Now
+  only the checks import the tools, and a new test keeps that direction. The preservation check
+  still runs by path and as a module.
 - Splat node exclusions can now record the phase that failed and what that phase needs. A
   process policy lists its `phases`, and `video-splat-gpu` lists `colmap`, `train` and
   `evaluation`. A rule with `phases` applies only to those phases. A rule without them applies

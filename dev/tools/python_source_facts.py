@@ -204,6 +204,49 @@ def imported_names(nodes: Iterable[ast.AST], package: Sequence[str]) -> set[str]
     return names
 
 
+def normalized_python(source: str) -> str:
+    """Return the executable syntax of ``source`` without its comments or docstrings.
+
+    Two sources with equal results differ only in documentation. Type comments stay,
+    because type checkers read them.
+
+    Args:
+        source: Python source text.
+
+    Returns:
+        A dump of the parsed tree without docstrings and without position attributes.
+
+    Raises:
+        SyntaxError: If ``source`` is not valid Python.
+    """
+    return ast.dump(
+        _StripDocstrings().visit(ast.parse(source, type_comments=True)),
+        include_attributes=False,
+    )
+
+
+class _StripDocstrings(ast.NodeTransformer):
+    """Remove documentation strings while retaining executable syntax."""
+
+    def strip(self, node):
+        """Remove one leading docstring from a module, class, or function."""
+        if (
+            node.body
+            and isinstance(node.body[0], ast.Expr)
+            and isinstance(node.body[0].value, ast.Constant)
+            and isinstance(node.body[0].value.value, str)
+        ):
+            node.body = node.body[1:]
+            if not node.body and not isinstance(node, ast.Module):
+                node.body = [ast.Pass()]
+        return self.generic_visit(node)
+
+    visit_Module = strip
+    visit_ClassDef = strip
+    visit_FunctionDef = strip
+    visit_AsyncFunctionDef = strip
+
+
 def _read_tree(path: Path) -> tuple[str, ast.Module]:
     """Read UTF-8 source and retain its original path in parser diagnostics."""
     source = path.read_text(encoding="utf-8")
@@ -305,6 +348,7 @@ __all__ = [
     "collected_tests",
     "direct_forwarders",
     "imported_names",
+    "normalized_python",
     "parse_module",
     "parse_modules",
 ]

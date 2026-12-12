@@ -110,7 +110,7 @@ choice.
         Callers keep their own sets (they differ, RISKY to merge).
 22. [x] One owner for the YOLO vineyard labels (slice 18) (4 copies match the CVAT label JSON).
 23. [ ] Dragino codec merge (`dragino_codec_safety` and `dragino_history_codec`).
-24. [ ] `dev.checks` and `dev.tools` cycle: move `normalized_python` into
+24. [x] `dev.checks` and `dev.tools` cycle (slice 19): move `normalized_python` into
         `python_source_facts`.
 25. [ ] Docs: the layout tables in `README.md` and `ARCHITECTURE.md` (`glasses/`,
         `dev/images/`), `dev/README.md:27`, `common/README.md`, `tests/README.md` support list,
@@ -252,6 +252,11 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   from the export tests, added the dataset check, and scans `yolo/` for another copy. The trial
   script copy stays (TRIALS.md). One Dagster build-context test failed once under `-n 8` in the
   shared checkout and passed alone, while another session edited Dagster files.
+- Slice 19: `normalized_python` and its docstring stripper moved into
+  `dev/tools/python_source_facts.py`. The preservation check gained the repository's root
+  bootstrap, so its documented by-path command still works. Its two normalization tests moved
+  to the owner's test file. A direction test keeps `dev/tools` free of `dev.checks`. No image
+  stages these files.
 
 ## Images and Mac bundles with changed code
 
