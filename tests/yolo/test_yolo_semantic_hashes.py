@@ -46,10 +46,14 @@ def test_real_build_context_packages_shared_digest_owner(tmp_path, component):
     archive = tmp_path / "context.tgz"
     tar = shutil.which("tar")
     assert tar
+    # The archive follows the short option that ends in ``f``, such as ``-czf``. Options
+    # such as ``--exclude`` can come before it, so its position is not fixed.
     (executable_dir / "tar").write_text(
         "#!/bin/sh\nset -eu\n"
         + shlex.quote(tar)
-        + ' "$@"\ncp "$2" "$HASH_TEST_CONTEXT"\nexit 73\n'
+        + ' "$@"\nprevious=\nfor argument do\n'
+        + '  case "$previous" in --*) ;; -*f) archive=$argument ;; esac\n'
+        + '  previous=$argument\ndone\ncp "$archive" "$HASH_TEST_CONTEXT"\nexit 73\n'
     )
     (executable_dir / "kubectl").write_text("#!/bin/sh\nexit 99\n")
     for command in executable_dir.iterdir():

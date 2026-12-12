@@ -2,6 +2,9 @@
 
 ## 2026-12-12
 
+- The YOLO build context test finds the archive after the `-czf` option again. Since the CVAT
+  runtime builder put `--exclude` options before `-czf`, the test's fake `tar` copied an option
+  in place of the archive and failed.
 - The pre-upload reconcile step now treats a completed move to `IHV_UPLOAD/_misc/` as it treats
   a NO_GPS move. It moves the local `_unsorted` source to the same path in the local upload
   root. Before, the planner had no local destination for `_misc/`, so it sent such a source to
