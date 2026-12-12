@@ -2,6 +2,11 @@
 
 ## 2026-12-12
 
+- 14 Splat items now wait on our decision about the absent evidence. Each one continues state
+  recorded only in `tmp/tasks/splat/`. The West claim `map-direct-odm-scratch-west-v1` keeps
+  209 Splat work folders, and the pinned research images keep the worker scripts.
+  ([record](tmp/tasks/splat/evidence-missing-1212/README.md#surviving-sources))
+
 - GPU Pods now count image pulls, mounts, and init containers against the GPU idle limits of
   300 and 900 seconds. The new `ihv-gpu-startup` group in `pod-resource-alerts.yaml` warns 300
   seconds after scheduling and pages two minutes after 900 seconds. It went live at 23:25 UTC.

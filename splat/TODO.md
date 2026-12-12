@@ -58,6 +58,8 @@ done.
 - [WAIT] Restore or replace the 43 absent Splat evidence folders that open items link.
   `tmp/tasks/splat/` was absent on December 12. No Git, backup, or worktree copy exists. Wait:
   our decision on whether the removal was on purpose or a copy exists in a different location.
+  14 items wait on this decision. The West scratch claim keeps 209 Splat work folders, and the
+  pinned images keep the worker scripts.
   [Search record](../tmp/tasks/splat/evidence-missing-1212/README.md)
 
 - [WAIT] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
@@ -150,12 +152,14 @@ done.
       of 6 independent right-facing views pass.
       [Native evidence](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
 
-- [ ] Improve geometric matching on the compact B North i360 right side before retraining. Keep
-      the source frames, poses and reserved captures fixed for the first comparison. Local
-      calibrated pair counts are 139 of 300 on the right and 203 of 300 on the left. Of the 161
-      right-facing pairs that fail verification, 150 have tentative matches. Require the
-      directional coverage screen and independent checks on both sides.
-      [Match audit](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/evidence/match-pair-verification-audit.json)
+- [WAIT] Improve geometric matching on the compact B North i360 right side before retraining.
+  Keep the source frames, poses and reserved captures fixed for the first comparison. Local
+  calibrated pair counts are 139 of 300 on the right and 203 of 300 on the left. Of the 161
+  right-facing pairs that fail verification, 150 have tentative matches. Require the
+  directional coverage screen and independent checks on both sides.
+  [Match audit](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/evidence/match-pair-verification-audit.json)
+  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
+  `tmp/tasks/splat/`.
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
@@ -167,7 +171,7 @@ done.
   automatic execution on an independent capture for each source.
   [Reproduction recipes](RECIPES.md)
 
-- [/] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
+- [WAIT] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
   produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
   terminal frame. All batches have masks and feature checkpoints. The first 480-view batch has
   a saved match database. Its fully registered 48-capture window failed the GPS path check with
@@ -381,6 +385,8 @@ done.
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
+  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
+  `tmp/tasks/splat/`.
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
@@ -436,7 +442,7 @@ done.
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
   Wait: our viewer review of the visible sky in the DA3 canopy version.
 
-- [/] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
+- [WAIT] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
   reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and published
   1,366-frame reference. Qualify the clip 0006 and 0007 trajectories before extending beyond
   the clip 0008 matched patch. The clip 0008 transform leaves 6.64 m RMS on 454 time-bracketed
@@ -543,9 +549,11 @@ done.
   [Full anchored model audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-anchored-cadence-final-audit.json),
   [Interpolation audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-interpolated-pose-preflight.json),
   [Uncapped checkpoints](../tmp/tasks/splat/p-uncapped-2fps-20261119/) and
-  [matched patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k).
+  [matched patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k). Wait:
+  our decision on the absent Splat evidence. This step continues state recorded only in
+  `tmp/tasks/splat/`.
 
-- [/] Generate matching i360 splats for P July 24 and B North July 13. Verify native objects
+- [WAIT] Generate matching i360 splats for P July 24 and B North July 13. Verify native objects
   and same-day overlap. Keep both B North clips and their 115.5-second recording break. Reuse
   stabilized panoramas, person masks, physical-capture splits, calibrated rigs, and separate
   COLMAP workers. Require native trajectory continuity and distinct physical captures before
@@ -579,6 +587,8 @@ done.
     the P dirt-lane crossing near 310.7 seconds. Use July 27 imagery for P's repaired cores.
     Verify transforms before any joint training or publication.
     [Ortho and terrain controls](../tmp/tasks/splat/ground-matching-20261120/ortho-fit/README.md)
+    Wait: our decision on the absent Splat evidence. This step continues state recorded only in
+    `tmp/tasks/splat/`.
 
 - [x] Move the remaining Splat CPU workers and Dagster execution from code ConfigMaps to
       digest-pinned images. The Splat workflow modules ship in the Dagster image, and scene
@@ -587,12 +597,14 @@ done.
       the approved December 4 deletion. On December 12 we archived and deleted four missed
       build-context maps. [Check](../tmp/tasks/splat/configmap-item-check-1212/README.md)
 
-- [/] Repair the central distorted rows in the accepted full stitched capture. Review the
+- [WAIT] Repair the central distorted rows in the accepted full stitched capture. Review the
   targeted 71-view replacement in the full composition from the same camera. Check neighboring
   seams and seed support. Preserve the accepted artifact and qualify the general selector
   before adoption. [Central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/)
+  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
+  `tmp/tasks/splat/`.
 
-- [/] Validate the same workflow end to end on B North July 13 with its own source frames,
+- [WAIT] Validate the same workflow end to end on B North July 13 with its own source frames,
   poses, and geometry. Qualify full-capture reconstruction and coverage on the 527-frame input
   before clearing the hold. Compare the fixed-calibration patch. Verify preparation, training,
   stitching, publication, and viewer review. Preserve phase receipts and checkpoints. Fix
@@ -600,18 +612,21 @@ done.
   [Registration recovery](../tmp/tasks/splat/cross-capture-validation-20261119/recovery-20261119/)
   and
   [fixed-calibration preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthfixed4k).
+  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
+  `tmp/tasks/splat/`.
 
-- [/] Integrate accepted patch training and verified stitching into the existing Dagster
+- [WAIT] Integrate accepted patch training and verified stitching into the existing Dagster
   pipeline. Qualify GPU matching and adoption on the deployed image. Connect incoming frame
   preparation and the remaining geometry and training gates before automatic execution. Record
   training completion before evaluation. Resume only the failed phase, retry transient API
   reads, and preserve old attempts and immutable products. Preserve shared poses, source
   hashes, scratch, placement, and coverage holds.
   [Full-set qualification](../tmp/tasks/splat/full-set-20261118/) and
-  [Dagster handoff](../tmp/tasks/splat/dagster-stitched-replay-20261118/).
+  [Dagster handoff](../tmp/tasks/splat/dagster-stitched-replay-20261118/). Wait: our decision
+  on the absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
 
-- [/] Improve perimeter depth in the first B North July 13 drone patch. Select added views by
-  footprint and verify registration links and coverage. The verified 4k southbound control
+- [WAIT] Improve perimeter depth in the first B North July 13 drone patch. Select added views
+  by footprint and verify registration links and coverage. The verified 4k southbound control
   shows a single row strip with perimeter wisps. Both straight legs now have separate 4k
   exports. The composed preview uses a terrain-derived 2.33 m lift on the northbound pass. The
   median trained surface gap falls from 2.55 m to 0.34 m across 428 shared cells. Verify the
@@ -699,7 +714,8 @@ done.
   [Terrain-aligned passes](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronecorrectedpair4k),
   [Southbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronesouth4k),
   [northbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronenorth4k),
-  and [perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/).
+  and [perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/). Wait: our decision
+  on the absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
 
 - [ ] Diagnose the outer wisps visible in the 33-patch and full-set previews. Trace affected
       output rows back to their source tile, checkpoint and retained seed support. Compare
@@ -725,9 +741,10 @@ done.
       GPU admission. Keep CPU tool parallelism, actual cgroup budgets and GPU idle spans in
       each stage receipt.
 
-- [/] Count distinct physical captures when applying training-seed admission to i360 cube
+- [WAIT] Count distinct physical captures when applying training-seed admission to i360 cube
   faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on
-  both first B North pilot maps.
+  both first B North pilot maps. Wait: our decision on the absent Splat evidence. This step
+  continues state recorded only in `tmp/tasks/splat/`.
 
 - [WAIT] Extend standard batch monitoring to Jobs rejected before Pod creation. Cover
   `FailedCreate`, quota admission, bounded no-Pod waits, and intentional suspension. Preserve
@@ -763,11 +780,13 @@ done.
   twice-area trial in free view. Vary view mix separately and record seed support and parser
   normalization. Preserve common pixels and training visits per view.
 
-- [/] Diagnose the central blobs before baseline adoption. Finish the guided-matching 0.80/0.75
-  comparison on unchanged features, matches, pairs, and cameras. Check the affected region and
-  broader stray geometry before adopting either rebuild. Keep inherited-geometry reruns held
-  and preserve all sources and trained references.
+- [WAIT] Diagnose the central blobs before baseline adoption. Finish the guided-matching
+  0.80/0.75 comparison on unchanged features, matches, pairs, and cameras. Check the affected
+  region and broader stray geometry before adopting either rebuild. Keep inherited-geometry
+  reruns held and preserve all sources and trained references.
   [Next tests](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md)
+  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
+  `tmp/tasks/splat/`.
 
 - [/] Promote qualified automatic GPU selection and efficient phase profiles through the
   existing placement and ingestion owners. Keep effective init requests, compatibility checks,
@@ -820,22 +839,25 @@ done.
       change in the next trainer image.
       [Record](../tmp/tasks/splat/gpu-startup-idle-1212/README.md)
 
-- [/] Recover all four comparisons independently. Keep both verified perpendicular checkpoints,
-  the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel checkpoint. Keep
-  later Adaptive checkpoints held. Resume the scoped ODM GPU refinement and speed up full
-  validation without dropping checks. Diagnose the shared-workspace write error before reuse.
-  Preserve accepted checkpoints and all source databases.
-  [Recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/)
+- [WAIT] Recover all four comparisons independently. Keep both verified perpendicular
+  checkpoints, the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel
+  checkpoint. Keep later Adaptive checkpoints held. Resume the scoped ODM GPU refinement and
+  speed up full validation without dropping checks. Diagnose the shared-workspace write error
+  before reuse. Preserve accepted checkpoints and all source databases.
+  [Recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/) Wait: our decision on the
+  absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
 
-- [/] Qualify faster reconstruction and realistic phase deadlines without reducing quality.
+- [WAIT] Qualify faster reconstruction and realistic phase deadlines without reducing quality.
   Verify build, command, thread controls, accelerator support, and observed use for each phase.
   Recheck after tool, command, resource, or data-scale changes. Separate GPU work from CPU
   preparation. Adopt the shared nested timeout budget. Keep the default local multithreading
   threshold and GPS gate. Qualify adjustment cadence, validation speed, and CPU fallback thread
   control before adopting a new build.
-  [Performance qualification](../tmp/tasks/splat/execution-performance-20261117/)
+  [Performance qualification](../tmp/tasks/splat/execution-performance-20261117/) Wait: our
+  decision on the absent Splat evidence. This step continues state recorded only in
+  `tmp/tasks/splat/`.
 
-- [/] Resume one parallel comparison through training, export, and preview. Qualify repeated
+- [WAIT] Resume one parallel comparison through training, export, and preview. Qualify repeated
   bounded cycles and full cohort coverage from the accepted 1,270-camera ODM checkpoint.
   Integrate overlap selection and proven stages through existing ingestion request identities
   and owners. Reuse verified checkpoints, preserve the other three cohorts, and keep the
@@ -843,8 +865,10 @@ done.
   diagnosis separate and enforce the 300-second soft and 900-second hard GPU idle limits.
   [Baseline](BASELINE.md) and
   [recovery state](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/run-recovery.md).
+  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
+  `tmp/tasks/splat/`.
 
-- [/] Run the same-day video 3DGS comparison for P July 24 and B North July 13 and July 24.
+- [WAIT] Run the same-day video 3DGS comparison for P July 24 and B North July 13 and July 24.
   Reuse existing Dagster, stitching, COLMAP, trainer, and storage owners. Parameterize source
   and phase settings. Verify source identities, full reconstruction, renders, exports, and
   independent readback before enabling automatic execution.
@@ -883,7 +907,9 @@ done.
     changing defaults or training. Preserve all source clouds, matched features, and trained
     references. Check outliers, track support, and camera coverage. Keep canopy height
     filtering diagnostic.
-    [Floater investigation](../tmp/tasks/splat/floater-cause-2026-11-15/README.md)
+    [Floater investigation](../tmp/tasks/splat/floater-cause-2026-11-15/README.md) Wait: our
+    decision on the absent Splat evidence. This step continues state recorded only in
+    `tmp/tasks/splat/`.
 
 - [ ] Make hierarchical reconstruction resumable across Kubernetes Jobs. Reuse native scene
       clustering, retain image identities and overlap, checkpoint completed leaf models, and
