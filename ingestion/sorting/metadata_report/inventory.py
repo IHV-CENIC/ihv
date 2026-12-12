@@ -15,11 +15,11 @@ from ingestion.contracts.metadata_file_contracts import MEDIA_EXTENSIONS as _MED
 from ingestion.storage.object_grouping import relative_parent_path as _relative_parent
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject
 from ingestion.storage.s3_media_objects import S3ObjectLister as _S3ObjectLister
-from storage.s3.s3_object_metadata import (
+from common.s3.object_metadata import (
     is_scannable_s3_object_key as _is_scannable_s3_object_key,
 )
-from storage.s3.s3_cli import list_s3_objects as _list_s3_objects
-from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
+from common.s3.cli import list_s3_objects as _list_s3_objects
+from common.s3.uri import parse_s3_uri as _parse_s3_uri
 
 
 class SortedMetadataReportInventoryOptions(Protocol):

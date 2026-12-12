@@ -9,7 +9,7 @@ from typing import Any
 
 from ingestion.storage.s3_media_objects import S3MediaObject
 from common.io.json_helpers import load_json_object
-from storage.s3.s3_object_metadata import normalize_s3_etag
+from common.s3.object_metadata import normalize_s3_etag
 
 
 @dataclass(frozen=True)

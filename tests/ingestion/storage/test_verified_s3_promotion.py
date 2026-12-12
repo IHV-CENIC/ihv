@@ -7,7 +7,7 @@ from io import BytesIO
 from botocore.exceptions import ClientError
 import pytest
 
-from storage.s3.verified_s3_promotion import promote_verified_object
+from ingestion.storage.verified_s3_promotion import promote_verified_object
 
 
 class S3:
@@ -66,9 +66,9 @@ class S3:
 
 @pytest.fixture
 def setup(monkeypatch):
-    monkeypatch.setattr("storage.s3.verified_s3_promotion._PART_SIZE", 8)
+    monkeypatch.setattr("ingestion.storage.verified_s3_promotion._PART_SIZE", 8)
     monkeypatch.setattr(
-        "storage.s3.verified_s3_promotion._promotion_lease", lambda *args: nullcontext()
+        "ingestion.storage.verified_s3_promotion._promotion_lease", lambda *args: nullcontext()
     )
     client = S3()
     source = {
@@ -188,7 +188,9 @@ def test_copy_budget_yields_with_completed_parts_preserved(setup, monkeypatch):
     client, source, state, saved = setup
     with monkeypatch.context() as patch:
         values = iter([0, 0, 121])
-        patch.setattr("storage.s3.verified_s3_promotion.time.monotonic", lambda: next(values))
+        patch.setattr(
+            "ingestion.storage.verified_s3_promotion.time.monotonic", lambda: next(values)
+        )
         with pytest.raises(TimeoutError):
             run(setup)
     assert len(state["parts"]) == 1

@@ -19,7 +19,7 @@ from ingestion.storage.media_storage_paths import (
     published_set_prefix,
 )
 from ingestion.spatial.spatial_boundary_labels import canonical_route_boundary_id
-from storage.s3.s3_uri import s3_uri
+from common.s3.uri import s3_uri
 from common.values.text_values import identifier_slug as _identifier_slug
 from common.values.text_values import stripped_text as _stripped_text
 

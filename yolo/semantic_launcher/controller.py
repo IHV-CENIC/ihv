@@ -11,7 +11,7 @@ import json
 import threading
 import time
 
-from storage.s3.s3_client import is_missing_object_error
+from common.s3.client import is_missing_object_error
 
 from botocore.exceptions import ClientError
 from kubernetes import client

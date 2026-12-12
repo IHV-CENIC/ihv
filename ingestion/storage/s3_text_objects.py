@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import storage.s3.s3_cli as _s3_cli
-from storage.s3.s3_uri import s3_uri as _s3_uri
+import common.s3.cli as _s3_cli
+from common.s3.uri import s3_uri as _s3_uri
 
 
 def load_s3_text_object(

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from storage.s3 import s3_cli
+from common.s3 import cli as s3_cli
 from ingestion.sorter import sorter_cli
 from ingestion.sorter.sorter_cli import (
     build_argument_parser,

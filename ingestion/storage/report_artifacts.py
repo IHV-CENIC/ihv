@@ -13,7 +13,7 @@ from typing import Any, Mapping
 
 import ingestion.storage.s3_report_artifacts as _artifact_s3
 from common.io.json_helpers import load_json_object, write_json
-from storage.s3.s3_uri import is_s3_uri as _is_s3_uri
+from common.s3.uri import is_s3_uri as _is_s3_uri
 
 ArtifactLocation = str | Path
 

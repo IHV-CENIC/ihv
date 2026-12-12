@@ -226,8 +226,8 @@ Shared repository owners support both route commands:
 - `GIS.common.coordinate_parsing` owns compact decimal formatting for coordinates and summary
   cells.
 
-- `storage.s3.s3_cli` owns AWS command construction, response validation, and paginated
-  raw-object listing.
+- `common.s3.cli` owns AWS command construction, response validation, and paginated raw-object
+  listing.
 - `common.values.numeric_values` owns finite-float conversion.
 - `common.values.text_values` owns present optional text stripping shared with map ingestion,
   and sorted unique non-empty strings shared with dashboard-variable aggregation.
@@ -326,8 +326,8 @@ owners.
 
 Shared GIS helpers. The GIS commands, KMZ tools, field-capture planning, map ingestion, and the
 sensor inventory tools import them. These modules import only the repository `common` package,
-and `tests/GIS/common/test_gis_common_import_direction.py` guards that rule. `scripts/` keeps the
-commands and the helpers that only those commands use.
+and `tests/GIS/common/test_gis_common_import_direction.py` guards that rule. `scripts/` keeps
+the commands and the helpers that only those commands use.
 
 - `gis_files.py`: names the checked-in GIS files.
 - `coordinate_parsing.py`: parses canonical `lat=..., lon=...` hints and KML coordinate text,

@@ -14,11 +14,11 @@ import tempfile
 import time
 from typing import Any, Mapping
 
-import storage.s3.s3_cli as _s3_cli
+import common.s3.cli as _s3_cli
 from common.io.json_helpers import load_json_object, write_json
-from storage.s3.s3_uri import is_s3_uri as _is_s3_uri
-from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
-from storage.s3.s3_uri import s3_uri as _s3_uri
+from common.s3.uri import is_s3_uri as _is_s3_uri
+from common.s3.uri import parse_s3_uri as _parse_s3_uri
+from common.s3.uri import s3_uri as _s3_uri
 
 
 AWS_CLI_RETRY_ATTEMPTS = 3

@@ -10,8 +10,8 @@ from typing import Any
 from urllib.parse import quote
 
 from ingestion.sorting.mismatch.contracts import SortedMismatchS3Root
-import storage.s3.s3_cli as _s3_cli
-from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
+import common.s3.cli as _s3_cli
+from common.s3.uri import parse_s3_uri as _parse_s3_uri
 
 
 _AWS_TIMEOUT_OPTIONS = (

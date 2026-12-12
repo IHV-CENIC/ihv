@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+- The shared S3 helpers moved from `storage/s3/` to `common/s3/`, and their names lost the
+  `s3_` prefix, for example `common/s3/uri.py`. Ingestion, storage, Map, YOLO, and GIS code all
+  use them, so they belong with the other shared helpers. `verified_s3_promotion` moved to
+  `ingestion/storage/`, because only ODM recovery publication uses it. This ends the import
+  cycle between `storage.s3` and `storage.scripts`. The Dagster, sorter, Field Capture, alert
+  audit backup, and CVAT semantic launcher images get the new paths with their next build. The
+  Mac nightly upload payload gets them with its next install.
 - The review of [REORG.md](REORG.md) recommends testing the first chart and a second site
   before moving notebooks. The analysis reader rejected the 24-column export. Selecting four
   columns preserved the missing hour. The example also needs a way to read local GeoJSON. The

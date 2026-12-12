@@ -96,7 +96,11 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
 
     assert "COPY common/ /work/repo/common/" in dockerfile
     assert "COPY k8s/ /work/repo/k8s/" in dockerfile
-    assert "COPY storage/s3/ /work/repo/storage/s3/" in dockerfile
+    # ``COPY common/`` carries the shared S3 modules that the source list names.
+    assert "COPY storage/" not in dockerfile
+    assert {"common/s3/cli.py", "common/s3/object_metadata.py", "common/s3/uri.py"} <= (
+        sorter_sources
+    )
     assert "import GIS.scripts.ugcs_route_points" in dockerfile
     assert "import GIS.common.xml_namespaces" in dockerfile
     assert "import common.values.numeric_values" in dockerfile

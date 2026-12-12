@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import Mapping, TYPE_CHECKING
 
-from storage.s3.s3_client import is_missing_object_error as _is_missing_object_error
-from storage.s3.s3_object_metadata import normalize_s3_etag
+from common.s3.client import is_missing_object_error as _is_missing_object_error
+from common.s3.object_metadata import normalize_s3_etag
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client

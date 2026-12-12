@@ -53,10 +53,8 @@ choice.
 
 ### Wave 2: shared libraries into `common/`
 
-6. [ ] `storage/s3` to `common/s3`, except `verified_s3_promotion` (only caller in
-       `ingestion/odm`). About 80 importers outside `storage/`. Ends `storage.s3` and
-       `storage.scripts` cycle. The Mac installer copies 4 files, so a Mac reinstall goes with
-       it.
+6. [x] `storage/s3` to `common/s3`, with the `s3_` prefix dropped. `verified_s3_promotion` went
+       to `ingestion/storage/`, which holds the other ingestion S3 operations. (slice 9)
 7. [ ] `map/postgres` runtime and JSON helpers to `common/postgres`. The TLS sidecar files stay
        in `map/`. Images: Dagster, sorter, sensor-ingestion, reconciliation, field capture.
 8. [ ] `GIS/common` and the two KML helpers that ingestion uses to `common/gis`.
@@ -190,8 +188,17 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   can use it up. It passed 3 of 3 runs alone and in the second full run. Follow-up: widen that
   margin. The second worktree run collected the same 8,427 tests as HEAD and passed the full
   main suite (8,418 passed, 9 skipped) and 167 Dagster tests.
+- Slice 9: `storage/s3` moved to `common/s3`. The mover rewrote 110 files. We edited five forms
+  by hand: the sorter's folder COPY, the Mac installer's folder and its `storage/` file loop,
+  the folder list in the sorter test support, and the old COPY assertion. Five source lists
+  were sorted again. The focused set passed (6,102 passed, 9 skipped) except
+  `test_forwarding_report_runs_as_a_standalone_script`, which reads tracked paths from the
+  shared index. The clean worktree run checks it.
 
 ## Images and Mac bundles with changed code
 
 - Dagster: slice 1 (`ingestion/sorting/`), repair `c159f227` (script headers and the
   `dagster.yaml` comment), slice 4 (`ingestion/media/`).
+- Slice 9 (`common/s3`): Dagster, sorter, Field Capture and Field Capture STT, alert audit
+  backup, and CVAT semantic launcher. Mac: the nightly upload payload of
+  `storage/macos/install_macos_support.sh`.

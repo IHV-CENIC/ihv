@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from storage.s3.s3_uri import is_s3_uri, parse_s3_uri, s3_uri
+from common.s3.uri import is_s3_uri, parse_s3_uri, s3_uri
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -98,5 +98,5 @@ def test_operational_modules_reuse_shared_s3_uri_construction() -> None:
         "ingestion/intake/unsorted_sorting_candidate.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "from storage.s3.s3_uri import" in source
+        assert "from common.s3.uri import" in source
         assert 'f"s3://{' not in source

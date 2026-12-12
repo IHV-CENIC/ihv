@@ -13,7 +13,7 @@ from typing import Any
 
 from ingestion.intake.unsorted_intake_paths import sorting_destination_prefix
 from ingestion.spatial.spatial_boundary_labels import canonical_block_id, block_alias
-from storage.s3.s3_uri import s3_uri as _s3_uri
+from common.s3.uri import s3_uri as _s3_uri
 
 
 def _route_boundary_assignment_id(

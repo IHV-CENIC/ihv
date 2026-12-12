@@ -240,8 +240,8 @@ Internally, four modules own S3 access:
   GPS parsing never becomes a compatibility surface.
 - `runtime_s3` filters the raw inventory and builds only the sorter input context.
 
-Repository-wide `storage.s3.s3_cli` owns AWS executable/endpoint selection, checked JSON
-decoding, and paginated raw-object listing.
+Repository-wide `common.s3.cli` owns AWS executable/endpoint selection, checked JSON decoding,
+and paginated raw-object listing.
 
 `temporary_s3_download` owns each staged file until its consumer exits. GPS parsing and media
 staging use this same cleanup scope. Media staging releases completed downloads if a later

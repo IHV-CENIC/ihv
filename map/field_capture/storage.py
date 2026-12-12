@@ -8,8 +8,8 @@ from uuid import UUID
 from typing import Any, Mapping, Protocol, TYPE_CHECKING
 
 from map.field_capture.settings import S3Settings
-from storage.s3.s3_client import S3ClientRuntime as _S3ClientRuntime
-from storage.s3.s3_client import build_s3_client as _build_s3_client
+from common.s3.client import S3ClientRuntime as _S3ClientRuntime
+from common.s3.client import build_s3_client as _build_s3_client
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client

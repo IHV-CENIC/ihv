@@ -155,12 +155,12 @@ authorize source deletion or writer restart. New recovery work must retain those
 
 ## Implementation and operating guides
 
-`storage.s3.s3_client` owns typed boto3 construction and missing-object classification. Callers
+`common.s3.client` owns typed boto3 construction and missing-object classification. Callers
 keep credential resolution, timeout policy and recovery decisions.
 
-Shared `storage.s3.s3_cli`, `storage.s3.s3_uri`, and `storage.s3.s3_object_metadata` modules
-own AWS CLI transport, S3 identities, and common metadata predicates. Domain callers retain
-source selection, mutation policy, credentials, and recovery gates. The storage scripts, macOS
+Shared `common.s3.cli`, `common.s3.uri`, and `common.s3.object_metadata` modules own AWS CLI
+transport, S3 identities, and common metadata predicates. Domain callers retain source
+selection, mutation policy, credentials, and recovery gates. The storage scripts, macOS
 LaunchAgents, Windows mounts, and Kubernetes Jobs compose those mechanisms for distinct flows.
 
 - [Storage commands, installers, and manifest inventory](README.md)

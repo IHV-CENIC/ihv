@@ -19,7 +19,7 @@ from ingestion.storage.report_artifacts import (
     read_json_report as _read_json_report,
     write_json_report as _write_json_report,
 )
-from storage.s3.s3_uri import is_s3_uri as _is_s3_uri
+from common.s3.uri import is_s3_uri as _is_s3_uri
 
 UNSORTED_EMBEDDED_GPS_CACHE_SCHEMA_VERSION = 7
 

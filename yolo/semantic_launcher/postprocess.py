@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from storage.s3.s3_client import is_missing_object_error
+from common.s3.client import is_missing_object_error
 
 from botocore.exceptions import ClientError
 from cvat_sdk.api_client import models

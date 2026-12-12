@@ -13,10 +13,10 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from common.io.json_helpers import load_json_object
-from storage.s3.s3_object_metadata import (
+from common.s3.object_metadata import (
     is_ignored_s3_object_path as _is_ignored_s3_object_path,
 )
-from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
+from common.s3.uri import parse_s3_uri as _parse_s3_uri
 
 
 @dataclass(frozen=True)

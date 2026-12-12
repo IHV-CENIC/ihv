@@ -20,7 +20,7 @@ from ingestion.sorter.models import MediaSet
 from ingestion.sorter.scan_discovery_i360 import i360_lrv_proxy_name
 from ingestion.sorter.scan_inventory import normalize_inventory_entry
 from ingestion.sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
-from storage.s3.s3_object_metadata import normalize_s3_etag
+from common.s3.object_metadata import normalize_s3_etag
 
 
 @dataclass(frozen=True)

@@ -15,7 +15,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from ingestion.media.gps_evidence.embedded_local import extract_local_embedded_gps_metadata
 from ingestion.storage.s3_clients import MEDIA_READ_PROFILE, s3_runtime
-from storage.s3.s3_client import build_s3_client
+from common.s3.client import build_s3_client
 
 _FOOTER_BYTES = 78
 _MAGIC = b"8db42d694ccc418790edff439fe026bf"

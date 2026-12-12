@@ -24,6 +24,12 @@ common/io/file_hashes.py
 common/io/json_helpers.py
 common/io/kubectl.py
 common/io/subprocess_helpers.py
+common/s3/__init__.py
+common/s3/cli.py
+common/s3/client.py
+common/s3/copy_receipt.py
+common/s3/object_metadata.py
+common/s3/uri.py
 common/values/geographic_distance.py
 common/values/numeric_values.py
 common/values/planar_polygon.py
@@ -62,13 +68,6 @@ sensors/data/probe_depths.json
 sensors/influxdb/probe_depths.py
 sensors/inventory/sensor_altitude_policy.py
 sensors/inventory/sensor_inventory_policy.py
-storage/s3/__init__.py
-storage/s3/s3_cli.py
-storage/s3/s3_client.py
-storage/s3/s3_copy_receipt.py
-storage/s3/s3_object_metadata.py
-storage/s3/s3_uri.py
-storage/s3/verified_s3_promotion.py
 storage/scripts/__init__.py
 storage/scripts/nextcloud_temp_files.py
 storage/scripts/s3_operation_lock.py

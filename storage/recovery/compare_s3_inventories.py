@@ -14,7 +14,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from storage.s3.s3_object_metadata import normalize_s3_etag  # noqa: E402
+from common.s3.object_metadata import normalize_s3_etag  # noqa: E402
 
 
 def _read_inventory(path: Path, prefix: str) -> tuple[dict[str, tuple[int, str]], str]:

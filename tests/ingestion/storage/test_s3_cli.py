@@ -26,9 +26,9 @@ from ingestion.storage import s3_scanner
 from ingestion.sorting.mismatch import corrections as sorted_mismatch_corrections
 from ingestion.sorting.mismatch import s3_transport as sorted_mismatch_s3_transport
 from tests.support.subprocess_test_support import RecordingTextCommandRunner
-from storage.s3 import s3_cli
+from common.s3 import cli as s3_cli
 from ingestion.sorter import runtime_s3
-from storage.s3.s3_cli import list_s3_objects
+from common.s3.cli import list_s3_objects
 
 
 def _empty_listing_recorder(

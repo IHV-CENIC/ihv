@@ -145,9 +145,9 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "k8s/runtime/k8s_service_account.py",
         "map/postgres/postgres_json.py",
         "storage/scripts/nextcloud_temp_files.py",
-        "storage/s3/s3_cli.py",
-        "storage/s3/s3_client.py",
-        "storage/s3/s3_uri.py",
+        "common/s3/cli.py",
+        "common/s3/client.py",
+        "common/s3/uri.py",
         "storage/scripts/s3_operation_lock.py",
         "storage/scripts/s3_operation_lock_stores.py",
     } <= set(sources)

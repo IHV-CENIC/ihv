@@ -36,9 +36,9 @@ outcomes, and journal updates. `s3_version_copy` owns S3 metadata reads, multipa
 abort attempts, live-head polling, and byte-sample comparison. Copy and verification still use
 exact version IDs and the audited sizes and ETags. Sampling ranges can overlap.
 
-Recovery commands share ETag normalization through `storage.s3.s3_object_metadata`. S3
-fingerprint comparisons retain case. Local-restoration manifest building additionally
-lowercases normalized ETags for whole-file MD5 checks.
+Recovery commands share ETag normalization through `common.s3.object_metadata`. S3 fingerprint
+comparisons retain case. Local-restoration manifest building additionally lowercases normalized
+ETags for whole-file MD5 checks.
 
 The exact-path and alternate-path candidate commands share `remote_candidate_scan` for CLI
 inputs and SSH report transfer. Each retains its remote program and summary format. The

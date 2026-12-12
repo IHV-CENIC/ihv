@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 from botocore.exceptions import ClientError
 
 from ingestion.storage.prefixes import sorted_set_prefix
-from storage.s3.s3_client import client_error_code, is_missing_object_error
+from common.s3.client import client_error_code, is_missing_object_error
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client

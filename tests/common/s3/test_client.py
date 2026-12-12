@@ -7,8 +7,8 @@ from pathlib import Path
 import boto3
 import pytest
 
-from storage.s3 import s3_client
-from storage.s3.s3_client import S3ClientRuntime, build_s3_client
+from common.s3 import client as s3_client
+from common.s3.client import S3ClientRuntime, build_s3_client
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]

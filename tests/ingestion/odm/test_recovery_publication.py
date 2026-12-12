@@ -257,7 +257,7 @@ def test_malformed_journal_does_not_hide_an_independent_publication(tmp_path, mo
 
 def test_normal_copy_yields_do_not_exhaust_failure_retries(tmp_path, monkeypatch):
     """Normal copy yields do not exhaust failure retries."""
-    from storage.s3.verified_s3_promotion import PromotionPending
+    from ingestion.storage.verified_s3_promotion import PromotionPending
 
     path, item, context, calls = admitted(tmp_path, monkeypatch)
 

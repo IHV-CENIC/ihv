@@ -305,8 +305,8 @@ playback, and source-boundary workflows.
 `map.postgres.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field
 Capture and live-catalog writers.
 
-`storage.s3.s3_client` likewise owns typed botocore configuration and boto3 client construction
-for Map services, Field Capture, and ingestion. Field Capture retains explicit credential and
+`common.s3.client` likewise owns typed botocore configuration and boto3 client construction for
+Map services, Field Capture, and ingestion. Field Capture retains explicit credential and
 presigning policy. Some standalone operator scripts still build their own clients. Examples are
 the recovery, YOLO, and upload tools and the Field Capture CORS setup script.
 
@@ -1355,12 +1355,11 @@ durable per-set plan/registration reports. The runner records the canonical Job 
 each state transition. COG conversion is an init stage ahead of the uploader. An OOM or
 conversion error fails its Job instead of leaving an upload sidecar waiting for an unwritten
 status marker. COG conversion uses a bounded eight-thread GDAL profile with a 64-GiB memory
-reservation and 8-GiB GDAL cache. Its download and publication adapters reuse
-`storage.s3.s3_uri` for scheme, bucket, and key normalization, then enforce the map-specific
-`ihv-cenic` bucket policy before rendering rclone paths. The runner automatically replaces a
-failed or missing workspace-upload or COG Job up to twice. Expensive direct-ODM Jobs remain
-terminal after a failure so we must explicitly reapprove their retry within the durable
-manifest.
+reservation and 8-GiB GDAL cache. Its download and publication adapters reuse `common.s3.uri`
+for scheme, bucket, and key normalization, then enforce the map-specific `ihv-cenic` bucket
+policy before rendering rclone paths. The runner automatically replaces a failed or missing
+workspace-upload or COG Job up to twice. Expensive direct-ODM Jobs remain terminal after a
+failure so we must explicitly reapprove their retry within the durable manifest.
 
 We may record `odm_resource_profile: high-memory` on a previously approved entry only after a
 confirmed orthophoto OOM with its normal tier. That recovery profile uses 16 CPU/192 GiB,
@@ -1935,7 +1934,7 @@ File-backed ingestion reports, approvals, manifests, and summary artifacts are o
 JSON contracts. Their consumers use repository-wide `common.io.json_helpers.load_json_object`,
 which rejects array and scalar documents before workflow-specific planning or mutation starts.
 
-Repository-wide `storage.s3.s3_cli` owns AWS executable and endpoint selection, captured text
+Repository-wide `common.s3.cli` owns AWS executable and endpoint selection, captured text
 execution, checked object-shaped JSON decoding, and paginated raw-object listing for map, GIS,
 sorter, and storage workflows. It uses `MAP_AWS_CLI` when the runtime supplies an explicit
 executable. Local commands otherwise resolve `aws` from `PATH`. Dagster run pods set
@@ -2037,8 +2036,8 @@ inventory and conflict backups to `sorted_mismatch_destination_preflight.py`, an
 copy/verify/delete sequence to `sorted_mismatch_execution.py`. Operation-specific object
 mutation belongs to `sorted_mismatch_s3_transport.py`, while common AWS command construction,
 captured execution, object-response decoding, and paginated raw listing come from
-`storage.s3.s3_cli`. The correction transport passes its bounded connect/read timeout options
-and adds operation-specific failure context. Destination evidence belongs to
+`common.s3.cli`. The correction transport passes its bounded connect/read timeout options and
+adds operation-specific failure context. Destination evidence belongs to
 `sorted_mismatch_s3_verification.py`. That sequence is one logical move: general-purpose S3 has
 no separate move operation, so both versioned and non-versioned buckets copy and verify before
 deleting the source. Versioning makes that deletion recoverable. It does not change the move
@@ -2086,7 +2085,7 @@ reusable boto3 client, so a set no longer starts an AWS CLI process for every ca
 PUT. The cache owner retains identity, metadata envelopes, local JSON persistence, and local/S3
 dispatch. The transport owner retains URI validation, streaming reads, writes, client settings,
 and S3 error translation. It supplies its cache-specific settings to the same
-`storage.s3.s3_client` builder used by Field Capture and review actions.
+`common.s3.client` builder used by Field Capture and review actions.
 
 Requests default to 5-second connect and 30-second read timeouts, five adaptive retry attempts,
 and a 16-connection pool. Override those bounds with

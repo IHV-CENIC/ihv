@@ -57,7 +57,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
         "COPY map/postgres/postgres_runtime.py /workspace/map/postgres/postgres_runtime.py"
         in dockerfile
     )
-    assert "COPY storage/s3/s3_client.py /workspace/storage/s3/s3_client.py" in dockerfile
+    assert "COPY common/s3/client.py /workspace/common/s3/client.py" in dockerfile
     assert 'app.post("/v1/media/presign"' in media_routes
     assert 'app.post("/v1/media/{media_id}/complete"' in media_routes
     assert 'app.get("/healthz"' in api
@@ -78,7 +78,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
         "COPY map/postgres/postgres_runtime.py /workspace/map/postgres/postgres_runtime.py"
         in stt_dockerfile
     )
-    assert "COPY storage/s3/s3_client.py /workspace/storage/s3/s3_client.py" in stt_dockerfile
+    assert "COPY common/s3/client.py /workspace/common/s3/client.py" in stt_dockerfile
     assert '"/v1/audio/transcriptions"' in stt_server
     assert "response_model=None" in stt_server
     assert "openapi_url=None" in stt_server
@@ -93,7 +93,7 @@ def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
         "common/config/environment.py",
         "map/postgres/postgres_json.py",
         "map/postgres/postgres_runtime.py",
-        "storage/s3/s3_client.py",
+        "common/s3/client.py",
     } <= set(sources.splitlines())
     assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in builder
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")

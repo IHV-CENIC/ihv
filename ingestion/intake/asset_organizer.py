@@ -30,7 +30,7 @@ from ingestion.contracts.sorting_candidates import (
 )
 from common.values.summary_values import sorted_string_counts as _sorted_string_counts
 from common.io.json_helpers import load_json_object
-from storage.s3.s3_uri import s3_uri as _s3_uri
+from common.s3.uri import s3_uri as _s3_uri
 from common.values.text_values import stripped_text as _stripped_text
 
 

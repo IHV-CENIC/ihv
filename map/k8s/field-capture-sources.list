@@ -1,8 +1,8 @@
 common/config/__init__.py
 common/config/environment.py
+common/s3/__init__.py
+common/s3/client.py
 map/field_capture/
 map/postgres/__init__.py
 map/postgres/postgres_json.py
 map/postgres/postgres_runtime.py
-storage/s3/__init__.py
-storage/s3/s3_client.py

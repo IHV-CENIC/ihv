@@ -7,6 +7,9 @@ GIS/scripts/ugcs_route_points.py
 common/config/environment.py
 common/io/json_helpers.py
 common/io/subprocess_helpers.py
+common/s3/cli.py
+common/s3/object_metadata.py
+common/s3/uri.py
 common/values/geographic_distance.py
 common/values/numeric_values.py
 common/values/planar_polygon.py
@@ -94,6 +97,3 @@ ingestion/spatial/spatial_kml.py
 k8s/runtime/incluster_runtime.py
 map/postgres/__init__.py
 map/postgres/postgres_json.py
-storage/s3/s3_cli.py
-storage/s3/s3_object_metadata.py
-storage/s3/s3_uri.py

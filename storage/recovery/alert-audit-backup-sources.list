@@ -1,5 +1,7 @@
 common/io/file_hashes.py
 common/protocols/redis_protocol.py
+common/s3/__init__.py
+common/s3/object_metadata.py
 storage/recovery/alert-audit-backup-requirements.txt
 storage/recovery/alert_audit_backup.py
 storage/recovery/anonymous_denial.py
@@ -18,6 +20,4 @@ storage/recovery/report_readback_core.py
 storage/recovery/s3_exact_version.py
 storage/recovery/s3_version_copy.py
 storage/recovery/wal_archive_receipt_check.py
-storage/s3/__init__.py
-storage/s3/s3_object_metadata.py
 storage/scripts/archive_readback.py

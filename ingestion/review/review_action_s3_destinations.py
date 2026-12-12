@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, cast
 
-from storage.s3.s3_object_metadata import normalize_s3_etag
+from common.s3.object_metadata import normalize_s3_etag
 
 
 def operation_size(operation: Mapping[str, object]) -> int | None:

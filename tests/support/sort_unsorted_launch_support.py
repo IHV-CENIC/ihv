@@ -32,7 +32,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "common/config",
         "common/io",
         "common/values",
-        "storage/s3",
+        "common/s3",
         "k8s/jobs",
         "k8s/failure_logging",
         "k8s/runtime",
@@ -113,7 +113,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         encoding="utf-8",
     )
     (temp_repo / "common/config/__init__.py").write_text("", encoding="utf-8")
-    (temp_repo / "storage/s3/s3_object_metadata.py").write_text(
+    (temp_repo / "common/s3/object_metadata.py").write_text(
         "def normalize_s3_etag(value):\n    return str(value or '').strip('\"')\n",
         encoding="utf-8",
     )

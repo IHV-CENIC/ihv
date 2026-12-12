@@ -7,7 +7,7 @@ from subprocess import CompletedProcess
 
 import pytest
 
-from storage.s3 import s3_cli
+from common.s3 import cli as s3_cli
 from ingestion.storage.s3_text_objects import load_s3_text_object
 from ingestion.media.gps_evidence.sidecar import sidecar_gps_metadata
 

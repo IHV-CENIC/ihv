@@ -206,3 +206,19 @@ Each caller keeps its own timeouts and failure policy.
 `--ignore-not-found` read. Both name the Secret and every missing key in one `ValueError`. The
 external alert environment, the InfluxDB public API provisioner, the CVAT seed-task creator,
 and the GitLab registry checks use them.
+
+## `common.s3`
+
+These modules hold the S3 mechanics that ingestion, storage, Map, YOLO, and GIS code share.
+Each caller keeps its own endpoint, retry, and filtering policy.
+
+- `uri` classifies, builds, and parses `s3://` URIs. It also gives the key below a prefix.
+- `cli` selects the AWS CLI executable and endpoint, runs commands, checks JSON replies, and
+  lists objects page by page.
+- `client` builds typed boto3 clients from resolved runtime settings and classifies
+  missing-object errors.
+- `object_metadata` normalizes ETags and skips placeholder objects such as `.DS_Store`.
+- `copy_receipt` reads the full LIST identity of one object after a verified copy.
+
+The Dagster, sorter, and Field Capture images stage the modules that they use. The Mac nightly
+upload payload copies `cli`, `uri`, `object_metadata`, and `copy_receipt`.

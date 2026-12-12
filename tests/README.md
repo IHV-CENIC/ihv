@@ -405,9 +405,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/storage/test_s3_cli.py`                                               | shared S3 CLI execution, pagination, and command recording                        |
 | `ingestion/storage/test_report_artifacts.py`                                     | local and S3 report artifact persistence, transport, and retry policy             |
 | `ingestion/workflows/test_publish_service.py`                                    | report-driven dataset publish selection and transitions                           |
-| `storage/s3/test_s3_object_metadata.py`                                          | shared S3 ETag and placeholder metadata ownership                                 |
-| `storage/s3/test_s3_uri.py`                                                      | canonical S3 URI handling and ownership guards                                    |
-| `storage/s3/test_s3_client.py`                                                   | shared typed boto3 client construction                                            |
+| `common/s3/test_object_metadata.py`                                              | shared S3 ETag and placeholder metadata ownership                                 |
+| `common/s3/test_uri.py`                                                          | canonical S3 URI handling and ownership guards                                    |
+| `common/s3/test_client.py`                                                       | shared typed boto3 client construction                                            |
 | `storage/recovery/test_archive_pair_retention.py`                                | shared archive and receipt pair retention and Central exact-version deletes       |
 | `storage/recovery/test_s3_exact_version.py`                                      | shared exact-version readbacks and the owner-only ACL rule                        |
 | `storage/recovery/test_central_s3_redirects.py`                                  | shared Central S3 redirect checks for the recovery commands                       |
@@ -962,8 +962,8 @@ package owner and its relevant tests. This example measures only the S3 metadata
 
 ```bash
 ./.venv/bin/python -m pip install pytest-cov
-./.venv/bin/python -m pytest -W error tests/storage/s3/test_s3_object_metadata.py \
-  --cov=storage.s3.s3_object_metadata \
+./.venv/bin/python -m pytest -W error tests/common/s3/test_object_metadata.py \
+  --cov=common.s3.object_metadata \
   --cov-report=term-missing
 ```
 

@@ -15,7 +15,7 @@ from ingestion.spatial.spatial_boundary_labels import (
 )
 from ingestion.contracts.source_normalization import normalize_source
 from ingestion.contracts.sorted_media_scan_contracts import SortedMediaSet
-from storage.s3.s3_uri import s3_uri as _s3_uri
+from common.s3.uri import s3_uri as _s3_uri
 from common.values.text_values import identifier_slug as _identifier_slug
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")

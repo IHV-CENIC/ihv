@@ -23,7 +23,7 @@ from ingestion.contracts.metadata_file_contracts import (
     SidecarLoader as _SidecarLoader,
 )
 from ingestion.storage.object_grouping import relative_parent_path as _relative_parent_path
-from storage.s3.s3_uri import s3_uri as _s3_uri
+from common.s3.uri import s3_uri as _s3_uri
 
 
 def scanned_file_record(

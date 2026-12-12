@@ -389,7 +389,7 @@ domain-specific `MAP_INGESTION_STORE_ROOT` default. There is no map-wide, ingest
 Dagster-specific, or per-runtime environment facade. Dagster, Field Capture, sensor-ingestion,
 and sorter images stage `common.config.environment` directly.
 
-`storage.s3.s3_client` is the direct boto3 construction owner shared by Field Capture and
+`common.s3.client` is the direct boto3 construction owner shared by Field Capture and
 ingestion. Field Capture keeps its own environment, credential, timeout, and retry policy.
 `ingestion.storage.s3_clients` holds the policy of each kind of ingestion S3 traffic as a named
 profile:
@@ -404,8 +404,8 @@ profile:
 `s3_runtime` resolves the endpoint and region of a profile. `s3_client` also keeps one client
 per runtime in each thread. The report lock, survey sources, and INSV reader build their own
 client from `s3_runtime`, and the INSV reader closes its client after each object. Both Field
-Capture images and the Dagster image stage `storage.s3.s3_client` explicitly. Consumer modules
-do not construct botocore configuration or boto3 clients themselves.
+Capture images and the Dagster image stage `common.s3.client` explicitly. Consumer modules do
+not construct botocore configuration or boto3 clients themselves.
 
 Dagster materialization previews also follow direct ownership. The sorted and unsorted media
 inventory assets share `dagster_media_report_previews.py`. Sorted catalog registration uses
@@ -516,7 +516,7 @@ local-archive Compose state. Those callers retain their report text, event ident
 split-policy, and service-health decisions. Review-action report and split-set mutation also
 reuse the owner's JSON-round-trip object clone rather than retaining map-only cloning or
 mapping surfaces. The Dagster and sensor images plus the failure runtime image and
-local-archive bundle stage this direct dependency. Repository-wide `storage.s3.s3_cli` owns AWS
+local-archive bundle stage this direct dependency. Repository-wide `common.s3.cli` owns AWS
 executable/endpoint selection, captured text and byte execution, object-shaped JSON validation,
 and paginated raw-object listing shared by map, GIS, sorter, and storage workflows. Sorted
 sidecar loading retains maximum-size and decode policy while reusing that byte runner.

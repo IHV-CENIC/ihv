@@ -25,8 +25,8 @@ The notebook image also includes `git` and `kubectl`. We can therefore clone the
 the notebook container and submit jobs from JupyterHub without extra image surgery.
 
 Edit the tracked Nerfstudio notebook directly, as with the other workflow notebooks.
-`tests/notebooks/workflows/test_jupyterhub_profile_workflows.py` checks its section order, its cell IDs,
-and that each code cell is valid Python.
+`tests/notebooks/workflows/test_jupyterhub_profile_workflows.py` checks its section order, its
+cell IDs, and that each code cell is valid Python.
 
 A live pod can still run an older image without `kubectl`. The submit helpers then bootstrap a
 local copy into `${XDG_CACHE_HOME:-$HOME/.cache}/ihv/bin` before they talk to the cluster.

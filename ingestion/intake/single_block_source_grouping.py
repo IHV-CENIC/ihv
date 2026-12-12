@@ -26,7 +26,7 @@ from ingestion.intake.unsorted_intake_paths import (
     sorting_destination_prefix,
 )
 from common.io.json_helpers import mapping_or_empty as _mapping
-from storage.s3.s3_uri import s3_uri as _s3_uri
+from common.s3.uri import s3_uri as _s3_uri
 
 
 def group_single_block_source_sets(

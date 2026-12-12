@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from storage.s3.s3_object_metadata import (
+from common.s3.object_metadata import (
     is_ignored_s3_object_path,
     is_scannable_s3_object_key,
     normalize_s3_etag,
@@ -88,7 +88,7 @@ def test_operational_callers_do_not_restore_local_s3_metadata_helpers() -> None:
         "ingestion/storage/s3_scanner.py",
         "ingestion/sorting/metadata_report/inventory.py",
         "ingestion/intake/unsorted_intake_sets.py",
-        "storage/s3/s3_cli.py",
+        "common/s3/cli.py",
         "ingestion/sorter/runtime_s3.py",
         "storage/scripts/preupload_reconcile_sorted_plan.py",
     )

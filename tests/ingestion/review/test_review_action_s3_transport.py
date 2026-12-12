@@ -9,7 +9,7 @@ from botocore.exceptions import ClientError
 
 from ingestion.review import review_action_s3_operations
 from ingestion.review import review_action_s3_transport
-from storage.s3.s3_client import client_error_code
+from common.s3.client import client_error_code
 from ingestion.review.review_action_s3_transport import (
     head_source_or_none,
 )

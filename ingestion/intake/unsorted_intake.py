@@ -12,8 +12,8 @@ from typing import Any, Mapping, Sequence
 
 from common.io.json_helpers import load_json_object as _load_json_object
 from common.values.summary_values import sorted_string_counts
-from storage.s3.s3_cli import list_s3_objects as _list_s3_objects
-from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
+from common.s3.cli import list_s3_objects as _list_s3_objects
+from common.s3.uri import parse_s3_uri as _parse_s3_uri
 
 from ingestion.storage.report_artifacts import (
     read_optional_json_report as _read_optional_json_report,

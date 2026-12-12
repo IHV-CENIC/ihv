@@ -43,7 +43,7 @@ from ingestion.odm.sorted_odm_contracts import source_dataset_id
 from ingestion.odm import survey_source_collection
 from ingestion.odm.survey_source_inventory import is_physical_source_prefix
 from ingestion.odm.prepared_metadata_retry import QUEUED_STATE
-from storage.s3.s3_client import build_s3_client
+from common.s3.client import build_s3_client
 
 
 def _policy(root: Path) -> dict[str, Any] | None:

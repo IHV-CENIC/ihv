@@ -517,7 +517,7 @@ the repository strict timezone-aware RFC 3339 parser. A timezone-less lease time
 becomes a local time.
 
 The AWS CLI fallback shares endpoint-aware command construction and captured text execution
-with `storage.s3.s3_cli`. The boto3 and CLI stores also share candidate-key filtering,
+with `common.s3.cli`. The boto3 and CLI stores also share candidate-key filtering,
 current-payload reads, missing-object filtering, and server-timestamp enrichment. Pagination,
 token/version handling, command failures, and operation-specific errors remain with their
 backend owners.
@@ -595,9 +595,9 @@ environment, URI, S3-prefix, and subprocess policy remain in `preupload_reconcil
 All three are installed with the nightly `storage.scripts` payload.
 
 The workflow-specific modules do not forward the shared filesystem APIs. The alignment-report
-and rclone adapters reuse `storage.s3.s3_uri` for S3 scheme, bucket, and key normalization.
-They apply their own root validation or rclone syntax after that. No aggregate reconcile module
-sits between them.
+and rclone adapters reuse `common.s3.uri` for S3 scheme, bucket, and key normalization. They
+apply their own root validation or rclone syntax after that. No aggregate reconcile module sits
+between them.
 
 ### Mirror the source volume onto the external backup drive
 
@@ -900,12 +900,12 @@ storage/macos/install.sh --only-nightly --install-rclone
 ```
 
 This installs only `com.ihv.nightly-upload`, `run-nightly-upload.sh`, `upload_ihv_data.sh`, the
-required `storage.scripts` package modules, and the shared `storage.s3.s3_cli`,
-`storage.s3.s3_uri`, `storage.s3.s3_object_metadata`, `common.io.json_helpers`, and
-`common.values.time_helpers` owners. The launcher invokes the package reconcile and
-nightly-state entrypoints directly. Report retrieval, processed-unsorted reconciliation,
-sorted-prefix alignment, and watchdog state therefore keep their explicit module dependencies.
-It creates `~/.config/ihv/upload.env` if missing, but does not overwrite an existing env file.
+required `storage.scripts` package modules, and the shared `common.s3.cli`, `common.s3.uri`,
+`common.s3.object_metadata`, `common.io.json_helpers`, and `common.values.time_helpers` owners.
+The launcher invokes the package reconcile and nightly-state entrypoints directly. Report
+retrieval, processed-unsorted reconciliation, sorted-prefix alignment, and watchdog state
+therefore keep their explicit module dependencies. It creates `~/.config/ihv/upload.env` if
+missing, but does not overwrite an existing env file.
 
 Prerequisites:
 
@@ -946,13 +946,13 @@ open until we unmount the drive.
 
 ## Shared S3 helpers
 
-`storage.s3.s3_cli`, `storage.s3.s3_uri`, and `storage.s3.s3_object_metadata` own the shared S3
-boundary. That boundary covers canonical AWS CLI command/JSON/paginated raw-listing transport,
-S3 URI classification/construction/parsing, ETag normalization, and
-Finder/repository-placeholder filtering. Map ingestion, GIS, the sorter, and storage
-reconciliation share it. Raw listing does not hide placeholders. Each workflow applies the
-shared metadata predicate at its own inventory boundary. Callers with bounded AWS runtime
-policy can pass global CLI options without restoring local pagination or URI rendering.
+`common.s3.cli`, `common.s3.uri`, and `common.s3.object_metadata` own the shared S3 boundary.
+That boundary covers canonical AWS CLI command/JSON/paginated raw-listing transport, S3 URI
+classification/construction/parsing, ETag normalization, and Finder/repository-placeholder
+filtering. Map ingestion, GIS, the sorter, and storage reconciliation share it. Raw listing
+does not hide placeholders. Each workflow applies the shared metadata predicate at its own
+inventory boundary. Callers with bounded AWS runtime policy can pass global CLI options without
+restoring local pagination or URI rendering.
 
 ### Manual NO_GPS backlog
 

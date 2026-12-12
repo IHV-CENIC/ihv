@@ -25,7 +25,7 @@ from ingestion.contracts.report_sets import report_source_bucket
 from common.values.summary_values import sorted_string_counts
 from common.io.json_helpers import load_json_object
 from common.values.text_values import stripped_text as _stripped_text
-from storage.s3.s3_uri import is_s3_uri, parse_s3_uri
+from common.s3.uri import is_s3_uri, parse_s3_uri
 
 
 def register_published_sorted_odm_products(

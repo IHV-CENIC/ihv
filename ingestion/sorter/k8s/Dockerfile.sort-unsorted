@@ -50,7 +50,6 @@ RUN sh /usr/local/src/install_rclone.sh \
 # mutable ConfigMap at pod startup.
 COPY common/ /work/repo/common/
 COPY k8s/ /work/repo/k8s/
-COPY storage/s3/ /work/repo/storage/s3/
 COPY GIS/scripts/ /work/repo/GIS/scripts/
 COPY GIS/kmz/ /work/repo/GIS/kmz/
 COPY GIS/common/ /work/repo/GIS/common/

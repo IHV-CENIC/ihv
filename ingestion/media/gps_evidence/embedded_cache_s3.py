@@ -12,8 +12,8 @@ import json
 from typing import Any
 
 from ingestion.storage.s3_clients import GPS_CACHE_PROFILE, s3_client
-from storage.s3.s3_client import is_missing_object_error
-from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
+from common.s3.client import is_missing_object_error
+from common.s3.uri import parse_s3_uri as _parse_s3_uri
 
 
 def read_s3_cache_payload(uri: str) -> dict[str, Any] | None:

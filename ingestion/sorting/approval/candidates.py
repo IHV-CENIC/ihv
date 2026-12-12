@@ -22,7 +22,7 @@ from ingestion.contracts.sorting_candidates import (
     sorting_candidate_reasons,
     sorting_candidate_status,
 )
-from storage.s3.s3_uri import s3_uri as _s3_uri
+from common.s3.uri import s3_uri as _s3_uri
 
 
 def build_approval_candidates(

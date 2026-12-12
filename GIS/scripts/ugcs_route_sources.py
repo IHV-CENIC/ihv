@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import storage.s3.s3_cli as _s3_cli
-from storage.s3.s3_uri import parse_s3_uri, s3_uri as _s3_uri
+import common.s3.cli as _s3_cli
+from common.s3.uri import parse_s3_uri, s3_uri as _s3_uri
 from common.values.text_values import collapsed_text as _collapsed_text
 
 

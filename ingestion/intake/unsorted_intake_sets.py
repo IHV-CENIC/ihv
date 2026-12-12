@@ -19,7 +19,7 @@ from ingestion.intake.unsorted_intake_grouping import (
     group_path as _group_path,
 )
 from ingestion.intake.unsorted_intake_set_records import build_set_record as _build_set_record
-from storage.s3.s3_object_metadata import (
+from common.s3.object_metadata import (
     is_scannable_s3_object_key as _is_scannable_s3_object_key,
 )
 from storage.scripts.nextcloud_temp_files import (

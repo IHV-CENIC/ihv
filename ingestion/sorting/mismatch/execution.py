@@ -22,7 +22,7 @@ from ingestion.sorting.mismatch.execution_context import (
 from ingestion.sorting.mismatch.plan_duplicate import (
     verify_duplicate_cleanup_plans as _verify_duplicate_cleanup_plans,
 )
-from storage.s3.s3_uri import s3_uri as _s3_uri
+from common.s3.uri import s3_uri as _s3_uri
 
 
 def apply_sorted_mismatch_plan(

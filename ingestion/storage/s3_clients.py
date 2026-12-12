@@ -3,7 +3,7 @@
 A profile holds the retry, timeout, connection-pool, and addressing rules of one kind of
 traffic. ``s3_runtime`` resolves the endpoint and region from the call or the environment. It
 also applies the optional environment overrides of the profile. ``s3_client`` keeps one boto3
-client per resolved runtime in each thread. ``storage.s3.s3_client`` still builds the client.
+client per resolved runtime in each thread. ``common.s3.client`` still builds the client.
 
 Profiles:
 
@@ -24,7 +24,7 @@ import threading
 from typing import TYPE_CHECKING
 
 from common.config.environment import positive_int_env
-from storage.s3.s3_client import S3ClientRuntime, build_s3_client
+from common.s3.client import S3ClientRuntime, build_s3_client
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client

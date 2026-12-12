@@ -26,11 +26,11 @@ from ingestion.media.capture.date_scope import (
 from ingestion.contracts.report_sets import report_capture_source
 from ingestion.storage.sorted_paths import parse_sorted_set_path
 from ingestion.catalog.live_catalog import LiveCatalogStore
-from storage.s3.s3_client import is_missing_object_error
+from common.s3.client import is_missing_object_error
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from ingestion.spatial.spatial_boundary_labels import block_alias, route_boundary_alias
 from ingestion.catalog.spatial_boundary_source import load_spatial_boundary_snapshot
-from storage.s3.s3_uri import parse_s3_uri
+from common.s3.uri import parse_s3_uri
 
 
 _SOURCES = {"m3m", "mini", "i360"}

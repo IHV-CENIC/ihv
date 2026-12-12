@@ -20,9 +20,9 @@ from typing import Any
 
 from botocore.exceptions import ClientError
 
-from storage.s3.s3_client import is_missing_object_error
-from storage.s3.s3_object_metadata import normalize_s3_etag
-from storage.s3.s3_uri import parse_s3_uri
+from common.s3.client import is_missing_object_error
+from common.s3.object_metadata import normalize_s3_etag
+from common.s3.uri import parse_s3_uri
 
 _PART_SIZE = 64 * 1024 * 1024
 _SAMPLE_SIZE = 64 * 1024

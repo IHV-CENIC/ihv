@@ -14,7 +14,7 @@ from dataclasses import dataclass as _dataclass
 from dataclasses import field as _field
 from typing import Any as _Any
 
-from storage.s3.s3_object_metadata import normalize_s3_etag as _normalize_s3_etag
+from common.s3.object_metadata import normalize_s3_etag as _normalize_s3_etag
 
 
 @_dataclass(frozen=True)

@@ -17,10 +17,10 @@ from ingestion.review.review_action_s3_destinations import (
     existing_destination_copy_state,
 )
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
-from storage.s3.s3_client import is_missing_object_error
-from storage.s3.s3_copy_receipt import listed_identity
-from storage.s3.s3_object_metadata import normalize_s3_etag
-from storage.s3.s3_uri import parse_s3_uri
+from common.s3.client import is_missing_object_error
+from common.s3.copy_receipt import listed_identity
+from common.s3.object_metadata import normalize_s3_etag
+from common.s3.uri import parse_s3_uri
 
 
 def execute_copy_operation(

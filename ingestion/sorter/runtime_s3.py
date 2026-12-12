@@ -6,10 +6,10 @@ import os
 import tempfile
 from pathlib import Path
 
-import storage.s3.s3_cli as _s3_cli
+import common.s3.cli as _s3_cli
 from ingestion.sorter.models import S3Context, SorterInputContext
-from storage.s3.s3_object_metadata import is_scannable_s3_object_key
-from storage.s3.s3_uri import parse_s3_uri
+from common.s3.object_metadata import is_scannable_s3_object_key
+from common.s3.uri import parse_s3_uri
 
 
 def resolve_sorter_input_context(

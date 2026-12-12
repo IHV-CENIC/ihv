@@ -21,11 +21,11 @@ from ingestion.contracts.sorted_media_scan_contracts import (
     SortedMediaScan as _SortedMediaScan,
     SortedMediaSet as _SortedMediaSet,
 )
-import storage.s3.s3_cli as _s3_cli
-from storage.s3.s3_object_metadata import (
+import common.s3.cli as _s3_cli
+from common.s3.object_metadata import (
     is_scannable_s3_object_key as _is_scannable_s3_object_key,
 )
-from storage.s3.s3_uri import parse_s3_uri as _parse_s3_uri
+from common.s3.uri import parse_s3_uri as _parse_s3_uri
 
 _DEFAULT_SAMPLE_LIMIT = 5
 

@@ -14,7 +14,7 @@ from ingestion.review.review_action_s3_operations import (
     execute_copy_operation as _execute_copy_operation,
     execute_source_delete as _execute_source_delete,
 )
-from storage.s3.s3_object_metadata import normalize_s3_etag as _normalize_s3_etag
+from common.s3.object_metadata import normalize_s3_etag as _normalize_s3_etag
 
 
 @dataclass(frozen=True)

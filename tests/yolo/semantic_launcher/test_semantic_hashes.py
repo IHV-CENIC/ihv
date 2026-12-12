@@ -101,7 +101,7 @@ def test_real_build_context_packages_shared_digest_owner(tmp_path, component):
                 "from yolo.semantic_launcher import candidates, media, postprocess; "
                 "assert candidates.sha256_file is media.sha256_file is sha256_file; "
                 "assert postprocess.import_review; "
-                "from storage.s3.s3_client import is_missing_object_error; "
+                "from common.s3.client import is_missing_object_error; "
                 "owner = Path(is_missing_object_error.__code__.co_filename); "
                 "assert owner.is_relative_to(Path.cwd()); "
                 "assert Path(sha256_file.__code__.co_filename).is_relative_to(Path.cwd())",

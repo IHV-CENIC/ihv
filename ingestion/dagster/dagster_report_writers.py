@@ -13,7 +13,7 @@ import re
 from typing import Any, Mapping
 
 import ingestion.storage.report_artifacts as _artifact_io
-from storage.s3.s3_uri import is_s3_uri as _is_s3_uri
+from common.s3.uri import is_s3_uri as _is_s3_uri
 
 
 def write_configured_report(

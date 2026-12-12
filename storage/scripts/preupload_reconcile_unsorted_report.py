@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from storage.s3.s3_uri import safe_relative_s3_key as _safe_relative_s3_key
+from common.s3.uri import safe_relative_s3_key as _safe_relative_s3_key
 from common.io.json_helpers import load_json_object
 
 from .preupload_reconcile_rclone import (

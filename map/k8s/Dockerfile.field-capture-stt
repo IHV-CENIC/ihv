@@ -51,8 +51,8 @@ WORKDIR /workspace
 COPY map/postgres/__init__.py /workspace/map/postgres/__init__.py
 COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py
 COPY map/postgres/postgres_runtime.py /workspace/map/postgres/postgres_runtime.py
-COPY storage/s3/__init__.py /workspace/storage/s3/__init__.py
-COPY storage/s3/s3_client.py /workspace/storage/s3/s3_client.py
+COPY common/s3/__init__.py /workspace/common/s3/__init__.py
+COPY common/s3/client.py /workspace/common/s3/client.py
 COPY map/field_capture/ /workspace/map/field_capture/
 COPY common/config/__init__.py /workspace/common/config/__init__.py
 COPY common/config/environment.py /workspace/common/config/environment.py

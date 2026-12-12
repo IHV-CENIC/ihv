@@ -15,7 +15,7 @@ from typing import Any
 from uuid import uuid4
 
 from common.io.json_helpers import write_json
-from storage.s3.s3_copy_receipt import listed_identity
+from common.s3.copy_receipt import listed_identity
 from . import upload_baseline_plan as _plan
 
 

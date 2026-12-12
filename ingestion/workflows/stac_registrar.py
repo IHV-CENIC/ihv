@@ -15,7 +15,7 @@ from ingestion.workflows.pipeline import register_dataset
 from ingestion.workflows.derived_product_links import (
     vegetation_index_product_links as _vegetation_index_product_links,
 )
-from storage.s3.s3_uri import parse_s3_uri, s3_uri
+from common.s3.uri import parse_s3_uri, s3_uri
 from common.values.text_values import identifier_slug as _identifier_slug
 from common.values.text_values import stripped_text as _stripped_text
 from ingestion.contracts.report_sets import (

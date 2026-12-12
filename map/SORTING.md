@@ -634,7 +634,7 @@ These focused owners implement the behavior in this document:
   operation-specific AWS object mutation, destination verification, shared execution context,
   conflict-backup preflight, guarded copy/write/delete execution, and report-lifecycle
   coordination for those plans. Raw listing and pagination come from repository-wide
-  `storage.s3.s3_cli` with the correction runtime's bounded CLI timeout options.
+  `common.s3.cli` with the correction runtime's bounded CLI timeout options.
 - `review_queue.py` - operator-facing review routing.
 - `review_table_base_rows.py` - complete base evidence projection, including private GPS source
   selection, inferred samples, coordinate formatting, timestamps, and duplicate cells.

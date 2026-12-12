@@ -50,7 +50,7 @@ def test_load_s3_embedded_gps_metadata_passes_sample_density(
         seen["max_points"] = max_points
         return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(31.2)]}
 
-    monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
+    monkeypatch.setattr("common.s3.cli.subprocess.run", runner)
     monkeypatch.setattr(
         "ingestion.media.gps_evidence.embedded_local.extract_local_embedded_gps_metadata",
         fake_extract,
@@ -92,7 +92,7 @@ def test_load_s3_embedded_gps_metadata_batch_batches_local_exiftool(
             for index, local_path in enumerate(local_paths)
         }
 
-    monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
+    monkeypatch.setattr("common.s3.cli.subprocess.run", runner)
     monkeypatch.setattr(
         "ingestion.media.gps_evidence.embedded_local.extract_local_embedded_gps_metadata_batch",
         fake_batch,
@@ -129,7 +129,7 @@ def test_load_s3_embedded_gps_metadata_uses_image_header_range(
         seen["local_path_name"] = Path(local_path).name
         return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(31.2)]}
 
-    monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
+    monkeypatch.setattr("common.s3.cli.subprocess.run", runner)
     monkeypatch.setattr(
         "ingestion.media.gps_evidence.embedded_local.extract_local_embedded_gps_metadata",
         fake_extract,
@@ -169,7 +169,7 @@ def test_load_s3_embedded_gps_metadata_falls_back_after_empty_image_range(
             return {"points": [], "altitude_samples": []}
         return {"points": [(-122.4001, 38.5001)], "altitude_samples": [AltitudeSample(31.2)]}
 
-    monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
+    monkeypatch.setattr("common.s3.cli.subprocess.run", runner)
     monkeypatch.setattr(
         "ingestion.media.gps_evidence.embedded_local.extract_local_embedded_gps_metadata",
         fake_extract,
@@ -293,7 +293,7 @@ def test_image_range_failure_uses_full_download(monkeypatch, tmp_path, code) -> 
         lambda profile, endpoint: SimpleNamespace(get_object=read),
     )
     runner = RecordingTextCommandRunner()
-    monkeypatch.setattr("storage.s3.s3_cli.subprocess.run", runner)
+    monkeypatch.setattr("common.s3.cli.subprocess.run", runner)
     monkeypatch.setattr(
         "ingestion.media.gps_evidence.embedded_local.extract_local_embedded_gps_metadata",
         lambda *args, **kwargs: {"points": [(1.0, 2.0)], "altitude_samples": []},

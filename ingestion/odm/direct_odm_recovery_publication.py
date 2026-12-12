@@ -19,9 +19,9 @@ from ingestion.odm.direct_odm_batch_context import ExecutionContext
 from ingestion.odm.publication_readback import published_map_readback
 from ingestion.odm.direct_odm_batch_registration import register_publication as _register
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
-from storage.s3.s3_uri import parse_s3_uri
-from storage.s3.verified_s3_promotion import PromotionPending
-from storage.s3.verified_s3_promotion import promote_verified_object as _promote
+from common.s3.uri import parse_s3_uri
+from ingestion.storage.verified_s3_promotion import PromotionPending
+from ingestion.storage.verified_s3_promotion import promote_verified_object as _promote
 
 _KIND = "verified_odm_recovery_publications"
 

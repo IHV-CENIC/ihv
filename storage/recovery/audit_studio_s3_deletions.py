@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from storage.recovery.aws_cli_json import run_aws_json  # noqa: E402
 
-from storage.s3.s3_object_metadata import normalize_s3_etag  # noqa: E402
+from common.s3.object_metadata import normalize_s3_etag  # noqa: E402
 
 if TYPE_CHECKING:
     from mypy_boto3_s3.client import S3Client

@@ -11,7 +11,7 @@ import pytest
 
 from ingestion.storage import report_artifacts
 from ingestion.storage import s3_report_artifacts
-from storage.s3 import s3_cli
+from common.s3 import cli as s3_cli
 
 
 def test_join_artifact_uri_handles_local_and_s3_roots(tmp_path: Path) -> None:

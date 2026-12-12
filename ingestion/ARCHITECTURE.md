@@ -265,7 +265,7 @@ separate account can scale the two configured Scout worker/STT Deployments. That
 does not extend to the webserver or launched run Pods. Secrets enter through runtime manifests,
 not reports, image source, or run configuration.
 
-Shared `common` primitives normalize environment values and artifacts. `storage.s3.s3_client`
+Shared `common` primitives normalize environment values and artifacts. `common.s3.client`
 builds boto3 clients, and `ingestion.storage.s3_clients` gives each kind of ingestion S3
 traffic one named profile of timeouts and retries. Ingestion retains source-specific
 credentials and mutation policy. Build contexts package direct dependencies under their
