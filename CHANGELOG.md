@@ -2,6 +2,11 @@
 
 ## 2026-12-12
 
+- The sorter image no longer stages `GIS/scripts/` and `GIS/kmz/`. The sorter reads block
+  geometry from PostGIS, so no sorter code imports a GIS command or KMZ tool. Two Dockerfile
+  build checks kept those files from the older KMZ path, and they are gone too. The sorter gets
+  the smaller image with its next build. The test guide also names the moved polygon geometry
+  and service config tests.
 - The three sensor-only config modules in `common/config/` are now one module,
   `sensors/transport/service_config.py`. It loads a YAML config section, decides TLS
   verification, detects placeholder values, and normalizes the InfluxDB and ThingsBoard base

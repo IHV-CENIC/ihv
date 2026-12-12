@@ -64,17 +64,21 @@ choice.
        `kml_tree_queries`, and `kml_polygon_geometry`. `gis_files` and `text_normalization`
        hold GIS decisions, so they stay in `GIS/common`.
        `tests/common/test_package_direction.py` guards `common/`. (slice 11)
-9. [/] Sensor-only config: `service_urls`, `config_loading`, and `config_placeholders` are one
-   module, `sensors/transport/service_config.py` (slice 12). Next: `k8s/runtime`
-   `incluster_runtime` and `k8s_service_account` to `common/kubernetes/`, as one pair.
+9. [x] Sensor-only config: `service_urls`, `config_loading`, and `config_placeholders` are one
+       module, `sensors/transport/service_config.py` (slice 12). [SKIP] `k8s/runtime` to
+       `common/`. Blocker: `k8s/runtime` is the shared Kubernetes layer, with Python and shell
+       helpers in one place. Moving the Python half splits that owner and changes seven images
+       and a flat `/app/` copy, for little gain.
 
 ### Wave 3: moves between domains
 
 10. [ ] `ingestion/sensors` (22 files) to `sensors/store/`. `migration_sessions.py` goes to
         `k8s/migrations/`. Coordinated: sensor-ingestion and reconciliation images, five
         manifests.
-11. [ ] Stop staging `GIS/scripts` in the Dagster and sorter images. No image code imports it.
-        Then split `GIS/scripts` into `GIS/ugcs/` and `GIS/sensor_sheet/`.
+11. [/] The sorter no longer stages `GIS/scripts` or `GIS/kmz` (slice 13). [WAIT] Dagster:
+    `test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image` says the image
+    ships the GIS scripts for commands in its Pods. Wait: our choice to keep or drop them.
+    Next: split `GIS/scripts` into `GIS/ugcs/` and `GIS/sensor_sheet/`.
 12. [ ] Alert delivery (12 modules) from `k8s/failure_logging` to `k8s/alerting/`. Images:
         failure-runtime, s3-mirror, alert-audit-backup, sorter. Mac bundles change.
 13. [ ] Replay: `sensors/influxdb` fleet backfill and Dragino numeric history plus the
@@ -212,6 +216,10 @@ blocks with no domain rules. Tests mirror the source sub-packages.
 - Slice 12: the three sensor-only config modules merged into
   `sensors/transport/service_config.py`. The mover moved `config_loading` and its test. We
   merged the other two modules and the import lines of four callers by hand.
+- Slice 13: the sorter image dropped `GIS/scripts/` and `GIS/kmz/` and two build checks. The
+  closure test still matches the sorter list. We also fixed two test guide rows that slices 11
+  and 12 left stale. The guide gives paths relative to `tests/`, and the mover rewrites only
+  full paths. Follow-up: teach the mover that form.
 
 ## Images and Mac bundles with changed code
 
@@ -224,3 +232,4 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   Capture and Field Capture STT.
 - Slice 11 (`common/gis`): Dagster and sorter.
 - Slice 12 (`sensors/transport/service_config`): reconciliation.
+- Slice 13 (sorter GIS staging): sorter.

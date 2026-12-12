@@ -39,8 +39,6 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "dev/install",
         "ingestion/sorter/k8s",
         "common/gis",
-        "GIS/scripts",
-        "GIS/kmz",
         "ingestion",
         "common",
         "storage",

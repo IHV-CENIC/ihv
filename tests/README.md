@@ -203,7 +203,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `GIS/kmz/test_command.py`                                                        | shared ElementTree KMZ CLI and failure lifecycle                                  |
 | `GIS/kmz/test_io.py`                                                             | shared archive and ElementTree rewrite lifecycle                                  |
 | `GIS/kmz/test_create_sensor_block_kmz.py`                                        | direct shared KML query ownership and export pruning                              |
-| `GIS/kmz/test_kml_polygon_geometry.py`                                           | coordinate-bounds, polygon, tree, and label owners                                |
+| `common/gis/test_kml_polygon_geometry.py`                                        | coordinate-bounds, polygon, tree, and label owners                                |
 | `ingestion/spatial/test_gis_reference_feature_records.py`                        | shared XML names, KML queries, and archive feature projections                    |
 | `ingestion/spatial/test_gis_reference_geometry.py`                               | direct GIS reference geometry conversion owner                                    |
 | `ingestion/catalog/test_live_catalog_owners.py`                                  | aggregate, dataset, and shared pgSTAC read surfaces                               |
@@ -221,7 +221,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/influxdb/runtime/test_metadata.py`                                      | metadata parsing and stored snapshot validation                                   |
 | `sensors/influxdb/runtime/test_images.py`                                        | runtime packaging, clients, and field mapping                                     |
 | `sensors/influxdb/runtime/test_support.py`                                       | shared runtime log line, UTC stamp, and InfluxDB client                           |
-| `common/config/test_dashboard_probe_services.py`                                 | shared dashboard service helper contracts                                         |
+| `sensors/transport/test_service_config.py`                                       | sensor service config sections, TLS, placeholders, and base URLs                  |
 | `sensors/thingsboard/test_dashboard_probe_thingsboard_transport.py`              | REST transport, login headers, typed session dispatch                             |
 | `sensors/thingsboard/test_dashboard_probe_thingsboard_dashboards.py`             | dashboard-read client paging and typed transport                                  |
 | `sensors/thingsboard/test_dashboard_probe_thingsboard_inventory.py`              | entity-ID normalization and inventory collection                                  |

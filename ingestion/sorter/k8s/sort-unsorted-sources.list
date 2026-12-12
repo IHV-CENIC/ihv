@@ -1,5 +1,3 @@
-GIS/kmz/kml_tree_mutations.py
-GIS/scripts/ugcs_route_points.py
 common/config/environment.py
 common/gis/coordinate_parsing.py
 common/gis/kml_polygon_geometry.py
