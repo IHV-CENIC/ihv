@@ -617,13 +617,13 @@ done.
   image. Qualify and pin each published digest separately.
   [Image scope](tmp/tasks/dev/simplify-pass-1211/README.md#images-and-mac-bundles-with-changed-code)
 
-- [WAIT] Update the sibling `mcp` repo when its `IHV_REF` moves past `056b6938`, which moved
-  the Kubernetes shell libraries to `k8s/`. In the same commit, change
-  `splat/scripts/kubectl_runtime.sh` to `k8s/runtime/kubectl_runtime.sh` in `.gitlab-ci.yml`
-  (two lines), and `splat/scripts/manifest_rendering.sh` to `k8s/jobs/manifest_rendering.sh` in
-  `scripts/image_pipeline.py` and `tests/test_image_pipeline.py`. Until then, local `mcp` image
-  runs against the live `../ihv` checkout cannot find those two files. Wait: the next `mcp` pin
-  bump.
+- [x] Update the sibling `mcp` repo when its `IHV_REF` moves past `056b6938`, which moved the
+      Kubernetes shell libraries to `k8s/`. MCP `782aecd` moves `IHV_REF` to `1271ef52`, which
+      also moved the review image pipeline to `k8s/images/`. It changes the two
+      `kubectl_runtime.sh` lines, the `manifest_rendering.sh` path, and the `k8s.images`
+      imports. The MCP tests and the plans for all three MCP images pass against a clean IHV
+      checkout at `1271ef52`. Both commits are on their remotes.
+      [Evidence](tmp/tasks/dev/close-open-items-1211/README.md)
 
 - [WAIT] Give the five remaining `storage/scripts/align_local_sorted_to_s3_*` modules names
   that match their only user, the Mac nightly pre-upload reconciler. Wait: the Mac installer
