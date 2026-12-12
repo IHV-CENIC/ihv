@@ -2475,10 +2475,10 @@ The webserver, daemon, and run pods store Dagster run/event/schedule metadata in
 through `dagster-postgres`. Runtime dependencies come from the packaged image and its
 `/opt/map-dagster-venv` virtual environment. The webserver and daemon use disposable local
 scratch storage. Run workers and WebDAV use the `map-dagster-data-west-v1` ReadWriteMany
-`rook-cephfs` PVC and its restored `map-ingestion-west` directory. The Central claim is
-retained for later reconciliation. The direct-ODM approval was recovered from Pacific storage,
-and its live catalog was intact. A normal batch run succeeded on West with all candidate
-records unchanged. Its schedule is running again. See the
+`rook-cephfs` PVC and its restored `map-ingestion-west` directory. Central v6 is available as a
+verified S3 archive for [later reconciliation](TODO.md). The direct-ODM approval was recovered
+from Pacific storage, and its live catalog was intact. A normal batch run succeeded on West
+with all candidate records unchanged. Its schedule is running again. See the
 [West recovery record](../tmp/tasks/storage/dagster-startup-isolation.md#west-worker-recovery-during-central-maintenance).
 
 The [restart CronJob](../ingestion/dagster/k8s/dagster-restart.yaml) validates the `Recreate`

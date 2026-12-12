@@ -2,6 +2,9 @@
 
 ## 2026-12-11
 
+- The Pacific Dagster v5 archive set in West S3 restores 62,576 files, including 24,777
+  recovered during the repair. The receipt records the exact archive versions and the 304 files
+  with stalled source reads. The Pacific claim stays available for recovery.
 - The review image pipeline moved from `dev/images/` to `k8s/images/`, next to the builders,
   the native image catalog, and the registry client that it calls. CI now runs
   `python3 -m k8s.images.image_push_pipeline`. Its six tests moved from `tests/dev/` to
