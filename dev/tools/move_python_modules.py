@@ -14,23 +14,34 @@ Each map line holds ``OLD NEW`` repository-relative ``.py`` paths. Blank lines a
 comments are ignored. The tool does not change the Git index, so commit the result with the
 normal workflow.
 
+A moved file keeps each ``Path(__file__).parents[N]`` on the same folder when that folder
+sits above both locations, as a repository root does.
+
 Exit behavior: exits 1 and changes nothing when a source is missing, a target exists, or an
 import statement imports a moved module together with other names. Exits 0 after a move and
-prints the files it rewrote and the references that need a person to check.
+prints the files it rewrote. It also prints a ``check`` line for each ``__file__`` use it
+could not adjust and for each string, comment, or document line that still names an old
+module.
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import io
 import os
 import re
 import subprocess
 import sys
+import tokenize
 from dataclasses import dataclass
 from pathlib import Path
 
 SKIPPED_FILES = {"CHANGELOG.md", "CHANGELOG.md.bak"}
+_FILE_NOTE = "uses __file__; check paths that depend on folder depth"
+_FILE_PARENTS = re.compile(
+    r"(Path\(__file__\)(?:\.resolve\(\)|\.absolute\(\))?\.parents\[)(\d+)(\])"
+)
 SKIPPED_PREFIXES = ("tmp/", "k8s/archive/")
 _MARKDOWN_SUFFIXES = {".md", ".mdx"}
 
@@ -155,6 +166,67 @@ def rewrite_text(text: str, path: str, moves: list[Move]) -> tuple[str, list[str
     return text, problems
 
 
+def adjust_file_parents(text: str, move: Move) -> tuple[str, bool]:
+    """Keep each ``Path(__file__).parents[N]`` of a moved file on the same folder.
+
+    The index changes by the depth difference when the folder sits above both the old and
+    the new location, as a repository root does.
+
+    Returns:
+        The new text, and whether a ``__file__`` use still needs a person. That is an index
+        whose folder is not above the new location, or a form that this rule does not read,
+        such as ``Path(__file__).parent``.
+    """
+    old_dirs = Path(move.old).parent.parts
+    new_dirs = Path(move.new).parent.parts
+    unresolved = False
+
+    def keep_folder(match: re.Match[str]) -> str:
+        nonlocal unresolved
+        index = int(match.group(2))
+        folder = old_dirs[: len(old_dirs) - index]
+        if index > len(old_dirs) or new_dirs[: len(folder)] != folder:
+            unresolved = True
+            return match.group(0)
+        return f"{match.group(1)}{len(new_dirs) - len(folder)}{match.group(3)}"
+
+    text = _FILE_PARENTS.sub(keep_folder, text)
+    return text, unresolved or "__file__" in _FILE_PARENTS.sub("", text)
+
+
+def residual_names(text: str, path: str, stems: set[str]) -> list[str]:
+    """Find old module names that remain in strings, docstrings, comments, or prose.
+
+    Imports and dotted names are already rewritten, but a bare name such as
+    ``"sorted_report import"`` in a source-text assertion is not. A negative assertion on
+    such a text passes without checking anything, so a person reviews each hit.
+
+    Returns:
+        ``LINE: NAME`` for each line that names an old module stem.
+    """
+    if not stems:
+        return []
+    pattern = re.compile(rf"\b({'|'.join(sorted(map(re.escape, stems)))})\b")
+    chunks: list[tuple[int, str]] = []
+    if path.endswith(".py"):
+        kinds = {tokenize.STRING, tokenize.COMMENT, getattr(tokenize, "FSTRING_MIDDLE", -1)}
+        try:
+            for token in tokenize.generate_tokens(io.StringIO(text).readline):
+                if token.type in kinds:
+                    chunks += [
+                        (token.start[0] + offset, line)
+                        for offset, line in enumerate(token.string.splitlines())
+                    ]
+        except (tokenize.TokenError, SyntaxError):
+            chunks = list(enumerate(text.splitlines(), start=1))
+    else:
+        chunks = list(enumerate(text.splitlines(), start=1))
+    return sorted(
+        {f"{number}: {found}" for number, line in chunks for found in pattern.findall(line)},
+        key=lambda hit: int(hit.split(":", 1)[0]),
+    )
+
+
 def _tracked_text_files(root: Path) -> list[str]:
     """List tracked files under ``root``, without the records of the past."""
     listed = subprocess.run(
@@ -176,8 +248,9 @@ def move_modules(
     """Move the modules and rewrite tracked references under ``root``.
 
     Returns:
-        The rewritten files, and the moved files that use ``__file__``. A ``__file__`` path
-        can depend on the folder depth, so a person checks each one.
+        The rewritten files, and the notes for a person: moved files whose ``__file__`` use
+        the move could not adjust, and lines that still name an old module in a string,
+        comment, or document.
 
     Raises:
         FileNotFoundError: If a source file is missing.
@@ -192,6 +265,9 @@ def move_modules(
             raise FileExistsError(move.new)
     rewrites: dict[str, str] = {}
     problems: list[str] = []
+    notes: list[str] = []
+    old_stems = {Path(m.old).stem for m in moves} - {Path(m.new).stem for m in moves}
+    moved = {move.old: move for move in moves}
     for name in _tracked_text_files(root):
         try:
             text = (root / name).read_text(encoding="utf-8")
@@ -199,21 +275,24 @@ def move_modules(
             continue
         new_text, found = rewrite_text(text, name, moves)
         problems += [f"{name}: {problem}" for problem in found]
+        if name in moved:
+            new_text, unresolved = adjust_file_parents(new_text, moved[name])
+            if unresolved:
+                notes.append(f"{moved[name].new}: {_FILE_NOTE}")
+        shown = moved[name].new if name in moved else name
+        notes += [f"{shown}:{hit}" for hit in residual_names(new_text, name, old_stems)]
         if new_text != text:
             rewrites[name] = new_text
     if problems:
         raise MoveBlocked(problems)
     if dry_run:
-        return sorted(rewrites), []
+        return sorted(rewrites), notes
     for name, new_text in rewrites.items():
         (root / name).write_text(new_text, encoding="utf-8")
-    notes = []
     for move in moves:
         target = root / move.new
         target.parent.mkdir(parents=True, exist_ok=True)
         (root / move.old).rename(target)
-        if "__file__" in target.read_text(encoding="utf-8"):
-            notes.append(f"{move.new}: uses __file__; check paths that depend on folder depth")
     return sorted(rewrites), notes
 
 

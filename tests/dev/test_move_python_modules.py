@@ -168,3 +168,48 @@ def test_parse_moves_refuses_bad_input(pairs: list[str], map_text: str) -> None:
     """Each malformed move stops the run before any file is read."""
     with pytest.raises(ValueError):
         parse_moves(pairs, map_text)
+
+
+def test_moved_file_keeps_parents_on_the_same_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A ``parents[N]`` index follows the depth when its folder is above both locations."""
+    deeper = Move("a/b/x.py", "a/b/c/x.py")
+    across = Move("a/b/y.py", "d/y.py")
+    text = "ROOT = Path(__file__).resolve().parents[2]\nHERE = Path(__file__).parents[0]\n"
+    root = _repo(tmp_path, monkeypatch, {deeper.old: text, across.old: text})
+
+    _, notes = move_modules(root, [deeper, across])
+
+    assert (root / deeper.new).read_text(encoding="utf-8") == (
+        "ROOT = Path(__file__).resolve().parents[3]\nHERE = Path(__file__).parents[1]\n"
+    )
+    assert (root / across.new).read_text(encoding="utf-8") == (
+        "ROOT = Path(__file__).resolve().parents[1]\nHERE = Path(__file__).parents[0]\n"
+    )
+    assert notes == [f"{across.new}: uses __file__; check paths that depend on folder depth"]
+
+
+def test_old_names_left_in_strings_comments_and_docs_get_a_note(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A bare old name survives the rewrite, so the move reports each line that holds one."""
+    test_text = (
+        "SOURCE = 'x'\n"
+        "assert 'sorted_report import' not in SOURCE\n"
+        "# sorted_report helpers\n"
+        "sorted_report = 1\n"
+    )
+    root = _repo(
+        tmp_path,
+        monkeypatch,
+        {REPORT.old: "", "tests/test_use.py": test_text, "docs.md": "Read `sorted_report`.\n"},
+    )
+
+    _, notes = move_modules(root, [REPORT])
+
+    assert notes == [
+        "docs.md:1: sorted_report",
+        "tests/test_use.py:2: sorted_report",
+        "tests/test_use.py:3: sorted_report",
+    ]

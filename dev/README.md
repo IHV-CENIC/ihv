@@ -77,11 +77,15 @@ by filename without `PYTHONPATH`.
 
 Use `python3 -m dev.tools.move_python_modules --map moves.txt` to move Python modules, for
 example when a folder splits into subfolders. Each map line holds `OLD.py NEW.py`. The tool
-moves the files and rewrites the tracked references: imports, dotted names in strings and
-`-m` commands, file paths in lists and tests, and relative Markdown links. It leaves
-`CHANGELOG.md`, `tmp/`, and `k8s/archive/` unchanged, because they record the past. Add
-`--dry-run` to list the files it would rewrite. An import that names a moved module together
-with other names stops the move before any change. The tool does not change the Git index.
+moves the files and rewrites the tracked references: imports, dotted names in strings and `-m`
+commands, file paths in lists and tests, and relative Markdown links. It leaves `CHANGELOG.md`,
+`tmp/`, and `k8s/archive/` unchanged, because they record the past. Add `--dry-run` to list the
+files it would rewrite. An import that names a moved module together with other names stops the
+move before any change. A moved file keeps each `Path(__file__).parents[N]` on the same folder
+when that folder is above both locations, as a repository root is. The tool prints a `check`
+line for each other `__file__` use and for each string, comment, or document line that still
+names an old module. A source-text assertion on an old name can pass without checking anything,
+so review each `check` line. The tool does not change the Git index.
 
 ## Image dependency installers
 
