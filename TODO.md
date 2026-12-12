@@ -83,8 +83,10 @@ done.
         once on each side and took 2 hours 11 minutes, against 7 hours 42 minutes on December 9
         and 8 hours 6 minutes on December 10. It verified 149,106 files with 69.28 GiB.
         [December 11 run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-11-run)
-  - [WAIT] Record the run time of the first Dagster East run that reuses hashes. Wait: the run
-    at 04:13 UTC on December 12.
+  - [x] Record the run time of the first Dagster East run that reuses hashes. The run at 04:13
+        UTC on December 12 took 22 minutes, against 2 hours 11 minutes for the full read. It
+        read 787 destination files and verified 149,742 files.
+        [December 12 run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-12-run)
 
 - [WAIT] Let the S3-to-CephFS retry take the lease of a Pod that ended. A lost Pod on December
   10 held the Lease through its retry and the next nightly run. The Lease code is in `ce7979a2`

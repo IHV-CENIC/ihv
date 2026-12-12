@@ -2,6 +2,9 @@
 
 ## 2026-12-12
 
+- The first Dagster East copy that reuses hashes took 22 minutes, against 2 hours 11 minutes
+  for the full read of December 11. It read 787 changed destination files and verified 149,742
+  files. [December 12 run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-12-run)
 - The first full East mirror receipt passed its destination-only readback. The Indexed Job
   `ihv-data-mirror-east-readback-1212` read receipt `e28455435ba0…` in 32 shards and ended at
   03:56 Pacific, after 23 hours 46 minutes. Every shard passed on its first Pod. Resident
