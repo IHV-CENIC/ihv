@@ -2,6 +2,10 @@
 
 ## 2026-12-12
 
+- A review found no Dagster placement override. The Dagster Deployments, run Pods, and CronJobs
+  run in West with audited `NotIn` exclusion profiles. Of the Dagster profiles, only
+  `dagster-artifacts-east` excludes `k8s-chase-ci-07.calit2.optiputer.net`, and the regular
+  exclusion audit reviews that node. [Review](tmp/tasks/map/dagster-placement-1212/README.md)
 - Embedded capture times now prefer a QuickTime `CreationDate` with its UTC offset to
   `CreateDate`, when an XMP `DateCreated` in the same file names the same second. An iPhone
   video has no `DateTimeOriginal`, and intake read its `CreateDate`, UTC without an offset, as

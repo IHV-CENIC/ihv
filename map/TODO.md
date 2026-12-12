@@ -853,9 +853,11 @@ Defer advanced 3D polish until the core space-time data model is stable.
         A test checks that the old path is gone and that a second run changes nothing. The Mac
         gets the change at the next `install_macos_support.sh` run in `TODO.md`.
 
-- [ ] Review Dagster placement in the regular node exclusion audit. Check
+- [x] Review Dagster placement in the regular node exclusion audit. Check
       `k8s-chase-ci-07.calit2.optiputer.net` and the current placement override. Remove an
-      override only when ordinary placement works.
+      override only when ordinary placement works. No override remains: every Dagster workload
+      uses region `us-west` and an audited `NotIn` profile. The 30-day exclusion audit reviews
+      the node. [Review](../tmp/tasks/map/dagster-placement-1212/README.md)
 
 - [ ] Reconcile historical Dagster records from Pacific v5 and Central v6 with West. Use the
       Pacific v5 `repair/*.archive-set.json` receipt to restore the exact S3 versions in order.
