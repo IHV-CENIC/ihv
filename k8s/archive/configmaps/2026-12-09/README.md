@@ -1,6 +1,6 @@
 # Code ConfigMaps archived on 2026-12-09
 
-This archive keeps the old versions of 61 live ConfigMaps that held code. ConfigMaps hold
+This archive keeps the old versions of 65 live ConfigMaps that held code. ConfigMaps hold
 parameters only. Code ships in images. On 2026-12-09 the live ConfigMaps lost their code keys.
 A ConfigMap that held only code was deleted.
 
@@ -11,6 +11,15 @@ the same day:
   image builder replaced them.
 - The four `buildctx-*` ConfigMaps each held a `context.tgz` source archive from an earlier
   build-context upload. The uploader now sends the archive to its Job on stdin.
+
+On 2026-12-12 we found four more ConfigMaps that the survey missed. Each held only a
+`context.tgz` source archive from a runtime image build on 2026-11-18. No workload used them.
+Their entries are in this archive, and the live ConfigMaps are deleted:
+
+- `ihv-haosu-upload-control-e5b05de5f8ba-archive`
+- `ihv-layout-failure-runtime-30e972ea-context`
+- `ihv-layout-failure-runtime-cbb06176-context`
+- `ihv-layout-postgres-tls-1a4a58f3-context`
 
 `index.tsv` lists each ConfigMap with its category, code keys, and parameter keys. The
 categories come from the workload survey on the same day:

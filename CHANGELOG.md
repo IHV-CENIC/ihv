@@ -2,6 +2,14 @@
 
 ## 2026-12-12
 
+- Close the Splat item that moved CPU workers and Dagster execution out of code ConfigMaps. The
+  Splat workflow modules ship in the Dagster image, and the only Splat ConfigMap holds COLMAP
+  settings. No suspended Job uses a Splat map. The December 12 scan also read `binaryData`
+  keys. It found four ConfigMaps from November 18 that held only a `context.tgz` build context,
+  which the December 9 survey missed. No workload used them. We archived them in
+  `k8s/archive/configmaps/2026-12-09/` with matching SHA-256 checksums and deleted them at
+  22:31 UTC. A second scan found no code keys in `ihv-cenic` or `nrp-thingsboard`.
+  ([record](tmp/tasks/splat/configmap-item-check-1212/README.md))
 - The sensor history repair tools now live in `sensors/replay/`, with one subfolder for each
   family: `fleet/` for the ThingsBoard fleet backfill, `dragino_numeric/` for the Dragino
   numeric rebuild, `se01/` for the SE01 history replay, and `atmos41/` for the ATMOS 41 payload

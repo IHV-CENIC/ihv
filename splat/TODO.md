@@ -572,13 +572,12 @@ done.
     Verify transforms before any joint training or publication.
     [Ortho and terrain controls](../tmp/tasks/splat/ground-matching-20261120/ortho-fit/README.md)
 
-- [/] Move the remaining Splat CPU workers and Dagster execution from code ConfigMaps to
-  digest-pinned images. Reuse the existing builders and ingestion owners. Keep run settings
-  separate from code. Verify each affected worker before adopting it. Preserve recovery
-  archives and the nine ConfigMaps referenced by 23 suspended Jobs. Check all namespace
-  references before cleanup.
-  [Native trainer proof](../tmp/tasks/dev/splat-image-native-20261125-HxbTvd/README.md) and
-  [worker provenance](../tmp/tasks/dev/central-native-canary-20261125-A1zaRr/README.md#splat-worker-provenance).
+- [x] Move the remaining Splat CPU workers and Dagster execution from code ConfigMaps to
+      digest-pinned images. The Splat workflow modules ship in the Dagster image, and scene
+      runs use the pinned `colmap-runner` and `splat-trainer` images. The only Splat ConfigMap
+      holds COLMAP settings. The nine retained maps and their suspended Jobs were gone after
+      the approved December 4 deletion. On December 12 we archived and deleted four missed
+      build-context maps. [Check](../tmp/tasks/splat/configmap-item-check-1212/README.md)
 
 - [/] Repair the central distorted rows in the accepted full stitched capture. Review the
   targeted 71-view replacement in the full composition from the same camera. Check neighboring
