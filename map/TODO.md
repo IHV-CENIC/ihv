@@ -858,10 +858,9 @@ Defer advanced 3D polish until the core space-time data model is stable.
       which source files support each difference. Recover missing records through the existing
       catalog and report workflows. Include the June recovery bundles and the Central i360
       proof in the comparison. The archive-set receipt names Central copies that match Pacific
-      file metadata. Find the receipts under
+      file metadata. The Pacific v5 claim was deleted. Use the remaining-file manifest to track
+      originals that still need a separate copy. Find the receipts under
       `s3://ihv-cenic/_backups/pvc-archive/v1/ihv-cenic/`.
-  - [WAIT] Extend the Pacific v5 archive when its stalled source reads succeed. Use the
-    archive-set receipt's remaining-file manifest for the next read. Keep the Pacific v5 claim.
 
 - [ ] Include sorted I360 telemetry in glasses time and location matching.
   - [ ] Add the three July 23 recordings and their 41,813 GPS samples to the reference input.
