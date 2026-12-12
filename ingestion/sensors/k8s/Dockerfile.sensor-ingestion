@@ -15,9 +15,8 @@ COPY sensors/transport/http_transport.py /workspace/sensors/transport/http_trans
 COPY sensors/influxdb/query_transport.py /workspace/sensors/influxdb/query_transport.py
 COPY sensors/influxdb/sensor_notebook.py /workspace/sensors/influxdb/sensor_notebook.py
 COPY sensors/influxdb/sensor_notebook_sources.py /workspace/sensors/influxdb/sensor_notebook_sources.py
-COPY map/postgres/__init__.py /workspace/map/postgres/__init__.py
-COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py
-COPY map/postgres/postgres_runtime.py /workspace/map/postgres/postgres_runtime.py
+COPY common/postgres/json_adapter.py /workspace/common/postgres/json_adapter.py
+COPY common/postgres/runtime.py /workspace/common/postgres/runtime.py
 COPY ingestion/sensors/ /workspace/ingestion/sensors/
 COPY common/config/__init__.py /workspace/common/config/__init__.py
 COPY common/config/environment.py /workspace/common/config/environment.py

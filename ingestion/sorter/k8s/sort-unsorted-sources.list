@@ -7,6 +7,7 @@ GIS/scripts/ugcs_route_points.py
 common/config/environment.py
 common/io/json_helpers.py
 common/io/subprocess_helpers.py
+common/postgres/json_adapter.py
 common/s3/cli.py
 common/s3/object_metadata.py
 common/s3/uri.py
@@ -95,5 +96,3 @@ ingestion/spatial/gis_reference_kml_queries.py
 ingestion/spatial/kml_distance.py
 ingestion/spatial/spatial_kml.py
 k8s/runtime/incluster_runtime.py
-map/postgres/__init__.py
-map/postgres/postgres_json.py

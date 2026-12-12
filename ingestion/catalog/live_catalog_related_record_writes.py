@@ -12,7 +12,7 @@ from ingestion.contracts.related_record_contracts import (
     RelatedRecordKind,
     related_record_spec,
 )
-from map.postgres.postgres_json import json_adapter as _json_adapter
+from common.postgres.json_adapter import json_adapter as _json_adapter
 
 
 _ASSET_UPSERT_QUERY = """

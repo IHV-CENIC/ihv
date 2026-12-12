@@ -17,7 +17,7 @@ from map.field_capture.media_job_projection import (
 )
 from map.field_capture.persistence import FieldCaptureNotFoundError
 from map.field_capture.settings import SttSettings
-from map.postgres.postgres_json import json_adapter
+from common.postgres.json_adapter import json_adapter
 
 
 @dataclass(frozen=True)

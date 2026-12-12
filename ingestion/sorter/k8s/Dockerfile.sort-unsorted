@@ -53,8 +53,6 @@ COPY k8s/ /work/repo/k8s/
 COPY GIS/scripts/ /work/repo/GIS/scripts/
 COPY GIS/kmz/ /work/repo/GIS/kmz/
 COPY GIS/common/ /work/repo/GIS/common/
-COPY map/postgres/__init__.py /work/repo/map/postgres/__init__.py
-COPY map/postgres/postgres_json.py /work/repo/map/postgres/postgres_json.py
 COPY ingestion/ /work/repo/ingestion/
 
 RUN test -f /work/repo/ingestion/sorter/sort_unsorted_media_by_block.py \

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from ingestion.catalog.catalog_audit import catalog_change_source as _catalog_change_source
-from map.postgres.postgres_json import json_adapter as _json_adapter
+from common.postgres.json_adapter import json_adapter as _json_adapter
 
 
 @dataclass(frozen=True)

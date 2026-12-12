@@ -10,7 +10,7 @@ from map.field_capture.persistence import (
     FieldCaptureNotFoundError,
     FieldCaptureRevisionConflictError,
 )
-from map.postgres.postgres_json import json_adapter
+from common.postgres.json_adapter import json_adapter
 
 
 @dataclass(frozen=True)

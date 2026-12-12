@@ -2,6 +2,12 @@
 
 ## 2026-12-12
 
+- The shared Postgres helpers moved from `map/postgres/` to `common/postgres/`:
+  `postgres_json.py` is now `json_adapter.py`, and `postgres_runtime.py` is now `runtime.py`.
+  Ingestion, sensors, and the alert audit used them through `map`, which pointed the imports
+  the wrong way. The TLS sidecar and writer guard files stay in `map/postgres/`. The Dagster,
+  sorter, sensor ingestion, reconciliation, and Field Capture images no longer stage
+  `map/postgres/__init__.py`, and they get the new paths with their next build.
 - The shared S3 helpers moved from `storage/s3/` to `common/s3/`, and their names lost the
   `s3_` prefix, for example `common/s3/uri.py`. Ingestion, storage, Map, YOLO, and GIS code all
   use them, so they belong with the other shared helpers. `verified_s3_promotion` moved to

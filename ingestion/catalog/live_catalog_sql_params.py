@@ -10,7 +10,7 @@ import json
 from typing import Any, Mapping
 
 from ingestion.catalog.dataset_contracts import DatasetRecord as _DatasetRecord
-from map.postgres.postgres_json import json_adapter as _json_adapter
+from common.postgres.json_adapter import json_adapter as _json_adapter
 
 
 def dataset_params(record: _DatasetRecord) -> dict[str, Any]:

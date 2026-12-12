@@ -21,7 +21,7 @@ from sensors.influxdb.sensor_notebook import (
     DEFAULT_ORG,
     DEFAULT_URL,
 )
-from map.postgres.postgres_runtime import PostgresSettings
+from common.postgres.runtime import PostgresSettings
 from ingestion.sensors import backfill_reports
 from ingestion.sensors.backfill_windows import (
     InfluxWindowSource,

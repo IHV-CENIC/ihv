@@ -6,7 +6,7 @@ from dataclasses import replace
 from datetime import timezone
 from uuid import UUID
 
-from map.postgres.postgres_runtime import PostgresSettings
+from common.postgres.runtime import PostgresSettings
 from ingestion.sensors import (
     backfill_influx as sensor_backfill,
     contracts as sensor_contracts,

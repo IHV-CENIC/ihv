@@ -302,8 +302,8 @@ identifier columns without separate helper surfaces. Focused tests separate phot
 completion, S3 key signing, and upload authorization from Scout browsing, visibility, route,
 playback, and source-boundary workflows.
 
-`map.postgres.postgres_json` is the single psycopg JSON-adapter owner shared directly by Field
-Capture and live-catalog writers.
+`common.postgres.json_adapter` is the single psycopg JSON-adapter owner shared directly by
+Field Capture and live-catalog writers.
 
 `common.s3.client` likewise owns typed botocore configuration and boto3 client construction for
 Map services, Field Capture, and ingestion. Field Capture retains explicit credential and
@@ -2210,7 +2210,7 @@ Prerequisites for that command:
 The image is built from [Dockerfile.dagster](../ingestion/dagster/k8s/Dockerfile.dagster) and
 carries ExifTool, ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s,
 dagster-postgres, dagster-webserver, `psycopg2-binary`, checksum-pinned AWS CLI v2, the
-complete `ingestion` workspace, shared `map.postgres.postgres_json`, `ihv`, and
+complete `ingestion` workspace, shared `common.postgres.json_adapter`, `ihv`, and
 geographic-distance helpers, sorter/GIS packages, and immutable dataset fixtures. The runtime
 owns `/workspace` on `PYTHONPATH`. Its build smoke-imports the spatial boundary-fit path with
 bytecode disabled so the Kaniko new-run snapshot cannot replace the staged source tree with a

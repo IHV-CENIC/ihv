@@ -13,7 +13,7 @@ from typing import Any, Mapping
 from uuid import UUID, uuid4
 
 from map.field_capture.persistence import require_owned_record
-from map.postgres.postgres_json import json_adapter
+from common.postgres.json_adapter import json_adapter
 
 
 @dataclass(frozen=True)

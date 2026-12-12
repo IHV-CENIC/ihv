@@ -34,7 +34,7 @@ from map.field_capture.stt_runtime import (
     SttConfigurationError,
 )
 from map.field_capture.storage import UploadValidationError
-from map.postgres.postgres_runtime import PostgresSettings
+from common.postgres.runtime import PostgresSettings
 
 
 def test_field_capture_regressions_remain_split_by_direct_owner() -> None:

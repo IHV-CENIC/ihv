@@ -9,7 +9,7 @@ from threading import Lock
 from typing import Any, Callable, Mapping, cast
 from uuid import UUID
 
-from map.postgres.postgres_runtime import (
+from common.postgres.runtime import (
     PostgresSettings,
     ReconnectablePostgresRepository,
     open_postgres_connection,

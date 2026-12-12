@@ -50,12 +50,11 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
         in dockerfile
     )
     assert (
-        "COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py"
+        "COPY common/postgres/json_adapter.py /workspace/common/postgres/json_adapter.py"
         in dockerfile
     )
     assert (
-        "COPY map/postgres/postgres_runtime.py /workspace/map/postgres/postgres_runtime.py"
-        in dockerfile
+        "COPY common/postgres/runtime.py /workspace/common/postgres/runtime.py" in dockerfile
     )
     assert "COPY common/s3/client.py /workspace/common/s3/client.py" in dockerfile
     assert 'app.post("/v1/media/presign"' in media_routes
@@ -71,11 +70,11 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
         in stt_dockerfile
     )
     assert (
-        "COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py"
+        "COPY common/postgres/json_adapter.py /workspace/common/postgres/json_adapter.py"
         in stt_dockerfile
     )
     assert (
-        "COPY map/postgres/postgres_runtime.py /workspace/map/postgres/postgres_runtime.py"
+        "COPY common/postgres/runtime.py /workspace/common/postgres/runtime.py"
         in stt_dockerfile
     )
     assert "COPY common/s3/client.py /workspace/common/s3/client.py" in stt_dockerfile
@@ -91,8 +90,8 @@ def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
     sources = Path("map/k8s/field-capture-sources.list").read_text(encoding="utf-8")
     assert {
         "common/config/environment.py",
-        "map/postgres/postgres_json.py",
-        "map/postgres/postgres_runtime.py",
+        "common/postgres/json_adapter.py",
+        "common/postgres/runtime.py",
         "common/s3/client.py",
     } <= set(sources.splitlines())
     assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in builder

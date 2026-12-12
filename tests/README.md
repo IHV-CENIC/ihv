@@ -308,8 +308,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `map/field_capture/test_media_workflows.py`                                      | Scout browsing, visibility, routes, and playback                                  |
 | `map/field_capture/test_stt_audio.py`                                            | direct STT admission and media preparation owner                                  |
 | `map/field_capture/test_record_owners.py`                                        | capture, Scout/media-job projection, record owners                                |
-| `map/postgres/test_postgres_json.py`                                             | map-wide psycopg JSON adapter ownership                                           |
-| `map/postgres/test_postgres_runtime.py`                                          | shared connection, reconnection, and migration lifecycle                          |
+| `common/postgres/test_json_adapter.py`                                           | shared psycopg JSON adapter ownership                                             |
+| `common/postgres/test_runtime.py`                                                | shared connection, reconnection, and migration lifecycle                          |
 | `ingestion/sensors/test_contracts.py`                                            | settings, uplink normalization, event projections                                 |
 | `ingestion/sensors/test_api.py`                                                  | fail-closed writes, liveness, watchdog heartbeats                                 |
 | `ingestion/sensors/test_repository.py`                                           | schema, connection policy, retries, and writers                                   |

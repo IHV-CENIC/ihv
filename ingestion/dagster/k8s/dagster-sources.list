@@ -24,6 +24,7 @@ common/io/file_hashes.py
 common/io/json_helpers.py
 common/io/kubectl.py
 common/io/subprocess_helpers.py
+common/postgres/json_adapter.py
 common/s3/__init__.py
 common/s3/cli.py
 common/s3/client.py
@@ -62,7 +63,6 @@ k8s/nodes/cluster_node_exclusions.py
 k8s/runtime/incluster_runtime.py
 k8s/runtime/k8s_service_account.py
 map/fixtures/datasets/
-map/postgres/postgres_json.py
 requirements-dagster.txt
 sensors/data/probe_depths.json
 sensors/influxdb/probe_depths.py

@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from k8s.monitoring import alert_delivery_audit_query as query
-from map.postgres import postgres_runtime
+from common.postgres import runtime as postgres_runtime
 
 
 @pytest.mark.parametrize(

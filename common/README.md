@@ -222,3 +222,16 @@ Each caller keeps its own endpoint, retry, and filtering policy.
 
 The Dagster, sorter, and Field Capture images stage the modules that they use. The Mac nightly
 upload payload copies `cli`, `uri`, `object_metadata`, and `copy_receipt`.
+
+## `common.postgres`
+
+These modules hold the psycopg2 mechanics that Field Capture, the catalog, the sorter, sensor
+ingestion, reconciliation, and the alert audit share.
+
+- `json_adapter` wraps a JSON value in the psycopg2 `Json` adapter for JSON and JSONB columns.
+- `runtime` holds the connection settings record, prefixed environment decoding, UUID-enabled
+  connections, reconnection after a closed connection, and the initialize-and-close lifecycle.
+  Each service keeps its own environment prefix and configuration error.
+
+The Dagster and sorter images stage `json_adapter`. The Field Capture, sensor ingestion, and
+reconciliation images stage both modules.

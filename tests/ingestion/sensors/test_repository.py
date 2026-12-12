@@ -8,7 +8,7 @@ from uuid import UUID
 
 import pytest
 
-from map.postgres.postgres_runtime import PostgresSettings
+from common.postgres.runtime import PostgresSettings
 from ingestion.sensors import repository as sensor_repository
 from ingestion.sensors.contracts import uplink_from_http_event
 from ingestion.sensors.event_records import project_event, reconcile_uplink_identities

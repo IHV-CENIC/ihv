@@ -10,6 +10,8 @@ ENV VIRTUAL_ENV=/opt/map-dagster-venv
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 ENV PYTHONPATH=/workspace
 
+# No Dagster module imports map.postgres now. The webserver and daemon commands in dagster.yaml
+# still touch map/postgres/__init__.py, so this folder stays until both files change together.
 RUN mkdir -p /workspace/map/postgres /workspace/common/config /var/lib/map-ingestion \
     && touch /workspace/map/postgres/__init__.py /workspace/common/config/__init__.py
 
@@ -86,7 +88,6 @@ COPY common/ /workspace/common/
 COPY k8s/ /workspace/k8s/
 COPY sensors/ /workspace/sensors/
 COPY storage/ /workspace/storage/
-COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py
 COPY GIS/scripts/ /workspace/GIS/scripts/
 COPY GIS/kmz/ /workspace/GIS/kmz/
 COPY GIS/common/ /workspace/GIS/common/

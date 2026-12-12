@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from map.field_capture.repository import FieldCaptureRepository
 from map.field_capture.settings import FieldCaptureSettings
-from map.postgres.postgres_runtime import initialize_repository_from_environment
+from common.postgres.runtime import initialize_repository_from_environment
 
 
 if __name__ == "__main__":

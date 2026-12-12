@@ -96,8 +96,9 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
 
     assert "COPY common/ /work/repo/common/" in dockerfile
     assert "COPY k8s/ /work/repo/k8s/" in dockerfile
-    # ``COPY common/`` carries the shared S3 modules that the source list names.
+    # ``COPY common/`` carries the shared S3 and Postgres modules that the source list names.
     assert "COPY storage/" not in dockerfile
+    assert "COPY map/" not in dockerfile
     assert {"common/s3/cli.py", "common/s3/object_metadata.py", "common/s3/uri.py"} <= (
         sorter_sources
     )
@@ -116,17 +117,13 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         "common/values/numeric_values.py",
         "common/values/text_values.py",
         "common/values/time_helpers.py",
-        "map/postgres/postgres_json.py",
+        "common/postgres/json_adapter.py",
     } <= sorter_sources
     assert "test -f /work/repo/common/io/subprocess_helpers.py" in dockerfile
     assert "COPY mcp/src/ihv/" not in dockerfile
     assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile
     assert "test -f /work/repo/GIS/kmz/kml_tree_queries.py" in dockerfile
     assert "test -f /work/repo/GIS/kmz/kml_tree_mutations.py" in dockerfile
-    assert (
-        "COPY map/postgres/postgres_json.py /work/repo/map/postgres/postgres_json.py"
-        in dockerfile
-    )
     assert "COPY ingestion/ /work/repo/ingestion/" in dockerfile
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):
         template = (repo_root / "ingestion" / "sorter" / "k8s" / template_name).read_text(

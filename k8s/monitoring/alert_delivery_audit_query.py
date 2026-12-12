@@ -40,7 +40,7 @@ SOURCES = {
 
 REMOTE_PROGRAM = """import os
 import sys
-from map.postgres.postgres_runtime import (
+from common.postgres.runtime import (
     open_postgres_connection,
     postgres_settings_from_environment,
 )

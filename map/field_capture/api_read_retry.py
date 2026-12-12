@@ -12,7 +12,7 @@ import logging
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from map.postgres.postgres_runtime import ReconnectablePostgresRepository
+from common.postgres.runtime import ReconnectablePostgresRepository
 
 _LOGGER = logging.getLogger(__name__)
 

@@ -8,7 +8,7 @@ import sys
 
 import psycopg2
 
-from map.postgres.postgres_runtime import PostgresSettings
+from common.postgres.runtime import PostgresSettings
 from ingestion.sensors import backfill_reports
 from ingestion.sensors.repository import SensorRepository
 from common.config.environment import required_raw_env

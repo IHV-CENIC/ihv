@@ -1,4 +1,4 @@
-"""Share settings and lifecycle primitives for map-owned PostgreSQL repositories."""
+"""Share settings and lifecycle primitives for PostgreSQL repositories."""
 
 from __future__ import annotations
 

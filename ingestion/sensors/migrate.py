@@ -9,7 +9,7 @@ from typing import Any
 from ingestion.sensors.migration_sessions import migration_session_name
 from ingestion.sensors.schema import SCHEMA, initialize_sensor_schema
 from ingestion.sensors.settings import SensorIngestionSettings
-from map.postgres.postgres_runtime import open_postgres_connection
+from common.postgres.runtime import open_postgres_connection
 
 _LOGGER = logging.getLogger(__name__)
 _MIGRATION_LOCK = 0x49485653454E534F

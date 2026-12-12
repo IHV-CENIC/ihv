@@ -122,7 +122,6 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "COPY k8s/ /workspace/k8s/",
         "COPY sensors/ /workspace/sensors/",
         "COPY storage/ /workspace/storage/",
-        "COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py",
         "COPY GIS/scripts/ /workspace/GIS/scripts/",
         "COPY GIS/kmz/ /workspace/GIS/kmz/",
         "COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/",
@@ -143,7 +142,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "common/values/text_values.py",
         "common/values/time_helpers.py",
         "k8s/runtime/k8s_service_account.py",
-        "map/postgres/postgres_json.py",
+        "common/postgres/json_adapter.py",
         "storage/scripts/nextcloud_temp_files.py",
         "common/s3/cli.py",
         "common/s3/client.py",
@@ -175,14 +174,11 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
 
     assert "map-dagster-ingestion-code" not in manifest
     assert "COPY ingestion/ /workspace/ingestion/" in dockerfile
-    assert (
-        "COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py"
-        in dockerfile
-    )
+    assert "COPY common/ /workspace/common/" in dockerfile
     assert "test -f /workspace/GIS/kmz/kml_tree_queries.py" in dockerfile
     assert "test -f /workspace/GIS/kmz/kml_tree_mutations.py" in dockerfile
     sources = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
-    assert {"ingestion/dagster/", "map/postgres/postgres_json.py"} <= set(sources)
+    assert {"ingestion/dagster/", "common/postgres/json_adapter.py"} <= set(sources)
     assert "ingestion/sensors/" not in sources
     assert "map-dagster-odm-contract-hotfix" not in manifest
     assert "map-dagster-direct-odm-job-hotfix" not in manifest

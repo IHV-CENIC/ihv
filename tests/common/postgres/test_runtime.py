@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from map.postgres import postgres_runtime
+from common.postgres import runtime as postgres_runtime
 from map.field_capture import settings as field_capture_settings
-from map.postgres.postgres_runtime import (
+from common.postgres.runtime import (
     PostgresSettings,
     ReconnectablePostgresRepository,
     initialize_repository,

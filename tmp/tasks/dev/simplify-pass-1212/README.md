@@ -55,8 +55,11 @@ choice.
 
 6. [x] `storage/s3` to `common/s3`, with the `s3_` prefix dropped. `verified_s3_promotion` went
        to `ingestion/storage/`, which holds the other ingestion S3 operations. (slice 9)
-7. [ ] `map/postgres` runtime and JSON helpers to `common/postgres`. The TLS sidecar files stay
-       in `map/`. Images: Dagster, sorter, sensor-ingestion, reconciliation, field capture.
+7. [x] `map/postgres` runtime and JSON helpers to `common/postgres` as `runtime` and
+       `json_adapter`. The TLS sidecar files stay in `map/`. (slice 10) Follow-up: the Dagster
+       image still creates `/workspace/map/postgres/__init__.py`, because the webserver and
+       daemon commands in `dagster.yaml` touch it. Remove both in one change with a Dagster
+       deploy.
 8. [ ] `GIS/common` and the two KML helpers that ingestion uses to `common/gis`.
 9. [ ] Sensor-only config (`common/config/service_urls`, `config_loading`,
        `config_placeholders`) to `sensors/`. `k8s/runtime/incluster_runtime.py` to `common/`.
@@ -194,6 +197,10 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   were sorted again. The focused set passed (6,102 passed, 9 skipped) except
   `test_forwarding_report_runs_as_a_standalone_script`, which reads tracked paths from the
   shared index. The clean worktree run checks it.
+- Slice 10: `map/postgres/postgres_json.py` and `postgres_runtime.py` moved to
+  `common/postgres/`. The mover rewrote 44 files. By hand we removed the `map/postgres` package
+  marker from five images, the reconciliation `COPY map/`, and two explicit copies that a
+  `common/` copy covers. We also fixed the `tests/common/s3` package docstring from slice 9.
 
 ## Images and Mac bundles with changed code
 
@@ -202,3 +209,5 @@ blocks with no domain rules. Tests mirror the source sub-packages.
 - Slice 9 (`common/s3`): Dagster, sorter, Field Capture and Field Capture STT, alert audit
   backup, and CVAT semantic launcher. Mac: the nightly upload payload of
   `storage/macos/install_macos_support.sh`.
+- Slice 10 (`common/postgres`): Dagster, sorter, sensor ingestion, reconciliation, Field
+  Capture and Field Capture STT.

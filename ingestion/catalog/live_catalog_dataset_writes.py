@@ -20,7 +20,7 @@ from ingestion.catalog.live_catalog_sql_params import (
     dataset_params as _dataset_params,
     geojson_text as _geojson_text,
 )
-from map.postgres.postgres_json import json_adapter as _json_adapter
+from common.postgres.json_adapter import json_adapter as _json_adapter
 
 
 @dataclass(frozen=True)

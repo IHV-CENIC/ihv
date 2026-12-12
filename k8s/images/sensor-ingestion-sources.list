@@ -1,13 +1,12 @@
 common/config/__init__.py
 common/config/environment.py
 common/io/json_helpers.py
+common/postgres/json_adapter.py
+common/postgres/runtime.py
 common/values/numeric_values.py
 common/values/time_helpers.py
 ingestion/sensors/
 k8s/runtime/incluster_runtime.py
-map/postgres/__init__.py
-map/postgres/postgres_json.py
-map/postgres/postgres_runtime.py
 sensors/influxdb/query_transport.py
 sensors/influxdb/sensor_notebook.py
 sensors/influxdb/sensor_notebook_sources.py

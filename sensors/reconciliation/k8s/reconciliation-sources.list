@@ -5,6 +5,8 @@ common/config/environment.py
 common/config/service_urls.py
 common/io/file_hashes.py
 common/io/json_helpers.py
+common/postgres/json_adapter.py
+common/postgres/runtime.py
 common/values/numeric_values.py
 common/values/time_helpers.py
 ingestion/sensors/__init__.py
@@ -20,9 +22,6 @@ ingestion/sensors/repository_writes.py
 ingestion/sensors/schema.py
 k8s/runtime/__init__.py
 k8s/runtime/incluster_runtime.py
-map/postgres/__init__.py
-map/postgres/postgres_json.py
-map/postgres/postgres_runtime.py
 sensors/chirpstack/__init__.py
 sensors/chirpstack/client.py
 sensors/chirpstack/history_recovery.py

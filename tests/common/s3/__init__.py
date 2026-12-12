@@ -1,1 +1,1 @@
-"""Tests for ``storage/s3/``."""
+"""Tests for ``common/s3/``."""

@@ -14,9 +14,8 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir \
       "uvicorn[standard]>=0.52.3,<1"
 
 WORKDIR /workspace
-COPY map/postgres/__init__.py /workspace/map/postgres/__init__.py
-COPY map/postgres/postgres_json.py /workspace/map/postgres/postgres_json.py
-COPY map/postgres/postgres_runtime.py /workspace/map/postgres/postgres_runtime.py
+COPY common/postgres/json_adapter.py /workspace/common/postgres/json_adapter.py
+COPY common/postgres/runtime.py /workspace/common/postgres/runtime.py
 COPY common/s3/__init__.py /workspace/common/s3/__init__.py
 COPY common/s3/client.py /workspace/common/s3/client.py
 COPY map/field_capture/ /workspace/map/field_capture/

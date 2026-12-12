@@ -82,7 +82,7 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
         "sensors/influxdb/query_transport.py",
         "sensors/influxdb/sensor_notebook.py",
         "sensors/influxdb/sensor_notebook_sources.py",
-        "map/postgres/postgres_runtime.py",
+        "common/postgres/runtime.py",
         "common/config/environment.py",
         "common/io/json_helpers.py",
         "common/values/numeric_values.py",
