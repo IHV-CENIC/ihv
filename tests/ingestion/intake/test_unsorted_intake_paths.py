@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from ingestion.intake.unsorted_intake_inventory import set_listing_prefix
 from ingestion.intake.unsorted_intake_paths import capture_date_for_set, source_from_path
 from ingestion.contracts.filename_metadata import parse_filename_metadata
+from ingestion.media.gps_evidence.embedded_local import extract_local_embedded_gps_metadata
 from ingestion.storage.s3_media_objects import S3MediaObject
+from tests.support.subprocess_test_support import RecordingTextCommandRunner
 
 
 @pytest.mark.parametrize(
@@ -161,3 +165,25 @@ def test_set_listing_prefix_lists_m3m_flight_folder_directly() -> None:
         set_listing_prefix(root, "I360/DCIM/Camera01/20260107_120100_022")
         == "IHV_UPLOAD/_unsorted/I360/DCIM/Camera01"
     )
+
+
+def test_creation_date_keeps_the_pacific_date_of_an_evening_iphone_clip(
+    tmp_path: Path,
+) -> None:
+    """A clip at 17:30 PDT has a UTC CreateDate on the next day, which reads as Pacific."""
+
+    media_path = tmp_path / "IMG_1490.MOV"
+    media_path.write_text("placeholder", encoding="utf-8")
+    runner = RecordingTextCommandRunner(
+        stdout=(
+            "SourceFile,CreateDate,CreationDate\n"
+            f"{media_path},2026:07:11 00:32:10,2026:07:10 17:30:00-07:00\n"
+        )
+    )
+    metadata = extract_local_embedded_gps_metadata(media_path, runner=runner)
+    files = [{"filename_metadata": {}, "embedded_gps_metadata": metadata}]
+
+    assert capture_date_for_set(files, "iphone/IMG_1490", []) == {
+        "capture_date": "2026-07-10",
+        "source": "embedded_metadata",
+    }

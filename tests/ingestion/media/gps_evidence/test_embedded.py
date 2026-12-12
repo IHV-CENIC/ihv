@@ -75,6 +75,8 @@ def test_extract_local_embedded_gps_metadata_ignores_retired_env_override(
             "-AbsoluteAltitude",
             "-RelativeAltitude",
             "-DateTimeOriginal",
+            "-CreationDate",
+            "-XMP:DateCreated",
             "-CreateDate",
             "-Duration",
             "-Make",
@@ -143,6 +145,63 @@ def test_extract_local_embedded_gps_metadata_records_camera_capture_fields(
         "capture_datetime_source": "DateTimeOriginal",
         "points": [],
     }
+
+
+def _iphone_video_metadata(tmp_path: Path, columns: str, values: str) -> dict:
+    """Extract one iPhone MOV row with the given ExifTool CSV columns and values."""
+
+    media_path = tmp_path / "IMG_1468.MOV"
+    media_path.write_text("placeholder", encoding="utf-8")
+    runner = RecordingTextCommandRunner(
+        stdout=f"SourceFile,{columns}\n{media_path},{values}\n"
+    )
+    return extract_local_embedded_gps_metadata(media_path, runner=runner)
+
+
+def test_iphone_video_uses_creation_date_with_its_offset(tmp_path: Path) -> None:
+    """IMG_1468 on July 10: QuickTime CreateDate is UTC and 144 seconds after the capture."""
+
+    metadata = _iphone_video_metadata(
+        tmp_path,
+        "CreateDate,CreationDate,Make,Model",
+        "2026:07:10 18:40:27,2026:07:10 11:38:03-07:00,Apple,iPhone 16 Pro Max",
+    )
+
+    assert metadata["capture_datetime"] == "2026-07-10T11:38:03-07:00"
+    assert metadata["capture_datetime_source"] == "CreationDate"
+
+
+def test_creation_date_without_an_offset_does_not_replace_create_date(tmp_path: Path) -> None:
+    """A wall-clock CreationDate gives no time zone, so CreateDate stays the capture time."""
+
+    metadata = _iphone_video_metadata(
+        tmp_path, "CreateDate,CreationDate", "2026:07:10 18:40:27,2026:07:10 11:38:03"
+    )
+
+    assert metadata["capture_datetime"] == "2026-07-10T18:40:27"
+    assert metadata["capture_datetime_source"] == "CreateDate"
+
+
+@pytest.mark.parametrize(
+    ("date_created", "source"),
+    [
+        ("2026:07:10 11:38:03-07:00", "CreationDate"),
+        ("2026:07:10 18:38:03.250Z", "CreationDate"),
+        ("2026:07:10 11:40:27-07:00", "CreateDate"),
+    ],
+)
+def test_creation_date_needs_an_agreeing_xmp_date_created(
+    tmp_path: Path, date_created: str, source: str
+) -> None:
+    """An XMP DateCreated in the file must name the same second, or CreateDate stays."""
+
+    metadata = _iphone_video_metadata(
+        tmp_path,
+        "CreateDate,CreationDate,DateCreated",
+        f"2026:07:10 18:40:27,2026:07:10 11:38:03-07:00,{date_created}",
+    )
+
+    assert metadata["capture_datetime_source"] == source
 
 
 def test_extract_local_embedded_gps_metadata_records_video_duration(tmp_path: Path) -> None:

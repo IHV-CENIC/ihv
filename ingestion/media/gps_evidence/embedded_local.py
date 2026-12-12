@@ -6,6 +6,7 @@ coordinate sampling retain their independent contracts."""
 
 from __future__ import annotations
 from collections.abc import Callable, Sequence, Mapping
+from datetime import datetime
 from pathlib import Path
 import subprocess
 from typing import Any
@@ -102,6 +103,8 @@ def extract_local_embedded_gps_metadata_batch(
         "-AbsoluteAltitude",
         "-RelativeAltitude",
         "-DateTimeOriginal",
+        "-CreationDate",
+        "-XMP:DateCreated",
         "-CreateDate",
         "-Duration",
         "-Make",
@@ -279,8 +282,8 @@ def _update_capture_metadata(
 ) -> None:
     """Fill absent capture, camera, and duration fields from one CSV row.
 
-    Existing keys remain unchanged. DateTimeOriginal precedes CreateDate when
-    capture_datetime is absent; the first usable row then supplies each field.
+    Existing keys remain unchanged. When capture_datetime is absent, the first usable row
+    supplies it from DateTimeOriginal, then an agreeing CreationDate, then CreateDate.
 
     Args:
         result_payload: Extraction payload updated in place.
@@ -288,12 +291,10 @@ def _update_capture_metadata(
     """
 
     if "capture_datetime" not in result_payload:
-        for tag in ("DateTimeOriginal", "CreateDate"):
-            capture_datetime = _normalized_exif_datetime(row.get(tag))
-            if capture_datetime is not None:
-                result_payload["capture_datetime"] = capture_datetime
-                result_payload["capture_datetime_source"] = tag
-                break
+        selected = _capture_datetime(row)
+        if selected is not None:
+            result_payload["capture_datetime"] = selected[0]
+            result_payload["capture_datetime_source"] = selected[1]
     for source_key, target_key in (("Make", "camera_make"), ("Model", "camera_model")):
         value = row.get(source_key)
         if (
@@ -306,6 +307,51 @@ def _update_capture_metadata(
         duration = _duration_seconds(row.get("Duration"))
         if duration is not None:
             result_payload["duration_seconds"] = duration
+
+
+def _capture_datetime(row: Mapping[str, Any]) -> tuple[str, str] | None:
+    """Select the capture time and its tag from one ExifTool row.
+
+    An iPhone video has no DateTimeOriginal. Its QuickTime CreateDate is UTC without an
+    offset, and on July 10 it came 91 to 144 seconds after the capture. Its Keys
+    CreationDate holds the capture time with its offset, so it comes before CreateDate. It
+    needs the offset, and an XMP DateCreated in the same file must name the same second.
+
+    Args:
+        row: One ExifTool CSV row containing optional capture fields.
+
+    Returns:
+        The normalized time and its tag name, or None when no tag is usable.
+    """
+
+    original = _normalized_exif_datetime(row.get("DateTimeOriginal"))
+    if original is not None:
+        return original, "DateTimeOriginal"
+    creation = _normalized_exif_datetime(row.get("CreationDate"))
+    creation_time = _aware_datetime(creation)
+    if creation is not None and creation_time is not None:
+        xmp = row.get("DateCreated")
+        xmp_time = _aware_datetime(_normalized_exif_datetime(xmp))
+        if not xmp or (
+            xmp_time is not None and abs((xmp_time - creation_time).total_seconds()) < 1
+        ):
+            return creation, "CreationDate"
+    create = _normalized_exif_datetime(row.get("CreateDate"))
+    if create is not None:
+        return create, "CreateDate"
+    return None
+
+
+def _aware_datetime(value: str | None) -> datetime | None:
+    """Parse a normalized time that carries a UTC offset, or return None."""
+
+    if value is None:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.utcoffset() is not None else None
 
 
 def _duration_seconds(value: Any) -> float | None:

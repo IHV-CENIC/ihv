@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+- Embedded capture times now prefer a QuickTime `CreationDate` with its UTC offset to
+  `CreateDate`, when an XMP `DateCreated` in the same file names the same second. An iPhone
+  video has no `DateTimeOriginal`, and intake read its `CreateDate`, UTC without an offset, as
+  Pacific. The 10 sorted July 10 clips had times 7 hours late, plus up to 144 seconds. An
+  evening clip would also get the date of the next day. All 10 clips kept the right folder
+  date, and their sidecars agree with `CreationDate`. The change reaches the cluster with the
+  next Dagster and sorter builds.
 - The `ingestion` tests now mirror their source folders. 228 of the 232 flat files in
   `tests/ingestion/` moved to folders such as `tests/ingestion/media/capture/` and
   `tests/ingestion/sorting/mismatch/`. Their names lost the `test_map_ingestion_` prefix and,

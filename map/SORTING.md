@@ -172,7 +172,10 @@ The intake selects the destination date from these sources, in order:
    valid filename date shared by all dated member names takes precedence when it conflicts with
    the folder date. Mixed or invalid filename dates do not override the folder.
 2. A filename date token matching `YYYYMMDD`, using the first normalized date in sorted order.
-3. Embedded `DateTimeOriginal` or `CreateDate` camera metadata.
+3. Embedded camera metadata: `DateTimeOriginal`, then a QuickTime `CreationDate` with a UTC
+   offset, then `CreateDate`. An XMP `DateCreated` in the same file must name the same second
+   as `CreationDate`. An iPhone video writes `CreateDate` in UTC without an offset, up to 144
+   seconds after the capture. The intake reads a time without an offset as Pacific.
 4. A namespace-qualified XMP capture timestamp from `DateTimeOriginal`, `DateCreated`, or
    `CreateDate`.
 5. The date portion of the latest S3 `LastModified` value.

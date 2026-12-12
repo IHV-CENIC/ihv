@@ -835,11 +835,13 @@ Defer advanced 3D polish until the core space-time data model is stable.
 
 ## Cross-cutting follow-ups
 
-- [ ] Fix iPhone capture times and video types.
-  - [ ] Use timezone-bearing `CreationDate` when XMP agrees. Test date boundaries and the July
+- [WAIT] Fix iPhone capture times and video types. Wait: the second subtask.
+  - [x] Use timezone-bearing `CreationDate` when XMP agrees. Test date boundaries and the July
         10 timestamp discrepancy.
-  - [ ] Use the camera source to classify ground-level clips. Recheck sorted iPhone records
-        labeled `drone_rgb_video`.
+        [Evidence](../tmp/tasks/map/iphone-capture-time-1212/README.md)
+  - [WAIT] Use the camera source to classify ground-level clips. Recheck sorted iPhone records
+    labeled `drone_rgb_video`. No asset class fits a ground-level clip, so this needs a new
+    class and a new public STAC collection. Wait: our decision on that class and collection.
 
 - [WAIT] Handle completed moves under `IHV_UPLOAD/_misc/`. Wait: the first subtask.
   - [WAIT] Verify the five local presentations that have cloud copies, then resolve the local
