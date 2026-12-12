@@ -234,15 +234,16 @@ done.
       crossing already has 9 families, three times the minimum visit.
       [Route groups](../tmp/tasks/map/march26-route-group-1208/README.md#review)
 
-- [x] Split `tests/ingestion/test_survey_area_pipeline.py` by owner. It held 584 lines before
-      the route groups and 619 after them. The policy and reviewed-record tests moved to
-      `tests/ingestion/test_survey_area_policy.py` (162 lines), and the tick context and policy
-      helpers to `tests/support/survey_area_pipeline_support.py`. The pipeline tests now hold
-      439 lines, and the same 37 tests pass.
+- [x] Split `tests/ingestion/odm/test_survey_area_pipeline.py` by owner. It held 584 lines
+      before the route groups and 619 after them. The policy and reviewed-record tests moved to
+      `tests/ingestion/odm/test_survey_area_policy.py` (162 lines), and the tick context and
+      policy helpers to `tests/support/survey_area_pipeline_support.py`. The pipeline tests now
+      hold 439 lines, and the same 37 tests pass.
 
-- [x] Move `_inputs` from `tests/ingestion/test_survey_area_planning.py` to `tests/support`.
-      Done on December 8: `planning_inputs` in `tests/support/survey_area_planning_support.py`.
-      The pipeline tests now also pass with `--import-mode=importlib`.
+- [x] Move `_inputs` from `tests/ingestion/odm/test_survey_area_planning.py` to
+      `tests/support`. Done on December 8: `planning_inputs` in
+      `tests/support/survey_area_planning_support.py`. The pipeline tests now also pass with
+      `--import-mode=importlib`.
 
 ## Sensor charts and map overlays
 

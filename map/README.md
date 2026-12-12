@@ -2119,8 +2119,8 @@ shared by the CLI, Dagster, inventory, and record assembly.
 `ingestion.sorting.set_validation.findings` owns all sorted-set review finding construction,
 including cross-set combination and mixed split evidence.
 `ingestion.spatial.spatial_set_relations` only discovers and annotates those relationships.
-`tests/ingestion/test_map_ingestion_sorted_set_findings.py` guards that direct policy
-separately from full report assembly and mismatch artifact coverage.
+`tests/ingestion/sorting/set_validation/test_findings.py` guards that direct policy separately
+from full report assembly and mismatch artifact coverage.
 
 `ingestion.intake.unsorted_intake_options` owns the corresponding unsorted source and
 extraction contract without importing S3 orchestration.

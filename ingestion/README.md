@@ -367,7 +367,7 @@ tables, so they are in `catalog/` and `spatial/` never imports `catalog/`. Unsor
 set quality flags, single-block source grouping, split candidates, and the filter that skips
 sources a review action already copied, and `contracts/split_candidate_policy.py` holds the
 split thresholds that review also reads. Sorting builds on intake, so `intake/` never imports
-`sorting/`. `tests/ingestion/test_ingestion_package_direction.py` guards these directions.
+`sorting/`. `tests/ingestion/test_package_direction.py` guards these directions.
 
 `sorting/` groups its modules by concept. `mismatch/` builds the sorted-media tag-mismatch
 reports and runs the approved corrections. `metadata_report/` builds the full sorted-media

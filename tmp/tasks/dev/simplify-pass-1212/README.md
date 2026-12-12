@@ -17,6 +17,9 @@ this file.
 - At depth 2 four two-way edges remain outside `ingestion/`: `dev.checks` and `dev.tools`,
   `sensors.chirpstack` and `sensors.influxdb`, `sensors.chirpstack` or `sensors.reconciliation`
   and `sensors.thingsboard` (mostly diagnostics), and `storage.s3` and `storage.scripts`.
+- `test_owner.py DOMAIN` prints, for each flat test file, the source folder its imports, dotted
+  strings, and paths name most often. `test_moves.py OWNERS DOMAIN OVERRIDES` turns that table
+  and a file of manual owners into a mover map.
 - Three read-only surveys (sensors/storage/security, ingestion/map/GIS/splat/yolo, and
   k8s/dev/common/tests/docs) give the candidates below.
 
@@ -44,9 +47,9 @@ choice.
 4. [x] `ingestion/media` (39): `capture/` (9), `extractor/` (6), `gps_evidence/` (7). The 12
        I360 modules stay, because the I360 media SDK image copies 6 and runs 2 by module path.
        They move in wave 4 (candidate 19). (slice 4)
-5. [ ] Tests mirror source sub-packages: `tests/ingestion` (232 flat files) and `tests/sensors`
-       (207). Move each group with its source split. Keep test file names unique, because
-       pytest uses prepend import mode.
+5. [/] Tests mirror source sub-packages. `tests/ingestion` is done (slice 5): every test folder
+   is a package, so names can repeat across folders. Next: `tests/sensors` (207 flat files, 15
+   with no clear owner), then the other domains.
 
 ### Wave 2: shared libraries into `common/`
 
@@ -101,12 +104,13 @@ choice.
 25. [ ] Docs: the layout tables in `README.md` and `ARCHITECTURE.md` (`glasses/`,
         `dev/images/`), `dev/README.md:27`, `common/README.md`, `tests/README.md` support list,
         the registry diagnostics project path. Do this after the moves.
-26. [ ] Move `ingestion/deploy/runtime-images.env` to `ingestion/config/`, the name that
-        `sensors/config/runtime-images.env` and REORG.md use for shared settings.
+26. [SKIP] Move `ingestion/deploy/runtime-images.env` to `ingestion/config/`. Blocker: the
+    Dagster source list stages `ingestion/config/`, so a pin there would rebuild Dagster on
+    every pin commit. The pins stay in `ingestion/deploy/`, outside every build context.
 
 ### Wave 5: top-level renames (WAIT)
 
-26. [WAIT] `yolo/` to `vision/`, `splat/` to `reconstruction/`, `GIS/` to `gis/`. Wait: our
+27. [WAIT] `yolo/` to `vision/`, `splat/` to `reconstruction/`, `GIS/` to `gis/`. Wait: our
     choice, and a notice to the other teams. [REORG.md](../../../../REORG.md) (`6fecadf6`)
     keeps the familiar top-level paths.
 
@@ -154,6 +158,16 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   keeps its inputs. Two docstrings grew past the line limit with full module paths and were
   rewrapped. 6,110 ingestion, common, storage, sensors, dev, map, and GIS tests, 167 Dagster
   tests, and the Mypy gate passed.
+- Repair `7a386671`: the YOLO build context test failed on HEAD. `353f2c5c` from another
+  session put `--exclude` options before `-czf`, and the test's fake `tar` copied `$2`. It now
+  copies the argument after the short `f` option.
+- Slice 5: `tests/ingestion` mirrors its source folders. A scratch owner script ranked each
+  test's imports, dotted strings, and paths by source folder. We placed about 20 unclear tests
+  by name and docstring. The mover ran 5 minutes without finishing, because 228 moves made more
+  patterns than `re` caches. A stem check before the patterns cut that to 10 seconds.
+  Collection held 8,421 tests before and after. The full main suite (8,412 passed, 9 skipped),
+  167 Dagster tests, and the Mypy gate passed. Review skipped: the tested mover made the moves,
+  the collected test count did not change, and the full suite passed.
 
 ## Images and Mac bundles with changed code
 

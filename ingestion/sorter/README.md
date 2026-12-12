@@ -378,32 +378,32 @@ README into an API reference.
 
 Focused coverage lives in:
 
-- `tests/ingestion/test_gps_seam_detection.py`
-- `tests/ingestion/test_gps_exiftool.py`
-- `tests/ingestion/test_gps_exiftool_parsing.py`
-- `tests/ingestion/test_gps_sidecar.py`
-- `tests/ingestion/test_sorter_reporting_failures.py`
-- `tests/ingestion/test_sorter_reporting_helpers.py`
-- `tests/ingestion/test_sorter_reporting_payload.py`
-- `tests/ingestion/test_sorter_reporting_paths.py`
-- `tests/ingestion/test_sorter_reporting_records.py`
-- `tests/ingestion/test_sorter_reporting_rendering.py`
-- `tests/ingestion/test_sorter_runtime.py`
+- `tests/ingestion/sorter/test_gps_seam_detection.py`
+- `tests/ingestion/sorter/test_gps_exiftool.py`
+- `tests/ingestion/gps/test_gps_exiftool_parsing.py`
+- `tests/ingestion/sorter/test_gps_sidecar.py`
+- `tests/ingestion/sorter/test_reporting_failures.py`
+- `tests/ingestion/sorter/test_reporting_helpers.py`
+- `tests/ingestion/sorter/test_reporting_payload.py`
+- `tests/ingestion/sorter/test_reporting_paths.py`
+- `tests/ingestion/sorter/test_reporting_records.py`
+- `tests/ingestion/sorter/test_reporting_rendering.py`
+- `tests/ingestion/sorter/test_runtime.py`
 
 Run the focused suite with:
 
 ```bash
-./.venv/bin/python -m pytest tests/ingestion/test_gps_seam_detection.py \
-  tests/ingestion/test_gps_exiftool.py \
-  tests/ingestion/test_gps_exiftool_parsing.py \
-  tests/ingestion/test_gps_sidecar.py \
-  tests/ingestion/test_sorter_reporting_failures.py \
-  tests/ingestion/test_sorter_reporting_helpers.py \
-  tests/ingestion/test_sorter_reporting_payload.py \
-  tests/ingestion/test_sorter_reporting_paths.py \
-  tests/ingestion/test_sorter_reporting_records.py \
-  tests/ingestion/test_sorter_reporting_rendering.py \
-  tests/ingestion/test_sorter_runtime.py
+./.venv/bin/python -m pytest tests/ingestion/sorter/test_gps_seam_detection.py \
+  tests/ingestion/sorter/test_gps_exiftool.py \
+  tests/ingestion/gps/test_gps_exiftool_parsing.py \
+  tests/ingestion/sorter/test_gps_sidecar.py \
+  tests/ingestion/sorter/test_reporting_failures.py \
+  tests/ingestion/sorter/test_reporting_helpers.py \
+  tests/ingestion/sorter/test_reporting_payload.py \
+  tests/ingestion/sorter/test_reporting_paths.py \
+  tests/ingestion/sorter/test_reporting_records.py \
+  tests/ingestion/sorter/test_reporting_rendering.py \
+  tests/ingestion/sorter/test_runtime.py
 ```
 
 `set_reuse.py` owns previous-report indexes, relevant inventory paths, fingerprints,

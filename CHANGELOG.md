@@ -2,6 +2,16 @@
 
 ## 2026-12-12
 
+- The `ingestion` tests now mirror their source folders. 228 of the 232 flat files in
+  `tests/ingestion/` moved to folders such as `tests/ingestion/media/capture/` and
+  `tests/ingestion/sorting/mismatch/`. Their names lost the `test_map_ingestion_` prefix and,
+  where the source module lost one, the folder prefix too, for example
+  `tests/ingestion/media/gps_evidence/test_sidecar.py`. The import direction tests and the pin
+  test stay at the `tests/ingestion/` root. Every test folder now holds an `__init__.py`, so
+  pytest names a module by its full path and two folders can hold the same file name.
+  `tests/README.md` states the rule and names the new paths. The module mover now skips the
+  patterns of a move when a file does not name its stem, so this 228-file map ran in 10
+  seconds, not more than 5 minutes.
 - The YOLO build context test finds the archive after the `-czf` option again. Since the CVAT
   runtime builder put `--exclude` options before `-czf`, the test's fake `tar` copied an option
   in place of the archive and failed.

@@ -266,7 +266,7 @@ def test_retry_after_local_change_rolls_back_and_keeps_each_audit(case, monkeypa
 
 def test_executor_report_receipt_drives_persisted_carry(case, monkeypatch):
     """Serialize the real guarded copy report and consume its receipt after a source move."""
-    from tests.ingestion.test_map_ingestion_review_action_s3_execution import (
+    from tests.ingestion.review.test_review_action_s3_execution import (
         _FakeManagedCopyClient,
         _single_operation_approval,
         _use_client,

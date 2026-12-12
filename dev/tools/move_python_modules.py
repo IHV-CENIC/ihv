@@ -173,6 +173,10 @@ def rewrite_text(text: str, path: str, moves: list[Move]) -> tuple[str, list[str
     if path.endswith(".py") or path.endswith(".py.fixture"):
         text, problems = _rewrite_import_from(text, moves)
     for move in sorted(moves, key=lambda m: -len(m.old)):
+        # Each pattern below contains the old file stem. Skip the regular expressions when
+        # the text does not, because a large map compiles more patterns than ``re`` caches.
+        if Path(move.old).stem not in text:
+            continue
         text = re.sub(rf"(?<![\w.]){re.escape(move.old_module)}(?!\w)", move.new_module, text)
         text = re.sub(rf"(?<![\w.]){re.escape(move.old)}(?!\w)", move.new, text)
         if Path(path).suffix in _MARKDOWN_SUFFIXES:
