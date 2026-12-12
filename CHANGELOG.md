@@ -9,6 +9,14 @@
   was not in the index yet. The Dagster source list leaves out `ingestion/deploy/` by name, so
   the pins stay outside every build context. The rendered Dagster manifest and the sorter
   reader give the same digests as before.
+- The S3-to-CephFS nightly sync can take over the Lease of a Pod that ended or is gone. Before,
+  a lost Pod held the 25-hour Lease, so its retry and the next nightly run both stopped. The
+  lease steps now run `k8s.runtime.lease_lock` from failure runtime `498566eb`. The release
+  step reads the sync exit code from the Pod status when the sync writes no status file. A
+  disposable Job took over the Lease of an absent Pod and released it after a sync exit of 137.
+  The runtime also passed the wrapper and digest probes. The repository pins it on all 40
+  runtime references. The S3-to-CephFS and CephFS free-space CronJobs run it from 09:50
+  Pacific. [Rollout](tmp/tasks/dev/s3-to-cephfs-fail-1211/README.md#rollout-december-12)
 - The first Dagster East copy that reuses hashes took 22 minutes, against 2 hours 11 minutes
   for the full read of December 11. It read 787 changed destination files and verified 149,742
   files. [December 12 run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-12-run)

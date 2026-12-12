@@ -691,12 +691,16 @@ above keep their `align_local_sorted_to_s3_` start, because review actions write
 ./storage/scripts/trigger_s3_to_cephfs_now.sh
 ```
 
-Creates an ad-hoc K8s Job from the CronJob spec and prints the follow-logs command. Nightly and
-manual sync Jobs inherit a 24-hour active deadline. Completed sync pods delete the cross-run
-Lease when they exit. The 25-hour Lease duration is only the fallback for hard pod/node
-failures where the release sidecar cannot run.
+Creates an ad-hoc Kubernetes Job from the CronJob spec and prints the follow-logs command.
+Nightly and manual sync Jobs inherit a 24-hour active deadline and a 25-hour Lease term. The
+release container deletes its own Lease when the sync ends. If the sync leaves no status file,
+the release container reads its exit code from the Pod status. The Job waits for a terminating
+Pod to stop before it starts a replacement. A new Pod can take over a Lease when the prior
+holder has ended or is absent from the API. Each new Pod checks the holder even after the Lease
+term expires. Let Kubernetes stop the holder normally. A force deletion can remove the Pod
+while its process still runs.
 
-For recovery after a hard-killed or deadline-killed run:
+If the Lease still blocks recovery:
 
 1. Save the failed Job and the `ihv-s3-to-cephfs-lock` Lease before changing either resource.
 2. Confirm that the owner Job is terminal and the holder Pod is absent. Confirm that no mirror

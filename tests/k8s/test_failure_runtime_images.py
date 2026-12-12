@@ -25,7 +25,7 @@ def _runtime_package_markers() -> list[str]:
 # qualify the Bash, Python, and rclone sender paths on a new digest before changing it here.
 QUALIFIED_RUNTIME_IMAGE = (
     "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:"
-    "322a63b42ff2c15c91e1fa64c6b3ec9fab999e0c35d021b9439498f0fbfa13ac"
+    "498566ebfe28de288073530722d6a876c8048e9a7c77dbdaefe317b9afceec88"
 )
 # Failure-alert senders keep the archive settings for a future enabled notification.
 SENDER_CRONJOBS = frozenset(
@@ -207,6 +207,35 @@ def test_deadman_runs_from_one_image_without_copy_or_second_pull() -> None:
     ]
     assert {v["name"] for v in pod["volumes"]} == {"temporary"}
     assert container["volumeMounts"] == [{"name": "temporary", "mountPath": "/tmp"}]
+
+
+def test_s3_to_cephfs_lease_steps_use_the_failure_runtime() -> None:
+    """Give both lease steps Pod identity and grant the holder check namespace access."""
+    manifest = ROOT / "storage/k8s/s3-to-cephfs-cronjob.yaml"
+    cronjob = manifest_resource(manifest, "CronJob", "ihv-s3-to-cephfs-nightly")
+    assert cronjob["spec"]["jobTemplate"]["spec"]["podReplacementPolicy"] == "Failed"
+    pod = pod_spec_of(cronjob)
+    installer, acquire = pod["initContainers"]
+    sync, release = pod["containers"]
+    entrypoint = ["python", "-u", "-m", "k8s.runtime.lease_lock"]
+    assert acquire["command"] == release["command"] == entrypoint
+    assert acquire["image"] == release["image"] == installer["image"]
+    assert "/ihv-failure-runtime@sha256:" in acquire["image"]
+    lease_args = ["--lease", "ihv-s3-to-cephfs-lock"]
+    assert acquire["args"] == ["acquire", *lease_args, "--duration-seconds", "90000"]
+    assert release["args"] == [
+        "release",
+        *lease_args,
+        "--status-dir",
+        "/lease-status",
+        "--container",
+        sync["name"],
+    ]
+    pod_name = {"name": "POD_NAME", "valueFrom": {"fieldRef": {"fieldPath": "metadata.name"}}}
+    assert pod_name in acquire["env"]
+    assert pod_name in release["env"]
+    role = manifest_resource(manifest, "Role", "ihv-s3-to-cephfs-lease")
+    assert {"apiGroups": [""], "resources": ["pods"], "verbs": ["get"]} in role["rules"]
 
 
 def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> None:

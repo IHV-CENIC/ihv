@@ -89,11 +89,13 @@ done.
         [December 12 run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-12-run)
 
 - [WAIT] Let the S3-to-CephFS retry take the lease of a Pod that ended. A lost Pod on December
-  10 held the Lease through its retry and the next nightly run. The Lease code is in `ce7979a2`
-  and the guarded Role and CronJob patches passed server dry runs. Wait: the failure-runtime
-  image receipt from pipeline 97273. Run a disposable Lease takeover and release check with
-  that digest before pinning it and verifying the next nightly sync.
-  [Record](tmp/tasks/dev/s3-to-cephfs-fail-1211/README.md)
+  10 held the Lease through its retry and the next nightly run. The Lease code is in
+  `ce7979a2`. Pipeline 97273 built runtime `498566eb`, and a disposable Job with it took over
+  the Lease of an absent Pod and released it after a sync exit of 137. The repository pins
+  `498566eb` on all 40 runtime references. The Role and both CronJobs of
+  `s3-to-cephfs-cronjob.yaml` run it from 17:50 UTC on December 12. Wait: the nightly sync at
+  02:00 UTC on December 13, which must create, hold, and delete the Lease.
+  [Record](tmp/tasks/dev/s3-to-cephfs-fail-1211/README.md#rollout-december-12)
 
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
@@ -725,6 +727,12 @@ done.
         [Move](tmp/tasks/dev/failure-runtime-qualify-1210/move/README.md)
   - [WAIT] Record the first runs on `322a63b4` of the daily copies, the CVAT backend backups,
     the sorter, and the restart senders. Wait: their runs on December 12 and 13.
+  - [WAIT] Move the other live failure runtime consumers to `498566eb`, which passed the
+    wrapper, digest, and Lease probes on December 12. The repository pins it on all 40
+    references. Only the S3-to-CephFS and CephFS free-space CronJobs run it, from 17:50 UTC on
+    December 12. Use the guarded patches of the `322a63b4` move.
+    [Qualification](tmp/tasks/dev/failure-runtime-qualify-1212/README.md) Wait: the first-run
+    record on `322a63b4` above, so one check does not hold two changes.
   - [WAIT] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
     `35edb33c` one region at a time, as with `2e09ce4c`. Do not run the backups by hand,
     because they prune older copies. On December 11 guarded patches moved the three alert-audit
