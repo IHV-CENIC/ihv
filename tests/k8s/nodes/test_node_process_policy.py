@@ -314,3 +314,179 @@ def test_gpu_conditional_policy_uses_actual_reservations(
         pool = next(rule["values"] for rule in rules if rule["operator"] == "In")
         assert ("scoped.example" in pool) == (gpus == 0)
         assert any(rule["key"] == "driver-major" for rule in rules) == bool(gpus)
+
+
+def capacity_registry(registry):
+    """Add a measured training limit beside the unscoped compatibility rule."""
+    data = json.loads(registry.read_text())
+    policy = data["process_policies"]["cuda-worker"]
+    policy["phases"] = ["train", "evaluation"]
+    policy["exclusions"].append(
+        {
+            "hostname": "small.example",
+            "kind": "capacity",
+            "phases": ["train"],
+            "needs": {"gpu_memory_gib": 24, "runtime_minutes": 45},
+            "reason": "The 11 GB card runs out of memory during training densification.",
+            "evidence": ["tests/fixtures/densification-oom"],
+            "last_reviewed": "2026-11-14",
+            "review_due": "2026-11-21",
+        }
+    )
+    registry.write_text(json.dumps(data))
+    return registry
+
+
+def excluded_hosts(result):
+    """Collect every hostname that a constrained Job keeps out of each affinity term."""
+    terms = pod_spec_of(result)["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"]
+    return [
+        {
+            host
+            for e in term["matchExpressions"]
+            if e["operator"] == "NotIn"
+            for host in e["values"]
+        }
+        for term in terms
+    ]
+
+
+@pytest.mark.parametrize(
+    ("phase", "small_excluded"), [("train", True), ("evaluation", False), (None, True)]
+)
+def test_capacity_limit_excludes_only_its_phase(registry, phase, small_excluded):
+    """A training memory limit keeps evaluation placement; an unnamed phase stays strict."""
+    capacity_registry(registry)
+    result = constrain_job_nodes(
+        job(),
+        profiles=["dagster-runs"],
+        process="cuda-worker",
+        phase=phase,
+        registry_path=registry,
+    )
+    for hosts in excluded_hosts(result):
+        assert "scoped.example" in hosts
+        assert ("small.example" in hosts) is small_excluded
+
+
+def test_gpu_free_job_ignores_process_phase(registry):
+    """A Job without a GPU reservation keeps only its profile exclusions."""
+    capacity_registry(registry)
+    result = constrain_job_nodes(
+        job(),
+        profiles=["dagster-runs"],
+        gpu_process="cuda-worker",
+        phase="train",
+        registry_path=registry,
+    )
+    for hosts in excluded_hosts(result):
+        assert not {"small.example", "scoped.example"} & hosts
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "unknown-phase",
+        "phase-without-process",
+        "undeclared-rule-phase",
+        "empty-rule-phases",
+        "duplicate-policy-phase",
+        "capacity-without-phases",
+        "capacity-without-needs",
+        "capacity-without-runtime",
+        "capacity-without-memory",
+        "unknown-need",
+        "negative-need",
+        "boolean-need",
+    ],
+)
+def test_invalid_phase_or_capacity_record_fails_closed(registry, fault):
+    """Phase scope and capacity needs must be complete before they change placement."""
+    capacity_registry(registry)
+    data = json.loads(registry.read_text())
+    policy = data["process_policies"]["cuda-worker"]
+    capacity = policy["exclusions"][1]
+    process, phase = "cuda-worker", "train"
+    if fault == "unknown-phase":
+        phase = "export"
+    elif fault == "phase-without-process":
+        process = None
+    elif fault == "undeclared-rule-phase":
+        capacity["phases"] = ["export"]
+    elif fault == "empty-rule-phases":
+        capacity["phases"] = []
+    elif fault == "duplicate-policy-phase":
+        policy["phases"] = ["train", "train"]
+    elif fault == "capacity-without-phases":
+        del capacity["phases"]
+    elif fault == "capacity-without-needs":
+        del capacity["needs"]
+    elif fault == "capacity-without-runtime":
+        del capacity["needs"]["runtime_minutes"]
+    elif fault == "capacity-without-memory":
+        del capacity["needs"]["gpu_memory_gib"]
+    elif fault == "unknown-need":
+        capacity["needs"]["disk_gib"] = 10
+    elif fault == "negative-need":
+        capacity["needs"]["gpu_memory_gib"] = -1
+    else:
+        capacity["needs"]["runtime_minutes"] = True
+    registry.write_text(json.dumps(data))
+    with pytest.raises(ValueError):
+        constrain_job_nodes(
+            job(),
+            profiles=["dagster-runs"],
+            process=process,
+            phase=phase,
+            registry_path=registry,
+        )
+
+
+def test_discovery_and_preflight_accept_a_phase(registry):
+    """The CLI applies the same phase scope as worker placement."""
+    capacity_registry(registry)
+    nodes = inventory(load_manifest(registry))
+    nodes["items"].append(
+        {
+            "metadata": {"name": "small.example", "labels": {"driver-major": "570"}},
+            "status": {"conditions": [{"type": "Ready", "status": "True"}]},
+        }
+    )
+    for phase, expected in [
+        ("train", ["good.example"]),
+        ("evaluation", ["good.example", "small.example"]),
+    ]:
+        result = cli(
+            registry, "discover", "--process", "cuda-worker", "--phase", phase, payload=nodes
+        )
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout)["eligible_nodes"] == expected
+    result = cli(
+        registry,
+        "preflight",
+        "--process",
+        "cuda-worker",
+        "--phase",
+        "evaluation",
+        "--node",
+        "small.example",
+        payload=nodes,
+    )
+    assert result.returncode == 0, result.stderr
+    result = cli(registry, "discover", "--phase", "train", payload=nodes)
+    assert result.returncode != 0
+    assert "phase" in result.stderr
+
+
+def test_review_reports_capacity_phases_and_needs(registry):
+    """Review output keeps the measured scope of an overdue capacity record."""
+    from datetime import date
+    from k8s.nodes.cluster_node_exclusions import review
+
+    capacity_registry(registry)
+    report = review(load_manifest(registry), date(2026, 11, 21))
+    capacity = next(rule for rule in report["process_due"] if rule.get("kind") == "capacity")
+    assert capacity["phases"] == ["train"]
+    assert capacity["needs"] == {"gpu_memory_gib": 24, "runtime_minutes": 45}

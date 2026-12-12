@@ -136,6 +136,7 @@ def _job(
         job,
         profiles=["dagster-runs"],
         gpu_process="video-splat-gpu",
+        phase="colmap",
         eligible_nodes=plan["gpu_nodes"] if gpu else plan.get("cpu_nodes"),
     ), f"/workspace/colmap-checkpoints/{identity}/{artifact}"
 

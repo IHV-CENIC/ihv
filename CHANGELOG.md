@@ -2,6 +2,17 @@
 
 ## 2026-12-12
 
+- Splat node exclusions can now record the phase that failed and what that phase needs. A
+  process policy lists its `phases`, and `video-splat-gpu` lists `colmap`, `train` and
+  `evaluation`. A rule with `phases` applies only to those phases. A rule without them applies
+  to every phase, so the two existing `fault` exclusions keep the same placement. The new
+  `capacity` kind keeps resource limits apart from faults. It must list its phases and give
+  measured `needs`: `runtime_minutes`, and `gpu_memory_gib` or `host_memory_gib`. An 11 GB card
+  that fails training growth can then stay eligible for evaluation. Placement, discovery,
+  preflight and the CLI take a phase, and a caller that names no phase gets every rule. The
+  scene shell passes its `colmap` or `train` stage, and COLMAP recovery passes `colmap`. An
+  unknown phase or an incomplete capacity record fails closed.
+  ([record](tmp/tasks/splat/node-exclusion-phases-1212/README.md))
 - `probe_depths` and `probe_depth_record` moved from `sensors/influxdb/` to
   `sensors/inventory/`. They answer where each soil probe is installed, which is inventory
   data, and the catalog, the readings export, and the public API use them. The record command

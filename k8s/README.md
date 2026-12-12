@@ -360,9 +360,16 @@ profiles.
 
 Each process policy has `profiles`, `requirements` and `exclusions` lists. Each requirement
 names a `capability` and a Kubernetes node-label `selector`. Each exclusion names a `hostname`
-and a `kind`: `fault` for a node fault, or `compatibility` for a process limit. Both rule types
-require a `reason`, `evidence`, `last_reviewed` and `review_due`. An overdue review reports the
-rule without releasing its restriction.
+and a `kind`: `fault` for a node fault, `compatibility` for a process limit, or `capacity` for
+a resource limit in some phases. Both rule types require a `reason`, `evidence`,
+`last_reviewed` and `review_due`. An overdue review reports the rule without releasing its
+restriction.
+
+A policy can list its `phases`. A rule with a `phases` list applies only to those phases, and a
+rule without one applies to every phase. A `capacity` exclusion must list its phases and give
+measured `needs`: `runtime_minutes`, and `gpu_memory_gib` or `host_memory_gib`. So a card that
+fails training growth but completes evaluation stays eligible for evaluation. Placement,
+discovery and preflight take `--phase`. A caller that names no phase gets every rule.
 
 Capability selectors support `In`, `NotIn`, `Exists`, `DoesNotExist`, `Gt` and `Lt`. They can
 express qualified CUDA driver, GPU architecture, storage and network requirements through
@@ -371,7 +378,9 @@ hardware or prove that an application runs. Use native qualification before addi
 compatibility rule. The `video-splat-gpu` policy records an observed GPU allocation fault
 separately from CPU eligibility. Splat submissions use `--gpu-process` to select this policy
 from actual NVIDIA GPU requests or limits, including init containers. Zero-GPU and build stages
-retain their own policies.
+retain their own policies. The policy phases are `colmap`, `train` and `evaluation`. Scene
+submissions pass their `colmap` or `train` stage as the phase, and COLMAP recovery passes
+`colmap`.
 
 Use the shared CLI for all three stages:
 

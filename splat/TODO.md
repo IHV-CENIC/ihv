@@ -764,10 +764,12 @@ done.
   existing placement and ingestion owners. Keep effective init requests, compatibility checks,
   fault exclusions, and saved checkpoints. Reservation tolerations require approval.
 
-- [ ] Record Splat node exclusions with the failure reason, phase, runtime and memory needs.
-      Keep capability limits distinct from transient faults. An 11 GB card fails training
-      growth but completes inference, so one phase's capacity limit must not exclude another
-      supported phase. Preserve existing policy until finer records are qualified.
+- [x] Record Splat node exclusions with the failure reason, phase, runtime and memory needs.
+      Process policies list their phases, and a rule with `phases` applies only to those
+      phases. The new `capacity` kind requires its phases, runtime, and GPU or host memory
+      needs. Scene submissions and COLMAP recovery name their phase. Both current faults still
+      apply to every phase. We add no capacity record until we qualify one.
+      [Record](../tmp/tasks/splat/node-exclusion-phases-1212/README.md)
 
 - [ ] Profile remaining Python track processing, hashing and sorting before a larger native
       rewrite. Preserve complete independent validation. Amortize redundant fingerprint reads

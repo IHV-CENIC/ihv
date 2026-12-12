@@ -32,6 +32,8 @@ _NAME = re.compile(r"[\w-]+")
 _HOST = re.compile(r"[a-z0-9][a-z0-9.-]*")
 _LABEL_NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?")
 _DNS_PART = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+_EXCLUSION_KINDS = {"fault", "compatibility", "capacity"}
+_NEEDS = {"gpu_memory_gib", "host_memory_gib", "runtime_minutes"}
 
 
 def _label_key(value: str) -> bool:
@@ -64,6 +66,47 @@ def _evidence(rule: dict[str, Any], interval: int) -> None:
         raise ValueError("Invalid process policy review window")
 
 
+def _names(value: Any) -> bool:
+    """Accept a non-empty list of unique process or phase names."""
+    return (
+        isinstance(value, list)
+        and bool(value)
+        and len(value) == len(set(map(str, value)))
+        and all(isinstance(item, str) and _NAME.fullmatch(item) for item in value)
+    )
+
+
+def _rule_scope(rule: dict[str, Any], declared: list[str]) -> None:
+    """Require declared phases and complete measured needs before a rule narrows scope.
+
+    A rule without phases applies to every phase. A capacity exclusion records the
+    phases it limits and the GPU or host memory and runtime that the phase needs, so
+    a training limit cannot exclude evaluation on the same card.
+    """
+    if "phases" in rule and (
+        not _names(rule["phases"]) or not set(rule["phases"]) <= set(declared)
+    ):
+        raise ValueError("Rule phases must be declared phases of their process")
+    needs = rule.get("needs")
+    if needs is not None and (
+        not isinstance(needs, dict)
+        or not needs
+        or not set(needs) <= _NEEDS
+        or any(
+            isinstance(value, bool) or not isinstance(value, int | float) or value <= 0
+            for value in needs.values()
+        )
+    ):
+        raise ValueError("Rule needs must be positive measured amounts")
+    if rule.get("kind") == "capacity" and (
+        "phases" not in rule
+        or needs is None
+        or "runtime_minutes" not in needs
+        or not {"gpu_memory_gib", "host_memory_gib"} & set(needs)
+    ):
+        raise ValueError("Capacity exclusion requires phases, memory and runtime needs")
+
+
 def validate_process_policies(data: dict[str, Any]) -> None:
     """Reject unknown workloads, invalid capability selectors and undated exclusions."""
     policies = data.get("process_policies", {})
@@ -80,6 +123,9 @@ def validate_process_policies(data: dict[str, Any]) -> None:
             or len(profiles) != len(set(profiles))
         ):
             raise ValueError("Process policy requires known workload profiles")
+        declared = policy.get("phases", [])
+        if "phases" in policy and not _names(declared):
+            raise ValueError("Process phases must be unique names")
         for field in ("requirements", "exclusions"):
             if not isinstance(policy.get(field), list):
                 raise ValueError("Process policy requires requirements and exclusions")
@@ -87,9 +133,12 @@ def validate_process_policies(data: dict[str, Any]) -> None:
                 if not isinstance(rule, dict):
                     raise ValueError("Invalid process policy rule")
                 _evidence(rule, data["review_interval_days"])
+                _rule_scope(rule, declared)
         for rule in policy["exclusions"]:
-            if rule.get("kind") not in {"fault", "compatibility"}:
-                raise ValueError("Process exclusion kind must be fault or compatibility")
+            if rule.get("kind") not in _EXCLUSION_KINDS:
+                raise ValueError(
+                    "Process exclusion kind must be fault, compatibility or capacity"
+                )
             if not isinstance(rule.get("hostname"), str) or not _HOST.fullmatch(
                 rule["hostname"]
             ):
@@ -129,10 +178,16 @@ def validate_process_policies(data: dict[str, Any]) -> None:
 
 
 def process_constraints(
-    data: dict[str, Any], profiles: list[str], process: str | None
+    data: dict[str, Any], profiles: list[str], process: str | None, phase: str | None = None
 ) -> tuple[set[str], list[dict[str, Any]]]:
-    """Resolve one process without broadening its exclusions to unrelated workloads."""
+    """Resolve one process without broadening its exclusions to unrelated workloads.
+
+    A named phase skips rules scoped to other phases. Without a phase, every rule
+    applies, so a caller that does not name its phase keeps the strictest placement.
+    """
     if process is None:
+        if phase is not None:
+            raise ValueError("A process phase requires a process policy")
         return set(), []
     policies = data.get("process_policies", {})
     if process not in policies:
@@ -140,9 +195,15 @@ def process_constraints(
     policy = policies[process]
     if not set(policy["profiles"]).issubset(profiles):
         raise ValueError("Process policy requires its workload profiles")
+    if phase is not None and phase not in policy.get("phases", []):
+        raise ValueError(f"Unknown phase for process {process}: {phase}")
+
+    def applies(rule: dict[str, Any]) -> bool:
+        return phase is None or phase in rule.get("phases", [phase])
+
     return (
-        {rule["hostname"] for rule in policy["exclusions"]},
-        [deepcopy(rule["selector"]) for rule in policy["requirements"]],
+        {rule["hostname"] for rule in policy["exclusions"] if applies(rule)},
+        [deepcopy(rule["selector"]) for rule in policy["requirements"] if applies(rule)],
     )
 
 
@@ -206,12 +267,15 @@ def load_manifest(path: Path) -> dict[str, Any]:
 
 
 def _constraints(
-    registry: dict[str, Any], profiles: list[str], process: str | None
+    registry: dict[str, Any],
+    profiles: list[str],
+    process: str | None,
+    phase: str | None = None,
 ) -> tuple[set[str], list[dict[str, Any]]]:
     """Resolve workload and process restrictions once for all placement stages."""
     if not profiles or any(profile not in registry["profiles"] for profile in profiles):
         raise ValueError("At least one known node exclusion profile is required")
-    excluded, requirements = process_constraints(registry, profiles, process)
+    excluded, requirements = process_constraints(registry, profiles, process, phase)
     for profile in profiles:
         excluded.update(registry["profiles"][profile])
     return excluded, requirements
@@ -239,20 +303,25 @@ def constrain_job_nodes(
     registry_path: Path = MANIFEST,
     process: str | None = None,
     gpu_process: str | None = None,
+    phase: str | None = None,
 ) -> dict[str, Any]:
     """AND registry exclusions and optional host pools with existing Job placement.
 
     Read policy on each call so a registry update applies to the next submission.
     Keep workload scopes explicit; registry review deadlines never release nodes.
     Apply gpu_process only to Jobs that reserve a GPU, independent of caller environment.
+    The phase selects that process's phase-scoped rules and is checked even when a
+    zero-GPU Job leaves the GPU process unused.
     """
     registry = load_manifest(registry_path)
     if gpu_process is not None:
         if process is not None:
             raise ValueError("Select either process or gpu_process")
-        process_constraints(registry, profiles, gpu_process)
-        process = gpu_process if _job_requests_gpu(job) else None
-    excluded, requirements = _constraints(registry, profiles, process)
+        process_constraints(registry, profiles, gpu_process, phase)
+        if not _job_requests_gpu(job):
+            gpu_process = phase = None
+        process = gpu_process
+    excluded, requirements = _constraints(registry, profiles, process, phase)
     excluded.update(avoid_nodes or [])
     pool = sorted(set(eligible_nodes or []) - excluded)
     if eligible_nodes and not pool:
@@ -300,6 +369,7 @@ def constrain_cpu_job_nodes(
     avoid_nodes: list[str] | None = None,
     registry_path: Path = MANIFEST,
     process: str | None = None,
+    phase: str | None = None,
 ) -> dict[str, Any]:
     """Place CPU work on ready hosts without accelerators, retaining health exclusions.
 
@@ -352,6 +422,7 @@ def constrain_cpu_job_nodes(
         avoid_nodes=avoid_nodes,
         registry_path=registry_path,
         process=process,
+        phase=phase,
     )
 
 
@@ -360,11 +431,12 @@ def discover_nodes(
     *,
     profiles: list[str],
     process: str | None = None,
+    phase: str | None = None,
     registry_path: Path = MANIFEST,
 ) -> list[str]:
     """Select ready hosts through the same process policy used by worker placement."""
     registry = load_manifest(registry_path)
-    excluded, requirements = _constraints(registry, profiles, process)
+    excluded, requirements = _constraints(registry, profiles, process, phase)
     eligible = []
     for node in node_inventory:
         metadata = node["metadata"]
@@ -489,16 +561,20 @@ def main() -> int:
     process_group.add_argument(
         "--gpu-process", help="Named policy for constrain Jobs that reserve NVIDIA GPUs"
     )
+    parser.add_argument("--phase", help="Phase of the selected process policy")
     parser.add_argument("--node", help="Exact hostname for read-only preflight")
     args = parser.parse_args()
     if args.gpu_process and args.command != "constrain":
         parser.error("gpu-process requires constrain")
+    if args.phase and not (args.process or args.gpu_process):
+        parser.error("phase requires process or gpu-process")
     if args.command in {"discover", "preflight"}:
         inventory = json.load(sys.stdin)
         eligible = discover_nodes(
             inventory["items"],
             profiles=[item.strip() for item in args.profiles.split(",") if item.strip()],
             process=args.process,
+            phase=args.phase,
             registry_path=args.manifest,
         )
         if args.command == "preflight":
@@ -524,6 +600,7 @@ def main() -> int:
                 registry_path=args.manifest,
                 process=args.process,
                 gpu_process=args.gpu_process,
+                phase=args.phase,
             )
             for job in yaml.safe_load_all(sys.stdin)
             if job is not None

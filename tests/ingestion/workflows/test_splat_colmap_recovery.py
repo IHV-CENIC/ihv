@@ -147,3 +147,19 @@ def test_colmap_transport_retry_adopts_created_job(monkeypatch):
     monkeypatch.setattr(recovery.time, "sleep", lambda seconds: None)
     recovery.run_colmap_phases(plan(), cluster, lambda receipt: None)
     assert [stage for stage, _ in cluster.launched].count("features") == 1
+
+
+def test_colmap_gpu_placement_names_the_colmap_phase(monkeypatch):
+    """GPU matching uses the COLMAP phase, so a training capacity limit cannot block it."""
+    calls = []
+    real = recovery.constrain_job_nodes
+
+    def record(job, **kwargs):
+        calls.append(kwargs)
+        return real(job, **kwargs)
+
+    monkeypatch.setattr(recovery, "constrain_job_nodes", record)
+    recovery.run_colmap_phases(plan(), FakeCluster(), lambda receipt: None)
+    assert calls
+    assert all(call["gpu_process"] == "video-splat-gpu" for call in calls)
+    assert all(call["phase"] == "colmap" for call in calls)

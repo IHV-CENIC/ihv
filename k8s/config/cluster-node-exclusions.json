@@ -5,6 +5,7 @@
   "process_policies": {
     "video-splat-gpu": {
       "profiles": ["dagster-runs"],
+      "phases": ["colmap", "train", "evaluation"],
       "requirements": [],
       "exclusions": [
         {
