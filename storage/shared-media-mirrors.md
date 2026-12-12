@@ -207,6 +207,9 @@ an East node read the claim at 68 to 74 MB/s with 32 readers. A full read of 8.9
 about 25 to 37 hours, so the Job deadline is 48 hours. The reader Pods hold the shared lock,
 and the writer takes the lock without a wait. Keep the writer schedule suspended until the
 reader Job ends. The gate passes only when every index completes for the same receipt digest.
+Each Pod prints one JSON result line and also writes it to its termination message, so the Pod
+status keeps the result after the node drops the container log. Read it with
+`kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[0].state.terminated.message}'`.
 
 After the independent reader passes, verify the original CronJob identity and complete
 specification. Change only its suspended state. Preserve the 10:13 UTC schedule, limits, source

@@ -228,11 +228,17 @@ done.
 
 ### Priority
 
-- [ ] Keep the result line of each mirror reader shard in its Pod status. On December 12 the
-      nodes no longer served the container logs of 5 of the 32 finished shards of
-      `ihv-data-mirror-east-readback-1212`, although their Pods remained. Write the result JSON
-      to the termination message, so the Pod object keeps it after the node log goes.
-      [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result)
+- [WAIT] Keep the result line of each mirror reader shard in its Pod status. On December 12 the
+  nodes no longer served the container logs of 5 of the 32 finished shards of
+  `ihv-data-mirror-east-readback-1212`, although their Pods remained.
+  [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result) Wait: the s3-mirror image
+  in the last subtask.
+  - [x] Write the verify result JSON to `/dev/termination-log` when the file exists, so the Pod
+        status keeps it. A failed write prints a warning and does not fail the shard.
+  - [WAIT] Pin the next s3-mirror image on the East reader after a smoke Job shows the result
+    in its Pod status. Reuse the
+    [smoke Job](tmp/tasks/dev/east-readback-shards-1210/image/smoke.yaml). Wait: the s3-mirror
+    build of the main pipeline after this change.
 
 - [x] Fix the two Map PostGIS tests that failed after `742c027e` moved the active East replica
       to the archive image `ihv-map-postgis:18.6-ihv.1`. Each replica may now run the pinned

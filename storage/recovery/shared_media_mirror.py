@@ -18,6 +18,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 from typing import TYPE_CHECKING, Any, Iterator, NamedTuple, TextIO
 from uuid import uuid4
@@ -685,6 +686,24 @@ class ReadbackShard:
 
 
 FULL_READBACK = ReadbackShard(0, 1)
+# Kubernetes copies this file into the Pod status, which outlasts the node's container log.
+TERMINATION_MESSAGE = Path("/dev/termination-log")
+
+
+def _report(result: dict[str, Any]) -> None:
+    """Print the result line and keep it in the Pod termination message.
+
+    Outside a Pod the file does not exist, and nothing is written. A failed write leaves the
+    printed result as the only record, so it does not fail a verified run.
+    """
+    line = json.dumps(result)
+    print(line, flush=True)
+    if not TERMINATION_MESSAGE.exists():
+        return
+    try:
+        TERMINATION_MESSAGE.write_text(line + "\n", encoding="utf-8")
+    except OSError as error:
+        print(f"Could not write the termination message: {error}", file=sys.stderr, flush=True)
 
 
 def verify_media(
@@ -874,15 +893,12 @@ def main() -> None:
             proof_batch_files=args.proof_batch_files,
         )
     else:
-        print(
-            json.dumps(
-                verify_media(
-                    args.destination,
-                    expected_receipt_sha256=args.expected_receipt_sha256,
-                    shard=shard,
-                )
-            ),
-            flush=True,
+        _report(
+            verify_media(
+                args.destination,
+                expected_receipt_sha256=args.expected_receipt_sha256,
+                shard=shard,
+            )
         )
 
 

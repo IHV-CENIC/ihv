@@ -125,6 +125,52 @@ def test_cli_reads_the_shard_of_its_indexed_job_completion(monkeypatch):
     assert observed == {"digest": digest, "shard": mirror.ReadbackShard(2, 4)}
 
 
+def _verify_cli(monkeypatch, result: dict) -> None:
+    """Run ``mirror verify`` with a stub reader that returns ``result``."""
+    monkeypatch.setattr(mirror, "verify_media", lambda destination, **_: result)
+    monkeypatch.setattr(sys, "argv", ["mirror", "verify"])
+    mirror.main()
+
+
+def test_cli_keeps_the_verify_result_in_the_termination_message(monkeypatch, tmp_path, capsys):
+    """The Pod status keeps the result line after the node drops the container log.
+
+    On December 12 the nodes no longer served the logs of 5 finished shards of a 32-shard
+    reader, although their Pods remained. Kubernetes copies the termination message file into
+    the Pod status, which lasts as long as the Pod.
+    """
+    message = tmp_path / "termination-log"
+    message.write_text("")
+    monkeypatch.setattr(mirror, "TERMINATION_MESSAGE", message)
+    result = {"verified_files": 3, "shard": "1/4", "source_access": False, "writes": 0}
+    _verify_cli(monkeypatch, result)
+    line = json.dumps(result)
+    assert capsys.readouterr().out == line + "\n"
+    assert message.read_text() == line + "\n"
+
+
+def test_cli_writes_no_termination_message_outside_kubernetes(monkeypatch, tmp_path, capsys):
+    """A reader run outside a Pod has no termination message file and creates none."""
+    message = tmp_path / "absent" / "termination-log"
+    monkeypatch.setattr(mirror, "TERMINATION_MESSAGE", message)
+    _verify_cli(monkeypatch, {"verified_files": 1})
+    assert capsys.readouterr().out == '{"verified_files": 1}\n'
+    assert not message.parent.exists()
+
+
+def test_cli_passes_when_the_termination_message_cannot_be_written(
+    monkeypatch, tmp_path, capsys
+):
+    """The verified result still prints and the shard passes if the file write fails."""
+    message = tmp_path / "termination-log"
+    message.mkdir()
+    monkeypatch.setattr(mirror, "TERMINATION_MESSAGE", message)
+    _verify_cli(monkeypatch, {"verified_files": 2})
+    captured = capsys.readouterr()
+    assert captured.out == '{"verified_files": 2}\n'
+    assert "termination message" in captured.err
+
+
 @pytest.mark.parametrize(
     ("action", "count", "index"),
     [("verify", "4", None), ("verify", "4", "4"), ("verify", "0", "0"), ("copy", "4", "1")],

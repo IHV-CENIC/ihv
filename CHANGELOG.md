@@ -2,6 +2,10 @@
 
 ## 2026-12-12
 
+- Each mirror reader shard now writes its JSON result line to its termination message too, so
+  the Pod status keeps the result after the node drops the container log. On December 12 the
+  nodes no longer served the logs of 5 of the 32 finished East reader shards. The East reader
+  gets the change with the next s3-mirror image.
 - The ingestion image pins moved from `ingestion/runtime-images.env` to
   `ingestion/deploy/runtime-images.env`. `tests/dev/test_project_layout.py` keeps code and
   configuration out of the project roots, and the first location broke that rule. The test did
