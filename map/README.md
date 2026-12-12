@@ -2504,8 +2504,10 @@ claim's `map-ingestion` subdirectory and hashed one complete file. A direct ODM 
 `map-dagster-data-west-v1`. The WebDAV copy of the current report matched the bytes on that
 West claim. See the
 [archive and West runtime checks](../tmp/tasks/dev/pacific-dagster-v5-readonly-2141-Wl9wWe/README.md).
-The Pacific v5 claim was deleted on December 11. Its partial West S3 archive set is available
-for [historical reconciliation](TODO.md).
+The Pacific v5 claim was deleted on December 11. On December 12 we compared its partial S3
+archive set and the Central v6 archive with West. West holds every archived run record, and the
+archives alone keep the older reports and step outputs. See the
+[comparison](../tmp/tasks/map/dagster-history-reconcile-1212/README.md).
 
 Use in-cluster run status, logs, and report artifacts for production Dagster operations. Do not
 restore a workstation supervisor or a detached port-forward.

@@ -867,16 +867,23 @@ Defer advanced 3D polish until the core space-time data model is stable.
       uses region `us-west` and an audited `NotIn` profile. The 30-day exclusion audit reviews
       the node. [Review](../tmp/tasks/map/dagster-placement-1212/README.md)
 
-- [ ] Reconcile historical Dagster records from Pacific v5 and Central v6 with West. Use the
-      Pacific v5 `repair/*.archive-set.json` receipt to restore the exact S3 versions in order.
-      Restore the Central v6 archive separately. Compare run artifacts, reports, catalog
-      entries, and review decisions with `map-dagster-data-west-v1` and Map PostGIS. Record
-      which source files support each difference. Recover missing records through the existing
-      catalog and report workflows. Include the June recovery bundles and the Central i360
-      proof in the comparison. The archive-set receipt names Central copies that match Pacific
-      file metadata. The Pacific v5 claim was deleted. Use the remaining-file manifest to track
-      originals that still need a separate copy. Find the receipts under
-      `s3://ihv-cenic/_backups/pvc-archive/v1/ihv-cenic/`.
+- [WAIT] Reconcile historical Dagster records from Pacific v5 and Central v6 with West. Wait:
+  the second subtask.
+  - [x] Restore the exact S3 versions and compare them with West, the West run storage, and Map
+        PostGIS. On December 12 both archives matched their receipts. West holds all 273
+        archived runs, and live PostGIS holds every archived dataset with a DJI capture key.
+        The archives alone keep 171 older reports, the step outputs of those runs, five June
+        SQLite runs, and the Central i360 proof. Live code reads the approval manifests at
+        their default paths, so no old report goes back to a live path. Of the 304 Pacific
+        files that were never captured, 11 have exact Central copies. The others are step
+        outputs, caches, and set parts.
+        [Comparison](../tmp/tasks/map/dagster-history-reconcile-1212/README.md)
+  - [WAIT] Review the eight sets that have a decision only in the dated June 11 decisions
+    sheet. The approval manifests skipped them, and the live review table lists them without a
+    decision. Enter current decisions through the review table, or leave the sets for later
+    review.
+    [Sets](../tmp/tasks/map/dagster-history-reconcile-1212/june11-unapplied-decisions.csv)
+    Wait: our block decisions.
 
 - [WAIT] Include sorted I360 telemetry in glasses time and location matching. Wait: the third
   subtask.

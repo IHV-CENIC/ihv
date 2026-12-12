@@ -2,6 +2,12 @@
 
 ## 2026-12-12
 
+- We compared the retired Dagster claims with West, and both archives matched their receipts.
+  The West run storage holds all 273 archived runs. Live PostGIS holds every archived dataset
+  with a DJI capture key. Only the archives keep 171 older reports, the runs' step outputs,
+  five June SQLite runs, and the Central i360 proof. No old file went back to a live path.
+  Eight sets with a decision only in a dated June 11 sheet wait for our review.
+  [Record](tmp/tasks/map/dagster-history-reconcile-1212/README.md)
 - The 12 alert-delivery modules moved from `k8s/failure_logging/` to `k8s/alerting/`, with
   shorter names. For example, `send_k8s_failure_alert` is now
   `k8s.alerting.send_failure_alert`, and `remote_alert_env` is now `k8s.alerting.remote_env`.
