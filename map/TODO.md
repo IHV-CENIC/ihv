@@ -851,6 +851,16 @@ Defer advanced 3D polish until the core space-time data model is stable.
       `k8s-chase-ci-07.calit2.optiputer.net` and the current placement override. Remove an
       override only when ordinary placement works.
 
+- [ ] Reconcile historical Dagster records from Pacific v5 and Central v6 with West.
+  Restore the exact S3 versions for `map-dagster-data-v5` and `map-dagster-data-v6` into an
+  isolated workspace. Compare run artifacts, reports, catalog entries, and review decisions
+  with `map-dagster-data-west-v1` and Map PostGIS. Record which source files support each
+  difference. Recover missing records through the existing catalog and report workflows.
+  Include the June recovery bundles and the Central i360 proof in the comparison.
+  Check the Pacific archive's read-scope manifest for files that still need recovery.
+  Recover those files from the retained v5 claim when Pacific storage reads succeed.
+  Find the two archive receipts under `s3://ihv-cenic/_backups/pvc-archive/v1/ihv-cenic/`.
+
 - [ ] Include sorted I360 telemetry in glasses time and location matching.
   - [ ] Add the three July 23 recordings and their 41,813 GPS samples to the reference input.
         Keep the filename time and Pacific timezone for videos.
