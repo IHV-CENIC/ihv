@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from k8s.failure_logging.k8s_failure_alert_state import record_status, resource_key
+from k8s.alerting.state import record_status, resource_key
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_email_bridge as bridge
 from tests.support.prometheus_alert_test_support import FakeAlertStateStore, firing_alert

@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from k8s.failure_logging import k8s_failure_alert_webhook as webhook
-from k8s.failure_logging.send_k8s_failure_alert import AlertTransition, send_transition
+from k8s.alerting import webhook
+from k8s.alerting.send_failure_alert import AlertTransition, send_transition
 
 
 class Receiver:

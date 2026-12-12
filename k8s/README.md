@@ -98,11 +98,6 @@ outside this directory.
   runner once as a preflight. It then reloads the LaunchAgent with `launchctl`. Empty
   environment text or an unknown option stops it before the environment file changes.
 
-- `remote_alert_env.py`: builds the alert-delivery environment for those external jobs. It
-  reads the SMTP Secret and the sensor-ingestion token Secret with kubectl and adds the shared
-  audit settings. It then adds the settings of each job and prints shell-quoted lines. A
-  missing key stops the deploy before any remote change.
-
 - `apply_restart_failure_logging_manifests.sh`: reapplies the restart-family failure-logging
   manifests on the shared `alpine/k8s` runtime and recreates the controlled restart validation
   Job.
@@ -128,14 +123,6 @@ outside this directory.
 
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
   `python3 -m k8s.jobs.retry_k8s_job` from the repo root.
-
-### Alert state storage
-
-The Kubernetes annotation backend reads existing JSON state. It stores states larger than 32
-KiB as lossless zlib data with a base64 prefix. Small states retain their JSON format. The
-reader limits decoded state to 4 MiB. Other annotations remain intact. The email runtime uses
-this format to keep its complete transition history within the annotation budget. Use a
-compatible reader for rollback. Do not downgrade the reader while compressed state remains.
 
 ### Job wrappers
 
@@ -212,7 +199,7 @@ guarded mutations until the selected SDK operation has its own qualification.
 
 The SDK qualification covers authenticated Job reads with the installed versions.
 
-### Failure-alert delivery
+### Command logs without Kubernetes capture
 
 The Python command wrapper supports `PERSIST_COMMAND_LOGS_ONLY=1` for workloads without a
 Kubernetes token. This mode uploads the captured command output and target metadata without
@@ -220,12 +207,16 @@ Kubernetes API capture. The persistence CLI exposes the same mode as `--command-
 requires an included bundle with `stdout.log` and `stderr.log`. The default mode retains
 Kubernetes resource capture. Callers must keep secrets out of command arguments and output.
 
-Eight modules own the alert path: `k8s.failure_logging.k8s_failure_alert_state`,
-`k8s.failure_logging.k8s_failure_alert_state_runtime`,
-`k8s.failure_logging.k8s_failure_alert_notification`,
-`k8s.failure_logging.k8s_failure_alert_smtp`, `k8s.failure_logging.k8s_failure_alert_audit`,
-`k8s.failure_logging.k8s_failure_alert_delivery`, `k8s.failure_logging.send_k8s_failure_alert`,
-and `k8s.failure_logging.k8s_failure_alert_monitor`.
+## Alert delivery
+
+`k8s/alerting/` sends the failure and recovery alerts. The failure-logging wrappers, the
+Prometheus bridge, the external cluster monitor, and the ChirpStack watchdogs all send through
+it. It imports only `common/`, `k8s/runtime/`, and its own modules, so each caller can use it
+without an import cycle. `tests/k8s/alerting/test_package_direction.py` keeps that direction.
+
+Eight modules own the alert path: `k8s.alerting.state`, `k8s.alerting.state_runtime`,
+`k8s.alerting.notification`, `k8s.alerting.smtp`, `k8s.alerting.audit`,
+`k8s.alerting.delivery`, `k8s.alerting.send_failure_alert`, and `k8s.alerting.monitor`.
 
 They persist transition-aware workload state and select its local or Kubernetes backend. They
 compose notifications and run SMTP delivery. They retain the prepared/SMTP-accepted delivery
@@ -235,9 +226,9 @@ optional wrapper alerts through separate direct owners.
 Python monitors submit one typed `AlertTransition` request directly, while shell callers retain
 the stable command-line adapter. Local monitors also share file-backed state/recovery
 environment setup. Four monitors reuse the temporary formatted-JSON diagnostic lifecycle in
-`k8s_failure_alert_monitor`, which holds these shared monitor helpers. They are the local
-archive watchdog, the external cluster monitor, the cluster archive dead-man, and Prometheus
-bridge firing-series alerts.
+`k8s.alerting.monitor`, which holds these shared monitor helpers. They are the local archive
+watchdog, the external cluster monitor, the cluster archive dead-man, and Prometheus bridge
+firing-series alerts.
 
 The local archive watchdog, the external cluster monitor, and the Prometheus bridge share more.
 They also share delivery-validation parsing and the isolated intentional failure/recovery
@@ -251,6 +242,22 @@ The local archive watchdog and the external cluster monitor report independent n
 `k8s/monitoring/monitor_checks.py` owns their shared `CheckResult` type. It sends each check as
 its own transition, with the check as the JSON details. It also builds their synthetic
 delivery-validation checks.
+
+`k8s.alerting.remote_env` builds the alert-delivery environment for the Mac and ChirpStack-host
+jobs that `failure_logging/remote_mac_launchagent.sh` deploys. It reads the SMTP Secret and the
+sensor-ingestion token Secret with kubectl and adds the shared audit settings. It then adds the
+settings of each job and prints shell-quoted lines. A missing key stops the deploy before any
+remote change.
+
+### Alert state storage
+
+The Kubernetes annotation backend reads existing JSON state. It stores states larger than 32
+KiB as lossless zlib data with a base64 prefix. Small states retain their JSON format. The
+reader limits decoded state to 4 MiB. Other annotations remain intact. The email runtime uses
+this format to keep its complete transition history within the annotation budget. Use a
+compatible reader for rollback. Do not downgrade the reader while compressed state remains.
+
+### Prometheus callers
 
 These modules own the Prometheus path:
 

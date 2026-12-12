@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Collection, Mapping, Sequence
 
-from k8s.failure_logging.k8s_failure_alert_state import STATUS_FAILING
+from k8s.alerting.state import STATUS_FAILING
 from k8s.monitoring.prometheus_alert_scope import AlertScope
 
 

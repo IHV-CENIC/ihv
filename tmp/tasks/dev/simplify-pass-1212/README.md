@@ -80,8 +80,8 @@ choice.
     GIS commands in the Dagster image.
     `test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image` says the image
     ships them for commands in its Pods.
-12. [ ] Alert delivery (12 modules) from `k8s/failure_logging` to `k8s/alerting/`. Images:
-        failure-runtime, s3-mirror, alert-audit-backup, sorter. Mac bundles change.
+12. [x] Alert delivery (12 modules) from `k8s/failure_logging` to `k8s/alerting/` (slice 15).
+        Images: failure-runtime, s3-mirror, alert-audit-backup, sorter. Mac bundles change.
 13. [ ] Replay: `sensors/influxdb` fleet backfill and Dragino numeric history plus the
         chirpstack SE01 and ATMOS replay modules to `sensors/replay/`. Ends the chirpstack and
         influxdb cycle. Reconciliation image stages 6.
@@ -225,6 +225,13 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   shorter names. The mover rewrote 37 files. By hand we fixed the Dagster folder copies, the
   Dagster closure test, the GIS direction test, four retired-name guards, one split path, three
   docstrings, the GIS guide prose, and 11 test guide rows.
+- Slice 15: 12 alert modules moved to `k8s/alerting/` with shorter names, and 11 tests and one
+  test helper followed. Two Prometheus bridge tests moved to `tests/k8s/monitoring/`. The mover
+  rewrote 61 files and kept the old names as import aliases, so we renamed the aliases by hand.
+  We also fixed the sorter closure prefix, one baked-sender fixture path, one packaging table,
+  and two source guards. We added a direction test for `k8s/alerting`. No live manifest names
+  an alert module, and each image or Mac bundle ships the shell callers and the modules
+  together. Follow-up: the mover keeps old bound names as aliases after a rename.
 
 ## Images and Mac bundles with changed code
 
@@ -239,3 +246,5 @@ blocks with no domain rules. Tests mirror the source sub-packages.
 - Slice 12 (`sensors/transport/service_config`): reconciliation.
 - Slice 13 (sorter GIS staging): sorter.
 - Slice 14 (`GIS/ugcs`, `GIS/sensor_sheet`): Dagster.
+- Slice 15 (`k8s/alerting`): failure runtime, S3 mirror, alert audit backup, and sorter. Mac:
+  the external cluster monitor and the ChirpStack watchdog bundles.

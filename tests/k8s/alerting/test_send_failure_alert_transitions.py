@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from k8s.failure_logging import k8s_failure_alert_monitor, send_k8s_failure_alert
+from k8s.alerting import monitor as alert_monitor
+from k8s.alerting import send_failure_alert
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -23,7 +24,7 @@ def test_structured_transition_request_owns_python_sender_dispatch(
     state_file = tmp_path / "structured-alert-state.json"
     monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "0")
 
-    transition = send_k8s_failure_alert.AlertTransition(
+    transition = send_failure_alert.AlertTransition(
         resource_type="external-monitor",
         resource_name="prometheus-health",
         namespace="nrp-cluster",
@@ -32,7 +33,7 @@ def test_structured_transition_request_owns_python_sender_dispatch(
         state_file=str(state_file),
     )
 
-    assert send_k8s_failure_alert.send_transition(transition) == 0
+    assert send_failure_alert.send_transition(transition) == 0
     state = json.loads(state_file.read_text(encoding="utf-8"))
     record = next(iter(state["resources"].values()))
     assert {
@@ -58,7 +59,7 @@ def test_structured_transition_request_owns_python_sender_dispatch(
     assert "FAILURE_ALERT_NOTIFICATIONS_ENABLED is disabled" in capsys.readouterr().err
 
     with pytest.raises(ValueError, match="unsupported alert transition status"):
-        send_k8s_failure_alert.AlertTransition(
+        send_failure_alert.AlertTransition(
             resource_type="external-monitor",
             resource_name="prometheus-health",
             namespace="nrp-cluster",
@@ -69,7 +70,7 @@ def test_structured_transition_request_owns_python_sender_dispatch(
 def test_python_monitors_use_the_structured_transition_boundary() -> None:
     """Keep Python alert producers off the sender's shell-oriented adapter."""
 
-    assert send_k8s_failure_alert.__all__ == [
+    assert send_failure_alert.__all__ == [
         "AlertTransition",
         "email_skip_reason",
         "main",
@@ -77,7 +78,7 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
         "prepare_delivery_audit",
         "send_transition",
     ]
-    assert k8s_failure_alert_monitor.__all__ == [
+    assert alert_monitor.__all__ == [
         "configure_file_alert_environment",
         "delivery_validation_requested",
         "send_transition_with_json_details",
@@ -90,8 +91,8 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "AlertTransition(" in source
-        assert "send_k8s_failure_alert.main(" not in source
-        assert "from k8s.failure_logging.send_k8s_failure_alert import main" not in source
+        assert "send_failure_alert.main(" not in source
+        assert "from k8s.alerting.send_failure_alert import main" not in source
 
     for relative_path in (
         "sensors/chirpstack/local_archive/watchdog.py",

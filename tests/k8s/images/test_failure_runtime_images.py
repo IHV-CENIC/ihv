@@ -296,13 +296,11 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
     # The copied failure runtime supplies generated root markers before the baked package.
     for marker in _runtime_package_markers():
         (scripts / marker).write_text("")
-    baked = tmp_path / "work/repo/k8s/failure_logging"
+    baked = tmp_path / "work/repo/k8s/alerting"
     baked.mkdir(parents=True)
     (baked.parent / "__init__.py").write_text("")
     (baked / "__init__.py").write_text("")
-    (baked / "send_k8s_failure_alert.py").write_text(
-        "raise RuntimeError('stale baked sender')\n"
-    )
+    (baked / "send_failure_alert.py").write_text("raise RuntimeError('stale baked sender')\n")
     environment = {
         **os.environ,
         "PYTHONDONTWRITEBYTECODE": "1",
@@ -312,7 +310,7 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
         [
             sys.executable,
             "-c",
-            "import json, k8s.failure_logging.send_k8s_failure_alert as sender; "
+            "import json, k8s.alerting.send_failure_alert as sender; "
             "print(json.dumps(sender.__file__))",
         ],
         cwd=scripts,
@@ -321,12 +319,9 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
         text=True,
         check=True,
     )
-    assert (
-        Path(json.loads(result.stdout))
-        == scripts / "k8s/failure_logging/send_k8s_failure_alert.py"
-    )
+    assert Path(json.loads(result.stdout)) == scripts / "k8s/alerting/send_failure_alert.py"
     stale = subprocess.run(
-        [sys.executable, "-c", "import k8s.failure_logging.send_k8s_failure_alert"],
+        [sys.executable, "-c", "import k8s.alerting.send_failure_alert"],
         cwd=baked.parent.parent,
         env=environment,
         capture_output=True,

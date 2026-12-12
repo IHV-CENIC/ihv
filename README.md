@@ -79,14 +79,14 @@ retired root paths.
 
 | Folder       | Main owners                                                                                                                     |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `common/`    | `config/`, `io/`, `protocols/`, `values/`                                                                                       |
+| `common/`    | `config/`, `gis/`, `io/`, `postgres/`, `protocols/`, `s3/`, `values/`                                                           |
 | `dev/`       | `checks/`, `tools/`, `images/`, `install/`, `scripts/`                                                                          |
 | `ingestion/` | `catalog/`, `commands/`, `contracts/`, `intake/`, `media/`, `odm/`, `review/`, `sorting/`, `spatial/`, `storage/`, `workflows/` |
-| `k8s/`       | `failure_logging/`, `images/`, `jobs/`, `migrations/`, `monitoring/`, `nodes/`, `runtime/`, `waggle/`                           |
+| `k8s/`       | `alerting/`, `failure_logging/`, `images/`, `jobs/`, `migrations/`, `monitoring/`, `nodes/`, `runtime/`, `waggle/`              |
 | `map/`       | `postgres/`, `deployment/`, `environment/` and the existing application folders                                                 |
 | `notebooks/` | `generators/`, `images/`, `k8s/`, `scripts/`, `workflows/`                                                                      |
 | `sensors/`   | `inventory/`, `transport/`, `config/`, `data/` and the existing integration folders                                             |
-| `storage/`   | `s3/`, `config/`, `diagnostics/` and the existing recovery and platform folders                                                 |
+| `storage/`   | `config/`, `diagnostics/` and the existing recovery and platform folders                                                        |
 | `yolo/`      | `cvat/`, `config/` and the existing model and deployment folders                                                                |
 | `GIS/`       | `planning/`, `maps/`, `data/` and the existing GIS tool folders                                                                 |
 | `tests/`     | Production domain folders, shared helpers in `support/`, and Dagster cases in `ingestion/dagster/`                              |

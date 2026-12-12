@@ -80,7 +80,7 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         "sensors/purpleair/atmos41/comparison.py",
         "ingestion/odm/direct_odm_batch_approval.py",
         "ingestion/sorting/approval/manifests.py",
-        "k8s/failure_logging/k8s_failure_alert_state.py",
+        "k8s/alerting/state.py",
         "ingestion/sorter/run_outputs.py",
         "ingestion/sorter/set_date_cache.py",
         "ingestion/sorter/set_reuse.py",
@@ -111,8 +111,8 @@ def test_whole_second_utc_rendering_has_one_shared_owner() -> None:
     """Keep durable whole-second events off workflow-local datetime expressions."""
 
     consumers = (
-        "k8s/failure_logging/k8s_failure_alert_audit.py",
-        "k8s/failure_logging/send_k8s_failure_alert.py",
+        "k8s/alerting/audit.py",
+        "k8s/alerting/send_failure_alert.py",
         "ingestion/odm/direct_odm_batch_retries.py",
         "ingestion/odm/direct_odm_preflight_retries.py",
         "ingestion/odm/direct_odm_batch_diagnostics.py",

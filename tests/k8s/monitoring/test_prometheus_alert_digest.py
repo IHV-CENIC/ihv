@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from k8s.failure_logging import k8s_failure_alert_audit as audit
-from k8s.failure_logging import k8s_failure_alert_smtp as smtp
-from k8s.failure_logging import k8s_failure_alert_webhook as webhook
+from k8s.alerting import audit
+from k8s.alerting import smtp
+from k8s.alerting import webhook
 from k8s.monitoring import prometheus_alert_digest as digest
 from k8s.monitoring import prometheus_alert_history
 from k8s.monitoring import prometheus_alert_query as query

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from k8s.failure_logging import k8s_failure_alert_monitor
-from k8s.failure_logging.send_k8s_failure_alert import AlertTransition
+from k8s.alerting import monitor as alert_monitor
+from k8s.alerting.send_failure_alert import AlertTransition
 
 
 def test_file_alert_environment_preserves_identity_overrides(
@@ -23,7 +23,7 @@ def test_file_alert_environment_preserves_identity_overrides(
     monkeypatch.setenv("POD_NAME", "operator-name")
     monkeypatch.setenv("ALERT_EMAIL_SUBJECT_PREFIX", "[Operator]")
 
-    k8s_failure_alert_monitor.configure_file_alert_environment(
+    alert_monitor.configure_file_alert_environment(
         notifications_enabled=False,
         pod_name="default-name",
         subject_prefix="[Default]",
@@ -37,7 +37,7 @@ def test_file_alert_environment_preserves_identity_overrides(
 
     monkeypatch.delenv("POD_NAME")
     monkeypatch.delenv("ALERT_EMAIL_SUBJECT_PREFIX")
-    k8s_failure_alert_monitor.configure_file_alert_environment(
+    alert_monitor.configure_file_alert_environment(
         notifications_enabled=True,
         pod_name="default-name",
         subject_prefix="[Default]",
@@ -52,13 +52,13 @@ def test_delivery_validation_parser_preserves_each_monitor_option() -> None:
     """Share the one-action parser without renaming either established CLI flag."""
 
     for option in ("--validate-alert-delivery", "--validate-delivery"):
-        assert not k8s_failure_alert_monitor.delivery_validation_requested(
+        assert not alert_monitor.delivery_validation_requested(
             [],
             description="test monitor",
             option=option,
             help_text="send a validation pair",
         )
-        assert k8s_failure_alert_monitor.delivery_validation_requested(
+        assert alert_monitor.delivery_validation_requested(
             [option],
             description="test monitor",
             option=option,
@@ -66,7 +66,7 @@ def test_delivery_validation_parser_preserves_each_monitor_option() -> None:
         )
 
     with pytest.raises(SystemExit):
-        k8s_failure_alert_monitor.delivery_validation_requested(
+        alert_monitor.delivery_validation_requested(
             ["--unexpected"],
             description="test monitor",
             option="--validate-delivery",
@@ -91,7 +91,7 @@ def test_json_details_dispatch_owns_temporary_artifact(
         captured["payload"] = json.loads(details_path.read_text(encoding="utf-8"))
         return 7
 
-    monkeypatch.setattr(k8s_failure_alert_monitor, "send_transition", capture_transition)
+    monkeypatch.setattr(alert_monitor, "send_transition", capture_transition)
     transition = AlertTransition(
         resource_type="local-monitor",
         resource_name="database-health",
@@ -99,7 +99,7 @@ def test_json_details_dispatch_owns_temporary_artifact(
         details_file=str(tmp_path / "replaced.json"),
     )
 
-    result = k8s_failure_alert_monitor.send_transition_with_json_details(
+    result = alert_monitor.send_transition_with_json_details(
         transition,
         {"ok": False, "summary": "database unavailable"},
     )
@@ -142,7 +142,7 @@ def test_delivery_validation_pair_isolates_state_and_restores_environment(
             )
         return exit_codes[len(calls) - 1]
 
-    monkeypatch.setattr(k8s_failure_alert_monitor, "send_transition", capture_transition)
+    monkeypatch.setattr(alert_monitor, "send_transition", capture_transition)
     failure = AlertTransition(
         resource_type="local-monitor-validation",
         resource_name="intentional-delivery-test",
@@ -157,7 +157,7 @@ def test_delivery_validation_pair_isolates_state_and_restores_environment(
         reason="intentional recovery",
     )
 
-    result = k8s_failure_alert_monitor.send_delivery_validation_pair(
+    result = alert_monitor.send_delivery_validation_pair(
         failure,
         recovery,
         failure_details=failure_details,
@@ -195,11 +195,11 @@ def test_delivery_validation_pair_restores_environment_after_sender_error(
             raise RuntimeError("sender failed")
         return 0
 
-    monkeypatch.setattr(k8s_failure_alert_monitor, "send_transition", fail_transition)
+    monkeypatch.setattr(alert_monitor, "send_transition", fail_transition)
     failing = AlertTransition("type", "name", "namespace")
     recovered = AlertTransition("type", "name", "namespace", status="ok")
     with pytest.raises(RuntimeError, match="sender failed"):
-        k8s_failure_alert_monitor.send_delivery_validation_pair(failing, recovered)
+        alert_monitor.send_delivery_validation_pair(failing, recovered)
 
     assert [call.status for call in calls] == (
         ["failing"] if failure_status == "failing" else ["failing", "ok"]
@@ -217,6 +217,6 @@ def test_delivery_validation_pair_rejects_reversed_states() -> None:
     recovered = AlertTransition("type", "name", "namespace", status="ok")
 
     with pytest.raises(ValueError, match="begin with a failing"):
-        k8s_failure_alert_monitor.send_delivery_validation_pair(recovered, recovered)
+        alert_monitor.send_delivery_validation_pair(recovered, recovered)
     with pytest.raises(ValueError, match="end with an OK"):
-        k8s_failure_alert_monitor.send_delivery_validation_pair(failing, failing)
+        alert_monitor.send_delivery_validation_pair(failing, failing)

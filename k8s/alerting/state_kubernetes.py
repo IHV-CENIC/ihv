@@ -18,7 +18,7 @@ import zlib
 from typing import Any
 from urllib.error import URLError
 
-from k8s.failure_logging.k8s_failure_alert_state import empty_state
+from k8s.alerting.state import empty_state
 from k8s.runtime.k8s_service_account import (
     KubernetesApiError,
     KubernetesServiceAccountClient,

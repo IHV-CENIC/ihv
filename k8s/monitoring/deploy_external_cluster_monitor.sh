@@ -30,7 +30,7 @@ remote_mac_init "$remote_user@$remote_host" "$identity" "$bind_address" "$remote
 
 # Build the environment before any remote change so that a bad Secret stops the deploy.
 monitor_env=$(
-  python3 -m k8s.failure_logging.remote_alert_env \
+  python3 -m k8s.alerting.remote_env \
     --smtp-secret "$smtp_namespace/$smtp_secret" \
     --token-secret "$audit_namespace/$audit_secret" \
     --audit-url "$audit_url" \

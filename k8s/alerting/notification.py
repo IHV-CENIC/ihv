@@ -7,8 +7,8 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Literal
 
-from k8s.failure_logging.k8s_failure_alert_smtp import SmtpSettings
-from k8s.failure_logging.k8s_failure_alert_state import (
+from k8s.alerting.smtp import SmtpSettings
+from k8s.alerting.state import (
     STATUS_FAILING,
     STATUS_OK,
     resource_label,

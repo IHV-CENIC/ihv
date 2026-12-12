@@ -15,12 +15,12 @@ import urllib.parse
 import urllib.request
 
 from common.config.environment import positive_int_env
-from k8s.failure_logging.k8s_failure_alert_notification import (
+from k8s.alerting.notification import (
     AlertMessageContext,
     select_notification_kind,
 )
-from k8s.failure_logging.k8s_failure_alert_state import previous_status, record_status
-from k8s.failure_logging.k8s_failure_alert_state_runtime import AlertStateStore
+from k8s.alerting.state import previous_status, record_status
+from k8s.alerting.state_runtime import AlertStateStore
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

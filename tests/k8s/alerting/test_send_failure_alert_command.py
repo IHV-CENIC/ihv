@@ -9,10 +9,10 @@ import sys
 from email.message import EmailMessage
 from pathlib import Path
 
-from k8s.failure_logging import k8s_failure_alert_smtp
-from k8s.failure_logging import k8s_failure_alert_state_runtime
-from k8s.failure_logging import send_k8s_failure_alert
-from tests.support.k8s_failure_alert_test_support import (
+from k8s.alerting import smtp
+from k8s.alerting import state_runtime
+from k8s.alerting import send_failure_alert
+from tests.support.alerting_test_support import (
     RecordingAlertStateStoreFactory,
     set_required_smtp_env,
 )
@@ -33,7 +33,7 @@ def test_alert_helper_skips_when_smtp_env_is_missing(tmp_path: Path) -> None:
         [
             sys.executable,
             "-m",
-            "k8s.failure_logging.send_k8s_failure_alert",
+            "k8s.alerting.send_failure_alert",
             "job",
             "demo-job",
             "demo-ns",
@@ -66,7 +66,7 @@ def test_alert_helper_suppresses_repeated_failure_until_ok_transition(
     set_required_smtp_env(monkeypatch)
     monkeypatch.setenv("FAILURE_ALERT_OBSERVED_AT", "2026-07-02T12:53:57Z")
     monkeypatch.setattr(
-        k8s_failure_alert_smtp,
+        smtp,
         "send_message",
         lambda message, _: sent_messages.append(message),
     )
@@ -94,22 +94,22 @@ def test_alert_helper_suppresses_repeated_failure_until_ok_transition(
         str(state_file),
     ]
 
-    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert send_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 1
     assert sent_messages[0]["Subject"] == "[demo-ns] job/demo-job failed exit 7"
     assert "Observed at: 2026-07-02T12:53:57Z" in sent_messages[0].get_content()
 
-    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert send_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 1
     assert "already failing" in capsys.readouterr().err
 
-    assert send_k8s_failure_alert.main(ok_argv) == 0
+    assert send_failure_alert.main(ok_argv) == 0
     assert len(sent_messages) == 1
     state = json.loads(state_file.read_text(encoding="utf-8"))
     record = next(iter(state["resources"].values()))
     assert record["status"] == "ok"
 
-    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert send_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 2
 
 
@@ -125,13 +125,13 @@ def test_alert_helper_updates_state_while_legacy_notifications_are_disabled(
     set_required_smtp_env(monkeypatch)
     monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "0")
     monkeypatch.setattr(
-        k8s_failure_alert_smtp,
+        smtp,
         "send_message",
         lambda message, _: sent_messages.append(message),
     )
 
     assert (
-        send_k8s_failure_alert.main(
+        send_failure_alert.main(
             ["job", "demo-job", "demo-ns", "--state-file", str(state_file)]
         )
         == 0
@@ -155,12 +155,12 @@ def test_alert_helper_persists_transitions_through_kubernetes_annotation(
     monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "kubernetes-annotation")
 
     monkeypatch.setattr(
-        k8s_failure_alert_state_runtime.KubernetesAnnotationStateStore,
+        state_runtime.KubernetesAnnotationStateStore,
         "from_environment",
         staticmethod(store_factory),
     )
     monkeypatch.setattr(
-        k8s_failure_alert_smtp,
+        smtp,
         "send_message",
         lambda message, _: sent_messages.append(message),
     )
@@ -181,13 +181,13 @@ def test_alert_helper_persists_transitions_through_kubernetes_annotation(
         "ok",
     ]
 
-    assert send_k8s_failure_alert.main(failure_argv) == 0
-    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert send_failure_alert.main(failure_argv) == 0
+    assert send_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 1
     assert "already failing" in capsys.readouterr().err
 
-    assert send_k8s_failure_alert.main(ok_argv) == 0
-    assert send_k8s_failure_alert.main(failure_argv) == 0
+    assert send_failure_alert.main(ok_argv) == 0
+    assert send_failure_alert.main(failure_argv) == 0
     assert len(sent_messages) == 2
     assert (
         store_factory.requests
@@ -213,12 +213,12 @@ def test_alert_helper_can_separate_alert_identity_from_annotation_owner(
     monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "kubernetes-annotation")
 
     monkeypatch.setattr(
-        k8s_failure_alert_state_runtime.KubernetesAnnotationStateStore,
+        state_runtime.KubernetesAnnotationStateStore,
         "from_environment",
         staticmethod(store_factory),
     )
     monkeypatch.setattr(
-        k8s_failure_alert_smtp,
+        smtp,
         "send_message",
         lambda message, _: sent_messages.append(message),
     )
@@ -233,7 +233,7 @@ def test_alert_helper_can_separate_alert_identity_from_annotation_owner(
     ]
     for alert_name in ("memory-warning[pod=a]", "query-errors[service=influx]"):
         assert (
-            send_k8s_failure_alert.main(
+            send_failure_alert.main(
                 [
                     "prometheus-alert",
                     alert_name,
@@ -271,13 +271,13 @@ def test_alert_helper_sends_recovery_when_enabled(
     set_required_smtp_env(monkeypatch)
     monkeypatch.setenv("SEND_RECOVERY_ALERTS", "1")
     monkeypatch.setattr(
-        k8s_failure_alert_smtp,
+        smtp,
         "send_message",
         lambda message, _: sent_messages.append(message),
     )
 
     assert (
-        send_k8s_failure_alert.main(
+        send_failure_alert.main(
             [
                 "job",
                 "demo-job",
@@ -291,7 +291,7 @@ def test_alert_helper_sends_recovery_when_enabled(
         == 0
     )
     assert (
-        send_k8s_failure_alert.main(
+        send_failure_alert.main(
             [
                 "job",
                 "demo-job",

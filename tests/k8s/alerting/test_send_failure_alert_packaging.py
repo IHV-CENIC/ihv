@@ -1,0 +1,52 @@
+"""Packaging tests for failure-alert package imports and image runtime assets."""
+
+from __future__ import annotations
+
+from importlib.util import find_spec
+from pathlib import Path
+
+from k8s.failure_logging.failure_logging_runtime import asset_inventory
+from tests.support.native_image_context import unpack_native_context
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def test_alert_helper_uses_only_the_scripts_package_contract() -> None:
+    """Keep the alert family on package imports and direct source owners."""
+
+    package_imports = {
+        "k8s/failure_logging/failure_log_python_commands.py": "DEFAULT_HELPER_MODULE =",
+        "k8s/runtime/k8s_service_account.py": "class KubernetesServiceAccountClient:",
+        "k8s/alerting/audit.py": "class AlertDeliveryAuditSettings:",
+        "k8s/failure_logging/k8s_failure_bundle_artifacts.py": "def capture_pod_logs(",
+        "k8s/failure_logging/k8s_failure_capture.py": "capture_pod_logs as _capture_pod_logs",
+        "k8s/failure_logging/persist_k8s_failure_logs.py": (
+            "from k8s.failure_logging.k8s_failure_capture import"
+        ),
+        "k8s/alerting/notification.py": "class AlertMessageContext:",
+        "k8s/alerting/smtp.py": "class SmtpSettings:",
+        "k8s/alerting/state_runtime.py": "def load_transition_state(",
+        "k8s/alerting/state.py": "from common.io.json_helpers import (",
+        "k8s/monitoring/prometheus_alert_contract.py": "def firing_alerts(",
+        "k8s/monitoring/prometheus_alert_email_bridge.py": "def run_bridge(",
+        "k8s/alerting/send_failure_alert.py": "from k8s.alerting.state import",
+        "k8s/alerting/state_kubernetes.py": "from k8s.alerting.state import empty_state",
+    }
+
+    assert find_spec("send_k8s_failure_alert") is None
+    for relative_path, expected_import in package_imports.items():
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert expected_import in source, relative_path
+
+
+def test_failure_logging_image_context_matches_every_declared_asset(tmp_path) -> None:
+    """Keep the native image context byte-aligned with its direct source owners."""
+    declared_assets = asset_inventory()
+    assert len(declared_assets) == len(set(declared_assets))
+
+    context = unpack_native_context(tmp_path, "failure-runtime")
+    for relative_path in declared_assets:
+        assert (context / relative_path).read_bytes() == (
+            REPO_ROOT / relative_path
+        ).read_bytes()

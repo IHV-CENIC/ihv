@@ -13,7 +13,7 @@ import urllib.request
 from sensors.chirpstack.local_archive.watchdog_checks import (
     collect_checks as _collect_checks,
 )
-from k8s.failure_logging import k8s_failure_alert_smtp
+from k8s.alerting import smtp
 from common.config.environment import (
     positive_float_env as _positive_float_env,
     positive_int_env as _positive_int_env,
@@ -24,7 +24,7 @@ from k8s.monitoring.monitor_checks import (
     send_check,
     send_check_delivery_validation_pair,
 )
-from k8s.failure_logging.k8s_failure_alert_monitor import (
+from k8s.alerting.monitor import (
     configure_file_alert_environment as _configure_file_alert_environment,
     delivery_validation_requested as _delivery_validation_requested,
 )
@@ -396,7 +396,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         pod_name="ihv-mac-studio",
         subject_prefix="[IHV Mac Studio]",
     )
-    missing = k8s_failure_alert_smtp.missing_required_environment()
+    missing = smtp.missing_required_environment()
     if missing:
         raise RuntimeError("watchdog SMTP environment is incomplete: " + ", ".join(missing))
     if validate_alert_delivery:

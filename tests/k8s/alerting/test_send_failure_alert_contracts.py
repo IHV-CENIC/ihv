@@ -7,34 +7,32 @@ from pathlib import Path
 
 import pytest
 
-from k8s.failure_logging import k8s_failure_alert_delivery
-from k8s.failure_logging import k8s_failure_alert_notification
-from k8s.failure_logging import k8s_failure_alert_state
-from k8s.failure_logging import k8s_failure_alert_state_runtime
-from k8s.failure_logging import send_k8s_failure_alert
-from tests.support.k8s_failure_alert_test_support import set_required_smtp_env
+from k8s.alerting import delivery as alert_delivery
+from k8s.alerting import notification
+from k8s.alerting import state as alert_state
+from k8s.alerting import state_runtime
+from k8s.alerting import send_failure_alert
+from tests.support.alerting_test_support import set_required_smtp_env
 
 
 def test_notification_policy_is_direct_without_command_exports() -> None:
     """Keep transition selection and message composition out of CLI orchestration."""
 
-    assert k8s_failure_alert_notification.__all__ == [
+    assert notification.__all__ == [
         "AlertMessageContext",
         "build_message",
         "select_notification_kind",
         "status_reason",
     ]
-    for name in k8s_failure_alert_notification.__all__:
-        assert name not in send_k8s_failure_alert.__dict__
-    command_source = Path(send_k8s_failure_alert.__file__).read_text(encoding="utf-8")
-    notification_source = Path(k8s_failure_alert_notification.__file__).read_text(
-        encoding="utf-8"
-    )
-    assert "k8s_failure_alert_notification import (" in command_source
+    for name in notification.__all__:
+        assert name not in send_failure_alert.__dict__
+    command_source = Path(send_failure_alert.__file__).read_text(encoding="utf-8")
+    notification_source = Path(notification.__file__).read_text(encoding="utf-8")
+    assert "k8s.alerting.notification import (" in command_source
     assert "build_message" not in command_source
     assert "EmailMessage" not in command_source
-    delivery_source = Path(k8s_failure_alert_delivery.__file__).read_text(encoding="utf-8")
-    assert "from k8s.failure_logging.k8s_failure_alert_notification import" in delivery_source
+    delivery_source = Path(alert_delivery.__file__).read_text(encoding="utf-8")
+    assert "from k8s.alerting.notification import" in delivery_source
     assert "_build_message(context, notification_kind, smtp_settings)" in delivery_source
     assert "def build_message(" not in delivery_source
     for cli_dependency in ("argparse", "os.environ", "print("):
@@ -48,13 +46,13 @@ def test_delivery_skip_reason_owns_every_non_delivering_transition(
     """Explain each suppressed transition once, and stay silent when delivery should run."""
 
     set_required_smtp_env(monkeypatch)
-    failing = send_k8s_failure_alert.AlertTransition(
+    failing = send_failure_alert.AlertTransition(
         resource_type="job",
         resource_name="demo-job",
         namespace="demo-ns",
     )
-    recovered = replace(failing, status=k8s_failure_alert_state.STATUS_OK)
-    skip_reason = send_k8s_failure_alert._delivery_skip_reason
+    recovered = replace(failing, status=alert_state.STATUS_OK)
+    skip_reason = send_failure_alert._delivery_skip_reason
 
     assert skip_reason(failing, previous="ok", notification_kind="failure") is None
     assert skip_reason(recovered, previous="ok", notification_kind="") is None
@@ -80,7 +78,7 @@ def test_delivery_skip_reason_owns_every_non_delivering_transition(
 def test_notification_kind_is_selected_from_explicit_transition_policy() -> None:
     """Select failure and optional recovery mail without reading process state."""
 
-    select = k8s_failure_alert_notification.select_notification_kind
+    select = notification.select_notification_kind
 
     assert select("failing", "", send_recovery_alerts=False) == "failure"
     assert select("failing", "failing", send_recovery_alerts=True) is None
@@ -91,14 +89,14 @@ def test_notification_kind_is_selected_from_explicit_transition_policy() -> None
 def test_state_runtime_is_direct_without_command_exports() -> None:
     """Keep backend selection out of CLI orchestration."""
 
-    assert k8s_failure_alert_state_runtime.__all__ == [
+    assert state_runtime.__all__ == [
         "AlertStateStore",
         "load_transition_state",
     ]
-    for name in k8s_failure_alert_state_runtime.__all__:
-        assert name not in send_k8s_failure_alert.__dict__
-    command_source = Path(send_k8s_failure_alert.__file__).read_text(encoding="utf-8")
-    runtime_source = Path(k8s_failure_alert_state_runtime.__file__).read_text(encoding="utf-8")
+    for name in state_runtime.__all__:
+        assert name not in send_failure_alert.__dict__
+    command_source = Path(send_failure_alert.__file__).read_text(encoding="utf-8")
+    runtime_source = Path(state_runtime.__file__).read_text(encoding="utf-8")
     assert "load_transition_state as _load_transition_state" in command_source
     for state_dependency in (
         "KubernetesAnnotationStateStore",
@@ -115,27 +113,27 @@ def test_file_backend_returns_a_store_that_keeps_written_state(tmp_path: Path) -
     """Give the file backend the same load and write interface as the annotation store."""
 
     path = tmp_path / "alerts.json"
-    state, store = k8s_failure_alert_state_runtime.load_transition_state(
+    state, store = state_runtime.load_transition_state(
         backend="file",
         namespace="ihv-cenic",
         resource_type="cronjob",
         resource_name="example",
         explicit_file_path=str(path),
     )
-    assert state == k8s_failure_alert_state.empty_state()
+    assert state == alert_state.empty_state()
 
     state["resources"]["key"] = {"status": "failing"}
     store.write(state)
 
     assert store.load() == state
-    assert store == k8s_failure_alert_state.FileAlertStateStore(path)
+    assert store == alert_state.FileAlertStateStore(path)
 
 
 def test_unsupported_state_backend_is_rejected() -> None:
     """Reject a backend name that selects neither a file nor an annotation."""
 
     with pytest.raises(ValueError, match="Unsupported FAILURE_ALERT_STATE_BACKEND: redis"):
-        k8s_failure_alert_state_runtime.load_transition_state(
+        state_runtime.load_transition_state(
             backend=" redis ",
             namespace="ihv-cenic",
             resource_type="cronjob",
@@ -157,14 +155,14 @@ def test_file_state_write_keeps_shared_persistence_fail_soft(
         raise OSError("read-only filesystem")
 
     monkeypatch.setattr(
-        k8s_failure_alert_state,
+        alert_state,
         "_write_json_object_atomically",
         fail_write,
     )
 
-    k8s_failure_alert_state.write_state(
+    alert_state.write_state(
         tmp_path / "alerts.json",
-        k8s_failure_alert_state.empty_state(),
+        alert_state.empty_state(),
     )
 
     assert "could not write alert state" in capsys.readouterr().err

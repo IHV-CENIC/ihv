@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from k8s.failure_logging import k8s_failure_alert_delivery as alert_delivery
-from k8s.failure_logging import k8s_failure_alert_notification as notification_policy
-from k8s.failure_logging import k8s_failure_alert_smtp as smtp_transport
-from k8s.failure_logging import send_k8s_failure_alert
+from k8s.alerting import delivery as alert_delivery
+from k8s.alerting import notification as notification_policy
+from k8s.alerting import smtp as smtp_transport
+from k8s.alerting import send_failure_alert
 
 
 def _environment(**overrides: str) -> dict[str, str]:
@@ -44,9 +44,9 @@ def test_failure_alert_smtp_has_one_direct_owner() -> None:
         "send_message",
     ]
     for name in ("_missing_required_env", "_send_message"):
-        assert not hasattr(send_k8s_failure_alert, name)
+        assert not hasattr(send_failure_alert, name)
 
-    command_source = Path(send_k8s_failure_alert.__file__).read_text(encoding="utf-8")
+    command_source = Path(send_failure_alert.__file__).read_text(encoding="utf-8")
     policy_source = Path(notification_policy.__file__).read_text(encoding="utf-8")
     delivery_source = Path(alert_delivery.__file__).read_text(encoding="utf-8")
     assert "import smtplib" not in command_source + policy_source + delivery_source

@@ -207,7 +207,7 @@ def test_runtime_archive_supplies_every_digest_and_contract_module(tmp_path: Pat
         "k8s/monitoring/prometheus_alert_digest.py",
         "k8s/monitoring/prometheus_alert_contract.py",
         "k8s/monitoring/prometheus_alert_history.py",
-        "k8s/failure_logging/send_k8s_alert_digest.py",
+        "k8s/alerting/send_digest.py",
     ):
         assert module in names
     path = tmp_path / "failure-logging.pyz"

@@ -15,7 +15,7 @@ from pathlib import Path
 
 
 DEFAULT_HELPER_MODULE = "k8s.failure_logging.persist_k8s_failure_logs"
-DEFAULT_ALERT_MODULE = "k8s.failure_logging.send_k8s_failure_alert"
+DEFAULT_ALERT_MODULE = "k8s.alerting.send_failure_alert"
 
 
 def _failure_log_module_environment() -> dict[str, str]:

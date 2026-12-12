@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 import urllib.request
 
 from common.config.environment import positive_float_env, positive_int_env, required_text_env
-from k8s.failure_logging.k8s_failure_alert_state import (
+from k8s.alerting.state import (
     STATUS_FAILING,
     STATUS_OK,
     load_state,
@@ -27,7 +27,7 @@ from k8s.monitoring.monitor_checks import (
     send_check,
     send_check_delivery_validation_pair,
 )
-from k8s.failure_logging.k8s_failure_alert_monitor import (
+from k8s.alerting.monitor import (
     configure_file_alert_environment as _configure_file_alert_environment,
     delivery_validation_requested as _delivery_validation_requested,
 )

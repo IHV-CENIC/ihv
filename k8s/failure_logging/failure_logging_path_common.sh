@@ -77,7 +77,7 @@ failure_log_run_alert_if_enabled() {
 
     if [ -n "${failure_log_alert_details_file}" ]; then
         PYTHONPATH="/${PYTHONPATH:+:${PYTHONPATH}}" \
-            "${failure_log_alert_python_bin}" -m k8s.failure_logging.send_k8s_failure_alert \
+            "${failure_log_alert_python_bin}" -m k8s.alerting.send_failure_alert \
             "${failure_log_alert_resource_type}" \
             "${failure_log_alert_resource_name}" \
             "${failure_log_alert_namespace}" \
@@ -89,7 +89,7 @@ failure_log_run_alert_if_enabled() {
     fi
 
     PYTHONPATH="/${PYTHONPATH:+:${PYTHONPATH}}" \
-        "${failure_log_alert_python_bin}" -m k8s.failure_logging.send_k8s_failure_alert \
+        "${failure_log_alert_python_bin}" -m k8s.alerting.send_failure_alert \
         "${failure_log_alert_resource_type}" \
         "${failure_log_alert_resource_name}" \
         "${failure_log_alert_namespace}" \

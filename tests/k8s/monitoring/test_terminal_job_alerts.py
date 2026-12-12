@@ -6,7 +6,7 @@ import copy
 
 import pytest
 
-from k8s.failure_logging.k8s_failure_alert_state import record_status
+from k8s.alerting.state import record_status
 from k8s.monitoring import prometheus_alert_email_bridge as bridge
 from k8s.runtime.k8s_service_account import KubernetesApiError
 from tests.support.prometheus_alert_test_support import FakeAlertStateStore
@@ -274,9 +274,9 @@ def test_terminal_identity_uses_native_uid_instead_of_alert_label(monkeypatch):
 
 def test_real_sender_persists_uid_only_after_smtp_acceptance(monkeypatch):
     """Exercise the shared sender, audit outbox and durable UID state across a gap."""
-    from k8s.failure_logging import k8s_failure_alert_audit as audit
-    from k8s.failure_logging import k8s_failure_alert_smtp as smtp
-    from k8s.failure_logging import send_k8s_failure_alert as sender
+    from k8s.alerting import audit
+    from k8s.alerting import smtp
+    from k8s.alerting import send_failure_alert as sender
 
     real_dispatch = bridge._send_transition
     store, current, _ = _harness(monkeypatch)
@@ -360,7 +360,7 @@ def test_warning_terminal_failure_is_captured_without_pending_delivery(monkeypat
 
 def test_legacy_pending_warning_entry_is_dropped_without_delivery(monkeypatch):
     """Drop a queued delivery whose alert is no longer critical."""
-    from k8s.failure_logging.k8s_failure_alert_state import resource_key
+    from k8s.alerting.state import resource_key
 
     store, current, accepted = _harness(monkeypatch)
     _native(monkeypatch, current)

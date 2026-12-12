@@ -16,9 +16,9 @@ from common.config.environment import (
     required_text_env as _required_text_env,
 )
 from common.values.time_helpers import parse_aware_rfc3339_utc
-from k8s.failure_logging.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
-from k8s.failure_logging.k8s_failure_alert_monitor import send_transition_with_json_details
-from k8s.failure_logging.send_k8s_failure_alert import AlertTransition
+from k8s.alerting.state import STATUS_FAILING, STATUS_OK
+from k8s.alerting.monitor import send_transition_with_json_details
+from k8s.alerting.send_failure_alert import AlertTransition
 
 
 DEFAULT_STATUS_URL = (

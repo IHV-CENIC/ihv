@@ -5,28 +5,28 @@ ordering that makes an accepted send recoverable: the audit record is written be
 message leaves, the transition status and an SMTP-accepted record are persisted immediately
 after acceptance, and the record is acknowledged only once the audit transport confirms it. A
 crash between any two of those steps leaves a pending record that
-:func:`k8s.failure_logging.k8s_failure_alert_audit.pending_deliveries` replays.
+:func:`k8s.alerting.audit.pending_deliveries` replays.
 
 Audit and SMTP calls go through their module objects so operational tests keep the existing
 substitution seam. Notification selection belongs to
-:mod:`k8s.failure_logging.k8s_failure_alert_notification`; backend selection belongs to
-:mod:`k8s.failure_logging.k8s_failure_alert_state_runtime`; transition policy belongs to
-:mod:`k8s.failure_logging.send_k8s_failure_alert`.
+:mod:`k8s.alerting.notification`; backend selection belongs to
+:mod:`k8s.alerting.state_runtime`; transition policy belongs to
+:mod:`k8s.alerting.send_failure_alert`.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from k8s.failure_logging import k8s_failure_alert_audit as _audit
-from k8s.failure_logging import k8s_failure_alert_smtp as _smtp
-from k8s.failure_logging.k8s_failure_alert_notification import (
+from k8s.alerting import audit as _audit
+from k8s.alerting import smtp as _smtp
+from k8s.alerting.notification import (
     AlertMessageContext,
     NotificationKind,
     build_message as _build_message,
 )
-from k8s.failure_logging.k8s_failure_alert_state import record_status
-from k8s.failure_logging.k8s_failure_alert_state_runtime import AlertStateStore
+from k8s.alerting.state import record_status
+from k8s.alerting.state_runtime import AlertStateStore
 
 
 def deliver_alert(

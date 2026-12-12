@@ -7,7 +7,7 @@ import re
 import sys
 from typing import Any
 
-from k8s.failure_logging.k8s_failure_alert_state import (
+from k8s.alerting.state import (
     STATUS_FAILING,
     previous_status,
     resource_key,

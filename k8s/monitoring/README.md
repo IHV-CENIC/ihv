@@ -305,9 +305,9 @@ last-success signals retain delivery.
 
 When the query finds a firing series, a separately scoped rule read preserves its
 operator-authored summary and description. The bridge then invokes the repository existing
-`k8s.failure_logging.send_k8s_failure_alert` harness. Firing-series records use the
-sender-owned temporary formatted-JSON attachment lifecycle. Plain-text query-outage diagnostics
-and all bridge-specific state policy remain local.
+`k8s.alerting.send_failure_alert` harness. Firing-series records use the sender-owned temporary
+formatted-JSON attachment lifecycle. Plain-text query-outage diagnostics and all
+bridge-specific state policy remain local.
 
 ### Standalone data-protection Jobs
 
@@ -380,7 +380,7 @@ These owners split the bridge and the digest:
   recovery-confirmation counts in the bridge state.
 - The bridge itself retains SMTP, outage, and CLI orchestration.
 - `k8s.monitoring.prometheus_alert_digest` owns the digest window, summary, and text.
-  `k8s.failure_logging.send_k8s_alert_digest` sends it through the audited path.
+  `k8s.alerting.send_digest` sends it through the audited path.
 
 ### Job-failure recording rules
 

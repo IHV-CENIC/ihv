@@ -336,7 +336,8 @@ def test_sorter_list_names_the_closure_of_its_entrypoint_and_build_checks() -> N
     """The sorter CronJob runs one module, so its list names only what that module needs.
 
     The list also names each module that a Dockerfile build check imports or finds, and each
-    file that a Dockerfile ``COPY`` names. The builder adds the failure-logging modules.
+    file that a Dockerfile ``COPY`` names. The builder adds the failure-logging and alerting
+    modules.
     """
     dockerfile = (REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text(
         encoding="utf-8"
@@ -350,7 +351,8 @@ def test_sorter_list_names_the_closure_of_its_entrypoint_and_build_checks() -> N
     entrypoints = {"ingestion/sorter/sort_unsorted_media_by_block.py"} | {
         path
         for path in checked
-        if (REPOSITORY_ROOT / path).is_file() and not path.startswith("k8s/failure_logging/")
+        if (REPOSITORY_ROOT / path).is_file()
+        and not path.startswith(("k8s/failure_logging/", "k8s/alerting/"))
     }
     copied = {
         source

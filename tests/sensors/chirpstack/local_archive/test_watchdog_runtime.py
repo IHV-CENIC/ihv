@@ -88,7 +88,7 @@ def test_main_emits_every_check_to_transition_alert_path(
     monkeypatch.setenv("POD_NAME", "test-mac")
     monkeypatch.setenv("ALERT_EMAIL_SUBJECT_PREFIX", "[test]")
     monkeypatch.setattr(
-        watchdog.k8s_failure_alert_smtp,
+        watchdog.smtp,
         "missing_required_environment",
         lambda: [],
     )

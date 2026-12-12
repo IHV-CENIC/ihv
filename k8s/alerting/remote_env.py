@@ -8,7 +8,7 @@ The deployers send that text to the Mac, where each runner sources it.
 
 Run it from the repository root on the operator machine::
 
-    python3 -m k8s.failure_logging.remote_alert_env \\
+    python3 -m k8s.alerting.remote_env \\
         --smtp-secret nrp-thingsboard/ihv-prometheus-email-smtp \\
         --token-secret nrp-thingsboard/ihv-chirpstack-archive-deadman-token \\
         FAILURE_ALERT_NOTIFICATIONS_ENABLED=1

@@ -8,9 +8,9 @@ from typing import Any
 import pytest
 
 from common.io import kubectl
-from k8s.failure_logging import remote_alert_env
+from k8s.alerting import remote_env
 
-SMTP = {key: f"{key.lower()} value" for key in remote_alert_env.SMTP_KEYS}
+SMTP = {key: f"{key.lower()} value" for key in remote_env.SMTP_KEYS}
 
 
 def _encoded(values: dict[str, str]) -> dict[str, Any]:
@@ -32,7 +32,7 @@ def _fake_secrets(
         reads.append((namespace, args[2]))
         return _encoded(secrets[f"{namespace}/{args[2]}"])
 
-    monkeypatch.setattr(remote_alert_env.kubectl, "run_json", run_json)
+    monkeypatch.setattr(remote_env.kubectl, "run_json", run_json)
     return reads
 
 
@@ -46,7 +46,7 @@ def test_environment_pairs_smtp_audit_and_job_settings(
         {"mail/smtp": {**SMTP, "UNUSED": "x"}, "map/token": {"SENSOR_INGESTION_TOKEN": "t0k"}},
     )
 
-    environment = remote_alert_env.alert_environment(
+    environment = remote_env.alert_environment(
         smtp_secret="mail/smtp",
         token_secret="map/token",
         token_settings=["IHV_ARCHIVE_HEARTBEAT_TOKEN"],
@@ -55,10 +55,10 @@ def test_environment_pairs_smtp_audit_and_job_settings(
 
     assert reads == [("mail", "smtp"), ("map", "token")]
     assert "UNUSED" not in environment
-    assert {key: environment[key] for key in remote_alert_env.SMTP_KEYS} == SMTP
+    assert {key: environment[key] for key in remote_env.SMTP_KEYS} == SMTP
     assert environment["FAILURE_ALERT_AUDIT_TOKEN"] == "t0k"
     assert environment["IHV_ARCHIVE_HEARTBEAT_TOKEN"] == "t0k"
-    assert environment["FAILURE_ALERT_AUDIT_URL"] == remote_alert_env.DEFAULT_AUDIT_URL
+    assert environment["FAILURE_ALERT_AUDIT_URL"] == remote_env.DEFAULT_AUDIT_URL
     assert environment["FAILURE_ALERT_AUDIT_REQUIRED"] == "1"
     assert environment["FAILURE_ALERT_AUDIT_ATTEMPTS"] == "2"
     assert environment["SMTP_TIMEOUT_SECONDS"] == "45"
@@ -89,7 +89,7 @@ def test_missing_secret_keys_stop_before_output(
     _fake_secrets(monkeypatch, secrets)
 
     with pytest.raises(SystemExit, match=message):
-        remote_alert_env.main(["--smtp-secret", "mail/smtp", "--token-secret", "map/token"])
+        remote_env.main(["--smtp-secret", "mail/smtp", "--token-secret", "map/token"])
     assert capsys.readouterr().out == ""
 
 
@@ -98,7 +98,7 @@ def test_secret_reference_needs_namespace_and_name(reference: str) -> None:
     """Refuse a Secret reference that would read from the current kubectl namespace."""
 
     with pytest.raises(ValueError, match="namespace/name"):
-        remote_alert_env.referenced_secret_values(reference, ("SMTP_HOST",))
+        remote_env.referenced_secret_values(reference, ("SMTP_HOST",))
 
 
 def test_kubectl_failure_becomes_the_exit_message(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -107,10 +107,10 @@ def test_kubectl_failure_becomes_the_exit_message(monkeypatch: pytest.MonkeyPatc
     def run_json(*_: object, **__: object) -> Any:
         raise kubectl.KubectlError(1, ["kubectl"], "", 'secrets "smtp" not found\n')
 
-    monkeypatch.setattr(remote_alert_env.kubectl, "run_json", run_json)
+    monkeypatch.setattr(remote_env.kubectl, "run_json", run_json)
 
     with pytest.raises(SystemExit, match='secrets "smtp" not found'):
-        remote_alert_env.main(["--smtp-secret", "mail/smtp", "--token-secret", "map/token"])
+        remote_env.main(["--smtp-secret", "mail/smtp", "--token-secret", "map/token"])
 
 
 def test_main_prints_sourceable_lines(
@@ -123,7 +123,7 @@ def test_main_prints_sourceable_lines(
     )
 
     assert (
-        remote_alert_env.main(
+        remote_env.main(
             [
                 "--smtp-secret",
                 "mail/smtp",
@@ -163,7 +163,7 @@ def test_settings_need_shell_names(
     """Reject a setting whose name is not a shell name before any Secret read."""
 
     with pytest.raises(SystemExit) as raised:
-        remote_alert_env.main(["--smtp-secret", "a/b", "--token-secret", "c/d", *arguments])
+        remote_env.main(["--smtp-secret", "a/b", "--token-secret", "c/d", *arguments])
     assert raised.value.code == 2
     assert message in capsys.readouterr().err
 
@@ -171,5 +171,5 @@ def test_settings_need_shell_names(
 def test_render_keeps_a_multiline_value_in_one_assignment() -> None:
     """Keep a value with a newline inside one quoted assignment."""
 
-    rendered = remote_alert_env.render({"A": "1", "B": "two\nlines"})
+    rendered = remote_env.render({"A": "1", "B": "two\nlines"})
     assert rendered == "A=1\nB='two\nlines'\n"

@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from k8s.failure_logging.k8s_failure_alert_state import resource_key
+from k8s.alerting.state import resource_key
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_alert_email_bridge as bridge
 from k8s.monitoring import prometheus_failure_capture as capture

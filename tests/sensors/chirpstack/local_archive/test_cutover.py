@@ -192,7 +192,7 @@ def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path(
         "sensors/influxdb/line_protocol.py",
         "common/values/numeric_values.py",
     ]
-    assert "k8s/failure_logging/send_k8s_failure_alert.py" in synced_paths(rsync)
+    assert "k8s/alerting/send_failure_alert.py" in synced_paths(rsync)
     remote_path, bundle, remote_report, option = remote_argv(install)[4:]
     assert remote_path.startswith("/opt/homebrew/bin:/usr/local/bin:")
     assert bundle == "/Users/ihv/chirpstack-docker/local-archive/repo"

@@ -7,8 +7,8 @@ import json
 
 import pytest
 
-from k8s.failure_logging import k8s_failure_alert_state
-from k8s.failure_logging import send_k8s_failure_alert
+from k8s.alerting import state as alert_state
+from k8s.alerting import send_failure_alert
 
 
 class InMemoryAlertStateStore:
@@ -17,7 +17,7 @@ class InMemoryAlertStateStore:
     def __init__(self) -> None:
         """Initialize the store with the canonical empty state document."""
 
-        self.state = k8s_failure_alert_state.empty_state()
+        self.state = alert_state.empty_state()
 
     def load(self) -> dict[str, object]:
         """Return a JSON-isolated copy of the latest stored document."""
@@ -80,7 +80,7 @@ def set_required_smtp_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FAILURE_ALERT_AUDIT_URL", "https://audit.example.test/events")
     monkeypatch.setenv("FAILURE_ALERT_AUDIT_TOKEN", "audit-token")
     monkeypatch.setattr(
-        send_k8s_failure_alert._audit,
+        send_failure_alert._audit,
         "record_delivery",
         lambda _settings, _record: None,
     )

@@ -4,7 +4,7 @@ The ChirpStack watchdog, the ChirpStack dead-man check, the external cluster mon
 Prometheus alert bridge use these helpers. They parse the explicit delivery-validation flag,
 set a local file-backed alert environment, attach JSON diagnostics, and send an isolated
 failure and recovery pair. Transition policy stays in
-:mod:`k8s.failure_logging.send_k8s_failure_alert`.
+:mod:`k8s.alerting.send_failure_alert`.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ import json
 import os
 import tempfile
 
-from k8s.failure_logging.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
-from k8s.failure_logging.send_k8s_failure_alert import AlertTransition, send_transition
+from k8s.alerting.state import STATUS_FAILING, STATUS_OK
+from k8s.alerting.send_failure_alert import AlertTransition, send_transition
 
 
 def configure_file_alert_environment(

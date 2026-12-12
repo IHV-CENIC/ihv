@@ -33,8 +33,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from common.config.environment import text_env
-from k8s.failure_logging.k8s_failure_alert_state_runtime import load_transition_state
-from k8s.failure_logging.send_k8s_alert_digest import AlertDigest, send_digest
+from k8s.alerting.state_runtime import load_transition_state
+from k8s.alerting.send_digest import AlertDigest, send_digest
 from k8s.monitoring import prometheus_alert_history, prometheus_alert_query
 from k8s.monitoring.prometheus_alert_contract import IMMEDIATE_SEVERITY
 from k8s.monitoring.prometheus_alert_scope import AlertScope

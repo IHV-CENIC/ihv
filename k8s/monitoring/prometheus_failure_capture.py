@@ -20,7 +20,7 @@ import tempfile
 from typing import Any
 
 from common.config.environment import text_env
-from k8s.failure_logging.k8s_failure_alert_state_kubernetes import encode_alert_state
+from k8s.alerting.state_kubernetes import encode_alert_state
 from k8s.monitoring.prometheus_alert_contract import terminal_job_reference
 from k8s.monitoring.prometheus_failure_archive import (
     ARCHIVE_CURSOR_PREFIX,

@@ -66,7 +66,7 @@ def test_wrap_k8s_job_uses_the_job_resolution_helper() -> None:
     assert "ihv-wrapped-command.XXXXXX.stderr" not in wrapper_source
     assert "FAILURE_ALERT_HELPER" not in wrapper_source + alert_common_source
     assert "failure_log_run_alert_target" not in alert_common_source
-    assert "-m k8s.failure_logging.send_k8s_failure_alert" in alert_common_source
+    assert "-m k8s.alerting.send_failure_alert" in alert_common_source
 
 
 def test_wrap_k8s_job_with_logging_targets_explicit_workload(tmp_path: Path) -> None:

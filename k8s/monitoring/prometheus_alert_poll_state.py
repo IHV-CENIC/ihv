@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from common.config.environment import positive_int_env
-from k8s.failure_logging.k8s_failure_alert_state import resource_key
+from k8s.alerting.state import resource_key
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring import prometheus_terminal_job_alerts
 

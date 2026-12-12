@@ -10,9 +10,9 @@ import urllib.error
 
 import pytest
 
-from k8s.failure_logging import k8s_failure_alert_audit as audit
-from k8s.failure_logging import k8s_failure_alert_smtp as smtp
-from k8s.failure_logging import send_k8s_failure_alert as sender
+from k8s.alerting import audit
+from k8s.alerting import smtp
+from k8s.alerting import send_failure_alert as sender
 
 from tests.support.http_response_support import FakeHTTPResponse
 

@@ -24,18 +24,18 @@ import os
 import sys
 from typing import Any
 
-from k8s.failure_logging.k8s_failure_alert_delivery import deliver_alert as _deliver_alert
-from k8s.failure_logging.k8s_failure_alert_notification import (
+from k8s.alerting.delivery import deliver_alert as _deliver_alert
+from k8s.alerting.notification import (
     AlertMessageContext as _AlertMessageContext,
 )
-from k8s.failure_logging.k8s_failure_alert_state import STATUS_OK, record_status
-from k8s.failure_logging.k8s_failure_alert_state_runtime import (
+from k8s.alerting.state import STATUS_OK, record_status
+from k8s.alerting.state_runtime import (
     AlertStateStore as _AlertStateStore,
 )
-from k8s.failure_logging.k8s_failure_alert_webhook import (
+from k8s.alerting.webhook import (
     notify_digest_webhooks as _notify_digest_webhooks,
 )
-from k8s.failure_logging.send_k8s_failure_alert import (
+from k8s.alerting.send_failure_alert import (
     email_skip_reason as _email_skip_reason,
     observed_at as _observed_at,
     prepare_delivery_audit as _prepare_delivery_audit,

@@ -8,15 +8,15 @@ from typing import Any
 
 import pytest
 
-from k8s.failure_logging import k8s_failure_alert_smtp as smtp
-from k8s.failure_logging import k8s_failure_alert_webhook as webhook
-from k8s.failure_logging.k8s_failure_alert_notification import (
+from k8s.alerting import smtp
+from k8s.alerting import webhook
+from k8s.alerting.notification import (
     AlertMessageContext,
     build_message,
 )
-from k8s.failure_logging.k8s_failure_alert_state import FileAlertStateStore, empty_state
-from k8s.failure_logging.send_k8s_alert_digest import AlertDigest, send_digest
-from tests.support.k8s_failure_alert_test_support import set_required_smtp_env
+from k8s.alerting.state import FileAlertStateStore, empty_state
+from k8s.alerting.send_digest import AlertDigest, send_digest
+from tests.support.alerting_test_support import set_required_smtp_env
 
 
 TITLE = "Alert digest 07:00 PST: 2 warning alerts"

@@ -18,7 +18,7 @@ import shlex
 import subprocess
 import sys
 
-from k8s.failure_logging.remote_alert_env import SMTP_KEYS
+from k8s.alerting.remote_env import SMTP_KEYS
 from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[2]

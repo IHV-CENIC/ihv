@@ -67,7 +67,7 @@ class FileAlertStateStore:
     """Read and write alert state in one local JSON file.
 
     It has the ``load`` and ``write`` methods of
-    :class:`k8s.failure_logging.k8s_failure_alert_state_kubernetes.KubernetesAnnotationStateStore`,
+    :class:`k8s.alerting.state_kubernetes.KubernetesAnnotationStateStore`,
     so a caller can persist state without knowing its backend.
 
     Attributes:

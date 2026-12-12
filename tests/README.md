@@ -496,22 +496,22 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/dagster/test_dagster_run_pod_health.py`                               | pod-health policy and shell runtime                                               |
 | `ingestion/dagster/test_dagster_run_pod_health_auth.py`                          | authentication and stale-invocation policy                                        |
 | `ingestion/dagster/test_dagster_run_pod_health_manifest.py`                      | Dagster health schedule, alert identity, and RBAC                                 |
-| `k8s/failure_logging/test_send_k8s_failure_alert_transitions.py`                 | typed/file/JSON dispatch and validation pair owner                                |
-| `k8s/failure_logging/test_send_k8s_failure_alert_contracts.py`                   | notification, state-runtime, and skip-reason ownership                            |
-| `k8s/failure_logging/test_send_k8s_failure_alert_packaging.py`                   | package-import contract and embedded ConfigMap assets                             |
+| `k8s/alerting/test_send_failure_alert_transitions.py`                            | typed/file/JSON dispatch and validation pair owner                                |
+| `k8s/alerting/test_send_failure_alert_contracts.py`                              | notification, state-runtime, and skip-reason ownership                            |
+| `k8s/alerting/test_send_failure_alert_packaging.py`                              | package-import contract and embedded ConfigMap assets                             |
 | `k8s/failure_logging/test_failure_runtime_inventory.py`                          | each failure runtime file list holds every module that its files load             |
-| `k8s/failure_logging/test_send_k8s_failure_alert_command.py`                     | CLI suppression, recovery, and annotation state backends                          |
-| `k8s/failure_logging/test_failure_alert_state_kubernetes.py`                     | CronJob annotation alert-state API contract                                       |
-| `k8s/failure_logging/test_failure_alert_smtp.py`                                 | direct SMTP configuration and delivery owner                                      |
+| `k8s/alerting/test_send_failure_alert_command.py`                                | CLI suppression, recovery, and annotation state backends                          |
+| `k8s/alerting/test_state_kubernetes.py`                                          | CronJob annotation alert-state API contract                                       |
+| `k8s/alerting/test_smtp.py`                                                      | direct SMTP configuration and delivery owner                                      |
 | `k8s/monitoring/test_prometheus_alert_email_bridge.py`                           | alert selection, transitions, recovery, and outage state                          |
 | `k8s/monitoring/test_prometheus_alert_query.py`                                  | alert scope settings, scoped firing-series query, and its transport retries       |
-| `k8s/failure_logging/test_prometheus_alert_routing.py`                           | critical-only immediate delivery                                                  |
+| `k8s/monitoring/test_prometheus_alert_routing.py`                                | critical-only immediate delivery                                                  |
 | `k8s/monitoring/test_prometheus_failure_targets.py`                              | owned batch-failure targets and Job-controller rejection pages                    |
 | `k8s/monitoring/test_prometheus_failure_capture.py`                              | capture queue, state budget, receipts, and child-process errors                   |
 | `k8s/monitoring/test_prometheus_failure_archive.py`                              | one-alert archive, completion marker, and safe error details                      |
 | `k8s/monitoring/test_prometheus_alert_digest.py`                                 | digest window, history summary, Pacific text, and delivery                        |
 | `k8s/monitoring/test_prometheus_alert_digest_deployment.py`                      | digest manifest, state owner, schedule, rules, and runtime assets                 |
-| `k8s/failure_logging/test_send_k8s_alert_digest.py`                              | audited digest email, Slack blocks, and webhook posts                             |
+| `k8s/alerting/test_send_digest.py`                                               | audited digest email, Slack blocks, and webhook posts                             |
 | `k8s/monitoring/test_prometheus_alert_bridge_deployment.py`                      | bridge manifest, staged harness assets, and audit query                           |
 | `k8s/monitoring/test_alert_delivery_audit_query.py`                              | audit sources, read-only SQL, deadlines, and JSON Lines                           |
 | `sensors/chirpstack/test_archive_deadman.py`                                     | external heartbeat, SMTP state, and least privilege                               |
@@ -789,9 +789,9 @@ subprocess helpers in `shell_script_test_support.py`. Failure-logging regression
 wrapped-command alert expectations, logged-command harnesses, fake command `PATH` setup, and
 fake SMTP alert harness in `failure_logging_test_support.py`. Python failure-alert transitions
 share an isolated in-memory state store, a recording environment factory, and the audited SMTP
-environment in `k8s_failure_alert_test_support.py`, while each test retains its expected
-workload identity and notification behavior. Python subprocess regressions share static and
-sequenced text-result invocation capture plus `CompletedProcess` construction through
+environment in `alerting_test_support.py`, while each test retains its expected workload
+identity and notification behavior. Python subprocess regressions share static and sequenced
+text-result invocation capture plus `CompletedProcess` construction through
 `subprocess_test_support.py`. This covers ExifTool, failure-wrapper, embedded-GPS, extractor,
 and S3-correction suites while each test retains its exact result fields and argument
 assertions. The same owner supplies the rclone-style fixture move runner used by sorted-prefix

@@ -37,11 +37,11 @@ Python/rclone validation Jobs live at `notebooks/k8s/failure-log-validation.rbac
 `notebooks/k8s/failure-log-validation-python-rclone.jobs.yaml`.
 
 SMTP alerts are transition-based. The wrappers report both failing and successful child
-commands to `k8s.failure_logging.send_k8s_failure_alert`. The helper sends a failure email only
-when the stored workload state moves from OK/unknown to failing. Repeated failing runs update
-the state backend but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should
-also send a recovery email on failing-to-OK transitions. The default `file` backend needs a
-persistent writable mount for cross-pod dedupe. Python-wrapped CronJobs may instead select
+commands to `k8s.alerting.send_failure_alert`. The helper sends a failure email only when the
+stored workload state moves from OK/unknown to failing. Repeated failing runs update the state
+backend but do not resend mail. Set `SEND_RECOVERY_ALERTS=1` when a workload should also send a
+recovery email on failing-to-OK transitions. The default `file` backend needs a persistent
+writable mount for cross-pod dedupe. Python-wrapped CronJobs may instead select
 `kubernetes-annotation`, pass a stable CronJob through `ALERT_RESOURCE_*`, and grant that pod
 `get`/`patch` access to the named CronJob while leaving `RESOURCE_*` tied to diagnostic
 capture.
@@ -78,20 +78,16 @@ contains these files:
   dependent-resource capture, and shared selected-Pod traversal
 - `k8s.failure_logging.persist_k8s_failure_logs` - Python-native capture CLI and S3 uploader
   for Python jobs
-- `k8s.failure_logging.k8s_failure_alert_state` - JSON state persistence for workload alert
-  transitions
-- `k8s.failure_logging.k8s_failure_alert_state_kubernetes` - In-cluster CronJob annotation
-  state backend
-- `k8s.failure_logging.k8s_failure_alert_state_runtime` - Selects the local file or Kubernetes
-  annotation state store. Both stores have the same `load` and `write` methods
-- `k8s.failure_logging.k8s_failure_alert_notification` - Transition selection and SMTP message
-  composition
-- `k8s.failure_logging.k8s_failure_alert_smtp` - SMTP configuration, security, authentication,
-  and delivery
-- `k8s.failure_logging.k8s_failure_alert_delivery` - Audited send ordering that makes an
-  accepted delivery recoverable after a crash
-- `k8s.failure_logging.send_k8s_failure_alert` - Shared SMTP failure-alert sender used by
-  wrapper entrypoints and coordinator for the direct state runtime, notification, delivery, and
+- `k8s.alerting.state` - JSON state persistence for workload alert transitions
+- `k8s.alerting.state_kubernetes` - In-cluster CronJob annotation state backend
+- `k8s.alerting.state_runtime` - Selects the local file or Kubernetes annotation state store.
+  Both stores have the same `load` and `write` methods
+- `k8s.alerting.notification` - Transition selection and SMTP message composition
+- `k8s.alerting.smtp` - SMTP configuration, security, authentication, and delivery
+- `k8s.alerting.delivery` - Audited send ordering that makes an accepted delivery recoverable
+  after a crash
+- `k8s.alerting.send_failure_alert` - Shared SMTP failure-alert sender used by wrapper
+  entrypoints and coordinator for the direct state runtime, notification, delivery, and
   transport owners
 - `job_failure_logging_common.sh` - Shared target-resolution functions, a single bounded and
   fail-soft pod-owner lookup, and the colocated Bash persistence entrypoint

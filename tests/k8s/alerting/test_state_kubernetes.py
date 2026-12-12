@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from k8s.failure_logging import k8s_failure_alert_state_kubernetes as kubernetes_state
+from k8s.alerting import state_kubernetes as kubernetes_state
 from k8s.runtime import k8s_service_account
 
 from tests.support.http_response_support import FakeHTTPResponse

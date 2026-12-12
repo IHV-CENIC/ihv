@@ -239,7 +239,7 @@ def _assert_copy_sources_staged(
         pytest.param(
             "sorter",
             "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
-            "k8s/failure_logging/send_k8s_failure_alert.py",
+            "k8s/alerting/send_failure_alert.py",
             id="sorter-failure-logging",
         ),
         (

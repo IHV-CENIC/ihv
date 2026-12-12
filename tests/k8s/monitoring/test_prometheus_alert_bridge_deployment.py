@@ -159,7 +159,7 @@ def test_reconciler_uses_image_harness_and_copies_smtp_secret() -> None:
     assert "failure_alert_asset_paths" not in source
     assert "k8s/monitoring/prometheus_alert_contract.py" in asset_owner
     assert "k8s/monitoring/prometheus_alert_query.py" in asset_owner
-    assert "k8s/failure_logging/k8s_failure_alert_audit.py" in asset_owner
+    assert "k8s/alerting/audit.py" in asset_owner
     assert "ihv-prometheus-alert-email-scripts" not in source
     assert "jhub-hub-restart-email" in source
     assert "ihv-prometheus-email-smtp" in source

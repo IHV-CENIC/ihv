@@ -14,12 +14,12 @@ import sys
 import tempfile
 from typing import Any
 
-from k8s.failure_logging.k8s_failure_alert_state import (
+from k8s.alerting.state import (
     STATUS_FAILING,
     STATUS_OK,
     previous_status,
 )
-from k8s.failure_logging.k8s_failure_alert_state_kubernetes import (
+from k8s.alerting.state_kubernetes import (
     KubernetesAnnotationStateStore,
 )
 from common.config.environment import text_env
@@ -33,12 +33,12 @@ from k8s.monitoring.prometheus_failure_capture import (
     controller_event_cursor,
 )
 from k8s.monitoring.prometheus_failure_targets import controller_failure_alerts
-from k8s.failure_logging.k8s_failure_alert_monitor import (
+from k8s.alerting.monitor import (
     delivery_validation_requested as _delivery_validation_requested,
     send_delivery_validation_pair as _send_delivery_validation_pair,
     send_transition_with_json_details as _send_transition_with_json_details,
 )
-from k8s.failure_logging.send_k8s_failure_alert import (
+from k8s.alerting.send_failure_alert import (
     AlertTransition,
     send_transition,
 )

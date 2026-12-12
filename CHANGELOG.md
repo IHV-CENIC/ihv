@@ -2,6 +2,15 @@
 
 ## 2026-12-12
 
+- The 12 alert-delivery modules moved from `k8s/failure_logging/` to `k8s/alerting/`, with
+  shorter names. For example, `send_k8s_failure_alert` is now
+  `k8s.alerting.send_failure_alert`, and `remote_alert_env` is now `k8s.alerting.remote_env`.
+  The failure-logging wrappers, the Prometheus bridge, the external cluster monitor, and the
+  ChirpStack watchdogs all send through this folder. A new test keeps it free of imports from
+  those callers. The failure runtime, S3 mirror, alert audit backup, and sorter images get the
+  new paths with their next build. The Mac external monitor and the ChirpStack watchdog hosts
+  get them at their next deploy. The `k8s` guide now has one alert delivery section, and the
+  root folder table lists the new `common/` and `k8s/` subfolders.
 - `map-dagster-run-pod-health` runs operations image `cf84a471`, so a failed GraphQL health
   request names its error class. A guarded patch changed only that container at 22:04 UTC, and
   the 22:10 UTC run passed. The init container stays on failure runtime `322a63b4` until the

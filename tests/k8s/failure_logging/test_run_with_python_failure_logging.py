@@ -82,7 +82,7 @@ def test_python_wrapper_records_alerts_with_the_canonical_package_module(
     assert runner.calls[0].args == [
         sys.executable,
         "-m",
-        "k8s.failure_logging.send_k8s_failure_alert",
+        "k8s.alerting.send_failure_alert",
         "statefulset",
         "demo-sts",
         "demo-ns",
@@ -198,9 +198,9 @@ def test_python_wrapper_keeps_helper_commands_outside_process_lifecycle_owner() 
     assert "class FailureLogTarget" not in source
     assert not hasattr(failure_wrapper, "FailureLogTarget")
     assert "k8s.failure_logging.persist_k8s_failure_logs" not in source
-    assert "k8s.failure_logging.send_k8s_failure_alert" not in source
+    assert "k8s.alerting.send_failure_alert" not in source
     assert "k8s.failure_logging.persist_k8s_failure_logs" in commands_source
-    assert "k8s.failure_logging.send_k8s_failure_alert" in commands_source
+    assert "k8s.alerting.send_failure_alert" in commands_source
 
 
 def test_python_wrapper_manifest_consumers_use_the_package_entrypoint() -> None:

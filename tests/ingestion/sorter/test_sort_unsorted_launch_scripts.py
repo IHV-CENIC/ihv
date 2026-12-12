@@ -112,7 +112,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "failure_logging_asset_paths.sh" in build_script
     assert "failure_logging_asset_paths" in build_script
     assert "common/io/json_helpers.py" in asset_owner
-    assert "k8s/failure_logging/send_k8s_failure_alert.py" in asset_owner
+    assert "k8s/alerting/send_failure_alert.py" in asset_owner
     assert "psycopg2-binary>=2.9.12,<3" in dockerfile
     # test_image_source_lists.py checks that the list names the import closure.
     assert {

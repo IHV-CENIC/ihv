@@ -9,7 +9,7 @@ import pytest
 from sensors.chirpstack.local_archive import watchdog
 from k8s.monitoring import monitor_checks
 from k8s.monitoring import external_cluster_monitor as monitor
-from k8s.failure_logging.send_k8s_failure_alert import AlertTransition
+from k8s.alerting.send_failure_alert import AlertTransition
 
 
 @pytest.mark.parametrize(

@@ -41,7 +41,7 @@ fi
 # Build the environment before any remote change so that a bad Secret stops the deploy.
 # Routine mail stays off. The heartbeat reuses the audit token.
 watchdog_env=$(
-  python3 -m k8s.failure_logging.remote_alert_env \
+  python3 -m k8s.alerting.remote_env \
     --smtp-secret "$smtp_namespace/$smtp_secret" \
     --token-secret "$heartbeat_namespace/$heartbeat_secret" \
     --token-setting IHV_ARCHIVE_HEARTBEAT_TOKEN \

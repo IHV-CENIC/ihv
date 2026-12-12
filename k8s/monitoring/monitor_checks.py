@@ -13,12 +13,12 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from k8s.failure_logging.k8s_failure_alert_state import STATUS_FAILING, STATUS_OK
-from k8s.failure_logging.k8s_failure_alert_monitor import (
+from k8s.alerting.state import STATUS_FAILING, STATUS_OK
+from k8s.alerting.monitor import (
     send_delivery_validation_pair,
     send_transition_with_json_details,
 )
-from k8s.failure_logging.send_k8s_failure_alert import AlertTransition
+from k8s.alerting.send_failure_alert import AlertTransition
 
 
 _DELIVERY_VALIDATION_CHECK = "alert-delivery-validation"

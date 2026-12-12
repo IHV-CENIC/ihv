@@ -6,12 +6,12 @@ configuration comes from environment variables, usually populated by the
 ``jhub-hub-restart-email`` Secret. Missing alert configuration is treated as a skip so jobs
 without the Secret keep their original failure behavior. This module owns transition policy
 only: which transitions notify, and why one is skipped. Notification selection and message
-composition belong to :mod:`k8s.failure_logging.k8s_failure_alert_notification`; the audited
+composition belong to :mod:`k8s.alerting.notification`; the audited
 SMTP send and
-its durable record ordering belong to :mod:`k8s.failure_logging.k8s_failure_alert_delivery`;
+its durable record ordering belong to :mod:`k8s.alerting.delivery`;
 persistence-backend selection belongs to
-:mod:`k8s.failure_logging.k8s_failure_alert_state_runtime`. Helpers for Python monitors that
-call this sender belong to :mod:`k8s.failure_logging.k8s_failure_alert_monitor`.
+:mod:`k8s.alerting.state_runtime`. Helpers for Python monitors that
+call this sender belong to :mod:`k8s.alerting.monitor`.
 """
 
 from __future__ import annotations
@@ -22,23 +22,23 @@ import os
 import sys
 from typing import Any
 
-from k8s.failure_logging import k8s_failure_alert_audit as _audit
-from k8s.failure_logging import k8s_failure_alert_smtp as _smtp
-from k8s.failure_logging.k8s_failure_alert_delivery import deliver_alert as _deliver_alert
-from k8s.failure_logging.k8s_failure_alert_webhook import notify_webhook as _notify_webhook
-from k8s.failure_logging.k8s_failure_alert_notification import (
+from k8s.alerting import audit as _audit
+from k8s.alerting import smtp as _smtp
+from k8s.alerting.delivery import deliver_alert as _deliver_alert
+from k8s.alerting.webhook import notify_webhook as _notify_webhook
+from k8s.alerting.notification import (
     AlertMessageContext as _AlertMessageContext,
     select_notification_kind as _select_notification_kind,
     status_reason as _status_reason,
 )
-from k8s.failure_logging.k8s_failure_alert_state import (
+from k8s.alerting.state import (
     STATUS_FAILING,
     STATUS_OK,
     previous_status,
     record_status,
     resource_label,
 )
-from k8s.failure_logging.k8s_failure_alert_state_runtime import (
+from k8s.alerting.state_runtime import (
     AlertStateStore as _AlertStateStore,
     load_transition_state as _load_transition_state,
 )

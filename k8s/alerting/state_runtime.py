@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from k8s.failure_logging.k8s_failure_alert_state import (
+from k8s.alerting.state import (
     FileAlertStateStore,
     state_file_path,
 )
-from k8s.failure_logging.k8s_failure_alert_state_kubernetes import (
+from k8s.alerting.state_kubernetes import (
     KUBERNETES_ANNOTATION_BACKEND,
     KubernetesAnnotationStateStore,
 )
