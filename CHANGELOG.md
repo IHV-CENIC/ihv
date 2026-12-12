@@ -2,6 +2,12 @@
 
 ## 2026-12-12
 
+- The three sensor-only config modules in `common/config/` are now one module,
+  `sensors/transport/service_config.py`. It loads a YAML config section, decides TLS
+  verification, detects placeholder values, and normalizes the InfluxDB and ThingsBoard base
+  URLs. The InfluxDB and ThingsBoard clients each import it once in place of three modules. Its
+  test now also covers the placeholder rule and the section loader. The reconciliation image
+  gets the new path with its next build.
 - Four GIS format helpers moved to `common/gis/`: `coordinate_parsing`, `xml_namespaces`,
   `kml_tree_queries`, and `kml_polygon_geometry`. Ingestion and the sorter read KML and GPX
   through them, so these imports no longer reach into `GIS/`. The GIS file names and the GIS

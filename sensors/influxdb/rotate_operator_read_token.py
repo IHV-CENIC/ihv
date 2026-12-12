@@ -33,9 +33,8 @@ from sensors.influxdb.operator_read_token import (
     write_private_config,
 )
 from sensors.influxdb.write_transport import post_line_protocol
-from common.config import config_loading
 from common.io.json_helpers import emit_json_report, required_json_text as _required_json_text
-from common.config.service_urls import normalize_influxdb_base_url
+from sensors.transport.service_config import build_ssl_context, normalize_influxdb_base_url
 from common.values.time_helpers import utc_now_iso
 
 
@@ -55,7 +54,7 @@ def _admin_context(config: dict[str, Any], token: str) -> InfluxRequestContext:
         config=config,
         headers={"Authorization": f"Token {token}"},
         auth_mode="operator-token",
-        ssl_context=config_loading.build_ssl_context(config),
+        ssl_context=build_ssl_context(config),
     )
 
 

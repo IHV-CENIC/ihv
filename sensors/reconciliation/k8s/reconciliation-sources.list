@@ -1,8 +1,5 @@
 common/config/__init__.py
-common/config/config_loading.py
-common/config/config_placeholders.py
 common/config/environment.py
-common/config/service_urls.py
 common/io/file_hashes.py
 common/io/json_helpers.py
 common/postgres/json_adapter.py
@@ -65,3 +62,4 @@ sensors/thingsboard/thingsboard_telemetry_writes.py
 sensors/thingsboard/thingsboard_transport.py
 sensors/thingsboard/ts_kv.py
 sensors/transport/http_transport.py
+sensors/transport/service_config.py

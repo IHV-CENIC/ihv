@@ -13,10 +13,12 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
-from common.config import config_loading
-from common.config.config_loading import load_config_section
-from common.config.config_placeholders import is_placeholder
-from common.config.service_urls import normalize_influxdb_base_url
+from sensors.transport.service_config import (
+    build_ssl_context,
+    is_placeholder,
+    load_config_section,
+    normalize_influxdb_base_url,
+)
 
 
 INFLUXDB_CREDENTIALS_PATH = Path("_private/credentials/influxdb-credentials.secret.yaml")
@@ -143,7 +145,7 @@ def load_request_context(config_path: Path) -> InfluxRequestContext:
     config = load_config(config_path)
     base_url = normalize_influxdb_base_url(str(config.get("url", "")))
     headers, auth_mode = build_auth_headers(config)
-    ssl_context = config_loading.build_ssl_context(config)
+    ssl_context = build_ssl_context(config)
     if auth_mode == "basic-bootstrap":
         headers, auth_mode = signin_session_headers(
             base_url=base_url,

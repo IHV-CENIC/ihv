@@ -64,8 +64,9 @@ choice.
        `kml_tree_queries`, and `kml_polygon_geometry`. `gis_files` and `text_normalization`
        hold GIS decisions, so they stay in `GIS/common`.
        `tests/common/test_package_direction.py` guards `common/`. (slice 11)
-9. [ ] Sensor-only config (`common/config/service_urls`, `config_loading`,
-       `config_placeholders`) to `sensors/`. `k8s/runtime/incluster_runtime.py` to `common/`.
+9. [/] Sensor-only config: `service_urls`, `config_loading`, and `config_placeholders` are one
+   module, `sensors/transport/service_config.py` (slice 12). Next: `k8s/runtime`
+   `incluster_runtime` and `k8s_service_account` to `common/kubernetes/`, as one pair.
 
 ### Wave 3: moves between domains
 
@@ -208,6 +209,9 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   missed three paths that tests build from parts, such as `REPO_ROOT / "GIS" / "kmz" / ...`. We
   fixed them by hand. Follow-up: the mover could report a split path join that ends in a moved
   file name.
+- Slice 12: the three sensor-only config modules merged into
+  `sensors/transport/service_config.py`. The mover moved `config_loading` and its test. We
+  merged the other two modules and the import lines of four callers by hand.
 
 ## Images and Mac bundles with changed code
 
@@ -219,3 +223,4 @@ blocks with no domain rules. Tests mirror the source sub-packages.
 - Slice 10 (`common/postgres`): Dagster, sorter, sensor ingestion, reconciliation, Field
   Capture and Field Capture STT.
 - Slice 11 (`common/gis`): Dagster and sorter.
+- Slice 12 (`sensors/transport/service_config`): reconciliation.
