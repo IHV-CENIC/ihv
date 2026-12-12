@@ -7,7 +7,7 @@ from importlib.util import find_spec
 import pytest
 
 from sensors.chirpstack.local_archive import payloads as archive_payloads
-from sensors.influxdb import fleet_backfill_serialization
+from sensors.replay.fleet import serialization
 from sensors.purpleair import api_telemetry as purpleair_api_telemetry
 from sensors.purpleair import telemetry as purpleair_telemetry
 from sensors.purpleair import telemetry_values as purpleair_telemetry_values
@@ -245,7 +245,7 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
     assert not hasattr(block_gdd_telemetry, "_finite_value")
     assert not hasattr(ksts_daily_summary_gaps, "_finite_temperature")
     assert ts_kv.exact_int is numeric_values.exact_int
-    assert fleet_backfill_serialization._exact_int is numeric_values.exact_int
+    assert serialization._exact_int is numeric_values.exact_int
     assert influx_history._exact_int is numeric_values.exact_int
     assert influx_history._finite_float is numeric_values.finite_float
     for consumer in (

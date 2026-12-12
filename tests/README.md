@@ -293,9 +293,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `dev/checks/test_validation_gates.py`                                            | tracked-file parser and lint-gate ownership                                       |
 | `sensors/thingsboard/test_sync_thingsboard_device_blocks.py`                     | complete block-sync admission, preview, and authenticated execution               |
 | `sensors/thingsboard/test_device_owners.py`                                      | direct query, indexed snapshot, and inventory owners                              |
-| `sensors/influxdb/test_thingsboard_fleet_influx_backfill.py`                     | shared fleet discovery, execution, and owner boundaries                           |
-| `sensors/influxdb/test_thingsboard_fleet_influx_planning.py`                     | packet, source, time, point, and line policy                                      |
-| `sensors/influxdb/test_dragino_numeric_history_rebuild.py`                       | artifact assembly, cleanup, and mutation guards                                   |
+| `sensors/replay/fleet/test_backfill.py`                                          | shared fleet discovery, execution, and owner boundaries                           |
+| `sensors/replay/fleet/test_planning.py`                                          | packet, source, time, point, and line policy                                      |
+| `sensors/replay/dragino_numeric/test_rebuild_history.py`                         | artifact assembly, cleanup, and mutation guards                                   |
 | `GIS/ugcs/test_extract_route_boundaries.py`                                      | UgCS route-boundary KML extraction and shared mutation                            |
 | `GIS/ugcs/test_route_sources.py`                                                 | UgCS source loading and shared S3 transport boundary                              |
 | `GIS/ugcs/test_extract_route_summaries.py`                                       | segment values, aggregation, and CSV export flow                                  |

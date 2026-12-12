@@ -10,7 +10,7 @@ from sensors.reconciliation.reconcile_thingsboard_only_frames import (
     reported_frame_identities,
     sensor_uplink_from_packet,
 )
-from sensors.influxdb.fleet_backfill_packets import ChirpStackTarget
+from sensors.replay.fleet.packets import ChirpStackTarget
 
 
 def test_thingsboard_only_packet_preserves_identity_payload_and_timestamp() -> None:

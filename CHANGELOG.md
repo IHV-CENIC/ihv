@@ -2,6 +2,15 @@
 
 ## 2026-12-12
 
+- The sensor history repair tools now live in `sensors/replay/`, with one subfolder for each
+  family: `fleet/` for the ThingsBoard fleet backfill, `dragino_numeric/` for the Dragino
+  numeric rebuild, `se01/` for the SE01 history replay, and `atmos41/` for the ATMOS 41 payload
+  backfill. The primary-device window replay sits at the folder root. The 23 modules came from
+  `sensors/influxdb/` and `sensors/chirpstack/`, and their names lost the repeated family
+  prefix. For example, `fleet_backfill_planning` is now `sensors.replay.fleet.planning`. These
+  tools read one store and write another, so the move ends the import cycle between
+  `sensors/influxdb` and `sensors/chirpstack`. A new test keeps that cycle closed. The
+  reconciliation image gets the new paths with its next build.
 - We compared the retired Dagster claims with West, and both archives matched their receipts.
   The West run storage holds all 273 archived runs. Live PostGIS holds every archived dataset
   with a DJI capture key. Only the archives keep 171 older reports, the runs' step outputs,

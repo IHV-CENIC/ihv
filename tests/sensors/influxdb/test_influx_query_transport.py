@@ -179,8 +179,8 @@ def test_flux_query_consumers_use_the_direct_transport_owner() -> None:
 
     repository = Path(__file__).resolve().parents[3]
     for relative_path in (
-        "sensors/influxdb/fleet_backfill_influx.py",
-        "sensors/influxdb/replay_primary_device_window.py",
+        "sensors/replay/fleet/influx.py",
+        "sensors/replay/primary_device_window.py",
         "sensors/purpleair/historical/verify.py",
     ):
         source = (repository / relative_path).read_text(encoding="utf-8")

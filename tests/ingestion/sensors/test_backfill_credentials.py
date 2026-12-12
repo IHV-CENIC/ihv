@@ -27,7 +27,7 @@ def test_se01_reconciliation_has_no_implicit_writer_or_public_read_fallback(
 ):
     """Require ``INFLUXDB_READ_TOKEN`` before network access and never use the writer token."""
     import sys
-    from sensors.chirpstack import reconcile_dragino_se01_history as history
+    from sensors.replay.se01 import reconcile_history as history
 
     monkeypatch.setattr(
         sys,

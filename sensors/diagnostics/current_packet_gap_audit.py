@@ -18,7 +18,7 @@ from sensors.reconciliation.sensor_store_connections import (
     connect_map_postgres,
     connect_thingsboard,
 )
-from sensors.influxdb.fleet_backfill_sources import read_thingsboard_devices
+from sensors.replay.fleet.sources import read_thingsboard_devices
 from sensors.thingsboard.ts_kv import frame_counter_key_id
 
 

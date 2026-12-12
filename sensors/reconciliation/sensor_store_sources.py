@@ -13,7 +13,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from sensors.influxdb.fleet_backfill_sources import read_thingsboard_devices
+from sensors.replay.fleet.sources import read_thingsboard_devices
 
 
 @dataclass(frozen=True)

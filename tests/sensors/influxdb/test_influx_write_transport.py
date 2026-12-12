@@ -173,12 +173,12 @@ def test_all_line_write_consumers_use_the_direct_transport_owner() -> None:
 
     repository = Path(__file__).resolve().parents[3]
     bucket_writers = (
-        "sensors/influxdb/dragino_numeric_mutation.py",
-        "sensors/influxdb/fleet_backfill_influx.py",
-        "sensors/influxdb/replay_primary_device_window.py",
+        "sensors/replay/dragino_numeric/mutation.py",
+        "sensors/replay/fleet/influx.py",
+        "sensors/replay/primary_device_window.py",
     )
     endpoint_owners = (
-        "sensors/chirpstack/backfill_atmos41_influx.py",
+        "sensors/replay/atmos41/backfill_influx.py",
         "sensors/chirpstack/sync_influxdb_integration_token.py",
         "sensors/purpleair/influxdb_sink.py",
     )
@@ -203,7 +203,7 @@ def test_all_line_write_consumers_use_the_direct_transport_owner() -> None:
     assert "bucket_write_endpoint" in purpleair_source
     assert "/api/v2/write" not in purpleair_source
 
-    mutation_source = (repository / "sensors/influxdb/dragino_numeric_mutation.py").read_text(
+    mutation_source = (repository / "sensors/replay/dragino_numeric/mutation.py").read_text(
         encoding="utf-8"
     )
     assert "post_payload" in mutation_source

@@ -200,9 +200,9 @@ def test_exact_environment_consumers_use_the_shared_owner() -> None:
         Path("sensors/chirpstack/local_archive/mqtt_archive.py"),
         Path("sensors/chirpstack/local_archive/status.py"),
         Path("sensors/reconciliation/sensor_store_reconciliation_job.py"),
-        Path("sensors/influxdb/backfill_thingsboard_fleet.py"),
-        Path("sensors/influxdb/rebuild_dragino_numeric_history.py"),
-        Path("sensors/influxdb/replay_primary_device_window.py"),
+        Path("sensors/replay/fleet/backfill_thingsboard.py"),
+        Path("sensors/replay/dragino_numeric/rebuild_history.py"),
+        Path("sensors/replay/primary_device_window.py"),
         Path("ingestion/sensors/merge_backfill_reports.py"),
     )
     for path in consumers:

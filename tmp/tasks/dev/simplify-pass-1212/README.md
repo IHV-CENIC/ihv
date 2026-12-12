@@ -82,9 +82,10 @@ choice.
     ships them for commands in its Pods.
 12. [x] Alert delivery (12 modules) from `k8s/failure_logging` to `k8s/alerting/` (slice 15).
         Images: failure-runtime, s3-mirror, alert-audit-backup, sorter. Mac bundles change.
-13. [ ] Replay: `sensors/influxdb` fleet backfill and Dragino numeric history plus the
-        chirpstack SE01 and ATMOS replay modules to `sensors/replay/`. Ends the chirpstack and
-        influxdb cycle. Reconciliation image stages 6.
+13. [x] Replay (slice 16, with the Dragino numeric family and family subfolders):
+        `sensors/influxdb` fleet backfill and Dragino numeric history plus the chirpstack SE01
+        and ATMOS replay modules to `sensors/replay/`. Ends the chirpstack and influxdb cycle.
+        Reconciliation image stages 6.
 14. [ ] `sensors/influxdb/probe_depths*` to `sensors/inventory/`. `kubectl_batch_api` to
         `ingestion/kubernetes/`.
 
@@ -232,6 +233,13 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   and two source guards. We added a direction test for `k8s/alerting`. No live manifest names
   an alert module, and each image or Mac bundle ships the shell callers and the modules
   together. Follow-up: the mover keeps old bound names as aliases after a rename.
+- Slice 16: 23 history repair modules moved to `sensors/replay/` in four family subfolders, and
+  8 tests followed. We added the Dragino numeric family, because its planning and artifact
+  modules import the fleet backfill. Without it the move would make a new cycle. The mover
+  rewrote 42 files. By hand we renamed the old-name aliases in six tests, fixed six source
+  guards and one retired-path guard, re-sorted the reconciliation list, and replaced 21 bare
+  file names in two sensor guides. We added a direction test, and `sensors/influxdb` now
+  imports no `sensors/chirpstack` module.
 
 ## Images and Mac bundles with changed code
 
@@ -248,3 +256,4 @@ blocks with no domain rules. Tests mirror the source sub-packages.
 - Slice 14 (`GIS/ugcs`, `GIS/sensor_sheet`): Dagster.
 - Slice 15 (`k8s/alerting`): failure runtime, S3 mirror, alert audit backup, and sorter. Mac:
   the external cluster monitor and the ChirpStack watchdog bundles.
+- Slice 16 (`sensors/replay`): reconciliation.

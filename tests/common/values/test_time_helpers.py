@@ -261,9 +261,9 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
         "sensors/reconciliation/sensor_store_frame_identity.py",
         "sensors/reconciliation/sensor_store_parity.py",
         "sensors/chirpstack/history_recovery.py",
-        "sensors/influxdb/dragino_numeric_materialization.py",
-        "sensors/influxdb/fleet_backfill_influx.py",
-        "sensors/influxdb/fleet_backfill_execution.py",
+        "sensors/replay/dragino_numeric/materialization.py",
+        "sensors/replay/fleet/influx.py",
+        "sensors/replay/fleet/execution.py",
         "GIS/ugcs/route_summary_values.py",
     )
     for relative_path in consumers:
@@ -280,9 +280,7 @@ def test_unix_millisecond_rendering_has_one_shared_owner() -> None:
         encoding="utf-8"
     )
     assert "def format_frame_timestamp(" not in frame_source
-    planning_source = (ROOT / "sensors/influxdb/fleet_backfill_planning.py").read_text(
-        encoding="utf-8"
-    )
+    planning_source = (ROOT / "sensors/replay/fleet/planning.py").read_text(encoding="utf-8")
     assert "def flux_timestamp(" not in planning_source
 
 
@@ -296,7 +294,7 @@ def test_aware_rfc3339_rendering_has_one_shared_owner() -> None:
         "sensors/chirpstack/em500_rf_extension_audit.py",
         "sensors/chirpstack/audit_em500_rf.py",
         "sensors/chirpstack/em500_rf_window_analysis.py",
-        "sensors/influxdb/replay_primary_device_window.py",
+        "sensors/replay/primary_device_window.py",
         "sensors/chirpstack/local_archive/cutover.py",
         "sensors/chirpstack/audit_em500_dr2_extension.py",
         "sensors/chirpstack/probe_em500_status.py",
@@ -320,7 +318,7 @@ def test_timezone_qualified_runtime_parsing_has_one_shared_owner() -> None:
 
     consumers = (
         "sensors/purpleair/telemetry_values.py",
-        "sensors/influxdb/dragino_numeric_mutation.py",
+        "sensors/replay/dragino_numeric/mutation.py",
         "sensors/chirpstack/device_event_capture.py",
         "sensors/chirpstack/em500_rf_extension_audit.py",
         "sensors/chirpstack/local_archive/watchdog.py",

@@ -22,12 +22,6 @@ k8s/runtime/incluster_runtime.py
 sensors/chirpstack/__init__.py
 sensors/chirpstack/client.py
 sensors/chirpstack/history_recovery.py
-sensors/influxdb/dragino_numeric_schema.py
-sensors/influxdb/fleet_backfill_influx.py
-sensors/influxdb/fleet_backfill_packets.py
-sensors/influxdb/fleet_backfill_planning.py
-sensors/influxdb/fleet_backfill_serialization.py
-sensors/influxdb/fleet_backfill_sources.py
 sensors/influxdb/line_protocol.py
 sensors/influxdb/query_transport.py
 sensors/influxdb/sensor_notebook.py
@@ -55,6 +49,12 @@ sensors/reconciliation/sensor_store_sources.py
 sensors/reconciliation/thingsboard_payload_repair_plan.py
 sensors/reconciliation/thingsboard_payload_repair_reads.py
 sensors/reconciliation/thingsboard_payload_repair_writes.py
+sensors/replay/dragino_numeric/schema.py
+sensors/replay/fleet/influx.py
+sensors/replay/fleet/packets.py
+sensors/replay/fleet/planning.py
+sensors/replay/fleet/serialization.py
+sensors/replay/fleet/sources.py
 sensors/thingsboard/apogee_uv_records.py
 sensors/thingsboard/thingsboard_auth.py
 sensors/thingsboard/thingsboard_telemetry_batches.py

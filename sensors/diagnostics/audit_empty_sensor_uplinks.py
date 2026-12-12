@@ -11,7 +11,7 @@ import os
 import psycopg2
 
 from sensors.thingsboard.ts_kv import source_value_from_columns, value_columns
-from sensors.influxdb.fleet_backfill_sources import read_thingsboard_devices
+from sensors.replay.fleet.sources import read_thingsboard_devices
 
 
 def required(name: str) -> str:

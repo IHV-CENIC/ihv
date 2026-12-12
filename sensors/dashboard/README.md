@@ -1159,7 +1159,7 @@ frame has no surviving payload measurement. See
 [atmos41-influx-auth-gap.json](../../tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-auth-gap.json)
 and
 [atmos41-influx-payload-backfill.json](../../tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-payload-backfill.json).
-The dependency-free `sensors.influxdb.atmos41_payload_plan` owns the exact source-window,
+The dependency-free `sensors.replay.atmos41.payload_plan` owns the exact source-window,
 timestamp-parity, line-rendering, exclusion, and report contracts. The ChirpStack command owns
 only live service discovery, guarded writes, report persistence, and CLI diagnostics.
 
@@ -1221,32 +1221,34 @@ Fleet recovery splits across direct owners:
 
 - `sensors/thingsboard/ts_kv.py` owns the typed ThingsBoard value columns, their row decode,
   and the key-ID lookups.
-- `fleet_backfill_packets.py` owns source-packet projection over that decode.
-- `fleet_backfill_planning.py` owns safe frame-counter correlation and missing-point selection.
+- `sensors/replay/fleet/packets.py` owns source-packet projection over that decode.
+- `sensors/replay/fleet/planning.py` owns safe frame-counter correlation and missing-point
+  selection.
 - `common.values.time_helpers` owns direct shared RFC 3339 and Unix-millisecond rendering.
 - `sensor_store_payload_reads.py` shares frame conversion and payload grouping across both
   stores. Readers retain their key mappings; only ThingsBoard skips null encoded values.
 - `payload_scalars.py` owns shared repair-safe scalar semantics, including scalar admission for
   sensor-store parity projection. The projection retains null skipping and key-conflict checks.
-- `fleet_backfill_execution.py` owns matched-source composition inside its open-connection
-  plan. Source reads, typed packet projection, and missing-point policy share that context.
-- `fleet_backfill_serialization.py` owns canonical Influx rendering.
+- `sensors/replay/fleet/execution.py` owns matched-source composition inside its
+  open-connection plan. Source reads, typed packet projection, and missing-point policy share
+  that context.
+- `sensors/replay/fleet/serialization.py` owns canonical Influx rendering.
 
 Packet and line-protocol owners share finite exact-integer normalization from
 `common.values.numeric_values`. They retain ThingsBoard storage and diagnostic policy. Fleet
 query, report, and Dragino artifact owners select their exact precision directly. They use no
 fleet-local timestamp facade.
 
-`fleet_backfill_sources.py` projects the shared ChirpStack tenant-device traversal into
+`sensors/replay/fleet/sources.py` projects the shared ChirpStack tenant-device traversal into
 recovery targets. It retains ThingsBoard source reads and identity matching. Its ChirpStack
 import remains discovery-local, so the database-only helpers stay available in the slim
 sensor-reconciliation image. Primary-device line-protocol replay uses the same shared parser to
 retain full nanosecond identity without a second regex contract.
 
-Primitive Influx transport stays in `fleet_backfill_influx.py`.
-`fleet_backfill_reconciliation.py` shares ordinary and selected-device read selection across
-frame-time and payload-presence reads. It owns exact post-write identity comparison.
-`fleet_backfill_execution.py` retains ThingsBoard orchestration and guarded writes, with
+Primitive Influx transport stays in `sensors/replay/fleet/influx.py`.
+`sensors/replay/fleet/reconciliation.py` shares ordinary and selected-device read selection
+across frame-time and payload-presence reads. It owns exact post-write identity comparison.
+`sensors/replay/fleet/execution.py` retains ThingsBoard orchestration and guarded writes, with
 private source planning and credential-free reports bound to its typed execution plan. It
 closes ThingsBoard before Influx writes. Focused tests keep pure packet, source, time, point,
 and line policy separate from effectful execution, replay admission, and direct-owner source
@@ -1350,19 +1352,21 @@ credential-free plan, apply, and verification evidence.
 The Dragino rebuild command keeps read-only and destructive responsibilities separate. Six
 modules split it:
 
-- `dragino_numeric_schema.py` owns the numeric field names shared by source selection, packet
-  planning, and fleet serialization.
-- `dragino_numeric_planning.py` owns numeric value validation and timestamp policy.
-- `dragino_numeric_sources.py` owns bounded ThingsBoard cursors.
-- `dragino_numeric_artifact.py` owns per-target database lifecycles, concurrent gzip-member
-  construction, deterministic joining, and partial-file cleanup. One typed source plan binds
-  target order, matches, key IDs, inclusive bounds, and frame timestamps across every worker.
-  The independent connection factory stays outside that credential-free plan.
-- `dragino_numeric_materialization.py` discovers the eight exact sources and collects canonical
-  frame timestamps. It hashes and reports the assembled artifact without mutation.
-- `dragino_numeric_mutation.py` admits apply or replay only after it verifies the persisted
-  report state and artifact digest. It then owns the primary/standby delete and primary write
-  ordering.
+- `sensors/replay/dragino_numeric/schema.py` owns the numeric field names shared by source
+  selection, packet planning, and fleet serialization.
+- `sensors/replay/dragino_numeric/planning.py` owns numeric value validation and timestamp
+  policy.
+- `sensors/replay/dragino_numeric/sources.py` owns bounded ThingsBoard cursors.
+- `sensors/replay/dragino_numeric/artifact.py` owns per-target database lifecycles, concurrent
+  gzip-member construction, deterministic joining, and partial-file cleanup. One typed source
+  plan binds target order, matches, key IDs, inclusive bounds, and frame timestamps across
+  every worker. The independent connection factory stays outside that credential-free plan.
+- `sensors/replay/dragino_numeric/materialization.py` discovers the eight exact sources and
+  collects canonical frame timestamps. It hashes and reports the assembled artifact without
+  mutation.
+- `sensors/replay/dragino_numeric/mutation.py` admits apply or replay only after it verifies
+  the persisted report state and artifact digest. It then owns the primary/standby delete and
+  primary write ordering.
 
 The shared Influx mutation transport executes both authenticated POST shapes.
 

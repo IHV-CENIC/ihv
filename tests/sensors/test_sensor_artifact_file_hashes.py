@@ -11,7 +11,7 @@ import pytest
 
 from common.io.file_hashes import sha256_file
 from sensors.reconciliation import sensor_store_reconciliation_job as reconciliation
-from sensors.influxdb import dragino_numeric_mutation as mutation
+from sensors.replay.dragino_numeric import mutation
 
 
 @pytest.mark.parametrize("content", [b"", bytes(range(256)), b"report\x00" * 400_000])

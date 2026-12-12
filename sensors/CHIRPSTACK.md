@@ -935,13 +935,13 @@ A bounded SE01 archive plan identifies 40 possible gap records and holds 1,240 o
 clock check uses 387 accepted normal/history pairs and has a maximum held-out receive-time
 error of 1.167 seconds. This does not prove a missing observation's source time. The
 [candidate plan](../tmp/tasks/sensors/chirpstack/evidence/se01-replay-plan-2026-09-30.json)
-records each source entry and estimate. `reconcile_dragino_se01_history.py` can store these
-entries in separate ThingsBoard and InfluxDB candidate series. It checks for nearby canonical
-data, rejects source conflicts, and reads back both stores. It does not write canonical soil
-measurements. The 40 candidate records were written and read back in both sinks. An idempotent
-rerun found no missing candidate record or conflict. The October 11 readback confirms all 40
-records and their 18 original source envelopes remain retained. Both stores preserve
-`sample_time_proven=false`. Keep `0x31` disabled.
+records each source entry and estimate. `sensors/replay/se01/reconcile_history.py` can store
+these entries in separate ThingsBoard and InfluxDB candidate series. It checks for nearby
+canonical data, rejects source conflicts, and reads back both stores. It does not write
+canonical soil measurements. The 40 candidate records were written and read back in both sinks.
+An idempotent rerun found no missing candidate record or conflict. The October 11 readback
+confirms all 40 records and their 18 original source envelopes remain retained. Both stores
+preserve `sample_time_proven=false`. Keep `0x31` disabled.
 
 Reopen natural SDI validation when its first real FPort 3 frame is retained. Reopen canonical
 replay when independent sample-time and event-identity proof changes. Repeat the bounded check
@@ -1086,10 +1086,10 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
   sink, Dragino numeric rebuild, and primary-replica replay commands. Its complete record
   renderer sorts tags and fields for PurpleAir and archive payloads without converting
   timestamps.
-- `sensors/influxdb/atmos41_payload_plan.py` owns the bounded ATMOS source contract,
+- `sensors/replay/atmos41/payload_plan.py` owns the bounded ATMOS source contract,
   timestamp-parity admission, typed payload rendering, exclusions, and credential-free report
-  schema. `backfill_atmos41_influx.py` retains live ThingsBoard and ChirpStack discovery,
-  guarded Influx writes, report persistence, and CLI diagnostics.
+  schema. `sensors/replay/atmos41/backfill_influx.py` retains live ThingsBoard and ChirpStack
+  discovery, guarded Influx writes, report persistence, and CLI diagnostics.
 - `sensors/transport/http_transport.py` owns shared GET/POST request construction and bounded
   response opening plus environmental decoding and complete success/HTTP-error response
   capture. `sensors/influxdb/write_transport.py` retains InfluxDB token authentication and
@@ -1103,36 +1103,36 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 - `sensors/thingsboard/ts_kv.py` owns the typed ThingsBoard value columns, their row decode,
   and the telemetry key-ID lookups, including `packet_key_ids` for the fleet backfill. Its
   `integer_value` uses `common.values.numeric_values` for finite exact-integer normalization.
-  `sensors/influxdb/fleet_backfill_packets.py` owns packet-correlation field validation and
-  complete source-packet projection over that decode.
-- `sensors/influxdb/fleet_backfill_planning.py` owns safe frame-counter timestamp correlation
-  and missing-point selection. `fleet_backfill_serialization.py` owns canonical field typing,
+  `sensors/replay/fleet/packets.py` owns packet-correlation field validation and complete
+  source-packet projection over that decode.
+- `sensors/replay/fleet/planning.py` owns safe frame-counter timestamp correlation and
+  missing-point selection. `sensors/replay/fleet/serialization.py` owns canonical field typing,
   tags, and Influx line rendering over the same exact-integer primitive. All three remain free
   of live service dependencies.
-- `sensors/influxdb/fleet_backfill_sources.py` owns ChirpStack target discovery, ThingsBoard
-  identity matching, and bounded typed source reads.
-- `sensors/influxdb/fleet_backfill_influx.py` owns canonical frame/payload presence queries,
+- `sensors/replay/fleet/sources.py` owns ChirpStack target discovery, ThingsBoard identity
+  matching, and bounded typed source reads.
+- `sensors/replay/fleet/influx.py` owns canonical frame/payload presence queries,
   counter-reset-aware frame-index merging, bounded writes, and shared direct-recovery defaults.
-- `sensors/influxdb/fleet_backfill_contracts.py` owns immutable execution settings plus
-  timestamp-window and replay admission. `fleet_backfill_execution.py` owns the ThingsBoard
-  connection lifecycle, target/source orchestration, planning, optional writes, exact identity
+- `sensors/replay/fleet/contracts.py` owns immutable execution settings plus timestamp-window
+  and replay admission. `sensors/replay/fleet/execution.py` owns the ThingsBoard connection
+  lifecycle, target/source orchestration, planning, optional writes, exact identity
   verification, and credential-free report assembly over its private typed execution plan. It
   reuses `common.values.summary_values` for deterministic counts.
-  `backfill_thingsboard_fleet.py` retains only CLI defaults and arguments, environment
-  credentials, report persistence, and diagnostics.
-- `sensors/influxdb/dragino_numeric_schema.py` owns the numeric field names shared by source
+  `sensors/replay/fleet/backfill_thingsboard.py` retains only CLI defaults and arguments,
+  environment credentials, report persistence, and diagnostics.
+- `sensors/replay/dragino_numeric/schema.py` owns the numeric field names shared by source
   selection, packet planning, and fleet serialization.
-- `sensors/influxdb/dragino_numeric_planning.py` owns numeric value validation,
-  frame-correlated timestamp admission, and typed packet-line planning without live service
-  dependencies. `dragino_numeric_sources.py` owns numeric key lookup and merged server-side
+- `sensors/replay/dragino_numeric/planning.py` owns numeric value validation, frame-correlated
+  timestamp admission, and typed packet-line planning without live service dependencies.
+  `sensors/replay/dragino_numeric/sources.py` owns numeric key lookup and merged server-side
   ThingsBoard cursors.
-- `sensors/influxdb/dragino_numeric_materialization.py` owns read-only eight-device discovery,
+- `sensors/replay/dragino_numeric/materialization.py` owns read-only eight-device discovery,
   concurrent target materialization, gzip assembly, count invariants, artifact hashing, and
   credential-free reporting.
-- `sensors/influxdb/dragino_numeric_mutation.py` owns applied-state and artifact-hash
-  admission, exact primary/standby measurement deletion, primary artifact writes, and repaired
-  direct-replication replay. `rebuild_dragino_numeric_history.py` only parses and dispatches
-  the three public modes.
+- `sensors/replay/dragino_numeric/mutation.py` owns applied-state and artifact-hash admission,
+  exact primary/standby measurement deletion, primary artifact writes, and repaired
+  direct-replication replay. `sensors/replay/dragino_numeric/rebuild_history.py` only parses
+  and dispatches the three public modes.
 - [em500-co2-1-history-proof.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-1-history-proof.json)
   preserves the redacted, correlated original transmission and confirmed no-data repeat
   evidence.
