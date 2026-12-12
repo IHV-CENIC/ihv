@@ -5,13 +5,13 @@ from __future__ import annotations
 from functools import partial
 from typing import Any
 
-from sensors.dashboard.thingsboard.gdd_dashboard_layout import (
+from sensors.dashboard.thingsboard.gdd.dashboard_layout import (
     build_gdd_dashboard_layout as _build_gdd_dashboard_layout,
 )
-from sensors.dashboard.thingsboard.gdd_dashboard_timewindow import (
+from sensors.dashboard.thingsboard.gdd.dashboard_timewindow import (
     configure_gdd_timewindow as _configure_gdd_timewindow,
 )
-from sensors.dashboard.thingsboard.gdd_dashboard_widgets import (
+from sensors.dashboard.thingsboard.gdd.dashboard_widgets import (
     build_gdd_dashboard_widgets as _build_gdd_dashboard_widgets,
 )
 from sensors.dashboard.thingsboard.thingsboard_dashboard_templates import (

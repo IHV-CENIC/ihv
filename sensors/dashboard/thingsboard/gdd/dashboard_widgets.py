@@ -1,7 +1,7 @@
 """Build widgets and layout cells for the Growing Degree Days dashboard.
 
 Chart-series keys, post-processing, and axis policy live in
-:mod:`sensors.dashboard.thingsboard.gdd_dashboard_series`.
+:mod:`sensors.dashboard.thingsboard.gdd.dashboard_series`.
 """
 
 from __future__ import annotations
@@ -12,17 +12,17 @@ from sensors.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID as _ATMOS41_DEVICE_ID,
     KSTS_DEVICE_ID as _KSTS_DEVICE_ID,
 )
-from sensors.dashboard.thingsboard.gdd_dashboard_series import (
+from sensors.dashboard.thingsboard.gdd.dashboard_series import (
     ATMOS_AVAILABLE_YEAR_POST_FUNC as _ATMOS_AVAILABLE_YEAR_POST_FUNC,
     SEASON_TEMPERATURE_POST_FUNC as _SEASON_TEMPERATURE_POST_FUNC,
     build_gdd_data_key as _build_gdd_data_key,
     build_post_processed_temperature_key as _build_temperature_data_key,
     configure_gdd_axes as _configure_gdd_axes,
 )
-from sensors.dashboard.thingsboard.gdd_multi_year_widget import (
+from sensors.dashboard.thingsboard.gdd.multi_year_widget import (
     dashboard_widget as multi_year_dashboard_widget,
 )
-from sensors.dashboard.thingsboard.gdd_year_selector_widget import dashboard_widget
+from sensors.dashboard.thingsboard.gdd.year_selector_widget import dashboard_widget
 from sensors.thingsboard.hybrid_gdd_records import (
     CUMULATIVE_GDD_KEY,
     DAILY_GDD_KEY,

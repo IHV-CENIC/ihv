@@ -13,16 +13,16 @@ from typing import Any as _Any
 from sensors.dashboard.thingsboard.thingsboard_dashboard_helpers import (
     DashboardLayoutSource as _DashboardLayoutSource,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_existing import (
+from sensors.dashboard.thingsboard.soil.block_dashboard_existing import (
     existing_widget_id_for_group as _existing_widget_id_for_group,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
+from sensors.dashboard.thingsboard.soil.block_dashboard_widgets import (
     configured_widget as _configured_widget,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
+from sensors.dashboard.thingsboard.soil.block_dashboard_widgets import (
     widget_id_for_block as _widget_id_for_block,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_block_entries import (
+from sensors.dashboard.thingsboard.soil.block_entries import (
     WidgetEntry as _WidgetEntry,
     ordered_widget_groups as _ordered_widget_groups,
 )

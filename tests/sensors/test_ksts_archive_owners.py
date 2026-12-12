@@ -301,7 +301,7 @@ def test_ksts_archive_owners_do_not_restore_the_aggregate_import_surface() -> No
         for path in (
             "sensors/thingsboard/backfill_ksts_historical.py",
             "sensors/thingsboard/backfill_hybrid_gdd.py",
-            "sensors/dashboard/thingsboard/gdd_dashboard_widgets.py",
+            "sensors/dashboard/thingsboard/gdd/dashboard_widgets.py",
             "sensors/thingsboard/hybrid_gdd_records.py",
         )
     )

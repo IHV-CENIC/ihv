@@ -1,10 +1,10 @@
-"""Provision the tenant widget type used by the multi-year GDD comparison card."""
+"""Provision the tenant widget type used by the GDD year dropdown."""
 
 from __future__ import annotations
 
 from functools import partial
 
-from sensors.dashboard.thingsboard.gdd_multi_year_widget import (
+from sensors.dashboard.thingsboard.gdd.year_selector_widget import (
     WIDGET_TYPE_DEFINITION as _WIDGET_TYPE_DEFINITION,
 )
 from sensors.dashboard.thingsboard.widget_type_provisioning import (

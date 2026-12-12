@@ -6,10 +6,10 @@ import json
 import subprocess
 from pathlib import Path
 
-import sensors.dashboard.thingsboard.gdd_multi_year_controller as controller_owner
-import sensors.dashboard.thingsboard.gdd_multi_year_series as series_owner
-import sensors.dashboard.thingsboard.gdd_multi_year_template as template_owner
-import sensors.dashboard.thingsboard.gdd_multi_year_widget as widget_owner
+import sensors.dashboard.thingsboard.gdd.multi_year_controller as controller_owner
+import sensors.dashboard.thingsboard.gdd.multi_year_series as series_owner
+import sensors.dashboard.thingsboard.gdd.multi_year_template as template_owner
+import sensors.dashboard.thingsboard.gdd.multi_year_widget as widget_owner
 from sensors.thingsboard.gdd_daily_contract import (
     ATMOS_GDD_SEASON_YEARS,
     FIRST_GDD_SEASON_YEAR,
@@ -17,14 +17,14 @@ from sensors.thingsboard.gdd_daily_contract import (
     TIMEZONE_NAME,
     season_bounds,
 )
-from sensors.dashboard.thingsboard.gdd_multi_year_controller import CONTROLLER_SCRIPT
-from sensors.dashboard.thingsboard.gdd_multi_year_series import SERIES_SCRIPT
-from sensors.dashboard.thingsboard.gdd_multi_year_template import (
+from sensors.dashboard.thingsboard.gdd.multi_year_controller import CONTROLLER_SCRIPT
+from sensors.dashboard.thingsboard.gdd.multi_year_series import SERIES_SCRIPT
+from sensors.dashboard.thingsboard.gdd.multi_year_template import (
     TEMPLATE_CSS,
     TEMPLATE_HTML,
 )
-from sensors.dashboard.thingsboard.gdd_dashboard_timewindow import comparison_timewindow
-from sensors.dashboard.thingsboard.gdd_multi_year_widget import (
+from sensors.dashboard.thingsboard.gdd.dashboard_timewindow import comparison_timewindow
+from sensors.dashboard.thingsboard.gdd.multi_year_widget import (
     WIDGET_FQN,
     WIDGET_NAME,
     WIDGET_TYPE_DEFINITION,
@@ -91,9 +91,9 @@ def test_widget_owner_consumes_direct_assets_without_reexporting_them() -> None:
     series_source = Path(series_owner.__file__).read_text(encoding="utf-8")
     retired_renderer = Path(widget_owner.__file__).with_name("gdd_multi_year_renderer.py")
 
-    assert "gdd_multi_year_controller import" in source
-    assert "gdd_multi_year_template import" in source
-    assert "gdd_multi_year_series import" in controller_source
+    assert "gdd.multi_year_controller import" in source
+    assert "gdd.multi_year_template import" in source
+    assert "gdd.multi_year_series import" in controller_source
     assert "gdd_multi_year_renderer" not in source
     assert "self.renderComparison" not in source
     assert controller_owner.__all__ == ["CONTROLLER_SCRIPT"]

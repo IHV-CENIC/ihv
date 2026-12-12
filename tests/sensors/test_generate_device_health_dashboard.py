@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from sensors.dashboard.thingsboard import generate_device_health_dashboard as dashboard_command
-from sensors.dashboard.thingsboard.thingsboard_device_health_generation import (
+from sensors.dashboard.thingsboard.device_health import generate_dashboard as dashboard_command
+from sensors.dashboard.thingsboard.device_health.generation import (
     generate_dashboard,
 )
 

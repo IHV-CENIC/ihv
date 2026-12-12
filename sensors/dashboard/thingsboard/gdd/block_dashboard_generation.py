@@ -11,11 +11,11 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from sensors.dashboard.thingsboard.block_gdd_dashboard_widgets import (
+from sensors.dashboard.thingsboard.gdd.block_dashboard_widgets import (
     build_block_gdd_dashboard_content,
 )
 from sensors.thingsboard.block_gdd_sources import resolve_block_gdd_sources
-from sensors.dashboard.thingsboard.gdd_dashboard_timewindow import configure_gdd_timewindow
+from sensors.dashboard.thingsboard.gdd.dashboard_timewindow import configure_gdd_timewindow
 from sensors.dashboard.thingsboard.thingsboard_dashboard_templates import (
     chart_widget_template_parts as _chart_widget_template_parts,
 )

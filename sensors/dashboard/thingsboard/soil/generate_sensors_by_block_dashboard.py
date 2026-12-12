@@ -17,21 +17,21 @@ from sensors.dashboard.thingsboard.thingsboard_generated_dashboard_export import
     prepare_generated_dashboard_export as _prepare_generated_dashboard_export,
     run_generated_dashboard_main as _run_generated_dashboard_main,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_existing import (
+from sensors.dashboard.thingsboard.soil.block_dashboard_existing import (
     preserve_existing_layout_settings as _preserve_existing_layout_settings,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_layout import (
+from sensors.dashboard.thingsboard.soil.block_dashboard_layout import (
     generated_widget_maps as _generated_widget_maps,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_block_entries import (
+from sensors.dashboard.thingsboard.soil.block_entries import (
     is_supported_soil_entry,
     widget_entries,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_block_quad_entries import quad_entries
+from sensors.dashboard.thingsboard.soil.block_quad_entries import quad_entries
 from common.io.json_helpers import load_json_object, load_json_object_if_exists
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_TEMPLATE = REPO_ROOT / "sensors/dashboard/thingsboard/soil_sensors_live.json"
 DEFAULT_TELEMETRY = REPO_ROOT / "sensors/thingsboard/thingsboard_telemetry_keys.json"
 DEFAULT_MAPPING = REPO_ROOT / "sensors/data/device_block_map.json"

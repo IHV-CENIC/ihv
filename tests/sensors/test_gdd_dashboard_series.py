@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-import sensors.dashboard.thingsboard.gdd_dashboard_series as series
-import sensors.dashboard.thingsboard.gdd_dashboard_widgets as widgets
+import sensors.dashboard.thingsboard.gdd.dashboard_series as series
+import sensors.dashboard.thingsboard.gdd.dashboard_widgets as widgets
 from sensors.dashboard.thingsboard.thingsboard_dashboard_templates import (
     ChartWidgetTemplateParts,
 )
@@ -217,7 +217,7 @@ def test_widget_owner_imports_series_policy_without_reexporting_it() -> None:
     """Keep widget assembly dependent on, but distinct from, series policy."""
     source = Path(widgets.__file__).read_text(encoding="utf-8")
 
-    assert "gdd_dashboard_series import" in source
+    assert "gdd.dashboard_series import" in source
     assert "_build_gdd_data_key(" in source
     assert "_build_temperature_data_key(" in source
     assert "_configure_gdd_axes(" in source

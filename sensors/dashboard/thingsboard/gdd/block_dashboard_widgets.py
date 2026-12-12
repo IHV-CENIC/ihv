@@ -19,7 +19,7 @@ from sensors.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID as _ATMOS41_DEVICE_ID,
     KSTS_DEVICE_ID as _KSTS_DEVICE_ID,
 )
-from sensors.dashboard.thingsboard.gdd_dashboard_series import (
+from sensors.dashboard.thingsboard.gdd.dashboard_series import (
     CumulativeGddSeries as _CumulativeGddSeries,
 )
 from sensors.thingsboard.hybrid_gdd_records import CUMULATIVE_GDD_KEY as _CUMULATIVE_GDD_KEY

@@ -2,9 +2,9 @@
 
 This module owns default settings, the tenant widget-type descriptor, and generated
 dashboard instance. Fixed subscriptions live in
-:mod:`sensors.dashboard.thingsboard.gdd_dashboard_timewindow`. HTML and CSS live in
-:mod:`sensors.dashboard.thingsboard.gdd_multi_year_template`; the JavaScript rendering
-lifecycle lives in :mod:`sensors.dashboard.thingsboard.gdd_multi_year_controller`.
+:mod:`sensors.dashboard.thingsboard.gdd.dashboard_timewindow`. HTML and CSS live in
+:mod:`sensors.dashboard.thingsboard.gdd.multi_year_template`; the JavaScript rendering
+lifecycle lives in :mod:`sensors.dashboard.thingsboard.gdd.multi_year_controller`.
 """
 
 from __future__ import annotations
@@ -17,13 +17,13 @@ from sensors.thingsboard.gdd_daily_contract import (
     FIRST_GDD_SEASON_YEAR,
     LATEST_GDD_SEASON_YEAR,
 )
-from sensors.dashboard.thingsboard.gdd_dashboard_timewindow import (
+from sensors.dashboard.thingsboard.gdd.dashboard_timewindow import (
     comparison_timewindow as _comparison_timewindow,
 )
-from sensors.dashboard.thingsboard.gdd_multi_year_controller import (
+from sensors.dashboard.thingsboard.gdd.multi_year_controller import (
     CONTROLLER_SCRIPT as _CONTROLLER_SCRIPT,
 )
-from sensors.dashboard.thingsboard.gdd_multi_year_template import (
+from sensors.dashboard.thingsboard.gdd.multi_year_template import (
     TEMPLATE_CSS as _TEMPLATE_CSS,
     TEMPLATE_HTML as _TEMPLATE_HTML,
 )

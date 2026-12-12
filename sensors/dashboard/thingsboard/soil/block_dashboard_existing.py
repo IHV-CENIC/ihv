@@ -13,7 +13,7 @@ from typing import Any as _Any
 from sensors.dashboard.thingsboard.thingsboard_dashboard_helpers import (
     DashboardLayoutSource as _DashboardLayoutSource,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
+from sensors.dashboard.thingsboard.soil.block_dashboard_widgets import (
     widget_id_for_block as _widget_id_for_block,
 )
 from sensors.thingsboard.thingsboard_block_groups import (

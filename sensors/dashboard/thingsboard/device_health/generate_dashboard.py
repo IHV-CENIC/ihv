@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from functools import partial
 
-from sensors.dashboard.thingsboard.thingsboard_device_health_generation import (
+from sensors.dashboard.thingsboard.device_health.generation import (
     generate_dashboard as generate_device_health_dashboard,
 )
 from sensors.dashboard.thingsboard.thingsboard_generated_dashboard_export import (

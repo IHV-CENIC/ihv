@@ -1,10 +1,10 @@
 """Compose ATMOS 41 widgets from live ThingsBoard chart templates.
 
 Series and axis definitions live in
-:mod:`sensors.dashboard.thingsboard.weather_station_chart_specs`. Template validation,
+:mod:`sensors.dashboard.thingsboard.weather_station.chart_specs`. Template validation,
 cloning, and payload mutation stay private to this complete widget operation. Dashboard export
 preparation, time-window policy, saved-layout preservation, and command-line output remain in
-:mod:`sensors.dashboard.thingsboard.weather_station_dashboard_generation`.
+:mod:`sensors.dashboard.thingsboard.weather_station.dashboard_generation`.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import copy
 from collections.abc import Sequence
 from typing import Any
 
-from sensors.dashboard.thingsboard.weather_station_chart_specs import (
+from sensors.dashboard.thingsboard.weather_station.chart_specs import (
     AIR_TEMPERATURE_SERIES_SPECS as _AIR_TEMPERATURE_SERIES_SPECS,
     BROADBAND_SOLAR_SERIES_SPECS as _BROADBAND_SOLAR_SERIES_SPECS,
     KSTS_TEMPERATURE_SERIES_SPECS as _KSTS_TEMPERATURE_SERIES_SPECS,
@@ -31,7 +31,7 @@ from sensors.thingsboard.gdd_daily_contract import KSTS_DEVICE_ID as _KSTS_DEVIC
 from sensors.thingsboard.thingsboard_datasource_payloads import (
     configure_data_key_post_processing,
 )
-from sensors.dashboard.thingsboard.weather_station_chart_specs import (
+from sensors.dashboard.thingsboard.weather_station.chart_specs import (
     AxisSpec as _AxisSpec,
     LineSeriesSpec as _LineSeriesSpec,
     METERS_PER_SECOND_TO_MPH_POST_FUNC as _METERS_PER_SECOND_TO_MPH_POST_FUNC,

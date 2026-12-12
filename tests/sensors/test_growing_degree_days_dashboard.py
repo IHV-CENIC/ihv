@@ -6,10 +6,10 @@ import json
 import subprocess
 from pathlib import Path
 
-import sensors.dashboard.thingsboard.growing_degree_days_dashboard_generation as generation
-import sensors.dashboard.thingsboard.gdd_dashboard_layout as layout_owner
-import sensors.dashboard.thingsboard.gdd_dashboard_timewindow as timewindow_owner
-import sensors.dashboard.thingsboard.gdd_dashboard_widgets as widget_owner
+import sensors.dashboard.thingsboard.gdd.dashboard_generation as generation
+import sensors.dashboard.thingsboard.gdd.dashboard_layout as layout_owner
+import sensors.dashboard.thingsboard.gdd.dashboard_timewindow as timewindow_owner
+import sensors.dashboard.thingsboard.gdd.dashboard_widgets as widget_owner
 from sensors.thingsboard.gdd_daily_contract import (
     ATMOS41_DEVICE_ID,
     DAY_MS,
@@ -18,18 +18,18 @@ from sensors.thingsboard.gdd_daily_contract import (
     TIMEZONE_NAME,
     season_bounds,
 )
-from sensors.dashboard.thingsboard.gdd_dashboard_series import (
+from sensors.dashboard.thingsboard.gdd.dashboard_series import (
     ATMOS_AVAILABLE_YEAR_POST_FUNC,
     SEASON_TEMPERATURE_POST_FUNC,
 )
-from sensors.dashboard.thingsboard.gdd_dashboard_widgets import (
+from sensors.dashboard.thingsboard.gdd.dashboard_widgets import (
     GDD_YEAR_SELECTOR_WIDGET_ID,
     GDD_WIDGET_ID,
     MULTI_YEAR_WIDGET_ID,
     TEMPERATURE_WIDGET_ID,
     TEMPERATURE_YEAR_SELECTOR_WIDGET_ID,
 )
-from sensors.dashboard.thingsboard.growing_degree_days_dashboard_generation import (
+from sensors.dashboard.thingsboard.gdd.dashboard_generation import (
     build_growing_degree_days_dashboard,
 )
 from sensors.thingsboard.hybrid_gdd_records import (
@@ -40,12 +40,12 @@ from sensors.thingsboard.ksts_archive_normalization import (
     KSTS_CUMULATIVE_GDD_KEY,
     KSTS_DAILY_GDD_KEY,
 )
-from sensors.dashboard.thingsboard.gdd_year_selector_widget import (
+from sensors.dashboard.thingsboard.gdd.year_selector_widget import (
     WIDGET_TYPE_FULL_FQN,
     year_windows,
 )
-from sensors.dashboard.thingsboard.gdd_dashboard_timewindow import comparison_timewindow
-from sensors.dashboard.thingsboard.gdd_multi_year_widget import (
+from sensors.dashboard.thingsboard.gdd.dashboard_timewindow import comparison_timewindow
+from sensors.dashboard.thingsboard.gdd.multi_year_widget import (
     WIDGET_TYPE_FULL_FQN as MULTI_YEAR_WIDGET_TYPE_FULL_FQN,
 )
 from common.io.json_helpers import load_json_object
@@ -137,7 +137,7 @@ def test_gdd_generator_composes_direct_widget_and_layout_owners() -> None:
     )
     timewindow_source = Path(timewindow_owner.__file__).read_text(encoding="utf-8")
     assert "gdd_daily_contract import" in timewindow_source
-    assert "gdd_dashboard_widgets import" not in timewindow_source
+    assert "gdd.dashboard_widgets import" not in timewindow_source
     for retired_widget_export in (
         "DAY_MS",
         "NWS_REFERENCE_DEVICE_ID",

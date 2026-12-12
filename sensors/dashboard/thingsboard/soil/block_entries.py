@@ -3,7 +3,7 @@
 Template discovery, quad-device enrichment, datasource generation, and layout composition
 exchange immutable :class:`WidgetEntry` records. This module owns that record, template
 resolution, block ordering, and soil policy. Quad-device enrichment lives in
-``thingsboard_soil_block_quad_entries``.
+``soil.block_quad_entries``.
 """
 
 from __future__ import annotations

@@ -24,7 +24,7 @@ from sensors.dashboard.thingsboard.thingsboard_widget_shells import (
 from sensors.dashboard.thingsboard.thingsboard_widget_shells import (
     stable_widget_id as _stable_widget_id,
 )
-from sensors.dashboard.thingsboard.thingsboard_soil_block_entries import (
+from sensors.dashboard.thingsboard.soil.block_entries import (
     WidgetEntry as _WidgetEntry,
     legend_prefix as _legend_prefix,
 )

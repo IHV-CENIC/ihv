@@ -18,11 +18,9 @@ from sensors.dashboard.thingsboard import thingsboard_widget_shells as widget_sh
 from sensors.dashboard.thingsboard import (
     thingsboard_generated_dashboard_export as generated_exports,
 )
-from sensors.dashboard.thingsboard import (
-    growing_degree_days_dashboard_generation as gdd_generation,
-)
-from sensors.dashboard.thingsboard import (
-    weather_station_dashboard_generation as weather_generation,
+from sensors.dashboard.thingsboard.gdd import dashboard_generation as gdd_generation
+from sensors.dashboard.thingsboard.weather_station import (
+    dashboard_generation as weather_generation,
 )
 
 
@@ -333,8 +331,8 @@ def test_dashboard_generators_share_the_data_key_post_processing_owner() -> None
 
     generator_paths = (
         Path("sensors/dashboard/purpleair/dashboard_generation.py"),
-        Path("sensors/dashboard/thingsboard/gdd_dashboard_series.py"),
-        Path("sensors/dashboard/thingsboard/weather_station_dashboard_widgets.py"),
+        Path("sensors/dashboard/thingsboard/gdd/dashboard_series.py"),
+        Path("sensors/dashboard/thingsboard/weather_station/dashboard_widgets.py"),
     )
     for path in generator_paths:
         source = path.read_text(encoding="utf-8")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sensors.dashboard.thingsboard.gdd_dashboard_widgets import (
+from sensors.dashboard.thingsboard.gdd.dashboard_widgets import (
     GDD_WIDGET_ID,
     GDD_YEAR_SELECTOR_WIDGET_ID,
     MULTI_YEAR_WIDGET_ID,

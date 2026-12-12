@@ -5,14 +5,14 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import sensors.dashboard.thingsboard.block_gdd_dashboard_generation as generation_owner
-import sensors.dashboard.thingsboard.block_gdd_dashboard_widgets as composition_owner
+import sensors.dashboard.thingsboard.gdd.block_dashboard_generation as generation_owner
+import sensors.dashboard.thingsboard.gdd.block_dashboard_widgets as composition_owner
 from sensors.thingsboard.block_gdd_materialization import (
     BLOCK_CUMULATIVE_GDD_KEY,
     BLOCK_SOIL_CUMULATIVE_GDD_KEY,
     SOIL_CUMULATIVE_GDD_KEY,
 )
-from sensors.dashboard.thingsboard.block_gdd_dashboard_generation import (
+from sensors.dashboard.thingsboard.gdd.block_dashboard_generation import (
     DASHBOARD_DESCRIPTION,
     build_block_gdd_dashboard,
 )

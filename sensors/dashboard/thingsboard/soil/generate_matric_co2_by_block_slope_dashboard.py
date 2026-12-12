@@ -21,12 +21,12 @@ from sensors.dashboard.thingsboard.thingsboard_generated_dashboard_export import
     replace_generated_dashboard_widgets as _replace_generated_dashboard_widgets,
     run_generated_dashboard_main as _run_generated_dashboard_main,
 )
-from sensors.dashboard.thingsboard.thingsboard_grouped_layout import (
+from sensors.dashboard.thingsboard.soil.grouped_layout import (
     GROUPED_WIDGET_SIZE,
     grouped_layout_positions,
 )
 from sensors.dashboard.thingsboard.thingsboard_widget_shells import clone_layout_cell
-from sensors.dashboard.thingsboard.thingsboard_metric_dashboard_generation import (
+from sensors.dashboard.thingsboard.soil.metric_dashboard_generation import (
     MetricWidgetRenderRequest,
     configure_widget,
     widget_id_for_group,
@@ -39,7 +39,7 @@ from sensors.thingsboard.thingsboard_metric_entries import (
 from common.io.json_helpers import load_json_object_if_exists
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_TEMPLATE = REPO_ROOT / "sensors/dashboard/thingsboard/soil_sensors_live.json"
 DEFAULT_TELEMETRY = REPO_ROOT / "sensors/thingsboard/thingsboard_telemetry_keys.json"
 DEFAULT_MAPPING = REPO_ROOT / "sensors/data/device_block_map.json"

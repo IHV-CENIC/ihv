@@ -2,30 +2,25 @@
 
 from __future__ import annotations
 
+import importlib
 from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
-from sensors.dashboard.thingsboard import (
-    generate_soil_sensors_by_block_dashboard as dashboard_command,
+from sensors.dashboard.thingsboard.soil import (
+    generate_sensors_by_block_dashboard as dashboard_command,
 )
-from sensors.dashboard.thingsboard.generate_soil_sensors_by_block_dashboard import (
+from sensors.dashboard.thingsboard.soil.generate_sensors_by_block_dashboard import (
     DEFAULT_MAPPING,
     DEFAULT_OUTPUT,
     DEFAULT_TELEMETRY,
     DEFAULT_TEMPLATE,
     generate_dashboard,
 )
-from sensors.dashboard.thingsboard import (
-    thingsboard_soil_block_dashboard_existing as existing_owner,
-)
-from sensors.dashboard.thingsboard import (
-    thingsboard_soil_block_dashboard_layout as layout_owner,
-)
-from sensors.dashboard.thingsboard import (
-    thingsboard_soil_block_dashboard_widgets as widget_owner,
-)
-from sensors.dashboard.thingsboard.thingsboard_soil_block_dashboard_widgets import (
+from sensors.dashboard.thingsboard.soil import block_dashboard_existing as existing_owner
+from sensors.dashboard.thingsboard.soil import block_dashboard_layout as layout_owner
+from sensors.dashboard.thingsboard.soil import block_dashboard_widgets as widget_owner
+from sensors.dashboard.thingsboard.soil.block_dashboard_widgets import (
     widget_id_for_block,
 )
 from common.io.json_helpers import load_json_object
@@ -452,3 +447,15 @@ def test_tracked_soil_dashboard_matches_deployment_neutral_generation() -> None:
         "tenantId",
         "version",
     }
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["generate_sensors_by_block_dashboard", "generate_matric_co2_by_block_slope_dashboard"],
+)
+def test_soil_dashboard_defaults_name_checked_in_files(command: str) -> None:
+    """The default template and telemetry keys resolve from the repository root."""
+    module = importlib.import_module(f"sensors.dashboard.thingsboard.soil.{command}")
+
+    assert module.DEFAULT_TEMPLATE.is_file()
+    assert module.DEFAULT_TELEMETRY.is_file()

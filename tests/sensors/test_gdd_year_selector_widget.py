@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 import subprocess
 
-import sensors.dashboard.thingsboard.gdd_year_selector_widget as widget_owner
+import sensors.dashboard.thingsboard.gdd.year_selector_widget as widget_owner
 from sensors.thingsboard.gdd_daily_contract import (
     FIRST_GDD_SEASON_YEAR,
     LATEST_GDD_SEASON_YEAR,
     season_bounds,
 )
-from sensors.dashboard.thingsboard.gdd_year_selector_widget import (
+from sensors.dashboard.thingsboard.gdd.year_selector_widget import (
     CONTROLLER_SCRIPT,
     TEMPLATE_CSS,
     TEMPLATE_HTML,

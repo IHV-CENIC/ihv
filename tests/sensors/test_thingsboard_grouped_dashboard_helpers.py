@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from sensors.dashboard.thingsboard import thingsboard_dashboard_helpers as dashboard_readers
-from sensors.dashboard.thingsboard.thingsboard_grouped_layout import (
+from sensors.dashboard.thingsboard.soil.grouped_layout import (
     GROUPED_WIDGET_SIZE,
     grouped_layout_positions,
 )

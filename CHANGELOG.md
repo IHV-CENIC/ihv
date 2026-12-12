@@ -2,6 +2,15 @@
 
 ## 2026-12-12
 
+- `sensors/dashboard/thingsboard/` now groups 28 of its 42 modules by dashboard: `gdd/` (14),
+  `soil/` (9), `weather_station/` (3), and `device_health/` (2). The shared dashboard,
+  template, widget-shell, and widget-type modules stay at the root with the checked-in JSON
+  exports. The new names drop the `gdd_`, `thingsboard_soil_block_`, `weather_station_`, and
+  `thingsboard_device_health_` prefixes, so commands such as
+  `python -m sensors.dashboard.thingsboard.gdd.provision_year_selector` have new module paths.
+  The two soil commands now find the repository root one folder higher, and a new test checks
+  that their default template and telemetry files exist. No image or manifest names these
+  files.
 - The support, CVAT runtime, and i360 SDK image builders now leave macOS metadata out of their
   build context archives, as the Dagster and runtime builders do. Before, a context built on a
   Mac held AppleDouble `._*` entries, so a local sorter plan had 9 extra entries and a

@@ -2,11 +2,11 @@
 
 The controller renders normalized annual series, accessible legend controls, and visibility
 and focus interactions. Pure telemetry normalization belongs to
-:mod:`sensors.dashboard.thingsboard.gdd_multi_year_series`; HTML and CSS presentation remain in
-:mod:`sensors.dashboard.thingsboard.gdd_multi_year_template`.
+:mod:`sensors.dashboard.thingsboard.gdd.multi_year_series`; HTML and CSS presentation remain in
+:mod:`sensors.dashboard.thingsboard.gdd.multi_year_template`.
 """
 
-from sensors.dashboard.thingsboard.gdd_multi_year_series import SERIES_SCRIPT as _SERIES_SCRIPT
+from sensors.dashboard.thingsboard.gdd.multi_year_series import SERIES_SCRIPT as _SERIES_SCRIPT
 
 
 CONTROLLER_SCRIPT = (

@@ -4,7 +4,7 @@ This module builds the temperature and GDD telemetry keys used by the dashboard
 widgets, binds cumulative curves to cloned datasources, supplies their
 ThingsBoard post-processing scripts, and configures the
 independent daily and cumulative axes. Widget payload and layout assembly live in
-:mod:`sensors.dashboard.thingsboard.gdd_dashboard_widgets`.
+:mod:`sensors.dashboard.thingsboard.gdd.dashboard_widgets`.
 """
 
 from __future__ import annotations

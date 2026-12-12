@@ -2,8 +2,8 @@
 
 The HTML establishes accessible status, chart, and legend surfaces while the CSS defines the
 self-contained ThingsBoard presentation. JavaScript normalization belongs to
-:mod:`sensors.dashboard.thingsboard.gdd_multi_year_series`, while SVG rendering remains in
-:mod:`sensors.dashboard.thingsboard.gdd_multi_year_controller`.
+:mod:`sensors.dashboard.thingsboard.gdd.multi_year_series`, while SVG rendering remains in
+:mod:`sensors.dashboard.thingsboard.gdd.multi_year_controller`.
 """
 
 TEMPLATE_HTML = """<div class="ihv-gdd-comparison" role="img"

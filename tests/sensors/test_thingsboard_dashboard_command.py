@@ -16,14 +16,14 @@ from sensors.dashboard.thingsboard import thingsboard_import_dashboard as import
 
 
 DASHBOARD_GENERATOR_MODULES = (
-    "sensors.dashboard.thingsboard.generate_device_health_dashboard",
-    "sensors.dashboard.thingsboard.generate_soil_matric_co2_by_block_slope_dashboard",
-    "sensors.dashboard.thingsboard.generate_soil_sensors_by_block_dashboard",
+    "sensors.dashboard.thingsboard.device_health.generate_dashboard",
+    "sensors.dashboard.thingsboard.soil.generate_matric_co2_by_block_slope_dashboard",
+    "sensors.dashboard.thingsboard.soil.generate_sensors_by_block_dashboard",
 )
 
 LAYOUT_PRESERVING_DASHBOARD_GENERATOR_MODULES = (
-    "sensors.dashboard.thingsboard.generate_soil_matric_co2_by_block_slope_dashboard",
-    "sensors.dashboard.thingsboard.generate_soil_sensors_by_block_dashboard",
+    "sensors.dashboard.thingsboard.soil.generate_matric_co2_by_block_slope_dashboard",
+    "sensors.dashboard.thingsboard.soil.generate_sensors_by_block_dashboard",
 )
 
 
@@ -55,7 +55,7 @@ def test_dashboard_generators_use_canonical_json_command_owners_without_a_facade
         assert "write_json" not in source
 
     device_health_spec = find_spec(
-        "sensors.dashboard.thingsboard.generate_device_health_dashboard"
+        "sensors.dashboard.thingsboard.device_health.generate_dashboard"
     )
     assert device_health_spec is not None
     assert device_health_spec.origin is not None

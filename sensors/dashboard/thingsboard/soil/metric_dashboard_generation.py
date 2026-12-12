@@ -9,7 +9,7 @@ from sensors.thingsboard.thingsboard_datasource_payloads import (
     build_data_key,
     retarget_datasource,
 )
-from sensors.dashboard.thingsboard.thingsboard_grouped_layout import widget_title
+from sensors.dashboard.thingsboard.soil.grouped_layout import widget_title
 from sensors.thingsboard.thingsboard_metric_entries import (
     DeviceEntry,
     entry_sort_key,

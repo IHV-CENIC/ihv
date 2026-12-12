@@ -126,55 +126,55 @@ credentials.
   GDD materialization, exact readback verification, intermediate failure persistence, and CLI
   orchestration over the repository JSON report emitter
 
-- `sensors/dashboard/thingsboard/block_gdd_dashboard_widgets.py`: complete air, soil, block,
+- `sensors/dashboard/thingsboard/gdd/block_dashboard_widgets.py`: complete air, soil, block,
   reference, guide, and layout content. A private chart builder binds one template. IDs,
   correction descriptions, curve order, and matching layout cells share this owner.
 
-- `sensors/dashboard/thingsboard/block_gdd_dashboard_generation.py`: source resolution, export
+- `sensors/dashboard/thingsboard/gdd/block_dashboard_generation.py`: source resolution, export
   metadata, timewindow configuration, generated-widget replacement, and declarations for the
   shared package-command JSON lifecycle and successful exit adapter
 
-- `sensors/dashboard/thingsboard/growing_degree_days_dashboard_generation.py`: the stable
-  builder for export metadata and timewindow policy, bound directly to the shared
-  generated-dashboard command and JSON I/O
+- `sensors/dashboard/thingsboard/gdd/dashboard_generation.py`: the stable builder for export
+  metadata and timewindow policy, bound directly to the shared generated-dashboard command and
+  JSON I/O
 
-- `sensors/dashboard/thingsboard/gdd_dashboard_series.py`: the direct owner for GDD
+- `sensors/dashboard/thingsboard/gdd/dashboard_series.py`: the direct owner for GDD
   post-processing scripts, shared chart data-key construction behind the public temperature and
   materialized-GDD builders, complete cumulative datasources through `CumulativeGddSeries`, and
   chart-axis policy
 
-- `sensors/dashboard/thingsboard/gdd_dashboard_widgets.py`: the direct owner for GDD stable
+- `sensors/dashboard/thingsboard/gdd/dashboard_widgets.py`: the direct owner for GDD stable
   widget IDs, chart construction, and synchronized selectors embedded in both single-season
   cards. It binds datasources with identities from the shared GDD contract
 
-- `sensors/dashboard/thingsboard/gdd_dashboard_layout.py`: matching stable main-layout
+- `sensors/dashboard/thingsboard/gdd/dashboard_layout.py`: matching stable main-layout
   placement for the single-season charts, selectors, and multi-year comparison card
 
-- `sensors/dashboard/thingsboard/gdd_dashboard_timewindow.py`: the shared exact vineyard-season
+- `sensors/dashboard/thingsboard/gdd/dashboard_timewindow.py`: the shared exact vineyard-season
   dashboard timewindow owner used by both GDD generators
 
-- `sensors/dashboard/thingsboard/gdd_year_selector_widget.py`: the typed tenant widget
+- `sensors/dashboard/thingsboard/gdd/year_selector_widget.py`: the typed tenant widget
   definition, instance defaults, renderer assets, and exact vineyard-local year windows used by
   the GDD season dropdown
 
-- `sensors/dashboard/thingsboard/provision_gdd_year_selector.py`: the GDD selector definition
+- `sensors/dashboard/thingsboard/gdd/provision_year_selector.py`: the GDD selector definition
   binding for the shared widget-type provisioning command
 
-- `sensors/dashboard/thingsboard/gdd_multi_year_template.py`: the tenant-owned accessible HTML
+- `sensors/dashboard/thingsboard/gdd/multi_year_template.py`: the tenant-owned accessible HTML
   and self-contained CSS presentation for the multi-year comparison card
 
-- `sensors/dashboard/thingsboard/gdd_multi_year_series.py`: dependency-free vineyard-local
+- `sensors/dashboard/thingsboard/gdd/multi_year_series.py`: dependency-free vineyard-local
   timestamp, source/year admission, stable month/day-axis, and annual-series normalization
 
-- `sensors/dashboard/thingsboard/gdd_multi_year_controller.py`: the SVG rendering lifecycle
+- `sensors/dashboard/thingsboard/gdd/multi_year_controller.py`: the SVG rendering lifecycle
   with per-line visibility toggles and hover/focus emphasis across normalized cumulative GDD
   series
 
-- `sensors/dashboard/thingsboard/gdd_multi_year_widget.py`: the fixed comparison timewindow,
+- `sensors/dashboard/thingsboard/gdd/multi_year_widget.py`: the fixed comparison timewindow,
   default configuration, typed tenant widget definition, and generated dashboard-instance
   payload
 
-- `sensors/dashboard/thingsboard/provision_gdd_multi_year_widget.py`: the multi-year definition
+- `sensors/dashboard/thingsboard/gdd/provision_multi_year_widget.py`: the multi-year definition
   binding for the shared widget-type provisioning command
 
 - `sensors/dashboard/thingsboard/widget_type_payloads.py`: the pure typed-definition contract
@@ -580,15 +580,15 @@ credentials.
 - `sensors/thingsboard/rolling_rainfall_calculated_field.py`: live capacity/expression
   preflights, idempotent calculated-field reconciliation, evidence output, and CLI composition
 
-- `sensors/dashboard/thingsboard/weather_station_chart_specs.py`: immutable owner for ATMOS
+- `sensors/dashboard/thingsboard/weather_station/chart_specs.py`: immutable owner for ATMOS
   telemetry series, imperial conversion scripts, and stable chart-axis assignments
 
-- `sensors/dashboard/thingsboard/weather_station_dashboard_widgets.py`: complete ATMOS widget
+- `sensors/dashboard/thingsboard/weather_station/dashboard_widgets.py`: complete ATMOS widget
   construction with private template validation, data-key cloning, axis and legend mutation,
   and ordered interval/rolling rainfall binding. Immutable specifications and live templates
   supply the chart contracts
 
-- `sensors/dashboard/thingsboard/weather_station_dashboard_generation.py`: the
+- `sensors/dashboard/thingsboard/weather_station/dashboard_generation.py`: the
   export-composition owner. It validates the live weather templates, applies the unaggregated
   global time window, and preserves the user-owned layout. It binds that builder directly to
   the shared generated-dashboard command and source/output JSON I/O
@@ -900,7 +900,7 @@ One widget combines `Ca` and `Cc`. The dashboard drops `I` and includes only sta
 soil sensors.
 
 The `device_health.json` artifact is generated by
-`sensors/dashboard/thingsboard/generate_device_health_dashboard.py`, which reuses one live
+`sensors/dashboard/thingsboard/device_health/generate_dashboard.py`, which reuses one live
 ThingsBoard widget schema to emit a compact battery, uplink, and status dashboard from the
 checked-in telemetry inventory export. Its two required object inputs, canonical
 parent-creating output, and command argument lifecycle reuse
@@ -917,7 +917,7 @@ commands. The repository JSON helper remains the validation and formatting owner
 direct generated-dashboard owner. The generator family has no forwarding I/O facade or local
 `main` wrapper.
 
-`sensors/dashboard/thingsboard/generate_soil_sensors_by_block_dashboard.py` generates the
+`sensors/dashboard/thingsboard/soil/generate_sensors_by_block_dashboard.py` generates the
 `soil_sensors_by_block.json` artifact. It joins the live `Soil Sensors` export
 (`sensors/dashboard/thingsboard/soil_sensors_live.json`) to the live telemetry inventory
 (`sensors/thingsboard/thingsboard_telemetry_keys.json`). That join gives the generator four
@@ -931,25 +931,23 @@ capabilities:
 
 Internally, six modules split the generation:
 
-- `thingsboard_soil_block_entries` owns the immutable record that each generation stage
-  exchanges, template-widget resolution, block grouping, and soil eligibility.
-- `thingsboard_soil_block_quad_entries` owns cloning the standard soil datasource and expanding
-  live numbered quad telemetry keys.
+- `soil.block_entries` owns the immutable record that each generation stage exchanges,
+  template-widget resolution, block grouping, and soil eligibility.
+- `soil.block_quad_entries` owns cloning the standard soil datasource and expanding live
+  numbered quad telemetry keys.
 - `thingsboard_dashboard_helpers.dashboard_layout_source` decodes the existing main layout once
   for both layout-preserving generator families. It decodes widgets, titles, layout cells, the
   reverse title index, and preferred dimensions.
-- `thingsboard_soil_block_dashboard_existing` owns only stable group anchors and grid-setting
-  preservation.
-- `thingsboard_soil_block_dashboard_widgets` owns deterministic IDs, merged datasources, and
-  configured chart payloads.
-- `thingsboard_soil_block_dashboard_layout` composes those direct owners into final
-  widget/layout maps.
+- `soil.block_dashboard_existing` owns only stable group anchors and grid-setting preservation.
+- `soil.block_dashboard_widgets` owns deterministic IDs, merged datasources, and configured
+  chart payloads.
+- `soil.block_dashboard_layout` composes those direct owners into final widget/layout maps.
 
 The shared strict template decoder validates datasource lists once. The CLI generator retains
 only export preparation and stage orchestration.
 
 The repo also now tracks three additional exports from
-`sensors/dashboard/thingsboard/generate_soil_matric_co2_by_block_slope_dashboard.py`. The
+`sensors/dashboard/thingsboard/soil/generate_matric_co2_by_block_slope_dashboard.py`. The
 `sensors/dashboard/thingsboard/soil_sensors_by_block_slope.json` export keeps the same
 two-column `14x10` block layout pattern as the old mixed block/slope dashboard. It now renders
 only soil sensor datasources across eight widgets: `B North / upslope`, `B North / downslope`,
@@ -964,8 +962,8 @@ currently instrumented block set `B North`, `F`, `Ca-Cc`, and `P`.
 emits only CO2 sensor datasources for the current block set `B North`, `F`, `Ca-Cc`, and `P`.
 
 The shared typed dashboard layout source reads optional export titles, cells, and widget
-dimensions once. `thingsboard_grouped_layout.grouped_layout_positions` then returns the render
-order and the grid position of each widget group. Groups keep the cell of the same title in the
+dimensions once. `soil.grouped_layout.grouped_layout_positions` then returns the render order
+and the grid position of each widget group. Groups keep the cell of the same title in the
 existing dashboard. The other groups go below the placed widgets of a reused or synthetic
 column. Focused tests cover the layout, shared template payload extraction, and soil widget
 grouping. Those tests stay separate from the full metric-dashboard generation contract.
@@ -1820,7 +1818,7 @@ python -m sensors.thingsboard.rolling_rainfall_calculated_field \
   --backfill-window-days 7 \
   --approved-backfill-plan-sha256 <reviewed-sha256> \
   --approved-backfill-value-count <reviewed-value-count>
-python -m sensors.dashboard.thingsboard.weather_station_dashboard_generation \
+python -m sensors.dashboard.thingsboard.weather_station.dashboard_generation \
   --source sensors/dashboard/thingsboard/weather_station.json \
   --output sensors/dashboard/thingsboard/weather_station.json
 python -m sensors.dashboard.thingsboard.thingsboard_import_dashboard \
@@ -1862,28 +1860,27 @@ corrected-ATMOS line only where in-season vineyard coverage exists. That current
 KSTS lines and one 2026 ATMOS line. Each legend entry is a pressed-state visibility button.
 Pointer or keyboard focus thickens that line and mutes the others. The renderer is a
 tenant-owned SVG widget with no CDN or external chart-library dependency. Internally,
-`gdd_multi_year_series.py` owns vineyard-local timestamp and annual-series normalization,
-`gdd_multi_year_template.py` owns the accessible HTML and CSS presentation, and
-`gdd_multi_year_controller.py` privately composes the normalization asset while owning the SVG
-lifecycle. `gdd_multi_year_widget.py` consumes the assembled controller and template owners
+`gdd/multi_year_series.py` owns vineyard-local timestamp and annual-series normalization,
+`gdd/multi_year_template.py` owns the accessible HTML and CSS presentation, and
+`gdd/multi_year_controller.py` privately composes the normalization asset while owning the SVG
+lifecycle. `gdd/multi_year_widget.py` consumes the assembled controller and template owners
 directly and owns the fixed subscription, default configuration, typed widget definition, and
 dashboard-instance payload without re-exporting their asset surfaces. The shared
 `widget_type_payloads.py` owner serializes that definition and the year selector definition
 into the identical tenant widget-type descriptor envelope.
 
-Internally, `gdd_dashboard_series.py` owns the post-processing scripts, telemetry data-key
+Internally, `gdd/dashboard_series.py` owns the post-processing scripts, telemetry data-key
 construction, complete cumulative datasource cloning, and daily-versus-cumulative axis policy.
-`gdd_dashboard_widgets.py` consumes that owner directly and retains stable widget IDs and chart
-payloads. `gdd_dashboard_layout.py` independently owns their matching main-layout cells.
+`gdd/dashboard_widgets.py` consumes that owner directly and retains stable widget IDs and chart
+payloads. `gdd/dashboard_layout.py` independently owns their matching main-layout cells.
 `gdd_daily_contract.py` is the direct owner for the tracked 2020–2026 season range, exact
 January-through-September bounds, vineyard timezone, ATMOS/KSTS device identities, and
 unrounded base-50-F accumulation consumed by the Python generators and embedded JavaScript
-assets. `growing_degree_days_dashboard_generation.py` remains the composition root for the
-selected-year timewindow. Strict chart selection belongs to
-`thingsboard_dashboard_templates.py`, while `thingsboard_generated_dashboard_export.py` owns
-export metadata, server-assigned field cleanup, and the shared source/output CLI. The generator
-consumes those owners and both direct widget/layout maps without re-exporting any lower-level
-construction surface.
+assets. `gdd/dashboard_generation.py` remains the composition root for the selected-year
+timewindow. Strict chart selection belongs to `thingsboard_dashboard_templates.py`, while
+`thingsboard_generated_dashboard_export.py` owns export metadata, server-assigned field
+cleanup, and the shared source/output CLI. The generator consumes those owners and both direct
+widget/layout maps without re-exporting any lower-level construction surface.
 
 Corrected ATMOS uses the vineyard sensor whenever a local calendar day has any valid
 `airTemperature` telemetry and consults KSTS only when ATMOS is missing. Through August 4, all
@@ -1980,7 +1977,7 @@ python -m sensors.thingsboard.backfill_block_gdd \
 Regenerate and import the block dashboard with:
 
 ```bash
-python -m sensors.dashboard.thingsboard.block_gdd_dashboard_generation \
+python -m sensors.dashboard.thingsboard.gdd.block_dashboard_generation \
   --source sensors/dashboard/thingsboard/growing_degree_days.json \
   --output sensors/dashboard/thingsboard/block_growing_degree_days.json
 python -m sensors.dashboard.thingsboard.thingsboard_import_dashboard \
@@ -2039,7 +2036,7 @@ dashboard.
 Regenerate the dashboard from the tracked Weather Station schema with:
 
 ```bash
-python -m sensors.dashboard.thingsboard.growing_degree_days_dashboard_generation \
+python -m sensors.dashboard.thingsboard.gdd.dashboard_generation \
   --source sensors/dashboard/thingsboard/weather_station.json \
   --output sensors/dashboard/thingsboard/growing_degree_days.json
 ```
@@ -2047,10 +2044,10 @@ python -m sensors.dashboard.thingsboard.growing_degree_days_dashboard_generation
 Provision the two tenant-owned dashboard controls before importing the generated dashboard:
 
 ```bash
-python -m sensors.dashboard.thingsboard.provision_gdd_year_selector \
+python -m sensors.dashboard.thingsboard.gdd.provision_year_selector \
   --apply \
   --report tmp/tasks/sensors/thingsboard/evidence/gdd_year_selector_widget.json
-python -m sensors.dashboard.thingsboard.provision_gdd_multi_year_widget \
+python -m sensors.dashboard.thingsboard.gdd.provision_multi_year_widget \
   --apply \
   --report tmp/tasks/sensors/thingsboard/evidence/gdd_multi_year_widget.json
 ```

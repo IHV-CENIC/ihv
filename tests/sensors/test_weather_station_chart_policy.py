@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-import sensors.dashboard.thingsboard.weather_station_chart_specs as specs
-import sensors.dashboard.thingsboard.weather_station_dashboard_widgets as widgets
+import sensors.dashboard.thingsboard.weather_station.chart_specs as specs
+import sensors.dashboard.thingsboard.weather_station.dashboard_widgets as widgets
 from common.io.json_helpers import load_json_object
 
 

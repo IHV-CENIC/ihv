@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from sensors.dashboard.thingsboard.gdd_dashboard_timewindow import (
+from sensors.dashboard.thingsboard.gdd.dashboard_timewindow import (
     comparison_timewindow,
     configure_gdd_timewindow,
 )

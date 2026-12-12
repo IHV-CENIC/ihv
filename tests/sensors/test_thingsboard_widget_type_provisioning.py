@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-import sensors.dashboard.thingsboard.provision_gdd_multi_year_widget as comparison_command
-import sensors.dashboard.thingsboard.provision_gdd_year_selector as selector_command
+import sensors.dashboard.thingsboard.gdd.provision_multi_year_widget as comparison_command
+import sensors.dashboard.thingsboard.gdd.provision_year_selector as selector_command
 import sensors.dashboard.thingsboard.widget_type_payloads as payloads
 import sensors.dashboard.thingsboard.widget_type_provisioning as provisioning
 from sensors.dashboard.thingsboard.widget_type_payloads import (

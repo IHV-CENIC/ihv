@@ -4,21 +4,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from sensors.dashboard.thingsboard import (
-    weather_station_dashboard_generation as weather_dashboard_generation,
+from sensors.dashboard.thingsboard.weather_station import (
+    dashboard_generation as weather_dashboard_generation,
 )
-from sensors.dashboard.thingsboard.weather_station_dashboard_generation import (
+from sensors.dashboard.thingsboard.weather_station.dashboard_generation import (
     build_weather_station_dashboard,
 )
 from sensors.thingsboard.gdd_daily_contract import KSTS_DEVICE_ID
-from sensors.dashboard.thingsboard.weather_station_chart_specs import (
+from sensors.dashboard.thingsboard.weather_station.chart_specs import (
     CELSIUS_TO_FAHRENHEIT_POST_FUNC,
     KILOMETERS_TO_MILES_POST_FUNC,
     KILOPASCALS_TO_INHG_POST_FUNC,
     METERS_PER_SECOND_TO_MPH_POST_FUNC,
     MILLIMETERS_TO_INCHES_POST_FUNC,
 )
-from sensors.dashboard.thingsboard.weather_station_dashboard_widgets import (
+from sensors.dashboard.thingsboard.weather_station.dashboard_widgets import (
     APOGEE_UV_DEVICE_ID,
     ORIENTATION_WIDGET_ID,
     PRESSURE_HUMIDITY_WIDGET_ID,

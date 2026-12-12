@@ -1,7 +1,7 @@
 """Compose the complete ATMOS 41 ThingsBoard dashboard from a live export.
 
 Widget content and display-unit policy live in
-:mod:`sensors.dashboard.thingsboard.weather_station_dashboard_widgets`. This module owns export
+:mod:`sensors.dashboard.thingsboard.weather_station.dashboard_widgets`. This module owns export
 validation, the global time window, saved-layout preservation, and command-line JSON output.
 """
 
@@ -11,7 +11,7 @@ import copy
 from functools import partial
 from typing import Any
 
-from sensors.dashboard.thingsboard.weather_station_dashboard_widgets import (
+from sensors.dashboard.thingsboard.weather_station.dashboard_widgets import (
     ORIENTATION_WIDGET_ID as _ORIENTATION_WIDGET_ID,
     PRESSURE_HUMIDITY_WIDGET_ID as _PRESSURE_HUMIDITY_WIDGET_ID,
     RAINFALL_WIDGET_ID as _RAINFALL_WIDGET_ID,
