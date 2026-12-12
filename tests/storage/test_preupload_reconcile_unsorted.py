@@ -292,6 +292,47 @@ def test_no_gps_move_reconciles_inside_upload_root_and_is_idempotent(tmp_path: P
     assert execute_processed_unsorted_plans(plans, context)[0].action == "already_reconciled"
 
 
+def test_misc_move_reconciles_inside_upload_root_and_is_idempotent(tmp_path: Path) -> None:
+    """A completed move to `_misc/` retires the local unsorted path before the next upload."""
+    local_root = tmp_path / "IHV-UPLOAD"
+    source = local_root / "_unsorted/deck.pptx"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"presentation")
+    relative = "_misc/presentations/deck.pptx"
+    report = tmp_path / "copy.json"
+    report.write_text(
+        json.dumps(
+            {
+                "operations": [
+                    {
+                        "status": "moved",
+                        "source_key": "IHV_UPLOAD/_unsorted/deck.pptx",
+                        "destination_key": "IHV_UPLOAD/" + relative,
+                    }
+                ]
+            }
+        )
+    )
+    plans = load_processed_unsorted_plans(report, s3_prefix="IHV_UPLOAD")
+    assert plans == (
+        ProcessedUnsortedSourcePlan(
+            Path("_unsorted/deck.pptx"), (Path(relative),), destination_root="upload"
+        ),
+    )
+    context = _execution_context(
+        tmp_path,
+        local_root=local_root,
+        sorted_root=tmp_path / "sorted",
+        runner=RecordingRcloneMoveRunner(),
+    )
+    rows = execute_processed_unsorted_plans(plans, context)
+    assert [row.action for row in rows] == ["moved"]
+    assert not source.exists()
+    assert (local_root / relative).read_bytes() == b"presentation"
+    assert not (tmp_path / "IHV-UPLOAD-QUARANTINE").exists()
+    assert execute_processed_unsorted_plans(plans, context)[0].action == "already_reconciled"
+
+
 def test_office_report_moves_to_archive_and_repeats_safely(tmp_path: Path) -> None:
     """An OFFICE ledger entry moves into the archive sibling and never into quarantine."""
 

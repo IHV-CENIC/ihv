@@ -840,12 +840,15 @@ Defer advanced 3D polish until the core space-time data model is stable.
   - [ ] Use the camera source to classify ground-level clips. Recheck sorted iPhone records
         labeled `drone_rgb_video`.
 
-- [ ] Handle completed moves under `IHV_UPLOAD/_misc/`.
-  - [ ] Verify the five local presentations that have cloud copies, then resolve the local
-        files.
-  - [ ] Map `_misc/` destinations back to upload sources in
-        `storage/scripts/preupload_reconcile_unsorted_report.py`. Test that nightly uploads do
-        not restore retired paths.
+- [WAIT] Handle completed moves under `IHV_UPLOAD/_misc/`. Wait: the first subtask.
+  - [WAIT] Verify the five local presentations that have cloud copies, then resolve the local
+    files. Wait: a session on the Mac Studio, which holds `/Volumes/ihv-studio-ext/IHV-UPLOAD`.
+    On December 12 this machine did not have that volume.
+  - [x] Map `_misc/` destinations back to upload sources in
+        `storage/scripts/preupload_reconcile_unsorted_report.py`. A completed move to `_misc/`
+        now moves the local source to the same path in the upload root, as a NO_GPS move does.
+        A test checks that the old path is gone and that a second run changes nothing. The Mac
+        gets the change at the next `install_macos_support.sh` run in `TODO.md`.
 
 - [ ] Review Dagster placement in the regular node exclusion audit. Check
       `k8s-chase-ci-07.calit2.optiputer.net` and the current placement override. Remove an

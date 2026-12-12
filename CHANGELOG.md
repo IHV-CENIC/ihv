@@ -2,6 +2,12 @@
 
 ## 2026-12-12
 
+- The pre-upload reconcile step now treats a completed move to `IHV_UPLOAD/_misc/` as it treats
+  a NO_GPS move. It moves the local `_unsorted` source to the same path in the local upload
+  root. Before, the planner had no local destination for `_misc/`, so it sent such a source to
+  quarantine. In September five presentations with cloud copies under `_misc/presentations/`
+  stayed in the local unsorted source. The Mac gets the change at the next
+  `install_macos_support.sh` run.
 - The Dagster application health check now names the error class of a failed GraphQL request,
   for example `Dagster GraphQL request failed (TimeoutError).`, so a log tells a timeout from a
   refused connection. The message still holds no host, port, or URL. On December 12 the 05:50

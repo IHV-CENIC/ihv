@@ -432,11 +432,13 @@ The installed nightly LaunchAgent runs `reconcile_backup_before_upload.py` befor
 the Dagster report prefix. It uses the rclone direct `:s3:` backend, not a MacFUSE mount.
 
 Review actions may already have moved or copied the S3 source key of a local `_unsorted` file.
-The step moves that local file to the reported local `IHV/SORTED/BLOCKS/...` destination. It
-drains historical copies from `/Volumes/ihv-studio-ext/IHV-UPLOAD-QUARANTINE/` into canonical
-storage during the same pass. It removes byte-identical duplicates only after it compares them
-with that canonical destination. A timestamped quarantine sibling holds only unsafe report rows
-or differing destination conflicts.
+The step moves that local file to the reported local `IHV/SORTED/BLOCKS/...` destination. A
+move to `_unsorted/NO_GPS/` or `_misc/` goes to the same path in the local upload root, so the
+next upload keeps the new path and does not restore the old one. It drains historical copies
+from `/Volumes/ihv-studio-ext/IHV-UPLOAD-QUARANTINE/` into canonical storage during the same
+pass. It removes byte-identical duplicates only after it compares them with that canonical
+destination. A timestamped quarantine sibling holds only unsafe report rows or differing
+destination conflicts.
 
 After local moves, `upload_baseline_plan.py` binds the request and validates saved receipts and
 local snapshots. `upload_baseline_carry.py` verifies fresh remote identities and carries

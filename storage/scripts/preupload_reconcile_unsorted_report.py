@@ -22,6 +22,10 @@ from .preupload_reconcile_rclone import (
 
 
 CANONICAL_SORTED_PREFIX = "IHV/SORTED/BLOCKS/"
+# Destinations below the upload prefix that the local upload root mirrors. A completed move
+# to one of them moves the local source there too, so the next upload keeps the new path and
+# does not restore the old one.
+UPLOAD_ROOT_DESTINATIONS = ("_unsorted/NO_GPS/", "_misc/")
 
 
 @dataclass(frozen=True)
@@ -33,7 +37,8 @@ class ProcessedUnsortedSourcePlan:
         destination_relatives: Ordered safe paths below the selected destination root. ``None``
             retains a completed report operation whose destination is absent or unsafe so the
             executor can quarantine the corresponding source.
-        destination_root: Use the upload root for NO_GPS moves and the sorted root otherwise.
+        destination_root: Use the upload root for NO_GPS and ``_misc/`` moves, the archive root
+            for UGCS, OFFICE, and CREEK moves, and the sorted root otherwise.
     """
 
     source_relative: Path
@@ -79,7 +84,7 @@ def load_processed_unsorted_plans(
         destination_key = str(operation.get("destination_key") or "")
         upload_relative = _relative_key_under_prefix(destination_key.strip("/"), s3_prefix)
         destination_root: Literal["sorted", "upload", "archive"] = "sorted"
-        if upload_relative and upload_relative.startswith("_unsorted/NO_GPS/"):
+        if upload_relative and upload_relative.startswith(UPLOAD_ROOT_DESTINATIONS):
             destination_root = "upload"
             destination_relative = _safe_relative_path(upload_relative)
         elif destination_key.startswith(
