@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from GIS.kmz.kmz_placemark_roles import classify_placemark
-from GIS.kmz.kml_tree_queries import KML
+from common.gis.kml_tree_queries import KML
 
 
 @pytest.mark.parametrize(

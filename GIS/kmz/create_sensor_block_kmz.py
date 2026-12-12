@@ -17,7 +17,7 @@ from GIS.kmz.kml_style_helpers import (
     collect_style_dependencies,
     prune_unused_styles,
 )
-from GIS.kmz.kml_tree_queries import (
+from common.gis.kml_tree_queries import (
     CONTAINER_TAGS,
     KML,
     has_polygon_geometry,

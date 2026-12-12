@@ -5,7 +5,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from typing import Literal
 
-from GIS.kmz.kml_tree_queries import KML as _KML, visible_name as _visible_name
+from common.gis.kml_tree_queries import KML as _KML, visible_name as _visible_name
 
 
 _RemovalScope = Literal["children", "descendants"]

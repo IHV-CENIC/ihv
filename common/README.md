@@ -235,3 +235,17 @@ ingestion, reconciliation, and the alert audit share.
 
 The Dagster and sorter images stage `json_adapter`. The Field Capture, sensor ingestion, and
 reconciliation images stage both modules.
+
+## `common.gis`
+
+These modules read GIS file formats. They hold no site or inventory policy. The GIS commands,
+the KMZ tools, the sorter, and map ingestion share them.
+
+- `coordinate_parsing` parses canonical `lat=..., lon=...` hints and KML coordinate text, and
+  formats coordinates.
+- `xml_namespaces` gives namespace-independent local tag names for KML and GPX.
+- `kml_tree_queries` reads KML names, structure, styles, and archive references without
+  changing the tree.
+- `kml_polygon_geometry` reads coordinate rings from KML polygon elements.
+
+GIS placeholder text policy and the names of the checked-in GIS files stay in `GIS/common/`.

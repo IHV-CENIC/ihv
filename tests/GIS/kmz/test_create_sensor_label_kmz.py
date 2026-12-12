@@ -19,7 +19,7 @@ from GIS.kmz.kml_style_helpers import (
     resolve_style_selector,
     set_label_style_scale,
 )
-from GIS.kmz.kml_tree_queries import (
+from common.gis.kml_tree_queries import (
     child_text,
     iter_kml_children,
     iter_placemarks,

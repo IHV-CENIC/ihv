@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from GIS.common.coordinate_parsing import format_decimal
+from common.gis.coordinate_parsing import format_decimal
 from common.values import numeric_values as _numeric_values
 
 COORDINATE_UNITS = ("auto", "degrees", "radians")

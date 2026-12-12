@@ -8,7 +8,7 @@ import re
 from typing import Any
 import xml.etree.ElementTree as ET
 
-from GIS.common.xml_namespaces import local_name as _local_name
+from common.gis.xml_namespaces import local_name as _local_name
 from ingestion.spatial import gis_reference_kml_queries as _query_owner
 from ingestion.spatial import gis_reference_geometry as _geometry_owner
 

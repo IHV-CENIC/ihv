@@ -152,10 +152,10 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     } <= set(sources)
     assert '"${root}/ingestion/dagster/k8s/dagster-sources.list"' in build_script
     assert "import GIS.scripts.ugcs_route_points" in dockerfile
-    assert "import GIS.common.xml_namespaces" in dockerfile
+    assert "import common.gis.xml_namespaces" in dockerfile
     assert (
         'PYTHONDONTWRITEBYTECODE=1 python -c "import GIS.scripts.ugcs_route_points; '
-        "import GIS.common.xml_namespaces; import ingestion.spatial.spatial_boundary_fit;"
+        "import common.gis.xml_namespaces; import ingestion.spatial.spatial_boundary_fit;"
         in dockerfile
     )
     assert "import common.values.numeric_values" in dockerfile
@@ -175,7 +175,7 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
     assert "map-dagster-ingestion-code" not in manifest
     assert "COPY ingestion/ /workspace/ingestion/" in dockerfile
     assert "COPY common/ /workspace/common/" in dockerfile
-    assert "test -f /workspace/GIS/kmz/kml_tree_queries.py" in dockerfile
+    assert "test -f /workspace/common/gis/kml_tree_queries.py" in dockerfile
     assert "test -f /workspace/GIS/kmz/kml_tree_mutations.py" in dockerfile
     sources = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
     assert {"ingestion/dagster/", "common/postgres/json_adapter.py"} <= set(sources)

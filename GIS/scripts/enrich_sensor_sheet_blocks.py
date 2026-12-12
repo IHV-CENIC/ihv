@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from GIS.common.coordinate_parsing import parse_canonical_lon_lat_pairs
+from common.gis.coordinate_parsing import parse_canonical_lon_lat_pairs
 from GIS.scripts.sensor_inventory_names import inventory_base_name
 from ingestion.spatial.block_polygon_lookup import (
     blocks_for_point,

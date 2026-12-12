@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from GIS.common.xml_namespaces import local_name
+from common.gis.xml_namespaces import local_name
 from ingestion.gps import gps_coordinates, gps_sidecar_parsing
 from ingestion.sorter import (
     gps_localization,

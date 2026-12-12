@@ -2,6 +2,11 @@
 
 ## 2026-12-12
 
+- Four GIS format helpers moved to `common/gis/`: `coordinate_parsing`, `xml_namespaces`,
+  `kml_tree_queries`, and `kml_polygon_geometry`. Ingestion and the sorter read KML and GPX
+  through them, so these imports no longer reach into `GIS/`. The GIS file names and the GIS
+  text policy stay in `GIS/common/`. A new test keeps `common/` free of imports from any domain
+  folder. The Dagster and sorter images get the new paths with their next build.
 - The shared Postgres helpers moved from `map/postgres/` to `common/postgres/`:
   `postgres_json.py` is now `json_adapter.py`, and `postgres_runtime.py` is now `runtime.py`.
   Ingestion, sensors, and the alert audit used them through `map`, which pointed the imports

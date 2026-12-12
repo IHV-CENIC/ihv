@@ -8,7 +8,7 @@ import pytest
 
 from sensors.thingsboard import sync_thingsboard_device_blocks, thingsboard_telemetry_keys
 from sensors.thingsboard.thingsboard_device_queries import DeviceSnapshot
-from GIS.common.coordinate_parsing import (
+from common.gis.coordinate_parsing import (
     parse_canonical_lon_lat_pairs,
     parse_first_canonical_coordinate_pair,
 )

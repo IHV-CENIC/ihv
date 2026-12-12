@@ -6,7 +6,7 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from GIS.common.coordinate_parsing import format_decimal
+from common.gis.coordinate_parsing import format_decimal
 from common.values.text_values import (
     sorted_unique_nonempty_strings as _sorted_unique_nonempty_strings,
 )

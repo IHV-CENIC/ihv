@@ -9,7 +9,7 @@ import csv
 from argparse import Namespace
 from pathlib import Path
 from typing import Any
-from GIS.common.coordinate_parsing import parse_first_canonical_coordinate_pair
+from common.gis.coordinate_parsing import parse_first_canonical_coordinate_pair
 from GIS.scripts.enrich_sensor_sheet_rows import parse_float
 from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 from GIS.scripts.sensor_sheet_command import (

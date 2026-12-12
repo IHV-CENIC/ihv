@@ -4,7 +4,7 @@ KML placemarks preserve their boundary category here so downstream sorting never
 whether a polygon is a physical vineyard block or a UgCS mission envelope from its display
 name. Direct KML files and KML members read from KMZ archives share one document parser and
 malformed-input boundary. Generic coordinate-ring extraction remains owned by
-:mod:`GIS.kmz.kml_polygon_geometry`.
+:mod:`common.gis.kml_polygon_geometry`.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from typing import BinaryIO
 
-from GIS.kmz.kml_polygon_geometry import coordinate_rings_from_element
+from common.gis.kml_polygon_geometry import coordinate_rings_from_element
 
 Coordinate = tuple[float, float]
 Polygon = Sequence[Coordinate]

@@ -17,7 +17,7 @@ from GIS.kmz.kmz_io import rewrite_kmz_tree
 from GIS.kmz.kmz_placemark_roles import classify_placemark
 from GIS.kmz.kml_text_helpers import clean_kml_text, sanitize_kml_payload
 from GIS.kmz.kml_tree_mutations import set_child_text, set_placemark_name
-from GIS.kmz.kml_tree_queries import (
+from common.gis.kml_tree_queries import (
     child_text,
     iter_kml_children,
     iter_kml_descendants,

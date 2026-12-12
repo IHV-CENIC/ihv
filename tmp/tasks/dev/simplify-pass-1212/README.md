@@ -60,7 +60,10 @@ choice.
        image still creates `/workspace/map/postgres/__init__.py`, because the webserver and
        daemon commands in `dagster.yaml` touch it. Remove both in one change with a Dagster
        deploy.
-8. [ ] `GIS/common` and the two KML helpers that ingestion uses to `common/gis`.
+8. [x] The GIS format primitives to `common/gis`: `coordinate_parsing`, `xml_namespaces`,
+       `kml_tree_queries`, and `kml_polygon_geometry`. `gis_files` and `text_normalization`
+       hold GIS decisions, so they stay in `GIS/common`.
+       `tests/common/test_package_direction.py` guards `common/`. (slice 11)
 9. [ ] Sensor-only config (`common/config/service_urls`, `config_loading`,
        `config_placeholders`) to `sensors/`. `k8s/runtime/incluster_runtime.py` to `common/`.
 
@@ -201,6 +204,10 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   `common/postgres/`. The mover rewrote 44 files. By hand we removed the `map/postgres` package
   marker from five images, the reconciliation `COPY map/`, and two explicit copies that a
   `common/` copy covers. We also fixed the `tests/common/s3` package docstring from slice 9.
+- Slice 11: four GIS format helpers moved to `common/gis/`. The mover rewrote 46 files. It
+  missed three paths that tests build from parts, such as `REPO_ROOT / "GIS" / "kmz" / ...`. We
+  fixed them by hand. Follow-up: the mover could report a split path join that ends in a moved
+  file name.
 
 ## Images and Mac bundles with changed code
 
@@ -211,3 +218,4 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   `storage/macos/install_macos_support.sh`.
 - Slice 10 (`common/postgres`): Dagster, sorter, sensor ingestion, reconciliation, Field
   Capture and Field Capture STT.
+- Slice 11 (`common/gis`): Dagster and sorter.

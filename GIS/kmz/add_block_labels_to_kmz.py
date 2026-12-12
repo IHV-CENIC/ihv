@@ -22,7 +22,7 @@ from GIS.kmz.kml_tree_mutations import (
     set_child_text,
     remove_kml_elements_by_name,
 )
-from GIS.kmz.kml_tree_queries import (
+from common.gis.kml_tree_queries import (
     KML,
     child_text,
     iter_kml_children,
@@ -30,7 +30,7 @@ from GIS.kmz.kml_tree_queries import (
     visible_name,
     document_or_folder_container,
 )
-from GIS.kmz.kml_polygon_geometry import polygon_outer_rings
+from common.gis.kml_polygon_geometry import polygon_outer_rings
 from common.values.planar_polygon import (
     coordinate_bounds,
     polygon_centroid,
@@ -42,7 +42,7 @@ from GIS.kmz.kmz_label_geometry import (
     major_axis_unit,
 )
 from GIS.kmz.polygon_interior_search import nearest_inside_to_target
-from GIS.common.coordinate_parsing import parse_kml_coordinate_points
+from common.gis.coordinate_parsing import parse_kml_coordinate_points
 from GIS.common.gis_files import ARCHIVED_SNAPSHOT_KMZ
 
 DEFAULT_INPUT = ARCHIVED_SNAPSHOT_KMZ

@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterator, MutableMapping
 from copy import deepcopy
 
 from GIS.kmz.kml_tree_mutations import ensure_kml_child, set_child_text
-from GIS.kmz.kml_tree_queries import (
+from common.gis.kml_tree_queries import (
     CONTAINER_TAGS,
     KML,
     child_text,

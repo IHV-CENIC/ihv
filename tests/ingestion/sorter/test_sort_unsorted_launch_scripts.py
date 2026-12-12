@@ -103,7 +103,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         sorter_sources
     )
     assert "import GIS.scripts.ugcs_route_points" in dockerfile
-    assert "import GIS.common.xml_namespaces" in dockerfile
+    assert "import common.gis.xml_namespaces" in dockerfile
     assert "import common.values.numeric_values" in dockerfile
     assert "import common.values.text_values" in dockerfile
     assert "import common.values.time_helpers" in dockerfile
@@ -122,7 +122,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "test -f /work/repo/common/io/subprocess_helpers.py" in dockerfile
     assert "COPY mcp/src/ihv/" not in dockerfile
     assert "COPY GIS/kmz/ /work/repo/GIS/kmz/" in dockerfile
-    assert "test -f /work/repo/GIS/kmz/kml_tree_queries.py" in dockerfile
+    assert "test -f /work/repo/common/gis/kml_tree_queries.py" in dockerfile
     assert "test -f /work/repo/GIS/kmz/kml_tree_mutations.py" in dockerfile
     assert "COPY ingestion/ /work/repo/ingestion/" in dockerfile
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):

@@ -13,7 +13,7 @@ from GIS.kmz.reorganize_kmz_presentation import (
     update_kmz,
 )
 from GIS.kmz.kml_style_helpers import resolve_style_selector
-from GIS.kmz.kml_tree_queries import (
+from common.gis.kml_tree_queries import (
     KML_NS,
     child_text,
     find_kml_child_by_name,

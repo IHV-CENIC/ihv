@@ -1,10 +1,10 @@
-GIS/common/coordinate_parsing.py
-GIS/common/xml_namespaces.py
-GIS/kmz/kml_polygon_geometry.py
 GIS/kmz/kml_tree_mutations.py
-GIS/kmz/kml_tree_queries.py
 GIS/scripts/ugcs_route_points.py
 common/config/environment.py
+common/gis/coordinate_parsing.py
+common/gis/kml_polygon_geometry.py
+common/gis/kml_tree_queries.py
+common/gis/xml_namespaces.py
 common/io/json_helpers.py
 common/io/subprocess_helpers.py
 common/postgres/json_adapter.py

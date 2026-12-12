@@ -81,7 +81,7 @@ use a protected block-label style: exports retain it while normalization preserv
 
 KMZ geometry and block-label updates use these modules:
 
-- `GIS.kmz.kml_polygon_geometry` reads coordinate rings from KML elements.
+- `common.gis.kml_polygon_geometry` reads coordinate rings from KML elements.
 - `common.values.planar_polygon` provides planar containment, GeoJSON-ordered coordinate
   bounds, centroid, and segment distance.
 - `GIS.kmz.polygon_interior_search` directly owns signed edge distance, polylabel search, and
@@ -97,9 +97,9 @@ serialization policy.
 
 Generic ElementTree operations also have direct owners:
 
-- `GIS.common.xml_namespaces` owns namespace-independent local tag names shared by KML
+- `common.gis.xml_namespaces` owns namespace-independent local tag names shared by KML
   reference parsing and GPX sidecars.
-- `GIS.kmz.kml_tree_queries` exposes KML namespaces, normalized names, structural traversal,
+- `common.gis.kml_tree_queries` exposes KML namespaces, normalized names, structural traversal,
   geometry-presence checks, style references, and archive references without mutation.
 - `GIS.kmz.kml_tree_mutations` owns child creation, text updates, placemark name/style changes,
   and scope-selected named-element removal.
@@ -223,7 +223,7 @@ For CSV summaries:
 
 Shared repository owners support both route commands:
 
-- `GIS.common.coordinate_parsing` owns compact decimal formatting for coordinates and summary
+- `common.gis.coordinate_parsing` owns compact decimal formatting for coordinates and summary
   cells.
 
 - `common.s3.cli` owns AWS command construction, response validation, and paginated raw-object
@@ -324,16 +324,16 @@ owners.
 
 ### common/
 
-Shared GIS helpers. The GIS commands, KMZ tools, field-capture planning, map ingestion, and the
-sensor inventory tools import them. These modules import only the repository `common` package,
-and `tests/GIS/common/test_gis_common_import_direction.py` guards that rule. `scripts/` keeps
-the commands and the helpers that only those commands use.
+GIS policy that other areas also read. The GIS commands, KMZ tools, field-capture planning, map
+ingestion, and the sensor inventory tools import these modules. They import only the repository
+`common` package, and `tests/GIS/common/test_gis_common_import_direction.py` guards that rule.
+`scripts/` keeps the commands and the helpers that only those commands use.
 
 - `gis_files.py`: names the checked-in GIS files.
-- `coordinate_parsing.py`: parses canonical `lat=..., lon=...` hints and KML coordinate text,
-  and formats coordinates.
 - `text_normalization.py`: placeholder, EUI-hint, and fix-label text policy.
-- `xml_namespaces.py`: namespace-independent XML tag names for KML and GPX.
+
+The format primitives that ingestion also uses are in the repository `common/gis/` folder:
+coordinate parsing, XML local names, KML tree queries, and KML polygon rings.
 
 ### field_capture/
 

@@ -8,7 +8,7 @@ from collections import defaultdict
 from typing import Any, Mapping
 
 from GIS.kmz.kml_style_helpers import resolve_style_selector
-from GIS.kmz.kml_tree_queries import child_text, iter_kml_children
+from common.gis.kml_tree_queries import child_text, iter_kml_children
 from GIS.common.gis_files import SENSOR_INVENTORY_CSV
 from GIS.common.text_normalization import normalize_optional_text
 from ingestion.spatial.gis_reference_archive import DEFAULT_GIS_REFERENCE_ID

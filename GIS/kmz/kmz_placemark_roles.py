@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from common.values.text_values import collapsed_text as _collapsed_text
 from GIS.kmz.kml_text_helpers import is_photo_description
-from GIS.kmz.kml_tree_queries import (
+from common.gis.kml_tree_queries import (
     child_text,
     has_multi_geometry,
     has_point_geometry,

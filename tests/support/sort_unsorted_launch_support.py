@@ -38,7 +38,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "k8s/runtime",
         "dev/install",
         "ingestion/sorter/k8s",
-        "GIS/common",
+        "common/gis",
         "GIS/scripts",
         "GIS/kmz",
         "ingestion",
@@ -126,11 +126,11 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "def run_text_command(*args, **kwargs):\n    raise NotImplementedError\n",
         encoding="utf-8",
     )
-    (temp_repo / "GIS" / "common" / "coordinate_parsing.py").write_text(
+    (temp_repo / "common" / "gis" / "coordinate_parsing.py").write_text(
         "def parse_kml_coordinate_points(*args, **kwargs):\n    return []\n",
         encoding="utf-8",
     )
-    (temp_repo / "GIS" / "kmz" / "kml_tree_queries.py").write_text(
+    (temp_repo / "common" / "gis" / "kml_tree_queries.py").write_text(
         "def coordinate_rings_from_element(*args, **kwargs):\n    return []\n",
         encoding="utf-8",
     )

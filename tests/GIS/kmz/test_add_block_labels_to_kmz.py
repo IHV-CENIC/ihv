@@ -8,7 +8,7 @@ import zipfile
 import pytest
 
 from GIS.kmz.add_block_labels_to_kmz import update_kmz
-from GIS.kmz.kml_tree_queries import (
+from common.gis.kml_tree_queries import (
     child_text,
     find_kml_child_by_name,
     iter_kml_children,

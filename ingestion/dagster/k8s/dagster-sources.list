@@ -20,6 +20,10 @@ GIS/scripts/ugcs_route_summary_values.py
 GIS/scripts/xlsx_workbook.py
 common/config/__init__.py
 common/config/environment.py
+common/gis/coordinate_parsing.py
+common/gis/kml_polygon_geometry.py
+common/gis/kml_tree_queries.py
+common/gis/xml_namespaces.py
 common/io/file_hashes.py
 common/io/json_helpers.py
 common/io/kubectl.py

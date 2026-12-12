@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from GIS.common.coordinate_parsing import format_coordinate_pair, format_decimal
+from common.gis.coordinate_parsing import format_coordinate_pair, format_decimal
 from GIS.scripts.enrich_sensor_sheet_blocks import (
     infer_block_from_coords,
     nearest_block_for_field,

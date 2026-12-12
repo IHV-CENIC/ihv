@@ -22,7 +22,7 @@ from GIS.kmz.kml_tree_mutations import (
     remove_kml_elements_by_name,
     set_child_text,
 )
-from GIS.kmz.kml_tree_queries import (
+from common.gis.kml_tree_queries import (
     KML,
     find_kml_child_by_name,
     iter_kml_children,

@@ -1162,7 +1162,7 @@ resource, and normalized 3D placemark features. Normal operations read
 `gis_reference_archive.py` owns complete archive retention, ZIP manifests and embedded-resource
 joins. `gis_reference_kml.py` projects retained KML into feature hierarchy, identity,
 normalized geometry and embedded references. Intermediate projections stay within archive
-construction. `GIS.common.xml_namespaces` supplies local names shared with GPX parsing,
+construction. `common.gis.xml_namespaces` supplies local names shared with GPX parsing,
 `gis_reference_kml_queries.py` owns document queries, and `gis_reference_geometry.py` owns
 recursive geometry conversion and coordinate counts. Catalog persistence consumes the complete
 archive result.

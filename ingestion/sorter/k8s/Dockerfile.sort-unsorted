@@ -52,14 +52,13 @@ COPY common/ /work/repo/common/
 COPY k8s/ /work/repo/k8s/
 COPY GIS/scripts/ /work/repo/GIS/scripts/
 COPY GIS/kmz/ /work/repo/GIS/kmz/
-COPY GIS/common/ /work/repo/GIS/common/
 COPY ingestion/ /work/repo/ingestion/
 
 RUN test -f /work/repo/ingestion/sorter/sort_unsorted_media_by_block.py \
     && test -f /work/repo/ingestion/sorter/scan_discovery_policy.py \
-    && python -c "import GIS.scripts.ugcs_route_points; import GIS.common.xml_namespaces; import common.io.json_helpers; import common.values.numeric_values; import k8s.failure_logging.send_k8s_failure_alert; import common.values.text_values; import common.values.time_helpers" \
+    && python -c "import GIS.scripts.ugcs_route_points; import common.gis.xml_namespaces; import common.io.json_helpers; import common.values.numeric_values; import k8s.failure_logging.send_k8s_failure_alert; import common.values.text_values; import common.values.time_helpers" \
     && test -f /work/repo/common/io/subprocess_helpers.py \
-    && test -f /work/repo/GIS/kmz/kml_tree_queries.py \
+    && test -f /work/repo/common/gis/kml_tree_queries.py \
     && test -f /work/repo/GIS/kmz/kml_tree_mutations.py \
     && test -f /work/repo/common/config/environment.py \
     && test -f /work/repo/ingestion/spatial/spatial_kml.py \

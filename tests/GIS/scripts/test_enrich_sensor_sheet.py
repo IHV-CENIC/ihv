@@ -5,7 +5,7 @@ from __future__ import annotations
 from inspect import signature
 from pathlib import Path
 
-from GIS.common.coordinate_parsing import (
+from common.gis.coordinate_parsing import (
     format_coordinate_pair,
     parse_first_kml_coordinate_point,
     parse_kml_coordinate_points,

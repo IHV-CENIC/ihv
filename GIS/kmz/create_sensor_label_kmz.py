@@ -20,7 +20,7 @@ from GIS.kmz.kml_style_helpers import (
     unique_style_id,
 )
 from GIS.kmz.kml_tree_mutations import set_placemark_name, set_placemark_style_id
-from GIS.kmz.kml_tree_queries import (
+from common.gis.kml_tree_queries import (
     KML,
     iter_placemarks,
     placemark_style_id,
