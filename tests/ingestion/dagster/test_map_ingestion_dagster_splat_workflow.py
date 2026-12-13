@@ -1,7 +1,9 @@
 """Run the 3DGS scaffold through real Dagster definitions and local artifacts."""
 
+from io import BytesIO
 import json
 from pathlib import Path
+from unittest.mock import Mock
 
 from dagster import AssetMaterialization, DagsterInstance, MetadataValue, build_sensor_context
 
@@ -31,6 +33,12 @@ def test_dagster_splat_job_materializes_requests_without_gpu_submission(tmp_path
     payload = json.loads(Path(output["output_path"]).read_text())
     assert payload["summary"] == {"combination_count": 1, "merged_count": 0}
     assert "awaiting_verified" in payload["requests"][0]["status"]
+    publication = result.output_for_node("map_splat_04_publication")
+    assert publication["summary"] == {
+        "approval_count": 0,
+        "published_count": 0,
+        "failed_count": 0,
+    }
 
 
 def test_new_splat_sensors_watch_both_incoming_and_sorted_materializations():
@@ -197,3 +205,81 @@ def test_dagster_colmap_failure_leaves_phase_receipts(tmp_path, monkeypatch):
     assert json.loads((receipts / "matches-1.json").read_text())["reason"] == "Evicted"
     observation = json.loads((receipts / "matches-1.observation_failed.json").read_text())
     assert observation["reason"] == "API unavailable"
+
+
+def _publication_run(tmp_path, monkeypatch, instance, *, range_status):
+    """Materialize the publication asset for one approved, already copied splat."""
+    from dagster import materialize
+
+    from ingestion.dagster import dagster_splat_assets
+    from ingestion.workflows import splat_publication
+
+    approval = {
+        "block": "P",
+        "capture_date": "2026-07-24",
+        "set_name": "drone-crossgrid",
+        "splat_date": "2026-11-19",
+        "sha256": "a" * 64,
+        "bytes": 1024,
+        "gaussians": 20,
+        "patch_count": 2,
+        "source_key": "IHV/DERIVED/SPLAT/test/splat.ply",
+        "source_etag": '"source-etag"',
+        "reason": "We approved this composition after review.",
+    }
+    registry = tmp_path / "approved_splats.json"
+    registry.write_text(json.dumps({"schema_version": 1, "approvals": [approval]}))
+    client = Mock()
+    client.head_object.return_value = {"ContentLength": 1024, "Metadata": {"sha256": "a" * 64}}
+    monkeypatch.setattr(dagster_splat_assets, "s3_client", lambda profile: client)
+
+    def open_public(request, *, timeout):
+        if isinstance(request, str):
+            return BytesIO(client.put_object.call_args.kwargs["Body"])
+        response = BytesIO(b"ply\n")
+        response.status = range_status
+        response.headers = {"Content-Range": "bytes 0-3/1024"}
+        return response
+
+    monkeypatch.setattr(splat_publication, "urlopen", open_public)
+    result = materialize(
+        [dagster_splat_assets.map_splat_04_publication],
+        run_config={
+            "ops": {
+                "map_splat_04_publication": {
+                    "config": {
+                        "approvals_registry_path": str(registry),
+                        "public_endpoint": "https://example.invalid",
+                    }
+                }
+            }
+        },
+        instance=instance,
+        tags={"splat/output-root": str(tmp_path / "out")},
+        raise_on_error=False,
+    )
+    return result, tmp_path / "out" / result.run_id / "publication.json"
+
+
+def test_dagster_publication_lists_an_approval_after_its_public_receipt(tmp_path, monkeypatch):
+    """The asset lists the receipt that the public read returned."""
+    with DagsterInstance.ephemeral() as instance:
+        result, path = _publication_run(tmp_path, monkeypatch, instance, range_status=206)
+        assert result.success
+    report = json.loads(path.read_text())
+    key = "IHV/SORTED/BLOCKS/P/2026-07-24/splat/drone-crossgrid/" + "a" * 64 + "/splat.ply"
+    assert [receipt["object_key"] for receipt in report["published"]] == [key]
+    assert report["execution_status"] == "published"
+    assert report["approvals_registry_path"].endswith("approved_splats.json")
+
+
+def test_dagster_publication_failure_keeps_its_report(tmp_path, monkeypatch):
+    """A failed public read fails the step after the report records the error."""
+    with DagsterInstance.ephemeral() as instance:
+        result, path = _publication_run(tmp_path, monkeypatch, instance, range_status=200)
+        assert not result.success
+        event = next(event for event in result.get_step_failure_events())
+        assert "1 of 1 approved splats" in event.event_specific_data.error.message
+    report = json.loads(path.read_text())
+    assert report["published"] == []
+    assert "unsigned range read" in report["failed"][0]["error"]

@@ -18,6 +18,7 @@ from dagster import (  # type: ignore[import-not-found]
 )
 
 from ingestion.dagster.dagster_artifact_config import dagster_artifact_root_default
+from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
 from ingestion.storage.report_artifacts import (
     join_artifact_uri,
     read_json_report,
@@ -28,6 +29,12 @@ from ingestion.workflows.splat_capture_planning import build_splat_capture_plan
 from ingestion.workflows.splat_colmap_recovery import run_colmap_phases
 from k8s.runtime.k8s_service_account import KubernetesServiceAccountClient
 from ingestion.workflows.splat_drone_grouping import resolve_reviewed_drone_groupings
+from ingestion.workflows.splat_publication import (
+    APPROVED_SPLATS_REGISTRY,
+    PUBLIC_S3_ENDPOINT,
+    publish_approved_splats,
+    read_approved_splats,
+)
 from ingestion.workflows.splat_workflow import (
     build_splat_combination_requests,
     build_splat_reconstruction_requests,
@@ -192,10 +199,42 @@ def map_splat_03_combination(context, map_splat_02_reconstruction: dict[str, Any
     )
 
 
+@asset(
+    group_name="splat_workflow",
+    config_schema={
+        "approvals_registry_path": Field(str, default_value=str(APPROVED_SPLATS_REGISTRY)),
+        "bucket": Field(str, default_value="ihv-cenic"),
+        "public_endpoint": Field(str, default_value=PUBLIC_S3_ENDPOINT),
+    },
+    description="Publish reviewed splat approvals. List each one after its public receipt.",
+)
+def map_splat_04_publication(context) -> Any:
+    """Publish the reviewed registry and keep the report when an approval fails."""
+    config = context.op_execution_context.op_config
+    registry_path = config["approvals_registry_path"]
+    report = publish_approved_splats(
+        lambda: s3_client(DEFAULT_PROFILE),
+        bucket=config["bucket"],
+        public_endpoint=config["public_endpoint"],
+        approvals=read_approved_splats(read_json_report(registry_path)),
+    )
+    report["approvals_registry_path"] = registry_path
+    output = _output(context, "publication", report)
+    if report["failed"]:
+        summary = report["summary"]
+        raise Failure(
+            f"Publication failed for {summary['failed_count']} of "
+            f"{summary['approval_count']} approved splats",
+            metadata={"output_path": output.metadata["output_path"]},
+        )
+    yield output
+
+
 SPLAT_WORKFLOW_ASSETS = (
     map_splat_01_discovery,
     map_splat_02_reconstruction,
     map_splat_03_combination,
+    map_splat_04_publication,
 )
 
 __all__ = ["SPLAT_WORKFLOW_ASSETS", "SPLAT_WORKFLOW_K8S_TAGS", "history_report_path"]

@@ -38,12 +38,17 @@ if saved filters would hide it. Changing a filter applies that filter to the ful
 ## Publication paths
 
 Publish an approved, verified PLY in
-`IHV/SORTED/BLOCKS/<block>/<capture-date>/splat/<set>/<sha256>/splat.ply`. Use
-`ingestion.workflows.splat_publication.publish_approved_splat` to copy a verified export and
-check an unsigned range read. A sibling `publication.json` binds its capture, size, and
-SHA-256. Add the object to the public catalog after the publisher returns that receipt. Assets
-in `IHV/EXPERIMENTS/SPLATS/PUBLIC/` have the experiment label in the catalog. The current
-public catalog contains the accepted P July 24 composition and its review experiments.
+`IHV/SORTED/BLOCKS/<block>/<capture-date>/splat/<set>/<sha256>/splat.ply`. Add one record for
+each approval to [approved_splats.json](../../ingestion/config/approved_splats.json), with the
+fields of `ApprovedSplat` and the `reason` for our approval. The Dagster asset
+`map_splat_04_publication` in `map_splat_workflow_job` gives each record to
+`ingestion.workflows.splat_publication.publish_approved_splat`. The publisher copies the
+verified export and checks an unsigned range read. A sibling `publication.json` binds its
+capture, size, and SHA-256. The asset report lists a splat only after its public receipt
+verifies, and it keeps the error of an approval that fails. Add the object to the public
+catalog after the report lists it. The publisher copies the source and does not move or delete
+it. Assets in `IHV/EXPERIMENTS/SPLATS/PUBLIC/` have the experiment label in the catalog. The
+current public catalog contains the accepted P July 24 composition and its review experiments.
 
 ## Camera and panel state
 

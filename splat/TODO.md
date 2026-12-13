@@ -759,9 +759,13 @@ done.
   naturally rejected Splat Job and a real delegated Splat run.
   [Check](../tmp/tasks/dev/waits-check-1212/README.md#splat-pre-pod-monitoring)
 
-- [ ] Connect approved splat promotion to the existing ingestion workflow. Use the existing
-      approved splat publisher and list new splats after it verifies the public receipt. Keep
-      experiments under `IHV/EXPERIMENTS/SPLATS/PUBLIC/`.
+- [WAIT] Connect approved splat promotion to the existing ingestion workflow. Use the existing
+  approved splat publisher and list new splats after it verifies the public receipt. Keep
+  experiments under `IHV/EXPERIMENTS/SPLATS/PUBLIC/`. The Dagster asset
+  `map_splat_04_publication` publishes each record of `ingestion/config/approved_splats.json`
+  and lists it after its public receipt verifies. A read-only run against the published P July
+  24 splat listed its receipt. Wait: the next Dagster image build and pin.
+  [Record](../tmp/tasks/splat/splat-publication-asset-1213/README.md)
 
 - [ ] Add published splat visualization to the Map web app after the standalone viewer is
       established. Reuse the published catalog and immutable object references.

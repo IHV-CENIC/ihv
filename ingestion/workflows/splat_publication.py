@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, fields
 from datetime import date
 import json
+from pathlib import Path
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -17,6 +19,9 @@ from common.s3.client import client_error_code, is_missing_object_error
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
+
+APPROVED_SPLATS_REGISTRY = Path(__file__).resolve().parents[1] / "config/approved_splats.json"
+PUBLIC_S3_ENDPOINT = "https://s3-west.nrp-nautilus.io"
 
 
 def published_splat_key(block: str, capture_date: str, set_name: str, sha256: str) -> str:
@@ -137,3 +142,87 @@ def publish_approved_splat(
         if json.load(response) != receipt:
             raise ValueError("The public receipt differs from the approved splat")
     return receipt
+
+
+def read_approved_splats(registry: Mapping[str, Any]) -> list[ApprovedSplat]:
+    """Return the approvals of one reviewed registry document.
+
+    Each record holds the :class:`ApprovedSplat` fields and the ``reason`` for our approval.
+
+    Raises:
+        ValueError: The schema is unknown, a record has missing, extra, or untyped fields or
+            no reason, or two records name the same published key.
+    """
+    if registry.get("schema_version") != 1 or not isinstance(registry.get("approvals"), list):
+        raise ValueError("The approved splat registry needs schema 1 and an approvals list")
+    types = {
+        item.name: int if item.type in {"int", int} else str for item in fields(ApprovedSplat)
+    }
+    approvals: list[ApprovedSplat] = []
+    keys: set[str] = set()
+    for record in registry["approvals"]:
+        if not isinstance(record, dict) or set(record) != {*types, "reason"}:
+            raise ValueError(f"An approval needs exactly {sorted(types)} and a reason")
+        if not isinstance(record["reason"], str) or not record["reason"].strip():
+            raise ValueError("An approval needs the reason for our approval")
+        values = {name: record[name] for name in types}
+        for name, kind in types.items():
+            if type(values[name]) is not kind:
+                raise ValueError(f"The approval field {name} must be {kind.__name__}")
+        approval = ApprovedSplat(**values)
+        key = published_splat_key(
+            approval.block, approval.capture_date, approval.set_name, approval.sha256
+        )
+        if key in keys:
+            raise ValueError(f"Two approvals name the published splat {key}")
+        keys.add(key)
+        approvals.append(approval)
+    return approvals
+
+
+def publish_approved_splats(
+    client_factory: Callable[[], S3Client],
+    *,
+    bucket: str,
+    public_endpoint: str,
+    approvals: Sequence[ApprovedSplat],
+    publish: Callable[..., dict[str, str | int]] = publish_approved_splat,
+) -> dict[str, Any]:
+    """Publish each approval and list it only after its public receipt verifies.
+
+    A storage, network, or verification error of one approval goes into ``failed`` and the
+    other approvals continue. Other errors stop the batch. No approval builds no client.
+    """
+    published: list[dict[str, str | int]] = []
+    failed: list[dict[str, str]] = []
+    client = client_factory() if approvals else None
+    for approval in approvals:
+        try:
+            published.append(
+                publish(
+                    client, bucket=bucket, public_endpoint=public_endpoint, approval=approval
+                )
+            )
+        except (ClientError, OSError, ValueError) as error:
+            failed.append(
+                {
+                    "block": approval.block,
+                    "capture_date": approval.capture_date,
+                    "set_name": approval.set_name,
+                    "sha256": approval.sha256,
+                    "error": f"{type(error).__name__}: {error}",
+                }
+            )
+    status = "publication_failed" if failed else "published" if published else "no_approvals"
+    return {
+        "schema_version": 1,
+        "bucket": bucket,
+        "execution_status": status,
+        "published": published,
+        "failed": failed,
+        "summary": {
+            "approval_count": len(approvals),
+            "published_count": len(published),
+            "failed_count": len(failed),
+        },
+    }

@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The Splat ingestion job now publishes reviewed approvals. The new asset
+  `map_splat_04_publication` reads `ingestion/config/approved_splats.json`, gives each record
+  to the existing publisher, and lists a splat only after its public receipt verifies. A failed
+  approval stays in the report and fails the step. The registry starts empty, and the asset
+  runs live after the next Dagster image build and pin.
+  ([record](tmp/tasks/splat/splat-publication-asset-1213/README.md))
+
 - The S3-to-CephFS nightly sync now holds its Lease for the whole run. On December 13 it
   created the Lease at 02:00 UTC and deleted it at 03:04 UTC after a sync with nothing to
   transfer. ([record](tmp/tasks/dev/s3-to-cephfs-fail-1211/README.md#nightly-run-december-13))
