@@ -101,9 +101,9 @@ choice.
         `health/`, `production/`, `sorted/`, `upload_watcher/`, `standalone/`, `review/`.
 18. [ ] `storage/recovery` (47): `protection/` and `mirror/`. `k8s/monitoring`:
         `prometheus_bridge/`, `alert_audit/`, `external_monitor/`, `rules/`.
-19. [ ] `ingestion/catalog` (31), `map/field_capture` (32), `splat/scripts` (33),
-        `yolo/scripts` `cvat/`. `ingestion/media` I360 modules (12) to `i360/`, with an I360
-        media SDK image rebuild and pin.
+19. [/] `ingestion/catalog` (31, done in slice 22), `map/field_capture` (32), `splat/scripts`
+    (33), `yolo/scripts` `cvat/`. `ingestion/media` I360 modules (12) to `i360/`, with an I360
+    media SDK image rebuild and pin.
 
 ### Other candidates
 
@@ -272,6 +272,12 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   sibling path. The helpers are streamed over stdin, so their new names never reach the
   cluster. The Makefile targets and the native validation script call the new module paths. No
   image stages these files.
+- Slice 22: `ingestion/catalog/` gained `live/` (15 modules), `local/` (8), and `stac/` (4).
+  The shared change-source label moved out of the old `catalog_audit.py` into the root
+  `change_source.py`, which ended the cycle between the root and the filesystem layout. The
+  mover chained two renames when `stac.py` became `stac/search.py` (it wrote
+  `ingestion.catalog.stac.search.items`), and we fixed those imports by hand. A direction test
+  keeps the adapters apart and lets only `catalog_backends.py` pick one.
 
 ## Images and Mac bundles with changed code
 
@@ -293,3 +299,4 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   sorter.
 - Slice 18 (`yolo/cvat/vineyard_labels`): YOLO26 shim and semantic launcher.
 - Slice 20 (`sensors/thingsboard/apogee_uv/records`): reconciliation.
+- Slice 22 (`ingestion/catalog`): sorter and Dagster.

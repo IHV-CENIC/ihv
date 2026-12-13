@@ -12,13 +12,14 @@ from ingestion.commands import cli_command_registry
 import pytest
 
 from ingestion.catalog import catalog_backends
-from ingestion.catalog import catalog_audit
-from ingestion.catalog import local_catalog_dataset_queries
-from ingestion.catalog import local_catalog_dataset_writes
-from ingestion.catalog import local_catalog_layout
-from ingestion.catalog import local_catalog_related_record_queries
-from ingestion.catalog import local_catalog_related_record_writes
-from ingestion.catalog import local_catalog_stac
+from ingestion.catalog import change_source
+from ingestion.catalog.local import audit as local_audit
+from ingestion.catalog.local import dataset_queries as local_dataset_queries
+from ingestion.catalog.local import dataset_writes as local_dataset_writes
+from ingestion.catalog.local import layout as local_layout
+from ingestion.catalog.local import related_record_queries as local_related_record_queries
+from ingestion.catalog.local import related_record_writes as local_related_record_writes
+from ingestion.catalog.local import stac as local_stac
 from ingestion.contracts import related_record_contracts
 from ingestion.commands import cli_reference_commands
 from ingestion.commands import cli_commands
@@ -28,9 +29,9 @@ from ingestion.catalog import dataset_review_policy
 from ingestion.contracts import note_contracts
 from ingestion.contracts import source_normalization
 from ingestion.contracts import validation
-from ingestion.catalog import store as catalog_store_module
-from ingestion.catalog.live_catalog import LiveCatalogStore
-from ingestion.catalog.store import CatalogStore
+from ingestion.catalog.local import store as catalog_store_module
+from ingestion.catalog.live.catalog import LiveCatalogStore
+from ingestion.catalog.local.store import CatalogStore
 
 
 def test_catalog_regressions_stay_split_by_direct_owner() -> None:
@@ -39,7 +40,7 @@ def test_catalog_regressions_stay_split_by_direct_owner() -> None:
     focused_modules = (
         Path("tests/ingestion/catalog/test_boundaries.py"),
         Path("tests/ingestion/catalog/test_contracts.py"),
-        Path("tests/ingestion/catalog/test_store.py"),
+        Path("tests/ingestion/catalog/local/test_store.py"),
         Path("tests/ingestion/commands/test_catalog_cli.py"),
         Path("tests/ingestion/commands/test_cli_owners.py"),
     )
@@ -56,9 +57,9 @@ def test_live_catalog_regressions_stay_split_by_direct_owner() -> None:
     """Keep the retired live-catalog suite absent and focused replacements bounded."""
 
     focused_modules = (
-        Path("tests/ingestion/catalog/test_live_catalog_store.py"),
+        Path("tests/ingestion/catalog/live/test_catalog.py"),
         Path("tests/ingestion/catalog/test_live_catalog_sources.py"),
-        Path("tests/ingestion/catalog/test_stac_items.py"),
+        Path("tests/ingestion/catalog/stac/test_items.py"),
         Path("tests/ingestion/commands/test_catalog_cli.py"),
     )
 
@@ -187,15 +188,13 @@ def test_catalog_composition_roots_expose_only_direct_persistence_components() -
     assert "datasets" not in LiveCatalogStore.__dict__
     assert "related_records" not in CatalogStore.__dict__
     assert "related_records" not in LiveCatalogStore.__dict__
-    assert local_catalog_dataset_queries.__all__ == ["LocalDatasetQuery"]
-    assert local_catalog_dataset_writes.__all__ == ["LocalDatasetWriter"]
-    assert local_catalog_related_record_queries.__all__ == ["LocalRelatedRecordQuery"]
-    assert local_catalog_related_record_writes.__all__ == ["LocalRelatedRecordWriter"]
-    assert local_catalog_stac.__all__ == ["LocalStacCatalog"]
-    assert set(catalog_audit.__all__) == {
-        "LocalCatalogAudit",
-        "catalog_change_source",
-    }
+    assert local_dataset_queries.__all__ == ["LocalDatasetQuery"]
+    assert local_dataset_writes.__all__ == ["LocalDatasetWriter"]
+    assert local_related_record_queries.__all__ == ["LocalRelatedRecordQuery"]
+    assert local_related_record_writes.__all__ == ["LocalRelatedRecordWriter"]
+    assert local_stac.__all__ == ["LocalStacCatalog"]
+    assert local_audit.__all__ == ["LocalCatalogAudit"]
+    assert change_source.__all__ == ["catalog_change_source"]
     assert not Path("ingestion/local_catalog_records.py").exists()
     assert not Path("ingestion/local_catalog_related_records.py").exists()
     assert not Path("ingestion/store_support.py").exists()
@@ -204,8 +203,8 @@ def test_catalog_composition_roots_expose_only_direct_persistence_components() -
 def test_related_record_owners_have_direct_surfaces() -> None:
     """Keep related-record reads separate from audited mutations in both backends."""
 
-    live_queries = import_module("ingestion.catalog.live_catalog_related_record_queries")
-    live_writes = import_module("ingestion.catalog.live_catalog_related_record_writes")
+    live_queries = import_module("ingestion.catalog.live.related_record_queries")
+    live_writes = import_module("ingestion.catalog.live.related_record_writes")
 
     assert find_spec("ingestion.live_catalog_related_records") is None
     assert live_queries.__all__ == ["LiveRelatedRecordQuery"]
@@ -224,11 +223,11 @@ def test_related_record_owners_have_direct_surfaces() -> None:
         related_record_contracts.related_record_spec("observation")  # type: ignore[arg-type]
 
     query_owners = (
-        local_catalog_related_record_queries.LocalRelatedRecordQuery,
+        local_related_record_queries.LocalRelatedRecordQuery,
         live_queries.LiveRelatedRecordQuery,
     )
     writer_owners = (
-        local_catalog_related_record_writes.LocalRelatedRecordWriter,
+        local_related_record_writes.LocalRelatedRecordWriter,
         live_writes.LiveRelatedRecordWriter,
     )
     for owner in query_owners:
@@ -439,9 +438,9 @@ def test_dataset_and_note_contracts_have_direct_owner_surfaces() -> None:
 def test_local_catalog_directory_layout_has_exactly_one_declaration() -> None:
     """Keep the on-disk record layout in one owner so reads and writes cannot diverge."""
 
-    assert local_catalog_layout.__all__ == ["LocalCatalogLayout"]
+    assert local_layout.__all__ == ["LocalCatalogLayout"]
 
-    layout = local_catalog_layout.LocalCatalogLayout(Path("/catalog-root"))
+    layout = local_layout.LocalCatalogLayout(Path("/catalog-root"))
     assert layout.datasets_dir == Path("/catalog-root/catalog/datasets")
     assert layout.review_dir == Path("/catalog-root/review_queue")
     assert layout.related_records_dir(kind="asset") == Path("/catalog-root/catalog/assets")
@@ -460,7 +459,7 @@ def test_local_catalog_directory_layout_has_exactly_one_declaration() -> None:
         or '/ "review_queue"' in source.read_text(encoding="utf-8")
         or '"logs" / "' in source.read_text(encoding="utf-8")
     )
-    assert declaring_sources == ["local_catalog_layout.py"]
+    assert declaring_sources == ["layout.py"]
 
 
 def test_local_catalog_components_share_one_layout_instance() -> None:
@@ -468,7 +467,7 @@ def test_local_catalog_components_share_one_layout_instance() -> None:
 
     store = CatalogStore.from_path("/catalog-root")
 
-    assert store.layout == local_catalog_layout.LocalCatalogLayout(Path("/catalog-root"))
+    assert store.layout == local_layout.LocalCatalogLayout(Path("/catalog-root"))
     for component in (
         store.audit,
         store.dataset_queries,

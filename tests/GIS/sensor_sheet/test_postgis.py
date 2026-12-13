@@ -7,7 +7,7 @@ from GIS.sensor_sheet.postgis import (
     merge_rows_with_postgis,
 )
 from GIS.sensor_sheet.reference import SensorSheetEnrichmentReference
-from ingestion.catalog.postgis_reference import block_polygons_from_rows
+from ingestion.catalog.live.postgis_reference import block_polygons_from_rows
 
 
 def sample_reference():

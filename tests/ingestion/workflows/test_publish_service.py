@@ -10,7 +10,7 @@ import pytest
 from ingestion.commands.cli import main as ingestion_main
 from ingestion.workflows.pipeline import load_metadata, register_dataset
 from ingestion.workflows.publish_service import apply_publish_report
-from ingestion.catalog.store import CatalogStore
+from ingestion.catalog.local.store import CatalogStore
 
 
 FIXTURES = Path("map/fixtures/datasets")

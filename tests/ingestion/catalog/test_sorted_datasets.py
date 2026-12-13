@@ -13,7 +13,7 @@ from ingestion.workflows import pipeline as ingestion_pipeline
 from ingestion.contracts.sorted_media_scan_contracts import SortedMediaSet
 from ingestion.storage.sorted_paths import dataset_metadata_from_sorted_set
 from ingestion.sorting.sorted_media_registration import register_sorted_media_scan
-from ingestion.catalog.store import CatalogStore
+from ingestion.catalog.local.store import CatalogStore
 
 
 def test_dataset_metadata_from_sorted_set_builds_valid_record_shape() -> None:

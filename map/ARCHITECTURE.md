@@ -246,8 +246,10 @@ authoritative write API. The registrar writes PostGIS spatial records and pgSTAC
 explicit steps so a failed processing or catalog action can be retried without silently
 changing unrelated storage.
 
-`stac_collections.py` owns the STAC version, initial collection payloads, and stable
-dataset-to-collection IDs. `stac_items.py` separately owns dataset properties, geometry, links,
+The catalog code in `ingestion/catalog/` has three folders: `live/` for PostGIS and pgSTAC,
+`local/` for the filesystem catalog, and `stac/` for the shared STAC model.
+`stac/collection_definitions.py` owns the STAC version, initial collection payloads, and stable
+dataset-to-collection IDs. `stac/items.py` separately owns dataset properties, geometry, links,
 and browser-loadable asset serialization. Pipeline registration and local search import those
 direct owners.
 
@@ -257,21 +259,20 @@ owns audited save/update and derived review records, `related_record_queries` ow
 kind-selected asset and processed-product reads, `related_record_writes` owns their
 kind-selected audited mutations, `stac` owns collection/item persistence, and `audit` owns
 explicit lifecycle events. `related_record_contracts.py` is the shared asset/product selection
-owner for local directories, live tables, identifier fields, and audit actions. `store.py` and
-`live_catalog.py` are composition roots for the filesystem and PostGIS/pgSTAC implementations.
-Neither exposes an aggregate save/load method surface. Local JSON persistence lives in
-`local_catalog_dataset_queries.py`, `local_catalog_dataset_writes.py`,
-`local_catalog_related_record_queries.py`, `local_catalog_related_record_writes.py`,
-`local_catalog_stac.py`, and `catalog_audit.py`. Direct live write owners call
-`live_catalog_record_queries.py` for the record that a write replaces and
-`live_catalog_audit.py` for previous-state-aware audit rows. The live related-record query owns
-its own read SQL. The live related-record writer selects asset/product SQL and parameters
-through one kind-selected policy inside one shared audited transaction.
-`live_catalog_spatial.py` directly owns kind-selected boundary/sensor upserts through one typed
-spatial-record policy plus the separate boundary-taxonomy reconciliation.
-`live_catalog_schema.py` owns the immutable ordered PostGIS object/migration and index
-statements. It also submits that plan through the transaction-bound cursor. Live-only spatial
-operations do not pretend the report-local backend supports them.
+owner for local directories, live tables, identifier fields, and audit actions.
+`local/store.py` and `live/catalog.py` are composition roots for the filesystem and
+PostGIS/pgSTAC implementations. Neither exposes an aggregate save/load method surface. Local
+JSON persistence lives in the other `local/` modules: `dataset_queries.py`,
+`dataset_writes.py`, `related_record_queries.py`, `related_record_writes.py`, `stac.py`, and
+`audit.py`. Both audit owners take the change-source label from `change_source.py`. Direct live
+write owners call `live/record_queries.py` for the record that a write replaces and
+`live/audit.py` for previous-state-aware audit rows. The live related-record query owns its own
+read SQL. The live related-record writer selects asset/product SQL and parameters through one
+kind-selected policy inside one shared audited transaction. `live/spatial.py` directly owns
+kind-selected boundary/sensor upserts through one typed spatial-record policy plus the separate
+boundary-taxonomy reconciliation. `live/schema.py` owns the immutable ordered PostGIS
+object/migration and index statements. It also submits that plan through the transaction-bound
+cursor. Live-only spatial operations do not pretend the report-local backend supports them.
 
 InfluxDB remains the time-series authority. The current sensor loader joins location inventory
 to Influx device identifiers/tags where available, but it does not make the frontend a direct

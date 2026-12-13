@@ -13,7 +13,7 @@ from ingestion.spatial.gis_reference_archive import (
     build_gis_reference_archive,
 )
 from ingestion.spatial.gis_reference_kml import parse_gis_reference_kml
-from ingestion.catalog.live_catalog import LiveCatalogStore
+from ingestion.catalog.live.catalog import LiveCatalogStore
 
 from tests.support.postgres_test_support import RecordingConnection
 

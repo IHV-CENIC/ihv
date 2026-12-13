@@ -118,9 +118,9 @@ def test_whole_second_utc_rendering_has_one_shared_owner() -> None:
         "ingestion/odm/direct_odm_batch_diagnostics.py",
         "ingestion/catalog/dataset_contracts.py",
         "ingestion/contracts/note_contracts.py",
-        "ingestion/catalog/local_catalog_dataset_writes.py",
+        "ingestion/catalog/local/dataset_writes.py",
         "ingestion/workflows/pipeline.py",
-        "ingestion/catalog/catalog_audit.py",
+        "ingestion/catalog/local/audit.py",
     )
     for relative_path in consumers:
         source = (ROOT / relative_path).read_text(encoding="utf-8")

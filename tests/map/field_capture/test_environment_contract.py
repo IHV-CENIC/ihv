@@ -225,7 +225,7 @@ def test_map_consumers_use_repository_environment_owner_without_facades() -> Non
 def test_live_catalog_uses_only_canonical_postgres_settings(monkeypatch) -> None:
     """Keep live catalog connections independent of libpq compatibility aliases."""
 
-    module = import_module("ingestion.catalog.live_catalog")
+    module = import_module("ingestion.catalog.live.catalog")
     captured: dict[str, object] = {}
     connection = object()
     monkeypatch.setattr(
@@ -334,7 +334,7 @@ def test_map_owned_environment_readers_do_not_restore_generic_aliases() -> None:
     """Keep retired aliases out of the direct runtime owners after this migration."""
 
     sources = {
-        "ingestion/catalog/live_catalog.py": (
+        "ingestion/catalog/live/catalog.py": (
             "PGHOST",
             "PGPORT",
             "PGDATABASE",

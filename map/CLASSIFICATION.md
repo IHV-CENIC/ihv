@@ -48,7 +48,7 @@ cases carry review reasons forward for routing into the review queue.
   embedded-GPS budgets. Its direct `unsorted_intake_set_records` owner constructs each
   reviewable set record, inferring capture dates from folders, filename metadata, embedded
   camera metadata, or S3 last-modified time.
-- `ingestion.catalog.spatial_boundary_source` loads typed current geometry directly from
+- `ingestion.catalog.live.spatial_boundary_source` loads typed current geometry directly from
   PostGIS, and `ingestion.spatial.spatial_assignment` intersects parsed sidecar or embedded GPS
   points with those polygons. It binds shared evidence privately across drone containment and
   ordinary or single-block point-vote decisions.
@@ -114,9 +114,10 @@ The current queue categories are:
 - `ingestion.sorting.sorted_media_registration.register_sorted_media_scan` applies that
   classification, builds dataset metadata, validates the record, and writes to the configured
   catalog backend.
-- `ingestion.catalog.store.CatalogStore` binds local dataset queries and writes, related-record
-  queries and writes, STAC persistence and audit history under one filesystem root.
-- `ingestion.catalog.live_catalog.LiveCatalogStore` binds the corresponding PostGIS/pgSTAC
+- `ingestion.catalog.local.store.CatalogStore` binds local dataset queries and writes,
+  related-record queries and writes, STAC persistence and audit history under one filesystem
+  root.
+- `ingestion.catalog.live.catalog.LiveCatalogStore` binds the corresponding PostGIS/pgSTAC
   owners to one connection and schema. Dataset writes use `gis.map_catalog_datasets`. Separate
   owners persist spatial rows, pgSTAC collections/items, review rows and append-only audit
   rows.
@@ -139,5 +140,5 @@ The current queue categories are:
 - [ingestion/sorting/approval/manifests.py](../ingestion/sorting/approval/manifests.py)
 - [ingestion/workflows/pipeline.py](../ingestion/workflows/pipeline.py)
 - [ingestion/catalog/catalog_backends.py](../ingestion/catalog/catalog_backends.py)
-- [ingestion/catalog/store.py](../ingestion/catalog/store.py)
+- [ingestion/catalog/local/store.py](../ingestion/catalog/local/store.py)
 - [ingestion/dagster/dagster_defs.py](../ingestion/dagster/dagster_defs.py)

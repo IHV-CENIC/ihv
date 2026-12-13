@@ -10,7 +10,7 @@ import pytest
 
 from common.postgres import json_adapter as postgres_json
 from map.field_capture import persistence as field_capture_persistence
-from ingestion.catalog import live_catalog_sql_params
+from ingestion.catalog.live import sql_params
 
 
 def test_json_adapter_requires_the_packaged_psycopg_driver(
@@ -31,4 +31,4 @@ def test_json_adapter_requires_the_packaged_psycopg_driver(
     assert postgres_json.__all__ == ["json_adapter"]
     assert "except ImportError" not in Path(postgres_json.__file__).read_text(encoding="utf-8")
     assert not hasattr(field_capture_persistence, "json_adapter")
-    assert not hasattr(live_catalog_sql_params, "json_adapter")
+    assert not hasattr(sql_params, "json_adapter")

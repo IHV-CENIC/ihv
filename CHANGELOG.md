@@ -46,6 +46,17 @@
   since 22:52 UTC. A `kubectl patch` on December 5 made the viewer prefer `ry-gpu-06` and one
   other West host. `splat/review/deployment.yaml` now prefers the `us-west` region instead, and
   the live Deployment matches it. ([record](tmp/tasks/splat/review-crashloop-1212/README.md))
+- `ingestion/catalog/` has three subfolders: `live/` for the PostGIS and pgSTAC catalog (15
+  modules), `local/` for the filesystem catalog (8), and `stac/` for the shared STAC model (4).
+  The root keeps the backend selector `catalog_backends.py`, the dataset contracts, the review
+  policy, and the sensor CSV parser. Names lost their family prefix, so `live_catalog_schema`
+  is now `live/schema`, and `stac_collections` is `stac/collection_definitions`. The old
+  `catalog_audit.py` held the shared change-source label and the filesystem audit, so the root
+  and the local modules imported each other. The label is now in `change_source.py`, and the
+  filesystem audit is `local/audit.py`. A new test keeps `live/` and `local/` apart, keeps
+  `stac/` free of both, and lets only `catalog_backends.py` pick an adapter. The sorter image
+  list stages `change_source.py` instead of the filesystem audit and layout, which the sorter
+  never ran. The sorter and Dagster images take the new paths at their next build.
 - `sensors/thingsboard/` has three more subfolders for the tenant and native-stack operations:
   `rule_chains/` (7 modules and the two JavaScript transforms), `upgrade_backup/` (3 modules
   and the two remote shell helpers), and `kafka/` (4 modules). The commands changed paths:

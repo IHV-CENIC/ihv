@@ -31,7 +31,7 @@ from ingestion.odm.direct_odm_batch_entry import (
 )
 from ingestion.odm.publication_readback import published_map_readback
 from ingestion.workflows.pipeline import register_dataset
-from ingestion.catalog.postgis_reference import load_postgis_boundary_records
+from ingestion.catalog.live.postgis_reference import load_postgis_boundary_records
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_runtime
 from ingestion.odm.survey_area_discovery import discover_survey_area_candidates
 from ingestion.odm.survey_review_records import (

@@ -11,8 +11,8 @@ import pytest
 from ingestion.odm.sorted_odm_planning import build_sorted_odm_pipeline_report
 import ingestion.odm.sorted_odm_publication as sorted_odm_publication
 from ingestion.odm.sorted_odm_registration import register_published_sorted_odm_products
-from ingestion.catalog.stac_items import dataset_to_stac_item
-from ingestion.catalog.store import CatalogStore
+from ingestion.catalog.stac.items import dataset_to_stac_item
+from ingestion.catalog.local.store import CatalogStore
 
 from tests.support.sorted_odm_pipeline_test_support import (
     _metadata_report,

@@ -30,7 +30,7 @@ from ingestion.sorting.metadata_report.merge import (
 from ingestion.sorting.metadata_report.set_cache import (
     SortedSetReportCache as _SortedSetReportCache,
 )
-from ingestion.catalog.spatial_boundary_source import (
+from ingestion.catalog.live.spatial_boundary_source import (
     load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
 )
 

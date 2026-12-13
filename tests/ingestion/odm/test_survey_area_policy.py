@@ -4,7 +4,7 @@ import pytest
 
 import ingestion.odm.survey_area_pipeline as pipeline
 import ingestion.odm.survey_source_collection as collection
-from ingestion.catalog.store import CatalogStore
+from ingestion.catalog.local.store import CatalogStore
 from tests.support.survey_area_pipeline_support import context, policy
 
 

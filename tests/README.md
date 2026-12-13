@@ -206,8 +206,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `common/gis/test_kml_polygon_geometry.py`                                        | coordinate-bounds, polygon, tree, and label owners                                |
 | `ingestion/spatial/test_gis_reference_feature_records.py`                        | shared XML names, KML queries, and archive feature projections                    |
 | `ingestion/spatial/test_gis_reference_geometry.py`                               | direct GIS reference geometry conversion owner                                    |
-| `ingestion/catalog/test_live_catalog_owners.py`                                  | aggregate, dataset, and shared pgSTAC read surfaces                               |
-| `ingestion/catalog/test_live_catalog_store.py`                                   | live persistence and SQL integration behavior                                     |
+| `ingestion/catalog/live/test_owners.py`                                          | aggregate, dataset, and shared pgSTAC read surfaces                               |
+| `ingestion/catalog/live/test_catalog.py`                                         | live persistence and SQL integration behavior                                     |
 | `ingestion/spatial/test_postgis_boundaries.py`                                   | shared PostGIS GeoJSON and KMZ export boundaries                                  |
 | `sensors/influxdb/test_dashboard_probe_influxdb_transport.py`                    | Influx auth, request context, and REST transport owners                           |
 | `sensors/influxdb/test_dashboard_probe_influxdb_operator_token.py`               | operator read-token scope, rotation, and rollout proof                            |
@@ -327,7 +327,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `map/scripts/test_static_geojson_exporters.py`                                   | compact GeoJSON collection and persistence contracts                              |
 | `ingestion/catalog/test_boundaries.py`                                           | catalog composition and persistence boundaries                                    |
 | `ingestion/catalog/test_contracts.py`                                            | dataset, note, and storage-prefix contracts                                       |
-| `ingestion/catalog/test_store.py`                                                | composed local persistence, STAC, and search                                      |
+| `ingestion/catalog/local/test_store.py`                                          | composed local persistence, STAC, and search                                      |
 | `ingestion/workflows/test_pipeline_states.py`                                    | dataset transitions, timestamps, STAC, and audit order                            |
 | `ingestion/commands/test_catalog_cli.py`                                         | catalog commands and live-loader options                                          |
 | `ingestion/commands/test_cli_owners.py`                                          | shared report parser, dispatch, and registry ownership                            |
@@ -343,12 +343,12 @@ family is easier to follow from the notes below than from one row for each part.
 | `map/scripts/test_i360_media_sdk_image_build.py`                                 | I360 SDK image and shared dependency packaging                                    |
 | `ingestion/media/extractor/test_outputs.py`                                      | extractor object, attachment, and summary owners                                  |
 | `ingestion/storage/test_s3_media_objects.py`                                     | generic S3 object and lister contracts                                            |
-| `ingestion/catalog/test_live_catalog_schema.py`                                  | immutable DDL plan and its cursor execution                                       |
-| `ingestion/catalog/test_live_catalog_store.py`                                   | live kind-selected spatial and PostGIS/pgSTAC contracts                           |
+| `ingestion/catalog/live/test_schema.py`                                          | immutable DDL plan and its cursor execution                                       |
+| `ingestion/catalog/live/test_catalog.py`                                         | live kind-selected spatial and PostGIS/pgSTAC contracts                           |
 | `ingestion/catalog/test_live_catalog_sources.py`                                 | live boundary and sensor source-record adapters                                   |
 | `ingestion/workflows/test_stac_dataset_metadata.py`                              | complete registration metadata and job grouping                                   |
 | `ingestion/workflows/test_stac_registrar.py`                                     | report-set catalog registration and skip behavior                                 |
-| `ingestion/catalog/test_stac_items.py`                                           | collection ownership and browser-loadable items                                   |
+| `ingestion/catalog/stac/test_items.py`                                           | collection ownership and browser-loadable items                                   |
 | `ingestion/spatial/test_spatial_boundary_fit.py`                                 | capture, record, and fit geometry owner boundaries                                |
 | `ingestion/spatial/test_spatial_route_boundaries.py`                             | boundary-label and capture-policy owners                                          |
 | `ingestion/spatial/test_spatial_assignment.py`                                   | point majority, multi-block review, nearest blocks                                |
@@ -356,7 +356,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/spatial/test_spatial_assignment_footprints.py`                        | footprint containment, coverage, and point identity                               |
 | `ingestion/spatial/test_spatial_assignment_outliers.py`                          | launch/landing tails and assignment effects                                       |
 | `ingestion/spatial/test_spatial_assignment_owners.py`                            | direct assignment API and record-owner boundaries                                 |
-| `ingestion/catalog/test_spatial_boundary_source.py`                              | direct typed PostGIS runtime and KMZ exclusion                                    |
+| `ingestion/catalog/live/test_spatial_boundary_source.py`                         | direct typed PostGIS runtime and KMZ exclusion                                    |
 | `ingestion/spatial/test_spatial_kml.py`                                          | shared KML/KMZ parsing and boundary-loading contracts                             |
 | `ingestion/intake/test_split_candidate_analysis.py`                              | private split-point matching, policy analysis, and complete candidate owner       |
 | `ingestion/contracts/test_split_candidate_policy.py`                             | split threshold and context filtering policy                                      |

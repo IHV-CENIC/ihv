@@ -278,7 +278,7 @@ def test_stac_keeps_reviewed_route_identity() -> None:
     """Published catalog properties identify the route independently of blocks."""
 
     from ingestion.catalog.dataset_contracts import DatasetRecord
-    from ingestion.catalog.stac_items import dataset_to_stac_item
+    from ingestion.catalog.stac.items import dataset_to_stac_item
 
     record = DatasetRecord(
         {

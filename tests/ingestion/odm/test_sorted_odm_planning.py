@@ -11,7 +11,7 @@ import ingestion.odm.sorted_odm_planning as sorted_odm_planning
 import ingestion.odm.sorted_odm_publication as sorted_odm_publication
 from ingestion.odm.sorted_odm_registration import register_published_sorted_odm_products
 import ingestion.odm.sorted_odm_registration as sorted_odm_registration
-from ingestion.catalog.store import CatalogStore
+from ingestion.catalog.local.store import CatalogStore
 
 from tests.support.sorted_odm_pipeline_test_support import (
     _metadata_report,

@@ -362,12 +362,12 @@ imports them from there and `spatial/` never imports `sorter/`. Report registrat
 `workflows/` and `catalog/` never imports `workflows/`. The sorted set layout parser is
 `storage/sorted_paths.py`, so intake, media, and sorting read it from storage, and neither
 `media/` nor `storage/` imports `sorting/`. The live PostGIS boundary readers,
-`catalog/postgis_reference.py` and `catalog/spatial_boundary_source.py`, query the catalog
-tables, so they are in `catalog/` and `spatial/` never imports `catalog/`. Unsorted intake owns
-set quality flags, single-block source grouping, split candidates, and the filter that skips
-sources a review action already copied, and `contracts/split_candidate_policy.py` holds the
-split thresholds that review also reads. Sorting builds on intake, so `intake/` never imports
-`sorting/`. `tests/ingestion/test_package_direction.py` guards these directions.
+`catalog/live/postgis_reference.py` and `catalog/live/spatial_boundary_source.py`, query the
+catalog tables, so they are in `catalog/` and `spatial/` never imports `catalog/`. Unsorted
+intake owns set quality flags, single-block source grouping, split candidates, and the filter
+that skips sources a review action already copied, and `contracts/split_candidate_policy.py`
+holds the split thresholds that review also reads. Sorting builds on intake, so `intake/` never
+imports `sorting/`. `tests/ingestion/test_package_direction.py` guards these directions.
 
 `sorting/` groups its modules by concept. `mismatch/` builds the sorted-media tag-mismatch
 reports and runs the approved corrections. `metadata_report/` builds the full sorted-media
@@ -375,6 +375,12 @@ metadata report and keeps its per-set cache. `set_validation/` groups sorted set
 their review findings. `approval/` builds the approval and rollback manifests for sorting
 candidates. The modules that register sorted media, extract selected sets, plan reviewed
 splits, and resolve combination lineage stay at the top of `sorting/`.
+
+`catalog/` groups its modules by backend. `live/` holds the PostGIS and pgSTAC catalog,
+`local/` holds the filesystem catalog, and `stac/` holds the STAC model that both use.
+`catalog_backends.py` picks the backend, and it is the only root module that imports `live/` or
+`local/`. Both audit owners take their change-source label from `change_source.py`.
+`tests/ingestion/catalog/test_package_direction.py` guards these directions.
 
 ### Configuration and orchestration
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from ingestion.workflows.pipeline import attach_boundary_clip, load_metadata, register_dataset
-from ingestion.catalog.store import CatalogStore
+from ingestion.catalog.local.store import CatalogStore
 
 
 _FIXTURE = Path("map/fixtures/datasets/derived_rgb_20260601_orthomosaic.json")

@@ -10,8 +10,8 @@ from typing import Any, Iterable
 from common.gis.coordinate_parsing import format_coordinate_pair
 from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 from common.values.text_values import collapsed_text as _collapsed_text
-from ingestion.catalog.live_catalog import LiveCatalogStore
-from ingestion.catalog.postgis_reference import block_polygons_from_rows
+from ingestion.catalog.live.catalog import LiveCatalogStore
+from ingestion.catalog.live.postgis_reference import block_polygons_from_rows
 from ingestion.spatial.block_polygon_lookup import build_block_bounds
 
 BlockPolygons = dict[str, list[list[tuple[float, float]]]]

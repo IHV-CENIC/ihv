@@ -35,7 +35,7 @@ from ingestion.intake import single_block_source_grouping_policy
 from ingestion.contracts import source_normalization
 from ingestion.spatial import spatial_capture_context
 from ingestion.intake import spatial_classifier
-from ingestion.catalog import stac_query
+from ingestion.catalog.stac import query as stac_query
 from ingestion.sorting import sorted_combination_lineage
 from ingestion.sorting import sorted_media_set_relations
 from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
@@ -80,7 +80,7 @@ COLLAPSED_TEXT_CONSUMER_MODULES = (
     "GIS.ugcs.route_boundaries",
     "GIS.ugcs.route_outputs",
     "GIS.ugcs.route_sources",
-    "ingestion.catalog.postgis_reference",
+    "ingestion.catalog.live.postgis_reference",
     "ingestion.catalog.sensor_catalog",
 )
 

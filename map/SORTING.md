@@ -568,8 +568,9 @@ These focused owners implement the behavior in this document:
   streaming GET cleanup, PUT serialization, and direct-S3 error translation.
 - `set_validation/records.py` and `set_validation/findings.py` - sorted-set grouping and
   classification plus path, classifier, split, and spatial review-finding policy.
-- `spatial_boundary_source.py` and `postgis_reference.py` - typed current boundary loading and
-  revision ownership directly from PostGIS.
+- `ingestion/catalog/live/spatial_boundary_source.py` and
+  `ingestion/catalog/live/postgis_reference.py` - typed current boundary loading and revision
+  ownership directly from PostGIS.
 - `spatial_kml.py` - typed physical-block and UgCS-route parsing for explicit KML/KMZ archive
   import and parser tests.
 - `spatial_boundary_labels.py` - Big-route naming policy within the already typed UgCS route

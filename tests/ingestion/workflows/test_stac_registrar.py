@@ -9,7 +9,7 @@ import pytest
 
 from ingestion.commands.cli import main as ingestion_main
 from ingestion.workflows.stac_registrar import register_report_stac_items
-from ingestion.catalog.store import CatalogStore
+from ingestion.catalog.local.store import CatalogStore
 
 
 def test_register_report_stac_items_writes_dataset_and_stac_item(tmp_path: Path) -> None:

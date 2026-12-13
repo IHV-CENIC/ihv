@@ -1056,7 +1056,7 @@ The first ingestion slice lives in [ingestion/](../ingestion/). It has:
 - Local JSON persistence for development, split into direct dataset and related-record query
   and write owners plus STAC and event/audit owners.
 
-  `ingestion.catalog.store.CatalogStore` composes those owners through `dataset_queries`,
+  `ingestion.catalog.local.store.CatalogStore` composes those owners through `dataset_queries`,
   `dataset_writes`, `related_record_queries`, `related_record_writes`, `stac`, and `audit`
   properties rather than forwarding an aggregate save/load API.
 
@@ -1065,7 +1065,7 @@ The first ingestion slice lives in [ingestion/](../ingestion/). It has:
   record mutation.
 - Local STAC collection/item JSON and a search command that mirrors the planned stac-fastapi
   query contract.
-- An opt-in live catalog backend, `ingestion.catalog.live_catalog.LiveCatalogStore`, that
+- An opt-in live catalog backend, `ingestion.catalog.live.catalog.LiveCatalogStore`, that
   exposes the same six typed components, writes dataset rows into PostGIS, mirrors dataset
   `capture_path` and `footprint` GeoJSON into dedicated spatial tables, upserts STAC
   collections/items through pgSTAC, and writes the same append-only audit payloads into

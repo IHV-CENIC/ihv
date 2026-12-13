@@ -14,7 +14,7 @@ from pathlib import Path as _Path
 from typing import Any as _Any
 
 from ingestion.dagster.dagster_stage_outputs import report_stage_output as _report_stage_output
-from ingestion.catalog.local_catalog_layout import LocalCatalogLayout as _LocalCatalogLayout
+from ingestion.catalog.local.layout import LocalCatalogLayout as _LocalCatalogLayout
 from common.io.json_helpers import load_json_object as _load_json_object
 
 

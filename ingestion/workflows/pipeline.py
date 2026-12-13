@@ -16,13 +16,13 @@ from urllib.parse import unquote, urlsplit
 from ingestion.catalog.catalog_backends import CatalogBackend
 from ingestion.catalog.dataset_contracts import DatasetRecord, validate_dataset_record
 from ingestion.storage.prefixes import dataset_storage_prefix
-from ingestion.catalog.stac import search_feature_collection
-from ingestion.catalog.stac_query import CatalogSearchQuery
-from ingestion.catalog.stac_collections import (
+from ingestion.catalog.stac.search import search_feature_collection
+from ingestion.catalog.stac.query import CatalogSearchQuery
+from ingestion.catalog.stac.collection_definitions import (
     initial_stac_collections,
     stac_collection_id,
 )
-from ingestion.catalog.stac_items import dataset_to_stac_item
+from ingestion.catalog.stac.items import dataset_to_stac_item
 from common.io.json_helpers import load_json_object
 from common.values.time_helpers import utc_now_iso
 

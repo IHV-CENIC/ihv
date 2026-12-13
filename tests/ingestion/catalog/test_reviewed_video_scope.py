@@ -6,7 +6,7 @@ import pytest
 
 from ingestion.catalog.dataset_contracts import validate_dataset_record
 from ingestion.catalog.dataset_review_policy import dataset_review_reasons
-from ingestion.catalog.stac_items import dataset_to_stac_item
+from ingestion.catalog.stac.items import dataset_to_stac_item
 
 
 def _video(kind: str) -> dict:

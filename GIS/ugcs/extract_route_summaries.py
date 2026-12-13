@@ -24,7 +24,7 @@ from GIS.ugcs.route_outputs import plan_route_boundary_outputs
 from GIS.ugcs.route_summary_rows import route_summary_rows
 from GIS.ugcs.route_sources import SourcePayload
 from ingestion.spatial.spatial_kml import BlockPolygons, parse_kml_polygons
-from ingestion.catalog.postgis_reference import load_postgis_block_polygons
+from ingestion.catalog.live.postgis_reference import load_postgis_block_polygons
 from common.io.json_helpers import write_json
 
 

@@ -13,7 +13,7 @@ import re
 from typing import Any
 
 from common.io.json_helpers import write_json_object_atomically
-from ingestion.catalog.postgis_reference import load_postgis_boundary_records
+from ingestion.catalog.live.postgis_reference import load_postgis_boundary_records
 from ingestion.spatial.spatial_boundary_labels import (
     canonical_block_id,
     canonical_route_boundary_id,

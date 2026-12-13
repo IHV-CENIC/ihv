@@ -188,19 +188,19 @@ external-tool execution over every object.
   readiness, required identity, optional geometry and telemetry evidence, and derivative
   grouping. Catalog writers remain persistence adapters for local STAC and live pgSTAC
   registration.
-- `ingestion.catalog.stac_query` owns the normalized STAC-style query contract and query
-  payload. `ingestion.catalog.stac_collections` owns collection definitions and stable IDs.
-  `ingestion.catalog.stac_items` owns dataset item/asset serialization, and
-  `ingestion.catalog.stac` owns local FeatureCollection assembly and dataset-record matching.
-- `ingestion.catalog.live_catalog_dataset_queries` owns validated dataset reads.
-  `ingestion.catalog.live_catalog_dataset_writes` owns audited dataset, geometry, and review
-  upserts. `ingestion.catalog.live_catalog_related_record_queries` owns live asset/product
-  reads. And `ingestion.catalog.live_catalog_related_record_writes` owns their audited upserts.
-  `ingestion.catalog.live_catalog_sql_params` owns pure JSON/GeoJSON and SQL-parameter
-  serialization. `ingestion.catalog.live_catalog_record_queries` reads the record that an
-  audited write replaces. `ingestion.catalog.live_catalog_audit` owns shared audit writes.
-  `ingestion.catalog.live_catalog_spatial` owns boundary/sensor persistence and taxonomy
-  repair.
+- `ingestion.catalog.stac.query` owns the normalized STAC-style query contract and query
+  payload. `ingestion.catalog.stac.collection_definitions` owns collection definitions and
+  stable IDs. `ingestion.catalog.stac.items` owns dataset item/asset serialization, and
+  `ingestion.catalog.stac.search` owns local FeatureCollection assembly and dataset-record
+  matching.
+- `ingestion.catalog.live.dataset_queries` owns validated dataset reads.
+  `ingestion.catalog.live.dataset_writes` owns audited dataset, geometry, and review upserts.
+  `ingestion.catalog.live.related_record_queries` owns live asset/product reads. And
+  `ingestion.catalog.live.related_record_writes` owns their audited upserts.
+  `ingestion.catalog.live.sql_params` owns pure JSON/GeoJSON and SQL-parameter serialization.
+  `ingestion.catalog.live.record_queries` reads the record that an audited write replaces.
+  `ingestion.catalog.live.audit` owns shared audit writes. `ingestion.catalog.live.spatial`
+  owns boundary/sensor persistence and taxonomy repair.
 - `ingestion.workflows.publish_service` applies registration-report publish decisions, either
   promoting selected datasets to `published` or recording catalog-only audit events while
   preserving current dataset state.
@@ -344,17 +344,17 @@ external-tool execution over every object.
 - [ingestion/media/i360_stitch_process_scripts.py](../ingestion/media/i360_stitch_process_scripts.py)
 - [ingestion/storage/storage_locations.py](../ingestion/storage/storage_locations.py)
 - [ingestion/sorting/sorted_media_registration.py](../ingestion/sorting/sorted_media_registration.py)
-- [ingestion/catalog/stac_query.py](../ingestion/catalog/stac_query.py)
-- [ingestion/catalog/stac_collections.py](../ingestion/catalog/stac_collections.py)
-- [ingestion/catalog/stac_items.py](../ingestion/catalog/stac_items.py)
-- [ingestion/catalog/stac.py](../ingestion/catalog/stac.py)
+- [ingestion/catalog/stac/query.py](../ingestion/catalog/stac/query.py)
+- [ingestion/catalog/stac/collection_definitions.py](../ingestion/catalog/stac/collection_definitions.py)
+- [ingestion/catalog/stac/items.py](../ingestion/catalog/stac/items.py)
+- [ingestion/catalog/stac/search.py](../ingestion/catalog/stac/search.py)
 - [ingestion/workflows/stac_registrar.py](../ingestion/workflows/stac_registrar.py)
-- [ingestion/catalog/live_catalog_sql_params.py](../ingestion/catalog/live_catalog_sql_params.py)
-- [ingestion/catalog/live_catalog_record_queries.py](../ingestion/catalog/live_catalog_record_queries.py)
-- [ingestion/catalog/live_catalog_audit.py](../ingestion/catalog/live_catalog_audit.py)
-- [ingestion/catalog/live_catalog_spatial.py](../ingestion/catalog/live_catalog_spatial.py)
-- [ingestion/catalog/live_catalog_related_record_queries.py](../ingestion/catalog/live_catalog_related_record_queries.py)
-- [ingestion/catalog/live_catalog_related_record_writes.py](../ingestion/catalog/live_catalog_related_record_writes.py)
+- [ingestion/catalog/live/sql_params.py](../ingestion/catalog/live/sql_params.py)
+- [ingestion/catalog/live/record_queries.py](../ingestion/catalog/live/record_queries.py)
+- [ingestion/catalog/live/audit.py](../ingestion/catalog/live/audit.py)
+- [ingestion/catalog/live/spatial.py](../ingestion/catalog/live/spatial.py)
+- [ingestion/catalog/live/related_record_queries.py](../ingestion/catalog/live/related_record_queries.py)
+- [ingestion/catalog/live/related_record_writes.py](../ingestion/catalog/live/related_record_writes.py)
 - [ingestion/workflows/publish_service.py](../ingestion/workflows/publish_service.py)
 - [ingestion/intake/spatial_classifier.py](../ingestion/intake/spatial_classifier.py)
 - [ingestion/spatial/spatial_capture_geometry.py](../ingestion/spatial/spatial_capture_geometry.py)

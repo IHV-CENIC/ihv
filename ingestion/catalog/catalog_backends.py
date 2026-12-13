@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Mapping, Protocol, Sequence
 
 from ingestion.catalog.dataset_contracts import DatasetRecord
 from ingestion.contracts.related_record_contracts import RelatedRecordKind
-from ingestion.catalog.store import CatalogStore as _CatalogStore
+from ingestion.catalog.local.store import CatalogStore as _CatalogStore
 
 if TYPE_CHECKING:
     from sensors.inventory.probe_depths import ProbeDepths
@@ -185,7 +185,7 @@ def live_catalog_store_from_settings(
 
     if str(store_kind or "local").strip().lower() != "live":
         raise ValueError("this command requires --store-kind live")
-    from ingestion.catalog.live_catalog import LiveCatalogStore
+    from ingestion.catalog.live.catalog import LiveCatalogStore
 
     store = LiveCatalogStore.from_env()
     store.initialize()

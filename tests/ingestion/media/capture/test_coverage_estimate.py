@@ -314,8 +314,8 @@ def test_reviewed_source_guards_before_area_estimation(
 ) -> None:
     """Verify live listings and real SRT geometry before emitting a coverage decision."""
 
-    from ingestion.catalog.spatial_boundary_source import _snapshot
-    from ingestion.catalog.postgis_reference import spatial_boundary_polygons_from_records
+    from ingestion.catalog.live.spatial_boundary_source import _snapshot
+    from ingestion.catalog.live.postgis_reference import spatial_boundary_polygons_from_records
 
     content = _srt(
         [(1.0, 1.0, -35.0), (1.1, 1.0, -35.0), (1.1, 1.1, -35.0), (1.0, 1.1, -35.0)]
