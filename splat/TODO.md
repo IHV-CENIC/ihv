@@ -871,11 +871,18 @@ done.
     guarded run of the next runtime. Wait: the next guarded runtime build, after the image
     builds of pipeline #365.
 
-- [ ] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
-      changing evaluation or export phase boundaries. Use local scratch and existing
-      publication owners for qualified changes. Preserve optimizer state, checkpoint recovery
-      and quality. Promote complete PLY payload checks through required export owners. See the
-      [completed GPU profiles](../tmp/tasks/splat/shared-pose-direction-20261118/completed-gpu-profiles.json).
+- [/] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
+  changing evaluation or export phase boundaries. Use local scratch and existing publication
+  owners for qualified changes. Preserve optimizer state, checkpoint recovery and quality.
+  Promote complete PLY payload checks through required export owners. See the
+  [completed GPU profiles](../tmp/tasks/splat/shared-pose-direction-20261118/completed-gpu-profiles.json).
+  - [x] Log one `phase_profile` record for each guarded Nerfstudio command. It keeps checkpoint
+        reads, restores and writes, render, metrics, PNG encoding and PLY writes apart.
+        [Record](../tmp/tasks/splat/phase-profile-1213/README.md)
+  - [WAIT] Read the phase profiles of one guarded run of the next runtime before changing a
+    phase boundary. Wait: the next guarded runtime build, after the image builds of pipeline
+    #365.
+  - [ ] Promote complete PLY payload checks through the required export owners.
 
 - [WAIT] Enforce GPU idle limits before the container starts through existing monitoring and
   ingestion owners. The worker clock cannot observe image pulls or volume mounts before Python

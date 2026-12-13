@@ -31,6 +31,7 @@ RUN python3 /opt/splat/scripts/patch_torch_cpp_extension.py \
     && python3 -m compileall -q /opt/splat/runtime \
     && PYTHONPATH=/opt/splat/runtime python3 -c "from ingestion.workflows.splat_execution_budget import GpuIdleBudget; assert GpuIdleBudget(0).observe(now=0, gpu_active=False) == 'within_budget'" \
     && PYTHONPATH=/opt/splat/runtime python3 -c "import gpu_idle_guard" \
+    && PYTHONPATH=/opt/splat/runtime python3 -c "import phase_profile" \
     && PYTHONPATH=/opt/splat/runtime python3 -m gsplat_extension \
     && bash -n /opt/splat/runtime/training-worker.sh
 

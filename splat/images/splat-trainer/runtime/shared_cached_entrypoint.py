@@ -5,6 +5,7 @@ import sys
 import json
 import hashlib
 from pathlib import Path
+from phase_profile import install as install_phase_profile
 from prepared_cache import install_native_cache_loader, sha
 import torch._inductor.config as compiler  # type: ignore[import-not-found]
 
@@ -28,4 +29,5 @@ install_native_cache_loader(scene / cache["training_cache_directory"], binding)
 compiler.compile_threads = max(1, int(os.environ.get("OMP_NUM_THREADS", "1")))
 print("Native compiler thread limit:", compiler.compile_threads, flush=True)
 module = sys.argv.pop(1)
+install_phase_profile(module)
 __import__("importlib").import_module(module).entrypoint()

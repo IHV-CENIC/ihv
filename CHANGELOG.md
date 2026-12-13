@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Each guarded Splat training, evaluation and export command logs one `phase_profile` record at
+  exit. It keeps the calls and seconds of checkpoint reads, restores and writes, rendering,
+  metrics, PNG encoding and PLY writes apart, with the bytes of each checkpoint write. A
+  missing Nerfstudio owner is listed and does not stop the command. The record comes with the
+  next runtime build. ([record](tmp/tasks/splat/phase-profile-1213/README.md))
 - The guarded Splat trainer logs a `native_cache_load` record for each cache split. It keeps
   the shard hash, deserialization and page-locking seconds apart, with the parser and dataset
   setup seconds before the load. The record comes with the next runtime build.
