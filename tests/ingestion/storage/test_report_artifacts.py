@@ -169,6 +169,32 @@ def test_read_json_reports_batches_same_s3_parent(
 
     assert reports == [{"id": "b"}, {"id": "a"}]
     assert len(calls) == 1
+    filters = calls[0][calls[0].index("cp") + 4 :]
+    # Later filters win, so exclude everything first and include only the requested names.
+    assert filters[:2] == ["--exclude", "*"]
+    includes = [filters[i + 1] for i, arg in enumerate(filters) if arg == "--include"]
+    assert sorted(includes) == ["a.json", "b.json"]
+
+
+def test_read_json_reports_reads_one_s3_report_without_copying_its_prefix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One report must not pull the other objects that share its parent prefix."""
+
+    calls: list[list[str]] = []
+
+    def fake_run_aws(command: list[str]) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, json.dumps({"id": "only"}), "")
+
+    monkeypatch.setattr(s3_report_artifacts, "_run_aws", fake_run_aws)
+
+    reports = report_artifacts.read_json_reports(["s3://ihv-cenic/root/reports/only.json"])
+
+    assert reports == [{"id": "only"}]
+    assert len(calls) == 1
+    assert "--recursive" not in calls[0]
+    assert calls[0][-2:] == ["s3://ihv-cenic/root/reports/only.json", "-"]
 
 
 def test_read_json_reports_rejects_s3_bucket_without_an_object_key() -> None:

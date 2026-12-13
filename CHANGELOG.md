@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The nightly Splat workflow failed in discovery on each run since November 27. To read one
+  report, `read_json_reports` copied all 755 GiB under its S3 prefix, and Kubernetes evicted
+  the Pod at 50 GiB. A single report now reads directly, and a batch copies only the requested
+  names. The fix runs after the next Dagster image build and pin.
+  ([record](tmp/tasks/dev/splat-discovery-eviction-1213/README.md))
+
 - At 03:42 UTC the containers on `ry-gpu-06` restarted, and the old processes kept running. The
   Dagster webserver and ThingsBoard Valkey lost their ports, and CVAT ClickHouse lost its data
   lock. Each new container failed until we deleted its Pod between 03:46 and 03:48 UTC. All

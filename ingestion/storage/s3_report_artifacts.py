@@ -63,7 +63,7 @@ def read_json_report(uri: str) -> dict[str, Any]:
 
 
 def read_json_reports(locations: list[str]) -> list[dict[str, Any]]:
-    """Read S3 reports in order, using one download for a shared parent prefix.
+    """Read S3 reports in order, using one filtered download for a shared parent prefix.
 
     Args:
         locations: S3 report URIs in requested output order.
@@ -84,7 +84,10 @@ def read_json_reports(locations: list[str]) -> list[dict[str, Any]]:
     )
     if invalid_location is not None:
         raise ValueError(f"S3 report location must be an S3 URI: {invalid_location}")
-    batched = _read_json_reports_from_one_parent(locations)
+    missing_key = next((uri for uri in locations if not _parse_s3_uri(uri)[1]), None)
+    if missing_key is not None:
+        raise ValueError(f"S3 report URI must include bucket and key: {missing_key}")
+    batched = _read_json_reports_from_one_parent(locations) if len(locations) > 1 else None
     if batched is not None:
         return batched
     return [read_json_report(location) for location in locations]
@@ -143,6 +146,9 @@ def _read_json_reports_from_one_parent(
 ) -> list[dict[str, Any]] | None:
     """Batch-read reports that share one S3 parent prefix.
 
+    The copy excludes every object first and then includes only the requested names, so other
+    objects and subfolders under the parent stay in S3.
+
     Args:
         locations: S3 report URIs to retrieve.
 
@@ -152,17 +158,12 @@ def _read_json_reports_from_one_parent(
 
     Raises:
         OSError: If a downloaded object cannot be read.
-        ValueError: If any URI omits its object key or a downloaded payload is not an object.
+        ValueError: If a downloaded payload is not an object.
         RuntimeError: If every configured AWS CLI attempt fails.
         json.JSONDecodeError: If a downloaded object is not valid JSON.
     """
 
     parsed = [_parse_s3_uri(location) for location in locations]
-    if any(not key for _bucket, key in parsed):
-        invalid_location = next(
-            location for location, (_bucket, key) in zip(locations, parsed) if not key
-        )
-        raise ValueError(f"S3 report URI must include bucket and key: {invalid_location}")
     buckets = {bucket for bucket, _key in parsed}
     parent_keys = {key.rsplit("/", 1)[0] for _bucket, key in parsed if "/" in key}
     if len(buckets) != 1 or len(parent_keys) != 1:
@@ -171,6 +172,7 @@ def _read_json_reports_from_one_parent(
     parent_key = next(iter(parent_keys))
     with tempfile.TemporaryDirectory(prefix="map-dagster-s3-json-") as tmpdir:
         parent_uri = _s3_uri(bucket, f"{parent_key}/")
+        names = sorted({Path(key).name for _bucket, key in parsed})
         _run_aws(
             [
                 *_s3_cli.aws_cli_base(_s3_endpoint_url()),
@@ -179,6 +181,9 @@ def _read_json_reports_from_one_parent(
                 "--recursive",
                 parent_uri,
                 tmpdir,
+                "--exclude",
+                "*",
+                *(arg for name in names for arg in ("--include", name)),
                 "--only-show-errors",
             ]
         )
