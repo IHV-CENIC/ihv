@@ -10,9 +10,8 @@ import re
 import sys
 import time
 from typing import Any, Sequence
-from urllib.parse import urlencode
-import urllib.request
 
+from common.io import prometheus
 from common.config.environment import (
     comma_separated_env,
     positive_float_env,
@@ -160,22 +159,14 @@ def request_json(
         ValueError: If the answer is not a complete ``success`` document.
     """
 
-    separator = "&" if "?" in url else "?"
-    request = urllib.request.Request(
-        f"{url}{separator}{urlencode([*parameters, ('partial_response', 'false')])}",
-        headers={
-            "Accept": "application/json",
-            "User-Agent": "ihv-prometheus-email-bridge/2",
-        },
+    return prometheus.complete_answer(
+        prometheus.get_answer(
+            url,
+            parameters,
+            user_agent="ihv-prometheus-email-bridge/2",
+            timeout_seconds=timeout_seconds,
+        )
     )
-    with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
-        payload = json.loads(response.read().decode("utf-8"))
-    if not isinstance(payload, dict) or payload.get("status") != "success":
-        detail = payload.get("error") if isinstance(payload, dict) else "invalid payload"
-        raise ValueError(f"Prometheus API did not return success: {detail}")
-    if payload.get("warnings"):
-        raise ValueError("Prometheus API returned a partial response")
-    return payload
 
 
 def _query_firing_alerts(
@@ -183,21 +174,16 @@ def _query_firing_alerts(
 ) -> list[dict[str, Any]]:
     """Return alert-shaped records from the scoped ``ALERTS`` instant vector."""
 
-    payload = request_json(
-        settings.query_url,
-        [
-            ("query", settings.query),
-            ("timeout", f"{settings.timeout_seconds:g}s"),
-        ],
-        timeout_seconds=settings.timeout_seconds,
+    result = prometheus.instant_vector(
+        request_json(
+            settings.query_url,
+            [
+                ("query", settings.query),
+                ("timeout", f"{settings.timeout_seconds:g}s"),
+            ],
+            timeout_seconds=settings.timeout_seconds,
+        )
     )
-    data = payload.get("data")
-    if not isinstance(data, dict) or data.get("resultType") != "vector":
-        raise ValueError("Prometheus alert query did not return an instant vector")
-    result = data.get("result")
-    if not isinstance(result, list):
-        raise ValueError("Prometheus alert query response did not contain a result list")
-
     alerts: list[dict[str, Any]] = []
     for sample in result:
         if not isinstance(sample, dict):

@@ -37,9 +37,10 @@ the decision it needs.
        `http_transport.open_http_response` takes any method and an optional TLS context, and
        the new `request_json` sends and accepts JSON. The ThingsBoard JSON call, the InfluxDB
        JSON, empty, Flux, and sign-in calls use them. Collector and reconciliation images.
-3. [ ] One Prometheus query client in `common/io/prometheus.py` for the alert query, the
-       external monitor, the WAL receipt check, and the diagnostics query. Keep each
-       User-Agent, the warning checks, and the WAL retries. Failure-runtime, s3-mirror, and
+3. [x] One Prometheus query client in `common/io/prometheus.py` (slice 4). The alert query,
+       the external monitor, and the WAL receipt check use `get_answer`, and they keep their
+       User-Agents, warning policies, and the WAL retries. The diagnostics query stays apart,
+       because it does not ask for a complete answer. Failure-runtime, s3-mirror, and
        alert-audit-backup images and the Mac bundle.
 4. [ ] One owner for the media suffix sets: named base sets and one `media_kind()`. Each
        caller keeps its exact set. Sorter list and Dagster image.
@@ -120,9 +121,21 @@ the decision it needs.
   the shared `urlopen` now, and a new test covers `request_json`. 2,188 sensors and dev tests
   and the Mypy gate passed.
 
+- Slice 4: three modules built the same Prometheus request with `partial_response=false` and
+  checked the answer in their own words. `common/io/prometheus.py` now sends the request and
+  holds the complete-answer and instant-vector checks. The monitor and alert texts for a
+  failed query now use the shared messages, and the monitor queries ask for JSON only. The
+  failure-alert asset list stages the module. A staged copy of the asset and backup lists
+  imports the three callers. 1,089 monitoring, storage protection, failure logging,
+  diagnostics, and image list tests passed.
+
 ## Images and Mac bundles with changed code
 
 - Dagster: slice 1 (`ingestion/odm/direct/`), slice 2 (`ingestion/sorter/`).
 - Sorter: slice 2 (`ingestion/sorter/`).
 - Collectors and reconciliation: slice 3 (`sensors/transport/http_transport.py`,
   `sensors/thingsboard/thingsboard_transport.py`).
+- Failure-runtime, s3-mirror, and alert-audit-backup, and the Mac monitor bundle: slice 4
+  (`common/io/prometheus.py`, `k8s/monitoring/prometheus_alert_query.py`,
+  `k8s/monitoring/external_cluster_monitor.py`,
+  `storage/recovery/protection/wal_archive_receipt_check.py`).

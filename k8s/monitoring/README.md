@@ -396,8 +396,9 @@ These owners split the bridge and the digest:
 
 - `k8s.monitoring.prometheus_alert_scope` reads the alert scope settings once for each run as
   one `AlertScope` value.
-- `k8s.monitoring.prometheus_alert_query` owns the scoped query/rule transport, parsing,
-  enrichment, and retry policy.
+- `k8s.monitoring.prometheus_alert_query` owns the scoped query and rule reads, parsing,
+  enrichment, and retry policy. `common.io.prometheus` sends the requests and rejects a partial
+  answer.
 - `k8s.monitoring.prometheus_alert_history` owns the digest's range read from every source and
   joins the series of the replicas.
 - `k8s.monitoring.prometheus_alert_contract` owns pure series identity, filtering, severity

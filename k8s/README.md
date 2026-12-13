@@ -263,7 +263,7 @@ These modules own the Prometheus path:
 - `k8s.monitoring.prometheus_alert_scope` reads the alert scope settings once for each run as
   one `AlertScope` value.
 - `k8s.monitoring.prometheus_alert_query` owns the scoped PromQL/rule reads, parsing,
-  enrichment, and bounded retries.
+  enrichment, and bounded retries. `common.io.prometheus` sends its requests.
 - `k8s.monitoring.prometheus_alert_history` reads the alert history for the warning digest.
 - `k8s.monitoring.prometheus_alert_poll_state` keeps the consecutive-failure and
   recovery-confirmation counts in the bridge state.

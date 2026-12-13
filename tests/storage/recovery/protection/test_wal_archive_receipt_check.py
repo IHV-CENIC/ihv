@@ -14,6 +14,7 @@ from typing import Any
 import urllib.error
 
 import pytest
+from common.io import prometheus
 from storage.recovery.protection import wal_archive_receipt_check as receipt
 from tests.support.prometheus_alert_test_support import promtool_series, replay_promql
 
@@ -99,7 +100,7 @@ def _answer(monkeypatch: pytest.MonkeyPatch, *answers: Any) -> list[str]:
             raise answer
         return io.BytesIO(json.dumps(answer).encode())
 
-    monkeypatch.setattr(receipt.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(prometheus.urllib.request, "urlopen", urlopen)
     return urls
 
 

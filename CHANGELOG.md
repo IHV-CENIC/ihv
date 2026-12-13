@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- The alert bridge query, the external cluster monitor, and the WAL archive receipt check send
+  their Prometheus requests through the new `common/io/prometheus.py`. It adds
+  `partial_response=false`, checks for a complete answer, and reads an instant vector. Each
+  caller keeps its User-Agent, warning policy, and retries.
 - The ThingsBoard and InfluxDB operator clients send their requests through
   `sensors/transport/http_transport.py`. `open_http_response` now takes any method and an
   optional TLS context, and the new `request_json` sends and accepts JSON. Five private

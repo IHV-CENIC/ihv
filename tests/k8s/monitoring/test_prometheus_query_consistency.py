@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from common.io import prometheus
 from k8s.monitoring import external_cluster_monitor as external
 from k8s.monitoring import prometheus_alert_contract as contract
 from k8s.monitoring import prometheus_alert_query as query
@@ -38,7 +39,7 @@ def test_alert_transport_requires_complete_query_responses(monkeypatch) -> None:
             ).encode()
         )
 
-    monkeypatch.setattr(query.urllib.request, "urlopen", response)
+    monkeypatch.setattr(prometheus.urllib.request, "urlopen", response)
     with pytest.raises(ValueError, match="partial"):
         query.request_json("https://thanos.example.test/api/v1/query", [], timeout_seconds=10)
     assert parse_qs(urlsplit(requests[0].full_url).query)["partial_response"] == ["false"]
@@ -46,24 +47,26 @@ def test_alert_transport_requires_complete_query_responses(monkeypatch) -> None:
 
 def test_external_monitor_rejects_partial_scalar_responses(monkeypatch) -> None:
     """Keep an incomplete monitoring response unhealthy even when its scalar passes."""
-    urls = []
+    requests = []
 
-    def response(url, **_kwargs):
-        urls.append(url)
-        return json.dumps(
-            {
-                "status": "success",
-                "warnings": ["store unavailable"],
-                "data": {"resultType": "vector", "result": [{"value": [1, "0"]}]},
-            }
+    def response(request, **_kwargs):
+        requests.append(request)
+        return io.BytesIO(
+            json.dumps(
+                {
+                    "status": "success",
+                    "warnings": ["store unavailable"],
+                    "data": {"resultType": "vector", "result": [{"value": [1, "0"]}]},
+                }
+            ).encode()
         )
 
-    monkeypatch.setattr(external, "_request_text", response)
+    monkeypatch.setattr(prometheus.urllib.request, "urlopen", response)
     with pytest.raises(ValueError, match="partial"):
         external._query_scalar(
             "https://thanos.example.test/api/v1/query", "up", timeout_seconds=10
         )
-    assert parse_qs(urlsplit(urls[0]).query)["partial_response"] == ["false"]
+    assert parse_qs(urlsplit(requests[0].full_url).query)["partial_response"] == ["false"]
 
 
 def _replica_environment(monkeypatch) -> None:

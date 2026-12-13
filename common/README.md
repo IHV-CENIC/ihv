@@ -207,6 +207,25 @@ Each caller keeps its own timeouts and failure policy.
 external alert environment, the InfluxDB public API provisioner, the CVAT seed-task creator,
 and the GitLab registry checks use them.
 
+## `common.io.prometheus`
+
+It reads the Prometheus HTTP API through Thanos. `get_answer` sends one GET request with
+`partial_response=false` after the caller's parameters, so Thanos fails a query that misses a
+store. The request carries the caller's User-Agent and timeout, and the function decodes the
+JSON answer. `complete_answer` accepts only a `success` answer without warnings.
+`instant_vector` returns the samples of a `success` instant vector. These callers use this
+owner:
+
+- the alert bridge query and the warning digest history, which reject warnings
+- the external cluster monitor, which also rejects warnings
+- the WAL archive receipt check, which retries a failed request two times and keeps an answer
+  with warnings
+
+The diagnostics query in `k8s/diagnostics/prometheus_query.py` stays apart. It does not ask for
+a complete answer. The failure-alert asset list stages this module for the
+`ihv-failure-runtime`, `ihv-s3-mirror`, and `ihv-alert-audit-backup` images and the Mac monitor
+bundle.
+
 ## `common.s3`
 
 These modules hold the S3 mechanics that ingestion, storage, Map, YOLO, and GIS code share.

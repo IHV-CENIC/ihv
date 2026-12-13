@@ -29,11 +29,11 @@ import signal
 import sys
 import time
 from typing import Any, TextIO
-import urllib.request
-from urllib.parse import urlencode
 
 import boto3
 from botocore.config import Config
+
+from common.io import prometheus
 
 PROMETHEUS_QUERY_URL = "https://prometheus.nrp-nautilus.io/api/v1/query"
 _DNS_LABEL = re.compile(r"[a-z0-9]([-a-z0-9]*[a-z0-9])?")
@@ -193,31 +193,20 @@ def prometheus_query(
     """
 
     def query(promql: str) -> list[float]:
-        request = urllib.request.Request(
-            url + "?" + urlencode({"query": promql, "partial_response": "false"}),
-            headers={
-                "Accept": "application/json",
-                "User-Agent": "ihv-wal-archive-receipt-check/1",
-            },
-        )
         for attempt in range(1, _ATTEMPTS + 1):
             try:
-                with urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS) as response:
-                    answer = json.loads(response.read().decode("utf-8"))
+                answer = prometheus.get_answer(
+                    url,
+                    [("query", promql)],
+                    user_agent="ihv-wal-archive-receipt-check/1",
+                    timeout_seconds=_TIMEOUT_SECONDS,
+                )
                 break
             except (OSError, ValueError, http.client.HTTPException):
                 if attempt == _ATTEMPTS:
                     raise
                 sleep(_RETRY_SECONDS)
-        data = answer.get("data") if isinstance(answer, dict) else None
-        if (
-            not isinstance(data, dict)
-            or answer.get("status") != "success"
-            or data.get("resultType") != "vector"
-            or not isinstance(data.get("result"), list)
-        ):
-            raise ValueError("Prometheus did not return an instant vector")
-        return [float(sample["value"][1]) for sample in data["result"]]
+        return [float(sample["value"][1]) for sample in prometheus.instant_vector(answer)]
 
     return query
 

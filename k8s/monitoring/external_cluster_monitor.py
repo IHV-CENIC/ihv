@@ -11,9 +11,9 @@ from pathlib import Path
 import socket
 from typing import Callable, Sequence
 import urllib.error
-from urllib.parse import urlencode
 import urllib.request
 
+from common.io import prometheus
 from common.config.environment import positive_float_env, positive_int_env, required_text_env
 from k8s.alerting.state import (
     STATUS_FAILING,
@@ -47,6 +47,7 @@ DEFAULT_EMAIL_BRIDGE_AGE_QUERY = (
     '{namespace="nrp-thingsboard",cronjob="ihv-prometheus-alert-email"}[5m]))'
 )
 _CONFIRMATION_STATE_KEY = "external_cluster_monitor_transition_candidates"
+_USER_AGENT = "ihv-external-cluster-monitor/1"
 _ALERT_NAMESPACE = "nrp-cluster"
 _ALERT_RESOURCE_TYPE = "external-cluster-monitor"
 _DERIVED_ALERTMANAGER_FAILURE_CONFIRMATIONS = 7
@@ -129,17 +130,18 @@ class ClusterMonitorConfig:
 
 
 def _request_text(url: str, *, timeout_seconds: float) -> str:
-    """Read one URL as text within a bounded timeout.
+    """Read one health endpoint as text within a bounded timeout.
 
     The monitor runs outside the cluster it watches, so every request is bounded and
-    identifies itself, which keeps a stalled cluster from stalling the monitor.
+    identifies itself, which keeps a stalled cluster from stalling the monitor. The
+    Prometheus queries send the same User-Agent through ``common.io.prometheus``.
     """
 
     request = urllib.request.Request(
         url,
         headers={
             "Accept": "text/plain, application/json",
-            "User-Agent": "ihv-external-cluster-monitor/1",
+            "User-Agent": _USER_AGENT,
         },
     )
     with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
@@ -166,23 +168,14 @@ def _query_scalar(
         ValueError: If the response holds no usable scalar.
     """
 
-    separator = "&" if "?" in query_url else "?"
-    parameters = urlencode({"query": query, "partial_response": "false"})
-    payload = json.loads(
-        _request_text(
-            f"{query_url}{separator}{parameters}",
-            timeout_seconds=timeout_seconds,
-        )
+    answer = prometheus.get_answer(
+        query_url,
+        [("query", query)],
+        user_agent=_USER_AGENT,
+        timeout_seconds=timeout_seconds,
     )
-    if not isinstance(payload, dict) or payload.get("status") != "success":
-        raise ValueError("Prometheus query did not return success")
-    if payload.get("warnings"):
-        raise ValueError("Prometheus query returned a partial response")
-    data = payload.get("data")
-    if not isinstance(data, dict) or data.get("resultType") != "vector":
-        raise ValueError("Prometheus query did not return an instant vector")
-    result = data.get("result")
-    if not isinstance(result, list) or len(result) != 1:
+    result = prometheus.instant_vector(prometheus.complete_answer(answer))
+    if len(result) != 1:
         raise ValueError("Prometheus query did not return exactly one scalar sample")
     value = result[0].get("value") if isinstance(result[0], dict) else None
     if not isinstance(value, list) or len(value) != 2 or not isinstance(value[1], str):

@@ -10,6 +10,7 @@ failure_alert_asset_paths() {
 common/config/__init__.py
 common/config/environment.py
 common/io/json_helpers.py
+common/io/prometheus.py
 common/values/time_helpers.py
 k8s/runtime/k8s_service_account.py
 k8s/alerting/audit.py
