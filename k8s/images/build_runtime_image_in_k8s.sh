@@ -95,7 +95,8 @@ component_spec="$(k8s_image_component_spec "${root}/k8s/images/native-image-cata
     echo "FIELD_CAPTURE_COMPONENT must be a runtime component in native-image-catalog.tsv, got: ${FIELD_CAPTURE_COMPONENT}" >&2
     exit 2
 }
-IFS=$'\t' read -r dockerfile_relative_path image_name export_name component_sources_file <<<"${component_spec}"
+IFS=$'\t' read -r dockerfile_relative_path image_name export_name component_sources_file kaniko_memory \
+    <<<"${component_spec}"
 if [[ "${component_sources_file}" != "-" ]]; then
     sources_file="${component_sources_file}"
 fi
@@ -180,7 +181,8 @@ fi
 # CUDA images can spend more than the shared 20-minute default serializing and publishing their
 # archive even after dependency installation succeeds.
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}" k8s_image_run_archive_build "${root}" "${archive_path}" \
-    "${s3_context_key}" "${job_name}" "${destination_image}" "${dockerfile_relative_path}"
+    "${s3_context_key}" "${job_name}" "${destination_image}" "${dockerfile_relative_path}" \
+    "${kaniko_memory}"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"

@@ -1,6 +1,7 @@
 """Keep shell and review-pipeline native image identities in agreement."""
 
 from pathlib import Path
+import re
 import shlex
 
 import pytest
@@ -27,6 +28,38 @@ def test_catalog_has_unique_components_and_existing_context_inputs():
     assert frontend.family == "cvat" and frontend.review_key is None
 
 
+def test_each_component_requests_a_bounded_kaniko_memory():
+    """Size each build from its measured peak, from the floor to the Splat training size."""
+    for entry in ENTRIES:
+        assert re.fullmatch(r"[1-9][0-9]*Gi", entry.kaniko_memory), entry
+        assert 8 <= int(entry.kaniko_memory.removesuffix("Gi")) <= 48, entry
+    sizes = {entry.component: entry.kaniko_memory for entry in ENTRIES}
+    # These builds peaked at 24 to 28 GiB on December 13. A smaller request would end them
+    # with an out-of-memory kill instead of a scheduling wait.
+    assert {name: sizes[name] for name in ("stt", "sam3", "yolo26")} == {
+        "stt": "32Gi",
+        "sam3": "36Gi",
+        "yolo26": "32Gi",
+    }
+
+
+@pytest.mark.parametrize(
+    "builder,size",
+    [
+        ("k8s/images/build_runtime_image_in_k8s.sh", '"${kaniko_memory}"'),
+        ("vision/scripts/build_cvat_runtime_image_in_k8s.sh", '"${kaniko_memory}"'),
+        ("ingestion/dagster/build_dagster_image_in_k8s.sh", "12Gi"),
+        ("map/scripts/build_frontend_image_in_k8s.sh", "8Gi"),
+    ],
+)
+def test_each_measured_builder_passes_its_size_to_the_build_run(builder, size):
+    """Give the shared build run each builder's size as its last argument."""
+    text = (ROOT / builder).read_text()
+    call = re.search(r"k8s_image_run_archive_build (?:[^\n]*\\\n)*[^\n]*", text)
+    assert call, builder
+    assert call[0].split()[-1] == size
+
+
 @pytest.mark.parametrize(
     "entry", ENTRIES, ids=lambda entry: entry.family + ":" + entry.component
 )
@@ -51,6 +84,7 @@ def test_shell_and_python_select_the_same_native_recipe(entry):
         entry.name,
         entry.export_name,
         entry.sources_file or "-",
+        entry.kaniko_memory,
     ]
 
 

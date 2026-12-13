@@ -1,31 +1,31 @@
-# family	component	dockerfile	image	export	sources	review_key
-runtime	api	map/k8s/Dockerfile.field-capture	ihv-map-field-capture	MAP_FIELD_CAPTURE_IMAGE	map/k8s/field-capture-sources.list	api
-runtime	stt	map/k8s/Dockerfile.field-capture-stt	ihv-map-field-capture-stt	MAP_FIELD_CAPTURE_STT_IMAGE	map/k8s/field-capture-sources.list	stt
-runtime	auth	map/k8s/Dockerfile.better-auth	ihv-map-better-auth	MAP_BETTER_AUTH_IMAGE	-	auth
-runtime	sensor	ingestion/sensors/k8s/Dockerfile.sensor-ingestion	ihv-map-sensor-ingestion	MAP_SENSOR_INGESTION_IMAGE	k8s/images/sensor-ingestion-sources.list	sensor
-runtime	sensor-notebook	notebooks/images/Dockerfile.sensor-jupyterhub	ihv-sensor-jupyterhub	SENSOR_NOTEBOOK_IMAGE	notebooks/images/sensor-image-sources.list	sensor-notebook
-runtime	yolo-notebook	notebooks/images/Dockerfile.yolo-jupyterhub	yolo-jupyterhub	YOLO_NOTEBOOK_IMAGE	notebooks/images/yolo-image-sources.list	-
-runtime	sam3-notebook	notebooks/images/Dockerfile.sam3-jupyterhub	sam3-jupyterhub	SAM3_NOTEBOOK_IMAGE	-	-
-runtime	nerfstudio-notebook	notebooks/images/Dockerfile.nerfstudio-jupyterhub	nerfstudio-jupyterhub	NERFSTUDIO_NOTEBOOK_IMAGE	-	-
-runtime	collectors	sensors/k8s/Dockerfile.collectors	ihv-environmental-collectors	ENVIRONMENTAL_COLLECTORS_IMAGE	sensors/k8s/collector-sources.list	collectors
-runtime	operations	k8s/images/Dockerfile.operations	ihv-operations	IHV_OPERATIONS_IMAGE	k8s/images/operations-sources.list	operations
-runtime	alert-audit-backup	storage/recovery/Dockerfile.alert-audit-backup	ihv-alert-audit-backup	ALERT_AUDIT_BACKUP_IMAGE	storage/recovery/alert-audit-backup-sources.list	alert-audit-backup
-runtime	alert-audit-postgres	k8s/monitoring/Dockerfile.alert-audit-postgres	ihv-alert-audit-postgres	ALERT_AUDIT_POSTGRES_IMAGE	-	alert-audit-postgres
-runtime	failure-runtime	k8s/images/Dockerfile.failure-runtime	ihv-failure-runtime	FAILURE_RUNTIME_IMAGE	k8s/images/failure-runtime-sources.list	failure-runtime
-runtime	s3-mirror	storage/k8s/Dockerfile.s3-mirror	ihv-s3-mirror	S3_MIRROR_IMAGE	storage/k8s/s3-mirror-sources.list	s3-mirror
-runtime	influx-runtime	sensors/influxdb/runtime/Dockerfile.python	ihv-influx-runtime	INFLUX_RUNTIME_IMAGE	sensors/influxdb/runtime/image-sources.list	influx-runtime
-runtime	influx-public-api	sensors/influxdb/public_api/Dockerfile	ihv-influx-public-api	INFLUX_PUBLIC_API_IMAGE	sensors/influxdb/public_api/image-sources.list	influx-public-api
-runtime	influx-restore	sensors/influxdb/runtime/Dockerfile.restore	ihv-influx-restore	INFLUX_RESTORE_IMAGE	sensors/influxdb/runtime/restore-sources.list	influx-restore
-runtime	timescaledb-spilo	sensors/influxdb/runtime/Dockerfile.timescaledb-spilo	ihv-timescaledb-spilo	TIMESCALEDB_SPILO_IMAGE	sensors/influxdb/runtime/timescaledb-spilo-sources.list	timescaledb-spilo
-runtime	gitlab-runner	k8s/ci/Dockerfile.gitlab-runner	ihv-gitlab-runner	GITLAB_RUNNER_IMAGE	k8s/ci/gitlab-runner-sources.list	gitlab-runner
-runtime	postgres-tls	map/k8s/Dockerfile.postgres-tls	ihv-map-postgres-tls	MAP_POSTGRES_TLS_IMAGE	map/k8s/postgres-tls-sources.list	postgres-tls
-runtime	map-postgis	map/k8s/Dockerfile.postgis-archive	ihv-map-postgis	MAP_POSTGIS_IMAGE	map/k8s/postgis-archive-sources.list	map-postgis
-runtime	cvat-postgres	vision/k8s/Dockerfile.postgres-replica	ihv-cvat-postgres	CVAT_POSTGRES_REPLICA_IMAGE	-	cvat-postgres
-runtime	sensor-reconciliation	sensors/reconciliation/k8s/Dockerfile.reconciliation	ihv-sensor-store-reconciliation	SENSOR_STORE_RECONCILIATION_IMAGE	sensors/reconciliation/k8s/reconciliation-sources.list	sensor-reconciliation
-runtime	splat-compositor	splat/images/splat-compositor/Dockerfile	ihv-splat-compositor	SPLAT_COMPOSITOR_IMAGE	splat/images/splat-compositor/compositor-sources.list	splat-compositor
-cvat	server	vision/k8s/Dockerfile.cvat-server	cvat-server-ihv	CVAT_SERVER_IMAGE	vision/k8s/cvat-server-sources.list	cvat-server
-cvat	sam3	vision/k8s/Dockerfile.sam3-shim	cvat-sam3-shim	CVAT_SAM3_IMAGE	vision/k8s/sam3-shim-sources.list	cvat-sam3
-cvat	yolo26	vision/k8s/Dockerfile.cvat-yolo26-shim	cvat-yolo26-shim	CVAT_YOLO26_IMAGE	vision/k8s/cvat-yolo26-shim-sources.list	cvat-yolo26
-cvat	gateway	vision/k8s/Dockerfile.cvat-serverless-gateway	cvat-serverless-gateway	CVAT_GATEWAY_IMAGE	vision/k8s/cvat-serverless-gateway-sources.list	cvat-gateway
-cvat	semantic-frontend	vision/k8s/Dockerfile.cvat-semantic-frontend	cvat-semantic-frontend	CVAT_SEMANTIC_FRONTEND_IMAGE	vision/k8s/cvat-semantic-frontend-sources.list	-
-cvat	semantic-launcher	vision/k8s/Dockerfile.cvat-semantic-launcher	cvat-semantic-launcher	CVAT_SEMANTIC_LAUNCHER_IMAGE	vision/k8s/cvat-semantic-launcher-sources.list	cvat-semantic-launcher
+# family	component	dockerfile	image	export	sources	review_key	kaniko_memory
+runtime	api	map/k8s/Dockerfile.field-capture	ihv-map-field-capture	MAP_FIELD_CAPTURE_IMAGE	map/k8s/field-capture-sources.list	api	8Gi
+runtime	stt	map/k8s/Dockerfile.field-capture-stt	ihv-map-field-capture-stt	MAP_FIELD_CAPTURE_STT_IMAGE	map/k8s/field-capture-sources.list	stt	32Gi
+runtime	auth	map/k8s/Dockerfile.better-auth	ihv-map-better-auth	MAP_BETTER_AUTH_IMAGE	-	auth	8Gi
+runtime	sensor	ingestion/sensors/k8s/Dockerfile.sensor-ingestion	ihv-map-sensor-ingestion	MAP_SENSOR_INGESTION_IMAGE	k8s/images/sensor-ingestion-sources.list	sensor	8Gi
+runtime	sensor-notebook	notebooks/images/Dockerfile.sensor-jupyterhub	ihv-sensor-jupyterhub	SENSOR_NOTEBOOK_IMAGE	notebooks/images/sensor-image-sources.list	sensor-notebook	12Gi
+runtime	yolo-notebook	notebooks/images/Dockerfile.yolo-jupyterhub	yolo-jupyterhub	YOLO_NOTEBOOK_IMAGE	notebooks/images/yolo-image-sources.list	-	48Gi
+runtime	sam3-notebook	notebooks/images/Dockerfile.sam3-jupyterhub	sam3-jupyterhub	SAM3_NOTEBOOK_IMAGE	-	-	48Gi
+runtime	nerfstudio-notebook	notebooks/images/Dockerfile.nerfstudio-jupyterhub	nerfstudio-jupyterhub	NERFSTUDIO_NOTEBOOK_IMAGE	-	-	48Gi
+runtime	collectors	sensors/k8s/Dockerfile.collectors	ihv-environmental-collectors	ENVIRONMENTAL_COLLECTORS_IMAGE	sensors/k8s/collector-sources.list	collectors	8Gi
+runtime	operations	k8s/images/Dockerfile.operations	ihv-operations	IHV_OPERATIONS_IMAGE	k8s/images/operations-sources.list	operations	8Gi
+runtime	alert-audit-backup	storage/recovery/Dockerfile.alert-audit-backup	ihv-alert-audit-backup	ALERT_AUDIT_BACKUP_IMAGE	storage/recovery/alert-audit-backup-sources.list	alert-audit-backup	8Gi
+runtime	alert-audit-postgres	k8s/monitoring/Dockerfile.alert-audit-postgres	ihv-alert-audit-postgres	ALERT_AUDIT_POSTGRES_IMAGE	-	alert-audit-postgres	8Gi
+runtime	failure-runtime	k8s/images/Dockerfile.failure-runtime	ihv-failure-runtime	FAILURE_RUNTIME_IMAGE	k8s/images/failure-runtime-sources.list	failure-runtime	8Gi
+runtime	s3-mirror	storage/k8s/Dockerfile.s3-mirror	ihv-s3-mirror	S3_MIRROR_IMAGE	storage/k8s/s3-mirror-sources.list	s3-mirror	8Gi
+runtime	influx-runtime	sensors/influxdb/runtime/Dockerfile.python	ihv-influx-runtime	INFLUX_RUNTIME_IMAGE	sensors/influxdb/runtime/image-sources.list	influx-runtime	8Gi
+runtime	influx-public-api	sensors/influxdb/public_api/Dockerfile	ihv-influx-public-api	INFLUX_PUBLIC_API_IMAGE	sensors/influxdb/public_api/image-sources.list	influx-public-api	8Gi
+runtime	influx-restore	sensors/influxdb/runtime/Dockerfile.restore	ihv-influx-restore	INFLUX_RESTORE_IMAGE	sensors/influxdb/runtime/restore-sources.list	influx-restore	8Gi
+runtime	timescaledb-spilo	sensors/influxdb/runtime/Dockerfile.timescaledb-spilo	ihv-timescaledb-spilo	TIMESCALEDB_SPILO_IMAGE	sensors/influxdb/runtime/timescaledb-spilo-sources.list	timescaledb-spilo	8Gi
+runtime	gitlab-runner	k8s/ci/Dockerfile.gitlab-runner	ihv-gitlab-runner	GITLAB_RUNNER_IMAGE	k8s/ci/gitlab-runner-sources.list	gitlab-runner	8Gi
+runtime	postgres-tls	map/k8s/Dockerfile.postgres-tls	ihv-map-postgres-tls	MAP_POSTGRES_TLS_IMAGE	map/k8s/postgres-tls-sources.list	postgres-tls	8Gi
+runtime	map-postgis	map/k8s/Dockerfile.postgis-archive	ihv-map-postgis	MAP_POSTGIS_IMAGE	map/k8s/postgis-archive-sources.list	map-postgis	8Gi
+runtime	cvat-postgres	vision/k8s/Dockerfile.postgres-replica	ihv-cvat-postgres	CVAT_POSTGRES_REPLICA_IMAGE	-	cvat-postgres	8Gi
+runtime	sensor-reconciliation	sensors/reconciliation/k8s/Dockerfile.reconciliation	ihv-sensor-store-reconciliation	SENSOR_STORE_RECONCILIATION_IMAGE	sensors/reconciliation/k8s/reconciliation-sources.list	sensor-reconciliation	8Gi
+runtime	splat-compositor	splat/images/splat-compositor/Dockerfile	ihv-splat-compositor	SPLAT_COMPOSITOR_IMAGE	splat/images/splat-compositor/compositor-sources.list	splat-compositor	8Gi
+cvat	server	vision/k8s/Dockerfile.cvat-server	cvat-server-ihv	CVAT_SERVER_IMAGE	vision/k8s/cvat-server-sources.list	cvat-server	8Gi
+cvat	sam3	vision/k8s/Dockerfile.sam3-shim	cvat-sam3-shim	CVAT_SAM3_IMAGE	vision/k8s/sam3-shim-sources.list	cvat-sam3	36Gi
+cvat	yolo26	vision/k8s/Dockerfile.cvat-yolo26-shim	cvat-yolo26-shim	CVAT_YOLO26_IMAGE	vision/k8s/cvat-yolo26-shim-sources.list	cvat-yolo26	32Gi
+cvat	gateway	vision/k8s/Dockerfile.cvat-serverless-gateway	cvat-serverless-gateway	CVAT_GATEWAY_IMAGE	vision/k8s/cvat-serverless-gateway-sources.list	cvat-gateway	8Gi
+cvat	semantic-frontend	vision/k8s/Dockerfile.cvat-semantic-frontend	cvat-semantic-frontend	CVAT_SEMANTIC_FRONTEND_IMAGE	vision/k8s/cvat-semantic-frontend-sources.list	-	8Gi
+cvat	semantic-launcher	vision/k8s/Dockerfile.cvat-semantic-launcher	cvat-semantic-launcher	CVAT_SEMANTIC_LAUNCHER_IMAGE	vision/k8s/cvat-semantic-launcher-sources.list	cvat-semantic-launcher	8Gi

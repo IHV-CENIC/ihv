@@ -187,13 +187,16 @@ k8s_image_render_archive_job() {
 # Upload one prepared context, start its archive-backed Kaniko Job, and wait for the Job.
 # Requires: render_kaniko_job_template is loaded by the calling builder.
 # Args: $1 is the checkout root, $2 the context archive, $3 the S3 context key, $4 the Job
-#   name, $5 the image, and $6 the Dockerfile path inside the context.
+#   name, $5 the image, $6 the Dockerfile path inside the context, and the optional $7 the
+#   Kaniko memory for this image. An exported IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY wins
+#   over $7, and without either the Job keeps the default of k8s_image_build_resources.sh.
 # Environment: K8S_NAMESPACE, S3_SECRET_NAME, S3_CONTEXT_BUCKET, the render settings, and
 #   WAIT_TIMEOUT, which only the Job wait reads. IMAGE_PUBLISH_PARALLEL_COPIES defaults to 1.
 # Outputs: Upload, apply, and wait progress. The caller reads the pushed digest after this.
 k8s_image_run_archive_build() {
     local root="$1" archive="$2" context_key="$3" job_name="$4" destination_image="$5"
-    local dockerfile="$6" manifest status
+    local dockerfile="$6" kaniko_memory="${IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY:-${7:-}}"
+    local manifest status
     ARCHIVE_PATH="${archive}" \
     K8S_NAMESPACE="${K8S_NAMESPACE}" \
     S3_SECRET_NAME="${S3_SECRET_NAME}" \
@@ -204,6 +207,9 @@ k8s_image_run_archive_build() {
     # because a || list would turn off errexit for every step of the render.
     manifest="$(
         set -e
+        if [[ -n "${kaniko_memory}" ]]; then
+            export IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY="${kaniko_memory}"
+        fi
         S3_CONTEXT_KEY="${context_key}" \
         IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES:-1}" \
             k8s_image_render_archive_job "${root}/splat/k8s/jobs/build-train-image.job.yaml" \
@@ -219,14 +225,14 @@ k8s_image_run_archive_build() {
 
 # Select one native image recipe without invoking Python or a cluster command.
 # Args: $1 is the catalog, $2 the family, and $3 the component.
-# Outputs: Tab-separated Dockerfile, image, export, and source-list fields.
+# Outputs: Tab-separated Dockerfile, image, export, source-list, and Kaniko memory fields.
 # Returns: 1 when no component matches. Catalog read errors remain failures.
 k8s_image_component_spec() {
     local catalog="$1" family="$2" component="$3"
-    local row_family row_component dockerfile image export_name sources _review_key
-    while IFS=$'\t' read -r row_family row_component dockerfile image export_name sources _review_key; do
+    local row_family row_component dockerfile image export_name sources _review_key memory
+    while IFS=$'\t' read -r row_family row_component dockerfile image export_name sources _review_key memory; do
         if [[ "${row_family}" == "${family}" && "${row_component}" == "${component}" ]]; then
-            printf '%s\t%s\t%s\t%s\n' "${dockerfile}" "${image}" "${export_name}" "${sources}"
+            printf '%s\t%s\t%s\t%s\t%s\n' "${dockerfile}" "${image}" "${export_name}" "${sources}" "${memory}"
             return 0
         fi
     done <"${catalog}"

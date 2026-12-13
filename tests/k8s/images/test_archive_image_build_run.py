@@ -6,6 +6,7 @@ from pathlib import Path
 import shlex
 import shutil
 
+import pytest
 import yaml
 
 from tests.support.k8s_manifest_support import pod_spec_of
@@ -194,3 +195,33 @@ def test_failed_middle_render_step_stops_before_kubectl(tmp_path: Path) -> None:
     assert status != 0
     assert [line.split()[0] for line in calls] == ["upload"]
     assert applied == ""
+
+
+@pytest.mark.parametrize(
+    "size,exported,expected",
+    [
+        (" 12Gi", "", "12Gi"),
+        (" 12Gi", "export IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY=64Gi\n", "64Gi"),
+        ("", "", "48Gi"),
+    ],
+    ids=["builder-size", "caller-export-wins", "default"],
+)
+def test_builder_size_sets_the_kaniko_memory(
+    tmp_path: Path, size: str, exported: str, expected: str
+) -> None:
+    """Request the builder's measured size, unless the caller exports another size."""
+
+    root = _checkout(tmp_path)
+
+    status, _calls, applied = _run(
+        tmp_path,
+        root,
+        suffix=size,
+        setup="unset IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY\n" + exported,
+    )
+
+    assert status == 0
+    spec = pod_spec_of(yaml.safe_load(applied))
+    kaniko = {item["name"]: item for item in spec["initContainers"]}["kaniko-build"]
+    assert kaniko["resources"]["requests"]["memory"] == expected
+    assert kaniko["resources"]["limits"]["memory"] == expected

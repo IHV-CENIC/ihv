@@ -174,8 +174,9 @@ if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
     exit 0
 fi
 
+# The Kaniko container peaked at 7.76 GiB in the 20 builds before December 13.
 WAIT_TIMEOUT=60m k8s_image_run_archive_build "${root}" "${archive_path}" "${s3_context_key}" \
-    "${job_name}" "${destination_image}" "ingestion/dagster/k8s/Dockerfile.dagster"
+    "${job_name}" "${destination_image}" "ingestion/dagster/k8s/Dockerfile.dagster" 12Gi
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"

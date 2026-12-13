@@ -106,8 +106,9 @@ if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
     exit 0
 fi
 
+# The Kaniko container peaked at 0.28 GiB in the builds before December 13.
 k8s_image_run_archive_build "${root}" "${archive_path}" "${s3_context_key}" "${job_name}" \
-	"${destination_image}" "map/k8s/Dockerfile.frontend"
+	"${destination_image}" "map/k8s/Dockerfile.frontend" 8Gi
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"

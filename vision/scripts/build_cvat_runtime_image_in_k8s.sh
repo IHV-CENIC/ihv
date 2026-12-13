@@ -45,7 +45,8 @@ component_spec="$(k8s_image_component_spec "${root}/k8s/images/native-image-cata
     echo "Unknown CVAT_COMPONENT: ${CVAT_COMPONENT}" >&2
     exit 2
 }
-IFS=$'\t' read -r dockerfile_relative_path image_name export_name component_sources_file <<<"${component_spec}"
+IFS=$'\t' read -r dockerfile_relative_path image_name export_name component_sources_file kaniko_memory \
+    <<<"${component_spec}"
 dockerfile_name="${dockerfile_relative_path##*/}"
 
 k8s_image_require_cmd kubectl
@@ -103,7 +104,7 @@ fi
 # hour, and the wait returns early when the Job fails.
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-${IMAGE_BUILD_DEADLINE_SECONDS:-14400}s}" \
     k8s_image_run_archive_build "${root}" "${archive_path}" "${s3_context_key}" \
-    "${job_name}" "${destination_image}" "vision/k8s/${dockerfile_name}"
+    "${job_name}" "${destination_image}" "vision/k8s/${dockerfile_name}" "${kaniko_memory}"
 
 image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
     "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"

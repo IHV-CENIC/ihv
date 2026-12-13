@@ -2,6 +2,15 @@
 
 ## 2026-12-13
 
+- Each in-cluster image build now asks for the Kaniko memory of the image it builds, not the
+  Splat training size of 48 GiB. On December 13 a sensor-reconciliation build waited 2 hours
+  for a node with that much free memory and failed. Sizes are 1.25 times the peak of recent
+  builds, rounded up to 4 GiB, with an 8 GiB floor. STT asks for 32 GiB, CVAT SAM3 for 36 GiB,
+  YOLO26 for 32 GiB, and Dagster for 12 GiB. The `kaniko_memory` column of
+  `k8s/images/native-image-catalog.tsv` holds the runtime and CVAT sizes. The next review
+  pipeline rebuilds every image once, because the image input hash covers the shared build
+  helper. ([record](tmp/tasks/dev/kaniko-sizing-1213/README.md))
+
 - The file-move tool now rewrites a `from PACKAGE import A, B` list outside Python code, such
   as the `python -c` image check in a Dockerfile. Before, it left such a list unchanged and
   printed no note. A dry run of the `storage/recovery` split found one in the

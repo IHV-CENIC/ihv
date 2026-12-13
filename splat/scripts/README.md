@@ -185,6 +185,13 @@ env:
   IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY: 56Gi
 ```
 
+The runtime, CVAT, Dagster, and frontend builders render the trainer template too, but each
+passes its own Kaniko memory. Runtime and CVAT components read it from the `kaniko_memory`
+column of `k8s/images/native-image-catalog.tsv`. The Dagster builder asks for `12Gi` and the
+frontend builder for `8Gi`. Each size is 1.25 times the measured peak of recent builds, rounded
+up to 4 GiB, and at least 8 GiB. A builder without a reliable measurement keeps `48Gi`. An
+exported or profile value still wins.
+
 The renderer loads these defaults for each resource template. Profile values are available
 before that load. Defaults stay local to the render. The image pipeline includes the shared
 resource file and consumed exported overrides in its input tag.
