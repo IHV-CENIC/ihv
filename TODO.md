@@ -720,7 +720,8 @@ done.
   - [ ] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images.
   - [ ] Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its
         image.
-  - [ ] Remove the Dagster `map/postgres/__init__.py` touch with the next Dagster deploy.
+  - [/] Remove the Dagster `map/postgres/__init__.py` touch with the next Dagster deploy. The
+    change is in main. It deploys with the Dagster image that CI builds for the `gis/` rename.
 
 - [x] Strip macOS metadata from the build contexts of three builders.
       `k8s/images/build_support_image_in_k8s.sh`,
@@ -805,24 +806,25 @@ done.
         [Move](tmp/tasks/dev/failure-runtime-qualify-1210/move/README.md)
   - [x] Record the first runs on `322a63b4` of the daily copies, the CVAT backend backups, the
         sorter, and the restart senders. On December 12, nine of ten first runs passed: the
-        S3-to-CephFS copy, both regional S3 copies, the Dagster artifact and Qdrant East copies,
-        the CVAT backend West and East backups, the JupyterHub proxy restart, and the sorter. The
-        CVAT backend Central image pull ran out of time. On December 13 all eight restart senders
-        passed from 02:00 to 05:07 UTC, and the CVAT backend Central backup passed at 06:17 UTC.
+        S3-to-CephFS copy, both regional S3 copies, the Dagster artifact and Qdrant East
+        copies, the CVAT backend West and East backups, the JupyterHub proxy restart, and the
+        sorter. The CVAT backend Central image pull ran out of time. On December 13 all eight
+        restart senders passed from 02:00 to 05:07 UTC, and the CVAT backend Central backup
+        passed at 06:17 UTC.
         [First runs](tmp/tasks/dev/failure-runtime-qualify-1210/move/first-runs-1212/summary.txt)
         [December 13](tmp/tasks/dev/failure-runtime-qualify-1210/move/first-runs-1213/summary.txt)
   - [ ] Move the other live failure runtime consumers to `498566eb`, which passed the wrapper,
-        digest, and Lease probes on December 12. The repository pins it on all 40 references. Only
-        the S3-to-CephFS and CephFS free-space CronJobs run it, from 17:50 UTC on December 12. Use
-        the guarded patches of the `322a63b4` move.
+        digest, and Lease probes on December 12. The repository pins it on all 40 references.
+        Only the S3-to-CephFS and CephFS free-space CronJobs run it, from 17:50 UTC on
+        December 12. Use the guarded patches of the `322a63b4` move.
         [Qualification](tmp/tasks/dev/failure-runtime-qualify-1212/README.md)
   - [x] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
         `35edb33c` one region at a time, as with `2e09ce4c`. Do not run the backups by hand,
         because they prune older copies. Guarded patches moved the three alert-audit backups on
-        December 11, the CVAT backend West, coordinated East, and East backups on December 11 and
-        12, and the CVAT backend Central backup at 07:57 UTC on December 13. Each region's first run
-        passed with the same result fields, and Central's first run is at 06:17 UTC on December 14.
-        The repository now pins `35edb33c` on all seven.
+        December 11, the CVAT backend West, coordinated East, and East backups on December 11
+        and 12, and the CVAT backend Central backup at 07:57 UTC on December 13. Each region's
+        first run passed with the same result fields, and Central's first run is at 06:17 UTC
+        on December 14. The repository now pins `35edb33c` on all seven.
         [Rollout](tmp/tasks/dev/alert-audit-35edb33c-1211/README.md#step-4-cvat-backend-central-and-east)
   - [x] Pin the Dagster image `bd2a78ca` from pipeline 97108 on the webserver, the daemon, and
         the run Jobs. Live from 19:26 UTC on December 10. The first Pods landed on the unstable

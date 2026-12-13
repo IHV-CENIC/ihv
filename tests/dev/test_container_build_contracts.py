@@ -206,5 +206,5 @@ def test_dagster_workspace_scaffold_creates_moved_package_parents(tmp_path) -> N
     command = instruction.replace("/workspace/", str(tmp_path / "workspace") + "/")
     command = command.replace("/var/lib/map-ingestion", str(tmp_path / "state"))
     subprocess.run(["sh", "-c", command], check=True)
-    assert (tmp_path / "workspace/map/postgres/__init__.py").is_file()
+    assert not (tmp_path / "workspace/map").exists()
     assert (tmp_path / "workspace/common/config/__init__.py").is_file()

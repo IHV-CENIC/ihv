@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The Dagster image no longer creates `map/postgres/__init__.py`, and the webserver and daemon
+  no longer touch it when they start. No Dagster module imports `map.postgres`. The image and
+  the start commands must change in one deploy, because the old commands fail without the
+  folder.
+
 - The seven backup CronJobs now run `ihv-alert-audit-backup@sha256:35edb33c…`, and the
   repository pins it on all seven. A guarded patch moved the CVAT backend Central backup at
   07:57 UTC, after its 06:17 UTC run passed on the old image. Every consumer of failure runtime
