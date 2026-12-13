@@ -744,11 +744,12 @@ done.
       plan lists the items that wait on our decisions and the images whose code moved.
       [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
-<!-- working-on: Split `storage/recovery/`, then apply the backup CronJobs and pin the new images. -->
+<!-- working-on: Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it. -->
 
 - [/] Finish the reorganization items that waited on our decisions. We chose to rename `GIS/`
   to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
-  deploys that the waiting moves need. [Plan](tmp/tasks/dev/followups-1212/README.md)
+  deploys that the waiting moves need. On December 14, check the first CVAT and ODM backup runs
+  on the new alert-audit-backup image. [Plan](tmp/tasks/dev/followups-1212/README.md)
   - [x] Teach the file-move tool the edits we made by hand. `dev.tools.move_paths` now moves
         folders and any file type, and it does the edits we made by hand.
   - [/] Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it. The
@@ -761,12 +762,15 @@ done.
         because the two files that its image copies did not change.
         [Deploy log](tmp/tasks/dev/followups-1212/cvat-deploy-1213.log)
   - [ ] Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image.
-  - [/] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images. The
-    split is in main. Next, pin the alert-audit-backup image that CI builds from it in
-    `alert-audit-backup.yaml`, `cvat-backend-backup.yaml`, `cvat-coordinated-backup.yaml`,
-    `wal-archive-receipt-check.yaml`, and `odm-state-backup.yaml`, and apply them together.
-    Until then, do not apply those manifests, because the pinned image has only the old module
-    paths. The s3-mirror commands keep their paths, so its new image needs no manifest change.
+  - [x] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images. Done
+        December 13. Pipeline #365 built alert-audit-backup image `a3bd0770` from `5b74fc23`.
+        The 11 backup CronJobs in `alert-audit-backup.yaml`, `cvat-backend-backup.yaml`,
+        `cvat-coordinated-backup.yaml`, `wal-archive-receipt-check.yaml`, and
+        `odm-state-backup.yaml` run it, with their suspend states kept. Drift is 0. The
+        alert-audit and WAL receipt runs on it succeeded. One Central run failed because its
+        unchanged init image took 15 minutes to pull. The s3-mirror commands keep their paths,
+        so its new image needs no manifest change.
+        [Deploy log](tmp/tasks/dev/followups-1212/alert-audit-backup-1213.log)
   - [x] Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its
         image. Done December 13. Pipeline #365 built collectors image `0e4640e1` from
         `5b74fc23`. A smoke Job without credentials qualified it: only the new module imports,

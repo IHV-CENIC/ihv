@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The 11 backup CronJobs of the alert-audit, CVAT, WAL receipt, and ODM state manifests run
+  `ihv-alert-audit-backup@sha256:a3bd0770…` from pipeline #365. This image has the
+  `storage.recovery.protection` module paths of the split. Each CronJob keeps its suspend
+  state, and drift is 0. The alert-audit and WAL receipt runs on it succeeded. One Central run
+  failed before its backup started. Its unchanged init image took 15 minutes to pull.
+  ([deploy log](tmp/tasks/dev/followups-1212/alert-audit-backup-1213.log))
 - The Map web app runs frontend `823d75de` from pipeline #365, with the **3D splats** menu. The
   live menu lists the published P splat of July 24 and opens it in the viewer. We applied only
   the frontend manifest, which also added the `ry-gpu-06` exclusion of December 12.
