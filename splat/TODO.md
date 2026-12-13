@@ -728,18 +728,24 @@ done.
   [full-set qualification](BASELINE.md#complete-capture-patch-qualification-november-19). Both
   are in the public viewer catalog. Wait: our viewer review.
 
-- [ ] Extend measured planner and compositor resource qualification to larger captures. The
+- [x] Extend measured planner and compositor resource qualification to larger captures. The
       100-patch composition completes with a measured memory peak near 8.0 GB. Replace dense
       tile-by-image scoring and full-row audit allocations if larger inputs require it. Retain
       explicit coverage holds and distinguish source footprint from whole-block coverage. See
       the
       [pilot resource follow-up](../tmp/tasks/splat/stitch-pilot-20261118/standards-review-v2.md).
+      Done December 13. The planner peaks below 200 MB on H4, with 2,510 images and 1,026
+      cells. The compositor resident memory grows linearly with the source size, to 4.09 GB for
+      5.59 GB of source splats. Neither needs a new data structure. The
+      [memory rule](tools/README.md#memory) sizes the compositor.
+      [Record](../tmp/tasks/splat/composition-scale-1213/README.md)
 
 - [ ] Use measured batch costs to refine resource sizing and input reuse. The full CPU
-      compositor peaks near 8.0 GB while processing 2.86 GB of source splats. Profile shared
-      per-frame RGB caches across overlapping patches and check retained core support before
-      GPU admission. Keep CPU tool parallelism, actual cgroup budgets and GPU idle spans in
-      each stage receipt.
+      compositor reached a cgroup peak near 8.0 GB on 2.86 GB of source splats. Its resident
+      memory at that size is about 2.4 GB, by the [memory rule](tools/README.md#memory).
+      Profile shared per-frame RGB caches across overlapping patches and check retained core
+      support before GPU admission. Keep CPU tool parallelism, actual cgroup budgets and GPU
+      idle spans in each stage receipt.
 
 - [WAIT] Count distinct physical captures when applying training-seed admission to i360 cube
   faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on

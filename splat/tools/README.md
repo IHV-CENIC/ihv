@@ -31,3 +31,13 @@ Inputs need an established common frame. This tool does not align independent re
 or prove a clean visual seam. Use overlapping training contexts and review the result. Retain
 source splats, source hashes, frame transforms, output bounds and the composition receipt. See
 [the qualified pilot](../BASELINE.md#first-adjacent-patch-composition-november-18).
+
+## Memory
+
+The worker holds data from every source tile until it writes the output, so the source total
+sets most of its memory. On a local Apple silicon Mac with Node 26, its peak resident memory
+was 0.63 GB, plus 0.515 bytes for each source byte, plus 106 bytes for each retained Gaussian.
+This fit held within 2% from 0.71 to 5.59 GB of source splats. The Python owner added at most
+3%. Size the memory request from the source total, and add headroom. A container memory figure
+can also include page cache from the reads and writes. See the
+[scale record](../../tmp/tasks/splat/composition-scale-1213/README.md).

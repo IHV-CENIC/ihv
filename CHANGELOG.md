@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The Splat planner and compositor need no new data structures at twice the real capture size.
+  On the H4 model, with 2,510 images and 1,026 cells, the planner peaked at 168 MB. On
+  synthetic tiles, the compositor resident memory grew linearly to 4.09 GB for 5.59 GB of
+  source splats. The tool contract now gives the measured memory rule. For the real 100-patch
+  run the rule gives 2.43 GB, against a cgroup peak near 8.0 GB.
+  ([record](tmp/tasks/splat/composition-scale-1213/README.md))
+
 - The Splat profiles now pin `colmap-runner@sha256:a511874a…`, which carries the compiled
   projection helper. In the image, the geometry audit with the helper and without it gave equal
   results on the P model. The results also equal a local run on a different CPU type. A profile
