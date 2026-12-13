@@ -44,8 +44,9 @@ the decision it needs.
        caller keeps its exact set. Sorter list and Dagster image.
 5. [ ] One owner for the sorter inventory, and `set_reuse.py` keeps only the reuse decision.
        Keep the strict and the ETag-tolerant comparison. Sorter list.
-6. [ ] Fold the six single-caller `orchestration_*` sorter modules into one run module. The
-       manifest module `sort_unsorted_media_by_block` keeps `main()`. Sorter list.
+6. [x] The sorter entry module owns the steps of one run (slice 2). Five single-caller
+       `orchestration_*` modules folded into `sort_unsorted_media_by_block.py`, and
+       `orchestration_set_processing.py` became `set_processing.py`. Sorter list.
 7. [ ] Sensor tests use the shared DB-API fake in `tests/support/postgres_test_support.py`
        in place of about nine local cursor and connection fakes.
 8. [ ] One owner for GPU Pod startup checks (`k8s_executor.py` and
@@ -98,6 +99,14 @@ the decision it needs.
   the change moves one type and narrows no behavior, and the one changed result line uses a
   value that `_plan` checks equal.
 
+- Slice 2: `main()` of `sort_unsorted_media_by_block.py` called each of five step modules once.
+  The steps now live in that module, which the sorter manifests already name, and the module
+  has 328 lines. The six step tests lost their `orchestration_` prefix. One of them then failed
+  after `test_package.py`, which imported a fresh `ingestion.sorter` and kept it. That test now
+  restores the package and its parent attribute. 213 sorter tests in order, 2,620 dev and
+  ingestion tests, 306 Dagster tests, and the Mypy gate passed.
+
 ## Images and Mac bundles with changed code
 
-- Dagster: slice 1 (`ingestion/odm/direct/`).
+- Dagster: slice 1 (`ingestion/odm/direct/`), slice 2 (`ingestion/sorter/`).
+- Sorter: slice 2 (`ingestion/sorter/`).

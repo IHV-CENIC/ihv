@@ -1,4 +1,4 @@
-"""Tests for sorter orchestration run setup."""
+"""Tests for the setup step of one sorter run."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ingestion.sorter.orchestration_run_setup import resolve_sorter_run_setup
+from ingestion.sorter.sort_unsorted_media_by_block import resolve_sorter_run_setup
 
 
 def _args(

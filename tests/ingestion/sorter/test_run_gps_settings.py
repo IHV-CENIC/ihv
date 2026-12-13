@@ -1,10 +1,10 @@
-"""Tests for sorter orchestration GPS settings."""
+"""Tests for the GPS settings step of one sorter run."""
 
 from __future__ import annotations
 
 from types import SimpleNamespace
 
-from ingestion.sorter import orchestration_gps_settings
+from ingestion.sorter import sort_unsorted_media_by_block as run
 
 
 def _args(**kwargs: object) -> SimpleNamespace:
@@ -26,7 +26,7 @@ def test_build_gps_assignment_settings_normalizes_sampling_and_exiftool() -> Non
     block_polygons = {"A": [[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]]}
     block_bounds = {"A": [(0.0, 0.0, 1.0, 1.0)]}
 
-    settings = orchestration_gps_settings.build_gps_assignment_settings(
+    settings = run.build_gps_assignment_settings(
         _args(
             exiftool="/custom/exiftool",
             sample_density=0,
@@ -54,9 +54,9 @@ def test_build_gps_assignment_settings_uses_default_exiftool_command(
     capsys,
 ) -> None:
     """Use the default exiftool command label when runtime resolution has no path."""
-    monkeypatch.setattr(orchestration_gps_settings.shutil, "which", lambda command: None)
+    monkeypatch.setattr(run.shutil, "which", lambda command: None)
 
-    settings = orchestration_gps_settings.build_gps_assignment_settings(
+    settings = run.build_gps_assignment_settings(
         _args(no_exiftool=True),
         s3ctx=None,
         block_polygons={},
@@ -76,9 +76,9 @@ def test_build_gps_assignment_settings_warns_when_exiftool_is_unavailable(
 ) -> None:
     """Keep the sorter in sidecar-only mode when ExifTool is absent from PATH."""
 
-    monkeypatch.setattr(orchestration_gps_settings.shutil, "which", lambda command: None)
+    monkeypatch.setattr(run.shutil, "which", lambda command: None)
 
-    settings = orchestration_gps_settings.build_gps_assignment_settings(
+    settings = run.build_gps_assignment_settings(
         _args(),
         s3ctx=None,
         block_polygons={},

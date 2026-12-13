@@ -275,12 +275,12 @@ def test_retired_generic_drone_dispatch_does_not_return() -> None:
     assert not hasattr(scan_discovery_media, "build_drone_sets_from_groups")
     assert not (REPO_ROOT / "ingestion/sorter/scan_discovery.py").exists()
 
-    orchestration_source = (
-        REPO_ROOT / "ingestion/sorter/orchestration_discovery.py"
-    ).read_text(encoding="utf-8")
-    assert "scan_discovery_local import discover_local_media_sets" in orchestration_source
-    assert "scan_discovery_s3 import discover_s3_media_sets" in orchestration_source
-    assert "scan_discovery import" not in orchestration_source
+    run_source = (REPO_ROOT / "ingestion/sorter/sort_unsorted_media_by_block.py").read_text(
+        encoding="utf-8"
+    )
+    assert "scan_discovery_local import discover_local_media_sets" in run_source
+    assert "scan_discovery_s3 import discover_s3_media_sets" in run_source
+    assert "scan_discovery import" not in run_source
 
 
 def test_mini_timestamp_set_destination_uses_logical_set_leaf() -> None:

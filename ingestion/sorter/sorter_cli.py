@@ -1,7 +1,7 @@
 """Build the command-line contract for standalone unsorted-media sorter runs.
 
-The entrypoint consumes the parser defined here, while run setup, discovery, inventory, and
-GPS settings remain with their focused orchestration owners.
+The entrypoint consumes the parser defined here, and it owns run setup, discovery, inventory,
+and GPS settings.
 """
 
 from __future__ import annotations

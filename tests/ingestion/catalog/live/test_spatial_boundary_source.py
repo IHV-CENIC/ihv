@@ -105,8 +105,6 @@ def test_current_gis_runtime_has_no_kmz_reference_adapter() -> None:
         "ingestion/dagster/sorted/media_defaults.py",
         "ingestion/dagster/unsorted/media_defaults.py",
         "ingestion/dagster/production/config.py",
-        "ingestion/sorter/orchestration_support.py",
-        "ingestion/sorter/orchestration_run_setup.py",
         "ingestion/sorter/sorter_cli.py",
         "ingestion/sorter/sort_unsorted_media_by_block.py",
         "ingestion/sorter/k8s/sort-unsorted-job.yaml",

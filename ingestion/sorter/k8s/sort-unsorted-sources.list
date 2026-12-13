@@ -51,12 +51,6 @@ ingestion/sorter/gps_localization.py
 ingestion/sorter/gps_sidecar.py
 ingestion/sorter/media_analysis.py
 ingestion/sorter/models.py
-ingestion/sorter/orchestration_discovery.py
-ingestion/sorter/orchestration_gps_settings.py
-ingestion/sorter/orchestration_inventory.py
-ingestion/sorter/orchestration_run_setup.py
-ingestion/sorter/orchestration_set_processing.py
-ingestion/sorter/orchestration_support.py
 ingestion/sorter/report_section_chunks.py
 ingestion/sorter/reporting.py
 ingestion/sorter/reporting_io.py
@@ -74,6 +68,7 @@ ingestion/sorter/scan_inventory_reports.py
 ingestion/sorter/set_date_cache.py
 ingestion/sorter/set_date_candidates.py
 ingestion/sorter/set_date_resolution.py
+ingestion/sorter/set_processing.py
 ingestion/sorter/set_report_failures.py
 ingestion/sorter/set_report_gps_seam.py
 ingestion/sorter/set_report_nearest.py

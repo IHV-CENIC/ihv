@@ -1,11 +1,11 @@
-"""Tests for sorter orchestration discovery helpers."""
+"""Tests for the media-set discovery step of one sorter run."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
 
-from ingestion.sorter import orchestration_discovery
+from ingestion.sorter import sort_unsorted_media_by_block as run
 from ingestion.sorter.models import MediaSet
 
 
@@ -34,12 +34,12 @@ def test_discover_sorter_media_sets_uses_local_discovery_with_sources(
         return discovered
 
     monkeypatch.setattr(
-        orchestration_discovery,
+        run,
         "discover_local_media_sets",
         fake_discover_local_media_sets,
     )
 
-    result = orchestration_discovery.discover_sorter_media_sets(
+    result = run.discover_sorter_media_sets(
         tmp_path,
         max_sets=-5,
         source_args=["i360", "m3m"],
@@ -76,12 +76,12 @@ def test_discover_sorter_media_sets_uses_s3_discovery(
         return discovered
 
     monkeypatch.setattr(
-        orchestration_discovery,
+        run,
         "discover_s3_media_sets",
         fake_discover_s3_media_sets,
     )
 
-    result = orchestration_discovery.discover_sorter_media_sets(
+    result = run.discover_sorter_media_sets(
         tmp_path,
         max_sets=3,
         source_args=[],

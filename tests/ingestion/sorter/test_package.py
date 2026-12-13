@@ -17,10 +17,14 @@ SORTER_MODULES_WITH_RETIRED_BOOTSTRAP = (
 )
 
 
-def test_sorter_package_does_not_restore_direct_execution_bootstrap() -> None:
+def test_sorter_package_does_not_restore_direct_execution_bootstrap(monkeypatch) -> None:
     """Keep sorter modules on package imports without path-mutating fallback code."""
 
-    sys.modules.pop("ingestion.sorter", None)
+    # A fresh import also rebinds the package on its parent. Record both, so later tests that
+    # patch by dotted path still reach the submodules of the original package.
+    parent = importlib.import_module("ingestion")
+    monkeypatch.setattr(parent, "sorter", importlib.import_module("ingestion.sorter"))
+    monkeypatch.delitem(sys.modules, "ingestion.sorter")
     import_paths = list(sys.path)
     sorter = importlib.import_module("ingestion.sorter")
 

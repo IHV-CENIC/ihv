@@ -1,4 +1,4 @@
-"""Tests for sorter orchestration initial output helpers."""
+"""Tests for the initial outputs of one sorter run."""
 
 from __future__ import annotations
 

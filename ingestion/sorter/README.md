@@ -285,23 +285,21 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
 
 ## Package Structure
 
-- `sort_unsorted_media_by_block.py`: CLI entrypoint
+- `sort_unsorted_media_by_block.py`: CLI entrypoint and the steps of one run: run setup and
+  path validation, the PostGIS block context, inventory preparation, set discovery, and
+  ExifTool/GPS settings
 
 - `sorter_cli.py`: CLI parsing and repository-relative local defaults
 
 - `runtime_s3.py`: sorter-specific S3 inventory filtering and input-context construction
-
-- `orchestration_discovery.py`, `orchestration_run_setup.py`, `orchestration_gps_settings.py`,
-  `orchestration_inventory.py`: discovery helpers, run setup, path validation, ExifTool/GPS
-  settings, and inventory preparation
 
 - `run_outputs.py`: report output and progress for one run. Setup binds paths and source state
   once. Startup loads the prior report before text output. This owner constructs heartbeats and
   JSON payloads from run state. Discovery, per-set progress and final writes share its
   lifecycle. `reporting_io.py` keeps plaintext headers, set appends and change summaries
 
-- `orchestration_set_processing.py`: complete fresh, reused, and failed set execution. Its
-  typed request binds one output owner for report appends, counters, and heartbeats
+- `set_processing.py`: complete fresh, reused, and failed set execution. Its typed request
+  binds one output owner for report appends, counters, and heartbeats
 
 - `scan_discovery_local.py`, `scan_discovery_s3.py`, `scan_discovery_policy.py`,
   `scan_discovery_media.py`, `scan_discovery_i360.py`, `scan_inventory.py`, and

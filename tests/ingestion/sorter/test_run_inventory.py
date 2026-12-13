@@ -1,4 +1,4 @@
-"""Tests for sorter orchestration inventory preparation."""
+"""Tests for the inventory step of one sorter run."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from ingestion.sorter import orchestration_inventory
+from ingestion.sorter import sort_unsorted_media_by_block as run
 
 
 def test_prepare_sorter_inventory_builds_local_payloads(tmp_path: Path, monkeypatch) -> None:
@@ -52,28 +52,28 @@ def test_prepare_sorter_inventory_builds_local_payloads(tmp_path: Path, monkeypa
         return changes
 
     monkeypatch.setattr(
-        orchestration_inventory,
+        run,
         "build_local_inventory",
         fake_build_local_inventory,
     )
     monkeypatch.setattr(
-        orchestration_inventory,
+        run,
         "build_s3_inventory",
         fake_build_s3_inventory,
     )
     monkeypatch.setattr(
-        orchestration_inventory,
+        run,
         "load_media_metadata_cache",
         fake_load_media_metadata_cache,
     )
     monkeypatch.setattr(
-        orchestration_inventory,
+        run,
         "build_inventory_tree",
         fake_build_inventory_tree,
     )
-    monkeypatch.setattr(orchestration_inventory, "diff_inventory", fake_diff_inventory)
+    monkeypatch.setattr(run, "diff_inventory", fake_diff_inventory)
 
-    assert orchestration_inventory.prepare_sorter_inventory(
+    assert run.prepare_sorter_inventory(
         tmp_path,
         previous_report=previous_report,
         s3ctx=None,
@@ -123,28 +123,28 @@ def test_prepare_sorter_inventory_builds_s3_payloads(tmp_path: Path, monkeypatch
         return changes
 
     monkeypatch.setattr(
-        orchestration_inventory,
+        run,
         "build_local_inventory",
         fake_build_local_inventory,
     )
     monkeypatch.setattr(
-        orchestration_inventory,
+        run,
         "build_s3_inventory",
         fake_build_s3_inventory,
     )
     monkeypatch.setattr(
-        orchestration_inventory,
+        run,
         "load_media_metadata_cache",
         fake_load_media_metadata_cache,
     )
     monkeypatch.setattr(
-        orchestration_inventory,
+        run,
         "build_inventory_tree",
         fake_build_inventory_tree,
     )
-    monkeypatch.setattr(orchestration_inventory, "diff_inventory", fake_diff_inventory)
+    monkeypatch.setattr(run, "diff_inventory", fake_diff_inventory)
 
-    assert orchestration_inventory.prepare_sorter_inventory(
+    assert run.prepare_sorter_inventory(
         tmp_path,
         previous_report=None,
         s3ctx=s3ctx,

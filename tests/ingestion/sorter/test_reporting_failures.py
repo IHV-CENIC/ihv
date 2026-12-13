@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ingestion.sorter import (
-    orchestration_set_processing,
+    set_processing,
     run_outputs,
     reporting_io,
     set_report_failures,
@@ -16,13 +16,13 @@ from ingestion.sorter.models import MediaSet
 from tests.support.sorter_reporting_support import build_media_set
 
 
-def test_orchestration_modules_keep_sibling_owners_private() -> None:
+def test_set_processing_keeps_sibling_owners_private() -> None:
     """Expose one typed request and one complete set-processing operation."""
     import importlib.util
 
     assert importlib.util.find_spec("ingestion.sorter.orchestration_set_fresh") is None
     assert importlib.util.find_spec("ingestion.sorter.orchestration_set_results") is None
-    assert set(orchestration_set_processing.__all__) == {
+    assert set(set_processing.__all__) == {
         "SorterSetProcessingRequest",
         "process_discovered_sets",
     }
@@ -36,7 +36,7 @@ def test_report_emission_modules_expose_only_owned_operations() -> None:
         "build_failed_set_report_record",
         "media_set_relative_path",
     ):
-        assert name not in orchestration_set_processing.__dict__
+        assert name not in set_processing.__dict__
     assert "build_set_report_lines" not in reporting_io.__dict__
     assert "write_json_report" not in reporting_io.__dict__
     assert set(reporting_io.__all__) == {
@@ -149,13 +149,13 @@ def test_media_files_for_analysis_honors_zero_as_all_files(tmp_path: Path) -> No
     )
 
     assert (
-        orchestration_set_processing._media_files_for_analysis(
+        set_processing._media_files_for_analysis(
             media_set,
             max_files_per_set=0,
         )
         == media_set.media_files
     )
-    assert orchestration_set_processing._media_files_for_analysis(
+    assert set_processing._media_files_for_analysis(
         media_set,
         max_files_per_set=1,
     ) == [tmp_path / "a.insv"]
@@ -198,7 +198,7 @@ def test_process_discovered_sets_continues_after_one_failure(
 
     def fake_process_media_set_for_report(
         media_set: MediaSet,
-        _request: orchestration_set_processing.SorterSetProcessingRequest,
+        _request: set_processing.SorterSetProcessingRequest,
     ) -> dict[str, object]:
         """Simulate one failing middle set while letting the surrounding sets succeed."""
         processed_sets.append(media_set.set_path.name)
@@ -207,7 +207,7 @@ def test_process_discovered_sets_continues_after_one_failure(
         return {"set": media_set.set_path.name, "status": "complete"}
 
     monkeypatch.setattr(
-        orchestration_set_processing,
+        set_processing,
         "_process_media_set_for_report",
         fake_process_media_set_for_report,
     )
@@ -227,9 +227,9 @@ def test_process_discovered_sets_continues_after_one_failure(
         total_sets=len(discovered_sets),
     )
 
-    set_reports_result = orchestration_set_processing.process_discovered_sets(
+    set_reports_result = set_processing.process_discovered_sets(
         discovered_sets,
-        request=orchestration_set_processing.SorterSetProcessingRequest(
+        request=set_processing.SorterSetProcessingRequest(
             unsorted_root=unsorted_root,
             default_date="2026-04-22",
             max_files_per_set=0,
@@ -313,7 +313,7 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
 
     def fake_process_media_set_for_report(
         media_set: MediaSet,
-        _request: orchestration_set_processing.SorterSetProcessingRequest,
+        _request: set_processing.SorterSetProcessingRequest,
     ) -> dict[str, object]:
         """Record only sets that are actually processed."""
         processed_sets.append(media_set.set_path.name)
@@ -321,7 +321,7 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
         return {"set": media_set.set_path.relative_to(unsorted_root).as_posix()}
 
     monkeypatch.setattr(
-        orchestration_set_processing,
+        set_processing,
         "_process_media_set_for_report",
         fake_process_media_set_for_report,
     )
@@ -341,9 +341,9 @@ def test_process_discovered_sets_reuses_unchanged_previous_record(
         total_sets=2,
     )
 
-    set_reports_result = orchestration_set_processing.process_discovered_sets(
+    set_reports_result = set_processing.process_discovered_sets(
         [reused_set, fresh_set],
-        request=orchestration_set_processing.SorterSetProcessingRequest(
+        request=set_processing.SorterSetProcessingRequest(
             unsorted_root=unsorted_root,
             default_date="2026-06-10",
             max_files_per_set=0,

@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The sorter entry module `ingestion/sorter/sort_unsorted_media_by_block.py` now owns the steps
+  of one run: setup, block context, inventory, discovery, and GPS settings. Five
+  `orchestration_*` modules had held one step each, with `main()` as their only caller.
+  `orchestration_set_processing.py` is now `set_processing.py`. The sorter and Dagster images
+  pick this up with their next builds. ([Plan](tmp/tasks/dev/simplify-pass-1213/README.md))
 - The direct-ODM state owners share one transition type. `DirectOdmTransition` in
   `ingestion/odm/direct/batch_context.py` replaces a private dataclass, a copy in the recovery
   journals, and three Protocols that restated its fields. The three context Protocols are now

@@ -135,7 +135,7 @@ def test_boundary_owners_keep_current_runtime_directly_on_postgis() -> None:
     repo_root = Path(__file__).resolve().parents[3]
     owners = {
         "sorter_cli": "ingestion/sorter/sorter_cli.py",
-        "run_setup": "ingestion/sorter/orchestration_run_setup.py",
+        "sorter_run": "ingestion/sorter/sort_unsorted_media_by_block.py",
         "postgis_export": "ingestion/sorter/postgis_boundaries.py",
         "postgis_reference": "ingestion/catalog/live/postgis_reference.py",
         "geojson_geometry": "ingestion/spatial/geojson_polygon_geometry.py",
