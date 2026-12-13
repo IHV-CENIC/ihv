@@ -149,6 +149,6 @@ On October 10, a fresh Secret readback decrypts the complete retained West, Cent
 alert-audit archives. Each ciphertext matches its qualified receipt, and all archive lists
 pass. The check removes disposable keys and plaintext. It adds no new full restore or outage
 proof. See the
-[key retrieval procedure](../../storage/recovery/chirpstack-archive-backup.md#recovery-key-copies)
+[key retrieval procedure](../../storage/recovery/protection/chirpstack-archive-backup.md#recovery-key-copies)
 and
 [shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).

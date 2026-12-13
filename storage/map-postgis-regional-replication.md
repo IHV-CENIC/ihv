@@ -771,8 +771,8 @@ and recovery steps.
 
 ## Complete logical recovery verification
 
-The [streaming verifier](recovery/postgres_table_fingerprint.py) fingerprints every row in a
-stored table. It keeps the existing `sortedRowMD5StreamSHA256` format and duplicate
+The [streaming verifier](recovery/mirror/postgres_table_fingerprint.py) fingerprints every row
+in a stored table. It keeps the existing `sortedRowMD5StreamSHA256` format and duplicate
 multiplicity. The caller supplies a read-only snapshot, verified connection, statement timeout,
 and private scratch directory. The query uses `ONLY` and has no database-side ordering.
 

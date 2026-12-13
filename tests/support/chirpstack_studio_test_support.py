@@ -12,7 +12,7 @@ from tests.support.shell_script_test_support import write_executable
 __all__ = ["ROOT", "Studio"]
 
 ROOT = Path(__file__).resolve().parents[2]
-RECIPIENT = ROOT / "storage/recovery/chirpstack-archive-backup-recipient.txt"
+RECIPIENT = ROOT / "storage/recovery/protection/chirpstack-archive-backup-recipient.txt"
 
 # The runners put Homebrew and Docker ahead of the inherited PATH, so PATH stubs
 # would lose to installed tools. BASH_ENV defines these functions in every

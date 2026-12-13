@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from storage.recovery import cvat_backend_backup as backup
+from storage.recovery.protection import cvat_backend_backup as backup
 from tests.support.k8s_manifest_support import manifest_documents
 from tests.support.shell_script_test_support import write_executable
 

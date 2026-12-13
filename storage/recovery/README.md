@@ -4,10 +4,19 @@ These commands audit, restore, compare, and verify selected S3 objects and local
 Python commands from this checkout. Full report readback uses its package entrypoint and the
 pinned recovery image. Other recovery commands retain their direct script and package imports.
 
+## Folders
+
+| Folder        | Contents                                                                                                                                                                                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `protection/` | Scheduled backups and their checks: the alert audit, CVAT backend, coordinated CVAT, and ODM state backups, the WAL archive receipt check, the data-protection Job report, and the ChirpStack backup guides. The Dockerfile and source list of the `ihv-alert-audit-backup` image are here.            |
+| `mirror/`     | Copies to other regions and their proofs: the shared media mirror, the regional S3 artifact copy, readback, and repair, the full report readback, and the PostgreSQL table fingerprint. The `ihv-s3-mirror` image stages the mirror and repair modules.                                                |
+| root          | The S3 restore, audit, and comparison commands, the past recovery records, and the helpers that both folders use, such as `s3_exact_version`, `central_s3_redirects`, and `report_files`. Each folder imports root modules. No root module imports a folder, and the folders do not import each other. |
+
 `data_protection_jobs` reports failed and late data-protection Jobs, and the
 [storage guide](../README.md) shows its use. `create_replay_verification_key` creates the
 ThingsBoard API key that the archive replay worker uses to verify stored values. The
-[archive backup guide](chirpstack-archive-backup.md#replay-verification-credential) names it.
+[archive backup guide](protection/chirpstack-archive-backup.md#replay-verification-credential)
+names it.
 
 `report_readback` owns full and resumable worker orchestration. `report_readback_core` owns
 region and operation guards, pinned version reads and completed-row validation.

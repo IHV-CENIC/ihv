@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- `storage/recovery/` now has two folders. `protection/` holds the scheduled backups and their
+  checks, with the files of the alert-audit-backup image. `mirror/` holds the copies to other
+  regions, the full report readback, and the table fingerprint. The restore and audit commands
+  and the shared S3 helpers stay at the root. Their tests moved to matching folders in
+  `tests/storage/recovery/`. The backup manifests now name the new module paths. The live
+  CronJobs keep the old image and commands until we pin the alert-audit-backup image that CI
+  builds.
 - The Map web app has a **3D splats** menu in its top bar. It imports the shared viewer catalog
   from `/splats/`, lists each published splat by block with the newest capture first, and opens
   it in the 3D viewer in a new tab. A splat appears only when its file names a SHA-256 export,

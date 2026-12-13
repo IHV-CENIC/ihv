@@ -1,8 +1,8 @@
 storage/recovery/central_s3_redirects.py
-storage/recovery/regional_s3_artifact_copy.sh
-storage/recovery/regional_s3_artifact_readback.sh
-storage/recovery/regional_s3_artifact_repair.py
+storage/recovery/mirror/regional_s3_artifact_copy.sh
+storage/recovery/mirror/regional_s3_artifact_readback.sh
+storage/recovery/mirror/regional_s3_artifact_repair.py
+storage/recovery/mirror/shared_media_mirror.py
+storage/recovery/mirror/shared_media_proofs.py
+storage/recovery/mirror/shared_media_verification.py
 storage/recovery/s3_exact_version.py
-storage/recovery/shared_media_mirror.py
-storage/recovery/shared_media_proofs.py
-storage/recovery/shared_media_verification.py

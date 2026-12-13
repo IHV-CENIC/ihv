@@ -23,7 +23,9 @@ def test_backups_use_separate_regions_application_credentials_and_no_database_cl
     assert recipient["immutable"] is True
     assert (
         recipient["data"]["recipient.txt"]
-        == (root / "storage/recovery/chirpstack-archive-backup-recipient.txt").read_text()
+        == (
+            root / "storage/recovery/protection/chirpstack-archive-backup-recipient.txt"
+        ).read_text()
     )
     assert {job["metadata"]["name"] for job in jobs} == {
         "ihv-alert-audit-backup-" + r for r in ("west", "central", "east")
@@ -174,7 +176,7 @@ def test_regional_backups_save_failed_logs_without_messages() -> None:
             "/failure-code/failure-logging.pyz",
             "--",
             "python3",
-            "/workspace/storage/recovery/alert_audit_backup.py",
+            "/workspace/storage/recovery/protection/alert_audit_backup.py",
         ]
         env = {item["name"]: item.get("value") for item in container["env"]}
         assert env["SEND_FAILURE_ALERTS"] == "0"

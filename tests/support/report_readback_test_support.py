@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import hashlib
 from io import BytesIO
 
-from storage.recovery import report_readback_core as core
+from storage.recovery.mirror import report_readback_core as core
 
 
 def row(name="report.json", payload=b"sample", version="current"):

@@ -1,0 +1,349 @@
+"""Export one consistent audit snapshot into a private, verified regional archive."""
+
+from __future__ import annotations
+
+from contextlib import ExitStack, closing
+from datetime import UTC, datetime
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+from typing import Any
+from uuid import uuid4
+
+import boto3
+from botocore.config import Config
+from botocore.exceptions import ClientError
+import psycopg2
+from psycopg2 import sql
+
+from storage.recovery.protection.anonymous_denial import require_anonymous_denial
+from storage.recovery.protection.archive_pair_retention import (
+    RECEIPT_SUFFIX,
+    ArchivePairSeries,
+)
+from storage.recovery.central_s3_redirects import (
+    is_central_request,
+    is_create_only_put,
+    is_delete_self_redirect,
+    is_read,
+    prepare_repeat,
+    repeatable_redirect,
+)
+from storage.recovery.s3_exact_version import (
+    is_stored_version,
+    require_private_version,
+    verify_version,
+)
+
+PREFIX = "_backups/ihv_alert_audit/v1/"
+# Central answers HTTP 503 Slow Down for short periods under load.
+CENTRAL_BUSY_ATTEMPTS = 5
+CENTRAL_READS = frozenset(
+    {"GetBucketVersioning", "HeadObject", "GetObject", "GetObjectAcl", "ListObjectVersions"}
+)
+BUCKET = "ihv-cenic"
+RECIPIENT_SHA256 = "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6"
+ARCHIVE_NAME = re.compile(r"alert-audit-\d{8}T\d{6}Z-[0-9a-f]{8}\.dump\.age\Z")
+RETAINED_BACKUPS = 720
+REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
+LOGGER = logging.getLogger(__name__)
+
+
+class _CentralSelfRedirect(ClientError):
+    """Identify an exact Central delete redirect before SDK retry handlers run."""
+
+
+SERIES = ArchivePairSeries(
+    bucket=BUCKET,
+    prefix=PREFIX,
+    archive_name=ARCHIVE_NAME,
+    label="audit",
+    delete_redirect_error=_CentralSelfRedirect,
+)
+
+
+def _safe_request_id(value: str) -> str:
+    """Keep only bounded request IDs that can appear on one log line."""
+    return value if REQUEST_ID.fullmatch(value) else "-"
+
+
+def _central_response_retry(response, attempts, operation, request_dict, **_kwargs):
+    """Repeat Central reads and create-only PUTs after HTTP 503 or a same-target 302.
+
+    A redirected DeleteObject raises ``_CentralSelfRedirect`` so the retention code can check
+    the exact version. Any other Central 302 raises ``ClientError``.
+    """
+    if response is None or not is_central_request(request_dict):
+        return None
+    status, headers = response[0].status_code, response[0].headers
+    if status == 503 and (
+        is_read(operation, request_dict, CENTRAL_READS)
+        or is_create_only_put(operation, request_dict)
+    ):
+        LOGGER.warning(
+            "Central S3 HTTP 503 operation=%s attempt=%d s3_request_id=%s",
+            operation.name,
+            attempts,
+            _safe_request_id(headers.get("x-amz-request-id", "")),
+        )
+        # After the last wait, the SDK handler refuses another attempt and returns the error.
+        return 2**attempts if attempts < CENTRAL_BUSY_ATTEMPTS else None
+    if status != 302:
+        return None
+    location = headers.get("location")
+    location_class = "absent"
+    if location == request_dict["url"]:
+        location_class = "same"
+    elif location:
+        location_class = "different"
+    LOGGER.warning(
+        "Central S3 HTTP 302 operation=%s attempt=%d location=%s "
+        "s3_request_id=%s proxy_request_id=%s",
+        operation.name,
+        attempts,
+        location_class,
+        _safe_request_id(headers.get("x-amz-request-id", "")),
+        _safe_request_id(headers.get("x-request-id", "")),
+    )
+    if repeatable_redirect(
+        response, operation, request_dict, reads=CENTRAL_READS, create_only_puts=True
+    ):
+        delay = prepare_repeat(request_dict, attempts)
+        if delay is None:
+            raise ClientError(response[1], operation.name)
+        return delay
+    if is_delete_self_redirect(response, operation, request_dict):
+        raise _CentralSelfRedirect(response[1], operation.name)
+    raise ClientError(response[1], operation.name)
+
+
+def table_fingerprints(cursor: Any) -> dict[str, Any]:
+    """Read table counts and restore queries from the held repeatable-read snapshot."""
+    cursor.execute(
+        "select table_schema,table_name from information_schema.tables "
+        "where table_type='BASE TABLE' and table_schema not in "
+        "('pg_catalog','information_schema') order by table_schema,table_name"
+    )
+    tables = cursor.fetchall()
+    if tables != [("chirpstack", "events"), ("chirpstack", "uplinks")]:
+        raise ValueError("Unexpected independent audit table inventory")
+    records, queries = [], []
+    for schema, table in tables:
+        query = sql.SQL(
+            "select jsonb_build_object('schema',%s,'table',%s,'rows',count(*),"
+            "'fingerprint',md5(coalesce(string_agg(row_json,E'\\n' order by "
+            "row_json collate \"C\"),''))) from "
+            "(select to_jsonb(t)::text as row_json from {}.{} as t) as rows"
+        ).format(sql.Identifier(schema), sql.Identifier(table))
+        rendered = cursor.mogrify(query, (schema, table)).decode()
+        cursor.execute(rendered)
+        records.append(cursor.fetchone()[0])
+        queries.append(rendered + ";")
+    return {"tables": records, "restoreQueries": "\n".join(queries)}
+
+
+def encrypt_dump(snapshot: str, recipient: Path, destination: Path) -> None:
+    """Stream native pg_dump directly into age and reject either process failure."""
+    if hashlib.sha256(recipient.read_bytes()).hexdigest() != RECIPIENT_SHA256:
+        raise ValueError("Unexpected audit backup recipient")
+    processes: list[subprocess.Popen[bytes]] = []
+    try:
+        with tempfile.TemporaryFile() as errors, destination.open("xb") as output:
+            dump = subprocess.Popen(
+                [
+                    "pg_dump",
+                    "--format=custom",
+                    "--no-owner",
+                    "--no-privileges",
+                    "--snapshot=" + snapshot,
+                ],
+                stdout=subprocess.PIPE,
+                stderr=errors,
+            )
+            processes.append(dump)
+            encrypt = subprocess.Popen(
+                ["age", "-R", str(recipient)], stdin=dump.stdout, stdout=output, stderr=errors
+            )
+            processes.append(encrypt)
+            if dump.stdout is not None:
+                dump.stdout.close()
+            statuses = [process.wait(timeout=180) for process in processes]
+            errors.seek(0)
+            diagnostics = errors.read()
+            if any(statuses) or diagnostics:
+                detail = diagnostics.decode("utf-8", errors="replace").strip()
+                secret_values = sorted(
+                    {
+                        os.environ[key]
+                        for key in (
+                            "PGPASSWORD",
+                            "AWS_ACCESS_KEY_ID",
+                            "AWS_SECRET_ACCESS_KEY",
+                            "AWS_SESSION_TOKEN",
+                        )
+                        if os.environ.get(key)
+                    },
+                    key=len,
+                    reverse=True,
+                )
+                for value in secret_values:
+                    detail = detail.replace(value, "<REDACTED>")
+                raise RuntimeError(
+                    f"Native export failed (pg_dump={statuses[0]}, age={statuses[1]}): "
+                    + (detail[:1024] or "no diagnostics")
+                )
+        if not 0 < destination.stat().st_size <= 128 * 1024 * 1024:
+            raise ValueError("Encrypted audit dump has an invalid size")
+    except BaseException:
+        destination.unlink(missing_ok=True)
+        raise
+    finally:
+        for process in processes:
+            if process.poll() is None:
+                process.kill()
+            process.wait()
+
+
+def _put_verified_central_object(client: Any, key: str, expected: bytes | Path) -> None:
+    """Create a fresh key and verify the exact version after a conditional repeat."""
+    with ExitStack() as resources:
+        body = (
+            resources.enter_context(expected.open("rb"))
+            if isinstance(expected, Path)
+            else expected
+        )
+        try:
+            result = client.put_object(
+                Bucket=BUCKET, Key=key, Body=body, IfNoneMatch="*", ACL="private"
+            )
+        except ClientError as error:
+            if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") != 412:
+                raise
+            result = client.head_object(Bucket=BUCKET, Key=key)
+    version = result.get("VersionId")
+    if not is_stored_version(version):
+        raise ValueError("Missing Central audit object version")
+    verify_version(client, BUCKET, key, version, expected)
+    require_private_version(client, BUCKET, key, version)
+
+
+def publish(
+    client: Any, archive: Path, receipt: dict[str, Any], region: str
+) -> dict[str, Any]:
+    """Publish and verify private ciphertext before publishing its completion receipt."""
+    name = archive.name
+    if not ARCHIVE_NAME.fullmatch(name):
+        raise ValueError("Invalid audit archive name")
+    key = PREFIX + name
+    if region == "central":
+        _put_verified_central_object(client, key, archive)
+    else:
+        client.upload_file(str(archive), BUCKET, key, ExtraArgs={"ACL": "private"})
+        verify_version(client, BUCKET, key, version=None, expected=archive)
+    # Publication requires a private prefix, a private ACL, and anonymous rejection.
+    require_anonymous_denial(f"https://s3-{region}.nrp-nautilus.io/{BUCKET}/{key}")
+    result = {**receipt, "region": region, "key": key, "remoteVerified": True, "private": True}
+    encoded = (json.dumps(result, sort_keys=True) + "\n").encode()
+    receipt_key = key + RECEIPT_SUFFIX
+    if region == "central":
+        _put_verified_central_object(client, receipt_key, encoded)
+    else:
+        client.put_object(Bucket=BUCKET, Key=receipt_key, Body=encoded, ACL="private")
+        verify_version(client, BUCKET, receipt_key, version=None, expected=encoded)
+    removed = SERIES.prune(client, name, keep=RETAINED_BACKUPS, region=region)
+    return {**result, "removedObjectVersions": removed}
+
+
+def main() -> None:
+    """Back up one region through the configured application role and verified TLS."""
+    region = os.environ["BACKUP_REGION"]
+    if region not in {"west", "central", "east"}:
+        raise ValueError("Invalid audit backup region")
+    if (
+        os.environ.get("PGSSLMODE") != "verify-full"
+        or os.environ.get("PGDATABASE") != "ihv_alert_audit"
+        or os.environ.get("PGUSER") != "ihv_alert_audit"
+    ):
+        raise ValueError("Expected the independent audit role and verified PostgreSQL TLS")
+    if os.environ.get("PGHOST") not in {
+        "ihv-alert-audit-postgres-rw.ihv-cenic.svc",
+        "ihv-alert-audit-postgres-east-rw.ihv-cenic.svc",
+    }:
+        raise ValueError("Unexpected audit backup source")
+    os.umask(0o077)
+    started = datetime.now(UTC).isoformat()
+    name = (
+        "alert-audit-"
+        + datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        + "-"
+        + uuid4().hex[:8]
+        + ".dump.age"
+    )
+    with tempfile.TemporaryDirectory() as directory:
+        archive = Path(directory) / name
+        with closing(
+            psycopg2.connect(
+                connect_timeout=5, options="-c statement_timeout=120000 -c lock_timeout=5000"
+            )
+        ) as connection:
+            connection.set_session(isolation_level="REPEATABLE READ", readonly=True)
+            with connection.cursor() as cursor:
+                cursor.execute("set local idle_in_transaction_session_timeout='240s'")
+                cursor.execute("set local timezone='UTC'")
+                cursor.execute(
+                    "select pg_is_in_recovery(), rolsuper, ssl from pg_roles "
+                    "join pg_stat_ssl on pid=pg_backend_pid() where rolname=current_user"
+                )
+                if cursor.fetchone() != (False, False, True):
+                    raise ValueError(
+                        "Expected a non-superuser TLS connection to the audit writer"
+                    )
+                cursor.execute("select pg_export_snapshot()")
+                snapshot_row = cursor.fetchone()
+                if snapshot_row is None:
+                    raise ValueError("Audit snapshot export returned no identifier")
+                snapshot = snapshot_row[0]
+                receipt = table_fingerprints(cursor)
+                encrypt_dump(snapshot, Path("/backup-recipient/recipient.txt"), archive)
+            connection.rollback()
+        with archive.open("rb") as stream:
+            checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+        receipt.update(
+            schema=1,
+            startedAt=started,
+            completedAt=datetime.now(UTC).isoformat(),
+            source="ihv-alert-audit-postgres",
+            sourceHost=os.environ["PGHOST"],
+            snapshot=snapshot,
+            bytes=archive.stat().st_size,
+            sha256=checksum,
+            recipientSha256=RECIPIENT_SHA256,
+            restoreVerified=False,
+        )
+        client = boto3.client(
+            "s3",
+            endpoint_url=f"https://s3-{region}.nrp-nautilus.io",
+            config=Config(connect_timeout=5, read_timeout=30, retries={"max_attempts": 2}),
+        )
+        if region == "central":
+            client.meta.events.register_first(
+                "needs-retry.s3",
+                _central_response_retry,
+                unique_id="alert-audit-central-retry",
+            )
+        result = publish(client, archive, receipt, region)
+        print(
+            json.dumps(
+                {k: v for k, v in result.items() if k not in {"restoreQueries", "tables"}},
+                sort_keys=True,
+            )
+        )
+
+
+if __name__ == "__main__":
+    main()

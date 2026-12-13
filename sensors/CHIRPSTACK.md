@@ -224,7 +224,7 @@ payloads at its dump snapshot. See the
 [restore record](../tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md). A
 separate encrypted dump on the Studio external volume also passed off-host restore and full S3
 byte readback. The daily backup wrapper and key-custody limits are in the
-[backup runbook](../storage/recovery/chirpstack-archive-backup.md).
+[backup runbook](../storage/recovery/protection/chirpstack-archive-backup.md).
 
 Deploy from the repository root with:
 

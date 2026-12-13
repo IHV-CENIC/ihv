@@ -203,8 +203,8 @@ def _assert_copy_sources_staged(
         ("collectors", "sensors/k8s/Dockerfile.collectors", "sensors/purpleair/sync.py"),
         (
             "alert-audit-backup",
-            "storage/recovery/Dockerfile.alert-audit-backup",
-            "runtime/storage/recovery/alert_audit_backup.py",
+            "storage/recovery/protection/Dockerfile.alert-audit-backup",
+            "runtime/storage/recovery/protection/alert_audit_backup.py",
         ),
         (
             "influx-public-api",
@@ -214,7 +214,7 @@ def _assert_copy_sources_staged(
         (
             "s3-mirror",
             "storage/k8s/Dockerfile.s3-mirror",
-            "storage/recovery/shared_media_mirror.py",
+            "storage/recovery/mirror/shared_media_mirror.py",
         ),
         (
             "operations",

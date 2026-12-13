@@ -189,7 +189,7 @@ spec:
                 - python3
                 - -u
                 - -m
-                - storage.recovery.cvat_backend_backup
+                - storage.recovery.protection.cvat_backend_backup
                 - backup
           volumes:
             - name: scratch
@@ -397,7 +397,7 @@ spec:
                 - python3
                 - -u
                 - -m
-                - storage.recovery.cvat_backend_backup
+                - storage.recovery.protection.cvat_backend_backup
                 - backup
           volumes:
             - name: scratch
@@ -601,7 +601,7 @@ spec:
                 - python3
                 - -u
                 - -m
-                - storage.recovery.cvat_backend_backup
+                - storage.recovery.protection.cvat_backend_backup
                 - backup
           volumes:
             - name: scratch

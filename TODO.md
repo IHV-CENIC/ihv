@@ -357,11 +357,11 @@ done.
       05:49 UTC on December 11 restarted only the hub, which was out for about 50 seconds.
       [Upgrade](tmp/tasks/dev/jhub-chart-450-1211/README.md)
 
-- [x] Fix the two Mypy errors in `storage/recovery/shared_media_mirror.py`, so `make lint`
-      passes again. `ReadbackShard` is now a frozen dataclass with the same fields, so the
-      fields no longer hide tuple methods. The full Mypy check passes on 1,299 files. The East
-      writer and reader keep their pinned image `c0086a56` until the next mirror image build.
-      [Mypy output and fix](tmp/tasks/dev/readback-shard-mypy-1210/README.md)
+- [x] Fix the two Mypy errors in `storage/recovery/mirror/shared_media_mirror.py`, so
+      `make lint` passes again. `ReadbackShard` is now a frozen dataclass with the same fields,
+      so the fields no longer hide tuple methods. The full Mypy check passes on 1,299 files.
+      The East writer and reader keep their pinned image `c0086a56` until the next mirror image
+      build. [Mypy output and fix](tmp/tasks/dev/readback-shard-mypy-1210/README.md)
 
 - [WAIT] Stop the WAL receipt check before its Job deadline, so a slow run keeps its log. On
   December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes
@@ -733,7 +733,7 @@ done.
       plan lists the items that wait on our decisions and the images whose code moved.
       [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
-<!-- working-on: Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its image. -->
+<!-- working-on: Split `storage/recovery/`, then apply the backup CronJobs and pin the new images. -->
 
 - [/] Finish the reorganization items that waited on our decisions. We chose to rename `GIS/`
   to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
@@ -747,7 +747,12 @@ done.
     from `/app/vision/`. Next, pin each CVAT image that CI builds from it, and deploy them
     together.
   - [ ] Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image.
-  - [ ] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images.
+  - [/] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images. The
+    split is in main. Next, pin the alert-audit-backup image that CI builds from it in
+    `alert-audit-backup.yaml`, `cvat-backend-backup.yaml`, `cvat-coordinated-backup.yaml`,
+    `wal-archive-receipt-check.yaml`, and `odm-state-backup.yaml`, and apply them together.
+    Until then, do not apply those manifests, because the pinned image has only the old module
+    paths. The s3-mirror commands keep their paths, so its new image needs no manifest change.
   - [/] Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its
     image. The move is in main. Next, pin the collectors image that CI builds from it in
     `weather-gov-observation-sync.yaml`, and apply that manifest. Until then, do not apply the

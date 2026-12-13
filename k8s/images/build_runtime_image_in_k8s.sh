@@ -30,7 +30,7 @@ set -euo pipefail
 #                  notebooks/images/Dockerfile.nerfstudio-jupyterhub.
 #   collectors     sensors/k8s/Dockerfile.collectors.
 #   operations     k8s/images/Dockerfile.operations.
-#   alert-audit-backup storage/recovery/Dockerfile.alert-audit-backup.
+#   alert-audit-backup storage/recovery/protection/Dockerfile.alert-audit-backup.
 #   alert-audit-postgres k8s/monitoring/Dockerfile.alert-audit-postgres.
 #   failure-runtime k8s/images/Dockerfile.failure-runtime.
 #   influx-runtime sensors/influxdb/runtime/Dockerfile.python.

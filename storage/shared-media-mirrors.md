@@ -17,10 +17,10 @@ exact selected file set for recovery. Extra retained files are outside that set.
 
 ## Copy and verification
 
-The [worker](recovery/shared_media_mirror.py) rejects links, special files and paths that its
-checksum format cannot represent. It requires the `IHV` and `IHV_UPLOAD` directories. The
-production source must contain at least seven TiB of regular files. An incomplete or unreadable
-inventory fails the run before transfer.
+The [worker](recovery/mirror/shared_media_mirror.py) rejects links, special files and paths
+that its checksum format cannot represent. It requires the `IHV` and `IHV_UPLOAD` directories.
+The production source must contain at least seven TiB of regular files. An incomplete or
+unreadable inventory fails the run before transfer.
 
 Before transfer, the writer checks every destination directory under the exclusive lock with 16
 workers. Each directory listing gives the type of its entries, so a file needs no separate stat
@@ -87,7 +87,7 @@ before expanding capacity or removing a verified historical copy.
 Install the immutable worker and suspended schedules:
 
 ```bash
-bash storage/recovery/deploy_shared_media_mirror.sh
+bash storage/recovery/mirror/deploy_shared_media_mirror.sh
 ```
 
 The installer creates the East claim. It uses the existing Pacific claim. The pinned native
@@ -149,7 +149,7 @@ claim and set `--region pacific`.
 kubectl -n ihv-cenic get pvc ihv-data-cephfs-west-v1 ihv-data-cephfs-east-v1 \
   -o json > live-pvcs.json
 
-.venv/bin/python -m storage.recovery.shared_media_schedule \
+.venv/bin/python -m storage.recovery.mirror.shared_media_schedule \
   --region east --ci-receipt image-receipt.json --claims live-pvcs.json \
   --west-node "$west_node_1" --west-node "$west_node_2" \
   --mirror-node "$east_node_1" --mirror-node "$east_node_2" --mirror-node "$east_node_3" \
@@ -174,7 +174,7 @@ persistent-reader schedules suspended during this test. Start the reviewed write
 CronJob schedule. Use the same rendered plan and exact native writer Job UID on each call.
 
 ```sh
-.venv/bin/python -m storage.recovery.shared_media_rounds \
+.venv/bin/python -m storage.recovery.mirror.shared_media_rounds \
   --context nautilus --schedule mirror-schedule.json \
   --writer-job "$writer_job" --writer-uid "$writer_uid" --relay-root "$relay_mount"
 ```

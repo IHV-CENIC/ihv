@@ -411,7 +411,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `common/s3/test_object_metadata.py`                                              | shared S3 ETag and placeholder metadata ownership                                 |
 | `common/s3/test_uri.py`                                                          | canonical S3 URI handling and ownership guards                                    |
 | `common/s3/test_client.py`                                                       | shared typed boto3 client construction                                            |
-| `storage/recovery/test_archive_pair_retention.py`                                | shared archive and receipt pair retention and Central exact-version deletes       |
+| `storage/recovery/protection/test_archive_pair_retention.py`                     | shared archive and receipt pair retention and Central exact-version deletes       |
 | `storage/recovery/test_s3_exact_version.py`                                      | shared exact-version readbacks and the owner-only ACL rule                        |
 | `storage/recovery/test_central_s3_redirects.py`                                  | shared Central S3 redirect checks for the recovery commands                       |
 | `storage/scripts/test_local_files.py`                                            | shared storage-local filesystem mechanics                                         |

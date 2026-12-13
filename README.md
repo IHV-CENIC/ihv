@@ -124,7 +124,7 @@ bytecode caches.
 - Gaussian splatting pipeline: [splat/README.md](splat/README.md)
 - YOLO labeling and CVAT deployment: [vision/README.md](vision/README.md)
 - CVAT cloud recovery copies:
-  [storage/recovery/cvat-cloud-recovery.md](storage/recovery/cvat-cloud-recovery.md)
+  [storage/recovery/protection/cvat-cloud-recovery.md](storage/recovery/protection/cvat-cloud-recovery.md)
 - Notebook setup and JupyterHub access: [notebooks/README.md](notebooks/README.md)
 - NRP Coder deployment and access: [coder/README.md](../coder/README.md)
 - Map application planning: [map/README.md](map/README.md)

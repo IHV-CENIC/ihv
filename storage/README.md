@@ -156,7 +156,7 @@ activation. West keeps its existing daily refresh and remains the application so
 Run the read-only check to find failed and late data-protection Jobs. It sends no message.
 
 ```bash
-python -m storage.recovery.data_protection_jobs \
+python -m storage.recovery.protection.data_protection_jobs \
   --output tmp/data-protection-check/report.json --log-dir tmp/data-protection-check/logs
 ```
 
@@ -278,9 +278,9 @@ ChirpStack and alert-audit backups share the existing recovery identity. Store i
 ignored mode-0600 `.env` as `CHIRPSTACK_BACKUP_AGE_SECRET_KEY`. The runtime-only immutable
 Secret `chirpstack-backup-recovery-identity` in `ihv-cenic` supplies its independent recovery
 copy. See the
-[key recovery procedure](recovery/chirpstack-archive-backup.md#recovery-key-copies) and
-[qualification record](../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md). Do not
-put the private key in a tracked manifest or S3 object.
+[key recovery procedure](recovery/protection/chirpstack-archive-backup.md#recovery-key-copies)
+and [qualification record](../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md). Do
+not put the private key in a tracked manifest or S3 object.
 
 ```bash
 # Create a new bucket

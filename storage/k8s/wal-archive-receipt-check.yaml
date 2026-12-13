@@ -75,7 +75,7 @@ spec:
                 - python3
                 - -u
                 - -m
-                - storage.recovery.wal_archive_receipt_check
+                - storage.recovery.protection.wal_archive_receipt_check
               env:
                 - name: PYTHONPATH
                   value: /workspace

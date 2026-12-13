@@ -77,7 +77,7 @@ def test_operations_context_loads_the_flat_autoscaler_entrypoint(tmp_path, monke
 def test_recovery_image_contains_its_complete_import_closure(tmp_path, monkeypatch):
     """Load the coordinated recovery command using the native image context."""
     (job,) = render_backup_jobs(
-        tmp_path, monkeypatch, "storage/recovery/deploy_cvat_coordinated_backup.sh"
+        tmp_path, monkeypatch, "storage/recovery/protection/deploy_cvat_coordinated_backup.sh"
     )
     assert job["spec"]["suspend"] is True
     pod = pod_spec_of(job)
@@ -88,7 +88,7 @@ def test_recovery_image_contains_its_complete_import_closure(tmp_path, monkeypat
             sys.executable,
             "-c",
             "from pathlib import Path; "
-            "from storage.recovery import cvat_coordinated_backup as m; "
+            "from storage.recovery.protection import cvat_coordinated_backup as m; "
             "assert Path(m.__file__).resolve().is_relative_to(Path.cwd())",
         ],
         cwd=mounted,

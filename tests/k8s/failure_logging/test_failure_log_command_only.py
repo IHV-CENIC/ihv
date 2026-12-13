@@ -300,7 +300,10 @@ def test_default_capture_still_reads_kubernetes_resources(tmp_path, monkeypatch)
 def test_cvat_image_packages_the_command_only_runtime(tmp_path, monkeypatch):
     """Run the backup wrapper with the production image sources outside the repo."""
     (cronjob,) = render_backup_jobs(
-        tmp_path, monkeypatch, "storage/recovery/deploy_cvat_coordinated_backup.sh", "--enable"
+        tmp_path,
+        monkeypatch,
+        "storage/recovery/protection/deploy_cvat_coordinated_backup.sh",
+        "--enable",
     )
     assert cronjob["spec"]["suspend"] is False
     pod = pod_spec_of(cronjob)

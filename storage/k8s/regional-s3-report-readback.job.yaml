@@ -37,7 +37,7 @@ spec:
             - -E
             - -s
             - -m
-            - storage.recovery.report_readback
+            - storage.recovery.mirror.report_readback
           workingDir: /workspace
           env:
             - name: READBACK_MODE

@@ -189,7 +189,7 @@ spec:
                 - /failure-code/failure-logging.pyz
                 - --
                 - python3
-                - /workspace/storage/recovery/alert_audit_backup.py
+                - /workspace/storage/recovery/protection/alert_audit_backup.py
               resources:
                 requests:
                   cpu: "1"
@@ -418,7 +418,7 @@ spec:
                 - /failure-code/failure-logging.pyz
                 - --
                 - python3
-                - /workspace/storage/recovery/alert_audit_backup.py
+                - /workspace/storage/recovery/protection/alert_audit_backup.py
               resources:
                 requests:
                   cpu: "1"
@@ -641,7 +641,7 @@ spec:
                 - /failure-code/failure-logging.pyz
                 - --
                 - python3
-                - /workspace/storage/recovery/alert_audit_backup.py
+                - /workspace/storage/recovery/protection/alert_audit_backup.py
               resources:
                 requests:
                   cpu: "1"

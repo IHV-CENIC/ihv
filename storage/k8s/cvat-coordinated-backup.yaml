@@ -181,7 +181,7 @@ spec:
                 - python3
                 - -u
                 - -m
-                - storage.recovery.cvat_coordinated_backup
+                - storage.recovery.protection.cvat_coordinated_backup
           volumes:
             - name: scratch
               emptyDir:
