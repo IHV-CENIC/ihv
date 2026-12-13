@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- At 03:42 UTC the containers on `ry-gpu-06` restarted, and the old processes kept running. The
+  Dagster webserver and ThingsBoard Valkey lost their ports, and CVAT ClickHouse lost its data
+  lock. Each new container failed until we deleted its Pod between 03:46 and 03:48 UTC. All
+  three ran again by 03:50 UTC. ([record](tmp/tasks/dev/ry-gpu-06-restart-1213/README.md))
+
 - Both Splat kaniko build templates now retry the base image unpack. The retry count is the
   same as for the download. A registry cut during a long unpack then repeats that step, and the
   build attempt continues. On December 13 a registry HTTP/2 GOAWAY stopped two trainer
