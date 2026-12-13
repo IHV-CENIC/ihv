@@ -761,9 +761,8 @@ done.
   after the rollout of build `2e09ce4c` ends. The second pass ended at `0709f692` on December
   10, and `b078e4d8` narrowed the Dagster and sorter lists. Build one image for each push, and
   pin each image's consumers before the next build. Restart Dagster only outside its writer
-  runs. [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md) Wait: the first runs on
-  `322a63b4` on December 12, the alert-audit rollout runs on December 12 and 13, and the node
-  review at 16:00 UTC on December 14.
+  runs. [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md) Wait: the move to
+  `498566eb` below and the node review at 16:00 UTC on December 14.
   - [x] Pin the CVAT semantic launcher `e16af528` from pipeline 97094, and remove its
         `SEMANTIC_WORKER_SOURCE` setting. Live from 17:25 UTC on December 10, and `/healthz`
         answers 200.
@@ -804,31 +803,27 @@ done.
         `322a63b4`. The first runs of Groups 1 to 3 passed, except the ChirpStack archive
         dead-man, which reports the Mac delivery backlog as before.
         [Move](tmp/tasks/dev/failure-runtime-qualify-1210/move/README.md)
-  - [WAIT] Record the first runs on `322a63b4` of the daily copies, the CVAT backend backups,
-    the sorter, and the restart senders. On December 12, nine of ten first runs passed: the
-    S3-to-CephFS copy, both regional S3 copies, the Dagster artifact and Qdrant East copies,
-    the CVAT backend West and East backups, the JupyterHub proxy restart, and the sorter. The
-    CVAT backend Central image pull ran out of time. On December 13 all eight restart senders
-    passed from 02:00 to 05:07 UTC, and each log shows a finished restart.
-    [First runs](tmp/tasks/dev/failure-runtime-qualify-1210/move/first-runs-1212/summary.txt)
-    [Senders](tmp/tasks/dev/failure-runtime-qualify-1210/move/first-runs-1213/summary.txt)
-    Wait: the CVAT backend Central run at 06:17 UTC on December 13.
-  - [WAIT] Move the other live failure runtime consumers to `498566eb`, which passed the
-    wrapper, digest, and Lease probes on December 12. The repository pins it on all 40
-    references. Only the S3-to-CephFS and CephFS free-space CronJobs run it, from 17:50 UTC on
-    December 12. Use the guarded patches of the `322a63b4` move.
-    [Qualification](tmp/tasks/dev/failure-runtime-qualify-1212/README.md) Wait: the first-run
-    record on `322a63b4` above, so one check does not hold two changes.
-  - [WAIT] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
-    `35edb33c` one region at a time, as with `2e09ce4c`. Do not run the backups by hand,
-    because they prune older copies. On December 11 guarded patches moved the three alert-audit
-    backups from 16:00 to 16:26 UTC, and their first runs passed with the same result fields.
-    At 17:24 UTC the CVAT backend West and coordinated East backups moved, and both first runs
-    passed on December 12 with the same result fields. The CVAT backend East backup moved at
-    17:59 UTC on December 12. The Central run of December 12 failed in an image pull, so
-    Central moves after its next passed run. Then the repository pins all seven.
-    [Rollout](tmp/tasks/dev/alert-audit-35edb33c-1211/README.md#step-4-cvat-backend-central-and-east)
-    Wait: the Central and East runs at 06:17 and 06:27 UTC on December 13.
+  - [x] Record the first runs on `322a63b4` of the daily copies, the CVAT backend backups, the
+        sorter, and the restart senders. On December 12, nine of ten first runs passed: the
+        S3-to-CephFS copy, both regional S3 copies, the Dagster artifact and Qdrant East copies,
+        the CVAT backend West and East backups, the JupyterHub proxy restart, and the sorter. The
+        CVAT backend Central image pull ran out of time. On December 13 all eight restart senders
+        passed from 02:00 to 05:07 UTC, and the CVAT backend Central backup passed at 06:17 UTC.
+        [First runs](tmp/tasks/dev/failure-runtime-qualify-1210/move/first-runs-1212/summary.txt)
+        [December 13](tmp/tasks/dev/failure-runtime-qualify-1210/move/first-runs-1213/summary.txt)
+  - [ ] Move the other live failure runtime consumers to `498566eb`, which passed the wrapper,
+        digest, and Lease probes on December 12. The repository pins it on all 40 references. Only
+        the S3-to-CephFS and CephFS free-space CronJobs run it, from 17:50 UTC on December 12. Use
+        the guarded patches of the `322a63b4` move.
+        [Qualification](tmp/tasks/dev/failure-runtime-qualify-1212/README.md)
+  - [x] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
+        `35edb33c` one region at a time, as with `2e09ce4c`. Do not run the backups by hand,
+        because they prune older copies. Guarded patches moved the three alert-audit backups on
+        December 11, the CVAT backend West, coordinated East, and East backups on December 11 and
+        12, and the CVAT backend Central backup at 07:57 UTC on December 13. Each region's first run
+        passed with the same result fields, and Central's first run is at 06:17 UTC on December 14.
+        The repository now pins `35edb33c` on all seven.
+        [Rollout](tmp/tasks/dev/alert-audit-35edb33c-1211/README.md#step-4-cvat-backend-central-and-east)
   - [x] Pin the Dagster image `bd2a78ca` from pipeline 97108 on the webserver, the daemon, and
         the run Jobs. Live from 19:26 UTC on December 10. The first Pods landed on the unstable
         node `k8s-haosu-09`, so the `dagster-services` profile now excludes it. The

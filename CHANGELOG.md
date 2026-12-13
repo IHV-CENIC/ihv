@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The seven backup CronJobs now run `ihv-alert-audit-backup@sha256:35edb33c…`, and the
+  repository pins it on all seven. A guarded patch moved the CVAT backend Central backup at
+  07:57 UTC, after its 06:17 UTC run passed on the old image. Every consumer of failure runtime
+  `322a63b4` has now passed a first run: Central was the last. The move to `498566eb` can
+  start.
+  ([rollout](tmp/tasks/dev/alert-audit-35edb33c-1211/README.md#step-4-cvat-backend-central-and-east))
+
 - `GIS/` is now `gis/`, and `tests/GIS/` is now `tests/gis/`. The file mover rewrote 113 files,
   such as imports, the Dagster Dockerfile and source list, and data paths. We fixed 5
   folder-name lists and test paths by hand. Registry image names did not change. The root
