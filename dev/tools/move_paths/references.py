@@ -384,8 +384,8 @@ def residual_names(text: str, path: str, plan: MovePlan) -> list[str]:
     An old module name can remain in a string, docstring, comment, or document, such as
     ``"sorted_report import"`` in a source-text assertion. A negative assertion on such a
     text passes without checking anything, so a person reviews each hit. A moved top folder,
-    such as ``GIS``, can remain as a whole quoted string, or as a word in a script line. Prose
-    uses the same word, so other text is not checked for it.
+    such as ``GIS``, can remain as a whole quoted string, or as a word or a path part such as
+    ``/app/GIS/`` in a script line. Prose uses the same word, so other text is not checked.
 
     Returns:
         ``LINE: NAME`` for each line that holds an old name.
@@ -403,12 +403,14 @@ def residual_names(text: str, path: str, plan: MovePlan) -> list[str]:
     if words and not markdown and any(word in text for word in words):
         quoted = re.compile(rf"([\"'])(?P<name>{_names(words)})\1")
         bare = re.compile(rf"(?<![\w.\-/])(?P<name>{_names(words)})(?![\w\-/])")
+        inside = re.compile(rf"(?<=/)(?P<name>{_names(words)})(?=/)")
         script = _is_script(path)
         for number, line in enumerate(text.splitlines(), start=1):
             hits.update((number, m["name"]) for m in quoted.finditer(line))
             if script and not line.lstrip().startswith("#"):
                 code = line.split(" #", 1)[0]
                 hits.update((number, m["name"]) for m in bare.finditer(code))
+                hits.update((number, m["name"]) for m in inside.finditer(code))
     return [f"{number}: {name}" for number, name in sorted(hits)]
 
 

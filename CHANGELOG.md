@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The file mover now reports an old folder name inside a path on a script or manifest line,
+  such as `/app/yolo/__init__.py`. A dry run of the `yolo/` rename found three Dockerfile
+  `touch` lines that the rewrite rules leave unchanged, because `yolo/__init__.py` is not a
+  tracked file.
+
 - Splat scene GPU preflight Jobs no longer fail on long scene IDs. Job names gave the scene and
   run 49 characters, which fits prefixes of up to 12 characters, and `gpu-preflight` has 13.
   The P profile run produced a 64-character name, and Kubernetes rejects a `job-name` label

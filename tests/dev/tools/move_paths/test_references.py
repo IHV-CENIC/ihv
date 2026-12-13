@@ -249,3 +249,4 @@ def test_residual_names_report_old_names_and_bare_folder_words() -> None:
     ]
     assert residual_names('"""GIS data."""\n', "tool.py", plan) == []
     assert residual_names("GIS data\n", "README.md", plan) == []
+    assert residual_names("RUN touch /app/GIS/__init__.py\n", "Dockerfile", plan) == ["1: GIS"]
