@@ -16,16 +16,14 @@ docs, so the teams that use the old path can find the new one.
 ## Steps
 
 1. [x] Teach the file-move tool the edits we made by hand.
-2. [/] Rename `GIS/` to `gis/` and `tests/GIS/` to `tests/gis/`.
+2. [x] Rename `GIS/` to `gis/` and `tests/GIS/` to `tests/gis/`.
 3. [x] Rename `yolo/` to `vision/` and `tests/yolo/` to `tests/vision/`.
-4. [/] Split `ingestion/dagster/`. `dagster.yaml` names `dagster_defs` and
+4. [x] Split `ingestion/dagster/`. `dagster.yaml` names `dagster_defs` and
        `dagster_report_queue` by module path, so the move applies it live.
 5. [x] Split `storage/recovery/`. The ODM state and CVAT backend backup CronJobs run their
        modules by path, so the move applies them live.
 6. [x] Move the weather.gov collector to `sensors/thingsboard/weather_gov/` and pin its image.
 7. [x] Remove the Dagster `map/postgres/__init__.py` touch with the next Dagster deploy.
-
-Steps 2 and 4 are in main. Both wait for the Dagster image that CI builds from the split.
 
 ## Step 1: file-move tool
 

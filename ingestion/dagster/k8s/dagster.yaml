@@ -338,7 +338,7 @@ spec:
                       - ry-gpu-06.sdsc.optiputer.net
       initContainers:
         - name: install-queue-reader
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:8044496cd48fc49f5e66be6abef76a17175548332d005f7e435d78c7d1bff15e
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:deec137fc1488bf530b361d99f0dc6bf9f95e30534fff1adc8d1476f700e2ed1
           imagePullPolicy: IfNotPresent
           command:
             [
@@ -564,7 +564,7 @@ spec:
                       - ry-gpu-06.sdsc.optiputer.net
       initContainers:
         - name: install-queue-reader
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:8044496cd48fc49f5e66be6abef76a17175548332d005f7e435d78c7d1bff15e
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:deec137fc1488bf530b361d99f0dc6bf9f95e30534fff1adc8d1476f700e2ed1
           imagePullPolicy: IfNotPresent
           command:
             [

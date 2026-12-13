@@ -770,20 +770,18 @@ done.
       plan lists the items that wait on our decisions and the images whose code moved.
       [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
-<!-- working-on: Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image. -->
-
-- [/] Finish the reorganization items that waited on our decisions. We chose to rename `GIS/`
-  to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
-  deploys that the waiting moves need. On December 14, check the first CVAT and ODM backup runs
-  on the new alert-audit-backup image. [Plan](tmp/tasks/dev/followups-1212/README.md)
+- [WAIT] Finish the reorganization items that waited on our decisions. We chose to rename
+  `GIS/` to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
+  deploys that the waiting moves need. All subtasks are done. Wait: the first CVAT and ODM
+  backup runs on the new alert-audit-backup image, on December 14 from 04:31 to 09:11 UTC.
+  [Plan](tmp/tasks/dev/followups-1212/README.md)
   - [x] Teach the file-move tool the edits we made by hand. `dev.tools.move_paths` now moves
         folders and any file type, and it does the edits we made by hand.
-  - [WAIT] Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it.
-    The rename is in main. Pipeline #365 built Dagster image `7bff0892` from it. We applied it
-    on December 13 and rolled it back to `75f0a426`, because three SDSC West nodes could not
-    pull it. The split of `ingestion/dagster/` builds a newer image, so one deploy closes both
-    subtasks. Wait: an SDSC West node, such as `exp-19-11`, must pull a new image again.
-    [Deploy log](tmp/tasks/dev/followups-1212/dagster-deploy-1213.log)
+  - [x] Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it. Done
+        December 13. Pipeline #366 built Dagster image `71bb0c0b` from `b4410c12`, which also
+        has the split. Dagster runs it, and imports `gis` from `/workspace/gis`. We rolled back
+        the first try with `7bff0892` from #365, because three SDSC West nodes could not pull
+        it. [Deploy log](tmp/tasks/dev/followups-1212/dagster-deploy-1213.log)
   - [x] Rename `yolo/` to `vision/`, then rebuild, pin, and deploy each image that copies it.
         Done December 13. Pipeline #365 built the four CVAT images from `5b74fc23`. The gateway
         and the semantic launcher run the new digests and import `vision.*` from
@@ -791,12 +789,12 @@ done.
         The launcher also moved to West, as `bff35c29` asks. The CVAT server keeps its pin,
         because the two files that its image copies did not change.
         [Deploy log](tmp/tasks/dev/followups-1212/cvat-deploy-1213.log)
-  - [/] Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image. The split
-    is in main. Next, pin the operations and Dagster images that CI builds from it in
-    `dagster.yaml`, `dagster-run-pod-health.yaml`, and `ingestion/deploy/runtime-images.env`,
-    and apply `dagster.yaml` and the run-pod health CronJob together. This deploy also closes
-    the `gis/` subtask. Until then, do not apply those two manifests, because the pinned images
-    have only the old module paths.
+  - [x] Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image. Done
+        December 13. Pipeline #366 built operations image `deec137f` and Dagster image
+        `71bb0c0b` from `b4410c12`. We pinned both and applied `dagster.yaml` and the run-pod
+        health CronJob together. The upload watcher reads its mounted
+        `upload_watcher/scaling.py`, and the 17:50 UTC health run passed both checks. Drift
+        is 0. [Deploy log](tmp/tasks/dev/followups-1212/dagster-deploy-1213.log)
   - [x] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images. Done
         December 13. Pipeline #365 built alert-audit-backup image `a3bd0770` from `5b74fc23`.
         The 11 backup CronJobs in `alert-audit-backup.yaml`, `cvat-backend-backup.yaml`,
@@ -816,6 +814,11 @@ done.
   - [x] Remove the Dagster `map/postgres/__init__.py` touch with the next Dagster deploy. Done
         December 13. The commands without the touch run live with image `75f0a426`. Commit
         `766efb31` allows this, because no Dagster module imports `map.postgres`.
+
+- [ ] Check whether `ry-gpu-08` still fails image pulls. On December 13 it failed three Dagster
+      image pulls, while the other SDSC West nodes recovered. If it still fails, add it to the
+      core-services and dagster-services exclusion profiles with a review date, as `c220de37`
+      did for `ry-gpu-06`. [Deploy log](tmp/tasks/dev/followups-1212/dagster-deploy-1213.log)
 
 - [x] Strip macOS metadata from the build contexts of three builders.
       `k8s/images/build_support_image_in_k8s.sh`,

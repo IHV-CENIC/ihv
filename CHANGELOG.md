@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Dagster runs `ihv-map-dagster@sha256:71bb0c0b…` and its init containers and run-pod health
+  CronJob run `ihv-operations@sha256:deec137f…`, both from pipeline #366. This deploy adds the
+  `ingestion/dagster/` split and the `gis/` rename. A probe Pod first showed that SDSC West
+  nodes pull new images again. The webserver was down for 7 minutes, because `ry-gpu-08` could
+  not pull the image. Drift is 0, and the 17:50 UTC health run passed.
+  ([deploy log](tmp/tasks/dev/followups-1212/dagster-deploy-1213.log))
 - The hibernated ThingsBoard mirrors in South-East and Pacific now read WAL from the West
   archive when they wake. The primary keeps only about 4 hours of WAL, so a mirror that sleeps
   for a day needs the archive. The generator adds the archive to each mirror's source cluster,
