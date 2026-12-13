@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- `ingestion/workflows/splat_route_frames.py` selects the clip intervals of a drone route whose
+  camera looks at sensor positions, from the DJI SRT records. It treats a level camera as
+  transit and tells file splits from recording breaks. On the Ca-Cc route of July 14 it keeps
+  only the Ca passes, because the drone never came near a Cc sensor.
+  ([record](tmp/tasks/splat/route-frames-1213/README.md))
 - The guarded Splat worker runs the compositor's SH3 payload audit on `exports/splat.ply`
   before it writes `result.json`. A missing, truncated or nonfinite Gaussian export now fails
   the trainer, and the result keeps the audit as `gaussian_ply`. The check comes with the next

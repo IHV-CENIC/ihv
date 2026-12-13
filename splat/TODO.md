@@ -1000,10 +1000,21 @@ done.
   the Dagster image that pipeline #365 builds, and its pin. Then we measure the planning memory
   with that image.
 
-- [ ] Qualify frame selection for partial-field drone routes before 3DGS training. GPS points
-      inside a field can be transit footage. Select clip intervals and camera views that
-      actually cover the sensor rows. Keep the full source lineage and compare recording
-      breaks.
+- [WAIT] Qualify frame selection for partial-field drone routes before 3DGS training. GPS
+  points inside a field can be transit footage. Select clip intervals and camera views that
+  actually cover the sensor rows. Keep the full source lineage and compare recording breaks.
+  Wait: the `ingestion/dagster/` split in the reorganization item of the root TODO, which lands
+  after pipeline #365. [Record](../tmp/tasks/splat/route-frames-1213/README.md)
+  - [x] Select the sensor-covering intervals of a route from its DJI SRT records. Done
+        December 13. `splat_route_frames.py` treats a level camera as transit, joins covering
+        frames into padded clip intervals with their source keys and hashes, and tells file
+        splits from recording breaks. On B-North July 23 it keeps 3,682 of 53,311 frames in 19
+        intervals. On Ca-Cc July 14 it keeps 15 Ca passes and no Cc frame, because the drone
+        never came within 59.8 m of a Cc sensor. Sample frames show row views in the intervals
+        and the horizon in the excluded ferry legs.
+  - [WAIT] Bind the interval report into the drone worker requests of `map_splat_workflow_job`,
+    with the SRT sidecars read from S3. Wait: the `ingestion/dagster/` split, which lands after
+    pipeline #365.
 
 - [WAIT] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline.
   Verify each input contract, runtime, weights and export quality. Record InfiniSplat project

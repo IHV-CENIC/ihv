@@ -20,6 +20,12 @@ from a canonical path or positive GPS sample counts inside a field boundary. Tho
 include transit footage. Disjoint GPS extents remain visible for review. Route names, GPS
 extents and field membership do not prove visual overlap.
 
+`ingestion/workflows/splat_route_frames.py` selects the frames of a drone route whose camera
+looks at sensor positions. It reads the position and gimbal angles of each DJI SRT record,
+treats a level camera as transit, and joins the covering frames into clip intervals. It also
+tells a file split from a recording break between clips. The planning job does not call it yet.
+[Qualification](../tmp/tasks/splat/route-frames-1213/README.md)
+
 We report sensor-area flights since about May, at about 5–10 meters and a camera angle of about
 30 degrees. Most tracks follow rows. Some use cross-grid or perpendicular tracks. Insta360
 captures cover the sensor rows and two or three rows on either side. These are capture context,
