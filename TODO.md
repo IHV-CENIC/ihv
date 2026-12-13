@@ -241,6 +241,14 @@ done.
       of 10. With a client that waits 3 seconds, the old test failed and the new test passed.
       The full suite then passed with `-n 8`.
 
+- [x] Give the wait-job condition-watcher test more time to start its watchers. In the full
+      suite with `-n 8`, `test_wait_job_finishes_and_reaps_both_condition_watchers[cancelled]`
+      failed on December 13, because its two kubectl fakes did not both start within 2 seconds.
+      Alone it passed four times. Done December 13. The test now waits up to 15 seconds. The
+      limit stays below the 30-second sleeps of its kubectl fakes. With fakes that start 3
+      seconds late, the old test failed and the new test passed. The full suite then passed
+      with `-n 8`.
+
 - [x] Alert when an IHV Deployment or StatefulSet stays below its replica count. The public
       `splat-review` viewer crash-looped from about 21:36 UTC on December 11 to 22:45 UTC on
       December 12, and no alert reached us. The new `IHVDeploymentUnavailable` and

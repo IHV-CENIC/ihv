@@ -16,6 +16,9 @@ from tests.support.shell_script_test_support import write_executable
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+# Parallel test workers can delay the start of the Python kubectl fakes by seconds. Stay
+# below their 30-second sleeps, so a waiter that leaves a watcher running still fails.
+WATCHER_SECONDS = 15
 
 
 @pytest.mark.parametrize(
@@ -67,24 +70,25 @@ def test_wait_job_finishes_and_reaps_both_condition_watchers(tmp_path, outcome):
                 command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE
             )
             try:
-                deadline = time.monotonic() + 2
+                deadline = time.monotonic() + WATCHER_SECONDS
                 while len(list(tmp_path.glob("*.pid"))) != 2:
+                    assert process.poll() is None, "Waiter ended before its watchers started"
                     assert time.monotonic() < deadline, "Both condition watchers must start"
                     time.sleep(0.01)
                 process.terminate()
-                process.communicate(timeout=3)
+                process.communicate(timeout=WATCHER_SECONDS)
                 assert process.returncode == 143
             finally:
                 if process.poll() is None:
                     process.kill()
-                    process.communicate(timeout=3)
+                    process.communicate(timeout=WATCHER_SECONDS)
         else:
             result = subprocess.run(
                 command,
                 env=env,
                 capture_output=True,
                 text=True,
-                timeout=3,
+                timeout=WATCHER_SECONDS,
                 check=False,
             )
             assert result.returncode == (0 if outcome in ("complete", "observer-error") else 1)

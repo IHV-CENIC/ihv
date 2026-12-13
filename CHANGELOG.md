@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The wait-job condition-watcher test waits up to 15 seconds for its two kubectl fakes to
+  start, not 2 seconds. In the full suite with `-n 8` the fakes once took longer. The limit
+  stays below the 30-second sleeps of the fakes, so a waiter that leaves a watcher running
+  still fails. With fakes that start 3 seconds late, the old test failed and the new test
+  passed.
+
 - The ThingsBoard Kafka readiness-probe test waits longer for its fake client. The limit is now
   the probe's own `timeoutSeconds` of 10, not a fixed 2 seconds. In the full suite with `-n 8`
   the client once wrote no PID file within 2 seconds. The test stops when the probe exits
