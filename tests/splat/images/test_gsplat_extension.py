@@ -67,6 +67,7 @@ def _install(site: Path, backend: str) -> Path:
 
 
 def test_qualified_extension_loads_and_returns_its_library(extension, tmp_path, monkeypatch):
+    """Load the qualified prebuilt extension and return the path of its library."""
     library = _install(tmp_path, "prebuilt")
     monkeypatch.syspath_prepend(str(tmp_path))
     monkeypatch.setattr(
@@ -76,6 +77,7 @@ def test_qualified_extension_loads_and_returns_its_library(extension, tmp_path, 
 
 
 def test_extension_with_another_hash_is_refused(extension, tmp_path, monkeypatch):
+    """Refuse an extension library whose hash is not the qualified hash."""
     _install(tmp_path, "prebuilt")
     monkeypatch.syspath_prepend(str(tmp_path))
     monkeypatch.setattr(extension, "QUALIFIED_EXTENSION_SHA256", "0" * 64)
@@ -85,6 +87,7 @@ def test_extension_with_another_hash_is_refused(extension, tmp_path, monkeypatch
 
 
 def test_backend_that_would_compile_at_run_time_is_refused(extension, tmp_path, monkeypatch):
+    """Refuse a gsplat backend that would compile the extension at run time."""
     _install(tmp_path, "jit")
     monkeypatch.syspath_prepend(str(tmp_path))
     with pytest.raises(extension.UnqualifiedExtensionError, match="JIT"):
@@ -92,6 +95,7 @@ def test_backend_that_would_compile_at_run_time_is_refused(extension, tmp_path, 
 
 
 def test_package_without_a_compiled_extension_is_refused(extension, tmp_path, monkeypatch):
+    """Refuse a gsplat package that has no compiled extension."""
     _install(tmp_path, "missing")
     monkeypatch.syspath_prepend(str(tmp_path))
     with pytest.raises(extension.UnqualifiedExtensionError, match="no compiled"):
@@ -99,6 +103,7 @@ def test_package_without_a_compiled_extension_is_refused(extension, tmp_path, mo
 
 
 def test_build_check_prints_the_loaded_extension(extension, tmp_path, monkeypatch, capsys):
+    """Print the loaded extension's version, library, and hash from the build check."""
     library = _install(tmp_path, "prebuilt")
     monkeypatch.syspath_prepend(str(tmp_path))
     digest = hashlib.sha256(LIBRARY_BYTES).hexdigest()
@@ -125,6 +130,7 @@ def test_worker_and_build_share_one_extension_pin(extension):
 
 
 def test_runtime_image_installs_the_qualified_wheel_and_checks_it_at_build():
+    """Install the pinned gsplat wheel after a hash check, then load it during the build."""
     dockerfile = (ROOT / "splat/images/splat-trainer/Dockerfile.runtime").read_text(
         encoding="utf-8"
     )

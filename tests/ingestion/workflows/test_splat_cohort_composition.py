@@ -73,6 +73,7 @@ def _work(work: Path, positions, *, step: int = 3999, parser: dict | None = None
 
 
 def test_hold_tiles_moves_named_tiles_to_coverage_holds(tmp_path):
+    """Move a held tile to the uncovered regions and keep the original request unchanged."""
     request = _request(tmp_path)
     before = copy.deepcopy(request)
     variant = hold_tiles(request, ["right"], "far_one_sided_cameras")
@@ -84,11 +85,13 @@ def test_hold_tiles_moves_named_tiles_to_coverage_holds(tmp_path):
 
 
 def test_hold_tiles_rejects_an_unknown_tile(tmp_path):
+    """Refuse to hold a tile that the request does not name."""
     with pytest.raises(ValueError, match="x009-y009"):
         hold_tiles(_request(tmp_path), ["x009-y009"], "far_one_sided_cameras")
 
 
 def test_tile_source_maps_the_trainer_frame_to_the_world(tmp_path):
+    """Map the trainer frame to the world, and record the export path, hash, and size."""
     rotation = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
     parser = {"transform": np.hstack([rotation, [[1.0], [2.0], [3.0]]]).tolist(), "scale": 0.5}
     work = _work(tmp_path / "tile", [[0, 0, 0]], parser=parser)
@@ -104,12 +107,14 @@ def test_tile_source_maps_the_trainer_frame_to_the_world(tmp_path):
 
 
 def test_tile_source_rejects_an_unfinished_checkpoint(tmp_path):
+    """Refuse a tile whose last checkpoint is below the requested step count."""
     work = _work(tmp_path / "tile", [[0, 0, 0]], step=2999)
     with pytest.raises(ValueError, match="2999"):
         tile_source(work, np.eye(4), steps=4000)
 
 
 def test_tile_source_rejects_two_trainer_frames(tmp_path):
+    """Refuse a tile work folder that holds two trainer frames."""
     work = _work(tmp_path / "tile", [[0, 0, 0]])
     extra = work / "outputs/tile/splatfacto/2026-11-19_000000"
     extra.mkdir(parents=True)
@@ -119,6 +124,7 @@ def test_tile_source_rejects_two_trainer_frames(tmp_path):
 
 
 def test_cohort_composes_each_core_once_and_keeps_the_sources(tmp_path):
+    """Compose each tile core once and leave the source exports unchanged."""
     request = _request(tmp_path)
     sources = [Path(tile["work"]) / "exports/splat.ply" for tile in request["tiles"]]
     originals = [path.read_bytes() for path in sources]
@@ -132,6 +138,7 @@ def test_cohort_composes_each_core_once_and_keeps_the_sources(tmp_path):
 
 
 def test_held_tile_leaves_its_core_empty(tmp_path):
+    """Leave a held tile's core empty and report its area as uncovered."""
     request = hold_tiles(_request(tmp_path), ["right"], "far_one_sided_cameras")
     proof, composed = compose_cohort(request, tmp_path / "scratch")
     assert load(composed)["x"].tolist() == [-1.0]
@@ -164,6 +171,7 @@ class _Store:
 
 
 def test_publish_writes_the_claim_copy_and_reads_back_the_object(tmp_path):
+    """Write the claim copy, upload the object, and record the read-back result."""
     request = _request(tmp_path)
     proof, composed = compose_cohort(request, tmp_path / "scratch")
     store = _Store()
@@ -185,6 +193,7 @@ def test_publish_writes_the_claim_copy_and_reads_back_the_object(tmp_path):
 
 
 def test_publish_refuses_an_existing_object_with_another_hash(tmp_path):
+    """Refuse to replace an existing object that has a different hash."""
     request = _request(tmp_path)
     proof, composed = compose_cohort(request, tmp_path / "scratch")
     store = _Store()

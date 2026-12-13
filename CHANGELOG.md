@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- The 15 new tests for the Splat cohort composer and the gsplat extension check now have
+  docstrings. The suite contract that each collected test has a docstring passes again.
+
 - The GitLab runner manager has run in West since 19:30 UTC on December 11. The cutover script
   finished after the TODO entry was written, so the entry kept waiting. The first CI Pod after
   the move ran in `us-west` and passed, and the live Helm values equal the repository values.
