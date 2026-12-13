@@ -752,7 +752,7 @@ done.
       [memory rule](tools/README.md#memory) sizes the compositor.
       [Record](../tmp/tasks/splat/composition-scale-1213/README.md)
 
-- [/] Use measured batch costs to refine resource sizing and input reuse. The full CPU
+- [WAIT] Use measured batch costs to refine resource sizing and input reuse. The full CPU
   compositor reached a cgroup peak near 8.0 GB on 2.86 GB of source splats. Its resident memory
   at that size is about 2.4 GB, by the [memory rule](tools/README.md#memory).
   - [x] Keep CPU tool parallelism, actual cgroup budgets and GPU idle spans in each stage
@@ -768,7 +768,11 @@ done.
         `insufficient_core_support` when its selected views support fewer than 100 points in
         its core. On H4 the hold stops 31 of 242 trainable cells.
         [Record](../tmp/tasks/splat/core-support-1213/README.md)
-  - [ ] Profile shared per-frame RGB caches across overlapping patches.
+  - [WAIT] Profile shared per-frame RGB caches across overlapping patches. On H4, 211 trainable
+    patches select 14,347 views of 1,408 distinct frames, so a shared cache could avoid 90% of
+    the decodes. A CPU allocation builds the cache, so the saving is CPU time and space. Wait:
+    our decision on the absent Splat evidence, because the per-patch cache builder was only in
+    those records. [Record](../tmp/tasks/splat/rgb-cache-reuse-1213/README.md)
 
 - [WAIT] Count distinct physical captures when applying training-seed admission to i360 cube
   faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on
