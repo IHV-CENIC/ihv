@@ -51,15 +51,20 @@ the decision it needs.
        `orchestration_set_processing.py` became `set_processing.py`. Sorter list.
 7. [ ] Sensor tests use the shared DB-API fake in `tests/support/postgres_test_support.py`
        in place of about nine local cursor and connection fakes.
-8. [ ] One owner for GPU Pod startup checks (`k8s_executor.py` and
-       `splat_colmap_recovery.py`). `splat_execution_budget.py` stays, because two Splat
-       Dockerfiles copy it by path.
+8. [SKIP] One owner for GPU Pod startup checks (`k8s_executor.py` and
+   `splat_colmap_recovery.py`). Blocker: the wait policy already has one owner,
+   `splat_execution_budget.gpu_startup_wait`. The two `_requests_gpu` copies read different
+   Pod forms, Kubernetes client objects in Dagster and JSON in the recovery runner, so one
+   owner needs a conversion layer that costs more than the copy.
 9. [ ] `storage/recovery` uses `common/s3` for the AWS CLI JSON call and the error codes.
        Keep the retries and the `NoSuchVersion` and HTTP 404 checks.
-10. [ ] One client for the anonymous public sensor API (`public_client.py` and
-        `api_capture.py`). Keep the strict cursor and window checks of the capture.
-11. [ ] The ChirpStack watchdog config: one dataclass in place of a Protocol that repeats 20
-        of its fields. Mac bundle.
+10. [SKIP] One client for the anonymous public sensor API (`public_client.py` and
+    `api_capture.py`). Blocker: the export scripts need no third-party packages, and
+    `public_client.py` imports pandas. Only the 15-line bounded GET could move, and the two
+    callers keep different retry and pagination rules.
+11. [x] The ChirpStack watchdog config: one dataclass in place of a Protocol that repeats 20
+        of its fields (slice 6). `WatchdogConfig` moved into `watchdog_contracts.py`, below
+        every module that reads it. Mac bundle.
 12. [x] One failure-bundle publish step for the failed-Job archive and the Prometheus failure
         archive (slice 5). `failure_log_upload.py` owns the marker name, the receipt, and the
         upload order. Each path keeps its own marker read: the sweeper checks that a marker
@@ -70,7 +75,9 @@ the decision it needs.
 16. [ ] The last private kubectl wrappers use `common/io/kubectl.py` (ThingsBoard upgrade
         backup and Kafka, weather.gov diagnostics, cluster audit, admin access audit,
         sensor migrations).
-17. [ ] Shared HTTP test fakes: a recording `urlopen` and a path-routing session fake.
+17. [SKIP] Shared HTTP test fakes: a recording `urlopen` and a path-routing session fake.
+    Blocker: the 33 test files that patch `urlopen` each serve different answers, faults, and
+    header checks. A shared fake would hide those differences behind options.
 18. [ ] Split `vision/semantic_launcher/jobs.py` at the seam between the Job envelope and the
         stage Jobs, and give the run records one reader.
 19. [ ] Fold three single-use sensor inventory helpers into their commands.
@@ -138,6 +145,12 @@ the decision it needs.
   new tests cover the upload order and the receipt. 595 failure logging and monitoring tests
   passed.
 
+- Slice 6: the three watchdog check modules typed their config with a Protocol that repeated
+  20 properties of `WatchdogConfig`, because the dataclass lived in the entry module that
+  imports them. `WatchdogConfig` and its environment reader moved into `watchdog_contracts.py`,
+  which the Mac bundle already ships, and the Protocol is gone. 402 ChirpStack and launch
+  agent tests and the Mypy gate passed.
+
 ## Images and Mac bundles with changed code
 
 - Dagster: slice 1 (`ingestion/odm/direct/`), slice 2 (`ingestion/sorter/`). The Splat
@@ -153,3 +166,4 @@ the decision it needs.
   (`common/io/prometheus.py`, `k8s/monitoring/prometheus_alert_query.py`,
   `k8s/monitoring/external_cluster_monitor.py`,
   `storage/recovery/protection/wal_archive_receipt_check.py`).
+- ChirpStack watchdog Mac bundle: slice 6 (`sensors/chirpstack/local_archive/watchdog*.py`).

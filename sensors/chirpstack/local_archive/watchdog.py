@@ -1,10 +1,12 @@
-"""Configure the Mac archive watchdog and report transition-based health alerts."""
+"""Run the Mac archive watchdog checks and report transition-based health alerts.
+
+``watchdog_contracts.WatchdogConfig`` reads the configuration from the environment.
+"""
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 import json
-import os
 from pathlib import Path
 import subprocess
 from typing import Sequence
@@ -13,12 +15,8 @@ import urllib.request
 from sensors.chirpstack.local_archive.watchdog_checks import (
     collect_checks as _collect_checks,
 )
+from sensors.chirpstack.local_archive.watchdog_contracts import WatchdogConfig
 from k8s.alerting import smtp
-from common.config.environment import (
-    positive_float_env as _positive_float_env,
-    positive_int_env as _positive_int_env,
-    required_text_env as _required_text_env,
-)
 from k8s.monitoring.monitor_checks import (
     CheckResult as _CheckResult,
     send_check,
@@ -28,168 +26,11 @@ from k8s.alerting.monitor import (
     configure_file_alert_environment as _configure_file_alert_environment,
     delivery_validation_requested as _delivery_validation_requested,
 )
-from common.values.time_helpers import parse_aware_rfc3339_utc, utc_now_iso, utc_now_iso_offset
+from common.values.time_helpers import utc_now_iso, utc_now_iso_offset
 
 
-DEFAULT_COMPOSE_DIRECTORY = "/Users/ihv/chirpstack-docker"
-DEFAULT_QOS_CUTOFF = "2026-08-21T05:12:20Z"
-DEFAULT_HEARTBEAT_URL = (
-    "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration/watchdog-heartbeat"
-)
 _ALERT_RESOURCE_TYPE = "chirpstack-archive-watchdog"
 _ALERT_NAMESPACE = "ihv-mac-studio"
-
-
-@dataclass(frozen=True)
-class WatchdogConfig:
-    """Hold validated local paths, health thresholds, and reporting settings.
-
-    Attributes:
-        compose_directory: Local ChirpStack Compose project directory.
-        compose_files: Ordered Compose files defining the monitored stack.
-        qos_cutoff: Timezone-qualified start of the durable QoS contract.
-        receipt_max_age_seconds: Maximum age of application and gateway receipts.
-        backlog_max_age_seconds: Maximum age of outstanding delivery work.
-        backlog_max_count: Maximum count of outstanding deliveries.
-        disk_max_percent: Alert threshold for host and container data filesystems.
-        command_timeout_seconds: Deadline applied to each local inspection command.
-        observation_state_file: Owner-only restart observation state path.
-        alert_state_file: Transition-aware alert state path.
-        nightly_upload_state_file: Internal-disk nightly-upload stage state path.
-        nightly_upload_reconcile_max_age_seconds: Reconcile-stage alert deadline.
-        nightly_upload_max_age_seconds: Maximum age of any other active upload stage.
-        archive_backup_state_file: Encrypted archive backup completion state path.
-        archive_backup_max_age_seconds: Maximum age of the last verified backup.
-        checksum_audit_state_file: Independent weekly checksum-audit state path.
-        checksum_audit_max_age_seconds: Maximum time since its last run began.
-        checksum_audit_run_max_age_seconds: Maximum active checksum-audit duration.
-        nextcloud_unsorted_root: Nextcloud-backed unsorted tree scanned for temporary chunks.
-        nextcloud_temp_audit_state_file: Dedicated cached audit result on the internal disk.
-        nextcloud_temp_audit_interval_seconds: Interval between full local chunk scans.
-        nextcloud_temp_orphan_age_seconds: Age after which a chunk is considered orphaned.
-        heartbeat_url: Authenticated external dead-man endpoint.
-        heartbeat_token: Bearer token for the external heartbeat.
-        heartbeat_timeout_seconds: External heartbeat request deadline.
-    """
-
-    compose_directory: Path
-    compose_files: tuple[Path, ...]
-    qos_cutoff: str
-    receipt_max_age_seconds: float
-    backlog_max_age_seconds: float
-    backlog_max_count: int
-    disk_max_percent: int
-    command_timeout_seconds: int
-    observation_state_file: Path
-    alert_state_file: Path
-    nightly_upload_state_file: Path
-    nightly_upload_reconcile_max_age_seconds: float
-    nightly_upload_max_age_seconds: float
-    archive_backup_state_file: Path
-    archive_backup_max_age_seconds: float
-    checksum_audit_state_file: Path
-    checksum_audit_max_age_seconds: float
-    checksum_audit_run_max_age_seconds: float
-    nextcloud_unsorted_root: Path
-    nextcloud_temp_audit_state_file: Path
-    nextcloud_temp_audit_interval_seconds: float
-    nextcloud_temp_orphan_age_seconds: float
-    heartbeat_url: str
-    heartbeat_token: str
-    heartbeat_timeout_seconds: int
-
-    @classmethod
-    def from_environment(cls) -> WatchdogConfig:
-        """Build watchdog configuration from process environment values.
-
-        Returns:
-            Validated local paths, thresholds, state destinations, and heartbeat settings.
-
-        Raises:
-            ValueError: If a required value is absent or a numeric/time value is invalid.
-        """
-
-        compose_directory = Path(
-            os.environ.get("IHV_ARCHIVE_COMPOSE_DIRECTORY", DEFAULT_COMPOSE_DIRECTORY)
-        )
-        compose_files_value = os.environ.get("IHV_ARCHIVE_COMPOSE_FILES", "").strip()
-        compose_files = (
-            tuple(Path(value) for value in compose_files_value.split(":") if value)
-            if compose_files_value
-            else (
-                compose_directory / "docker-compose.yml",
-                compose_directory / "docker-compose.local-archive.yml",
-            )
-        )
-        state_directory = Path(
-            os.environ.get(
-                "IHV_ARCHIVE_WATCHDOG_STATE_DIRECTORY",
-                str(Path.home() / "Library/Application Support/IHV"),
-            )
-        )
-        qos_cutoff = os.environ.get("IHV_ARCHIVE_QOS_CUTOFF", DEFAULT_QOS_CUTOFF)
-        try:
-            parse_aware_rfc3339_utc(qos_cutoff)
-        except ValueError as error:
-            if str(error) == "timestamps must include a timezone":
-                raise ValueError("IHV_ARCHIVE_QOS_CUTOFF must include a timezone") from error
-            raise
-        return cls(
-            compose_directory=compose_directory,
-            compose_files=compose_files,
-            qos_cutoff=qos_cutoff,
-            receipt_max_age_seconds=_positive_float_env(
-                "IHV_ARCHIVE_RECEIPT_MAX_AGE_SECONDS", 180
-            ),
-            backlog_max_age_seconds=_positive_float_env(
-                "IHV_ARCHIVE_BACKLOG_MAX_AGE_SECONDS", 300
-            ),
-            backlog_max_count=_positive_int_env("IHV_ARCHIVE_BACKLOG_MAX_COUNT", 300),
-            disk_max_percent=_bounded_percent("IHV_ARCHIVE_DISK_MAX_PERCENT", 85),
-            command_timeout_seconds=_positive_int_env(
-                "IHV_ARCHIVE_WATCHDOG_COMMAND_TIMEOUT_SECONDS", 15
-            ),
-            observation_state_file=state_directory / "chirpstack-watchdog-observations.json",
-            alert_state_file=state_directory / "chirpstack-watchdog-alerts.json",
-            nightly_upload_state_file=state_directory / "nightly-upload-state.json",
-            nightly_upload_reconcile_max_age_seconds=_positive_float_env(
-                "IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS", 900
-            ),
-            nightly_upload_max_age_seconds=_positive_float_env(
-                "IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS", 129_600
-            ),
-            archive_backup_state_file=state_directory / "chirpstack-archive-backup-state.json",
-            archive_backup_max_age_seconds=_positive_float_env(
-                "IHV_ARCHIVE_BACKUP_MAX_AGE_SECONDS", 129_600
-            ),
-            checksum_audit_state_file=state_directory / "checksum-audit-state.json",
-            checksum_audit_max_age_seconds=_positive_float_env(
-                "IHV_CHECKSUM_AUDIT_MAX_AGE_SECONDS", 864_000
-            ),
-            checksum_audit_run_max_age_seconds=_positive_float_env(
-                "IHV_CHECKSUM_AUDIT_RUN_MAX_AGE_SECONDS", 259_200
-            ),
-            nextcloud_unsorted_root=Path(
-                os.environ.get(
-                    "IHV_NEXTCLOUD_UNSORTED_ROOT",
-                    "/Volumes/ihv-studio-ext/IHV-UPLOAD/_unsorted",
-                )
-            ),
-            nextcloud_temp_audit_state_file=(state_directory / "nextcloud-temp-audit.json"),
-            nextcloud_temp_audit_interval_seconds=_positive_float_env(
-                "IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS", 21_600
-            ),
-            nextcloud_temp_orphan_age_seconds=_positive_float_env(
-                "IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS", 86_400
-            ),
-            heartbeat_url=os.environ.get(
-                "IHV_ARCHIVE_HEARTBEAT_URL", DEFAULT_HEARTBEAT_URL
-            ).strip(),
-            heartbeat_token=_required_text_env("IHV_ARCHIVE_HEARTBEAT_TOKEN"),
-            heartbeat_timeout_seconds=_positive_int_env(
-                "IHV_ARCHIVE_HEARTBEAT_TIMEOUT_SECONDS", 15
-            ),
-        )
 
 
 class CommandRunner:
@@ -239,19 +80,6 @@ class CommandRunner:
                 f"command {command[0]!r} exited {result.returncode}: {detail[-1000:]}"
             )
         return result.stdout.strip()
-
-
-def _bounded_percent(name: str, default: int) -> int:
-    """Read one percentage threshold from the environment, bounded to 1 through 100.
-
-    Raises:
-        ValueError: If the configured value falls outside that range.
-    """
-
-    value = int(os.environ.get(name, str(default)))
-    if not 1 <= value <= 100:
-        raise ValueError(f"{name} must be between 1 and 100")
-    return value
 
 
 def _post_heartbeat(

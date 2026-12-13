@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+- The ChirpStack watchdog checks read `WatchdogConfig` from `watchdog_contracts.py`. A Protocol
+  that repeated 20 of its properties is gone.
 - The failed-Job sweeper and the Prometheus alert capture publish their failure bundles through
   `publish_bundle` in `failure_log_upload.py`. That module now owns the completion marker name,
   its receipt, and the rule that the marker uploads last.

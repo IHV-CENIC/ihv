@@ -66,7 +66,7 @@ def pid_is_alive(value: Any) -> bool:
 
 
 def nightly_upload_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
     *,
     now: datetime | None = None,
 ) -> monitor_checks.CheckResult:
@@ -155,7 +155,7 @@ def nightly_upload_check(
 
 
 def archive_backup_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
     *,
     now: datetime | None = None,
 ) -> monitor_checks.CheckResult:
@@ -259,7 +259,7 @@ def archive_backup_check(
 
 
 def companion_backup_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
     name: str,
     *,
     now: datetime | None = None,
@@ -368,7 +368,7 @@ def companion_backup_check(
 
 
 def checksum_audit_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
     *,
     now: datetime | None = None,
 ) -> monitor_checks.CheckResult:

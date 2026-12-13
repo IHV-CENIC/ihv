@@ -140,7 +140,7 @@ def _parse_disk_percent(output: str) -> int:
 
 
 def _disk_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
     runner: watchdog_contracts.CommandExecutor,
 ) -> monitor_checks.CheckResult:
     """Check host and per-service disk utilization against the configured ceiling.
@@ -189,7 +189,7 @@ def _disk_check(
 
 
 def _nextcloud_temp_file_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
     *,
     now: datetime | None = None,
 ) -> monitor_checks.CheckResult:
@@ -304,7 +304,7 @@ def _nextcloud_temp_file_check(
 
 
 def collect_checks(
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
     runner: watchdog_contracts.CommandExecutor,
 ) -> list[monitor_checks.CheckResult]:
     """Collect archive runtime, delivery, disk, and independent storage checks.

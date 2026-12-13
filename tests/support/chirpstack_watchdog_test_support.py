@@ -5,12 +5,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from sensors.chirpstack.local_archive import watchdog
+from sensors.chirpstack.local_archive import watchdog_contracts
 
 __all__ = ["StaticRunner", "watchdog_config"]
 
 
-def watchdog_config(tmp_path: Path) -> watchdog.WatchdogConfig:
+def watchdog_config(tmp_path: Path) -> watchdog_contracts.WatchdogConfig:
     """Build the watchdog configuration every focused watchdog test starts from.
 
     Every path lives under the supplied temporary directory, so a test can write
@@ -23,7 +23,7 @@ def watchdog_config(tmp_path: Path) -> watchdog.WatchdogConfig:
         One complete watchdog configuration with the deployed threshold values.
     """
 
-    return watchdog.WatchdogConfig(
+    return watchdog_contracts.WatchdogConfig(
         compose_directory=tmp_path,
         compose_files=(tmp_path / "docker-compose.yml",),
         qos_cutoff="2026-08-21T05:12:20Z",

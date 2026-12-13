@@ -23,7 +23,7 @@ MONITORED_SERVICES = (
 
 
 def inspect_services(
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
     runner: watchdog_contracts.CommandExecutor,
 ) -> dict[str, Mapping[str, Any]]:
     """Capture the monitored Compose containers keyed by service name.
@@ -84,7 +84,7 @@ def service_check(
 
 
 def bridge_check(
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
     runner: watchdog_contracts.CommandExecutor,
 ) -> monitor_checks.CheckResult:
     """Evaluate the primary-to-private MQTT bridge retained state.
@@ -157,7 +157,7 @@ select json_build_object(
 
 
 def database_snapshot(
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
     runner: watchdog_contracts.CommandExecutor,
 ) -> dict[str, float | int]:
     """Capture receipt, QoS, and delivery-backlog metrics in one query.
@@ -255,7 +255,7 @@ def qos_check(
 
 def backlog_check(
     snapshot: Mapping[str, Any],
-    config: watchdog_contracts.WatchdogCheckConfig,
+    config: watchdog_contracts.WatchdogConfig,
 ) -> monitor_checks.CheckResult:
     """Evaluate outstanding delivery count, age, and blocked rows.
 

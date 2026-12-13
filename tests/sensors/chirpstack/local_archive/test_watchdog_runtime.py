@@ -70,7 +70,7 @@ def test_watchdog_config_retains_its_timezone_diagnostic(
         ValueError,
         match="^IHV_ARCHIVE_QOS_CUTOFF must include a timezone$",
     ):
-        watchdog.WatchdogConfig.from_environment()
+        watchdog_contracts.WatchdogConfig.from_environment()
 
 
 def test_main_emits_every_check_to_transition_alert_path(
@@ -81,7 +81,7 @@ def test_main_emits_every_check_to_transition_alert_path(
     config = watchdog_config(tmp_path)
     checks = [monitor_checks.CheckResult("mqtt-bridge", True, "connected", {})]
     sent: list[monitor_checks.CheckResult] = []
-    monkeypatch.setattr(watchdog.WatchdogConfig, "from_environment", lambda: config)
+    monkeypatch.setattr(watchdog_contracts.WatchdogConfig, "from_environment", lambda: config)
     monkeypatch.setenv("FAILURE_ALERT_STATE_BACKEND", "test-value")
     monkeypatch.setenv("FAILURE_ALERT_NOTIFICATIONS_ENABLED", "test-value")
     monkeypatch.setenv("SEND_RECOVERY_ALERTS", "test-value")
@@ -255,7 +255,7 @@ def test_launchagent_and_deployer_contract() -> None:
     assert not hasattr(watchdog_checks, "service_check")
     assert not hasattr(watchdog_compose_checks, "compose_command")
     assert watchdog_checks.__all__ == ["collect_checks"]
-    assert watchdog_contracts.__all__ == ["CommandExecutor", "WatchdogCheckConfig"]
+    assert watchdog_contracts.__all__ == ["CommandExecutor", "WatchdogConfig"]
 
 
 def test_deployer_pairs_private_archive_settings_without_enabling_notifications(
