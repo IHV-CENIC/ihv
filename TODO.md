@@ -712,7 +712,7 @@ done.
       plan lists the items that wait on our decisions and the images whose code moved.
       [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
-<!-- working-on: Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it. -->
+<!-- working-on: Rename `yolo/` to `vision/`, then rebuild, pin, and deploy each image that copies it. -->
 
 - [/] Finish the reorganization items that waited on our decisions. We chose to rename `GIS/`
   to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
@@ -721,7 +721,10 @@ done.
         folders and any file type, and it does the edits we made by hand.
   - [/] Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it. The
     rename is in main. Next, pin the Dagster image that CI builds from it, and deploy it.
-  - [ ] Rename `yolo/` to `vision/`, then rebuild, pin, and deploy each image that copies it.
+  - [/] Rename `yolo/` to `vision/`, then rebuild, pin, and deploy each image that copies it.
+    The rename is in main. The shims, the gateway, and the launcher now load `vision.*` modules
+    from `/app/vision/`. Next, pin each CVAT image that CI builds from it, and deploy them
+    together.
   - [ ] Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image.
   - [ ] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images.
   - [ ] Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its
@@ -731,7 +734,7 @@ done.
 
 - [x] Strip macOS metadata from the build contexts of three builders.
       `k8s/images/build_support_image_in_k8s.sh`,
-      `yolo/scripts/build_cvat_runtime_image_in_k8s.sh`, and
+      `vision/scripts/build_cvat_runtime_image_in_k8s.sh`, and
       `map/scripts/build_i360_media_sdk_image_in_k8s.sh` now archive with `COPYFILE_DISABLE=1`
       and exclude `._*` and `.DS_Store`, as the Dagster and runtime builders do. A test checks
       the archive line of every image builder. A sorter context built on the Mac now matches

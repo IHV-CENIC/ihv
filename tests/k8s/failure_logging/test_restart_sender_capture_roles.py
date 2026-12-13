@@ -14,7 +14,7 @@ from tests.support.k8s_manifest_support import manifest_documents, manifest_reso
 
 
 ROOT = Path(__file__).resolve().parents[3]
-SCAN_ROOTS = ("ingestion", "k8s", "map", "notebooks", "sensors", "storage", "yolo")
+SCAN_ROOTS = ("ingestion", "k8s", "map", "notebooks", "sensors", "storage", "vision")
 WRAPPER = "/scripts/k8s/failure_logging/wrap_k8s_job_with_logging.sh"
 # k8s_failure_log_capture.sh runs describe and rollout status on the target, lists its rollout
 # history and Pods by selector, then runs describe, logs, and previous logs for each Pod.

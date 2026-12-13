@@ -836,7 +836,7 @@ application keeps its arguments, working directory, and Python path.
 To deploy the pinned manifest into its declared namespace, run:
 
 ```bash
-kubectl apply -f yolo/k8s/cvat-postgres-tls-health.yaml
+kubectl apply -f vision/k8s/cvat-postgres-tls-health.yaml
 ```
 
 The deployers bind any requested namespace before applying their manifests. Publish a new

@@ -120,8 +120,8 @@ def test_yolo26_vineyard_semantic_notebook_has_a_review_gated_workflow() -> None
 def test_vineyard_semantic_dataset_contract_rejects_block_date_leakage(tmp_path: Path) -> None:
     """Validate the checked-in semantic template before spending GPU time on training."""
     validator = REPO_ROOT / "notebooks/generators/vineyard_semantic_dataset.py"
-    dataset_yaml = REPO_ROOT / "yolo/config/vineyard-semantic.dataset.yaml"
-    manifest = REPO_ROOT / "yolo/config/vineyard-semantic.sample-manifest.example.jsonl"
+    dataset_yaml = REPO_ROOT / "vision/config/vineyard-semantic.dataset.yaml"
+    manifest = REPO_ROOT / "vision/config/vineyard-semantic.sample-manifest.example.jsonl"
 
     valid = subprocess.run(
         [

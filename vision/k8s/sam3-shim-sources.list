@@ -1,0 +1,5 @@
+vision/cvat/cvat_shim_contracts.py
+vision/cvat/cvat_shim_http.py
+vision/cvat/cvat_shim_routes.py
+vision/cvat/cvat_shim_support.py
+vision/sam3_shim/

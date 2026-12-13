@@ -19,7 +19,7 @@ DIRECTORIES = (
     "sensors/purpleair/k8s",
     "sensors/thingsboard/k8s",
     "splat/k8s/jobs",
-    "yolo/k8s",
+    "vision/k8s",
 )
 IMAGE_REFERENCE_COUNT = 40
 IMAGE_PATTERN = re.compile(

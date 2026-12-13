@@ -54,7 +54,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             ),
         ),
         (
-            "yolo/k8s/sam3-mirror-job.yaml",
+            "vision/k8s/sam3-mirror-job.yaml",
             (
                 "python:3.14.10-slim-trixie@"
                 "sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604",
@@ -118,7 +118,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             ),
         ),
         (
-            "yolo/k8s/cvat-sam3-shim.yaml",
+            "vision/k8s/cvat-sam3-shim.yaml",
             ("amazon/aws-cli:2.36.25", "busybox:1.37.0"),
         ),
         (
@@ -126,7 +126,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             ("opendronemap/odm:3.6.2",),
         ),
         ("map/k8s/scaleodm-direct-odm-job.yaml", ("opendronemap/odm:3.6.2-gpu",)),
-        ("yolo/k8s/i360-two-stream-transcode.yaml", ("jrottenberg/ffmpeg:8.1-alpine",)),
+        ("vision/k8s/i360-two-stream-transcode.yaml", ("jrottenberg/ffmpeg:8.1-alpine",)),
         (
             "map/k8s/Dockerfile.frontend",
             (

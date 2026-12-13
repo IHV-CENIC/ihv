@@ -60,11 +60,11 @@ other changes.
 
 | Kind        | Workload                           |   CPU | Memory MiB | State      | Configuration owner                                         |
 | ----------- | ---------------------------------- | ----: | ---------: | ---------- | ----------------------------------------------------------- |
-| Deployment  | `cvat-frontend`                    | 0.500 |       1024 | 1 replica  | `yolo/k8s/cvat-values.yaml`                                 |
+| Deployment  | `cvat-frontend`                    | 0.500 |       1024 | 1 replica  | `vision/k8s/cvat-values.yaml`                               |
 | Deployment  | `cvat-nuclio-controller`           | 0.500 |        512 | 1 replica  | Helm `cvat-nuclio`, maintained values not found             |
 | Deployment  | `cvat-nuclio-dashboard`            | 0.500 |        512 | 1 replica  | Helm `cvat-nuclio`, maintained values not found             |
-| Deployment  | `cvat-opa`                         | 0.500 |        512 | 1 replica  | `yolo/k8s/cvat-values.yaml`                                 |
-| Deployment  | `cvat-serverless-gateway`          | 0.500 |        512 | 1 replica  | `yolo/k8s/cvat-serverless-gateway.yaml`                     |
+| Deployment  | `cvat-opa`                         | 0.500 |        512 | 1 replica  | `vision/k8s/cvat-values.yaml`                               |
+| Deployment  | `cvat-serverless-gateway`          | 0.500 |        512 | 1 replica  | `vision/k8s/cvat-serverless-gateway.yaml`                   |
 | Deployment  | `hub`                              |     1 |       1024 | 1 replica  | `notebooks/k8s/config.yaml`                                 |
 | Deployment  | `ihv-cephfs-webdav`                | 0.500 |        512 | 1 replica  | `storage/k8s/cephfs-webdav.yaml`                            |
 | Deployment  | `ihv-dagster-webdav`               | 0.500 |        512 | 1 replica  | `ingestion/dagster/k8s/dagster-pvc-webdav.yaml`             |
@@ -74,10 +74,10 @@ other changes.
 | Deployment  | `map-sensor-ingestion`             |     1 |       1024 | 2 replicas | `ingestion/sensors/k8s/sensor-ingestion.yaml`               |
 | Deployment  | `map-stac-api`                     |     1 |       1024 | 1 replica  | `map/k8s/postgis-pgstac.yaml`                               |
 | Deployment  | `proxy`                            |     1 |       1024 | 1 replica  | `notebooks/k8s/config.yaml`                                 |
-| StatefulSet | `cvat-redis-master`                | 0.500 |       1024 | 1 replica  | `yolo/k8s/cvat-values.yaml`                                 |
+| StatefulSet | `cvat-redis-master`                | 0.500 |       1024 | 1 replica  | `vision/k8s/cvat-values.yaml`                               |
 | CronJob     | `cephfs-webdav-restart`            | 0.500 |        512 | scheduled  | `storage/k8s/cephfs-webdav-restart.yaml`                    |
-| CronJob     | `cvat-import-worker-autoscaler`    | 0.050 |         64 | scheduled  | `yolo/k8s/cvat-import-worker-autoscaler.yaml`               |
-| CronJob     | `cvat-postgres-tls-health`         | 0.100 |        128 | scheduled  | `yolo/k8s/cvat-postgres-tls-health.yaml`                    |
+| CronJob     | `cvat-import-worker-autoscaler`    | 0.050 |         64 | scheduled  | `vision/k8s/cvat-import-worker-autoscaler.yaml`             |
+| CronJob     | `cvat-postgres-tls-health`         | 0.100 |        128 | scheduled  | `vision/k8s/cvat-postgres-tls-health.yaml`                  |
 | CronJob     | `dagster-webdav-restart`           | 0.500 |        512 | scheduled  | `ingestion/dagster/k8s/dagster-webdav-restart.yaml`         |
 | CronJob     | `ihv-cephfs-free-space-health`     | 0.100 |        128 | scheduled  | `storage/k8s/s3-to-cephfs-cronjob.yaml`                     |
 | CronJob     | `ihv-mcp-restart`                  | 0.500 |        512 | scheduled  | `mcp/k8s/mcp-gpu.yaml`                                      |

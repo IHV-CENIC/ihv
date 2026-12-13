@@ -70,8 +70,8 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
         "map/k8s/postgis-tls-health.yaml",
         "map/k8s/postgis-regional-replicas.yaml",
         "map/k8s/postgis-west-replica.yaml",
-        "yolo/k8s/cvat-postgres-tls-health.yaml",
-        "yolo/k8s/cvat-postgres-regional-replicas.yaml",
+        "vision/k8s/cvat-postgres-tls-health.yaml",
+        "vision/k8s/cvat-postgres-regional-replicas.yaml",
     )
     for target in retained_targets:
         source = (ROOT / target).read_text()
@@ -132,7 +132,7 @@ def test_december_8_flapping_node_leaves_the_minute_level_jobs():
     assert node in data["profiles"]["cvat-autoscaler"]
     for target in (
         "k8s/monitoring/prometheus-email-bridge.yaml",
-        "yolo/k8s/cvat-import-worker-autoscaler.yaml",
+        "vision/k8s/cvat-import-worker-autoscaler.yaml",
     ):
         assert node in (ROOT / target).read_text(), target
 
@@ -140,7 +140,7 @@ def test_december_8_flapping_node_leaves_the_minute_level_jobs():
 def test_cvat_releases_keep_other_workload_exclusions():
     """Scope CVAT autoscaler releases to that profile and keep the other workload holds."""
     data = load_manifest(MANIFEST)
-    autoscaler = (ROOT / "yolo/k8s/cvat-import-worker-autoscaler.yaml").read_text()
+    autoscaler = (ROOT / "vision/k8s/cvat-import-worker-autoscaler.yaml").read_text()
     assert "# node-exclusions: cvat-autoscaler" in autoscaler
     ry16 = "ry-gpu-16.sdsc.optiputer.net"
     assert ry16 not in data["profiles"]["cvat-autoscaler"]
@@ -191,7 +191,7 @@ def test_core_services_avoid_the_unstable_west_hosts():
     unstable = {"ucm-fiona01.ucmerced.edu", "fiona8-1.calit2.uci.edu"}
     assert unstable <= set(data["profiles"]["core-services"])
     assert unstable <= set(data["nodes"])
-    cvat = yaml.safe_load((ROOT / "yolo/k8s/cvat-values.yaml").read_text())
+    cvat = yaml.safe_load((ROOT / "vision/k8s/cvat-values.yaml").read_text())
     affinities = {
         "rule engine": _pod_affinity(
             "sensors/thingsboard/k8s/native/04-application.yaml",

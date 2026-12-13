@@ -19,7 +19,7 @@ BUILDERS = (
     "map/scripts/build_frontend_image_in_k8s.sh",
     "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
     "k8s/images/build_support_image_in_k8s.sh",
-    "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+    "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
 )
 DIGEST = "sha256:" + "a" * 64
 

@@ -6,7 +6,7 @@ credentials, or private project files. Keep existing approved application admini
 
 Ordinary users can register with CVAT and create their own organizations. Membership in
 `IHVCENIC` requires an invitation approved by its owner or a delegated maintainer. Organization
-ownership is not server administration. See [CVAT administration](yolo/ADMIN.md) and
+ownership is not server administration. See [CVAT administration](vision/ADMIN.md) and
 [JupyterHub administration](notebooks/ADMIN.md).
 
 This file contains procedures and credential names, never credential values. A public copy of
@@ -97,7 +97,7 @@ while handling credentials.
 
 | Component                       | Initialization and private credential owner                                                                                                                                                                                                                | Ordinary access                                                                                                      |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| CVAT                            | [CVAT ADMIN](yolo/ADMIN.md). We create the first server administrator interactively. Deployment creates missing database/cache Secrets and preserves existing values.                                                                                      | Public registration, personal organizations, and approved membership in `IHVCENIC`.                                  |
+| CVAT                            | [CVAT ADMIN](vision/ADMIN.md). We create the first server administrator interactively. Deployment creates missing database/cache Secrets and preserves existing values.                                                                                    | Public registration, personal organizations, and approved membership in `IHVCENIC`.                                  |
 | JupyterHub                      | [Notebook ADMIN](notebooks/ADMIN.md). The CILogon registration owns the OAuth secret in `cilogon-oauth`. The Hub generates its proxy token. The sole admin identity is explicit in config and persisted role assignment.                                   | Approved institutional CILogon sign-in with no production Kubernetes token.                                          |
 | Map sign-in and private records | [Map auth setup](map/README.md). `map-better-auth-runtime` owns application settings; the exact Secret references are in `map/k8s/better-auth.yaml`. CILogon uses `cilogon-oauth`. Review existing account roles through an authorized backend connection. | Verified ordinary accounts and owner-scoped records. Do not promote a signup or the first public user automatically. |
 | PostGIS/pgSTAC                  | [Database setup](map/README.md). Preserve `map-postgis-credentials`, regional ownership and TLS. The read-role Job creates missing QGIS and pgSTAC credentials inside Kubernetes.                                                                          | Scoped read roles; never database owner credentials.                                                                 |

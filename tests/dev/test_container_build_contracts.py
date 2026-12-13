@@ -27,8 +27,8 @@ def test_cvat_operator_checks_use_the_shared_curl_image_owner() -> None:
     """Keep CVAT smoke Pods on one immutable curl image default."""
 
     for relative_path in (
-        "yolo/scripts/activate_cvat_yolo26_model.sh",
-        "yolo/scripts/check_cvat.sh",
+        "vision/scripts/activate_cvat_yolo26_model.sh",
+        "vision/scripts/check_cvat.sh",
     ):
         source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
         assert 'source "${repo_root}/k8s/images/k8s_runtime_images.sh"' in source
@@ -74,7 +74,7 @@ def test_aws_cli_v2_images_do_not_install_stale_distro_packages(
 def test_sam3_mirror_separates_model_download_from_aws_cli_v2() -> None:
     """Keep the Python model client and current AWS CLI in distinct containers."""
 
-    source = (REPOSITORY_ROOT / "yolo/k8s/sam3-mirror-job.yaml").read_text(encoding="utf-8")
+    source = (REPOSITORY_ROOT / "vision/k8s/sam3-mirror-job.yaml").read_text(encoding="utf-8")
 
     assert "initContainers:\n        - name: download" in source
     assert "containers:\n        - name: mirror" in source

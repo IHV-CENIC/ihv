@@ -40,7 +40,7 @@ set -euo pipefail
 #   gitlab-runner k8s/ci/Dockerfile.gitlab-runner.
 #   postgres-tls   map/k8s/Dockerfile.postgres-tls.
 #   map-postgis    map/k8s/Dockerfile.postgis-archive.
-#   cvat-postgres  yolo/k8s/Dockerfile.postgres-replica.
+#   cvat-postgres  vision/k8s/Dockerfile.postgres-replica.
 #   sensor-reconciliation
 #                  sensors/reconciliation/k8s/Dockerfile.reconciliation.
 #

@@ -21,7 +21,16 @@ from pathlib import Path
 import re
 import subprocess
 
-FIRST_PARTY_ROOTS = {"dashboard", "map", "scripts", "tests", "gis", "splat", "storage", "yolo"}
+FIRST_PARTY_ROOTS = {
+    "dashboard",
+    "map",
+    "scripts",
+    "tests",
+    "gis",
+    "splat",
+    "storage",
+    "vision",
+}
 THIRD_PARTY_ROOTS = {"pytest", "yaml", "fastapi", "psycopg", "requests", "dagster"}
 
 

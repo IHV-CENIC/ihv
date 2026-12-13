@@ -85,7 +85,7 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         "ingestion/sorter/set_date_cache.py",
         "ingestion/sorter/set_reuse.py",
         "storage/scripts/local_operation_lock.py",
-        "yolo/scripts/write_yolo26_cvat_provenance.py",
+        "vision/scripts/write_yolo26_cvat_provenance.py",
     )
     duplicate_expressions = (
         "datetime.now(UTC).isoformat()",

@@ -59,7 +59,7 @@ local sidecar.
 delivery boundary. Its explicit cases preserve each monitor identity, diagnostic payload, and
 sender return code. The sender is mocked, so these tests do not send email.
 
-`yolo/cvat/test_cvat_backend_storage.py` checks claim fallback, atomic chart-drift rejection,
+`vision/cvat/test_cvat_backend_storage.py` checks claim fallback, atomic chart-drift rejection,
 and caller-specific initializer mounts. Its local render requires the Helm CLI. The render
 makes no network request or Kubernetes connection.
 
@@ -96,17 +96,17 @@ names the rule that broke instead of leaving the reader to read its assertions.
 `tests/dev/tools/test_suite_contracts.py` fails when a top-level test function or a test method
 of a `Test` class has no docstring.
 
-`yolo/test_semantic_jobs.py` checks stage submission, pinned images, original serialized run
+`vision/test_semantic_jobs.py` checks stage submission, pinned images, original serialized run
 specifications, GPU shard order, pause and failure holds, independent manifests, and executable
 indexed coordinate selection. All client operations are mocked.
 
-`yolo/semantic_launcher/test_semantic_candidates.py` checks marker fields, downloaded hashes,
+`vision/semantic_launcher/test_semantic_candidates.py` checks marker fields, downloaded hashes,
 packed arrays, dirt bits, publication order, reuse, and complete verification order. S3
 operations use local fakes. These checks make no CVAT writes.
 
-`yolo/semantic_launcher/test_semantic_hashes.py` checks streamed digests, missing-file errors,
-and actual launcher and YOLO26 build contexts. It stops each build at archive creation before
-upload or cluster operations, then imports launcher stages from the extracted payload.
+`vision/semantic_launcher/test_semantic_hashes.py` checks streamed digests, missing-file
+errors, and actual launcher and YOLO26 build contexts. It stops each build at archive creation
+before upload or cluster operations, then imports launcher stages from the extracted payload.
 
 `sensors/influxdb/test_sensor_notebook_generation.py` checks exact serialized documents,
 unexpected-file rejection, retained earlier writes after a later failure, and both command
@@ -335,7 +335,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/media/test_media_inspection_options.py`                               | shared report inspection CLI and config ownership                                 |
 | `ingestion/media/gps_evidence/test_embedded_exiftool.py`                         | local acquisition CSV GPS and altitude normalization                              |
 | `ingestion/media/test_i360_metadata_attachment.py`                               | I360 attachment, shared digest, integrity, and round trips                        |
-| `yolo/yolo26_shim/test_yolo26_cvat_shim.py`                                      | YOLO26 contract, shared digest, and runtime validation                            |
+| `vision/yolo26_shim/test_yolo26_cvat_shim.py`                                    | YOLO26 contract, shared digest, and runtime validation                            |
 | `ingestion/media/test_i360_stitch_jobs.py`                                       | I360 shared transfer-stage and processor-script contracts                         |
 | `ingestion/odm/direct/test_batch_jobs.py`                                        | direct ODM processor resources and recovery dispatch                              |
 | `ingestion/odm/direct/test_transfer_jobs.py`                                     | direct ODM source selection and download execution                                |
@@ -478,10 +478,10 @@ family is easier to follow from the notes below than from one row for each part.
 | `k8s/images/test_k8s_image_build_common.py`                                      | image context, manifest, and sequencing owners                                    |
 | `k8s/images/test_image_registry_digest.py`                                       | builder digest lookup arguments and result passthrough                            |
 | `k8s/images/test_gitlab_registry.py`                                             | registry credentials, token exchange, manifest digest, and digest command         |
-| `yolo/scripts/test_cvat_seed_task_client.py`                                     | typed CVAT seed lifecycle and lazy source owner                                   |
-| `yolo/scripts/test_cvat_import_worker_autoscaler.py`                             | queue-aware CVAT import worker scaling                                            |
-| `yolo/scripts/test_cvat_seed_sources.py`                                         | I360 seed frame Job and the two seed-task creators                                |
-| `yolo/scripts/test_cvat_operator_scripts.py`                                     | CVAT deploy, check, image-build, and CLI operator scripts                         |
+| `vision/scripts/test_cvat_seed_task_client.py`                                   | typed CVAT seed lifecycle and lazy source owner                                   |
+| `vision/scripts/test_cvat_import_worker_autoscaler.py`                           | queue-aware CVAT import worker scaling                                            |
+| `vision/scripts/test_cvat_seed_sources.py`                                       | I360 seed frame Job and the two seed-task creators                                |
+| `vision/scripts/test_cvat_operator_scripts.py`                                   | CVAT deploy, check, image-build, and CLI operator scripts                         |
 | `k8s/failure_logging/test_failure_log_upload.py`                                 | upload transport, settings, and failure-log owner boundaries                      |
 | `k8s/failure_logging/test_failure_capture.py`                                    | workload and Job capture of resources, dependents, and Pods                       |
 | `k8s/failure_logging/test_failure_bundle_artifacts.py`                           | log text, Pod logs, and init-container logs in the bundle                         |

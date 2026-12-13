@@ -139,8 +139,8 @@ def _assert_copy_sources_staged(
     [
         (
             "cvat-postgres",
-            "yolo/k8s/Dockerfile.postgres-replica",
-            "yolo/k8s/Dockerfile.postgres-replica",
+            "vision/k8s/Dockerfile.postgres-replica",
+            "vision/k8s/Dockerfile.postgres-replica",
         ),
         (
             "postgres-tls",
@@ -336,11 +336,11 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 "storage/scripts/copy_regional_s3_report_batch.sh",
                 "splat/scripts/run_nerfstudio_standalone.sh",
                 "splat/images/splat-trainer/nerfstudio_command_helpers.sh",
-                "yolo/cvat/database_scripts/clickhouse/setup",
-                "yolo/cvat/database_scripts/redis-start/start-master",
-                "yolo/cvat/database_scripts/redis-health/ping_readiness_local",
-                "yolo/cvat/database_scripts/LICENSE",
-                "yolo/cvat/database_scripts/NOTICE",
+                "vision/cvat/database_scripts/clickhouse/setup",
+                "vision/cvat/database_scripts/redis-start/start-master",
+                "vision/cvat/database_scripts/redis-health/ping_readiness_local",
+                "vision/cvat/database_scripts/LICENSE",
+                "vision/cvat/database_scripts/NOTICE",
                 "notebooks/hub_chart_scripts/jupyterhub_config",
                 "notebooks/hub_chart_scripts/z2jh",
                 "notebooks/hub_chart_scripts/LICENSE",
@@ -439,7 +439,7 @@ def test_cvat_context_stages_every_copy_source(tmp_path, entry):
     """
     archive, _ = _export_context(
         tmp_path,
-        "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+        "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
         CVAT_COMPONENT=entry.component,
     )
     with tarfile.open(archive) as bundle:

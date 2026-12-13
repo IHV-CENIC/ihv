@@ -63,7 +63,7 @@ def test_shell_and_python_select_the_same_native_recipe(entry):
             "FIELD_CAPTURE_COMPONENT must be",
         ),
         (
-            "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+            "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
             "CVAT_COMPONENT",
             "Unknown CVAT_COMPONENT: unsupported",
         ),

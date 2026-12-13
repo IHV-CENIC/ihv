@@ -27,4 +27,4 @@ def launcher(monkeypatch):
     monkeypatch.setenv("SEMANTIC_LAUNCHER_IMAGE", "test-launcher")
     monkeypatch.setattr(config, "load_kube_config", lambda: None)
     monkeypatch.setattr(config, "load_incluster_config", lambda: None)
-    return importlib.import_module("yolo.semantic_launcher.controller")
+    return importlib.import_module("vision.semantic_launcher.controller")

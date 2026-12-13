@@ -34,7 +34,7 @@ k8s/ci/runner_postrenderer/scripts/
 notebooks/hub_chart_scripts/
 k8s/archive/configmaps/*/*/
 sensors/influxdb/influxdb-oss-v2-api.yml
-yolo/cvat/database_scripts/
+vision/cvat/database_scripts/
 
 # Pinned byte-for-byte to the reviewed Milesight upstream source hash.
 sensors/chirpstack/milesight/codecs/em500_pp_decoder.js

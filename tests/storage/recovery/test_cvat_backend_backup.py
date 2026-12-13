@@ -322,7 +322,7 @@ def test_cronjobs_pin_read_only_source_and_bounded_nonprivileged_execution() -> 
 def test_cronjobs_save_failure_logs_without_sending_messages() -> None:
     """Each regional backup saves its failed command log to S3 and sends no alert."""
     docs = manifest_documents(Path("storage/k8s/cvat-backend-backup.yaml"))
-    reference = yaml.safe_load(Path("yolo/k8s/cvat-postgres-tls-health.yaml").read_text())
+    reference = yaml.safe_load(Path("vision/k8s/cvat-postgres-tls-health.yaml").read_text())
     runtime = pod_spec_of(reference)["initContainers"][0]
     for doc in docs:
         pod = pod_spec_of(doc)

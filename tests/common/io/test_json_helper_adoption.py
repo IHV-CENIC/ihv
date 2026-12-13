@@ -120,7 +120,7 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "k8s/failure_logging/k8s_failure_bundle_artifacts.py",
     "k8s/failure_logging/k8s_failure_capture.py",
     "storage/scripts/reconcile_backup_before_upload.py",
-    "yolo/scripts/write_yolo26_cvat_provenance.py",
+    "vision/scripts/write_yolo26_cvat_provenance.py",
 )
 
 REPOSITORY_CANONICAL_JSON_REPORTERS = (

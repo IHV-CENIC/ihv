@@ -111,7 +111,7 @@ def test_postgresql_parses_regional_auth_rules(postgres_socket):  # noqa: F811
 
 @pytest.mark.parametrize(
     "script",
-    ["map/k8s/postgis-metrics-role.sql", "yolo/k8s/cvat-postgres-metrics-role.sql"],
+    ["map/k8s/postgis-metrics-role.sql", "vision/k8s/cvat-postgres-metrics-role.sql"],
 )
 def test_metrics_role_is_guarded_and_cannot_write_or_escalate(postgres_socket, script):  # noqa: F811
     """Create only the monitor role, reject changed ownership, and test its privileges."""

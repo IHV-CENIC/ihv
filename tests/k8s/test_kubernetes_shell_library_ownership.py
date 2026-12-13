@@ -102,7 +102,7 @@ def test_shared_build_template_consumers_source_the_runtime_image_owner() -> Non
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
         "k8s/images/push_image_from_pod.sh",
         "splat/images/build_images_in_k8s.sh",
-        "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+        "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
     ):
         source = REPO_ROOT.joinpath(relative_path).read_text(encoding="utf-8")
         assert "k8s_runtime_images.sh" in source

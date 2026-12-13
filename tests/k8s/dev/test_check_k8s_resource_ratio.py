@@ -48,7 +48,7 @@ def test_default_manifest_dirs_cover_all_maintained_deployment_owners() -> None:
         "splat/k8s",
         "splat/scripts",
         "storage/k8s",
-        "yolo/k8s",
+        "vision/k8s",
     }
 
 

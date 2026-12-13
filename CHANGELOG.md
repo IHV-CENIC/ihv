@@ -2,6 +2,14 @@
 
 ## 2026-12-13
 
+- `yolo/` is now `vision/`, and `tests/yolo/` is now `tests/vision/`. The file mover rewrote
+  131 files, such as imports, `python -m` commands, the CVAT Dockerfiles and source lists, and
+  the image catalog. The SAM3 and YOLO26 shims, the serverless gateway, and the semantic
+  launcher now hold their modules in `/app/vision/` in the image. We fixed 8 lines by hand: 5
+  folder-name lists and 3 Dockerfile `touch` lines. The semantic launcher keeps its
+  `/dense-video/yolo/` URL routes, and the JupyterHub `yolo` profile keeps its name. Registry
+  image names did not change.
+
 - The file-move tool no longer rewrites a URL route that ends at a moved folder. A path below
   an absolute folder, such as `/dense-video/yolo/`, follows the move only in two cases. It
   names a tracked child, or it is in a shell, Make, Docker, CI, or list file. A dry run of the

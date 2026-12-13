@@ -33,7 +33,7 @@ ARCHIVE_BUILD_SCRIPTS = (
     "ingestion/dagster/build_dagster_image_in_k8s.sh",
     *BUILD_DIGEST_SCRIPTS,
     "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
-    "yolo/scripts/build_cvat_runtime_image_in_k8s.sh",
+    "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
 )
 
 

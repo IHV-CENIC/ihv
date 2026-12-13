@@ -13,8 +13,8 @@
 /sensors/dragino-gateway/source/** ihv-lint-exclude
 /sensors/influxdb/influxdb-oss-v2-api.yml ihv-lint-exclude
 /tests/fixtures/operational_evidence/teros22/sdi12-codec-20261112.js ihv-lint-exclude
-/yolo/cvat/database_scripts/** ihv-lint-exclude
-/yolo/trials/** ihv-lint-exclude
+/vision/cvat/database_scripts/** ihv-lint-exclude
+/vision/trials/** ihv-lint-exclude
 # The resume Job pins the SHA-256 of this October 9 script, so its bytes stay frozen.
 /storage/scripts/copy_regional_s3_reports.sh ihv-lint-exclude
 /k8s/archive/configmaps/*/*/** ihv-lint-exclude

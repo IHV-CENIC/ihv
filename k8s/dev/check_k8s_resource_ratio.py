@@ -28,7 +28,7 @@ DEFAULT_MANIFEST_DIRS = (
     "splat/k8s",
     "splat/scripts",
     "storage/k8s",
-    "yolo/k8s",
+    "vision/k8s",
 )
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 

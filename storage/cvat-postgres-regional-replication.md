@@ -206,7 +206,7 @@ were not created at that stage. The deployment result follows below.
 
 ## Maintained regional replica manifests
 
-`yolo/k8s/cvat-postgres-regional-replicas.yaml` defines one East copy and one Pacific copy.
+`vision/k8s/cvat-postgres-regional-replicas.yaml` defines one East copy and one Pacific copy.
 Each uses its own regional RBD storage class, with 20 GiB for data and 4 GiB for WAL. The node
 selectors use Nautilus regions and the same regional placement constraints as the Map copies.
 The shared exclusion registry maintains their excluded nodes.
@@ -282,7 +282,7 @@ columns. Verify actual metrics before enabling regional alerts.
 
 ## Replica monitoring preparation
 
-`yolo/k8s/cvat-postgres-metrics-role.sql` adapts the existing guarded monitoring role for
+`vision/k8s/cvat-postgres-metrics-role.sql` adapts the existing guarded monitoring role for
 PostgreSQL 15. It checks the database system identifier and writer state before creating a
 passwordless login with only `pg_monitor` membership. It rejects an existing role that does not
 match its ownership and privilege contract. Four isolated role tests passed on PostgreSQL 18,

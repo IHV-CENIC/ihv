@@ -38,7 +38,7 @@ def test_native_builder_uploads_supplied_archive_without_staging(tmp_path, key):
         "map/k8s/Dockerfile.field-capture",
         "ingestion/dagster/k8s/Dockerfile.dagster",
         "map/k8s/Dockerfile.frontend",
-        "yolo/k8s/Dockerfile.cvat-server",
+        "vision/k8s/Dockerfile.cvat-server",
         "requirements.txt",
         "requirements-dagster.txt",
         "map/frontend/package.json",

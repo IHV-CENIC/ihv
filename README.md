@@ -34,7 +34,7 @@ The main workstreams are:
 | STAC HTTP catalog   | [Open catalog](https://map-ihv-cenic.nrp-nautilus.io/stac/)                                                                                     | Public reads                                                                   |
 | TimescaleDB         | [SQL workflow](sensors/dashboard/README.md#in-cluster-sensor-store-reconciliation)                                                              | Cluster access                                                                 |
 | ChirpStack          | [Open ChirpStack](http://137.164.38.253:8080/) · [Service guide](sensors/CHIRPSTACK.md)                                                         | Project account                                                                |
-| CVAT                | [Open CVAT](https://cvat-ihv-cenic.nrp-nautilus.io/) · [Annotation guide](yolo/README.md)                                                       | CVAT account                                                                   |
+| CVAT                | [Open CVAT](https://cvat-ihv-cenic.nrp-nautilus.io/) · [Annotation guide](vision/README.md)                                                     | CVAT account                                                                   |
 | JupyterHub          | [Open JupyterHub](https://ihv-cenic.nrp-nautilus.io/) · [Notebook guide](notebooks/README.md)                                                   | Approved CILogon identity                                                      |
 | MCP                 | [Endpoint health](https://mcp-ihv-cenic.nrp-nautilus.io/health) · [Client guide](ACCESS.md#ihv-mcp-server)                                      | Project API key                                                                |
 | S3                  | [Endpoint](https://s3-west.nrp-nautilus.io/) · [Access guide](ACCESS.md#read-only-object-storage)                                               | Anonymous reads on documented prefixes                                         |
@@ -60,7 +60,7 @@ Database services have setup links where no public browser endpoint exists.
 - [`sage/`](sage/README.md) - integration guidance for the standalone H02A forwarder
 - `storage/` - S3, CephFS, WebDAV, and macOS/Windows backup and mount resources
 - `splat/` - Gaussian splatting pipeline configs, jobs, scripts, and docs
-- `yolo/` - vineyard vision workflow notes plus the in-cluster CVAT labeling deployment
+- `vision/` - vineyard vision workflow notes plus the in-cluster CVAT labeling deployment
 - `notebooks/` - shared JupyterHub configuration and notebook setup notes
 - `gis/` - KML, QGIS, and block geometry assets used by map and sorter workflows
 - `map/` - map application, frontend, planning docs, and PostGIS/pgSTAC resources
@@ -87,17 +87,19 @@ retired root paths.
 | `notebooks/` | `generators/`, `images/`, `k8s/`, `scripts/`, `workflows/`                                                                                             |
 | `sensors/`   | `inventory/`, `replay/`, `transport/`, `config/`, `data/` and the existing integration folders                                                         |
 | `storage/`   | `config/`, `diagnostics/` and the existing recovery and platform folders                                                                               |
-| `yolo/`      | `cvat/`, `config/` and the existing model and deployment folders                                                                                       |
+| `vision/`    | `cvat/`, `config/` and the existing model and deployment folders                                                                                       |
 | `gis/`       | `planning/`, `maps/`, `data/` and the existing GIS tool folders                                                                                        |
 | `tests/`     | Production domain folders, shared helpers in `support/`, and Dagster cases in `ingestion/dagster/`                                                     |
 
 Some folders have a new name. Registry image names did not change. If an old link or script
 names a path in the first column, use the path in the second column.
 
-| Old path     | New path     |
-| ------------ | ------------ |
-| `GIS/`       | `gis/`       |
-| `tests/GIS/` | `tests/gis/` |
+| Old path      | New path        |
+| ------------- | --------------- |
+| `GIS/`        | `gis/`          |
+| `tests/GIS/`  | `tests/gis/`    |
+| `yolo/`       | `vision/`       |
+| `tests/yolo/` | `tests/vision/` |
 
 Coder and MCP belong to separate repositories. IHV keeps cross-project links and commands but
 no local source copies. The local residual folders contained only Finder metadata and Python
@@ -120,7 +122,7 @@ bytecode caches.
 - Shared scripts and operational helpers: [k8s/README.md](k8s/README.md)
 - Unsorted media sorter: [ingestion/sorter/README.md](ingestion/sorter/README.md)
 - Gaussian splatting pipeline: [splat/README.md](splat/README.md)
-- YOLO labeling and CVAT deployment: [yolo/README.md](yolo/README.md)
+- YOLO labeling and CVAT deployment: [vision/README.md](vision/README.md)
 - CVAT cloud recovery copies:
   [storage/recovery/cvat-cloud-recovery.md](storage/recovery/cvat-cloud-recovery.md)
 - Notebook setup and JupyterHub access: [notebooks/README.md](notebooks/README.md)

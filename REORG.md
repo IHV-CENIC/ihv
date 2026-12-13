@@ -79,7 +79,7 @@ ihv/
 ├── gis/
 ├── ingestion/
 ├── map/
-├── yolo/
+├── vision/
 ├── splat/
 ├── metadata/
 ├── sage/
@@ -125,7 +125,7 @@ local setup. Move database recovery details into `map/docs/database-recovery.md`
 to that guide beside the deployment instructions.
 
 Use task names in navigation. Link “Process drone imagery” to [ingestion](ingestion/README.md),
-“Train a model” to [YOLO](yolo/README.md), and “Build a 3D reconstruction” to
+“Train a model” to [YOLO](vision/README.md), and “Build a 3D reconstruction” to
 [splat](splat/README.md). Explain unfamiliar terms in the glossary.
 
 ## A first exercise with sensor data
@@ -210,7 +210,7 @@ use Iron Horse data for another site.
 | [Device exclusions](sensors/inventory/sensor_inventory_policy.py)                                                                | Move the site-specific list into the site folder. Keep identity matching in the sensor module.                                               |
 | [Block and route aliases](ingestion/config/boundary_aliases.json)                                                                | Give the map and ingestion code the same site file for names and paths.                                                                      |
 | [Public export client](sensors/sensor-exports/api_capture.py) and [inventory client](sensors/sensor-exports/device_inventory.py) | Select both addresses from the same site configuration.                                                                                      |
-| [Vision settings](yolo/config/)                                                                                                  | Keep shared model code in `yolo/`. Move site-specific labels and dataset references into the site’s `models/` folder.                        |
+| [Vision settings](vision/config/)                                                                                                | Keep shared model code in `vision/`. Move site-specific labels and dataset references into the site’s `models/` folder.                      |
 | Cluster and storage settings                                                                                                     | Keep shared deployment files with each area. Put site domains, bucket names, and namespaces in the site's `deployment/` folder.              |
 
 Keep large datasets in storage. Record their locations and versions with the site. Follow the

@@ -15,7 +15,7 @@ src = [
   "splat",
   "storage",
   "tests",
-  "yolo",
+  "vision",
 ]
 force-exclude = true
 
@@ -46,8 +46,8 @@ exclude = [
   "notebooks/hub_chart_scripts",
   "sensors/dragino-gateway/reference-pages",
   "sensors/dragino-gateway/source",
-  "yolo/cvat/database_scripts",
-  "yolo/trials",
+  "vision/cvat/database_scripts",
+  "vision/trials",
   "k8s/archive/configmaps",
 ]
 

@@ -43,7 +43,7 @@ class PreparedImage:
 _NATIVE_IMAGES = load_native_image_catalog()
 _NATIVE_BUILDERS = {
     "runtime": ("k8s/images/build_runtime_image_in_k8s.sh", "FIELD_CAPTURE_COMPONENT"),
-    "cvat": ("yolo/scripts/build_cvat_runtime_image_in_k8s.sh", "CVAT_COMPONENT"),
+    "cvat": ("vision/scripts/build_cvat_runtime_image_in_k8s.sh", "CVAT_COMPONENT"),
 }
 _COLMAP_BUILDER = "splat/images/build_images_in_k8s.sh"
 _COLMAP_CASPAR_BASE = (
