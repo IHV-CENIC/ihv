@@ -2,6 +2,14 @@
 
 ## 2026-12-13
 
+- The guarded Splat runtime `splat-trainer@sha256:46c9ffdba35d…` completed its first guarded
+  training run, `splat-guarded-qualify-1213-b`. It logged the GPU startup wait, native cache
+  loads, phase profiles, the PLY audit, and a `gpu_allocation` receipt with the outcome
+  `completed`. The first run failed while it staged, because a subPath mount hid the absolute
+  frame links, and still wrote its receipt. Checkpoint I/O took 0.11 seconds or less for each
+  call, so we keep the phase boundaries. The image pull took about 445 seconds of the GPU
+  allocation on a node without the image.
+  [Record](tmp/tasks/splat/guarded-runtime-1213/README.md)
 - A daily job can now keep the hibernated ThingsBoard mirrors current.
   `sensors/thingsboard/mirror_refresh.py` wakes each mirror, waits until its Pod is Ready, and
   hibernates it again. It leaves a mirror alone when someone else woke it, and it keeps the end

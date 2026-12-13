@@ -763,9 +763,12 @@ done.
         guarded trainer writes `gpu-allocation.json` with its outcome, each idle span of 60
         seconds or more from scheduling, and the same figures.
         [Record](../tmp/tasks/splat/stage-receipts-1213/README.md)
-  - [WAIT] Build the next guarded runtime and the `splat-compositor` image with the receipts.
-    Verify that one guarded run writes `gpu-allocation.json`. Wait: the image builds of
-    pipeline #365 end, so that the builds do not overlap.
+  - [x] Build the next guarded runtime and the `splat-compositor` image with the receipts.
+        Verify that one guarded run writes `gpu-allocation.json`. Done December 13. The runtime
+        is `splat-trainer@sha256:46c9ffdba35d…` and the compositor is
+        `ihv-splat-compositor@sha256:cbcf6cd41c9c…`. Guarded run a wrote `gpu-allocation.json`
+        with the outcome `worker_failed`, and run b logged the outcome `completed`.
+        [Record](../tmp/tasks/splat/guarded-runtime-1213/README.md)
   - [x] Check retained core support before GPU admission. The planner holds a tile with
         `insufficient_core_support` when its selected views support fewer than 100 points in
         its core. On H4 the hold stops 31 of 242 trainable cells.
@@ -840,8 +843,7 @@ done.
 - [WAIT] Promote qualified automatic GPU selection and efficient phase profiles through the
   existing placement and ingestion owners. Keep effective init requests, compatibility checks,
   fault exclusions, and saved checkpoints. Reservation tolerations require approval. Wait: the
-  profile and idle-limit items below, which need a guarded run of the next runtime build after
-  the image builds of pipeline #365.
+  two GPU idle-limit items below. The phase profile item is done.
 
 - [x] Record Splat node exclusions with the failure reason, phase, runtime and memory needs.
       Process policies list their phases, and a rule with `phases` applies only to those
@@ -859,15 +861,17 @@ done.
       `colmap-runner@sha256:a511874a…` with the baked helper.
       [Record](../tmp/tasks/splat/projection-profile-1213/README.md)
 
-- [WAIT] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
-  shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
-  measured headroom. Qualify exact parser-output reuse and concurrent reads before adoption.
-  Preserve pixels, poses, source hashes and the 300-second soft and 900-second hard idle
-  limits. The B North boundary trainers stage the same 2.09 GB input tree in 273 seconds for
-  DA3 and 475 seconds for PaGeR on different nodes. Compare the current 3,635-file copy with an
-  immutable archive prepared by a CPU worker. See the
-  [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/). Wait: the guarded run
-  of the next runtime build, after the image builds of pipeline #365.
+- [ ] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
+      shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
+      measured headroom. Qualify exact parser-output reuse and concurrent reads before
+      adoption. Preserve pixels, poses, source hashes and the 300-second soft and 900-second
+      hard idle limits. The B North boundary trainers stage the same 2.09 GB input tree in 273
+      seconds for DA3 and 475 seconds for PaGeR on different nodes. Compare the current
+      3,635-file copy with an immutable archive prepared by a CPU worker. See the
+      [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/). Guarded run b on
+      December 13 staged 423 MB in 35 seconds, and its setup before the first cache load took
+      21.5 to 24.6 seconds.
+      [Run b](../tmp/tasks/splat/guarded-runtime-1213/README.md#run-b-a-complete-guarded-run)
   - [x] Log the hash, read and pin seconds of each native cache load, and the parser and
         dataset setup seconds before it. [Record](../tmp/tasks/splat/startup-io-1213/README.md)
   - [x] Time the staging copy, the frame hash and an archive of one B North input tree on CPU.
@@ -875,22 +879,26 @@ done.
         About 203 seconds are per-file cost. One archive would take about 92 seconds. The hash
         and the local tar steps take under 2 seconds each.
         [Record](../tmp/tasks/splat/startup-io-1213/README.md#staging-copy-on-cpu)
-  - [WAIT] Qualify exact parser-output reuse, local staging headroom and concurrent reads in a
-    guarded run of the next runtime. Wait: the next guarded runtime build, after the image
-    builds of pipeline #365.
+  - [ ] Qualify exact parser-output reuse, local staging headroom and concurrent reads in a
+        guarded run. Run b on December 13 trained one scene alone and did not measure them. The
+        next run needs two scenes that read at the same time and a record of the free local
+        scratch before and after staging.
 
-- [WAIT] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
-  changing evaluation or export phase boundaries. Use local scratch and existing publication
-  owners for qualified changes. Preserve optimizer state, checkpoint recovery and quality.
-  Promote complete PLY payload checks through required export owners. See the
-  [completed GPU profiles](../tmp/tasks/splat/shared-pose-direction-20261118/completed-gpu-profiles.json).
-  Wait: the guarded run of the next runtime build, after the image builds of pipeline #365.
+- [x] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
+      changing evaluation or export phase boundaries. Use local scratch and existing
+      publication owners for qualified changes. Preserve optimizer state, checkpoint recovery
+      and quality. Promote complete PLY payload checks through required export owners. See the
+      [completed GPU profiles](../tmp/tasks/splat/shared-pose-direction-20261118/completed-gpu-profiles.json).
+      Done December 13. We keep the phase boundaries, because checkpoint I/O does not justify a
+      change. In guarded run b each checkpoint read, restore, and write and the PLY write took
+      0.11 seconds or less. Evaluation spent 5.2 seconds on render and 2.1 seconds on PNG
+      encoding for 3 images.
   - [x] Log one `phase_profile` record for each guarded Nerfstudio command. It keeps checkpoint
         reads, restores and writes, render, metrics, PNG encoding and PLY writes apart.
         [Record](../tmp/tasks/splat/phase-profile-1213/README.md)
-  - [WAIT] Read the phase profiles of one guarded run of the next runtime before changing a
-    phase boundary. Wait: the next guarded runtime build, after the image builds of pipeline
-    #365.
+  - [x] Read the phase profiles of one guarded run of the next runtime before changing a phase
+        boundary. Done December 13 with run b.
+        [Phase profiles](../tmp/tasks/splat/guarded-runtime-1213/README.md#run-b-a-complete-guarded-run)
   - [x] Promote complete PLY payload checks through the required export owners. Done
         December 13. The guarded worker runs the compositor's SH3 audit on `exports/splat.ply`
         before it writes `result.json`, and keeps the audit as `gaussian_ply`. The scene
