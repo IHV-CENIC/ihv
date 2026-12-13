@@ -58,17 +58,4 @@ CHECKPOINT
 python3 /opt/splat/runtime/select_live_final_checkpoint.py "$config" "$((REQUESTED_TRAINING_STEPS - 1))" "$REQUESTED_TRAINING_STEPS"
 run_nerfstudio_entrypoint ns-eval nerfstudio.scripts.eval --load-config "$config" --output-path "$WORK_DIR/metrics.json" --render-output-path "$WORK_DIR/renders" 2>&1 | tee "$WORK_DIR/logs/eval.log"
 export_nerfstudio_artifacts "$WORK_DIR/outputs" "$WORK_DIR"
-python3 -u - <<'VERIFY'
-import hashlib,json,math,os
-from pathlib import Path
-def file_sha(path):
- digest=hashlib.sha256()
- with path.open('rb') as stream:
-  while chunk:=stream.read(8*1024*1024):digest.update(chunk)
- return digest.hexdigest()
-w=Path(os.environ['WORK_DIR']);metrics=json.loads((w/'metrics.json').read_text());files=list((w/'exports').glob('*.ply'));assert files and all(p.stat().st_size>0 for p in files)
-assert any((w/'renders').rglob('*.png'))
-assert int(Path(metrics['checkpoint']).stem.split('-')[-1])==int(os.environ['REQUESTED_TRAINING_STEPS'])-1
-result={'status':'trained_evaluated_exported_unpublished','requested_steps':int(os.environ['REQUESTED_TRAINING_STEPS']),'actual_checkpoint_step':int(Path(metrics['checkpoint']).stem.split('-')[-1]),'metrics':metrics,'exports':{str(p.relative_to(w)):{'bytes':p.stat().st_size,'sha256':file_sha(p)} for p in files},'render_images':len(list((w/'renders').rglob('*.png'))),'quality':'requires_visual_review','dagster_execution':'native_worker_qualification_only'}
-(w/'result.json').write_text(json.dumps(result,indent=2)+chr(10));print(json.dumps(result,indent=2),flush=True)
-VERIFY
+python3 -u /opt/splat/runtime/verify_training_result.py

@@ -53,6 +53,11 @@ file with the cohort `id`, the output `bounds`, the `source_to_world` similarity
 `output_root`, `s3_prefix`, `steps_per_tile`, `uncovered_regions`, and `tiles`. Each tile names
 its trained `work` folder, its XY `bounds`, `last_x`, and `last_y`.
 
+The guarded trainer writes each tile `work` folder. Before it writes its own `result.json`, it
+runs the compositor's SH3 payload audit on `exports/splat.ply`. A missing, truncated or
+nonfinite export fails the trainer. The `gaussian_ply` object of the trainer result keeps the
+Gaussian count, the hash, and the orientation and opacity ranges.
+
 For each tile, the module checks the final checkpoint step and reads one
 `dataparser_transforms.json`. It maps the trainer frame to the world and copies the export
 after a SHA-256 check. Then it composes the cohort and copies the result to `output_root` and

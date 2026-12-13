@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- The guarded Splat worker runs the compositor's SH3 payload audit on `exports/splat.ply`
+  before it writes `result.json`. A missing, truncated or nonfinite Gaussian export now fails
+  the trainer, and the result keeps the audit as `gaussian_ply`. The check comes with the next
+  runtime build. ([record](tmp/tasks/splat/ply-audit-1213/README.md))
 - We timed the staging copy of one B North input tree on CPU. The 3,629-file, 2.09 GB tree took
   287 seconds to copy from the West CephFS claim, and about 203 seconds of that is per-file
   cost. One archive of the same tree would copy in about 92 seconds.

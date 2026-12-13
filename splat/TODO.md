@@ -854,16 +854,15 @@ done.
       `colmap-runner@sha256:a511874a…` with the baked helper.
       [Record](../tmp/tasks/splat/projection-profile-1213/README.md)
 
-<!-- working-on: Reduce GPU startup I/O through the existing native cache owner -->
-
-- [/] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
+- [WAIT] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
   shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
   measured headroom. Qualify exact parser-output reuse and concurrent reads before adoption.
   Preserve pixels, poses, source hashes and the 300-second soft and 900-second hard idle
   limits. The B North boundary trainers stage the same 2.09 GB input tree in 273 seconds for
   DA3 and 475 seconds for PaGeR on different nodes. Compare the current 3,635-file copy with an
   immutable archive prepared by a CPU worker. See the
-  [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
+  [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/). Wait: the guarded run
+  of the next runtime build, after the image builds of pipeline #365.
   - [x] Log the hash, read and pin seconds of each native cache load, and the parser and
         dataset setup seconds before it. [Record](../tmp/tasks/splat/startup-io-1213/README.md)
   - [x] Time the staging copy, the frame hash and an archive of one B North input tree on CPU.
@@ -875,18 +874,23 @@ done.
     guarded run of the next runtime. Wait: the next guarded runtime build, after the image
     builds of pipeline #365.
 
-- [/] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
+- [WAIT] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
   changing evaluation or export phase boundaries. Use local scratch and existing publication
   owners for qualified changes. Preserve optimizer state, checkpoint recovery and quality.
   Promote complete PLY payload checks through required export owners. See the
   [completed GPU profiles](../tmp/tasks/splat/shared-pose-direction-20261118/completed-gpu-profiles.json).
+  Wait: the guarded run of the next runtime build, after the image builds of pipeline #365.
   - [x] Log one `phase_profile` record for each guarded Nerfstudio command. It keeps checkpoint
         reads, restores and writes, render, metrics, PNG encoding and PLY writes apart.
         [Record](../tmp/tasks/splat/phase-profile-1213/README.md)
   - [WAIT] Read the phase profiles of one guarded run of the next runtime before changing a
     phase boundary. Wait: the next guarded runtime build, after the image builds of pipeline
     #365.
-  - [ ] Promote complete PLY payload checks through the required export owners.
+  - [x] Promote complete PLY payload checks through the required export owners. Done
+        December 13. The guarded worker runs the compositor's SH3 audit on `exports/splat.ply`
+        before it writes `result.json`, and keeps the audit as `gaussian_ply`. The scene
+        trainer keeps its best-effort exports.
+        [Record](../tmp/tasks/splat/ply-audit-1213/README.md)
 
 - [WAIT] Enforce GPU idle limits before the container starts through existing monitoring and
   ingestion owners. The worker clock cannot observe image pulls or volume mounts before Python
