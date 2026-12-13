@@ -234,11 +234,12 @@ done.
 
 ### Priority
 
-- [ ] Give the ThingsBoard Kafka readiness-probe test more time to start its client. In the
+- [x] Give the ThingsBoard Kafka readiness-probe test more time to start its client. In the
       full suite with `-n 8`, `test_kafka_readiness_probe_owns_the_client_process` failed once
       on December 13, because its client wrote no PID file within 2 seconds. Alone it passed
-      four times. Next, wait for the probe process to start instead of a fixed 2-second limit,
-      then run the full suite again.
+      four times. Done December 13. The test now waits up to the probe's own `timeoutSeconds`
+      of 10. With a client that waits 3 seconds, the old test failed and the new test passed.
+      The full suite then passed with `-n 8`.
 
 - [x] Alert when an IHV Deployment or StatefulSet stays below its replica count. The public
       `splat-review` viewer crash-looped from about 21:36 UTC on December 11 to 22:45 UTC on

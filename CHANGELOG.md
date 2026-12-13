@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The ThingsBoard Kafka readiness-probe test waits longer for its fake client. The limit is now
+  the probe's own `timeoutSeconds` of 10, not a fixed 2 seconds. In the full suite with `-n 8`
+  the client once wrote no PID file within 2 seconds. The test stops when the probe exits
+  before its client starts. It reads the PID only after the client writes the whole line. With
+  a client that waits 3 seconds, the old test failed and the new test passed.
+
 - `yolo/` is now `vision/`, and `tests/yolo/` is now `tests/vision/`. The file mover rewrote
   131 files, such as imports, `python -m` commands, the CVAT Dockerfiles and source lists, and
   the image catalog. The SAM3 and YOLO26 shims, the serverless gateway, and the semantic

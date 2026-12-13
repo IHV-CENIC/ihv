@@ -576,7 +576,8 @@ def test_kafka_readiness_probe_owns_the_client_process(tmp_path):
         (document["kind"], document["metadata"]["name"]): document for document in _objects()
     }
     kafka = documents[("StatefulSet", "thingsboard-native-kafka")]
-    command = pod_spec_of(kafka)["containers"][0]["readinessProbe"]["exec"]["command"]
+    readiness = pod_spec_of(kafka)["containers"][0]["readinessProbe"]
+    command = readiness["exec"]["command"]
     pid_file = tmp_path / "client.pid"
     client = tmp_path / "probe-client.sh"
     client.write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\nexec sleep 60\n')
@@ -586,12 +587,21 @@ def test_kafka_readiness_probe_owns_the_client_process(tmp_path):
     )
     process = subprocess.Popen([*command[:-1], probe])
     client_pid = None
+    # A loaded test worker can start the client slowly, so wait as long as the kubelet
+    # lets the probe run, and stop early if the probe exits before its client starts.
+    startup_seconds = readiness["timeoutSeconds"]
     try:
-        deadline = time.monotonic() + 2
-        while not pid_file.exists() and time.monotonic() < deadline:
+        deadline = time.monotonic() + startup_seconds
+        pid_line = ""
+        while not pid_line.endswith("\n"):
+            assert process.poll() is None, "The probe exited before its client started"
+            assert time.monotonic() < deadline, (
+                f"The client wrote no PID within the {startup_seconds}-second probe timeout"
+            )
             time.sleep(0.01)
-        assert pid_file.exists()
-        client_pid = int(pid_file.read_text())
+            with suppress(FileNotFoundError):
+                pid_line = pid_file.read_text()
+        client_pid = int(pid_line)
         assert client_pid == process.pid
     finally:
         if client_pid is not None:
@@ -599,4 +609,4 @@ def test_kafka_readiness_probe_owns_the_client_process(tmp_path):
                 os.kill(client_pid, signal.SIGTERM)
         with suppress(ProcessLookupError):
             process.terminate()
-        process.wait(timeout=2)
+        process.wait(timeout=startup_seconds)
