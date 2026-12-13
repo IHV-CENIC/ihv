@@ -834,9 +834,11 @@ done.
   Wait: our decision on the absent Splat evidence. This step continues state recorded only in
   `tmp/tasks/splat/`.
 
-- [/] Promote qualified automatic GPU selection and efficient phase profiles through the
+- [WAIT] Promote qualified automatic GPU selection and efficient phase profiles through the
   existing placement and ingestion owners. Keep effective init requests, compatibility checks,
-  fault exclusions, and saved checkpoints. Reservation tolerations require approval.
+  fault exclusions, and saved checkpoints. Reservation tolerations require approval. Wait: the
+  profile and idle-limit items below, which need a guarded run of the next runtime build after
+  the image builds of pipeline #365.
 
 - [x] Record Splat node exclusions with the failure reason, phase, runtime and memory needs.
       Process policies list their phases, and a rule with `phases` applies only to those
@@ -990,23 +992,25 @@ done.
       Reuse shared node health and local scratch. The current native command retains leaf
       models in memory until all workers finish. Avoid losing those results to a job deadline.
 
-- [ ] Qualify native Dagster video 3DGS workers and activate the scaffold. Build and verify the
-      code-location image. Measure planning memory before enabling the sensors. Select one
-      same-day sensor area. Qualify source readback, Insta360 stitching, frame preparation,
-      exact GPU images, baseline and joint outputs, alignment, export readback and
-      cancellation. Preserve source videos and splats. Keep publication withheld until the
-      required evidence passes.
+- [WAIT] Qualify native Dagster video 3DGS workers and activate the scaffold. Build and verify
+  the code-location image. Measure planning memory before enabling the sensors. Select one
+  same-day sensor area. Qualify source readback, Insta360 stitching, frame preparation, exact
+  GPU images, baseline and joint outputs, alignment, export readback and cancellation. Preserve
+  source videos and splats. Keep publication withheld until the required evidence passes. Wait:
+  the Dagster image that pipeline #365 builds, and its pin. Then we measure the planning memory
+  with that image.
 
 - [ ] Qualify frame selection for partial-field drone routes before 3DGS training. GPS points
       inside a field can be transit footage. Select clip intervals and camera views that
       actually cover the sensor rows. Keep the full source lineage and compare recording
       breaks.
 
-- [ ] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline. Verify
-      each input contract, runtime, weights and export quality. Record InfiniSplat project
-      registration before organizational activation. Keep larger capture-date differences
-      disabled until same-day visual trials pass. See the
-      [backend notes](DAGSTER_VIDEO_WORKFLOW.md).
+- [WAIT] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline.
+  Verify each input contract, runtime, weights and export quality. Record InfiniSplat project
+  registration before organizational activation. Keep larger capture-date differences disabled
+  until same-day visual trials pass. See the [backend notes](DAGSTER_VIDEO_WORKFLOW.md). Wait:
+  a qualified 3DGS baseline. Baseline adoption waits on the central-blob item, which waits on
+  our decision on the absent Splat evidence.
 
 The process and capability scope enhancement belongs to the
 [shared node-policy queue](../TODO.md#priority).
@@ -1042,10 +1046,12 @@ The process and capability scope enhancement belongs to the
     train and evaluation phases on those GPUs.
     [Record](../tmp/tasks/splat/gsplat-runtime-1213/README.md)
 
-- [/] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained dataset
-  and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact image
-  digests, and an approved West workspace under the regional storage policy. Preserve existing
-  claims and inputs.
+- [WAIT] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained
+  dataset and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact
+  image digests, and an approved West workspace under the regional storage policy. Preserve
+  existing claims and inputs. Wait: the COLMAP Pod of run
+  `p-2025-10-02-m3m-dji-2-11607065-20261213-native-v1`, which has been Pending since 08:13 UTC
+  on December 13 for lack of free GPU and CPU capacity. A watcher saves its logs.
   - Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
     Preserve logs for COLMAP version, matching method, and measured GPU activity.
   - Keep the original missing-frame failure open until the same dataset reaches training with
