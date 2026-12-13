@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The weather.gov CronJob runs collectors image `0e4640e1`, which pipeline #365 built after the
+  move to `sensors/thingsboard/weather_gov/`. A smoke Job without credentials qualified the
+  image before the pin: only `sensors.thingsboard.weather_gov.observation_sync` imports, and
+  its CLI help exits 0 through the failure harness. Its first run at 03:15 PST wrote 93 KSTS
+  records. The qualification fixture has the new entry. Its two older entries name the old
+  module again, because those images contain only that module.
 - The file mover now leaves `tests/fixtures/weather-gov-image-entrypoints.json` unchanged. Each
   entry records the module that one collectors image digest contained. The weather.gov move had
   rewritten the module names of the two old entries, so the deployment test passed with the old

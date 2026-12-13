@@ -756,11 +756,13 @@ done.
     `wal-archive-receipt-check.yaml`, and `odm-state-backup.yaml`, and apply them together.
     Until then, do not apply those manifests, because the pinned image has only the old module
     paths. The s3-mirror commands keep their paths, so its new image needs no manifest change.
-  - [/] Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its
-    image. The move is in main. Next, pin the collectors image that CI builds from it in
-    `weather-gov-observation-sync.yaml`, and apply that manifest. Until then, do not apply the
-    manifest or run `provision_reference`, because the pinned image has only the old module
-    path.
+  - [x] Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its
+        image. Done December 13. Pipeline #365 built collectors image `0e4640e1` from
+        `5b74fc23`. A smoke Job without credentials qualified it: only the new module imports,
+        and its CLI help exits 0 through the failure harness. The CronJob runs that image, and
+        its 03:15 PST run wrote 93 KSTS records. The move had rewritten the module names of the
+        two older qualification entries, so we restored them.
+        [Evidence](tmp/tasks/dev/followups-1212/weather-gov-1213/)
   - [/] Remove the Dagster `map/postgres/__init__.py` touch with the next Dagster deploy. The
     change is in main. It deploys with the Dagster image that CI builds for the `gis/` rename.
 

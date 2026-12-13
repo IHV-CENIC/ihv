@@ -1,0 +1,21 @@
+job ihv-weather-gov-observation-sync-29952675
+1     <none>   2026-12-13T11:15:04Z   2026-12-13T11:16:47Z
+{
+  "stationId": "KSTS",
+  "requestedStart": "2026-12-12T11:15:50.833495Z",
+  "requestedEnd": "2026-12-13T11:15:50.833495Z",
+  "observations": 94,
+  "telemetryRecords": 93,
+  "fieldCounts": {
+    "airTemperature": 93,
+    "relativeHumidity": 93
+  },
+  "oldestObservation": "2026-12-12T11:53:00+00:00",
+  "newestObservation": "2026-12-13T10:45:00+00:00",
+  "written": 93,
+  "writeBatchSize": 5,
+  "writeBatchDelaySeconds": 2.0,
+  "dryRun": false
+}
+
+[exited with code 0]

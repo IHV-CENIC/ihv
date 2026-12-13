@@ -1,0 +1,7 @@
+QUALIFY {"module_imports": {"dashboard.thingsboard.weather_gov_observation_sync": false, "sensors.thingsboard.weather_gov.observation_sync": true, "sensors.thingsboard.weather_gov_observation_sync": false}, "platform": "Linux/x86_64"}
+usage: python -m sensors.thingsboard.weather_gov.observation_sync
+       [-h] [--station STATION] [--start START] [--end END]
+       [--lookback-days LOOKBACK_DAYS] [--write-batch-size WRITE_BATCH_SIZE]
+       [--write-batch-delay-seconds WRITE_BATCH_DELAY_SECONDS]
+       [--thingsboard-url THINGSBOARD_URL] [--access-token ACCESS_TOKEN]
+QUALIFY_CLI_HELP_EXIT 0

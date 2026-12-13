@@ -1,0 +1,78 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ihv-weather-gov-qualify-1213
+  labels:
+    app.kubernetes.io/name: ihv-weather-gov-qualify
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-weather-gov-qualify
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: install-failure-archive
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:498566ebfe28de288073530722d6a876c8048e9a7c77dbdaefe317b9afceec88
+          command: [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 50m, memory: 64Mi}
+          volumeMounts:
+            - {name: failure-code, mountPath: /failure-code}
+      containers:
+        - name: qualify
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:0e4640e1ca0b18ba5bbd870ae737d57a7a9c8118406768661229b4490b6efdd8
+          workingDir: /app
+          command:
+            - sh
+            - -c
+            - |
+              python - <<'PY'
+              import importlib, json, platform
+              result = {"platform": f"{platform.system()}/{platform.machine()}", "module_imports": {}}
+              for name in (
+                  "dashboard.thingsboard.weather_gov_observation_sync",
+                  "sensors.thingsboard.weather_gov_observation_sync",
+                  "sensors.thingsboard.weather_gov.observation_sync",
+              ):
+                  try:
+                      importlib.import_module(name)
+                      result["module_imports"][name] = True
+                  except ModuleNotFoundError:
+                      result["module_imports"][name] = False
+              print("QUALIFY " + json.dumps(result, sort_keys=True))
+              PY
+              python /failure-code/failure-logging.pyz -- python -m sensors.thingsboard.weather_gov.observation_sync --help > /tmp/help.txt 2>&1
+              code=$?
+              head -5 /tmp/help.txt
+              echo "QUALIFY_CLI_HELP_EXIT $code"
+          env:
+            - {name: PERSIST_FAILURE_LOGS, value: "0"}
+            - {name: PERSIST_COMMAND_LOGS_ONLY, value: "0"}
+            - {name: SEND_FAILURE_ALERTS, value: "0"}
+            - {name: SLACK_WEBHOOK_URL, value: ""}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 200m, memory: 256Mi}
+            limits: {cpu: 200m, memory: 256Mi}
+          volumeMounts:
+            - {name: failure-code, mountPath: /failure-code}
+      volumes:
+        - {name: failure-code, emptyDir: {}}
