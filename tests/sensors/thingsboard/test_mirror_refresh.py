@@ -143,6 +143,8 @@ def run(fake: FakeCluster, clock: FakeClock) -> dict[str, Any]:
 
 
 def test_refresh_wakes_the_mirror_waits_until_it_streams_and_hibernates_it_again():
+    """Wake a hibernated mirror, wait until it streams, and hibernate it again."""
+
     clock = FakeClock()
     fake = FakeCluster(clock, {HIBERNATION: "on"}, ready_after=30, gone_after=20)
 
@@ -166,6 +168,8 @@ def test_refresh_wakes_the_mirror_waits_until_it_streams_and_hibernates_it_again
 
 
 def test_refresh_hibernates_the_mirror_again_when_it_does_not_catch_up():
+    """Hibernate a mirror that never streams, and keep its log tail in the timeout receipt."""
+
     clock = FakeClock()
     fake = FakeCluster(clock, {HIBERNATION: "on"}, ready_after=None)
 
@@ -181,6 +185,8 @@ def test_refresh_hibernates_the_mirror_again_when_it_does_not_catch_up():
 
 
 def test_refresh_keeps_the_timeout_receipt_when_the_log_cannot_be_read():
+    """Record the log read error in the timeout receipt and still hibernate the mirror."""
+
     clock = FakeClock()
     fake = FakeCluster(clock, {HIBERNATION: "on"}, ready_after=None, log_error=True)
 
@@ -196,6 +202,8 @@ def test_refresh_keeps_the_timeout_receipt_when_the_log_cannot_be_read():
 
 
 def test_refresh_hibernates_the_mirror_again_after_an_api_error():
+    """Hibernate the mirror again before a Kubernetes API error leaves the refresh."""
+
     clock = FakeClock()
     fake = FakeCluster(clock, {HIBERNATION: "on"}, fail_pod_list=True)
 
@@ -207,6 +215,8 @@ def test_refresh_hibernates_the_mirror_again_after_an_api_error():
 
 
 def test_refresh_leaves_a_mirror_that_someone_else_woke():
+    """Skip an awake mirror that has no refresh mark, because someone else woke it."""
+
     clock = FakeClock()
     fake = FakeCluster(clock, {HIBERNATION: "off"})
 
@@ -221,6 +231,8 @@ def test_refresh_leaves_a_mirror_that_someone_else_woke():
 
 
 def test_refresh_finishes_a_refresh_that_stopped_before_it_hibernated_the_mirror():
+    """Finish an earlier refresh whose mark is still on an awake mirror."""
+
     clock = FakeClock()
     fake = FakeCluster(clock, {HIBERNATION: "off", REFRESH_MARK: "yesterday"}, ready_after=0)
 
@@ -231,6 +243,8 @@ def test_refresh_finishes_a_refresh_that_stopped_before_it_hibernated_the_mirror
 
 
 def test_refresh_reports_a_mirror_that_does_not_go_back_to_sleep():
+    """Report no hibernation time when the mirror Pod stays after the sleep timeout."""
+
     clock = FakeClock()
     fake = FakeCluster(clock, {HIBERNATION: "on"}, ready_after=0, gone_after=10_000)
 
@@ -258,6 +272,8 @@ def test_refresh_reports_a_mirror_that_does_not_go_back_to_sleep():
 def test_main_prints_one_receipt_and_fails_when_a_mirror_was_not_refreshed(
     monkeypatch, capsys, receipts, code
 ):
+    """Print every receipt, and exit 1 when one mirror timed out, failed, or stayed awake."""
+
     clusters = [f"mirror-{index}" for index in range(len(receipts))]
     results = dict(zip(clusters, receipts, strict=True))
 
@@ -283,6 +299,8 @@ def test_main_prints_one_receipt_and_fails_when_a_mirror_was_not_refreshed(
 
 
 def test_main_needs_at_least_one_mirror(capsys):
+    """Reject a run with no --cluster argument."""
+
     with pytest.raises(SystemExit) as raised:
         mirror_refresh.main([])
 
@@ -291,6 +309,8 @@ def test_main_needs_at_least_one_mirror(capsys):
 
 
 def test_cronjob_refreshes_each_hibernated_mirror_with_access_to_only_those_clusters():
+    """Run the module for each hibernated mirror with a Role limited to those clusters."""
+
     documents = manifest_documents(MANIFEST)
     mirrors = ["thingsboard-postgres-" + region for region in HIBERNATED_REGIONS]
     cronjob = manifest_resource(documents, "CronJob", "thingsboard-mirror-refresh")
