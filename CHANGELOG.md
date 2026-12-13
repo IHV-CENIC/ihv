@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The Map web app has a **3D splats** menu in its top bar. It imports the shared viewer catalog
+  from `/splats/`, lists each published splat by block with the newest capture first, and opens
+  it in the 3D viewer in a new tab. A splat appears only when its file names a SHA-256 export,
+  and experiments stay out. The top-bar menus now wrap, so six menus fit beside the brand at
+  1200 px. The menu goes live with the next frontend build and deploy.
+  ([record](tmp/tasks/splat/map-splat-panel-1213/README.md))
+
 - When the file-move tool moves a shell script, its `$(dirname "$0")/../..` chain to the
   repository root now gets the `..` count of the new folder. A chain to another folder stays.
   In a dry run of the `storage/recovery` split, four deploy scripts moved one folder deeper, so

@@ -785,8 +785,13 @@ done.
   24 splat listed its receipt. Wait: the next Dagster image build and pin.
   [Record](../tmp/tasks/splat/splat-publication-asset-1213/README.md)
 
-- [ ] Add published splat visualization to the Map web app after the standalone viewer is
-      established. Reuse the published catalog and immutable object references.
+- [WAIT] Add published splat visualization to the Map web app after the standalone viewer is
+  established. Reuse the published catalog and immutable object references. Wait: the frontend
+  deploy in the subtask. [Record](../tmp/tasks/splat/map-splat-panel-1213/README.md)
+  - [x] Add a **3D splats** top-bar menu. It imports the viewer catalog, lists each published
+        record with a SHA-256 export by block, and opens it in the viewer in a new tab.
+  - [WAIT] Deploy the frontend image with the menu. Wait: the next review pipeline that builds
+    `frontend`.
 
 - [WAIT] Use the accepted small training extent while completing the stitched-capture pipeline.
   Use overlapping patches and a complete-set stitched output. Validate seams as separate layers

@@ -126,6 +126,15 @@ block with its value and the number of its devices that have readings. Select **
 read the current window again. After the sensor history panel sets a different window, the
 panel shows that window. Select **Use the last 24 hours** to go back to the default window.
 
+### 3D splats
+
+Open **3D splats** in the top bar to list the published Gaussian splats by block, with the
+newest capture first. Each entry shows its capture date and a short description. Select an
+entry to open it in the shared 3D viewer in a new tab. Hover over an entry to see the SHA-256
+of its published file, which does not change. Experiments stay in the viewer's own catalog and
+do not appear in this menu. If the viewer catalog cannot load, the menu says so, and the other
+layers still work.
+
 ### Sensor history
 
 Open **Sensors**, then **Open sensor history** to compare public readings without signing in.
@@ -305,15 +314,16 @@ is entitled to the media.
 ## Current boundaries of the product
 
 The map supports published imagery, boundary and sensor locations, public sensor-history
-charts, and public or account-scoped Scout observations. The following product goals remain
-planned or are only partially available:
+charts, links to published 3D splats, and public or account-scoped Scout observations. The
+following product goals remain planned or are only partially available:
 
 - Named sensor or block links to chart history, reading overlays, and shared map/chart time
   controls.
 - A dedicated 360-degree point-of-view viewer for I360 captures.
 - Map browsing for every raw capture type, including full video and capture-set discovery.
 - Area or multi-block drawing tools and global notes.
-- 3D, 3D Gaussian Splatting, NeRF, and digital-twin views.
+- 3D views inside the map, NeRF, and digital-twin views. Published Gaussian splats open in the
+  separate 3D viewer.
 - Automated recommendations or prescriptions from imagery, sensor data, or Scout observations.
 
 Those gaps are tracked in [TODO.md](TODO.md). For catalog, ingestion, spatial-data, and

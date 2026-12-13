@@ -13,6 +13,7 @@ import { MapOverlayCard } from "./components/MapOverlayCard";
 import { ScoutPublicMapControls } from "./components/ScoutPublicMapControls";
 import { SensorControls } from "./components/SensorControls";
 import { SensorOverlayControls } from "./components/SensorOverlayControls";
+import { SplatControls } from "./components/SplatControls";
 import { TimelineControl } from "./components/TimelineControl";
 import { VegetationIndexHelpDialog } from "./components/VegetationIndexHelpDialog";
 import { useInitialMapFit } from "./hooks/useInitialMapFit";
@@ -209,6 +210,7 @@ export default function MapApp() {
             setBoundaries={setBoundaries}
             setDisclosures={setDisclosures}
           />
+          <SplatControls disclosures={disclosures} setDisclosures={setDisclosures} />
           <SensorControls
             hasChartedDevices={chartedDevices.size > 0}
             onClearChartedDevices={() => setChartedDevices(new Map())}
