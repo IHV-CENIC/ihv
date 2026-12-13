@@ -115,9 +115,14 @@ def test_publisher_fails_before_upload_when_required_inputs_are_missing() -> Non
     assert "IMAGE_ARCHIVE_PATH" in result.stderr
 
 
-@pytest.mark.parametrize("chunk_count", [1, 2])
-def test_mcp_budget_allows_healthy_multichunk_publication(tmp_path, chunk_count):
-    """Exercise the configured timeout through the real chunked publisher owner."""
+@pytest.mark.parametrize(("chunk_count", "exit_code"), [(1, 0), (2, 0), (4, 124)])
+def test_mcp_budget_fits_two_healthy_chunks_but_not_four(tmp_path, chunk_count, exit_code):
+    """Check the configured attempt budget against healthy chunks through the real publisher.
+
+    Each healthy chunk takes 40 logical minutes. The fake chunk publisher writes those minutes
+    to a ledger, and the fake ``timeout`` ends with 124 when the ledger passes the duration
+    that the publisher gave it. Logical minutes keep the check free of wall-clock load.
+    """
     template = yaml.safe_load(
         (REPOSITORY_ROOT / "k8s/jobs/build-support-image.job.yaml").read_text()
     )
@@ -133,28 +138,29 @@ def test_mcp_budget_allows_healthy_multichunk_publication(tmp_path, chunk_count)
     _write_executable(
         chunked,
         f"#!{sys.executable}\n"
-        "import os, time\n"
+        "import os\n"
         "for chunk in range(int(os.environ['TEST_CHUNK_COUNT'])):\n"
-        "    time.sleep(40 / 30)\n"
+        "    with open(os.environ['TEST_MINUTE_LEDGER'], 'a') as ledger:\n"
+        "        ledger.write('40\\n')\n"
         "    print('Uploaded healthy chunk', chunk + 1, flush=True)\n",
     )
     _write_executable(fake_bin / "skopeo", "#!/bin/sh\nexit 0\n")
     _write_executable(
         fake_bin / "timeout",
         f"#!{sys.executable}\n"
-        "import os, signal, subprocess, sys\n"
+        "import os, subprocess, sys\n"
         "duration = sys.argv[3]\n"
-        "minutes = int(duration[:-1]) * (60 if duration[-1] == 'h' else 1)\n"
-        "process = subprocess.Popen(sys.argv[4:], start_new_session=True)\n"
-        "try:\n"
-        "    process.communicate(timeout=minutes / 30)\n"
-        "except subprocess.TimeoutExpired:\n"
-        "    os.killpg(process.pid, signal.SIGKILL)\n"
-        "    process.communicate()\n"
-        "    raise SystemExit(124)\n"
-        "raise SystemExit(process.returncode)\n",
+        "budget = int(duration[:-1]) * (60 if duration[-1] == 'h' else 1)\n"
+        "ledger = os.environ['TEST_MINUTE_LEDGER']\n"
+        "if os.path.exists(ledger):\n"
+        "    os.remove(ledger)\n"
+        "returncode = subprocess.run(sys.argv[4:]).returncode\n"
+        "used = 0\n"
+        "if os.path.exists(ledger):\n"
+        "    with open(ledger) as minutes:\n"
+        "        used = sum(int(line) for line in minutes)\n"
+        "raise SystemExit(124 if used > budget else returncode)\n",
     )
-    # Scale one logical minute to 1/30 second. Two healthy chunks need 80 logical minutes.
     publisher = _chunked_publisher(tmp_path, chunked)
     env = {
         **os.environ,
@@ -168,13 +174,14 @@ def test_mcp_budget_allows_healthy_multichunk_publication(tmp_path, chunk_count)
         "IMAGE_PUBLISH_ATTEMPT_TIMEOUT": budget,
         "IMAGE_PUBLISH_TMPDIR": str(tmp_path / "publisher-tmp"),
         "TEST_CHUNK_COUNT": str(chunk_count),
+        "TEST_MINUTE_LEDGER": str(tmp_path / "logical-minutes"),
     }
     result = subprocess.run(
         ["sh", str(publisher)], env=env, capture_output=True, text=True, timeout=15
     )
-    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.returncode == exit_code, result.stdout + result.stderr
     assert result.stdout.count("Uploaded healthy chunk") == chunk_count
-    assert "OK: image publication complete" in result.stdout
+    assert ("OK: image publication complete" in result.stdout) == (exit_code == 0)
 
 
 def test_chunked_attempt_receives_the_deadline_of_its_time_limit(tmp_path: Path) -> None:

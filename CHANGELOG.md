@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- The image publish budget test no longer depends on wall-clock time. It had a margin of 1.33
+  seconds, and load from 8 test workers could use it up. The fake chunk publisher now counts 40
+  logical minutes for each chunk, and the fake `timeout` compares the sum with the `2h` budget
+  from `build-support-image.job.yaml`. A new case checks that four chunks pass the budget.
 - The GPU startup limits for Splat are now live in Dagster. The Dagster image
   `ihv-map-dagster@sha256:71bb0c0b…` from pipeline #366 ships the code that releases a GPU Pod
   whose main container has not started at 900 seconds and records the wait and the mount time.
