@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- In a Dockerfile, the file-move tool now rewrites a repository path below an untracked
+  build-context folder, such as `COPY runtime/storage/recovery/...`. The runtime builder stages
+  its listed files below `runtime/`. Outside Dockerfiles such a path stays, because in code it
+  can be an S3 key, such as `_cvat/yolo/trials/`. A replay of the `yolo/` and `GIS/` moves
+  gives the reviewed results.
+
 - Each in-cluster image build now asks for the Kaniko memory of the image it builds, not the
   Splat training size of 48 GiB. On December 13 a sensor-reconciliation build waited 2 hours
   for a node with that much free memory and failed. Sizes are 1.25 times the peak of recent

@@ -269,12 +269,10 @@ def _new_reference(
     A Markdown path, or a path that starts with ``./`` or ``../``, first resolves from the
     folder of the file that holds it. Any other path, and a Markdown path that names no
     tracked file from there, is repository-relative. A repository-relative path can sit below
-    an image root such as ``/workspace/`` or a variable such as ``$ROOT/``, but not below a
-    tracked folder, because then it names a different path. Below an absolute folder, a moved
-    folder must name a tracked child, such as ``/app/GIS/ugcs``, except in a shell, Make,
-    Docker, CI, or list file. This keeps a URL route in code, such as ``/dense-video/yolo/``,
-    unchanged. A folder name alone, such as
-    ``GIS``, is never rewritten, because prose uses the same word.
+    an image root such as ``/workspace/``, a variable such as ``$ROOT/``, or in a Dockerfile
+    a staging folder such as ``runtime/``, but not below a tracked folder, because then it
+    names a different path. A folder name alone, such as ``GIS``, is never rewritten, because
+    prose uses the same word.
     """
     core = token.rstrip(".")
     end = token[len(core) :]
@@ -293,10 +291,11 @@ def _new_reference(
         if "/" not in core or core.strip("/") not in plan.directories:
             return None
     parts = core.split("/")
-    bare_ok = parts[0] != "" or _is_script(path)
     for first in range(len(parts)):
-        if not parts[first] or not _image_root(parts[:first], before, plan):
+        prefix = parts[:first]
+        if not parts[first] or not _image_root(prefix, before, path, plan):
             continue
+        bare_ok = _bare_folder_follows(prefix, before, path)
         for last in range(len(parts), first, -1):
             old, rest = "/".join(parts[first:last]), parts[last:]
             if old in plan.files and not any(rest):
@@ -336,11 +335,14 @@ def _relative_reference(core: str, path: str, plan: MovePlan) -> str | None:
     return new + "/" if core.endswith("/") else new
 
 
-def _image_root(prefix: list[str], before: str, plan: MovePlan) -> bool:
+def _image_root(prefix: list[str], before: str, path: str, plan: MovePlan) -> bool:
     """Return whether a path prefix can stand for the repository root.
 
     The prefix can be empty, ``./``, a shell variable such as ``$ROOT/``, or an absolute
-    folder that is not a tracked folder, such as ``/workspace/``.
+    folder that is not a tracked folder, such as ``/workspace/``. In a Dockerfile it can also
+    be one relative folder that is not tracked, such as the ``runtime/`` folder where an
+    image build stages files. Elsewhere such a path can be an S3 key, such as
+    ``_cvat/yolo/trials/``, so it stays.
     """
     if not prefix or all(part in ("", ".") for part in prefix):
         return True
@@ -348,7 +350,23 @@ def _image_root(prefix: list[str], before: str, plan: MovePlan) -> bool:
         return False
     if prefix[0] == "":
         return "/".join(part for part in prefix if part) not in plan.tracked_dirs
-    return before == "$" and len(prefix) == 1
+    if before == "$" and len(prefix) == 1:
+        return True
+    dockerfile = posixpath.basename(path).startswith("Dockerfile")
+    return dockerfile and len(prefix) == 1 and prefix[0] not in plan.tracked_dirs
+
+
+def _bare_folder_follows(prefix: list[str], before: str, path: str) -> bool:
+    """Return whether a moved folder with nothing after it follows the move below ``prefix``.
+
+    It follows at the repository root and below ``./`` or a variable such as ``$ROOT/``.
+    Below an absolute folder it follows only in a shell, Make, Docker, CI, or list file,
+    because in code it can be a URL route, such as ``/dense-video/yolo/``. Below a staging
+    folder it never follows, because ``sorter/GIS`` can be a word in a comment.
+    """
+    if prefix and prefix[0] == "":
+        return _is_script(path)
+    return all(part == "." for part in prefix) or before == "$"
 
 
 def _names_child(folder: str, rest: list[str], plan: MovePlan, bare_ok: bool) -> bool:

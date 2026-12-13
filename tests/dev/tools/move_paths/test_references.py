@@ -126,6 +126,26 @@ def test_from_import_list_in_a_command_names_each_new_package() -> None:
     )
 
 
+def test_path_below_an_untracked_staging_folder_follows_the_move() -> None:
+    """In a Dockerfile a path below a staging folder such as ``runtime/`` follows the move.
+
+    The same path in code can be an S3 key, and a path below a tracked folder names another
+    file, so both stay.
+    """
+    plan = _plan(
+        "storage/rec/backup.py storage/rec/protection/backup.py\n"
+        "storage/rec/reqs.txt storage/rec/protection/reqs.txt",
+        ["storage/rec/keep.py", "tests/x.py"],
+    )
+    copy = "COPY runtime/storage/rec/reqs.txt /tmp/reqs.txt\n"
+    staged = '"runtime/storage/rec/backup.py"\n'
+    other = '"tests/storage/rec/backup.py"\n'
+
+    assert _rewrite(copy, "Dockerfile", plan) == copy.replace("rec/", "rec/protection/")
+    assert _rewrite(staged, "tests/test_ctx.py", plan) == staged
+    assert _rewrite(other, "tests/test_ctx.py", plan) == other
+
+
 def test_quoted_bare_names_follow_the_move_from_the_quoting_file() -> None:
     """A quoted bare name is relative to the quoting file when the target is below it."""
     plan = _plan("pkg/sorted_report.py pkg/report/build.py", ["pkg/sorted_report.py"])

@@ -90,7 +90,7 @@ such as `GIS/` to `gis/`. The tool moves the paths and rewrites these tracked re
   whose names now live in different packages becomes one statement for each package, and the
   tool prints a `check` line for it.
 - repository paths in lists, CI rules, Dockerfiles, and tests, also below an image root such as
-  `/workspace/`
+  `/workspace/`, and in a Dockerfile below a build-context folder such as `runtime/`
 - a Dockerfile `COPY` whose destination mirrors the old folder, which splits by new folder
 - `Path(__file__)` paths to a folder above the file or to a file near it
 - paths that Python code joins from two or more string parts, such as
