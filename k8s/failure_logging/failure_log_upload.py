@@ -3,6 +3,10 @@
 The Python-native failure-log persistence path imports this transport when its container image
 does not include the AWS CLI or boto3. Environment parsing and canonical prefix construction
 belong to ``failure_log_upload_settings``.
+
+The failed-Job sweeper and the Prometheus alert capture publish their bundles with
+:func:`publish_bundle`. Both write the same completion marker and receipt, so the alert capture
+can reuse a bundle that the sweeper wrote.
 """
 
 from __future__ import annotations
@@ -17,14 +21,17 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Protocol
 from xml.etree import ElementTree
 
 
 UPLOAD_ATTEMPTS = 3
+# Each failure bundle writes this object last. A bundle without it is incomplete.
+COMPLETION_MARKER = "capture-complete.json"
 # A TLS EOF or a reset fails at once, so two more tries fit the helper's time limit. A timeout
 # already uses 60 seconds, so it gets no retry.
 _INSTANT_FAULTS = (ssl.SSLEOFError, ConnectionResetError)
@@ -277,4 +284,67 @@ class S3Uploader:
         return hmac.new(key_service, b"aws4_request", hashlib.sha256).digest()
 
 
-__all__ = ["S3Uploader"]
+class BundleStore(Protocol):
+    """The two uploads that :func:`publish_bundle` uses. :class:`S3Uploader` has them."""
+
+    def upload_directory(self, directory: Path, prefix: str) -> None: ...
+
+    def upload_file(self, path: Path, object_key: str) -> None: ...
+
+
+def bundle_receipt(
+    bucket: str, prefix: str, status: str = "resources_captured"
+) -> dict[str, str]:
+    """Return the completion receipt of the bundle at one prefix.
+
+    Args:
+        bucket: The archive bucket.
+        prefix: The bundle prefix in the bucket, with or without a final ``/``.
+        status: ``resources_captured``, or ``resource_missing_outcome_unknown`` when the
+            workload was gone before the capture.
+
+    Returns:
+        The receipt that the completion marker holds.
+    """
+
+    return {"s3_prefix": f"s3://{bucket}/{prefix.rstrip('/')}/", "status": status}
+
+
+def publish_bundle(
+    store: BundleStore,
+    directory: Path,
+    prefix: str,
+    receipt: dict[str, str],
+    *,
+    before_marker: Callable[[], object] = lambda: None,
+) -> dict[str, str]:
+    """Upload a bundle directory, then its completion marker.
+
+    The marker goes last, so a reader that finds it knows that every bundle file is stored.
+
+    Args:
+        store: The destination of the uploads.
+        directory: The local bundle. The marker file is written into it after the upload.
+        prefix: The bundle prefix in the bucket, without a final ``/``.
+        receipt: The marker contents, from :func:`bundle_receipt`.
+        before_marker: Called after the bundle upload and before the marker upload.
+
+    Returns:
+        The receipt.
+    """
+
+    store.upload_directory(directory, prefix)
+    marker = directory / COMPLETION_MARKER
+    marker.write_text(json.dumps(receipt) + "\n")
+    before_marker()
+    store.upload_file(marker, f"{prefix}/{COMPLETION_MARKER}")
+    return receipt
+
+
+__all__ = [
+    "COMPLETION_MARKER",
+    "BundleStore",
+    "S3Uploader",
+    "bundle_receipt",
+    "publish_bundle",
+]

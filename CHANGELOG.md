@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- The failed-Job sweeper and the Prometheus alert capture publish their failure bundles through
+  `publish_bundle` in `failure_log_upload.py`. That module now owns the completion marker name,
+  its receipt, and the rule that the marker uploads last.
 - `map_splat_workflow_job` now binds the sensor-covering route intervals to each drone request.
   `map_splat_02_reconstruction` reads the DJI `.SRT` sidecar next to each drone `.MP4` from S3
   and the sensor positions of the source blocks from the live PostGIS catalog. Each drone

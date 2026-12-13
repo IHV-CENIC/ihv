@@ -34,27 +34,28 @@ import tempfile
 from typing import Any, Protocol
 
 from common.values.time_helpers import parse_aware_rfc3339_utc
-from k8s.failure_logging.failure_log_upload import S3Uploader
+from k8s.failure_logging.failure_log_upload import (
+    COMPLETION_MARKER,
+    BundleStore,
+    S3Uploader,
+    bundle_receipt,
+    publish_bundle,
+)
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
 from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
-# The alert capture path writes the same marker and receipt, so its archive lookup can reuse a
-# sweeper bundle. That lookup reads only folders named by a time alone, so it never reuses the
-# folder of a failed-Pod count. The sweeper checks only its own folders, so a Splat Job failure
-# that both paths capture keeps two bundles.
-COMPLETION_MARKER = "capture-complete.json"
+# The alert capture path writes the same marker and receipt through ``publish_bundle``, so its
+# archive lookup can reuse a sweeper bundle. That lookup reads only folders named by a time
+# alone, so it never reuses the folder of a failed-Pod count. The sweeper checks only its own
+# folders, so a Splat Job failure that both paths capture keeps two bundles.
 _FOLDER_TIME = "%Y%m%dT%H%M%SZ"
 # Kubernetes keeps at most 58 characters of a generated-name prefix and adds 5 random ones.
 _PREFIX_LIMIT = 58
 
 
-class _Store(Protocol):
+class _Store(BundleStore, Protocol):
     def read_object(self, object_key: str, *, maximum: int) -> bytes | None: ...
-
-    def upload_directory(self, directory: Path, prefix: str) -> None: ...
-
-    def upload_file(self, path: Path, object_key: str) -> None: ...
 
 
 def _failure_time(job: dict[str, Any]) -> datetime | None:
@@ -184,10 +185,7 @@ def _archive_job(
 ) -> str:
     """Upload one failure bundle and then its completion marker. Return the bundle location."""
     name, uid = job["metadata"]["name"], job["metadata"]["uid"]
-    receipt = {
-        "s3_prefix": f"s3://{settings.bucket}/{prefix}/",
-        "status": "resources_captured",
-    }
+    receipt = bundle_receipt(settings.bucket, prefix)
     with tempfile.TemporaryDirectory(prefix="ihv-failed-job.") as directory:
         bundle = Path(directory)
         try:
@@ -214,10 +212,7 @@ def _archive_job(
         (bundle / "events.json").write_text(
             json.dumps(related_events(events, job, pod_uids), indent=2) + "\n"
         )
-        store.upload_directory(bundle, prefix)
-        complete = bundle / COMPLETION_MARKER
-        complete.write_text(json.dumps(receipt) + "\n")
-        store.upload_file(complete, f"{prefix}/{COMPLETION_MARKER}")
+        publish_bundle(store, bundle, prefix, receipt)
     return receipt["s3_prefix"]
 
 

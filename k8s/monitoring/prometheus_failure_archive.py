@@ -19,7 +19,12 @@ from typing import Any
 import urllib.error
 
 from common.values.time_helpers import parse_aware_rfc3339_utc, utc_now_compact
-from k8s.failure_logging.failure_log_upload import S3Uploader
+from k8s.failure_logging.failure_log_upload import (
+    COMPLETION_MARKER,
+    S3Uploader,
+    bundle_receipt,
+    publish_bundle,
+)
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
 from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
 from k8s.monitoring.prometheus_alert_contract import (
@@ -96,11 +101,8 @@ def _completed_capture(
     for folder in store.list_prefixes(prefix, after=after):
         if not _capture_folder(prefix, folder):
             continue
-        expected = {
-            "s3_prefix": f"s3://{store.bucket}/{folder}",
-            "status": "resources_captured",
-        }
-        if _archived_object(store, folder + "capture-complete.json", 4096) == expected:
+        expected = bundle_receipt(store.bucket, folder)
+        if _archived_object(store, folder + COMPLETION_MARKER, 4096) == expected:
             job = _archived_object(store, folder + "job.json", 4 * 1024**2)
             if _matches_archived_job(job, identity):
                 return expected
@@ -140,12 +142,13 @@ def _publish_capture(
 ) -> dict[str, str]:
     """Publish a completion marker after all capture artifacts."""
     _report_stage("artifact_upload")
-    uploader.upload_directory(root, prefix)
-    complete = root / "capture-complete.json"
-    complete.write_text(json.dumps(receipt) + "\n")
-    _report_stage("completion_upload")
-    uploader.upload_file(complete, prefix + "/capture-complete.json")
-    return receipt
+    return publish_bundle(
+        uploader,
+        root,
+        prefix,
+        receipt,
+        before_marker=lambda: _report_stage("completion_upload"),
+    )
 
 
 def _archive_controller_event(
@@ -162,12 +165,9 @@ def _archive_controller_event(
         labels["job_name"],
         f"controller-event-{labels['event_uid']}",
     )
-    receipt = {
-        "s3_prefix": f"s3://{settings.bucket}/{prefix}/",
-        "status": "resources_captured",
-    }
+    receipt = bundle_receipt(settings.bucket, prefix)
     _report_stage("archive_lookup")
-    if _archived_object(uploader, prefix + "/capture-complete.json", 4096) == receipt:
+    if _archived_object(uploader, f"{prefix}/{COMPLETION_MARKER}", 4096) == receipt:
         return receipt
     with tempfile.TemporaryDirectory(prefix="ihv-batch-diagnostics-") as directory:
         root = Path(directory)
@@ -218,10 +218,7 @@ def archive_alert(
         expected_uid = labels.get("job_uid")
         no_pod = labels["alertname"] == "IHVBatchJobNoPod"
         (root / "alert.json").write_text(json.dumps(alert, indent=2) + "\n")
-        receipt = {
-            "s3_prefix": f"s3://{settings.bucket}/{prefix}/",
-            "status": "resource_missing_outcome_unknown",
-        }
+        receipt = bundle_receipt(settings.bucket, prefix, "resource_missing_outcome_unknown")
         if not no_pod and (
             not isinstance(expected_uid, str) or not UID_PATTERN.fullmatch(expected_uid)
         ):

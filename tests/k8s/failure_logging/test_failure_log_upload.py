@@ -408,3 +408,52 @@ def test_upload_does_not_retry_a_slow_or_permanent_fault(tmp_path, monkeypatch, 
     with pytest.raises(urllib.error.URLError) as caught:
         uploader.upload_file(path, "key")
     assert caught.value is fault and len(calls) == 1 and not waits
+
+
+def test_publish_bundle_uploads_the_completion_marker_last(tmp_path):
+    """A reader that finds the marker can rely on every bundle file being stored."""
+    events: list[tuple[str, str]] = []
+
+    class Store:
+        def upload_directory(self, directory: Path, prefix: str) -> None:
+            names = sorted(path.name for path in directory.iterdir())
+            events.append(("directory", f"{prefix}:{','.join(names)}"))
+
+        def upload_file(self, path: Path, object_key: str) -> None:
+            events.append(("file", f"{object_key}={path.read_text()}"))
+
+    (tmp_path / "job.json").write_text("{}\n")
+    receipt = failure_log_upload.bundle_receipt(
+        "bucket", "_logs/job/ns/job-1/20261213T000000Z"
+    )
+
+    returned = failure_log_upload.publish_bundle(
+        Store(),
+        tmp_path,
+        "_logs/job/ns/job-1/20261213T000000Z",
+        receipt,
+        before_marker=lambda: events.append(("stage", "completion_upload")),
+    )
+
+    assert returned is receipt
+    assert events == [
+        ("directory", "_logs/job/ns/job-1/20261213T000000Z:job.json"),
+        ("stage", "completion_upload"),
+        (
+            "file",
+            "_logs/job/ns/job-1/20261213T000000Z/capture-complete.json="
+            + json.dumps(receipt)
+            + "\n",
+        ),
+    ]
+
+
+def test_bundle_receipt_names_the_folder_with_one_final_slash():
+    """The sweeper passes a prefix and the alert lookup a folder, and both get one receipt."""
+    assert failure_log_upload.bundle_receipt("b", "_logs/job/x/20261213T000000Z") == (
+        failure_log_upload.bundle_receipt("b", "_logs/job/x/20261213T000000Z/")
+    )
+    assert failure_log_upload.bundle_receipt("b", "p", "resource_missing_outcome_unknown") == {
+        "s3_prefix": "s3://b/p/",
+        "status": "resource_missing_outcome_unknown",
+    }

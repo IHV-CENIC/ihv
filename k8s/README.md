@@ -159,7 +159,11 @@ immutable default image pin.
 ### `k8s.failure_logging.failure_log_upload_settings` and `k8s.failure_logging.failure_log_upload`
 
 They resolve the Python-native destination, credentials, and canonical object prefix separately
-from direct path-style SigV4 upload transport.
+from direct path-style SigV4 upload transport. `failure_log_upload` also owns the completion
+marker of a failure bundle. `publish_bundle` uploads the bundle and then
+`capture-complete.json`, which holds the receipt from `bundle_receipt`. The failed-Job sweeper
+and the Prometheus alert capture both publish through it, so the alert capture can reuse a
+sweeper bundle.
 
 ### Kubernetes failure capture
 

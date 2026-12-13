@@ -60,8 +60,10 @@ the decision it needs.
         `api_capture.py`). Keep the strict cursor and window checks of the capture.
 11. [ ] The ChirpStack watchdog config: one dataclass in place of a Protocol that repeats 20
         of its fields. Mac bundle.
-12. [ ] One failure-bundle publish step for the failed-Job archive and the Prometheus failure
-        archive in `k8s_failure_capture.py`.
+12. [x] One failure-bundle publish step for the failed-Job archive and the Prometheus failure
+        archive (slice 5). `failure_log_upload.py` owns the marker name, the receipt, and the
+        upload order. Each path keeps its own marker read: the sweeper checks that a marker
+        exists, and the alert lookup needs the exact receipt.
 13. [ ] Fold four single-caller review-action modules into their callers. Dagster image.
 14. [ ] One Field Capture Scout-event repository in place of three.
 15. [ ] Fold the GitLab registry access check and v4 client into `gitlab_registry_diagnose`.
@@ -129,13 +131,25 @@ the decision it needs.
   imports the three callers. 1,089 monitoring, storage protection, failure logging,
   diagnostics, and image list tests passed.
 
+- Slice 5: the failed-Job sweeper and the Prometheus alert capture wrote the same completion
+  marker and receipt with their own code, and only a comment kept the two in step.
+  `failure_log_upload.py` now owns `COMPLETION_MARKER`, `bundle_receipt`, and `publish_bundle`.
+  The alert capture still reports its `completion_upload` stage before the marker upload. Two
+  new tests cover the upload order and the receipt. 595 failure logging and monitoring tests
+  passed.
+
 ## Images and Mac bundles with changed code
 
-- Dagster: slice 1 (`ingestion/odm/direct/`), slice 2 (`ingestion/sorter/`).
+- Dagster: slice 1 (`ingestion/odm/direct/`), slice 2 (`ingestion/sorter/`). The Splat
+  session also asks for `22aacc6b` (`ingestion/dagster/splat/assets.py`, the drone
+  `route_intervals`) in the next build, and it needs the live digest for its `[WAIT]` in
+  `splat/TODO.md`. A build and pin needs our approval.
 - Sorter: slice 2 (`ingestion/sorter/`).
 - Collectors and reconciliation: slice 3 (`sensors/transport/http_transport.py`,
   `sensors/thingsboard/thingsboard_transport.py`).
-- Failure-runtime, s3-mirror, and alert-audit-backup, and the Mac monitor bundle: slice 4
+- Failure-runtime, s3-mirror, and alert-audit-backup, and the Mac monitor bundle: slice 5
+  (`k8s/failure_logging/failure_log_upload.py`, `k8s/failure_logging/archive_failed_jobs.py`,
+  `k8s/monitoring/prometheus_failure_archive.py`) and slice 4
   (`common/io/prometheus.py`, `k8s/monitoring/prometheus_alert_query.py`,
   `k8s/monitoring/external_cluster_monitor.py`,
   `storage/recovery/protection/wal_archive_receipt_check.py`).
