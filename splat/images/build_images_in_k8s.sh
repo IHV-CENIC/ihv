@@ -61,7 +61,7 @@ set -euo pipefail
 #                              publishing and relay recovery
 #   KANIKO_IMAGE               executor image from the shared Kubernetes runtime-image configuration
 #   KANIKO_REGISTRY_MIRROR     registry mirror for Docker Hub pulls (default: mirror.gcr.io)
-#   KANIKO_IMAGE_DOWNLOAD_RETRY retry count for base image pulls (default: 3)
+#   KANIKO_IMAGE_DOWNLOAD_RETRY retry count for base image pulls and layer extraction (default: 3)
 #   IMAGE_ARCHIVE_PUBLISHER_IMAGE  immutable repo-owned image used for the registry push step
 #   KUBECTL_VALIDATE           set to false to skip kubectl OpenAPI validation on apply
 #   NERFSTUDIO_GIT_REF         forwarded to trainer base image build

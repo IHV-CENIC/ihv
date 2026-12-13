@@ -204,6 +204,7 @@ spec:
             - --no-push
             - --registry-mirror=__KANIKO_REGISTRY_MIRROR__
             - --image-download-retry=__KANIKO_IMAGE_DOWNLOAD_RETRY__
+            - --image-fs-extract-retry=__KANIKO_IMAGE_DOWNLOAD_RETRY__
             - --snapshot-mode=redo
             - --use-new-run
             - --verbosity=info

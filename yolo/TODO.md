@@ -189,7 +189,7 @@ done.
   move. [Finding](../tmp/tasks/yolo/semantic-worker-sam3-1207/README.md#finding) Wait: an
   upstream SAM3 commit without the import. At 03:15 UTC on December 9, `main` at `931158ed`
   still imports it in `sam3/model_builder.py`. At 19:58 UTC on December 10, `main` is still
-  `931158ed`.
+  `931158ed`. At 03:22 UTC on December 13, `main` at `e5c4f025` still imports it.
 
 - [WAIT] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
   annotation workflow. Wait: our decision to deploy a new service.

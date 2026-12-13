@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- Both Splat kaniko build templates now retry the base image unpack. The retry count is the
+  same as for the download. A registry cut during a long unpack then repeats that step, and the
+  build attempt continues. On December 13 a registry HTTP/2 GOAWAY stopped two trainer
+  qualification attempts in the unpack and one in the reproducible layer-time step. The new
+  flag covers only the unpack.
+  ([record](tmp/tasks/splat/trainer-publication-1212/README.md#unpack-retry))
+
 - Three more Splat items now wait on our decision about the absent evidence: the
   stitched-capture pipeline, the repaired and inherited geometry comparison, and the fast patch
   isolation. The West scratch claim keeps their prepared subsets, but their trainer scripts and

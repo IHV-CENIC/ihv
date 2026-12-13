@@ -166,6 +166,7 @@ def test_splat_image_profile_controls_public_submission(
         in stages["kaniko-build"]["args"]
     )
     assert "--image-download-retry=5" in stages["kaniko-build"]["args"]
+    assert "--image-fs-extract-retry=5" in stages["kaniko-build"]["args"]
     assert f"export COLMAP_IMAGE={destination}" in proc.stdout
     assert spec["volumes"][0]["secret"]["secretName"] == expected["REGISTRY_SECRET_NAME"]
     s3_secrets = {
@@ -203,6 +204,8 @@ def test_splat_image_profile_controls_public_submission(
         f"--build-arg=BASE_TRAIN_IMAGE={expected['BASE_TRAIN_IMAGE']}"
         in trainer_stages["kaniko-build"]["args"]
     )
+    for flag in ["--image-download-retry=5", "--image-fs-extract-retry=5"]:
+        assert flag in trainer_stages["kaniko-build"]["args"]
     assert f"export TRAIN_BASE_IMAGE={expected['BASE_TRAIN_IMAGE']}" in trainer.stdout
     assert "Track train base build:" not in trainer.stderr
 
