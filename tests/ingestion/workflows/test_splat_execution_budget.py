@@ -133,6 +133,36 @@ def test_gpu_startup_clock_starts_when_the_pod_is_scheduled():
     assert (early.state, early.waited_seconds) == ("within_budget", 0.0)
 
 
+def test_pod_startup_wait_reads_true_api_conditions():
+    """Owners and workers read the same scheduling and mount times from a Pod status."""
+    from datetime import datetime, timezone
+
+    from ingestion.workflows.splat_execution_budget import pod_startup_wait
+
+    def condition(kind, status, at):
+        return {"type": kind, "status": status, "lastTransitionTime": f"2026-12-12T{at}Z"}
+
+    now = datetime(2026, 12, 12, 23, 10, tzinfo=timezone.utc)
+    status = {
+        "conditions": [
+            condition("PodScheduled", "True", "23:00:00"),
+            condition("PodReadyToStartContainers", "True", "23:01:30"),
+            condition("Ready", "False", "23:00:00"),
+        ]
+    }
+    wait = pod_startup_wait(status, now=now)
+    assert (wait.state, wait.waited_seconds, wait.mounts_ready_seconds) == (
+        "soft_limit",
+        600,
+        90,
+    )
+    status["conditions"][1]["status"] = "False"
+    assert pod_startup_wait(status, now=now).mounts_ready_seconds is None
+    unscheduled = {"conditions": [condition("PodScheduled", "False", "23:00:00")]}
+    assert pod_startup_wait(unscheduled, now=now) is None
+    assert pod_startup_wait({}, now=now) is None
+
+
 def test_gpu_outer_budget_covers_queue_input_solver_and_publication():
     """The outer cap must not cut off the accepted native compute interval."""
     from ingestion.workflows.splat_execution_budget import gpu_compute_budget

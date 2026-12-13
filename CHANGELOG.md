@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+- The guarded Splat trainer now starts its GPU idle clock at scheduling. One 300-second soft
+  and 900-second hard budget then spans the whole allocation. The trainer reads its own Pod as
+  the new `splat-gpu-worker` ServiceAccount, which can only get Pods. It logs the wait and the
+  mount delay. COLMAP receipts record an attempt that starts after 300 seconds. The executor
+  logs the GPU wait of a mount retry. The code ships with the next trainer and Dagster images.
+  ([record](tmp/tasks/splat/gpu-worker-clock-1212/README.md))
+
 - 14 Splat items now wait on our decision about the absent evidence. Each one continues state
   recorded only in `tmp/tasks/splat/`. The West claim `map-direct-odm-scratch-west-v1` keeps
   209 Splat work folders, and the pinned research images keep the worker scripts.

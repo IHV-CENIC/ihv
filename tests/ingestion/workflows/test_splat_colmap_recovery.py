@@ -11,18 +11,39 @@ from tests.support.k8s_manifest_support import pod_spec_of
 class FakeCluster:
     """Expose deterministic Jobs and simulate one transient interruption."""
 
-    def __init__(self, *, failure_reason: str = "Evicted", stall_gpu: bool = False) -> None:
+    def __init__(
+        self,
+        *,
+        failure_reason: str = "Evicted",
+        stall_gpu: bool = False,
+        start_gpu_after: int | None = None,
+    ) -> None:
         self.jobs = {}
         self.launched = []
         self.failure_reason = failure_reason
         self.failed_matching = False
         self.stall_gpu = stall_gpu
         self.stalled_job = ""
+        self.start_gpu_after = start_gpu_after
+        self.started_job = ""
         self.deleted = []
 
     def request(self, path, *, method="GET", payload=None, query=None, **kwargs):
         if path.endswith("/pods") and query["labelSelector"] == f"job-name={self.stalled_job}":
             return {"items": [_unstarted_gpu_pod(self.stalled_job, waited=905)]}
+        if path.endswith("/pods") and query["labelSelector"] == f"job-name={self.started_job}":
+            # The attempt completes after the owner has seen its started pod.
+            [job] = [
+                job for job in self.jobs.values() if job["metadata"]["uid"] == self.started_job
+            ]
+            job["status"]["conditions"] = [
+                {"type": "Complete", "status": "True", "reason": "Succeeded"}
+            ]
+            return {
+                "items": [
+                    _started_gpu_pod(self.started_job, started_after=self.start_gpu_after)
+                ]
+            }
         if method == "DELETE":
             self.deleted.append((path, payload))
             self.jobs.pop(path)
@@ -54,6 +75,10 @@ class FakeCluster:
             if stage == "matches" and self.stall_gpu and not self.failed_matching:
                 self.failed_matching = True
                 self.stalled_job = metadata["name"]
+                reason = ""
+            if stage == "matches" and self.start_gpu_after is not None:
+                self.failed_matching = True
+                self.started_job = metadata["name"]
                 reason = ""
             if stage == "matches" and not self.failed_matching:
                 self.failed_matching = True
@@ -115,6 +140,34 @@ def _unstarted_gpu_pod(job: str, *, waited: int, mounted_after: int | None = Non
             ],
         },
     }
+
+
+def _started_gpu_pod(
+    job: str, *, started_after: int, restarted_after: int | None = None
+) -> dict:
+    """Return a GPU pod of ``job`` whose main container started after scheduling.
+
+    The pod became ready to start containers 40 seconds after scheduling. With
+    ``restarted_after``, the running container replaced one that started first.
+    """
+    pod = _unstarted_gpu_pod(job, waited=2000, mounted_after=40)
+    scheduled = datetime.fromisoformat(
+        pod["status"]["conditions"][0]["lastTransitionTime"].replace("Z", "+00:00")
+    )
+
+    def stamp(offset: int) -> str:
+        return (scheduled + timedelta(seconds=offset)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    status = pod["status"]
+    status["phase"] = "Running"
+    container = status["containerStatuses"][0]
+    if restarted_after is None:
+        container["state"] = {"running": {"startedAt": stamp(started_after)}}
+    else:
+        container["restartCount"] = 1
+        container["state"] = {"running": {"startedAt": stamp(restarted_after)}}
+        container["lastState"] = {"terminated": {"startedAt": stamp(started_after)}}
+    return pod
 
 
 def plan():
@@ -286,6 +339,62 @@ def test_pod_startup_record_reads_only_unstarted_gpu_pods(change, expected):
         assert (wait["state"], wait["mounts_ready_seconds"]) == expected
 
 
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ("slow", ("soft_limit", 400.0, 40.0)),
+        ("fast", ("within_budget", 100.0, 40.0)),
+        ("restarted", ("soft_limit", 400.0, 40.0)),
+        ("unstarted", None),
+        ("cpu-only", None),
+    ],
+)
+def test_started_gpu_record_measures_until_the_first_main_container_start(change, expected):
+    """The wait ends at the earliest main-container start, including a restarted one."""
+    pod = _started_gpu_pod("job", started_after=100 if change == "fast" else 400)
+    if change == "restarted":
+        pod = _started_gpu_pod("job", started_after=400, restarted_after=1200)
+    elif change == "unstarted":
+        pod = _unstarted_gpu_pod("job", waited=400)
+    elif change == "cpu-only":
+        pod["spec"]["containers"][0]["resources"] = {"limits": {"cpu": "8"}}
+    record = recovery._started_gpu_record(pod)
+    if expected is None:
+        assert record is None
+    else:
+        assert (record["pod"], record["node"]) == ("job-pod", "test-gpu")
+        assert (
+            record["state"],
+            record["waited_seconds"],
+            record["mounts_ready_seconds"],
+        ) == expected
+
+
+@pytest.mark.parametrize(("started_after", "recorded"), [(400, True), (100, False)])
+def test_colmap_records_a_gpu_attempt_that_started_after_the_soft_limit(
+    monkeypatch, started_after, recorded
+):
+    """A match attempt that started late keeps its wait and mount delay in the receipt."""
+    cluster = FakeCluster(start_gpu_after=started_after)
+    clock = iter(range(0, 10**7, 60))
+    monkeypatch.setattr(recovery.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(recovery.time, "sleep", lambda seconds: None)
+    receipts = []
+    recovery.run_colmap_phases(plan(), cluster, receipts.append)
+    [matches] = [r for r in receipts if r["stage"] == "matches" and r["status"] == "complete"]
+    if recorded:
+        assert matches["gpu_startup"] == {
+            "pod": f"{cluster.started_job}-pod",
+            "node": "test-gpu",
+            "state": "soft_limit",
+            "waited_seconds": 400.0,
+            "mounts_ready_seconds": 40.0,
+        }
+    else:
+        assert "gpu_startup" not in matches
+    assert cluster.deleted == []
+
+
 class PodListClient:
     """Answer pod listings with fixed pods and record Job deletes."""
 
@@ -313,15 +422,17 @@ def test_release_skips_an_attempt_with_a_running_pod():
     running = _unstarted_gpu_pod("job", waited=905)
     running["status"]["phase"] = "Running"
     running["status"]["containerStatuses"][0]["state"] = {"running": {}}
-    client = PodListClient([_unstarted_gpu_pod("job", waited=905), running])
-    assert recovery._release_stalled_gpu(client, JOB) is None
+    client = PodListClient([])
+    owned = [_unstarted_gpu_pod("job", waited=905), running]
+    assert recovery._release_stalled_gpu(client, JOB, owned) is None
     assert client.deletes == []
 
 
 def test_release_skips_the_delete_when_the_job_changed():
     """A 409 from the resource-version precondition waits for the next check."""
-    client = PodListClient([_unstarted_gpu_pod("job", waited=905)], delete_status=409)
-    assert recovery._release_stalled_gpu(client, JOB) is None
+    client = PodListClient([], delete_status=409)
+    owned = [_unstarted_gpu_pod("job", waited=905)]
+    assert recovery._release_stalled_gpu(client, JOB, owned) is None
     assert client.deletes == [
         {
             "propagationPolicy": "Background",

@@ -831,13 +831,14 @@ done.
   `ingestion/deploy/runtime-images.env`, which ships the release code.
   [Record](../tmp/tasks/splat/gpu-startup-idle-1212/README.md)
 
-- [ ] Carry the GPU startup wait into the worker idle clock, so that one 300-second soft and
-      900-second hard budget spans the whole allocation. The worker needs the scheduling time
-      of its Pod, from a downward-API annotation that the owner sets or from read access to its
-      own Pod. Also record the scheduling wait and the mount delay for Pods that start after
-      the soft limit and for GPU Pods that the mount retry replaces at 300 seconds. Ship the
-      change in the next trainer image.
-      [Record](../tmp/tasks/splat/gpu-startup-idle-1212/README.md)
+- [WAIT] Carry the GPU startup wait into the worker idle clock, so that one 300-second soft and
+  900-second hard budget spans the whole allocation. The guarded trainer reads its own Pod as
+  `splat-gpu-worker`. It credits the wait since scheduling and logs the wait and the mount
+  delay. The ServiceAccount and its get-only Role are live. A failed read keeps the clock that
+  starts with Python. COLMAP receipts record an attempt that starts after 300 seconds. The
+  executor logs the GPU wait of a mount retry. Wait: the thin trainer build in "Qualify trainer
+  publication", and the next Dagster image build and pin.
+  [Record](../tmp/tasks/splat/gpu-worker-clock-1212/README.md)
 
 - [WAIT] Recover all four comparisons independently. Keep both verified perpendicular
   checkpoints, the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel

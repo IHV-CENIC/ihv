@@ -20,7 +20,11 @@ from ingestion.kubernetes.kubernetes_job_manifest import (
     kubernetes_job_resources,
 )
 from ingestion.workflows.splat_capture_planning import content_id
-from ingestion.workflows.splat_execution_budget import gpu_startup_wait
+from ingestion.workflows.splat_execution_budget import (
+    GpuStartupWait,
+    api_time,
+    pod_startup_wait,
+)
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
@@ -166,11 +170,6 @@ def _request(client: KubernetesServiceAccountClient, path: str, **kwargs: Any) -
             time.sleep(2**retry)
 
 
-def _api_time(value: str | None) -> datetime | None:
-    """Parse an API server timestamp such as ``2026-12-12T23:00:00Z``."""
-    return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
-
-
 def _requests_gpu(spec: Mapping[str, Any]) -> bool:
     """Return whether a pod spec asks for at least one NVIDIA GPU."""
     return any(
@@ -206,28 +205,69 @@ def _pod_startup_record(pod: Mapping[str, Any], now: datetime) -> dict[str, Any]
         return None
     if not _requests_gpu(spec) or _main_container_started(status):
         return None
-    true_at = {
-        condition["type"]: _api_time(condition.get("lastTransitionTime"))
-        for condition in status.get("conditions", [])
-        if condition.get("status") == "True"
-    }
-    scheduled_at = true_at.get("PodScheduled")
-    if scheduled_at is None:
+    wait = pod_startup_wait(status, now=now)
+    return None if wait is None else _startup_record(pod, wait)
+
+
+def _started_gpu_record(pod: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Measure a GPU pod from scheduling until its first main container started.
+
+    Returns:
+        The record of :func:`_pod_startup_record`, measured at the earliest main-container
+        start. ``None`` for CPU pods and for pods without a started main container.
+    """
+    spec, status = pod.get("spec", {}), pod.get("status", {})
+    starts = [
+        api_time(run["startedAt"])
+        for container in status.get("containerStatuses", [])
+        for run in (
+            container.get("state", {}).get("running"),
+            container.get("state", {}).get("terminated"),
+            container.get("lastState", {}).get("terminated"),
+        )
+        if run and run.get("startedAt")
+    ]
+    if not starts or not _requests_gpu(spec):
         return None
-    wait = gpu_startup_wait(
-        scheduled_at=scheduled_at, now=now, ready_at=true_at.get("PodReadyToStartContainers")
-    )
+    wait = pod_startup_wait(status, now=min(starts))
+    return None if wait is None else _startup_record(pod, wait)
+
+
+def _startup_record(pod: Mapping[str, Any], wait: GpuStartupWait) -> dict[str, Any]:
+    """Name the pod and node of a measured startup wait."""
     return {
-        "pod": metadata["name"],
-        "node": spec.get("nodeName"),
+        "pod": pod["metadata"]["name"],
+        "node": pod.get("spec", {}).get("nodeName"),
         "state": wait.state,
         "waited_seconds": wait.waited_seconds,
         "mounts_ready_seconds": wait.mounts_ready_seconds,
     }
 
 
-def _release_stalled_gpu(
+def _owned_pods(
     client: KubernetesServiceAccountClient, job: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """List the pods that the exact Job attempt controls."""
+    metadata = job["metadata"]
+    listed = _request(
+        client,
+        f"/api/v1/namespaces/{metadata['namespace']}/pods",
+        query={"labelSelector": f"job-name={metadata['name']}"},
+    )
+    return [
+        pod
+        for pod in listed.get("items", [])
+        if any(
+            ref.get("uid") == metadata["uid"]
+            for ref in pod["metadata"].get("ownerReferences", [])
+        )
+    ]
+
+
+def _release_stalled_gpu(
+    client: KubernetesServiceAccountClient,
+    job: Mapping[str, Any],
+    owned: list[dict[str, Any]],
 ) -> dict[str, Any] | None:
     """Delete the exact attempt when its GPU pod reaches the hard idle limit unstarted.
 
@@ -235,19 +275,10 @@ def _release_stalled_gpu(
     workspace claim keeps every earlier output. UID and resource-version preconditions skip
     the delete when the Job changed after it was read, and the next check reads it again.
     The caller treats the returned condition as an interruption and submits the next attempt.
+    ``owned`` holds the attempt's pods from one listing.
     """
     metadata = job["metadata"]
     namespace, name, uid = metadata["namespace"], metadata["name"], metadata["uid"]
-    listed = _request(
-        client,
-        f"/api/v1/namespaces/{namespace}/pods",
-        query={"labelSelector": f"job-name={name}"},
-    )
-    owned = [
-        pod
-        for pod in listed.get("items", [])
-        if any(ref.get("uid") == uid for ref in pod["metadata"].get("ownerReferences", []))
-    ]
     if any(_main_container_started(pod.get("status", {})) for pod in owned):
         return None
     now = datetime.now(timezone.utc)
@@ -305,6 +336,7 @@ def _watch(client: KubernetesServiceAccountClient, job: dict[str, Any]) -> tuple
     deadline = time.monotonic() + job["spec"]["activeDeadlineSeconds"] + 120
     requests_gpu = _requests_gpu(job["spec"]["template"]["spec"])
     next_gpu_check = time.monotonic()
+    start_record: dict[str, Any] | None = None
     while time.monotonic() < deadline:
         current = _request(client, path)
         if (
@@ -314,10 +346,16 @@ def _watch(client: KubernetesServiceAccountClient, job: dict[str, Any]) -> tuple
             raise RuntimeError(f"COLMAP Job identity mismatch: {metadata['name']}")
         for condition in current.get("status", {}).get("conditions", []):
             if condition["status"] == "True" and condition["type"] in {"Complete", "Failed"}:
+                if start_record and start_record["state"] != "within_budget":
+                    condition = {**condition, "gpu_startup": start_record}
                 return str(current["metadata"]["uid"]), condition
         if requests_gpu and time.monotonic() >= next_gpu_check:
             next_gpu_check = time.monotonic() + _GPU_CHECK_SECONDS
-            released = _release_stalled_gpu(client, current)
+            owned = _owned_pods(client, current)
+            start_record = start_record or next(
+                (record for pod in owned if (record := _started_gpu_record(pod))), None
+            )
+            released = _release_stalled_gpu(client, current, owned)
             if released:
                 return str(current["metadata"]["uid"]), released
         time.sleep(10)

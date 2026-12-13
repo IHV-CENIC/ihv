@@ -1,0 +1,32 @@
+# Identity of the guarded Splat trainer. The trainer reads its own Pod once at start,
+# so that the GPU idle clock starts at scheduling, before image pulls and mounts.
+# The Role grants get on Pods only: no list, watch, change, or Secret access.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: splat-gpu-worker
+  namespace: ihv-cenic
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: splat-gpu-worker-pod-reader
+  namespace: ihv-cenic
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: splat-gpu-worker-pod-reader
+  namespace: ihv-cenic
+subjects:
+  - kind: ServiceAccount
+    name: splat-gpu-worker
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: splat-gpu-worker-pod-reader

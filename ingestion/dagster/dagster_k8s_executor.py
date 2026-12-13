@@ -21,7 +21,7 @@ from dagster._core.execution.stats import StepEventStatus  # type: ignore[import
 from dagster_k8s import k8s_job_executor  # type: ignore[import-not-found]
 from dagster_k8s.executor import K8sStepHandler  # type: ignore[import-not-found]
 
-from ingestion.workflows.splat_execution_budget import gpu_startup_wait
+from ingestion.workflows.splat_execution_budget import GpuStartupWait, gpu_startup_wait
 
 
 _TERMINAL_FAILURE_CONDITIONS = {"Failed", "FailureTarget"}
@@ -125,6 +125,20 @@ def _requests_gpu(spec: Any) -> bool:
     return False
 
 
+def _gpu_startup(pod: Any, now: datetime) -> GpuStartupWait | None:
+    """Measure a GPU pod's wait since scheduling. ``None`` for other pods."""
+    scheduled = _true_condition(pod.status, "PodScheduled")
+    scheduled_at = getattr(scheduled, "last_transition_time", None)
+    if scheduled_at is None or not _requests_gpu(pod.spec):
+        return None
+    ready = _true_condition(pod.status, "PodReadyToStartContainers")
+    return gpu_startup_wait(
+        scheduled_at=scheduled_at,
+        now=now,
+        ready_at=getattr(ready, "last_transition_time", None),
+    )
+
+
 def release_stalled_gpu_pods(
     api_client: Any,
     *,
@@ -160,17 +174,8 @@ def release_stalled_gpu_pods(
     for pod in _job_pods_before_start(
         api_client, job_name=job_name, namespace=namespace, pods=pods, include_init=False
     ):
-        scheduled = _true_condition(pod.status, "PodScheduled")
-        scheduled_at = getattr(scheduled, "last_transition_time", None)
-        if scheduled_at is None or not _requests_gpu(pod.spec):
-            continue
-        ready = _true_condition(pod.status, "PodReadyToStartContainers")
-        wait = gpu_startup_wait(
-            scheduled_at=scheduled_at,
-            now=now,
-            ready_at=getattr(ready, "last_transition_time", None),
-        )
-        if wait.state != "hard_limit":
+        wait = _gpu_startup(pod, now)
+        if wait is None or wait.state != "hard_limit":
             continue
         if _delete_observed_pod(api_client, pod, namespace):
             released.append(
@@ -246,9 +251,11 @@ def _check_step_health_after_kubernetes_retries(
 
     step_key = self._get_step_key(step_handler_context)
     job_name = self._get_k8s_step_job_name(step_handler_context)
-    container_context = self._get_container_context(step_handler_context)
+    namespace = self._get_container_context(step_handler_context).namespace
+    if not namespace:
+        raise ValueError(f"Kubernetes job {job_name} for step {step_key} has no namespace.")
     status = self._api_client.get_job_status(
-        namespace=container_context.namespace,
+        namespace=namespace,
         job_name=job_name,
     )
     if not status:
@@ -280,16 +287,12 @@ def _check_step_health_after_kubernetes_retries(
             )
     else:
         # One listing serves both checks. A released pod is not retried again.
-        pods = list(
-            self._api_client.get_pods_in_job(
-                job_name=job_name, namespace=container_context.namespace
-            )
-        )
+        pods = list(self._api_client.get_pods_in_job(job_name=job_name, namespace=namespace))
         released_names = set()
         for released in release_stalled_gpu_pods(
             self._api_client,
             job_name=job_name,
-            namespace=container_context.namespace,
+            namespace=namespace,
             pods=pods,
         ):
             released_names.add(released["pod"])
@@ -303,16 +306,24 @@ def _check_step_health_after_kubernetes_retries(
                 if mounts is None
                 else f"mounts ready after {mounts:.0f} s",
             )
+        remaining = {
+            pod.metadata.name: pod for pod in pods if pod.metadata.name not in released_names
+        }
+        now = datetime.now(timezone.utc)
         for pod_name in retry_stalled_mount_pods(
             self._api_client,
             job_name=job_name,
-            namespace=container_context.namespace,
-            pods=[pod for pod in pods if pod.metadata.name not in released_names],
+            namespace=namespace,
+            pods=list(remaining.values()),
         ):
+            wait = _gpu_startup(remaining[pod_name], now)
             step_handler_context.get_step_context(step_key).log.warning(
-                "Replaced pre-start pod %s after five minutes of mount failure; "
+                "Replaced pre-start pod %s after five minutes of mount failure%s; "
                 "Kubernetes Job backoff controls remaining retries.",
                 pod_name,
+                ""
+                if wait is None
+                else f" (GPU idle {wait.waited_seconds:.0f} s since scheduling)",
             )
     return CheckStepHealthResult.healthy()
 

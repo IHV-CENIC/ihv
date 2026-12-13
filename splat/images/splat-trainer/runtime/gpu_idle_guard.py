@@ -1,20 +1,103 @@
 """Apply the user GPU idle budget to a native process and its descendants."""
 
 import csv
+from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
 import signal
 import subprocess
 import time
-from ingestion.workflows.splat_execution_budget import GpuIdleBudget
+
+from ingestion.workflows.splat_execution_budget import GpuIdleBudget, pod_startup_wait
+from k8s.runtime.k8s_service_account import (
+    KubernetesApiError,
+    KubernetesServiceAccountClient,
+)
 
 
-def run_guarded(command, *, log, trace, policy, timeout, poll_seconds=1):
+def read_own_pod(
+    *, client_factory=KubernetesServiceAccountClient.from_environment, environ=os.environ
+):
+    """Get this Pod from the API server by its downward-API name and namespace.
+
+    Args:
+        client_factory: Builds the service-account client.
+        environ: Supplies ``POD_NAMESPACE`` and ``POD_NAME``.
+
+    Returns:
+        The Pod in API form.
+
+    Raises:
+        KeyError: The Pod identity is absent from ``environ``.
+        OSError: The projected token is absent or the API server is unreachable.
+        KubernetesApiError: The API server refused the read.
+    """
+    path = f"/api/v1/namespaces/{environ['POD_NAMESPACE']}/pods/{environ['POD_NAME']}"
+    return client_factory().request(path, timeout=10)
+
+
+def measure_startup_idle(read_pod, *, utc_now=lambda: datetime.now(timezone.utc)):
+    """Return the GPU idle seconds before this process started, and log the record.
+
+    Kubernetes binds the GPU at scheduling. Image pulls and volume mounts then run before
+    this process can observe the device. When the read fails, the clock starts with Python
+    as before, and the owner release still bounds the time before the container starts.
+
+    Args:
+        read_pod: Returns this Pod in API form.
+        utc_now: Returns the current UTC time after the read.
+
+    Returns:
+        Seconds since scheduling, or ``0.0`` when the scheduling time is unknown.
+    """
+    try:
+        status = read_pod().get("status") or {}
+        wait = pod_startup_wait(status, now=utc_now())
+    except (KeyError, OSError, KubernetesApiError, ValueError) as error:
+        record = {"state": "unknown", "error": type(error).__name__}
+    else:
+        record = (
+            {"state": "unknown", "error": "NoSchedulingTime"}
+            if wait is None
+            else {
+                "state": wait.state,
+                "waited_seconds": wait.waited_seconds,
+                "mounts_ready_seconds": wait.mounts_ready_seconds,
+            }
+        )
+    print(json.dumps({"gpu_startup": record}), flush=True)
+    return record.get("waited_seconds", 0.0)
+
+
+def run_guarded(
+    command, *, log, trace, policy, timeout, poll_seconds=1, startup_idle_seconds=0.0
+):
+    """Run a command and stop it when the GPU stays idle past the hard limit.
+
+    Args:
+        command: Worker command and arguments.
+        log: Stream for the worker's combined output.
+        trace: CSV file of GPU utilization samples that the worker appends.
+        policy: ``soft_seconds`` and ``hard_seconds`` of the idle budget.
+        timeout: Compute seconds allowed after this process starts.
+        poll_seconds: Seconds between idle checks.
+        startup_idle_seconds: GPU idle time before this process started, from
+            :func:`measure_startup_idle`.
+
+    Raises:
+        ValueError: The policy or the startup idle time is invalid.
+        TimeoutError: The GPU stayed idle for the hard limit.
+        subprocess.TimeoutExpired: The compute timeout ended.
+        subprocess.CalledProcessError: The worker failed.
+    """
+    if not (math.isfinite(startup_idle_seconds) and startup_idle_seconds >= 0):
+        raise ValueError("The startup idle time must be finite and not negative")
     trace = Path(trace)
     started = time.monotonic()
     clock = GpuIdleBudget(
-        started_at=started,
+        started_at=started - startup_idle_seconds,
         soft_seconds=policy["soft_seconds"],
         hard_seconds=policy["hard_seconds"],
     )

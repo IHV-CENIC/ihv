@@ -7,6 +7,7 @@ iterations, frame selection or geometry acceptance. Callers retain shared Job co
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 import math
@@ -190,8 +191,9 @@ def gpu_startup_wait(
 
     Kubernetes binds the GPU when it schedules the Pod. Image pulls, volume mounts and init
     containers then run before the worker clock in :class:`GpuIdleBudget` can start. Owners
-    outside the container therefore measure this interval from the scheduling time. The
-    worker clock still starts at zero, so each interval has its own 900-second bound.
+    outside the container measure this interval from the scheduling time. The guarded
+    trainer reads the same time from its own Pod and continues the interval in its idle
+    clock, so one bound spans the allocation. A worker without that read starts at zero.
 
     Args:
         scheduled_at: Time of the Pod's ``PodScheduled=True`` transition.
@@ -205,6 +207,36 @@ def gpu_startup_wait(
     state = GpuIdleBudget(started_at=0.0).observe(now=waited, gpu_active=False)
     ready = None if ready_at is None else max(0.0, (ready_at - scheduled_at).total_seconds())
     return GpuStartupWait(state=state, waited_seconds=waited, mounts_ready_seconds=ready)
+
+
+def api_time(value: str) -> datetime:
+    """Parse an API server timestamp such as ``2026-12-12T23:00:00Z``."""
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def pod_startup_wait(status: Mapping[str, Any], *, now: datetime) -> GpuStartupWait | None:
+    """Measure the startup wait from the true conditions of a Pod status in API form.
+
+    The COLMAP owner reads other Pods with this function, and the trainer reads its own Pod.
+
+    Args:
+        status: The ``status`` object of a Pod as the API server returns it.
+        now: Current time on a clock comparable with the API server.
+
+    Returns:
+        The wait since ``PodScheduled`` became true, or ``None`` before scheduling.
+    """
+    true_at = {
+        condition["type"]: api_time(condition["lastTransitionTime"])
+        for condition in status.get("conditions") or []
+        if condition.get("status") == "True" and condition.get("lastTransitionTime")
+    }
+    scheduled_at = true_at.get("PodScheduled")
+    if scheduled_at is None:
+        return None
+    return gpu_startup_wait(
+        scheduled_at=scheduled_at, now=now, ready_at=true_at.get("PodReadyToStartContainers")
+    )
 
 
 def gpu_compute_budget() -> dict[str, int]:

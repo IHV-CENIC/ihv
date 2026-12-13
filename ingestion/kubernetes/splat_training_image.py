@@ -7,12 +7,19 @@ import json
 import re
 from pathlib import PurePosixPath
 
+GPU_WORKER_SERVICE_ACCOUNT = "splat-gpu-worker"
+"""Identity that can only get Pods, so that the trainer reads its own scheduling time."""
+
+_POD_IDENTITY = {"POD_NAME": "metadata.name", "POD_NAMESPACE": "metadata.namespace"}
+
 
 def use_training_runtime_image(job: dict, *, image: str, input_model_hashes: dict) -> dict:
     """Keep placement and resources while replacing the legacy source mount with an image.
 
     Model identities remain small run data. The image owns the execution guard,
     input staging, cache loader, native checks, training, evaluation and export.
+    The Pod runs as ``splat-gpu-worker`` with its own name and namespace, so the guard
+    can start the GPU idle clock at scheduling instead of at container start.
     """
     if not re.fullmatch(r"[^\s@]+@sha256:[0-9a-f]{64}", image):
         raise ValueError("A digest-pinned trainer runtime image is required")
@@ -57,9 +64,17 @@ def use_training_runtime_image(job: dict, *, image: str, input_model_hashes: dic
             input_model_hashes, sort_keys=True, separators=(",", ":")
         ),
     }
-    container["env"] = [row for row in env if row["name"] not in updates] + [
-        {"name": name, "value": value} for name, value in updates.items()
-    ]
+    container["env"] = (
+        [row for row in env if row["name"] not in updates.keys() | _POD_IDENTITY.keys()]
+        + [{"name": name, "value": value} for name, value in updates.items()]
+        + [
+            {"name": name, "valueFrom": {"fieldRef": {"fieldPath": path}}}
+            for name, path in _POD_IDENTITY.items()
+        ]
+    )
+    pod.update(
+        serviceAccountName=GPU_WORKER_SERVICE_ACCOUNT, automountServiceAccountToken=True
+    )
     pod["volumes"] = [volume for volume in volumes if volume["name"] != "code"]
     container["volumeMounts"] = [
         mount for mount in container.get("volumeMounts", []) if mount["name"] != "code"

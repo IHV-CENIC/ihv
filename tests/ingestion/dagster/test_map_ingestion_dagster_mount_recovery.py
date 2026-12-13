@@ -201,15 +201,13 @@ def test_gpu_release_counts_init_container_time(release, client):
     ]
 
 
-def test_step_health_releases_a_stalled_gpu_pod_once(client):
-    """The step log names the released pod and its incomplete mounts. One delete runs."""
+def _healthy_step_warning(client):
+    """Run one health check of a running step and return its single warning call."""
     pytest.importorskip("dagster_k8s")
     from ingestion.dagster.dagster_k8s_executor import (
         _check_step_health_after_kubernetes_retries,
     )
 
-    _gpu_pod(client, waited=905)
-    client.core_api.list_namespaced_event.return_value = NS(items=[NS(reason="FailedMount")])
     client.get_job_status.return_value = NS(conditions=[], succeeded=0, failed=0)
     handler = Mock()
     handler._api_client = client
@@ -222,5 +220,45 @@ def test_step_health_releases_a_stalled_gpu_pod_once(client):
     client.core_api.delete_namespaced_pod.assert_called_once()
     warning = context.get_step_context.return_value.log.warning
     warning.assert_called_once()
-    assert "worker-1" in warning.call_args.args
-    assert "mounts incomplete" in warning.call_args.args
+    return warning.call_args
+
+
+def test_step_health_needs_the_job_namespace(client):
+    """A step without a namespace fails before any Kubernetes read, as the client would."""
+    pytest.importorskip("dagster_k8s")
+    from ingestion.dagster.dagster_k8s_executor import (
+        _check_step_health_after_kubernetes_retries,
+    )
+
+    handler = Mock()
+    handler._api_client = client
+    handler._get_k8s_step_job_name.return_value = "report-step"
+    handler._get_container_context.return_value = NS(namespace=None)
+    with pytest.raises(ValueError, match="namespace"):
+        _check_step_health_after_kubernetes_retries(handler, Mock())
+    client.get_job_status.assert_not_called()
+
+
+def test_step_health_releases_a_stalled_gpu_pod_once(client):
+    """The step log names the released pod and its incomplete mounts. One delete runs."""
+    _gpu_pod(client, waited=905)
+    client.core_api.list_namespaced_event.return_value = NS(items=[NS(reason="FailedMount")])
+    warning = _healthy_step_warning(client)
+    assert "worker-1" in warning.args
+    assert "mounts incomplete" in warning.args
+
+
+def test_step_health_records_the_gpu_wait_of_a_mount_retry(client):
+    """A GPU pod that the mount retry replaces logs its idle time since scheduling."""
+    _gpu_pod(client, waited=320)
+    client.core_api.list_namespaced_event.return_value = NS(items=[NS(reason="FailedMount")])
+    warning = _healthy_step_warning(client)
+    assert "worker-1" in warning.args
+    assert " (GPU idle 320 s since scheduling)" in warning.args
+
+
+def test_step_health_adds_no_gpu_wait_for_a_cpu_mount_retry(client):
+    """A CPU pod keeps the plain mount retry message."""
+    warning = _healthy_step_warning(client)
+    assert "worker-1" in warning.args
+    assert not any("GPU" in str(arg) for arg in warning.args)
