@@ -890,6 +890,15 @@ done.
   [Check](tmp/tasks/dev/data-protection-check-1213/README.md) Wait: the December 14 run, after
   the Mac Studio backup at 09:20 UTC.
 
+- [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
+  `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in
+  `IHV/SORTED/BLOCKS/B-North/2026-07-23/m3m/DJI_202607231342_008/` stop at 1 MiB, and the `_D`
+  sidecar ends inside record 2,834 of about 3,865. A listing of all 1,984,876 objects in the
+  bucket found no other copy. The missing records cover the return and landing, so the Splat
+  frame selection loses no sensor pass. Wait: an original copy from the flight's SD card or
+  upload computer, which only we can supply.
+  [Record](tmp/tasks/splat/route-frames-1213/README.md#truncated-sidecar)
+
 - [x] Warn when a DJI SRT sidecar is cut short. The sorter warned only at a 4 MiB multiple, so
       it missed the two 1 MiB B-North sidecars of clip 0005 on July 23. It now warns at any 1
       MiB multiple and when a DJI sidecar ends inside its last record. The warning comes with
