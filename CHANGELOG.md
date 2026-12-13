@@ -6,7 +6,7 @@
   On the H4 model, with 2,510 images and 1,026 cells, the planner peaked at 168 MB. On
   synthetic tiles, the compositor resident memory grew linearly to 4.09 GB for 5.59 GB of
   source splats. The tool contract now gives the measured memory rule. For the real 100-patch
-  run the rule gives 2.43 GB, against a cgroup peak near 8.0 GB.
+  run the rule gives 2.43 GB. That run recorded 2.31 GB for Node and a cgroup peak near 8.0 GB.
   ([record](tmp/tasks/splat/composition-scale-1213/README.md))
 
 - The Splat profiles now pin `colmap-runner@sha256:a511874a…`, which carries the compiled
