@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- The Map web app runs frontend `823d75de` from pipeline #365, with the **3D splats** menu. The
+  live menu lists the published P splat of July 24 and opens it in the viewer. We applied only
+  the frontend manifest, which also added the `ry-gpu-06` exclusion of December 12.
+  ([record](tmp/tasks/splat/map-splat-panel-1213/README.md#deploy-of-december-13))
 - The East mirror writer and reader pin `ihv-s3-mirror@sha256:4877d9b5…`, and the writer
   requests 1 core with a 1.2-core limit. The writer run of December 13 was the first after a
   full receipt. It reused the proofs of 1,021,069 files, checksummed only 7,565 changed files,
