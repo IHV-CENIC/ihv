@@ -145,11 +145,16 @@ def select_patch_views(
     minimum_train_views=32,
     minimum_point_training_views=3,
     coverage_cells_per_core=8,
+    minimum_core_support_points=100,
 ):
     """Preserve spatial training-track support before selecting held-out evaluation views.
 
     Coverage estimates count distinct training observations, not native admission's
     ray-angle or feature-binding checks. Native input admission remains required.
+
+    The compositor keeps only the Gaussians whose means fall in a tile's core. A tile whose
+    selected training views support fewer than ``minimum_core_support_points`` core points
+    gets the ``insufficient_core_support`` hold, even when its context is well supported.
     """
     import numpy as np
     from collections import Counter
@@ -164,6 +169,7 @@ def select_patch_views(
             minimum_train_views,
             minimum_point_training_views,
             coverage_cells_per_core,
+            minimum_core_support_points,
         ]
     ):
         raise ValueError("Positive integer view budgets and coverage settings are required")
@@ -175,6 +181,12 @@ def select_patch_views(
     boxes = np.asarray([t["context_bounds"] for t in grid["tiles"]])
     scores = np.zeros((len(boxes), len(ids)), dtype=np.int32)
     support = np.zeros(len(boxes), dtype=np.int64)
+    # Cores are half-open, and only tiles on the outer maximum include that boundary.
+    cores = np.asarray([t["bounds"] for t in grid["tiles"]])
+    last_x = np.asarray([bool(t["last_x"]) for t in grid["tiles"]])
+    last_y = np.asarray([bool(t["last_y"]) for t in grid["tiles"]])
+    core_support = np.zeros(len(boxes), dtype=np.int64)
+    core_tracks = [[] for _ in boxes]
 
     def view_split(index):
         name = poses[ids[index]]["image"]
@@ -198,6 +210,13 @@ def select_patch_views(
                 continue
             support[hits] += 1
             scores[np.ix_(hits, obs)] += 1
+            owners = hits[
+                (cores[hits, 0] <= x)
+                & ((x < cores[hits, 2]) | (last_x[hits] & (x == cores[hits, 2])))
+                & (cores[hits, 1] <= y)
+                & ((y < cores[hits, 3]) | (last_y[hits] & (y == cores[hits, 3])))
+            ]
+            core_support[owners] += 1
             # A repeated image observation is not a distinct triangulation view.
             training_obs = tuple(i for i in obs if i in training)
             if len(obs) == len(tracks) and len(training_obs) >= minimum_point_training_views:
@@ -205,6 +224,8 @@ def select_patch_views(
                 row = (cell, training_obs)
                 for hit in hits:
                     reference_tracks[hit].append(row)
+                for owner in owners:
+                    core_tracks[owner].append(training_obs)
     positions = np.asarray([poses[i]["center"] for i in ids])
     positions = positions @ matrix[:3, :3].T + matrix[:3, 3]
 
@@ -318,6 +339,14 @@ def select_patch_views(
                 )
                 if coverage["supported_points"] < 100:
                     holds.append("insufficient_training_seed_support")
+                selected_training = set(chosen[:budget])
+                coverage["core_reference_points"] = len(core_tracks[tile_index])
+                coverage["core_supported_points"] = sum(
+                    len(selected_training.intersection(obs)) >= minimum_point_training_views
+                    for obs in core_tracks[tile_index]
+                )
+                if coverage["core_supported_points"] < minimum_core_support_points:
+                    holds.append("insufficient_core_support")
             elif len(chosen) < min(budget, len(pool)):
                 chosen.extend(i for i in diverse(pool, budget) if i not in chosen)
             chosen = chosen[:budget]
@@ -333,6 +362,7 @@ def select_patch_views(
                 "image_names": sorted(poses[ids[i]]["image"] for i in selected),
                 "counts": counts,
                 "support_points": int(support[tile_index]),
+                "core_support_points": int(core_support[tile_index]),
                 "estimated_training_coverage": coverage,
                 "minimum_observations": thresholds,
                 "holds": holds,

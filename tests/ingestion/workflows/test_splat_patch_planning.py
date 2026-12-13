@@ -123,13 +123,14 @@ def test_decimal_grid_has_no_roundoff_sliver_or_gap():
     )
 
 
-def test_training_selection_preserves_sparse_region_geometry_beside_dense_features(tmp_path):
-    """Choose training views that keep sparse regions supported, and report coverage loss."""
+def _dense_and_sparse_model(path):
+    """Write 1,000 dense points at x 1 to 2.9 and 60 sparse points at x 7 to 8.4.
+
+    Returns:
+        The image names and the frame inventory. Views 1 to 4 see the dense points, views
+        5 to 7 see the sparse points, and the held-out views 8 to 11 see every point.
+    """
     import struct
-    from collections import Counter
-    import numpy as np
-    from ingestion.workflows.splat_colmap_inputs import point_tracks
-    from ingestion.workflows.splat_patch_planning import select_patch_views
 
     # Four feature-rich views compete with three mutually necessary sparse-region views.
     centers = (
@@ -156,7 +157,7 @@ def test_training_selection_preserves_sparse_region_geometry_beside_dense_featur
                 )
             )
         points.append((index + 1, xyz, tracks))
-    with (tmp_path / "images.bin").open("wb") as stream:
+    with (path / "images.bin").open("wb") as stream:
         stream.write(struct.pack("<Q", len(centers)))
         for ident, (center, name) in enumerate(zip(centers, names), 1):
             stream.write(
@@ -165,7 +166,7 @@ def test_training_selection_preserves_sparse_region_geometry_beside_dense_featur
             stream.write(name.encode() + b"\0" + struct.pack("<Q", len(features[ident])))
             for feature in features[ident]:
                 stream.write(struct.pack("<ddq", *feature))
-    with (tmp_path / "points3D.bin").open("wb") as stream:
+    with (path / "points3D.bin").open("wb") as stream:
         stream.write(struct.pack("<Q", len(points)))
         for ident, xyz, tracks in points:
             stream.write(
@@ -177,6 +178,17 @@ def test_training_selection_preserves_sparse_region_geometry_beside_dense_featur
         {"image": name, "split": "train" if name.startswith("train_") else "eval"}
         for name in names
     ]
+    return names, frames
+
+
+def test_training_selection_preserves_sparse_region_geometry_beside_dense_features(tmp_path):
+    """Choose training views that keep sparse regions supported, and report coverage loss."""
+    from collections import Counter
+    import numpy as np
+    from ingestion.workflows.splat_colmap_inputs import point_tracks
+    from ingestion.workflows.splat_patch_planning import select_patch_views
+
+    names, frames = _dense_and_sparse_model(tmp_path)
     grid = build_patch_grid([0, 0, 10, 5], training_extent=[20, 10])
     result = select_patch_views(
         tmp_path,
@@ -228,6 +240,32 @@ def test_training_selection_preserves_sparse_region_geometry_beside_dense_featur
     assert empty["estimated_training_coverage"]["supported_fraction"] == 0
 
 
+def test_tile_with_a_sparse_core_waits_before_gpu_admission(tmp_path):
+    """The compositor keeps only the core, so context support alone cannot admit a tile."""
+    import numpy as np
+    from ingestion.workflows.splat_patch_planning import select_patch_views
+
+    _, frames = _dense_and_sparse_model(tmp_path)
+    grid = build_patch_grid([0, 0, 10, 5], training_extent=[10, 10])
+    dense, sparse = select_patch_views(
+        tmp_path,
+        frames,
+        grid,
+        np.eye(4).tolist(),
+        train_views=6,
+        eval_views=4,
+        minimum_train_views=4,
+    )["tiles"]
+    assert (dense["core_support_points"], sparse["core_support_points"]) == (1000, 60)
+    assert dense["estimated_training_coverage"]["core_supported_points"] == 1000
+    assert not dense["holds"]
+    # The sparse context also reaches 250 dense points, so only the core check holds it.
+    assert sparse["support_points"] == 310
+    assert sparse["estimated_training_coverage"]["core_reference_points"] == 60
+    assert sparse["estimated_training_coverage"]["core_supported_points"] == 60
+    assert sparse["holds"] == ["insufficient_core_support"]
+
+
 @pytest.mark.parametrize(
     "settings",
     [
@@ -235,6 +273,7 @@ def test_training_selection_preserves_sparse_region_geometry_beside_dense_featur
         {"eval_views": True},
         {"minimum_point_training_views": 2.5},
         {"coverage_cells_per_core": -1},
+        {"minimum_core_support_points": 0},
     ],
 )
 def test_invalid_selection_settings_fail_before_reading_native_files(tmp_path, settings):

@@ -764,7 +764,10 @@ done.
   - [WAIT] Build the next guarded runtime and the `splat-compositor` image with the receipts.
     Verify that one guarded run writes `gpu-allocation.json`. Wait: the image builds of
     pipeline #365 end, so that the builds do not overlap.
-  - [ ] Check retained core support before GPU admission.
+  - [x] Check retained core support before GPU admission. The planner holds a tile with
+        `insufficient_core_support` when its selected views support fewer than 100 points in
+        its core. On H4 the hold stops 31 of 242 trainable cells.
+        [Record](../tmp/tasks/splat/core-support-1213/README.md)
   - [ ] Profile shared per-frame RGB caches across overlapping patches.
 
 - [WAIT] Count distinct physical captures when applying training-seed admission to i360 cube

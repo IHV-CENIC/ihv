@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The Splat patch planner now checks the support in each tile's core before GPU admission. The
+  compositor keeps only the core, so a tile whose selected views support fewer than 100 core
+  points gets the `insufficient_core_support` hold. Each tile reports its core point counts. On
+  the H4 model the hold stops 31 of 242 trainable cells, whose contexts have 229 or more
+  points. ([record](tmp/tasks/splat/core-support-1213/README.md))
 - Splat stage receipts now keep the CPU and memory figures of their container. The cohort
   compositor receipt has a `resources` object with the CPU budget, the CPU seconds over the
   wall seconds, the memory limit and peak, and the anonymous and file bytes. Its three loose
