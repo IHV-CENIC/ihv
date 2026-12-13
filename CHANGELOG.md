@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13
+
+- The S3-to-CephFS nightly sync now holds its Lease for the whole run. On December 13 it
+  created the Lease at 02:00 UTC and deleted it at 03:04 UTC after a sync with nothing to
+  transfer. ([record](tmp/tasks/dev/s3-to-cephfs-fail-1211/README.md#nightly-run-december-13))
+
 ## 2026-12-12
 
 - The guarded Splat trainer now starts its GPU idle clock at scheduling. One 300-second soft

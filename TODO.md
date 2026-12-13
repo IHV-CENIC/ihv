@@ -88,14 +88,12 @@ done.
         read 787 destination files and verified 149,742 files.
         [December 12 run](tmp/tasks/dev/dagster-east-reads-1210/README.md#december-12-run)
 
-- [WAIT] Let the S3-to-CephFS retry take the lease of a Pod that ended. A lost Pod on December
-  10 held the Lease through its retry and the next nightly run. The Lease code is in
-  `ce7979a2`. Pipeline 97273 built runtime `498566eb`, and a disposable Job with it took over
-  the Lease of an absent Pod and released it after a sync exit of 137. The repository pins
-  `498566eb` on all 40 runtime references. The Role and both CronJobs of
-  `s3-to-cephfs-cronjob.yaml` run it from 17:50 UTC on December 12. Wait: the nightly sync at
-  02:00 UTC on December 13, which must create, hold, and delete the Lease.
-  [Record](tmp/tasks/dev/s3-to-cephfs-fail-1211/README.md#rollout-december-12)
+- [x] Let the S3-to-CephFS retry take the lease of a Pod that ended. A lost Pod on December 10
+      held the Lease through its retry and the next nightly run. The Lease code is in
+      `ce7979a2`, and runtime `498566eb` runs it. A disposable Job took over the Lease of an
+      absent Pod on December 12. The nightly sync on December 13 created the Lease at 02:00
+      UTC, held it through the sync, and deleted it at 03:04 UTC.
+      [Record](tmp/tasks/dev/s3-to-cephfs-fail-1211/README.md#nightly-run-december-13)
 
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
@@ -375,9 +373,10 @@ done.
   At 18:21 UTC on December 12 the hub log since the 17:06 UTC upgrade on December 11 had one
   sign-in that opened the spawn page, but no server started. Prometheus showed no `jupyter-*`
   Pod in the 40 hours before. Read the log again before the 03:00 UTC restart on December 13.
-  [Hub log](tmp/tasks/dev/waits-check-1212/README.md#jupyterhub-culler) At 00:22 UTC on
-  December 13 the log still had no user server. The culler polled 72 times with HTTP 200. Read
-  the log again before the 03:00 UTC restart on December 15.
+  [Hub log](tmp/tasks/dev/waits-check-1212/README.md#jupyterhub-culler) At 02:59 UTC on
+  December 13, before the restart, the log still had no user server. The culler polled 88 times
+  since 18:21 UTC on December 12, all with HTTP 200. Read the log again before the 03:00 UTC
+  restart on December 15.
 
 - [SKIP] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 to about
   14:40 UTC on December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waited up
