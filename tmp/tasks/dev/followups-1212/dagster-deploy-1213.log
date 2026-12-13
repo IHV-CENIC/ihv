@@ -1,0 +1,51 @@
+== image built by pipeline #365 from 5b74fc23 (job 209821)
+gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:7bff0892fd77e9fff5c98c59030def6aa13d1a778c4debc730dc4866de731d75
+CI verify Job verify-map-dagster-fmptn failed at 12:35Z: container could not pull the image within 600 s.
+== 15:43Z manual verify: verify_dagster_image_in_k8s.sh passed (Job verify-map-dagster-nq84x on yge-nrp-01.kreonet.net, 59 s)
+== 15:44Z diff before apply: 3 image lines, the removed touch line, the ry-gpu-06 exclusion of c220de37, nrp.ai/username
+2026-12-13T15:44:04Z
+configmap/map-dagster-workspace unchanged
+configmap/map-dagster-instance-west-v2 configured
+serviceaccount/map-dagster unchanged
+serviceaccount/map-dagster-daemon unchanged
+role.rbac.authorization.k8s.io/map-dagster-run-launcher unchanged
+rolebinding.rbac.authorization.k8s.io/map-dagster-run-launcher unchanged
+rolebinding.rbac.authorization.k8s.io/map-dagster-daemon-run-launcher unchanged
+role.rbac.authorization.k8s.io/map-dagster-health-alert-state unchanged
+rolebinding.rbac.authorization.k8s.io/map-dagster-health-alert-state unchanged
+role.rbac.authorization.k8s.io/map-dagster-field-capture-watcher unchanged
+rolebinding.rbac.authorization.k8s.io/map-dagster-field-capture-watcher unchanged
+persistentvolumeclaim/map-dagster-data-west-v1 unchanged
+deployment.apps/map-dagster-webserver configured
+deployment.apps/map-dagster-daemon configured
+service/map-dagster-webserver unchanged
+Waiting for deployment "map-dagster-daemon" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "map-dagster-daemon" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "map-dagster-daemon" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "map-dagster-daemon" rollout to finish: 0 of 1 updated replicas are available...
+error: timed out waiting for the condition
+deployment "map-dagster-webserver" successfully rolled out
+2026-12-13T15:54:09Z
+2026-12-13T15:54:39Z
+daemon Pod map-dagster-daemon-654c7d77c-qx8wb: two pulls on ry-gpu-08 stalled (context canceled); webserver pulled in 17.567s on rci-tide-cpu-05
+pod "map-dagster-daemon-654c7d77c-qx8wb" deleted from ihv-cenic namespace
+2026-12-13T16:11:50Z
+daemon Pod map-dagster-daemon-654c7d77c-l5mr2: three pulls of the Dagster image on k8s-haosu-11 stalled; ops init image needed two pulls
+pod "map-dagster-daemon-654c7d77c-l5mr2" deleted from ihv-cenic namespace
+2026-12-13T16:18:10Z
+Pulls of ihv-map-dagster@sha256:7bff0892 stalled on three SDSC nodes (ry-gpu-08, k8s-haosu-11, exp-19-11).
+Temporary live patch: preferred podAffinity to the webserver Pod (node rci-tide-cpu-05 holds the image). Not in git; remove it with the next Dagster deploy:
+{"spec":{"template":{"spec":{"affinity":{"podAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"weight":100,"podAffinityTerm":{"topologyKey":"kubernetes.io/hostname","labelSelector":{"matchLabels":{"app":"map-dagster-webserver"}}}}]}}}}}}
+deployment.apps/map-dagster-daemon patched
+== 2026-12-13T16:30:32Z rollback to 75f0a426
+Reason: run Pod dagster-run-2f3c1f85 (map_direct_odm_batch_job) also could not pull 7bff0892 on exp-19-11. Run and step Pods use many SDSC nodes that hold 75f0a426.
+configmap/map-dagster-instance-west-v2 configured
+deployment.apps/map-dagster-webserver configured
+deployment.apps/map-dagster-daemon configured
+deployment.apps/map-dagster-daemon patched
+== 2026-12-13T16:32:12Z state after rollback
+kubectl diff of the rendered main manifest (pin 75f0a426): empty
+map-dagster-daemon-7d469bd7-jz7vl Running exp-19-09.sdsc.optiputer.net
+map-dagster-webserver-67dbfd668b-d8pqz Running rci-tide-cpu-05.sdsu.edu
+The touch removal (766efb31) is live with 75f0a426; 766efb31 notes that no Dagster module imports map.postgres.
+Run 2f3c1f85 (map_direct_odm_batch_job, launched 16:22:50Z) keeps 7bff0892 in its Pod spec and waits on its pull on exp-19-11.

@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Dagster ran image `7bff0892` from pipeline #365 from 15:44 to 16:30 UTC, and then we rolled
+  it back to `75f0a426`. Three SDSC West nodes could not pull the new image. The daemon was
+  down for 38 minutes, and one direct-ODM batch run waits on its pull. The commands without the
+  `map/postgres/__init__.py` touch stay live with the old image.
+  ([deploy log](tmp/tasks/dev/followups-1212/dagster-deploy-1213.log))
 - The 11 backup CronJobs of the alert-audit, CVAT, WAL receipt, and ODM state manifests run
   `ihv-alert-audit-backup@sha256:a3bd0770…` from pipeline #365. This image has the
   `storage.recovery.protection` module paths of the split. Each CronJob keeps its suspend

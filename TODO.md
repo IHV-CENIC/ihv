@@ -744,7 +744,7 @@ done.
       plan lists the items that wait on our decisions and the images whose code moved.
       [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
-<!-- working-on: Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it. -->
+<!-- working-on: Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image. -->
 
 - [/] Finish the reorganization items that waited on our decisions. We chose to rename `GIS/`
   to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
@@ -752,8 +752,12 @@ done.
   on the new alert-audit-backup image. [Plan](tmp/tasks/dev/followups-1212/README.md)
   - [x] Teach the file-move tool the edits we made by hand. `dev.tools.move_paths` now moves
         folders and any file type, and it does the edits we made by hand.
-  - [/] Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it. The
-    rename is in main. Next, pin the Dagster image that CI builds from it, and deploy it.
+  - [WAIT] Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it.
+    The rename is in main. Pipeline #365 built Dagster image `7bff0892` from it. We applied it
+    on December 13 and rolled it back to `75f0a426`, because three SDSC West nodes could not
+    pull it. The split of `ingestion/dagster/` builds a newer image, so one deploy closes both
+    subtasks. Wait: an SDSC West node, such as `exp-19-11`, must pull a new image again.
+    [Deploy log](tmp/tasks/dev/followups-1212/dagster-deploy-1213.log)
   - [x] Rename `yolo/` to `vision/`, then rebuild, pin, and deploy each image that copies it.
         Done December 13. Pipeline #365 built the four CVAT images from `5b74fc23`. The gateway
         and the semantic launcher run the new digests and import `vision.*` from
@@ -778,8 +782,9 @@ done.
         its 03:15 PST run wrote 93 KSTS records. The move had rewritten the module names of the
         two older qualification entries, so we restored them.
         [Evidence](tmp/tasks/dev/followups-1212/weather-gov-1213/)
-  - [/] Remove the Dagster `map/postgres/__init__.py` touch with the next Dagster deploy. The
-    change is in main. It deploys with the Dagster image that CI builds for the `gis/` rename.
+  - [x] Remove the Dagster `map/postgres/__init__.py` touch with the next Dagster deploy. Done
+        December 13. The commands without the touch run live with image `75f0a426`. Commit
+        `766efb31` allows this, because no Dagster module imports `map.postgres`.
 
 - [x] Strip macOS metadata from the build contexts of three builders.
       `k8s/images/build_support_image_in_k8s.sh`,
