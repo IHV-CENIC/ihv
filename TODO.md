@@ -108,8 +108,9 @@ done.
   files and disable destination deletions. Keep each regional schedule suspended until its full
   receipt passes an independent destination-only readback. The CronJob run at 10:13 UTC on
   December 11 published the first full East receipt at 12:09 UTC, with 1,021,082 files and 8.94
-  TB. The East reader passed it on December 12, and the East schedule is active again. Wait:
-  the East writer run at 10:13 UTC on December 13 in the subtasks, and the Pacific repair.
+  TB. The East reader passed it on December 12, and the East schedule is active again. The run
+  of December 13 reused proofs and took 54 minutes. Wait: the reader check in the subtasks, and
+  the Pacific repair.
   [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
   - [x] Read the whole East receipt with an Indexed Job of 32 shards, and keep the writer
@@ -156,14 +157,16 @@ done.
     [lock and admission checks](tmp/tasks/dev/pacific-cross-node-lock-20261130-DTwlnlP4/README.md).
     Blocker: Pacific Ceph reports incomplete placement groups, and only a platform repair can
     clear them. The NRP admins have not answered.
-  - [WAIT] Qualify sustained throughput on both claims, relay storage, and exact reconciliation
-    within the 20-hour daily limit. Verify an immutable source view or reconcile paths that
-    change under the writer lock. Namespace access cannot create VolumeSnapshots.
-    [Throughput check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md) and
-    [source reconciliation](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
-    The CronJob run of December 11 published the first full receipt in 1 hour 57 minutes, far
-    within the limit. The reader passed on December 12. Wait: the writer run at 10:13 UTC on
-    December 13, which shows whether paths change under the writer lock.
+  - [x] Qualify sustained throughput on both claims, relay storage, and exact reconciliation
+        within the 20-hour daily limit. Verify an immutable source view or reconcile paths that
+        change under the writer lock. Namespace access cannot create VolumeSnapshots.
+        [Throughput check](tmp/tasks/dev/regional-paired-check-20261125-UZh8a3/README.md) and
+        [source reconciliation](tmp/tasks/dev/mirror-source-reconcile-20261125-hRfjcH/README.md).
+        The CronJob run of December 11 published the first full receipt in 1 hour 57 minutes,
+        far within the limit. The reader passed on December 12. The run of December 13 took
+        53.6 minutes. Its three source inventories and its receipt have the same 1,028,634
+        files, so no path changed under the writer lock, and its checksums found 0 differences.
+        [December 13 run](tmp/tasks/dev/east-writer-1213/README.md)
   - [WAIT] Measure the first East CronJob run that reuses proofs. At 23:25 UTC on December 4
     the live CronJob image changed from `16658f87` to `ihv-s3-mirror@sha256:09bf1032…` of
     `7f5fbb81`, and the schedule stayed active. The East writer and reader manifests pin it.
@@ -208,8 +211,14 @@ done.
     working set was 2.24 GiB of 3 GiB, and its CPU averaged 0.13 cores, 0.42 at p95, and 0.60
     at peak of its 2-CPU request.
     [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
-    The reader passed on December 12. Wait: the writer run at 10:13 UTC on December 13, which
-    must read only changed files. We size the writer CPU after it.
+    The reader passed on December 12. The run of December 13 reused the proofs of 1,021,069
+    files and checksummed only 7,565 changed files, 8.65 GB. It reached `reused-proofs` 43
+    minutes after its start and ended after 53.6 minutes. Peak resident memory was 1.64 GiB of
+    3 GiB. CPU averaged 0.20 cores, 0.72 at p95, and 1.05 at peak, so the writer now requests 1
+    core with a 1.2-core limit. [December 13 run](tmp/tasks/dev/east-writer-1213/README.md)
+    Wait: the reader check of the receipt of the December 14 run, which is the first on
+    `4877d9b5`. Suspend the CronJob after that run, run the reader, and resume the CronJob when
+    the reader completes.
   - [x] Check the first run on image `38890a03`. The manual run matched 6 batches of at most
         100,000 files with 0 differences in 14 hours 2 minutes. Peak RSS was 1.31 GiB, below
         the 2.16 GiB of December 9. The gap after a batch took 8 seconds after a short batch
@@ -286,18 +295,20 @@ done.
 - [WAIT] Keep the result line of each mirror reader shard in its Pod status. On December 12 the
   nodes no longer served the container logs of 5 of the 32 finished shards of
   `ihv-data-mirror-east-readback-1212`, although their Pods remained.
-  [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result) Wait: the pin in the last
-  subtask.
+  [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result) Wait: the next reader run,
+  after the East writer run of December 14.
   - [x] Write the verify result JSON to `/dev/termination-log` when the file exists, so the Pod
         status keeps it. A failed write prints a warning and does not fail the shard.
   - [x] Build the s3-mirror image and show the result in the Pod status. Pipeline 97451 built
         `4877d9b5` at 18:38 UTC on December 12. A smoke Job in East used the reader's user,
         read-only root filesystem, and dropped capabilities. Its Pod status held the result
         line of shard 3 of 4. [Smoke](tmp/tasks/dev/reader-termination-1212/README.md)
-  - [WAIT] Pin `4877d9b5` on the East reader and the East writer together, because
-    `test_east_writer_saves_the_log_of_a_failed_copy` requires one image for both. The writer
-    image also holds newer failure-logging files, so the move waits for the writer
-    qualification run. Wait: the East writer run at 10:13 UTC on December 13.
+  - [x] Pin `4877d9b5` on the East reader and the East writer together, because
+        `test_east_writer_saves_the_log_of_a_failed_copy` requires one image for both. The
+        writer image also holds newer failure-logging files, so the move waits for the writer
+        qualification run. The writer passed on December 13, and a writer smoke on `4877d9b5`
+        exited 0. Live on the CronJob from 15:40:33 UTC on December 13.
+        [December 13 run](tmp/tasks/dev/east-writer-1213/README.md)
 
 - [x] Fix the two Map PostGIS tests that failed after `742c027e` moved the active East replica
       to the archive image `ihv-map-postgis:18.6-ihv.1`. Each replica may now run the pinned

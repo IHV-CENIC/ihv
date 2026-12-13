@@ -752,6 +752,18 @@ def test_east_writer_memory_holds_a_batch_of_many_small_files():
     assert container["resources"]["limits"]["memory"] == "3Gi"
 
 
+def test_east_writer_cpu_fits_a_run_that_reuses_proofs():
+    """The writer requests 1 core and may use 1.2, the most that a limit adds to a request.
+
+    The run of December 13 reused the proofs of 1,021,069 files and read 7,565 changed files.
+    It used 0.20 cores on average, 0.72 at p95, and 1.05 at peak, of a 2-core request. The
+    underuse alert watches only Pods that request more than 1 core.
+    """
+    (container,) = pod_spec_of(_east_mirror_document("CronJob"))["containers"]
+    assert container["resources"]["requests"]["cpu"] == "1"
+    assert container["resources"]["limits"]["cpu"] == "1200m"
+
+
 def test_east_writer_saves_the_log_of_a_failed_copy():
     """The writer runs the wrapper from its image, so a copy that fails keeps its log in S3.
 

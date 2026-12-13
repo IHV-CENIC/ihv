@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The East mirror writer and reader pin `ihv-s3-mirror@sha256:4877d9b5…`, and the writer
+  requests 1 core with a 1.2-core limit. The writer run of December 13 was the first after a
+  full receipt. It reused the proofs of 1,021,069 files, checksummed only 7,565 changed files,
+  and published its receipt in 53.6 minutes. Its CPU averaged 0.20 cores and peaked at 1.05, of
+  a 2-core request. A smoke of the writer command on the new image exited 0 before the pin.
+  ([record](tmp/tasks/dev/east-writer-1213/README.md))
 - Each `rclone` read of the ChirpStack East copy prints one dated rate line each minute, and
   the failure wrapper saves the lines with a stopped run. The 09:30 UTC run stopped at its
   30-minute deadline on December 3, 11, and 13. On December 13 it stopped in the reads of the

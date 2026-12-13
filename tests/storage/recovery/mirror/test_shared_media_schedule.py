@@ -304,8 +304,11 @@ def test_render_preserves_writer_and_scopes_indexed_reader_mounts(
         assert "--verification-cronjob" in worker["args"]
         assert cron["metadata"]["name"] in worker["args"]
     writer_worker = pod_spec_of(writer)["containers"][0]
-    writer_budget = {"cpu": "2", "memory": "4Gi", "ephemeral-storage": "2Gi"}
-    assert writer_worker["resources"] == {"limits": writer_budget, "requests": writer_budget}
+    # The relay writer keeps the writer's CPU and gets more memory and disk.
+    assert writer_worker["resources"] == {
+        kind: {**budget, "memory": "4Gi", "ephemeral-storage": "2Gi"}
+        for kind, budget in original_worker["resources"].items()
+    }
     assert writer_worker["args"][:2] == original_worker["args"]
     for cron, count, claim in ((west, 2, "source"), (destination_reader, 3, "mirror")):
         job = cron["spec"]["jobTemplate"]["spec"]
