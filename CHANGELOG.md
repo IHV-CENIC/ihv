@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- We timed the staging copy of one B North input tree on CPU. The 3,629-file, 2.09 GB tree took
+  287 seconds to copy from the West CephFS claim, and about 203 seconds of that is per-file
+  cost. One archive of the same tree would copy in about 92 seconds.
+  ([record](tmp/tasks/splat/startup-io-1213/README.md#staging-copy-on-cpu))
 - Each guarded Splat training, evaluation and export command logs one `phase_profile` record at
   exit. It keeps the calls and seconds of checkpoint reads, restores and writes, rendering,
   metrics, PNG encoding and PLY writes apart, with the bytes of each checkpoint write. A

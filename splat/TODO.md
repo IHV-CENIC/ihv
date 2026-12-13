@@ -866,7 +866,11 @@ done.
   [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
   - [x] Log the hash, read and pin seconds of each native cache load, and the parser and
         dataset setup seconds before it. [Record](../tmp/tasks/splat/startup-io-1213/README.md)
-  - [/] Time the staging copy, the frame hash and an archive of one B North input tree on CPU.
+  - [x] Time the staging copy, the frame hash and an archive of one B North input tree on CPU.
+        Done December 13. The 3,629-file, 2.09 GB tree took 287 seconds to copy from CephFS.
+        About 203 seconds are per-file cost. One archive would take about 92 seconds. The hash
+        and the local tar steps take under 2 seconds each.
+        [Record](../tmp/tasks/splat/startup-io-1213/README.md#staging-copy-on-cpu)
   - [WAIT] Qualify exact parser-output reuse, local staging headroom and concurrent reads in a
     guarded run of the next runtime. Wait: the next guarded runtime build, after the image
     builds of pipeline #365.
