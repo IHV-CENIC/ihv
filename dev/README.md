@@ -79,18 +79,28 @@ Add `--apply` to write changes. Both commands validate all selected files before
 write stops later writes but does not undo earlier writes. Both tools also support invocation
 by filename without `PYTHONPATH`.
 
-Use `python3 -m dev.tools.move_python_modules --map moves.txt` to move Python modules, for
-example when a folder splits into subfolders. Each map line holds `OLD.py NEW.py`. The tool
-moves the files and rewrites the tracked references: imports, dotted names in strings and `-m`
-commands, file paths in lists and tests, and relative Markdown links. It leaves `CHANGELOG.md`,
-`tmp/`, `k8s/archive/`, and the recorded audits in `tests/fixtures/operational_evidence/`
-unchanged, because they record the past. Add `--dry-run` to list the files it would rewrite. An
-import that names a moved module together with other names stops the move before any change. A
-moved file keeps each `Path(__file__).parents[N]` on the same folder when that folder is above
-both locations, as a repository root is. The tool prints a `check` line for each other
-`__file__` use and for each string, comment, or document line that still names an old module. A
-source-text assertion on an old name can pass without checking anything, so review each `check`
-line. The tool does not change the Git index.
+Use `python3 -m dev.tools.move_paths --map moves.txt` to move files and folders, for example
+when a folder splits into subfolders or gets a new name. Each map line holds `OLD NEW`. A line
+whose paths end with `/` moves a whole folder, and the new name can differ only in letter case,
+such as `GIS/` to `gis/`. The tool moves the paths and rewrites these tracked references:
+
+- imports, and the names that imports bind to a renamed module
+- dotted names in strings, `mock.patch` targets, and `-m` commands
+- repository paths in lists, CI rules, Dockerfiles, and tests, also below an image root such as
+  `/workspace/`
+- a Dockerfile `COPY` whose destination mirrors the old folder, which splits by new folder
+- `Path(__file__)` paths to a folder above the file or to a file near it
+- relative Markdown paths and links, and bare file names that a document or docstring quotes
+
+Each rule reads the original text, so no rule rewrites the output of another rule. The tool
+leaves `CHANGELOG.md`, `tmp/`, `k8s/archive/`, and the recorded audits in
+`tests/fixtures/operational_evidence/` unchanged, because they record the past. Add `--dry-run`
+to list the files it would rewrite. An import that must split on a line with other code stops
+the move before any change. The tool prints a `check` line for each `__file__` use it could not
+follow, each import that keeps an old module name, and each line that still holds an old name.
+A source-text assertion on an old name can pass without checking anything, so review each
+`check` line. After a move, run `ruff format` on the rewritten Python files and prettier on the
+rewritten Markdown. The tool does not change the Git index.
 
 ## Image dependency installers
 

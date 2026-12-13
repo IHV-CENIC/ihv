@@ -2,6 +2,14 @@
 
 ## 2026-12-13
 
+- `dev.tools.move_paths` replaces `dev.tools.move_python_modules`. It also moves folders and
+  files that are not Python, and it renames a folder whose name changes only in letter case. It
+  now does the edits that we made by hand in the simplify pass. Examples are the names that
+  imports bind, `noqa` import lines, paths relative to a document, mirrored Dockerfile `COPY`
+  destinations, and `Path(__file__)` sibling reads. Each rule reads the original text, so no
+  rule rewrites the output of another. A replay of slice 23 made the same code edits that we
+  made by hand. ([plan](tmp/tasks/dev/followups-1212/README.md))
+
 - The Splat full set has a far-camera variant, `full100farhold-v1`. It holds the 16 boundary
   tiles whose median horizontal camera distance is above 40 m, which removes 65% of the rows
   more than 4 m from support. The `splat-compositor` image composed the other 84 tiles on a CPU

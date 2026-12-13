@@ -1,0 +1,181 @@
+"""Check how the move rewrites path, module, and quoted-name references in any text."""
+
+from __future__ import annotations
+
+from dev.tools.move_paths.plan import MovePlan, parse_moves
+from dev.tools.move_paths.references import residual_names, rewrite_text
+
+GIS_TRACKED = [
+    "GIS/README.md",
+    "GIS/ugcs/route_points.py",
+    "GIS/ugcs/__init__.py",
+    "tests/GIS/test_route_points.py",
+    "other/GIS/keep.txt",
+]
+
+
+def _plan(map_text: str, tracked: list[str], texts: dict[str, str] | None = None) -> MovePlan:
+    """Build a plan from map lines over ``tracked`` files."""
+    return MovePlan.build(parse_moves([], map_text), tracked, texts or {})
+
+
+def _rewrite(text: str, path: str, plan: MovePlan) -> str:
+    """Return the rewritten text, and require no problem."""
+    new_text, problems, _ = rewrite_text(text, path, plan)
+    assert problems == []
+    return new_text
+
+
+def test_folder_rename_rewrites_paths_and_modules_but_not_prose() -> None:
+    """A path or dotted name below a moved folder changes, and the prose word stays."""
+    plan = _plan("GIS/ gis/\ntests/GIS/ tests/gis/", GIS_TRACKED)
+    text = (
+        "GIS data lives in `GIS/` and GIS/remote sensing notes.\n"
+        "COPY GIS/ugcs/ /workspace/GIS/ugcs/\n"
+        'RUN python -c "import GIS.ugcs.route_points" && $ROOT/GIS/ugcs/route_points.py\n'
+        "changes: [GIS/**/*, tests/GIS/test_route_points.py]\n"
+        "keep other/GIS/keep.txt and the comment sorter/GIS\n"
+    )
+
+    assert _rewrite(text, "notes.txt", plan) == (
+        "GIS data lives in `gis/` and GIS/remote sensing notes.\n"
+        "COPY gis/ugcs/ /workspace/gis/ugcs/\n"
+        'RUN python -c "import gis.ugcs.route_points" && $ROOT/gis/ugcs/route_points.py\n'
+        "changes: [gis/**/*, tests/gis/test_route_points.py]\n"
+        "keep other/GIS/keep.txt and the comment sorter/GIS\n"
+    )
+
+
+def test_markdown_path_resolves_from_its_own_folder_first() -> None:
+    """A test path in ``tests/README.md`` is relative to ``tests/``, and links follow."""
+    plan = _plan("tests/GIS/ tests/gis/", GIS_TRACKED)
+    text = "| `GIS/test_route_points.py` | [route](GIS/test_route_points.py#L1) | `GIS/` |\n"
+
+    assert _rewrite(text, "tests/README.md", plan) == (
+        "| `gis/test_route_points.py` | [route](gis/test_route_points.py#L1) | `gis/` |\n"
+    )
+    top_only = _plan("GIS/ gis/", GIS_TRACKED)
+    assert _rewrite("See `GIS/` and GIS/ugcs.\n", "tests/README.md", top_only) == (
+        "See `GIS/` and gis/ugcs.\n"
+    )
+
+
+def test_encoded_space_in_a_link_still_names_the_moved_file() -> None:
+    """A Markdown link with ``%20`` for a space follows the move and keeps the encoding."""
+    plan = _plan("GIS/ gis/", ["GIS/data/IHV Sensors.csv", "sensors/README.md"])
+    text = "[inventory](../GIS/data/IHV%20Sensors.csv) and `GIS/data/IHV Sensors.csv`\n"
+
+    assert _rewrite(text, "sensors/README.md", plan) == (
+        "[inventory](../gis/data/IHV%20Sensors.csv) and `gis/data/IHV Sensors.csv`\n"
+    )
+
+
+def test_moved_markdown_keeps_its_relative_links() -> None:
+    """A moved document gets new relative links to the files that stay."""
+    plan = _plan("docs/guide.md docs/deep/guide.md", ["docs/guide.md", "map/README.md"])
+
+    assert _rewrite("[map](../map/README.md)\n", "docs/guide.md", plan) == (
+        "[map](../../map/README.md)\n"
+    )
+
+
+def test_old_module_name_inside_a_new_package_name_is_not_rewritten_twice() -> None:
+    """``stac`` becoming the package of ``stac_items`` does not move ``stac.items`` again."""
+    plan = _plan(
+        "cat/stac.py cat/stac/search.py\ncat/stac_items.py cat/stac/items.py",
+        ["cat/stac.py", "cat/stac_items.py"],
+    )
+    text = "cat.stac_items.load and cat.stac.find, cat/stac_items.py and cat/stac.py\n"
+
+    assert _rewrite(text, "notes.txt", plan) == (
+        "cat.stac.items.load and cat.stac.search.find, "
+        "cat/stac/items.py and cat/stac/search.py\n"
+    )
+
+
+def test_from_import_text_in_strings_and_documents_names_the_new_module() -> None:
+    """A source-text assertion on an import keeps checking the import after the move."""
+    plan = _plan("pkg/sorting/sorted_report.py pkg/sorting/report/build.py", ["pkg/x.py"])
+    text = 'assert "from pkg.sorting import sorted_report" in SOURCE\n'
+
+    assert _rewrite(text, "tests/test_x.py", plan) == (
+        'assert "from pkg.sorting.report import build" in SOURCE\n'
+    )
+
+
+def test_quoted_bare_names_follow_the_move_from_the_quoting_file() -> None:
+    """A quoted bare name is relative to the quoting file when the target is below it."""
+    plan = _plan("pkg/sorted_report.py pkg/report/build.py", ["pkg/sorted_report.py"])
+    text = "Run `sorted_report.py` or `sorted_report`.\n"
+    docstring = '"""Uses ``sorted_report`` and :mod:`sorted_report`."""\n'
+
+    assert (
+        _rewrite(text, "pkg/README.md", plan) == "Run `report/build.py` or `report.build`.\n"
+    )
+    assert _rewrite(text, "docs/guide.md", plan) == (
+        "Run `pkg/report/build.py` or `pkg.report.build`.\n"
+    )
+    assert _rewrite(docstring, "pkg/report/other.py", plan) == (
+        '"""Uses ``build`` and :mod:`pkg.report.build`."""\n'
+    )
+
+
+def test_copy_gives_a_moved_file_its_own_mirrored_destination() -> None:
+    """A multi-file ``COPY`` that mirrors the source folder splits by new folder."""
+    plan = _plan(
+        "store/recovery/b.py store/recovery/mirror/b.py",
+        ["store/recovery/a.py", "store/recovery/b.py"],
+    )
+    text = (
+        "COPY store/recovery/a.py \\\n"
+        "    store/recovery/b.py \\\n"
+        "    /opt/ihv/store/recovery/\n"
+        "COPY store/recovery/b.py /opt/ihv/\n"
+    )
+
+    assert _rewrite(text, "k8s/Dockerfile.mirror", plan) == (
+        "COPY store/recovery/a.py /opt/ihv/store/recovery/\n"
+        "COPY store/recovery/mirror/b.py /opt/ihv/store/recovery/mirror/\n"
+        "COPY store/recovery/mirror/b.py /opt/ihv/\n"
+    )
+
+
+def test_non_python_file_moves_in_lists_and_attributes() -> None:
+    """A moved codec keeps its references in attribute files and lists."""
+    plan = _plan(
+        "chirp/codecs/em500.js chirp/milesight/codecs/em500.js", ["chirp/codecs/em500.js"]
+    )
+
+    assert _rewrite("chirp/codecs/em500.js linguist-vendored\n", ".gitattributes", plan) == (
+        "chirp/milesight/codecs/em500.js linguist-vendored\n"
+    )
+
+
+def test_rewrite_leaves_longer_module_names_alone() -> None:
+    """A module whose name starts with the moved name keeps its references."""
+    plan = _plan("pkg/sorting/sorted_report.py pkg/sorting/report/build.py", [])
+    text = "pkg.sorting.sorted_report_options and pkg/sorting/sorted_report_options.py\n"
+
+    assert _rewrite(text, "notes.txt", plan) == text
+
+
+def test_residual_names_report_old_names_and_bare_folder_words() -> None:
+    """An old name in a string or comment, and a bare moved folder in a script, get a note."""
+    plan = _plan(
+        "pkg/sorted_report.py pkg/report/build.py\nGIS/ gis/",
+        ["pkg/sorted_report.py", *GIS_TRACKED],
+    )
+    source = (
+        "SOURCE = 'x'\nassert 'sorted_report import' not in SOURCE\n# sorted_report\nGIS = 1\n"
+    )
+
+    assert residual_names(source, "tests/test_x.py", plan) == [
+        "2: sorted_report",
+        "3: sorted_report",
+    ]
+    assert residual_names('src = [\n  "GIS",\n]\n', "pyproject.toml", plan) == ["2: GIS"]
+    assert residual_names("# GIS notes\nCOPY GIS /workspace/GIS\n", "Dockerfile", plan) == [
+        "2: GIS"
+    ]
+    assert residual_names('"""GIS data."""\n', "tool.py", plan) == []
+    assert residual_names("GIS data\n", "README.md", plan) == []

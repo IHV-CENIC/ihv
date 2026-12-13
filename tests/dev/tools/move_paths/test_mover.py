@@ -1,19 +1,15 @@
-"""Check that the module mover moves files and rewrites every tracked reference."""
+"""Check that the mover moves files and folders and rewrites every tracked reference."""
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from dev.tools.move_python_modules import (
-    Move,
-    MoveBlocked,
-    move_modules,
-    parse_moves,
-    rewrite_text,
-)
+from dev.tools.move_paths.mover import MoveBlocked, main, move_paths
+from dev.tools.move_paths.plan import Move
 
 REPORT = Move("pkg/sorting/sorted_report.py", "pkg/sorting/report/build.py")
 AUDIT = "tests/fixtures/operational_evidence/audit.json"
@@ -39,13 +35,14 @@ def test_move_rewrites_imports_patches_commands_lists_and_links(
         tmp_path,
         monkeypatch,
         {
-            "pkg/sorting/sorted_report.py": "VALUE = 1\n",
+            REPORT.old: "VALUE = 1\n",
             "pkg/sorting/sorted_report_options.py": "OPTION = 2\n",
             "pkg/use.py": (
                 "from pkg.sorting import sorted_report as _report\n"
                 "from pkg.sorting import sorted_report\n"
                 "import pkg.sorting.sorted_report_options as options\n"
                 "TARGET = 'pkg.sorting.sorted_report.VALUE'\n"
+                "VALUE = sorted_report.VALUE\n"
             ),
             "run.sh": "python -m pkg.sorting.sorted_report --check\n",
             "image-sources.list": "pkg/sorting/sorted_report.py\n",
@@ -56,7 +53,7 @@ def test_move_rewrites_imports_patches_commands_lists_and_links(
         },
     )
 
-    rewritten, notes = move_modules(root, [REPORT])
+    rewritten, notes = move_paths(root, [REPORT])
 
     assert rewritten == ["image-sources.list", "pkg/README.md", "pkg/use.py", "run.sh"]
     assert notes == []
@@ -64,9 +61,10 @@ def test_move_rewrites_imports_patches_commands_lists_and_links(
     assert (root / REPORT.new).read_text(encoding="utf-8") == "VALUE = 1\n"
     assert (root / "pkg/use.py").read_text(encoding="utf-8") == (
         "from pkg.sorting.report import build as _report\n"
-        "from pkg.sorting.report import build as sorted_report\n"
+        "from pkg.sorting.report import build\n"
         "import pkg.sorting.sorted_report_options as options\n"
         "TARGET = 'pkg.sorting.report.build.VALUE'\n"
+        "VALUE = build.VALUE\n"
     )
     assert (root / "run.sh").read_text(encoding="utf-8") == (
         "python -m pkg.sorting.report.build --check\n"
@@ -82,43 +80,46 @@ def test_move_rewrites_imports_patches_commands_lists_and_links(
     assert (root / AUDIT).read_text(encoding="utf-8") == '["pkg/sorting/sorted_report.py"]\n'
 
 
-def test_mixed_import_splits_into_one_statement_per_owner(
+def test_folder_rename_changes_letter_case_and_keeps_untracked_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Names that stay keep one import, and each moved module keeps its bound name."""
-    use = (
-        "if True:\n"
-        "    from pkg.sorting import (\n"
-        "        other as o,\n"
-        "        sorted_report,\n"
-        "    )\n"
-    )
+    """``GIS/`` becomes ``gis/`` on any file system, and its untracked files go with it."""
     root = _repo(
         tmp_path,
         monkeypatch,
-        {"pkg/sorting/sorted_report.py": "", "pkg/sorting/other.py": "", "pkg/use.py": use},
+        {
+            "GIS/ugcs/route.py": "from GIS.ugcs import waypoints\n",
+            "GIS/ugcs/waypoints.py": "",
+            "Dockerfile.dagster": "COPY GIS/ugcs/ /workspace/GIS/ugcs/\n",
+            "pyproject.toml": 'src = [\n  "GIS",\n]\n',
+        },
     )
+    (root / "GIS/ugcs/local.json").write_text("{}\n", encoding="utf-8")
 
-    move_modules(root, [REPORT])
+    rewritten, notes = move_paths(root, [Move("GIS/", "gis/")])
 
-    assert (root / "pkg/use.py").read_text(encoding="utf-8") == (
-        "if True:\n"
-        "    from pkg.sorting import other as o\n"
-        "    from pkg.sorting.report import build as sorted_report\n"
+    assert "gis" in os.listdir(root)
+    assert "GIS" not in os.listdir(root)
+    assert (root / "gis/ugcs/local.json").read_text(encoding="utf-8") == "{}\n"
+    assert rewritten == ["Dockerfile.dagster", "GIS/ugcs/route.py"]
+    assert (root / "gis/ugcs/route.py").read_text(encoding="utf-8") == (
+        "from gis.ugcs import waypoints\n"
     )
+    assert (root / "Dockerfile.dagster").read_text(encoding="utf-8") == (
+        "COPY gis/ugcs/ /workspace/gis/ugcs/\n"
+    )
+    assert notes == ["pyproject.toml:2: GIS"]
 
 
-def test_import_that_shares_a_line_blocks_the_move_and_changes_nothing(
+def test_import_that_needs_a_person_blocks_the_move_and_changes_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A line with other code needs a person to split it, so nothing moves."""
-    use = "import os; from pkg.sorting import sorted_report\n"
-    root = _repo(
-        tmp_path, monkeypatch, {"pkg/sorting/sorted_report.py": "", "pkg/use.py": use}
-    )
+    """An import to split on a line with other code needs a person, so nothing moves."""
+    use = "import os; from pkg.sorting import other, sorted_report\n"
+    root = _repo(tmp_path, monkeypatch, {REPORT.old: "", "pkg/use.py": use})
 
     with pytest.raises(MoveBlocked) as blocked:
-        move_modules(root, [REPORT])
+        move_paths(root, [REPORT])
 
     assert blocked.value.problems == ["pkg/use.py: line 1: split this line before the move"]
     assert (root / REPORT.old).exists()
@@ -129,18 +130,25 @@ def test_existing_target_stops_before_any_change(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A move never overwrites a file, and it stops before any rewrite."""
-    root = _repo(
-        tmp_path,
-        monkeypatch,
-        {REPORT.old: "", REPORT.new: "", "use.py": "import pkg.sorting.sorted_report\n"},
-    )
+    use = "import pkg.sorting.sorted_report\n"
+    root = _repo(tmp_path, monkeypatch, {REPORT.old: "", REPORT.new: "", "use.py": use})
 
     with pytest.raises(FileExistsError):
-        move_modules(root, [REPORT])
+        move_paths(root, [REPORT])
 
-    assert (root / "use.py").read_text(
-        encoding="utf-8"
-    ) == "import pkg.sorting.sorted_report\n"
+    assert (root / "use.py").read_text(encoding="utf-8") == use
+
+
+def test_missing_source_stops_before_any_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A folder move needs the folder, and a file move needs the file."""
+    root = _repo(tmp_path, monkeypatch, {"use.py": ""})
+
+    with pytest.raises(FileNotFoundError):
+        move_paths(root, [Move("GIS/", "gis/")])
+    with pytest.raises(FileNotFoundError):
+        move_paths(root, [REPORT])
 
 
 def test_moved_file_that_reads_its_own_path_gets_a_note(
@@ -149,7 +157,7 @@ def test_moved_file_that_reads_its_own_path_gets_a_note(
     """A ``__file__`` path can depend on folder depth, so the move reports it."""
     root = _repo(tmp_path, monkeypatch, {REPORT.old: "ROOT = __file__\n"})
 
-    assert move_modules(root, [REPORT]) == (
+    assert move_paths(root, [REPORT]) == (
         [],
         [f"{REPORT.new}: uses __file__; check paths that depend on folder depth"],
     )
@@ -159,62 +167,12 @@ def test_dry_run_lists_rewrites_and_moves_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A dry run lists the files to rewrite and leaves the disk unchanged."""
-    root = _repo(
-        tmp_path, monkeypatch, {REPORT.old: "", "use.py": "import pkg.sorting.sorted_report\n"}
-    )
+    use = "import pkg.sorting.sorted_report\n"
+    root = _repo(tmp_path, monkeypatch, {REPORT.old: "", "use.py": use})
 
-    assert move_modules(root, [REPORT], dry_run=True) == (["use.py"], [])
+    assert move_paths(root, [REPORT], dry_run=True) == (["use.py"], [])
     assert (root / REPORT.old).exists()
-
-
-def test_rewrite_leaves_longer_module_names_alone() -> None:
-    """A module whose name starts with the moved name keeps its references."""
-    text = "pkg.sorting.sorted_report_options and pkg/sorting/sorted_report_options.py\n"
-
-    assert rewrite_text(text, "notes.txt", [REPORT]) == (text, [])
-
-
-def test_parse_moves_reads_pairs_and_map_lines() -> None:
-    """Arguments and map lines give the same moves, and comments are ignored."""
-    moves = parse_moves(["a/b.py=a/c/b.py"], "# comment\n\nx/y.py x/z/y.py  # note\n")
-
-    assert moves == [Move("a/b.py", "a/c/b.py"), Move("x/y.py", "x/z/y.py")]
-
-
-@pytest.mark.parametrize(
-    ("pairs", "map_text"),
-    [
-        (["a/b.py"], ""),
-        (["/a/b.py=a/c.py"], ""),
-        ([], "a/b.py a/c.txt"),
-        (["a.py=b.py", "a.py=c.py"], ""),
-    ],
-    ids=["missing-target", "absolute", "not-python", "repeated"],
-)
-def test_parse_moves_refuses_bad_input(pairs: list[str], map_text: str) -> None:
-    """Each malformed move stops the run before any file is read."""
-    with pytest.raises(ValueError):
-        parse_moves(pairs, map_text)
-
-
-def test_moved_file_keeps_parents_on_the_same_folder(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A ``parents[N]`` index follows the depth when its folder is above both locations."""
-    deeper = Move("a/b/x.py", "a/b/c/x.py")
-    across = Move("a/b/y.py", "d/y.py")
-    text = "ROOT = Path(__file__).resolve().parents[2]\nHERE = Path(__file__).parents[0]\n"
-    root = _repo(tmp_path, monkeypatch, {deeper.old: text, across.old: text})
-
-    _, notes = move_modules(root, [deeper, across])
-
-    assert (root / deeper.new).read_text(encoding="utf-8") == (
-        "ROOT = Path(__file__).resolve().parents[3]\nHERE = Path(__file__).parents[1]\n"
-    )
-    assert (root / across.new).read_text(encoding="utf-8") == (
-        "ROOT = Path(__file__).resolve().parents[1]\nHERE = Path(__file__).parents[0]\n"
-    )
-    assert notes == [f"{across.new}: uses __file__; check paths that depend on folder depth"]
+    assert (root / "use.py").read_text(encoding="utf-8") == use
 
 
 def test_old_names_left_in_strings_comments_and_docs_get_a_note(
@@ -233,10 +191,29 @@ def test_old_names_left_in_strings_comments_and_docs_get_a_note(
         {REPORT.old: "", "tests/test_use.py": test_text, "docs.md": "Read `sorted_report`.\n"},
     )
 
-    _, notes = move_modules(root, [REPORT])
+    _, notes = move_paths(root, [REPORT])
 
     assert notes == [
         "docs.md:1: sorted_report",
         "tests/test_use.py:2: sorted_report",
         "tests/test_use.py:3: sorted_report",
     ]
+
+
+def test_main_prints_rewrites_and_checks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The command prints each rewrite to stdout and each note to stderr."""
+    root = _repo(
+        tmp_path,
+        monkeypatch,
+        {REPORT.old: "", "use.py": "import pkg.sorting.sorted_report  # sorted_report\n"},
+    )
+    (root / "moves.txt").write_text(f"{REPORT.old} {REPORT.new}  # split\n", encoding="utf-8")
+    monkeypatch.chdir(root)
+
+    assert main(["--map", "moves.txt", "--dry-run"]) == 0
+
+    output = capsys.readouterr()
+    assert output.out == "rewrite use.py\n"
+    assert output.err == "check use.py:1: sorted_report\n"

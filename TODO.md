@@ -706,6 +706,21 @@ done.
       plan lists the items that wait on our decisions and the images whose code moved.
       [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
+<!-- working-on: Teach the file-move tool the edits we made by hand -->
+
+- [/] Finish the reorganization items that waited on our decisions. We chose to rename `GIS/`
+  to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
+  deploys that the waiting moves need. [Plan](tmp/tasks/dev/followups-1212/README.md)
+  - [x] Teach the file-move tool the edits we made by hand. `dev.tools.move_paths` now moves
+        folders and any file type, and it does the edits we made by hand.
+  - [ ] Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it.
+  - [ ] Rename `yolo/` to `vision/`, then rebuild, pin, and deploy each image that copies it.
+  - [ ] Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image.
+  - [ ] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images.
+  - [ ] Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its
+        image.
+  - [ ] Remove the Dagster `map/postgres/__init__.py` touch with the next Dagster deploy.
+
 - [x] Strip macOS metadata from the build contexts of three builders.
       `k8s/images/build_support_image_in_k8s.sh`,
       `yolo/scripts/build_cvat_runtime_image_in_k8s.sh`, and
