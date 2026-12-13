@@ -780,7 +780,7 @@ done.
   after the rollout of build `2e09ce4c` ends. The second pass ended at `0709f692` on December
   10, and `b078e4d8` narrowed the Dagster and sorter lists. Build one image for each push, and
   pin each image's consumers before the next build. Restart Dagster only outside its writer
-  runs. [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md) Wait: the move to
+  runs. [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md) Wait: the first runs on
   `498566eb` below and the node review at 16:00 UTC on December 14.
   - [x] Pin the CVAT semantic launcher `e16af528` from pipeline 97094, and remove its
         `SEMANTIC_WORKER_SOURCE` setting. Live from 17:25 UTC on December 10, and `/healthz`
@@ -831,11 +831,16 @@ done.
         passed at 06:17 UTC.
         [First runs](tmp/tasks/dev/failure-runtime-qualify-1210/move/first-runs-1212/summary.txt)
         [December 13](tmp/tasks/dev/failure-runtime-qualify-1210/move/first-runs-1213/summary.txt)
-  - [ ] Move the other live failure runtime consumers to `498566eb`, which passed the wrapper,
-        digest, and Lease probes on December 12. The repository pins it on all 40 references.
-        Only the S3-to-CephFS and CephFS free-space CronJobs run it, from 17:50 UTC on
-        December 12. Use the guarded patches of the `322a63b4` move.
-        [Qualification](tmp/tasks/dev/failure-runtime-qualify-1212/README.md)
+  - [x] Move the other live failure runtime consumers to `498566eb`, which passed the wrapper,
+        digest, and Lease probes on December 12. Guarded patches moved the 32 live objects in
+        five groups from 08:15 to 08:24 UTC on December 13. All 34 live consumers then read
+        back on `498566eb`, and MCP `c0f4c95` pins its two restart senders. The frequent first
+        runs passed, except the ChirpStack archive dead-man, which reports the Mac delivery
+        backlog as before. [Move](tmp/tasks/dev/failure-runtime-move-498566eb-1213/README.md)
+  - [WAIT] Record the first runs on `498566eb` of the weather.gov run, the digest, the hourly
+    and daily backups, the daily copies, the sorter, and the restart senders. Watchers save
+    each result in the group summaries. Wait: the restart senders from 02:00 to 05:00 UTC on
+    December 15. [Groups](tmp/tasks/dev/failure-runtime-move-498566eb-1213/README.md#groups)
   - [x] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
         `35edb33c` one region at a time, as with `2e09ce4c`. Do not run the backups by hand,
         because they prune older copies. Guarded patches moved the three alert-audit backups on

@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- All 34 live consumers of the IHV failure runtime now run `498566eb`. Two CronJobs ran it from
+  December 12. Guarded patches moved the other 32 objects in five groups from 08:15 to 08:24
+  UTC, and a read-back found no object on `322a63b4`. The frequent first runs passed. The
+  ChirpStack archive dead-man still fails on the Mac delivery backlog, as before the move. MCP
+  `c0f4c95` pins its two restart senders.
+  ([record](tmp/tasks/dev/failure-runtime-move-498566eb-1213/README.md))
+
 - The wait-job condition-watcher test waits up to 15 seconds for its two kubectl fakes to
   start, not 2 seconds. In the full suite with `-n 8` the fakes once took longer. The limit
   stays below the 30-second sleeps of the fakes, so a waiter that leaves a watcher running
