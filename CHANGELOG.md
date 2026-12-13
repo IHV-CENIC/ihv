@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The direct-ODM state owners share one transition type. `DirectOdmTransition` in
+  `ingestion/odm/direct/batch_context.py` replaces a private dataclass, a copy in the recovery
+  journals, and three Protocols that restated its fields. The three context Protocols are now
+  one `ExecutionContext`. The change removes 150 lines, and the Dagster image picks it up with
+  its next build. ([Plan](tmp/tasks/dev/simplify-pass-1213/README.md))
 - The image publish budget test no longer depends on wall-clock time. It had a margin of 1.33
   seconds, and load from 8 test workers could use it up. The fake chunk publisher now counts 40
   logical minutes for each chunk, and the fake `timeout` compares the sum with the `2h` budget

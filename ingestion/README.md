@@ -587,11 +587,10 @@ West CephFS scratch claim four times faster than in `us-east`.
 `odm/direct/batch_process_job.py` owns the high-resource ODM processor manifest, while
 `odm/direct/batch_transfer_jobs.py` owns one stage-parameterized name and Job surface for
 low-resource source download and workspace publication. `odm/direct/batch_context.py` owns the
-shared read-only context fields. Retry and registration retain narrow views; ordinary and
-publication states use their combined execution view. `odm/direct/batch_transitions.py` owns
-the typed transition view plus queued, source-download, and ODM processor advancement.
-`odm/direct/batch_publication.py` consumes that structural contract and owns the later
-workspace-upload and COG state registry plus observation policy.
+read-only batch context and `DirectOdmTransition`, the one transition type that every state
+owner and the recovery journals advance. `odm/direct/batch_transitions.py` owns queued,
+source-download, and ODM processor advancement. `odm/direct/batch_publication.py` owns the
+later workspace-upload and COG state registry plus observation policy.
 `odm/direct/batch_kubernetes.py` owns create/delete/observe transport, typed persisted-stage
 Job identity resolution, canonical namespace fallback, and identity persistence shared by
 ordinary transitions, publication, and retries. Retry replacement probes retain direct

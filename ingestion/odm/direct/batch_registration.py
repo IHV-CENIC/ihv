@@ -7,13 +7,11 @@ durable execution state only after exactly one orthomosaic is registered.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Protocol
 
 from ingestion.catalog.catalog_backends import catalog_store_from_settings as _catalog_store
-from ingestion.odm.direct.batch_context import RegistrationContext
+from ingestion.odm.direct.batch_context import DirectOdmTransition
 from ingestion.odm.direct.geometry_review import gate_odm_geometry as _gate_odm_geometry
 from ingestion.odm.direct.cog_coverage_review import (
     gate_cog_coverage as _gate_cog_coverage,
@@ -37,48 +35,8 @@ from common.io.json_helpers import (
 from common.io.json_helpers import load_json_object
 
 
-class _PublicationRegistrationTransition(Protocol):
-    """Describe the planned publication transition consumed by registration.
-
-    Attributes:
-        entry: Approved candidate whose source prefix identifies the ODM report.
-        execution: Mutable durable execution record owned by the manifest entry.
-        plan: Deterministic sorted-ODM plan persisted for the candidate.
-        product: Planned orthomosaic product to verify and register.
-        context: Immutable report and catalog configuration.
-        dataset_id: Stable dataset identifier used by report artifacts.
-    """
-
-    @property
-    def entry(self) -> Mapping[str, Any]:
-        """Return the approved candidate."""
-
-    @property
-    def execution(self) -> dict[str, Any]:
-        """Return the mutable durable execution record."""
-
-    @property
-    def plan(self) -> Mapping[str, Any]:
-        """Return the persisted processing plan."""
-
-    @property
-    def product(self) -> Mapping[str, Any]:
-        """Return the planned orthomosaic product."""
-
-    @property
-    def context(self) -> RegistrationContext:
-        """Return the immutable batch dependencies."""
-
-    @property
-    def dataset_id(self) -> str:
-        """Return the stable dataset identifier."""
-
-    def result(self) -> dict[str, str]:
-        """Return the scheduler tick result from the current durable state."""
-
-
 def register_publication(
-    transition: _PublicationRegistrationTransition,
+    transition: DirectOdmTransition,
 ) -> dict[str, str]:
     """Verify one public COG and register its product when evidence is complete.
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from hashlib import sha256
 import json
 import math
@@ -15,7 +14,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from common.io.json_helpers import load_json_object, write_json_object_atomically
 from ingestion.storage.media_storage_paths import ODM_STATS_PATH, odm_output_key
-from ingestion.odm.direct.batch_context import ExecutionContext
+from ingestion.odm.direct.batch_context import DirectOdmTransition, ExecutionContext
 from ingestion.odm.direct.publication_readback import published_map_readback
 from ingestion.odm.direct.batch_registration import register_publication as _register
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
@@ -24,25 +23,6 @@ from ingestion.storage.verified_s3_promotion import PromotionPending
 from ingestion.storage.verified_s3_promotion import promote_verified_object as _promote
 
 _KIND = "verified_odm_recovery_publications"
-
-
-@dataclass
-class _Transition:
-    entry: dict[str, Any]
-    execution: dict[str, Any]
-    plan: Mapping[str, Any]
-    product: Mapping[str, Any]
-    context: ExecutionContext
-
-    @property
-    def dataset_id(self) -> str:
-        return str(self.entry["dataset_id"])
-
-    def result(self) -> dict[str, str]:
-        return {
-            "dataset_id": str(self.product["dataset_id"]),
-            "state": str(self.execution["state"]),
-        }
 
 
 def advance_recovery_publications(context: ExecutionContext) -> list[dict[str, str]]:
@@ -152,7 +132,7 @@ def advance_recovery_publications(context: ExecutionContext) -> list[dict[str, s
                         "IHV/PUBLISHED/", "IHV/SORTED/", 1
                     ),
                 }
-                transition = _Transition(entry, execution, plan, product, context)
+                transition = DirectOdmTransition(entry, execution, plan, product, context)
                 execution["report_paths"]["plan"] = str(path.parent / item["plan_path"])
                 if execution.get("phase") not in {"promoted", "registered"}:
                     client = s3_client(DEFAULT_PROFILE)
@@ -177,7 +157,7 @@ def advance_recovery_publications(context: ExecutionContext) -> list[dict[str, s
                     _register(transition)
                     if execution["state"] == "failed":
                         save()
-                        results.append(transition.result())
+                        results.append({"dataset_id": dataset_id, "state": "failed"})
                         continue
                     if execution["state"] != "completed":
                         raise TimeoutError("Public COG verification is pending")

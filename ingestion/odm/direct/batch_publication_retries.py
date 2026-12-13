@@ -8,10 +8,8 @@ observation and final catalog registration remain outside this module.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any, Protocol
 
-from ingestion.odm.direct.batch_context import SubmissionContext
+from ingestion.odm.direct.batch_context import DirectOdmTransition
 from ingestion.odm.direct import batch_kubernetes as _kubernetes
 from ingestion.odm.direct.batch_transfer_jobs import (
     build_direct_odm_transfer_job as _build_transfer_job,
@@ -21,48 +19,8 @@ from ingestion.odm.direct.fullres_cog_jobs import build_fullres_cog_job as _buil
 _AUTO_RETRY_LIMIT = 2
 
 
-class _PublicationRetryTransition(Protocol):
-    """Describe the mutable publication transition required by retry policy.
-
-    Attributes:
-        entry: Mutable approval-manifest candidate being retried.
-        execution: Mutable durable execution record owned by ``entry``.
-        product: Planned orthomosaic product used by the COG renderer.
-        context: Immutable batch configuration and Kubernetes transport.
-        dataset_id: Stable dataset identifier used by Jobs and tick results.
-        state: Normalized durable execution state.
-    """
-
-    @property
-    def entry(self) -> dict[str, Any]:
-        """Return the mutable approval-manifest candidate."""
-
-    @property
-    def execution(self) -> dict[str, Any]:
-        """Return the mutable durable execution record."""
-
-    @property
-    def product(self) -> Mapping[str, Any]:
-        """Return the planned orthomosaic product."""
-
-    @property
-    def context(self) -> SubmissionContext:
-        """Return the immutable batch dependencies."""
-
-    @property
-    def dataset_id(self) -> str:
-        """Return the stable dataset identifier."""
-
-    @property
-    def state(self) -> str:
-        """Return the normalized durable execution state."""
-
-    def result(self) -> dict[str, str]:
-        """Return the scheduler tick result from the current durable state."""
-
-
 def queue_publication_retry(
-    transition: _PublicationRetryTransition,
+    transition: DirectOdmTransition,
     *,
     stage: str,
     failure_reason: str,
@@ -110,7 +68,7 @@ def queue_publication_retry(
 
 
 def resume_publication_retry(
-    transition: _PublicationRetryTransition,
+    transition: DirectOdmTransition,
 ) -> dict[str, str]:
     """Submit a replacement publication Job after its previous Job is gone.
 

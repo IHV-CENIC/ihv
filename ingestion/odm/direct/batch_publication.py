@@ -10,10 +10,9 @@ to their existing owners.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from typing import Any, Protocol
+from collections.abc import Callable
 
-from ingestion.odm.direct.batch_context import ExecutionContext
+from ingestion.odm.direct.batch_context import DirectOdmTransition
 from ingestion.odm.direct import batch_kubernetes as _kubernetes
 from ingestion.odm.direct import batch_publication_retries as _retries
 from ingestion.odm.direct import batch_registration as _registration
@@ -25,56 +24,11 @@ from ingestion.odm.direct.fullres_cog_jobs import build_fullres_cog_job as _buil
 from ingestion.odm.direct.fullres_cog_jobs import fullres_cog_job_name as _cog_job_name
 
 
-class _PublicationTransition(Protocol):
-    """Describe the transition view supplied by the ordinary state owner.
-
-    Attributes:
-        entry: Mutable approval-manifest candidate being advanced.
-        execution: Mutable durable execution record owned by ``entry``.
-        plan: Deterministic sorted-ODM plan persisted for the candidate.
-        product: First planned orthomosaic product selected for publication.
-        context: Immutable batch configuration and Kubernetes transport.
-        dataset_id: Stable dataset identifier used by Jobs and tick results.
-        state: Normalized durable execution state.
-    """
-
-    @property
-    def entry(self) -> dict[str, Any]:
-        """Return the mutable approval-manifest candidate."""
-
-    @property
-    def execution(self) -> dict[str, Any]:
-        """Return the mutable durable execution record."""
-
-    @property
-    def plan(self) -> Mapping[str, Any]:
-        """Return the persisted processing plan."""
-
-    @property
-    def product(self) -> Mapping[str, Any]:
-        """Return the planned orthomosaic product."""
-
-    @property
-    def context(self) -> ExecutionContext:
-        """Return the immutable batch dependencies."""
-
-    @property
-    def dataset_id(self) -> str:
-        """Return the stable dataset identifier."""
-
-    @property
-    def state(self) -> str:
-        """Return the normalized durable execution state."""
-
-    def result(self) -> dict[str, str]:
-        """Return the scheduler tick result from the current durable state."""
-
-
-_PublicationStateHandler = Callable[[_PublicationTransition], dict[str, str]]
+_PublicationStateHandler = Callable[[DirectOdmTransition], dict[str, str]]
 
 
 def advance_publication_state(
-    transition: _PublicationTransition,
+    transition: DirectOdmTransition,
 ) -> dict[str, str]:
     """Advance one workspace-upload, COG, retry, or registration state.
 
@@ -95,7 +49,7 @@ def advance_publication_state(
 
 
 def _advance_workspace_upload_submitted(
-    transition: _PublicationTransition,
+    transition: DirectOdmTransition,
 ) -> dict[str, str]:
     """Observe workspace upload, queue a bounded retry, or submit COG publication."""
 
@@ -139,7 +93,7 @@ def _advance_workspace_upload_submitted(
     return transition.result()
 
 
-def _advance_cog_submitted(transition: _PublicationTransition) -> dict[str, str]:
+def _advance_cog_submitted(transition: DirectOdmTransition) -> dict[str, str]:
     """Observe COG publication, queue a bounded retry, or await public visibility."""
 
     observation = _kubernetes.observe_job(

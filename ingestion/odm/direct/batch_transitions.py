@@ -8,10 +8,9 @@ publication owner without taking ownership of its retries, COG evidence, or regi
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from typing import Any
 
-from ingestion.odm.direct.batch_context import ExecutionContext
+from ingestion.odm.direct.batch_context import DirectOdmTransition, ExecutionContext
 from ingestion.odm.direct import batch_kubernetes as _kubernetes
 from ingestion.odm.direct import batch_publication as _publication
 from ingestion.odm.direct.batch_job_support import (
@@ -43,46 +42,7 @@ from ingestion.odm.direct.prepared_metadata_retry import (
 )
 
 
-@dataclass(frozen=True)
-class _Transition:
-    """Bundle one planned entry and its immutable execution dependencies.
-
-    Attributes:
-        entry: Mutable approval-manifest candidate being advanced.
-        execution: Mutable durable execution record owned by ``entry``.
-        plan: Deterministic sorted-ODM plan persisted for the candidate.
-        product: First planned orthomosaic product selected for publication.
-        context: Immutable batch configuration and Kubernetes transport.
-    """
-
-    entry: dict[str, Any]
-    execution: dict[str, Any]
-    plan: Mapping[str, Any]
-    product: Mapping[str, Any]
-    context: ExecutionContext
-
-    @property
-    def dataset_id(self) -> str:
-        """Return the stable dataset identifier used by Jobs and tick results."""
-
-        return str(self.entry["dataset_id"])
-
-    @property
-    def state(self) -> str:
-        """Return the normalized durable execution state."""
-
-        return str(self.execution.get("state") or "queued")
-
-    def result(self) -> dict[str, str]:
-        """Return the scheduler tick result from the entry's current state."""
-
-        return {
-            "dataset_id": self.dataset_id,
-            "state": str(self.execution["state"]),
-        }
-
-
-_StateHandler = Callable[[_Transition], dict[str, str]]
+_StateHandler = Callable[[DirectOdmTransition], dict[str, str]]
 _MAX_ACTIVE_PROCESSORS = 3
 
 
@@ -107,7 +67,7 @@ def advance_execution_state(
         Candidate dataset ID and state after this scheduler tick.
     """
 
-    transition = _Transition(
+    transition = DirectOdmTransition(
         entry=entry,
         execution=execution,
         plan=plan,
@@ -125,7 +85,7 @@ def advance_execution_state(
     return handler(transition)
 
 
-def _advance_queued(transition: _Transition) -> dict[str, str]:
+def _advance_queued(transition: DirectOdmTransition) -> dict[str, str]:
     """Register an existing public COG or submit the source-download Job."""
 
     if _public_asset_is_available(str(transition.product["public_asset_uri"])):
@@ -147,7 +107,7 @@ def _advance_queued(transition: _Transition) -> dict[str, str]:
     return transition.result()
 
 
-def _advance_download_submitted(transition: _Transition) -> dict[str, str]:
+def _advance_download_submitted(transition: DirectOdmTransition) -> dict[str, str]:
     """Observe source download and submit pinned low-resource ODM metadata parsing."""
 
     observation = _kubernetes.observe_job(
@@ -177,7 +137,7 @@ def _advance_download_submitted(transition: _Transition) -> dict[str, str]:
     return transition.result()
 
 
-def _advance_metadata_submitted(transition: _Transition) -> dict[str, str]:
+def _advance_metadata_submitted(transition: DirectOdmTransition) -> dict[str, str]:
     """Reserve the high-resource processor only after verified metadata succeeds."""
 
     observation = _kubernetes.observe_job(
@@ -230,7 +190,7 @@ def _advance_metadata_submitted(transition: _Transition) -> dict[str, str]:
     return transition.result()
 
 
-def _advance_odm_submitted(transition: _Transition) -> dict[str, str]:
+def _advance_odm_submitted(transition: DirectOdmTransition) -> dict[str, str]:
     """Observe ODM processing and submit its low-resource workspace upload."""
 
     observation = _kubernetes.observe_job(
@@ -258,7 +218,7 @@ def _advance_odm_submitted(transition: _Transition) -> dict[str, str]:
     return transition.result()
 
 
-def _advance_local_odm_submitted(transition: _Transition) -> dict[str, str]:
+def _advance_local_odm_submitted(transition: DirectOdmTransition) -> dict[str, str]:
     """Advance only after local processing and verified upload both succeed."""
 
     if "prepared_metadata_retry_result" in transition.execution:
@@ -288,7 +248,7 @@ def _processor_slot_available(batch_api: Any, name: str) -> bool:
     return name in reservations or sum(reservations.values()) < _MAX_ACTIVE_PROCESSORS
 
 
-def _advance_prepared_retry(transition: _Transition) -> dict[str, str]:
+def _advance_prepared_retry(transition: DirectOdmTransition) -> dict[str, str]:
     """Use the prepared retry owner without changing ordinary metadata identity rules."""
     return advance_prepared_metadata_retry(
         transition.entry,

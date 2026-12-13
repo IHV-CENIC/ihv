@@ -778,6 +778,13 @@ done.
       plan lists the items that wait on our decisions and the images whose code moved.
       [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
+<!-- working-on: Run a sixth simplify/docs pass of up to 25 slices. -->
+
+- [/] Run a sixth simplify/docs pass of up to 25 slices. Prefer refactors at module scale: one
+  owner for each concept that several modules implement on their own, and deep modules in place
+  of parallel copies. Commit each slice after its focused tests pass. Run the full suite at the
+  end. [Plan](tmp/tasks/dev/simplify-pass-1213/README.md)
+
 - [WAIT] Finish the reorganization items that waited on our decisions. We chose to rename
   `GIS/` to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
   deploys that the waiting moves need. All subtasks are done. Wait: the first CVAT and ODM

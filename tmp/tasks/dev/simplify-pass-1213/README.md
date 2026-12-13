@@ -1,0 +1,103 @@
+# Sixth simplify/docs pass (December 13)
+
+Goal: up to 25 slices. Prefer refactors at module scale over small edits: one owner for one
+concept across modules, and a deep module in place of parallel copies. The fifth pass already
+split the large folders, so this pass looks for concepts that several modules implement on
+their own. Docs slices make the guides agree with the code. Each slice keeps behavior on
+reachable paths, runs its focused tests, and gets its own commit. The full suite runs at the
+end. Delete code only with our approval.
+
+Baseline: `e04fb40f`. Commits use a private Git index, because other sessions share the working
+tree. Slices that change code in an image or a Mac bundle go into the image list at the end of
+this file. We push with `REVIEW_IMAGE_FILTER=no-build`, so no slice rebuilds an image by
+itself.
+
+## Evidence
+
+- `dev/analysis/cross_name_similarity.py`, `single_statement_duplicates.py`, and
+  `forwarding_families.py` found little function-level duplication: 20 similar pairs, 7 exact
+  one-statement groups, and mostly intended forwarders.
+- `package_graph.py` from the fifth pass finds two two-way package edges at depth 2. Both come
+  mostly from ThingsBoard diagnostics.
+- Three read-only surveys (k8s, storage, security, dev, and common; ingestion, map, gis, splat,
+  and vision; sensors and sage) give the candidates below.
+- The four Central S3 retry hooks in `storage/recovery/` stay apart. They already share
+  `central_s3_redirects.py`, and each one keeps a different policy for its backup path.
+
+## Candidates
+
+Status: `[ ]` open, `[/]` active, `[x]` done (commit), `[SKIP]` with the reason, `[WAIT]` with
+the decision it needs.
+
+1. [x] One direct-ODM transition type (slice 1). Three Protocols restated the fields of the
+       private `_Transition` in `batch_transitions.py`, and `recovery_publication.py` had a
+       second copy. `batch_context.py` now owns `DirectOdmTransition` and one
+       `ExecutionContext` Protocol. Dagster image.
+2. [ ] One authenticated JSON request path for the ThingsBoard and InfluxDB operator clients,
+       on `sensors/transport/http_transport.py`. Keep: empty-body `None`, the Flux CSV call,
+       the status of empty requests, and the TLS context of each client.
+3. [ ] One Prometheus query client in `common/io/prometheus.py` for the alert query, the
+       external monitor, the WAL receipt check, and the diagnostics query. Keep each
+       User-Agent, the warning checks, and the WAL retries. Failure-runtime, s3-mirror, and
+       alert-audit-backup images and the Mac bundle.
+4. [ ] One owner for the media suffix sets: named base sets and one `media_kind()`. Each
+       caller keeps its exact set. Sorter list and Dagster image.
+5. [ ] One owner for the sorter inventory, and `set_reuse.py` keeps only the reuse decision.
+       Keep the strict and the ETag-tolerant comparison. Sorter list.
+6. [ ] Fold the six single-caller `orchestration_*` sorter modules into one run module. The
+       manifest module `sort_unsorted_media_by_block` keeps `main()`. Sorter list.
+7. [ ] Sensor tests use the shared DB-API fake in `tests/support/postgres_test_support.py`
+       in place of about nine local cursor and connection fakes.
+8. [ ] One owner for GPU Pod startup checks (`k8s_executor.py` and
+       `splat_colmap_recovery.py`). `splat_execution_budget.py` stays, because two Splat
+       Dockerfiles copy it by path.
+9. [ ] `storage/recovery` uses `common/s3` for the AWS CLI JSON call and the error codes.
+       Keep the retries and the `NoSuchVersion` and HTTP 404 checks.
+10. [ ] One client for the anonymous public sensor API (`public_client.py` and
+        `api_capture.py`). Keep the strict cursor and window checks of the capture.
+11. [ ] The ChirpStack watchdog config: one dataclass in place of a Protocol that repeats 20
+        of its fields. Mac bundle.
+12. [ ] One failure-bundle publish step for the failed-Job archive and the Prometheus failure
+        archive in `k8s_failure_capture.py`.
+13. [ ] Fold four single-caller review-action modules into their callers. Dagster image.
+14. [ ] One Field Capture Scout-event repository in place of three.
+15. [ ] Fold the GitLab registry access check and v4 client into `gitlab_registry_diagnose`.
+16. [ ] The last private kubectl wrappers use `common/io/kubectl.py` (ThingsBoard upgrade
+        backup and Kafka, weather.gov diagnostics, cluster audit, admin access audit,
+        sensor migrations).
+17. [ ] Shared HTTP test fakes: a recording `urlopen` and a path-routing session fake.
+18. [ ] Split `vision/semantic_launcher/jobs.py` at the seam between the Job envelope and the
+        stage Jobs, and give the run records one reader.
+19. [ ] Fold three single-use sensor inventory helpers into their commands.
+20. [ ] Split `sensors/thingsboard/gdd/block_plan.py` into plan and report.
+21. [ ] Shared fixtures for the three shared-media mirror test files.
+
+### Deletion candidates (need our approval)
+
+- `install_urllib3_service_account_ssl_context` and its marker in
+  `k8s/runtime/k8s_service_account.py`. Its only caller, the Dagster `sitecustomize.py`, went
+  away in `5ad622ad` on November 29. The mcp repository uses only
+  `build_service_account_ssl_context`.
+
+## Progress
+
+- Repair `d1e65b2f`: the image publish budget test counts logical minutes. Its 1.33 s
+  wall-clock margin failed under 8 workers.
+- Repair `2aa9f85e`: the ten mirror refresh tests from `8b398df6` got docstrings, so
+  `test_every_collected_test_has_a_docstring` passes again.
+- Baseline at `e04fb40f`: 8,548 main tests passed and 9 were skipped. The 15 Map frontend
+  failures came from a missing `node_modules` link in the worktree, not from the code. 306
+  Dagster tests passed. The Mypy gate fails on `main` at
+  `sensors/thingsboard/mirror_refresh.py:194` from `8b398df6`. We told the session that owns
+  it.
+- Slice 1: `DirectOdmTransition` replaces five copies of one type. The recovery journals
+  report the journal's dataset ID on failure, and `_plan` already requires the product to have
+  that ID. The negative type fixture now checks that Mypy rejects writes to
+  `ExecutionContext` and `DirectOdmTransition` fields. 2,620 dev and ingestion tests, 306
+  Dagster tests, and Mypy on the six files passed. Review skipped:
+  the change moves one type and narrows no behavior, and the one changed result line uses a
+  value that `_plan` checks equal.
+
+## Images and Mac bundles with changed code
+
+- Dagster: slice 1 (`ingestion/odm/direct/`).

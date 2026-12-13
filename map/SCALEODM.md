@@ -108,17 +108,16 @@ This is intentionally not an automatic direct-ODM retry: expensive processors mu
 cause and remedy that we select. The normal batch tick observes the replacement Job and then
 advances it to workspace upload, COG publication, and registration after success.
 `direct/batch_entry` owns terminal-state handling plus deterministic plan persistence.
-`direct/batch_context` owns the shared read-only context fields. Retry and registration retain
-narrow views; ordinary and publication states use their combined execution view.
-`direct/batch_transitions` owns the typed transition view plus queued, source-download, and ODM
-processor advancement. `direct/batch_publication` consumes that structural contract while
-owning the later workspace-upload and COG state registry plus observation policy.
-`direct/batch_kubernetes` resolves persisted stage identity, deterministic legacy fallbacks,
-canonical namespaces, and normalized Job state for those submitted-state handlers. Bounded
-automatic publication retries belong to `direct/batch_publication_retries`. Their rendered
-replacement probes remain direct until the new identity is durable. Public COG evidence
-persistence and catalog registration belong to `direct/batch_registration`. Shared HTTP range,
-TiTiler, and spatial COG evidence comes directly from `sorted/publication`.
+`direct/batch_context` owns the read-only batch context and `DirectOdmTransition`, the one
+transition type that every state owner advances. `direct/batch_transitions` owns queued,
+source-download, and ODM processor advancement. `direct/batch_publication` owns the later
+workspace-upload and COG state registry plus observation policy. `direct/batch_kubernetes`
+resolves persisted stage identity, deterministic legacy fallbacks, canonical namespaces, and
+normalized Job state for those submitted-state handlers. Bounded automatic publication retries
+belong to `direct/batch_publication_retries`. Their rendered replacement probes remain direct
+until the new identity is durable. Public COG evidence persistence and catalog registration
+belong to `direct/batch_registration`. Shared HTTP range, TiTiler, and spatial COG evidence
+comes directly from `sorted/publication`.
 
 ## Map report flow
 

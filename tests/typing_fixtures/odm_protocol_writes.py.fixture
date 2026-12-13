@@ -1,11 +1,7 @@
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from ingestion.odm.direct.batch_context import (
-    ExecutionContext,
-    RegistrationContext,
-    SubmissionContext,
-)
+from ingestion.odm.direct.batch_context import DirectOdmTransition, ExecutionContext
 
 
 def reject_ExecutionContext(value: ExecutionContext) -> None:
@@ -18,23 +14,7 @@ def reject_ExecutionContext(value: ExecutionContext) -> None:
     value.batch_api = value.batch_api
 
 
-def reject_SubmissionContext(value: SubmissionContext) -> None:
-    value.batch_id = value.batch_id
-    value.submit = value.submit
-    value.batch_api = value.batch_api
-
-
-def reject_RegistrationContext(value: RegistrationContext) -> None:
-    value.report_directory = value.report_directory
-    value.store_kind = value.store_kind
-    value.store_root = value.store_root
-    value.titiler_url = value.titiler_url
-
-
-from ingestion.odm.direct.batch_publication import _PublicationTransition
-
-
-def reject__PublicationTransition(value: _PublicationTransition) -> None:
+def reject_DirectOdmTransition(value: DirectOdmTransition) -> None:
     value.entry = value.entry
     value.execution = value.execution
     value.plan = value.plan
@@ -44,51 +24,20 @@ def reject__PublicationTransition(value: _PublicationTransition) -> None:
     value.state = value.state
 
 
-from ingestion.odm.direct.batch_publication_retries import _PublicationRetryTransition
-
-
-def reject__PublicationRetryTransition(value: _PublicationRetryTransition) -> None:
-    value.entry = value.entry
-    value.execution = value.execution
-    value.product = value.product
-    value.context = value.context
-    value.dataset_id = value.dataset_id
-    value.state = value.state
-
-
-from ingestion.odm.direct.batch_registration import _PublicationRegistrationTransition
-
-
-def reject__PublicationRegistrationTransition(
-    value: _PublicationRegistrationTransition,
-) -> None:
-    value.execution = value.execution
-    value.plan = value.plan
-    value.product = value.product
-    value.context = value.context
-    value.dataset_id = value.dataset_id
-
-
-class SubmissionOnly(NamedTuple):
+class BatchContext(NamedTuple):
     batch_id: str
     submit: bool
     batch_api: Any
-
-
-class RegistrationOnly(NamedTuple):
     report_directory: Path
     store_kind: str
     store_root: str | Path
     titiler_url: str
 
 
-def accept_submission(value: SubmissionContext) -> None:
+def accept_context(value: ExecutionContext) -> None:
     pass
 
 
-def accept_registration(value: RegistrationContext) -> None:
-    pass
-
-
-accept_submission(SubmissionOnly("batch", False, object()))
-accept_registration(RegistrationOnly(Path("."), "local", Path("."), "http://titiler"))
+context = BatchContext("batch", False, object(), Path("."), "local", Path("."), "http://titiler")
+accept_context(context)
+DirectOdmTransition({}, {}, {}, {}, context)
