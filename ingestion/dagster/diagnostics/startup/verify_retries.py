@@ -1,11 +1,13 @@
 """Exercise real Job retries using isolated missing-ConfigMap mount fixtures."""
 
 import json
-from pathlib import Path
 import time
-from kubernetes import client
+from pathlib import Path
+
 from dagster_k8s.client import DagsterKubernetesClient
-from ingestion.dagster.dagster_k8s_executor import retry_stalled_mount_pods
+from ingestion.dagster.jobs.k8s_executor import retry_stalled_mount_pods
+
+from kubernetes import client
 
 configuration = client.Configuration()
 configuration.host = "http://127.0.0.1:18081"

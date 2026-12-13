@@ -4,9 +4,11 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
-from dagster import DagsterInstance
+
 from kubernetes.client import V1JobCondition, V1JobStatus
-from ingestion.dagster import dagster_k8s_executor as adapter
+
+from dagster import DagsterInstance
+from ingestion.dagster.jobs import k8s_executor as adapter
 
 run_id = "c0bd3ada-f4cd-4389-b6d5-7c548b9aa820"
 instance = DagsterInstance.get()

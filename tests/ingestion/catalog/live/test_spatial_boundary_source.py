@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from ingestion.catalog.live.postgis_reference import spatial_boundary_polygons_from_records
 from ingestion.catalog.live.spatial_boundary_source import (
     POSTGIS_BOUNDARY_SOURCE,
@@ -102,10 +101,10 @@ def test_current_gis_runtime_has_no_kmz_reference_adapter() -> None:
         "ingestion/sorting/metadata_report/fanout.py",
         "ingestion/intake/unsorted_intake.py",
         "ingestion/intake/spatial_classifier.py",
-        "ingestion/dagster/dagster_media_environment.py",
-        "ingestion/dagster/dagster_sorted_media_defaults.py",
-        "ingestion/dagster/dagster_unsorted_media_defaults.py",
-        "ingestion/dagster/dagster_production_config.py",
+        "ingestion/dagster/config/media_environment.py",
+        "ingestion/dagster/sorted/media_defaults.py",
+        "ingestion/dagster/unsorted/media_defaults.py",
+        "ingestion/dagster/production/config.py",
         "ingestion/sorter/orchestration_support.py",
         "ingestion/sorter/orchestration_run_setup.py",
         "ingestion/sorter/sorter_cli.py",

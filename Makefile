@@ -11,7 +11,7 @@ PYTEST = $(PYTHON) -m pytest
 TEST_WORKERS ?= 2
 DAGSTER_PYTHON ?= ./map/.venv/bin/python
 DAGSTER_PYTEST = $(DAGSTER_PYTHON) -m pytest
-DAGSTER_TEST_PATHS = $(wildcard tests/ingestion/dagster/test_map_ingestion_dagster_*.py)
+DAGSTER_TEST_PATHS = tests/ingestion/dagster
 MARKDOWNLINT = ./node_modules/.bin/markdownlint-cli2
 PRETTIER = ./node_modules/.bin/prettier
 LINT_PATH_EXCLUSIONS = ':(exclude,attr:ihv-lint-exclude)**'
@@ -142,7 +142,7 @@ test:
 	@for test_script in $(SHELL_TESTS); do \
 		bash "$$test_script"; \
 	done
-	$(PYTEST) -W error -n $(TEST_WORKERS) --durations=25 --ignore-glob='tests/ingestion/dagster/test_map_ingestion_dagster_*.py'
+	$(PYTEST) -W error -n $(TEST_WORKERS) --durations=25 --ignore=tests/ingestion/dagster
 	$(MAKE) --no-print-directory test-dagster
 
 test-dagster:

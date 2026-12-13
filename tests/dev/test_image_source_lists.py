@@ -8,17 +8,15 @@ and sorter lists must also stage the shared installers.
 from __future__ import annotations
 
 import ast
-from collections.abc import Iterator
-from pathlib import Path, PurePosixPath
 import re
 import shlex
 import subprocess
+from collections.abc import Iterator
+from pathlib import Path, PurePosixPath
 
 import pytest
-
 from dev.tools.python_source_facts import imported_names
 from k8s.images.native_image_catalog import load_native_image_catalog
-
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -128,7 +126,7 @@ def test_each_source_list_entry_reaches_its_image(
 # watcher scaling module for the Dagster pods. They copy it in from an init container and
 # import its state module from their own image.
 UNIMPORTED_PAYLOADS = {
-    "operations": frozenset({"ingestion/dagster/dagster_upload_watcher_scaling.py"}),
+    "operations": frozenset({"ingestion/dagster/upload_watcher/scaling.py"}),
 }
 
 

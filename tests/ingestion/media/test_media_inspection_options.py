@@ -5,12 +5,12 @@ from __future__ import annotations
 from argparse import ArgumentParser
 from pathlib import Path
 
+from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
 from ingestion.media.media_inspection_options import (
     MediaInspectionOptions,
     add_media_inspection_arguments,
 )
 from ingestion.sorting.metadata_report.options import MetadataReportOptions
-from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
 
 
 def test_shared_cli_arguments_build_media_inspection_options() -> None:
@@ -90,7 +90,7 @@ def test_media_inspection_flags_have_one_production_owner() -> None:
     adapter_paths = (
         Path("ingestion/commands/cli_sorted_media_commands.py"),
         Path("ingestion/commands/cli_unsorted_intake_commands.py"),
-        Path("ingestion/dagster/dagster_asset_payloads.py"),
+        Path("ingestion/dagster/reports/asset_payloads.py"),
     )
     owner_source = owner.read_text(encoding="utf-8")
 

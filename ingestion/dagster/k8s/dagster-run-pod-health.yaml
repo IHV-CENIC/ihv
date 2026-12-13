@@ -102,7 +102,7 @@ spec:
                 - -m
                 - k8s.failure_logging.run_with_python_failure_logging
                 - --
-                - /map-health/check_dagster_run_pods.sh
+                - /map-health/check_run_pods.sh
               env:
                 - name: FAILURE_ALERT_AUDIT_URL
                   value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery

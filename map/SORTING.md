@@ -515,11 +515,12 @@ retains the cumulative successful prefix ledger across later correction batches 
 
 These focused owners implement the behavior in this document:
 
-- `dagster_unsorted_intake_parallel.py` - dynamic unsorted review job and report artifacts.
-- `dagster_parallel_report_sets.py` - dynamic set mapping and run-isolated partial-report
-  persistence shared by sorted and unsorted media jobs.
-- `dagster_schema.py` - direct default/type-to-Dagster-Field conversion shared by specialized
-  asset decorators without changing their local configuration keys.
+- `ingestion/dagster/unsorted/intake_parallel.py` - dynamic unsorted review job and report
+  artifacts.
+- `ingestion/dagster/reports/parallel_report_sets.py` - dynamic set mapping and run-isolated
+  partial-report persistence shared by sorted and unsorted media jobs.
+- `ingestion/dagster/config/schema.py` - direct default/type-to-Dagster-Field conversion shared
+  by specialized asset decorators without changing their local configuration keys.
 - `sorted_media_scan_contracts.py` - canonical sorted source plus immutable set and scan
   records shared without importing S3 execution.
 - `s3_scanner.py` - S3 listing, object filtering, parent-prefix grouping, and scan
@@ -544,7 +545,7 @@ These focused owners implement the behavior in this document:
 - `metadata_report/report.py` - full-inventory sorted-report entrypoint.
 - `metadata_report/fanout.py` - per-set discovery, cache routing, construction, and merge
   entrypoints for parallel and selected-set workflows.
-- `dagster_production_assets.py` - ordered production stages.
+- `ingestion/dagster/production/assets.py` - ordered production stages.
 - `unsorted_intake_options.py` - unsorted source defaults and immutable discovery, extraction,
   cache, and report settings shared without importing S3 orchestration.
 - `unsorted_intake.py` - S3 discovery, set assembly, per-set caching, and report merging.

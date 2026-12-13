@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from common.config.environment import (
     FALSY_ENV_VALUES,
     TRUTHY_ENV_VALUES,
@@ -85,7 +84,7 @@ def test_runtime_list_settings_use_the_shared_environment_owner() -> None:
     consumers = (
         Path("k8s/monitoring/prometheus_alert_scope.py"),
         Path("map/field_capture/settings.py"),
-        Path("ingestion/dagster/dagster_step_config.py"),
+        Path("ingestion/dagster/config/step_config.py"),
         Path("sensors/chirpstack/local_archive/mqtt_archive.py"),
         Path("sensors/chirpstack/local_archive/replay.py"),
         Path("sensors/reconciliation/sensor_store_reconciliation_job.py"),
@@ -280,11 +279,13 @@ def test_positive_int_env_can_restore_bounded_defaults(value: str) -> None:
 def test_monitoring_entrypoints_do_not_retain_private_environment_parsers() -> None:
     """Keep monitoring consumers on direct imports from the shared environment owner."""
 
-    from sensors.chirpstack.local_archive import watchdog
+    from k8s.monitoring import (
+        external_cluster_monitor,
+        prometheus_alert_email_bridge,
+        prometheus_alert_query,
+    )
     from sensors.chirpstack import chirpstack_archive_deadman
-    from k8s.monitoring import external_cluster_monitor
-    from k8s.monitoring import prometheus_alert_email_bridge
-    from k8s.monitoring import prometheus_alert_query
+    from sensors.chirpstack.local_archive import watchdog
 
     retired_names = {
         watchdog: ("_positive_int", "_required_environment"),

@@ -6,37 +6,30 @@ from importlib.util import find_spec
 
 import pytest
 
+from common.values import numeric_values
+from ingestion.contracts import filename_metadata, split_candidate_policy
+from ingestion.dagster.production import payloads as production_payloads
+from ingestion.dagster.reports import asset_payloads, writers
+from ingestion.dagster.sorted import registration
+from ingestion.gps import altitude_summaries
+from ingestion.intake import split_candidate_sections, split_candidates
+from ingestion.media import i360_embedded_metadata
+from ingestion.odm.direct import batch_profiles
+from ingestion.review import review_table_rows
+from ingestion.sensors import influx_history
+from ingestion.sorter import set_reuse as sorter_set_reuse_refresh_policy
+from ingestion.sorting import sorted_split_candidate_plan
+from ingestion.sorting.mismatch import report as sorted_media_tag_mismatches
+from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
+from ingestion.spatial import spatial_best_fit
 from sensors.chirpstack.local_archive import payloads as archive_payloads
-from sensors.replay.fleet import serialization
 from sensors.purpleair import api_telemetry as purpleair_api_telemetry
 from sensors.purpleair import telemetry as purpleair_telemetry
 from sensors.purpleair import telemetry_values as purpleair_telemetry_values
+from sensors.replay.fleet import serialization
 from sensors.thingsboard import ts_kv
+from sensors.thingsboard.gdd import block_series, block_telemetry, ksts_daily_summary_gaps
 from sensors.thingsboard.weather_gov import telemetry as weather_gov_telemetry
-from sensors.thingsboard.gdd import block_series
-from sensors.thingsboard.gdd import block_telemetry
-from sensors.thingsboard.gdd import ksts_daily_summary_gaps
-from ingestion.gps import altitude_summaries
-from ingestion.odm.direct import batch_profiles
-from ingestion.contracts import filename_metadata
-from ingestion.media import i360_embedded_metadata
-from ingestion.review import review_table_rows
-from ingestion.sorting.mismatch import report as sorted_media_tag_mismatches
-from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
-from ingestion.sorting import sorted_split_candidate_plan
-from ingestion.spatial import spatial_best_fit
-from ingestion.contracts import split_candidate_policy
-from ingestion.intake import split_candidate_sections
-from ingestion.intake import split_candidates
-from ingestion.dagster import (
-    dagster_asset_payloads,
-    dagster_production_payloads,
-    dagster_report_writers,
-    dagster_sorted_registration,
-)
-from ingestion.sensors import influx_history
-from common.values import numeric_values
-from ingestion.sorter import set_reuse as sorter_set_reuse_refresh_policy
 
 
 @pytest.mark.parametrize(
@@ -263,11 +256,11 @@ def test_source_adapters_use_repository_finite_numeric_owners() -> None:
     ):
         assert consumer._finite_number is numeric_values.finite_number
     assert not hasattr(purpleair_telemetry_values, "finite_number")
-    assert not hasattr(dagster_report_writers, "positive_int_or_none")
+    assert not hasattr(writers, "positive_int_or_none")
     for consumer in (
-        dagster_asset_payloads,
-        dagster_production_payloads,
-        dagster_sorted_registration,
+        asset_payloads,
+        production_payloads,
+        registration,
     ):
         assert consumer._positive_int_or_none is numeric_values.positive_int_or_none
 

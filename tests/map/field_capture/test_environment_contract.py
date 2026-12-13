@@ -8,14 +8,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
-from tests.support.field_capture_settings_test_support import field_capture_settings_values
 from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
 from map.field_capture.stt_runtime import CanarySettings, SttConfigurationError
 from map.field_capture.worker import MediaWorkerError, MediaWorkerSettings
-from ingestion.dagster import dagster_sorted_media_defaults
-from common.config import environment
 
+from common.config import environment
+from ingestion.dagster.sorted import media_defaults
+from tests.support.field_capture_settings_test_support import field_capture_settings_values
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -50,9 +49,7 @@ def test_shared_environment_owner_preserves_map_reader_contracts(
         )
         == 7
     )
-    assert dagster_sorted_media_defaults.sorted_media_store_root_default() == (
-        "map/.local-ingestion"
-    )
+    assert media_defaults.sorted_media_store_root_default() == ("map/.local-ingestion")
 
     monkeypatch.setenv("MAP_TEST_FLAG", " YES ")
     monkeypatch.setenv("MAP_TEST_INTEGER", " 42 ")
@@ -69,7 +66,7 @@ def test_shared_environment_owner_preserves_map_reader_contracts(
         )
         == 9
     )
-    assert dagster_sorted_media_defaults.sorted_media_store_root_default() == "/tmp/catalog"
+    assert media_defaults.sorted_media_store_root_default() == "/tmp/catalog"
 
     monkeypatch.setenv("MAP_TEST_FLAG", "disabled")
     monkeypatch.setenv("MAP_TEST_INTEGER", "invalid")
@@ -196,7 +193,7 @@ def test_map_consumers_use_repository_environment_owner_without_facades() -> Non
         "map/field_capture/settings.py",
         "map/field_capture/stt_runtime.py",
         "map/field_capture/worker.py",
-        "ingestion/dagster/dagster_upload_watcher_settings.py",
+        "ingestion/dagster/upload_watcher/settings.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "from common.config.environment import" in source
@@ -204,16 +201,16 @@ def test_map_consumers_use_repository_environment_owner_without_facades() -> Non
         assert "def _bounded_int" not in source
 
     generic_reader_consumers = (
-        "ingestion/dagster/dagster_direct_odm_batch_config.py",
-        "ingestion/dagster/dagster_media_environment.py",
-        "ingestion/dagster/dagster_operational_config.py",
-        "ingestion/dagster/dagster_production_config.py",
-        "ingestion/dagster/dagster_run_config.py",
-        "ingestion/dagster/dagster_run_config_helpers.py",
-        "ingestion/dagster/dagster_sorted_extractor_config.py",
-        "ingestion/dagster/dagster_sorted_media_defaults.py",
-        "ingestion/dagster/dagster_step_config.py",
-        "ingestion/dagster/dagster_unsorted_media_defaults.py",
+        "ingestion/dagster/direct_odm/batch_config.py",
+        "ingestion/dagster/config/media_environment.py",
+        "ingestion/dagster/config/operational_config.py",
+        "ingestion/dagster/production/config.py",
+        "ingestion/dagster/config/run_config.py",
+        "ingestion/dagster/config/run_config_helpers.py",
+        "ingestion/dagster/sorted/extractor_config.py",
+        "ingestion/dagster/sorted/media_defaults.py",
+        "ingestion/dagster/config/step_config.py",
+        "ingestion/dagster/unsorted/media_defaults.py",
         "ingestion/storage/s3_clients.py",
     )
     for relative_path in generic_reader_consumers:

@@ -7,12 +7,13 @@ from pathlib import Path
 
 import pytest
 from ingestion.commands.cli import main as ingestion_main
-from ingestion.dagster.dagster_media_report_previews import sorted_media_metadata_preview
+from ingestion.dagster.reports.media_report_previews import sorted_media_metadata_preview
 from ingestion.media.media_set_record_options import MediaInspectionReaders
+from ingestion.sorting.metadata_report.options import MetadataReportOptions
 from ingestion.sorting.metadata_report.report import (
     build_sorted_media_metadata_report,
 )
-from ingestion.sorting.metadata_report.options import MetadataReportOptions
+
 from tests.support.map_ingestion_unsorted_report_support import successful_extractor_runner
 
 

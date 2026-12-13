@@ -9,6 +9,27 @@ Keep sorting rules in [SORTING.md](../../map/SORTING.md), processing gates in
 [ODM_QUALITY.md](../../map/ODM_QUALITY.md), and service architecture in
 [the ingestion architecture](../ARCHITECTURE.md).
 
+## Folders
+
+| Folder            | Contents                                                                                                                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config/`         | Run-config defaults and schemas: artifact roots, the media environment, operational settings, run and step-pod config, and the shared asset schema.                                                                                      |
+| `jobs/`           | The asset jobs, the schedules, and the Kubernetes executor.                                                                                                                                                                              |
+| `reports/`        | Report writers and coordination, the per-set parallel report workflows, report previews, stage metadata and outputs, and asset payload helpers.                                                                                          |
+| `production/`     | The eight-stage production pipeline: assets, config, stage schemas, results, the summary asset, and guidance.                                                                                                                            |
+| `sorted/`         | Sorted-media metadata, extractor, ODM, mismatch-correction, and registration assets, with their defaults.                                                                                                                                |
+| `unsorted/`       | Unsorted-media intake and its defaults.                                                                                                                                                                                                  |
+| `standalone/`     | The standalone sorted-media, validation, and cluster-smoke assets.                                                                                                                                                                       |
+| `review/`         | Operator review actions, the review assets and schemas, and the approval probe.                                                                                                                                                          |
+| `splat/`          | The 3DGS discovery assets and their sensors.                                                                                                                                                                                             |
+| `direct_odm/`     | The capacity-driven direct ODM batch asset and its config.                                                                                                                                                                               |
+| `upload_watcher/` | The upload watcher sensor, its settings, snapshots, cursor state, and queue scaling.                                                                                                                                                     |
+| `health/`         | The run-pod and application health checks. The operations image runs them from `/map-health`.                                                                                                                                            |
+| root              | `dagster_defs`, the code location that `dagster.yaml` loads, and `dagster_report_queue`, the run coordinator that it names. Live config names both, so they keep their paths. `runtime_database_role` sets up the Dagster database role. |
+
+The tests mirror these folders below `tests/ingestion/dagster/`. `make test-dagster` runs them
+in the `map/.venv` environment.
+
 ## Configuration and storage
 
 The webserver, daemon, and new runs use `map-dagster-runtime-credentials`. This Secret belongs
@@ -60,14 +81,14 @@ desktop QGIS tunnel is documented in [QGIS.md](../../map/QGIS.md).
 
 ## Implementation owners
 
-- [Job definitions](dagster_asset_jobs.py) compose the ingestion jobs.
-- [Parallel report workflows](dagster_parallel_report_sets.py) bind each report's
+- [Job definitions](jobs/asset_jobs.py) compose the ingestion jobs.
+- [Parallel report workflows](reports/parallel_report_sets.py) bind each report's
   configuration, discovery and extraction policy once. Sorted metadata and unsorted intake keep
   separate adapters. Both persist partial reports before publishing optional gallery entries.
-- [Kubernetes executor](dagster_k8s_executor.py) defines worker execution.
+- [Kubernetes executor](jobs/k8s_executor.py) defines worker execution.
 - [S3 artifact access](../storage/s3_report_artifacts.py) handles durable artifact reads and
   writes.
-- [Approval probe](dagster_approval_probe.py) checks the configured approval-file access path.
+- [Approval probe](review/approval_probe.py) checks the configured approval-file access path.
 
 ## Task evidence
 
@@ -87,14 +108,13 @@ This two-part gate handles newly issued tokens whose already-terminating pod bin
 revoked. A delayed pod cannot block later checks or misreport its credentials as an RBAC
 regression.
 
-`check_dagster_run_pods.sh` owns preflight, service-account kubeconfig setup, bounded
-Kubernetes reads, and temporary JSON payloads. It invokes three colocated Python owners:
+`health/check_run_pods.sh` owns preflight, service-account kubeconfig setup, bounded Kubernetes
+reads, and temporary JSON payloads. It invokes three colocated Python owners:
 
-- `dagster_run_pod_freshness.py` classifies scheduled runs and projected tokens through one
+- `health/run_pod_freshness.py` classifies scheduled runs and projected tokens through one
   shared CLI dispatch lifecycle.
-- `dagster_run_pod_health.py` evaluates pure pod/event evidence. After the Pending grace
-  period, it reports an assigned run Pod that has no Warning event.
-- `dagster_run_pod_health_cli.py` loads payloads and produces deterministic process
-  diagnostics.
+- `health/run_pod_health.py` evaluates pure pod/event evidence. After the Pending grace period,
+  it reports an assigned run Pod that has no Warning event.
+- `health/run_pod_health_cli.py` loads payloads and produces deterministic process diagnostics.
 
 The operations image contains all four files under `/map-health`.

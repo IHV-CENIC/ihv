@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ingestion.dagster.dagster_sorted_extractor_config import (
+from ingestion.dagster.sorted.extractor_config import (
     map_sorted_extractor_run_config,
 )
 from ingestion.media.media_set_record_options import MediaInspectionReaders

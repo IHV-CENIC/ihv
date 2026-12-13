@@ -75,18 +75,18 @@ approved direct-ODM manifest and skips while an earlier batch remains active. Th
 deployed direct S3 event-notification trigger for this workflow.
 
 The separate `map_unified_upload_watcher` Dagster sensor is not an S3 event listener. Its
-`dagster_upload_watcher_sensor` adapter supplies the daemon runtime, while
-`dagster_upload_watcher_settings` owns validated environment configuration,
-`dagster_upload_watcher_snapshot` owns the bounded S3 snapshot, `dagster_upload_watcher_state`
-owns durable cursor decoding plus pure queue-count and replica decisions, and
-`dagster_upload_watcher_scaling` owns Postgres queue access and Kubernetes scale-subresource
-transport. Snapshot and cursor decoding share strict optional-string normalization directly
-from `common.values.text_values` without sharing provider or state policy. The sensor checks
-immutable ready markers under `IHV_UPLOAD/_watch/` every 15 seconds, records the settled
-starting snapshot without replaying historic uploads, and starts a catalog-only production
-pipeline only when a later complete-batch marker appears. It also scales the private
-field-capture worker and STT Deployment from the durable media-job queue. Uploaders must write
-a ready marker only after the batch is complete.
+`ingestion.dagster.upload_watcher.sensor` adapter supplies the daemon runtime, while
+`ingestion.dagster.upload_watcher.settings` owns validated environment configuration,
+`ingestion.dagster.upload_watcher.snapshot` owns the bounded S3 snapshot,
+`ingestion.dagster.upload_watcher.state` owns durable cursor decoding plus pure queue-count and
+replica decisions, and `ingestion.dagster.upload_watcher.scaling` owns Postgres queue access
+and Kubernetes scale-subresource transport. Snapshot and cursor decoding share strict
+optional-string normalization directly from `common.values.text_values` without sharing
+provider or state policy. The sensor checks immutable ready markers under `IHV_UPLOAD/_watch/`
+every 15 seconds, records the settled starting snapshot without replaying historic uploads, and
+starts a catalog-only production pipeline only when a later complete-batch marker appears. It
+also scales the private field-capture worker and STT Deployment from the durable media-job
+queue. Uploaders must write a ready marker only after the batch is complete.
 
 An intake or report run is safe to launch only when it is configured for report-local catalog
 state and no-copy actions. Any production copy, tag, delete, derivative, or live-catalog action

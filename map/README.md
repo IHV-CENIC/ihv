@@ -1077,18 +1077,19 @@ The first ingestion slice lives in [ingestion/](../ingestion/). It has:
 - CLI-equivalent commands for `register`, `assets`, `process`, and `publish`.
 - Optional Dagster assets, jobs, and schedules in `ingestion.dagster.dagster_defs`, with the
   PVC report directory and intermediate S3-root policy in
-  `ingestion.dagster.dagster_artifact_config`, shared embedded-GPS environment policy in
-  `ingestion.dagster.dagster_media_environment`, direct sorted-media and unsorted-intake
-  defaults in `ingestion.dagster.dagster_sorted_media_defaults` and
-  `ingestion.dagster.dagster_unsorted_media_defaults`, validation/review/smoke defaults in
-  `ingestion.dagster.dagster_operational_config`, job launch config in
-  `ingestion.dagster.dagster_run_config`, one defaults-and-run-config module for each of the
+  `ingestion.dagster.config.artifact_config`, shared embedded-GPS environment policy in
+  `ingestion.dagster.config.media_environment`, direct sorted-media and unsorted-intake
+  defaults in `ingestion.dagster.sorted.media_defaults` and
+  `ingestion.dagster.unsorted.media_defaults`, validation/review/smoke defaults in
+  `ingestion.dagster.config.operational_config`, job launch config in
+  `ingestion.dagster.config.run_config`, one defaults-and-run-config module for each of the
   production, selected sorted-set ODM, selected extractor, and direct-ODM batch jobs
-  (`dagster_production_config`, `dagster_sorted_odm_config`, `dagster_sorted_extractor_config`,
-  and `dagster_direct_odm_batch_config`), and direct materialization preview renderers in
-  `ingestion.dagster.dagster_media_report_previews`,
-  `ingestion.dagster.dagster_registration_preview`, and
-  `ingestion.dagster.dagster_validation_preview`.
+  (`ingestion.dagster.production.config`, `ingestion.dagster.sorted.odm_config`,
+  `ingestion.dagster.sorted.extractor_config`, and
+  `ingestion.dagster.direct_odm.batch_config`), and direct materialization preview renderers in
+  `ingestion.dagster.reports.media_report_previews`,
+  `ingestion.dagster.sorted.registration_preview`, and
+  `ingestion.dagster.standalone.validation_preview`.
 - Fixture datasets in [fixtures/datasets/](fixtures/datasets/) for tests and local smoke runs.
 
 The map ingestion workflow owns the raw-upload intake and sorted registration as separate
@@ -1922,13 +1923,13 @@ Unsorted and sorted per-set partial reports, embedded GPS caches, and per-set re
 default to S3 under `s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/`. Override
 `MAP_DAGSTER_ARTIFACT_ROOT` to move all intermediate roots together, or use the scoped
 `MAP_UNSORTED_*` / `MAP_SORTED_MEDIA_*` cache, partial-root, and final-report variables for one
-report type. The lightweight `dagster_artifact_config` owner supplies this root to media,
-validation, and review publishers without importing their workflow defaults. Review-action
-publication uses the separate `MAP_OPERATOR_REVIEW_ACTIONS_FINAL_REPORT_ROOT`. Final
-operator-facing JSON/CSV/Markdown reports still write to `/var/lib/map-ingestion/reports` so
-they remain available through the reports PVC/WebDAV mount. The same owner keeps that directory
-as `DAGSTER_REPORT_DIR`, and `dagster_report_path(name)` builds each default report path below
-it.
+report type. The lightweight `ingestion.dagster.config.artifact_config` owner supplies this
+root to media, validation, and review publishers without importing their workflow defaults.
+Review-action publication uses the separate `MAP_OPERATOR_REVIEW_ACTIONS_FINAL_REPORT_ROOT`.
+Final operator-facing JSON/CSV/Markdown reports still write to `/var/lib/map-ingestion/reports`
+so they remain available through the reports PVC/WebDAV mount. The same owner keeps that
+directory as `DAGSTER_REPORT_DIR`, and `dagster_report_path(name)` builds each default report
+path below it.
 
 File-backed ingestion reports, approvals, manifests, and summary artifacts are object-shaped
 JSON contracts. Their consumers use repository-wide `common.io.json_helpers.load_json_object`,
@@ -2364,16 +2365,17 @@ A later successful check records the return to OK so a new incident can alert. T
 excludes terminal `Succeeded` and `Failed` pod phases before downloading pod JSON so retained
 Dagster history does not turn the health check into a large completed-pod scan.
 
-`check_dagster_run_pods.sh` owns service-account kubeconfig, bounded `kubectl` retries, and
-temporary payload files.
+`ingestion/dagster/health/check_run_pods.sh` owns service-account kubeconfig, bounded `kubectl`
+retries, and temporary payload files.
 
-`dagster_run_pod_freshness.py` owns scheduled-run and token-age classification plus their
-shared CLI dispatch lifecycle.
+`ingestion/dagster/health/run_pod_freshness.py` owns scheduled-run and token-age classification
+plus their shared CLI dispatch lifecycle.
 
-`dagster_run_pod_health.py` owns pure pod/event analysis.
+`ingestion/dagster/health/run_pod_health.py` owns pure pod/event analysis.
 
-`dagster_run_pod_health_cli.py` owns payload loading, deterministic diagnostics, and process
-status. The operations image contains all four files under `/map-health`.
+`ingestion/dagster/health/run_pod_health_cli.py` owns payload loading, deterministic
+diagnostics, and process status. The operations image contains all four files under
+`/map-health`.
 
 The health CronJob uses replacement concurrency, so a pod left terminating on an unreachable
 node cannot block every later ten-minute check. It excludes the Chase node already omitted by
@@ -2419,10 +2421,10 @@ Unsorted review-table extraction independently uses `MAP_UNSORTED_MEDIA_SET_POD_
 `MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS`. The live manifest declares the same
 values for both jobs, but we can tune either job without an inherited configuration.
 
-The `dagster_parallel_report_sets.py` owner shares only dynamic set mapping, run-isolated
-partial artifact paths, persistence, and lifecycle logging. The sorted and unsorted adapters
-retain their separate config, options, discovery, report-building, merge, and publication
-policy.
+The `ingestion/dagster/reports/parallel_report_sets.py` owner shares only dynamic set mapping,
+run-isolated partial artifact paths, persistence, and lifecycle logging. The sorted and
+unsorted adapters retain their separate config, options, discovery, report-building, merge, and
+publication policy.
 
 The executor health adapter treats only terminal Kubernetes `Failed` or `FailureTarget` Job
 conditions as step failure. A failed pod count by itself is not terminal because the Job

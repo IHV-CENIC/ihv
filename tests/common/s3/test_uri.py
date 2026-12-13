@@ -5,9 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from common.s3.uri import is_s3_uri, parse_s3_uri, s3_uri
-
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -84,7 +82,7 @@ def test_operational_modules_reuse_shared_s3_uri_construction() -> None:
         "gis/ugcs/route_sources.py",
         "ingestion/sorter/s3_media_localization.py",
         "ingestion/storage/s3_report_artifacts.py",
-        "ingestion/dagster/dagster_registration_preview.py",
+        "ingestion/dagster/sorted/registration_preview.py",
         "ingestion/media/gps_evidence/embedded_s3.py",
         "ingestion/media/extractor/s3_materialization.py",
         "ingestion/media/metadata_report_files.py",

@@ -765,7 +765,12 @@ done.
         The launcher also moved to West, as `bff35c29` asks. The CVAT server keeps its pin,
         because the two files that its image copies did not change.
         [Deploy log](tmp/tasks/dev/followups-1212/cvat-deploy-1213.log)
-  - [ ] Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image.
+  - [/] Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image. The split
+    is in main. Next, pin the operations and Dagster images that CI builds from it in
+    `dagster.yaml`, `dagster-run-pod-health.yaml`, and `ingestion/deploy/runtime-images.env`,
+    and apply `dagster.yaml` and the run-pod health CronJob together. This deploy also closes
+    the `gis/` subtask. Until then, do not apply those two manifests, because the pinned images
+    have only the old module paths.
   - [x] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images. Done
         December 13. Pipeline #365 built alert-audit-backup image `a3bd0770` from `5b74fc23`.
         The 11 backup CronJobs in `alert-audit-backup.yaml`, `cvat-backend-backup.yaml`,

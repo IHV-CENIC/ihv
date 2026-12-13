@@ -7,55 +7,49 @@ from importlib.util import find_spec
 
 import pytest
 
+from common.values import text_values
 from gis.ugcs import route_summary_rows as ugcs_route_summary_rows
 from gis.ugcs import route_summary_values as ugcs_route_summary_values
-from sensors.thingsboard import (
-    thingsboard_variables,
-    thingsboard_variable_traversal,
-)
-from ingestion.gps import altitude_samples
-from ingestion.intake import asset_organizer
-from ingestion.spatial import boundaries
-from ingestion.workflows import derivative_planning
-from ingestion.workflows import derived_product_links
-from ingestion.odm.direct import batch_approval
-from ingestion.odm.direct import batch_process_job
-from ingestion.odm.direct import batch_transfer_jobs
-from ingestion.contracts import filename_metadata
-from ingestion.media import i360_embedded_metadata
-from ingestion.media import i360_stitch_job_support
-from ingestion.kubernetes import kubernetes_job_identity
-from ingestion.sorting.set_validation import records as sorted_set_validation
-from ingestion.workflows import publish_service
-from ingestion.contracts import report_sets
-from ingestion.review import review_queue
-from ingestion.storage import s3_media_objects
 from ingestion.catalog import sensor_catalog as sensors
-from ingestion.intake import single_block_source_grouping_policy
-from ingestion.contracts import source_normalization
-from ingestion.spatial import spatial_capture_context
-from ingestion.intake import spatial_classifier
 from ingestion.catalog.stac import query as stac_query
-from ingestion.sorting import sorted_combination_lineage
-from ingestion.sorting import sorted_media_set_relations
-from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
-from ingestion.sorting.mismatch import report as sorted_media_tag_mismatches
-from ingestion.sorting.metadata_report import merge as sorted_metadata_report_merge
-from ingestion.odm.sorted import contracts as sorted_contracts
-from ingestion.odm.sorted import planning
-from ingestion.odm.sorted import publication
-from ingestion.odm.sorted import registration
-from ingestion.storage import sorted_paths
-from ingestion.sorting.set_validation import duplicate_lineage as sorted_set_duplicate_lineage
-from ingestion.sorting import sorted_split_candidate_plan
-from ingestion.workflows import stac_registrar
-from ingestion.storage import storage_locations
-from ingestion.intake import unsorted_intake_paths
+from ingestion.contracts import filename_metadata, report_sets, source_normalization
+from ingestion.dagster.upload_watcher import snapshot, state
+from ingestion.gps import altitude_samples, gps_sidecar_parsing
+from ingestion.intake import (
+    asset_organizer,
+    single_block_source_grouping_policy,
+    spatial_classifier,
+    unsorted_intake_paths,
+)
+from ingestion.kubernetes import kubernetes_job_identity
+from ingestion.media import i360_embedded_metadata, i360_stitch_job_support
 from ingestion.media.gps_evidence import sidecar as sidecar_gps
-from ingestion.dagster import dagster_upload_watcher_snapshot, dagster_upload_watcher_state
-from common.values import text_values
-from ingestion.gps import gps_sidecar_parsing
-
+from ingestion.odm.direct import batch_approval, batch_process_job, batch_transfer_jobs
+from ingestion.odm.sorted import contracts as sorted_contracts
+from ingestion.odm.sorted import planning, publication, registration
+from ingestion.review import review_queue
+from ingestion.sorting import (
+    sorted_combination_lineage,
+    sorted_media_set_relations,
+    sorted_split_candidate_plan,
+)
+from ingestion.sorting.metadata_report import merge as sorted_metadata_report_merge
+from ingestion.sorting.mismatch import report as sorted_media_tag_mismatches
+from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
+from ingestion.sorting.set_validation import duplicate_lineage as sorted_set_duplicate_lineage
+from ingestion.sorting.set_validation import records as sorted_set_validation
+from ingestion.spatial import boundaries, spatial_capture_context
+from ingestion.storage import s3_media_objects, sorted_paths, storage_locations
+from ingestion.workflows import (
+    derivative_planning,
+    derived_product_links,
+    publish_service,
+    stac_registrar,
+)
+from sensors.thingsboard import (
+    thingsboard_variable_traversal,
+    thingsboard_variables,
+)
 
 COLLAPSED_TEXT_CONSUMER_MODULES = (
     "gis.kmz.create_sensor_label_kmz",
@@ -303,7 +297,7 @@ def test_generic_text_consumers_use_the_repository_owner() -> None:
 
     assert stac_query.optional_str is text_values.optional_str
     assert s3_media_objects._optional_str is text_values.optional_str
-    for owner in (dagster_upload_watcher_snapshot, dagster_upload_watcher_state):
+    for owner in (snapshot, state):
         assert owner._optional_text is text_values.nonempty_string_or_none
     assert sorted_set_validation._optional_stripped_text is text_values.optional_stripped_text
     assert spatial_capture_context._optional_text is text_values.optional_stripped_text

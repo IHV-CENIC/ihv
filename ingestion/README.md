@@ -426,40 +426,40 @@ Capture images and the Dagster image stage `common.s3.client` explicitly. Consum
 not construct botocore configuration or boto3 clients themselves.
 
 Dagster materialization previews also follow direct ownership. The sorted and unsorted media
-inventory assets share `dagster_media_report_previews.py`. Sorted catalog registration uses
-`dagster_registration_preview.py`, and the consolidated no-write validation asset uses
-`dagster_validation_preview.py`. Five asset/job modules import only the renderer for their own
-materialization.
+inventory assets share `dagster/reports/media_report_previews.py`. Sorted catalog registration
+uses `dagster/sorted/registration_preview.py`, and the consolidated no-write validation asset
+uses `dagster/standalone/validation_preview.py`. Five asset/job modules import only the
+renderer for their own materialization.
 
 Dagster media configuration follows direct workflow ownership too.
-`dagster_media_environment.py` translates the embedded-GPS fields and constants genuinely
-shared across media workflows, while `dagster_sorted_media_defaults.py` and
-`dagster_unsorted_media_defaults.py` own their independent source, report, catalog, and
+`dagster/config/media_environment.py` translates the embedded-GPS fields and constants
+genuinely shared across media workflows, while `dagster/sorted/media_defaults.py` and
+`dagster/unsorted/media_defaults.py` own their independent source, report, catalog, and
 extractor settings.
 
-`dagster_schema.py` owns both default-to-Dagster-field projection and runtime configuration
-precedence shared by production, standalone, direct-ODM, selected-set, and parallel report
-assets. Source defaults are copied first, Dagster op config replaces them second, and only
-explicit durable values propagated by a later stage may override both. The production context
-owner now retains only upstream-output and registration projection. It is not a second config
-merge surface.
+`dagster/config/schema.py` owns both default-to-Dagster-field projection and runtime
+configuration precedence shared by production, standalone, direct-ODM, selected-set, and
+parallel report assets. Source defaults are copied first, Dagster op config replaces them
+second, and only explicit durable values propagated by a later stage may override both. The
+production context owner now retains only upstream-output and registration projection. It is
+not a second config merge surface.
 
-Dagster execution definitions use the same direct composition boundary. `dagster_asset_jobs.py`
-constructs the ten explicit named asset jobs in stable display order, while
-`dagster_schedules.py` owns the two nightly report schedules plus approval and active-run
-guards for the direct-ODM schedule. `dagster_defs.py` composes those owners with the unified
-upload-watcher sensor.
+Dagster execution definitions use the same direct composition boundary.
+`dagster/jobs/asset_jobs.py` constructs the ten explicit named asset jobs in stable display
+order, while `dagster/jobs/schedules.py` owns the two nightly report schedules plus approval
+and active-run guards for the direct-ODM schedule. `dagster_defs.py` composes those owners with
+the unified upload-watcher sensor.
 
 The root `requirements-dagster.txt` file owns the exact Dagster, Kubernetes, Postgres, and
 webserver package versions for both the dedicated local definitions environment and the next
 runtime image build. The build-context script includes that file, and the Dockerfile installs
 it before running `pip check` and direct import smoke checks. It does not carry independent
 Dagster pins. The general environment remains separate for ChirpStack's newer Protobuf runtime.
-The root validation gate runs every `test_map_ingestion_dagster_*` module in that isolated
-environment and excludes the same modules from general pytest discovery, so dependency
-separation does not create skipped or duplicate coverage.
+The root validation gate runs every test module below `tests/ingestion/dagster/` in that
+isolated environment. General pytest discovery excludes that folder, so dependency separation
+does not create skipped or duplicate coverage.
 
-Production result ownership is direct as well. `dagster_production_results.py` owns the typed
+Production result ownership is direct as well. `dagster/production/results.py` owns the typed
 materialized-stage contract and pure final summary/path shaping used by the stage-eight asset.
 
 ### Spatial and metadata ownership
@@ -514,34 +514,34 @@ same test guards it.
 
 ### Artifacts, commands, and processing owners
 
-`dagster_stage_outputs.py` owns the detached report-path and summary projection shared by
-production and standalone materializations, specialized sorted report assets, parallel report
-merges, and file-backed report reconstruction without importing Dagster.
-`dagster_stage_metadata.py` owns the common path, summary, and preview metadata shared by
-production, standalone, sorted-parallel, and unsorted-parallel materializations. Parallel merge
-owners retain their specialized metadata and full report outputs. `storage/report_artifacts.py`
-owns local/S3 location normalization, stable local JSON persistence, remote dispatch, and
-best-effort optional-cache behavior. `storage/s3_report_artifacts.py` owns S3 JSON transfer,
-same-parent batch downloads, final report publication, endpoint selection, and bounded AWS CLI
-retries. Review-action, mismatch-correction, and parallel report publishers import that
-transport directly instead of routing publication through the generic IO owner. File-backed
-ingestion report, approval, manifest, and summary consumers use repository-wide
-`common.io.json_helpers.load_json_object`, so every local workflow rejects a non-object
-document at the same boundary before applying report-specific policy. Its non-copying
-`mapping_or_empty` adapter owns tolerant nested-object traversal for ingestion reports, all
-five Dagster previews, sensor-event projection, reviewed split planning, capture grouping, and
-local-archive Compose state. Those callers retain their report text, event identity,
-split-policy, and service-health decisions. Review-action report and split-set mutation also
-reuse the owner's JSON-round-trip object clone rather than retaining map-only cloning or
-mapping surfaces. The Dagster and sensor images plus the failure runtime image and
-local-archive bundle stage this direct dependency. Repository-wide `common.s3.cli` owns AWS
-executable/endpoint selection, captured text and byte execution, object-shaped JSON validation,
-and paginated raw-object listing shared by map, GIS, sorter, and storage workflows. Sorted
-sidecar loading retains maximum-size and decode policy while reusing that byte runner.
-Sorted-mismatch corrections pass their bounded CLI timeout options through the listing owner
-while retaining local mutation and verification policy. Map scanner and intake owners retain
-source-specific placeholder filtering, while `s3_media_objects.py` owns the normalized object
-and listing contracts shared by sorted and unsorted ingestion.
+`dagster/reports/stage_outputs.py` owns the detached report-path and summary projection shared
+by production and standalone materializations, specialized sorted report assets, parallel
+report merges, and file-backed report reconstruction without importing Dagster.
+`dagster/reports/stage_metadata.py` owns the common path, summary, and preview metadata shared
+by production, standalone, sorted-parallel, and unsorted-parallel materializations. Parallel
+merge owners retain their specialized metadata and full report outputs.
+`storage/report_artifacts.py` owns local/S3 location normalization, stable local JSON
+persistence, remote dispatch, and best-effort optional-cache behavior.
+`storage/s3_report_artifacts.py` owns S3 JSON transfer, same-parent batch downloads, final
+report publication, endpoint selection, and bounded AWS CLI retries. Review-action,
+mismatch-correction, and parallel report publishers import that transport directly instead of
+routing publication through the generic IO owner. File-backed ingestion report, approval,
+manifest, and summary consumers use repository-wide `common.io.json_helpers.load_json_object`,
+so every local workflow rejects a non-object document at the same boundary before applying
+report-specific policy. Its non-copying `mapping_or_empty` adapter owns tolerant nested-object
+traversal for ingestion reports, all five Dagster previews, sensor-event projection, reviewed
+split planning, capture grouping, and local-archive Compose state. Those callers retain their
+report text, event identity, split-policy, and service-health decisions. Review-action report
+and split-set mutation also reuse the owner's JSON-round-trip object clone rather than
+retaining map-only cloning or mapping surfaces. The Dagster and sensor images plus the failure
+runtime image and local-archive bundle stage this direct dependency. Repository-wide
+`common.s3.cli` owns AWS executable/endpoint selection, captured text and byte execution,
+object-shaped JSON validation, and paginated raw-object listing shared by map, GIS, sorter, and
+storage workflows. Sorted sidecar loading retains maximum-size and decode policy while reusing
+that byte runner. Sorted-mismatch corrections pass their bounded CLI timeout options through
+the listing owner while retaining local mutation and verification policy. Map scanner and
+intake owners retain source-specific placeholder filtering, while `s3_media_objects.py` owns
+the normalized object and listing contracts shared by sorted and unsorted ingestion.
 
 The map-ingestion CLI keeps process composition separate from command-family details.
 `cli_parser.py` preserves the stable global flags and command order while composing parser

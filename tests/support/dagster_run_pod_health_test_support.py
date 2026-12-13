@@ -10,11 +10,10 @@ from pathlib import Path
 
 from tests.support.shell_script_test_support import write_executable
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-SCRIPT = REPO_ROOT / "ingestion/dagster/check_dagster_run_pods.sh"
+SCRIPT = REPO_ROOT / "ingestion/dagster/health/check_run_pods.sh"
 
 
 def _write_kubectl_fake(fake_bin: Path) -> None:

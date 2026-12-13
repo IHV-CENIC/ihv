@@ -158,11 +158,10 @@ Synthetic photo setup stays with the family suite. Source hashes, orientation ho
 assertions remain explicit.
 
 Dagster Kubernetes coverage separates immutable images and Pod contracts in
-`test_map_ingestion_dagster_image_contract.py` and
-`test_map_ingestion_dagster_pod_contract.py`. Both names retain the Makefile discovery pattern
-and run only in the required isolated Dagster test route. The RTK catalog guard in
-`test_map_ingestion_dagster_rtk_gate.py` uses that route too. It checks that missing source
-evidence stops registration before the catalog opens.
+`ingestion/dagster/test_image_contract.py` and `ingestion/dagster/test_pod_contract.py`. Both
+names retain the Makefile discovery pattern and run only in the required isolated Dagster test
+route. The RTK catalog guard in `ingestion/dagster/sorted/test_rtk_gate.py` uses that route
+too. It checks that missing source evidence stops registration before the catalog opens.
 
 `map/scripts/test_static_geojson_exporters.py` owns compact collection and writer contracts for
 boundary and sensor exports. `map/frontend/test_catalog.py` retains public catalog composition,
@@ -388,12 +387,12 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/intake/test_source_grouping_policy.py`                                | typed sorted/unsorted group-identity ownership                                    |
 | `ingestion/intake/test_unsorted_intake_paths.py`                                 | source identity and set-listing path contracts                                    |
 | `ingestion/intake/test_unsorted_intake_set_record_owners.py`                     | direct set-record owner surfaces                                                  |
-| `ingestion/dagster/test_upload_watcher.py`                                       | watcher settings, shared text, state, and scaling                                 |
+| `ingestion/dagster/upload_watcher/test_upload_watcher.py`                        | watcher settings, shared text, state, and scaling                                 |
 | `storage/scripts/test_preupload_reconcile_sorted_plan.py`                        | sorted-prefix report input, inventory, planning, and plan audit                   |
 | `storage/scripts/test_preupload_reconcile_reports.py`                            | report retrieval, URI normalization, and owners                                   |
 | `storage/scripts/test_preupload_reconcile_unsorted.py`                           | processed-unsorted typed planning and execution                                   |
 | `storage/scripts/test_preupload_reconcile_sorted.py`                             | sorted-prefix local reconciliation                                                |
-| `test_dagster_diagnostic_instance_configmap.py`                                  | active instance selection, guarded writes, and release callers                    |
+| `ingestion/dagster/test_diagnostic_instance_configmap.py`                        | active instance selection, guarded writes, and release callers                    |
 | `storage/scripts/test_preupload_reconcile_cli.py`                                | required report handling, defaults, and package entrypoints                       |
 | `storage/scripts/test_nightly_upload_payload.py`                                 | offline payload, wheel integrity, private state, and durable claims               |
 | `storage/scripts/test_s3_operation_lock.py`                                      | queued lease policy and direct S3 store ownership                                 |
@@ -436,19 +435,19 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/odm/direct/test_retry_policy.py`                                      | shared opening checks and audit names for direct ODM operator actions             |
 | `ingestion/odm/direct/test_batch_boundaries.py`                                  | runner, Kubernetes observation, and publication ownership                         |
 | `map/field_capture/test_environment_contract.py`                                 | shared environment readers and retired map facade                                 |
-| `test_map_ingestion_dagster_module_surfaces.py`                                  | direct job, schedule, and preview owner boundaries                                |
-| `test_map_ingestion_dagster_definitions.py`                                      | assembled jobs, schedules, sensors, and assets                                    |
-| `test_map_ingestion_dagster_artifacts.py`                                        | file-backed artifacts and direct preview behavior                                 |
-| `test_map_ingestion_dagster_image_contract.py`                                   | dependency pins, isolated discovery, and immutable image payloads                 |
-| `test_map_ingestion_dagster_pod_contract.py`                                     | service storage, worker settings, placement, and RBAC                             |
-| `test_map_ingestion_dagster_config_defaults.py`                                  | direct workflow defaults and environment boundaries                               |
-| `test_map_ingestion_dagster_schema.py`                                           | schema and shared runtime-config precedence                                       |
-| `test_map_ingestion_dagster_step_run_config.py`                                  | sorted/unsorted fan-out and step-pod settings                                     |
-| `test_map_ingestion_dagster_parallel_report_sets.py`                             | shared per-set mapping and partial-report persistence                             |
-| `test_map_ingestion_dagster_job_run_config.py`                                   | validation and smoke job run-config defaults                                      |
-| `test_map_ingestion_dagster_production_surfaces.py`                              | direct workflow and result-owner boundaries                                       |
-| `test_map_ingestion_dagster_production_pipeline.py`                              | production wiring, run-config, and guidance                                       |
-| `test_map_ingestion_dagster_production_payloads.py`                              | effectful production and smoke payload execution                                  |
+| `ingestion/dagster/test_module_surfaces.py`                                      | direct job, schedule, and preview owner boundaries                                |
+| `ingestion/dagster/test_definitions.py`                                          | assembled jobs, schedules, sensors, and assets                                    |
+| `ingestion/dagster/reports/test_artifacts.py`                                    | file-backed artifacts and direct preview behavior                                 |
+| `ingestion/dagster/test_image_contract.py`                                       | dependency pins, isolated discovery, and immutable image payloads                 |
+| `ingestion/dagster/test_pod_contract.py`                                         | service storage, worker settings, placement, and RBAC                             |
+| `ingestion/dagster/config/test_config_defaults.py`                               | direct workflow defaults and environment boundaries                               |
+| `ingestion/dagster/config/test_schema.py`                                        | schema and shared runtime-config precedence                                       |
+| `ingestion/dagster/config/test_step_run_config.py`                               | sorted/unsorted fan-out and step-pod settings                                     |
+| `ingestion/dagster/reports/test_parallel_report_sets.py`                         | shared per-set mapping and partial-report persistence                             |
+| `ingestion/dagster/config/test_job_run_config.py`                                | validation and smoke job run-config defaults                                      |
+| `ingestion/dagster/production/test_surfaces.py`                                  | direct workflow and result-owner boundaries                                       |
+| `ingestion/dagster/production/test_pipeline.py`                                  | production wiring, run-config, and guidance                                       |
+| `ingestion/dagster/production/test_payloads.py`                                  | effectful production and smoke payload execution                                  |
 | `ingestion/sorter/test_reporting_failures.py`                                    | sorter failure records and retry continuation                                     |
 | `ingestion/sorter/test_reporting_helpers.py`                                     | direct report helper ownership and policy                                         |
 | `ingestion/sorter/test_reporting_paths.py`                                       | report path/date resolution and cache helpers                                     |
@@ -495,10 +494,10 @@ family is easier to follow from the notes below than from one row for each part.
 | `k8s/failure_logging/test_run_with_rclone_failure_logging.py`                    | rclone wrapper failure bundle and alerts                                          |
 | `k8s/failure_logging/test_wrap_k8s_job_with_logging.py`                          | wrapper fallback, temp cleanup, bundle, and alerts                                |
 | `test_failure_log_s3_test_support.py`                                            | signed-PUT fake S3 endpoint for the failure-log upload tests                      |
-| `test_dagster_run_pod_health_analysis.py`                                        | shared freshness CLI, health, and JWT fixtures                                    |
-| `ingestion/dagster/test_dagster_run_pod_health.py`                               | pod-health policy and shell runtime                                               |
-| `ingestion/dagster/test_dagster_run_pod_health_auth.py`                          | authentication and stale-invocation policy                                        |
-| `ingestion/dagster/test_dagster_run_pod_health_manifest.py`                      | Dagster health schedule, alert identity, and RBAC                                 |
+| `ingestion/dagster/health/test_run_pod_health_analysis.py`                       | shared freshness CLI, health, and JWT fixtures                                    |
+| `ingestion/dagster/health/test_run_pod_health.py`                                | pod-health policy and shell runtime                                               |
+| `ingestion/dagster/health/test_run_pod_health_auth.py`                           | authentication and stale-invocation policy                                        |
+| `ingestion/dagster/health/test_run_pod_health_manifest.py`                       | Dagster health schedule, alert identity, and RBAC                                 |
 | `k8s/alerting/test_send_failure_alert_transitions.py`                            | typed/file/JSON dispatch and validation pair owner                                |
 | `k8s/alerting/test_send_failure_alert_contracts.py`                              | notification, state-runtime, and skip-reason ownership                            |
 | `k8s/alerting/test_send_failure_alert_packaging.py`                              | package-import contract and embedded ConfigMap assets                             |
@@ -520,7 +519,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/chirpstack/test_archive_deadman.py`                                     | external heartbeat, SMTP state, and least privilege                               |
 | `k8s/monitoring/test_ihv_cronjob_monitoring_inventory.py`                        | CronJob coverage, routing, runbooks, and checked-in rules                         |
 | `k8s/monitoring/test_ihv_cronjob_monitoring_replay.py`                           | executable suspension, failure, freshness, and recovery replays                   |
-| `test_dagster_artifacts_east_copy.py`                                            | East report race, version retention, and publication guards                       |
+| `ingestion/dagster/test_artifacts_east_copy.py`                                  | East report race, version retention, and publication guards                       |
 | `k8s/monitoring/test_external_cluster_monitor.py`                                | Mac-side Prometheus and Alertmanager failure-domain checks                        |
 | `common/config/test_script_environment.py`                                       | raw, normalized, and exact environment parsing ownership                          |
 | `k8s/dev/test_check_k8s_resource_ratio.py`                                       | manifest policy owner and package command boundary                                |

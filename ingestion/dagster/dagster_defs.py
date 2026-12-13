@@ -9,16 +9,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from ingestion.dagster.dagster_review_actions import (
+from ingestion.dagster.review.actions import (
     operator_review_actions as _operator_review_actions,
 )
-from ingestion.dagster.dagster_sorted_mismatch_corrections import (
+from ingestion.dagster.sorted.mismatch_corrections import (
     operator_sorted_mismatch_corrections as _operator_sorted_mismatch_corrections,
 )
 
 try:
     from dagster import (  # type: ignore[import-not-found]
         Definitions as _Definitions,
+    )
+    from dagster import (
         asset as _asset,
     )
 except ImportError:  # pragma: no cover - exercised by callers when Dagster is absent.
@@ -30,35 +32,37 @@ if _asset is not None:
     from ingestion.dagster.dagster_report_queue import (
         build_media_report_queue_sensor as _build_media_report_queue_sensor,
     )
-    from ingestion.dagster.dagster_asset_jobs import (
-        build_dagster_asset_jobs as _build_dagster_asset_jobs,
-    )
-    from ingestion.dagster.dagster_direct_odm_batch_assets import (
+    from ingestion.dagster.direct_odm.batch_assets import (
         DIRECT_ODM_BATCH_ASSETS as _DIRECT_ODM_BATCH_ASSETS,
     )
-    from ingestion.dagster.dagster_production_assets import (
-        PRODUCTION_PIPELINE_ASSETS as _PRODUCTION_PIPELINE_ASSETS,
+    from ingestion.dagster.jobs.asset_jobs import (
+        build_dagster_asset_jobs as _build_dagster_asset_jobs,
     )
-    from ingestion.dagster.dagster_schedules import (
+    from ingestion.dagster.jobs.schedules import (
         build_dagster_schedules as _build_dagster_schedules,
     )
-    from ingestion.dagster.dagster_sorted_odm_assets import (
-        SORTED_ODM_PIPELINE_ASSETS as _SORTED_ODM_PIPELINE_ASSETS,
+    from ingestion.dagster.production.assets import (
+        PRODUCTION_PIPELINE_ASSETS as _PRODUCTION_PIPELINE_ASSETS,
     )
-    from ingestion.dagster.dagster_sorted_extractor_assets import (
+    from ingestion.dagster.sorted.extractor_assets import (
         SORTED_EXTRACTOR_ASSETS as _SORTED_EXTRACTOR_ASSETS,
     )
-    from ingestion.dagster.dagster_splat_assets import (
+    from ingestion.dagster.sorted.odm_assets import (
+        SORTED_ODM_PIPELINE_ASSETS as _SORTED_ODM_PIPELINE_ASSETS,
+    )
+    from ingestion.dagster.splat.assets import (
         SPLAT_WORKFLOW_ASSETS as _SPLAT_WORKFLOW_ASSETS,
     )
-    from ingestion.dagster.dagster_splat_sensors import (
+    from ingestion.dagster.splat.sensors import (
         build_splat_sensors as _build_splat_sensors,
     )
-    from ingestion.dagster.dagster_standalone_assets import (
+    from ingestion.dagster.standalone.assets import (
         STANDALONE_DAGSTER_ASSET_SET as _STANDALONE_DAGSTER_ASSET_SET,
+    )
+    from ingestion.dagster.standalone.assets import (
         STANDALONE_DAGSTER_ASSETS as _STANDALONE_DAGSTER_ASSETS,
     )
-    from ingestion.dagster.dagster_upload_watcher_sensor import (
+    from ingestion.dagster.upload_watcher.sensor import (
         build_unified_upload_watcher_sensor as _build_unified_upload_watcher_sensor,
     )
 

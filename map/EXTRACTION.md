@@ -30,16 +30,16 @@ extraction, and records bounded tool output. This selected batch path carries an
 Kubernetes resource profile rather than inheriting the generic report-job cap: `throughput`
 requests 16 CPU and 32 GiB for 16 workers, and the pod releases that allocation immediately
 after the run completes. In Dagster, the production job exposes each report step as a numbered
-stage asset so we can see the sequence before and after a run. `dagster_production_results`
-shapes the already-materialized stage outputs used by the final asset without invoking report
-builders.
+stage asset so we can see the sequence before and after a run.
+`ingestion.dagster.production.results` shapes the already-materialized stage outputs used by
+the final asset without invoking report builders.
 
 The checked-in definitions assemble 10 explicit named jobs, 20 assets, 3 schedules, and 2
-sensors. Module `dagster_asset_jobs` owns the ordered jobs. Module `dagster_schedules` owns
-nightly and guarded direct-ODM policy. The sensors admit queued media reports and watch unified
-uploads. Module `dagster_defs` composes those direct owners. A scheduled sorted-media report
-records 0 extractor outputs. The scheduled path is requirement/report-first, not a full
-external-tool execution over every object.
+sensors. Module `ingestion.dagster.jobs.asset_jobs` owns the ordered jobs. Module
+`ingestion.dagster.jobs.schedules` owns nightly and guarded direct-ODM policy. The sensors
+admit queued media reports and watch unified uploads. Module `dagster_defs` composes those
+direct owners. A scheduled sorted-media report records 0 extractor outputs. The scheduled path
+is requirement/report-first, not a full external-tool execution over every object.
 
 ## What runs today
 
@@ -207,7 +207,7 @@ external-tool execution over every object.
 - `ingestion.sorting.sorted_media_registration` scans, classifies, de-duplicates, and
   batch-registers sorted S3 media sets. `ingestion.workflows.pipeline` remains the dataset
   lifecycle owner.
-- `ingestion.dagster.dagster_asset_jobs` constructs the named
+- `ingestion.dagster.jobs.asset_jobs` constructs the named
   `map_ingestion_production_pipeline_job`. Use
   `load_definitions().get_repository_def().get_job("map_ingestion_production_pipeline_job")`
   from `ingestion.dagster.dagster_defs` to retrieve it. It materializes the ordered report
@@ -363,7 +363,7 @@ external-tool execution over every object.
 - [ingestion/sorting/approval/rollback_operations.py](../ingestion/sorting/approval/rollback_operations.py)
 - [ingestion/sorting/approval/manifests.py](../ingestion/sorting/approval/manifests.py)
 - [ingestion/sorting/approval/workflow.py](../ingestion/sorting/approval/workflow.py)
-- [ingestion/dagster/dagster_asset_jobs.py](../ingestion/dagster/dagster_asset_jobs.py)
-- [ingestion/dagster/dagster_schedules.py](../ingestion/dagster/dagster_schedules.py)
+- [ingestion/dagster/jobs/asset_jobs.py](../ingestion/dagster/jobs/asset_jobs.py)
+- [ingestion/dagster/jobs/schedules.py](../ingestion/dagster/jobs/schedules.py)
 - [ingestion/dagster/dagster_defs.py](../ingestion/dagster/dagster_defs.py)
 - [ingestion/commands/cli.py](../ingestion/commands/cli.py)

@@ -60,8 +60,8 @@ execution orchestration. Reuse these owners when integrating qualified experimen
 
 | Responsibility                                   | Existing owner                                                                                                                             |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Incoming and sorted capture triggers             | [Splat sensors](../ingestion/dagster/dagster_splat_sensors.py)                                                                             |
-| Discovery, reconstruction and combination assets | [Splat assets](../ingestion/dagster/dagster_splat_assets.py)                                                                               |
+| Incoming and sorted capture triggers             | [Splat sensors](../ingestion/dagster/splat/sensors.py)                                                                                     |
+| Discovery, reconstruction and combination assets | [Splat assets](../ingestion/dagster/splat/assets.py)                                                                                       |
 | Versioned capture discovery                      | [Capture planning](../ingestion/workflows/splat_capture_planning.py)                                                                       |
 | Baseline and joint worker requests               | [Workflow contracts](../ingestion/workflows/splat_workflow.py)                                                                             |
 | Reviewed drone flight membership                 | [Flight registry](../ingestion/config/reviewed_splat_drone_flights.json)                                                                   |

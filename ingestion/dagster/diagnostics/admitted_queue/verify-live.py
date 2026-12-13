@@ -1,9 +1,10 @@
 import hashlib
 import json
 from pathlib import Path
+
 from dagster import DagsterInstance, DagsterRunStatus, RunsFilter
 from ingestion.dagster import dagster_report_queue as queue
-from ingestion.dagster import dagster_report_coordination as coordination
+from ingestion.dagster.reports import coordination
 
 if queue.__file__ is None or coordination.__file__ is None:
     raise ValueError("Queue runtime modules have no source paths")

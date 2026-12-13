@@ -7,20 +7,22 @@ import os
 import time
 from datetime import datetime, timezone
 from types import SimpleNamespace
-from uuid import uuid4
 from unittest.mock import Mock, patch
-from dagster._core.workspace.context import BaseWorkspaceRequestContext
-from dagster import DagsterInstance, job, DagsterRunStatus
+from uuid import uuid4
+
 from dagster._core.remote_origin import (
     RegisteredCodeLocationOrigin,
-    RemoteRepositoryOrigin,
     RemoteJobOrigin,
+    RemoteRepositoryOrigin,
 )
 from dagster._core.run_coordinator.base import SubmitRunContext
+from dagster._core.workspace.context import BaseWorkspaceRequestContext
 from dagster._utils.tags import TagConcurrencyLimitsCounter
-from ingestion.dagster import dagster_report_queue as q
-from ingestion.dagster import dagster_report_coordination as coordination
 from storage.scripts.s3_operation_lock import acquire_operation_lock, release_operation_lock
+
+from dagster import DagsterInstance, DagsterRunStatus, job
+from ingestion.dagster import dagster_report_queue as q
+from ingestion.dagster.reports import coordination
 
 
 def run_preflight(lock_key: str) -> None:

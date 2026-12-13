@@ -2,33 +2,38 @@
 
 from __future__ import annotations
 
+import subprocess
 from collections.abc import Callable
 from dataclasses import fields
 from importlib.util import find_spec
 from pathlib import Path
-import subprocess
 
 import pytest
+from common.s3.cli import list_s3_objects
 
-from ingestion.dagster import dagster_report_writers
-from ingestion.media.gps_evidence import embedded_s3 as embedded_gps_s3
+from common.s3 import cli as s3_cli
+from ingestion.dagster.reports import writers
 from ingestion.media.extractor import s3_materialization as extractor_s3_materialization
-from ingestion.review import review_action_copy_report
-from ingestion.review import review_action_copy_requests
-from ingestion.review import review_actions
-from ingestion.review import review_action_requests
-from ingestion.review import review_action_rollback_requests
-from ingestion.review import review_action_s3_operations
-from ingestion.review import review_action_s3_transport
-from ingestion.storage import report_artifacts, s3_report_artifacts
-from ingestion.storage import s3_text_objects
-from ingestion.storage import s3_scanner
+from ingestion.media.gps_evidence import embedded_s3 as embedded_gps_s3
+from ingestion.review import (
+    review_action_copy_report,
+    review_action_copy_requests,
+    review_action_requests,
+    review_action_rollback_requests,
+    review_action_s3_operations,
+    review_action_s3_transport,
+    review_actions,
+)
+from ingestion.sorter import runtime_s3
 from ingestion.sorting.mismatch import corrections as sorted_mismatch_corrections
 from ingestion.sorting.mismatch import s3_transport as sorted_mismatch_s3_transport
+from ingestion.storage import (
+    report_artifacts,
+    s3_report_artifacts,
+    s3_scanner,
+    s3_text_objects,
+)
 from tests.support.subprocess_test_support import RecordingTextCommandRunner
-from common.s3 import cli as s3_cli
-from ingestion.sorter import runtime_s3
-from common.s3.cli import list_s3_objects
 
 
 def _empty_listing_recorder(
@@ -67,7 +72,7 @@ def test_aws_cli_command_construction_and_execution_have_one_owner() -> None:
         embedded_gps_s3,
         report_artifacts,
         s3_report_artifacts,
-        dagster_report_writers,
+        writers,
         runtime_s3,
         s3_text_objects,
         sorted_mismatch_s3_transport,
@@ -357,9 +362,9 @@ def test_sorted_mismatch_runtime_uses_the_shared_aws_cli_owner(
     assert runtime.endpoint_url == "https://s3.example.test"
     source = Path(sorted_mismatch_s3_transport.__file__).read_text(encoding="utf-8")
     assert "MAP_AWS_CLI" not in source
-    dagster_source = Path(
-        "ingestion/dagster/dagster_sorted_mismatch_corrections.py"
-    ).read_text(encoding="utf-8")
+    dagster_source = Path("ingestion/dagster/sorted/mismatch_corrections.py").read_text(
+        encoding="utf-8"
+    )
     assert "aws_cli" not in dagster_source
     assert "/opt/map-dagster-venv/bin/aws" not in dagster_source
 

@@ -4,15 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ingestion.dagster.dagster_sorted_odm_config import map_sorted_odm_pipeline_run_config
-from ingestion.odm.sorted import contracts
-from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
-from ingestion.odm.sorted import planning
-from ingestion.odm.sorted import publication
-from ingestion.odm.sorted.registration import register_published_sorted_odm_products
-from ingestion.odm.sorted import registration as sorted_registration
 from ingestion.catalog.local.store import CatalogStore
+from ingestion.dagster.sorted.odm_config import map_sorted_odm_pipeline_run_config
+from ingestion.odm.sorted.planning import build_sorted_odm_pipeline_report
+from ingestion.odm.sorted.registration import register_published_sorted_odm_products
 
+from ingestion.odm.sorted import contracts, planning, publication
+from ingestion.odm.sorted import registration as sorted_registration
 from tests.support.sorted_odm_pipeline_test_support import (
     _metadata_report,
 )

@@ -2,6 +2,14 @@
 
 ## 2026-12-13
 
+- `ingestion/dagster/` now has twelve folders in place of 68 flat `dagster_*` modules. Each
+  folder holds one part of the code location, such as `config/`, `jobs/`, `reports/`,
+  `production/`, `sorted/`, `upload_watcher/`, and `health/`. The modules lost their `dagster_`
+  prefix. `dagster_defs`, `dagster_report_queue`, and `runtime_database_role` stay at the root,
+  because live config names them. The tests moved to matching folders, and `make test-dagster`
+  now runs all of `tests/ingestion/dagster/` in `map/.venv`. The operations image now stages
+  the health checks from `health/` with shorter names. The Dagster and run-pod health manifests
+  need new operations and Dagster pins before we apply them.
 - Dagster ran image `7bff0892` from pipeline #365 from 15:44 to 16:30 UTC, and then we rolled
   it back to `75f0a426`. Three SDSC West nodes could not pull the new image. The daemon was
   down for 38 minutes, and one direct-ODM batch run waits on its pull. The commands without the

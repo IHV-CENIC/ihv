@@ -8,20 +8,23 @@ dropping out of coverage.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Iterator
 from importlib.util import find_spec
 from pathlib import Path
-import re
 
+from common.io.json_helpers import required_json_container, required_json_text
+
+from common.io import json_helpers
+from sensors.dashboard.thingsboard import (
+    thingsboard_dashboard_payloads,
+    thingsboard_template_payloads,
+)
 from sensors.influxdb import influxdb_api, rotate_operator_read_token
 from sensors.purpleair import source as purpleair_source
 from sensors.purpleair.atmos41 import comparison_series as atmos41_comparison_series
 from sensors.purpleair.historical import source as historical_source
-from sensors.dashboard.thingsboard import thingsboard_dashboard_payloads
-from sensors.dashboard.thingsboard import thingsboard_template_payloads
 from sensors.thingsboard import thingsboard_transport
-from common.io import json_helpers
-from common.io.json_helpers import required_json_container, required_json_text
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -45,11 +48,11 @@ def repository_sources(relative_paths: Iterable[str]) -> Iterator[tuple[str, str
 
 REPOSITORY_TOLERANT_MAPPING_CONSUMERS = (
     "sensors/chirpstack/local_archive/watchdog_compose_checks.py",
-    "ingestion/dagster/dagster_cluster_smoke_payloads.py",
-    "ingestion/dagster/dagster_guidance.py",
-    "ingestion/dagster/dagster_media_report_previews.py",
-    "ingestion/dagster/dagster_registration_preview.py",
-    "ingestion/dagster/dagster_validation_preview.py",
+    "ingestion/dagster/standalone/cluster_smoke_payloads.py",
+    "ingestion/dagster/production/guidance.py",
+    "ingestion/dagster/reports/media_report_previews.py",
+    "ingestion/dagster/sorted/registration_preview.py",
+    "ingestion/dagster/standalone/validation_preview.py",
     "ingestion/contracts/filename_metadata.py",
     "ingestion/review/review_action_split_sets.py",
     "ingestion/review/review_table_rows.py",
@@ -73,8 +76,8 @@ MAP_OBJECT_REPORT_READERS = (
     "ingestion/intake/asset_organizer.py",
     "ingestion/commands/cli_derivative_commands.py",
     "ingestion/storage/report_artifacts.py",
-    "ingestion/dagster/dagster_cluster_smoke.py",
-    "ingestion/dagster/dagster_outputs.py",
+    "ingestion/dagster/standalone/cluster_smoke.py",
+    "ingestion/dagster/reports/outputs.py",
     "ingestion/workflows/derivative_planning.py",
     "ingestion/media/i360_stitch_runner.py",
     "ingestion/workflows/pipeline.py",

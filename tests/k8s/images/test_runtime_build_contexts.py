@@ -1,19 +1,19 @@
 """Exercise canonical image context staging without upload or cluster mutation."""
 
 import os
-from io import BytesIO
 import shlex
-from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import sys
 import tarfile
+from io import BytesIO
+from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
 import pytest
+from k8s.images.native_image_catalog import load_native_image_catalog
 
 from k8s.images import image_push_pipeline as pipeline
-from k8s.images.native_image_catalog import load_native_image_catalog
 from tests.support.shell_script_test_support import write_executable
 
 
@@ -219,7 +219,7 @@ def _assert_copy_sources_staged(
         (
             "operations",
             "k8s/images/Dockerfile.operations",
-            "ingestion/dagster/dagster_run_pod_health_cli.py",
+            "ingestion/dagster/health/run_pod_health_cli.py",
         ),
         (
             "influx-runtime",
@@ -322,7 +322,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             }
             assert files == {dockerfile, *NOTEBOOK_CONTEXTS[component]}
         if component == "operations":
-            assert "ingestion/dagster/dagster_application_health.py" in names
+            assert "ingestion/dagster/health/application_health.py" in names
             for path in (
                 "map/scripts/pgstac_migrate.py",
                 "k8s/nodes/cluster_node_exclusions.py",

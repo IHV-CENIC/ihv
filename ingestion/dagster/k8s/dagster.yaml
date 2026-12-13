@@ -343,8 +343,8 @@ spec:
           command:
             [
               cp,
-              /opt/ihv/dagster/dagster_upload_watcher_scaling.py,
-              /queue-code/dagster_upload_watcher_scaling.py,
+              /opt/ihv/dagster/upload_watcher_scaling.py,
+              /queue-code/upload_watcher_scaling.py,
             ]
           resources:
             requests: { cpu: "50m", memory: "64Mi" }
@@ -496,8 +496,8 @@ spec:
               memory: 2Gi
           volumeMounts:
             - name: queue-count-code
-              mountPath: /workspace/ingestion/dagster/dagster_upload_watcher_scaling.py
-              subPath: dagster_upload_watcher_scaling.py
+              mountPath: /workspace/ingestion/dagster/upload_watcher/scaling.py
+              subPath: upload_watcher_scaling.py
               readOnly: true
             - name: dagster-home
               mountPath: /dagster-home
@@ -569,8 +569,8 @@ spec:
           command:
             [
               cp,
-              /opt/ihv/dagster/dagster_upload_watcher_scaling.py,
-              /queue-code/dagster_upload_watcher_scaling.py,
+              /opt/ihv/dagster/upload_watcher_scaling.py,
+              /queue-code/upload_watcher_scaling.py,
             ]
           resources:
             requests: { cpu: "50m", memory: "64Mi" }
@@ -721,8 +721,8 @@ spec:
               memory: 2Gi
           volumeMounts:
             - name: queue-count-code
-              mountPath: /workspace/ingestion/dagster/dagster_upload_watcher_scaling.py
-              subPath: dagster_upload_watcher_scaling.py
+              mountPath: /workspace/ingestion/dagster/upload_watcher/scaling.py
+              subPath: upload_watcher_scaling.py
               readOnly: true
             - name: dagster-home
               mountPath: /dagster-home
