@@ -86,6 +86,9 @@ such as `GIS/` to `gis/`. The tool moves the paths and rewrites these tracked re
 
 - imports, and the names that imports bind to a renamed module
 - dotted names in strings, `mock.patch` targets, and `-m` commands
+- `from PACKAGE import A, B` lists outside Python code, such as a `python -c` command. A list
+  whose names now live in different packages becomes one statement for each package, and the
+  tool prints a `check` line for it.
 - repository paths in lists, CI rules, Dockerfiles, and tests, also below an image root such as
   `/workspace/`
 - a Dockerfile `COPY` whose destination mirrors the old folder, which splits by new folder

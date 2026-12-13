@@ -103,6 +103,29 @@ def test_from_import_text_in_strings_and_documents_names_the_new_module() -> Non
     )
 
 
+def test_from_import_list_in_a_command_names_each_new_package() -> None:
+    """A ``from`` list outside Python code splits by new package, and a split gets a note."""
+    plan = _plan(
+        "pkg/rec/backup.py pkg/rec/protection/backup.py\n"
+        "pkg/rec/odm.py pkg/rec/protection/odm.py\n"
+        "pkg/rec/readback.py pkg/rec/mirror/readback.py",
+        ["pkg/rec/keep.py"],
+    )
+    command = 'RUN python3 -c "from pkg.rec import backup, keep, readback, odm"\n'
+
+    new_text, problems, notes = rewrite_text(command, "Dockerfile", plan)
+
+    assert problems == []
+    assert new_text == (
+        'RUN python3 -c "from pkg.rec.protection import backup, odm; '
+        'from pkg.rec import keep; from pkg.rec.mirror import readback"\n'
+    )
+    assert notes == ["line 1: check the import that now names 3 packages"]
+    assert _rewrite('python3 -c "from pkg.rec import backup, odm"\n', "run.sh", plan) == (
+        'python3 -c "from pkg.rec.protection import backup, odm"\n'
+    )
+
+
 def test_quoted_bare_names_follow_the_move_from_the_quoting_file() -> None:
     """A quoted bare name is relative to the quoting file when the target is below it."""
     plan = _plan("pkg/sorted_report.py pkg/report/build.py", ["pkg/sorted_report.py"])

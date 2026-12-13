@@ -28,6 +28,10 @@ _PLAIN_STRING = re.compile(r"\"[^\"'\\\n]+\"|'[^\"'\\\n]+'")
 _FROM_IMPORT = re.compile(
     r"\bfrom\s+(?P<parent>[A-Za-z_][\w.]*)\s+import\s+(?P<name>[A-Za-z_]\w*)\b(?!\s*,)"
 )
+_FROM_IMPORT_LIST = re.compile(
+    r"\bfrom\s+(?P<parent>[A-Za-z_][\w.]*)\s+import\s+"
+    r"(?P<names>[A-Za-z_]\w*(?:[ \t]*,[ \t]*[A-Za-z_]\w*)+)"
+)
 _STRING_TOKENS = {
     tokenize.STRING,
     tokenize.COMMENT,
@@ -60,6 +64,7 @@ def rewrite_text(text: str, path: str, plan: MovePlan) -> tuple[str, list[str], 
     markdown = posixpath.splitext(path)[1] in _MARKDOWN_SUFFIXES
     if "import" in text:
         edits.sub(_FROM_IMPORT, lambda match: _from_import(match, plan))
+        _from_import_list_edits(text, plan, edits, notes)
     _path_edits(text, path, plan, edits, markdown)
     if plan.dotted is not None:
         edits.sub(plan.dotted, lambda match: plan.new_module(match.group(0)))
@@ -120,6 +125,38 @@ def _from_import(match: re.Match[str], plan: MovePlan) -> str | None:
         return None
     parent, _, name = new.rpartition(".")
     return f"from {parent} import {name}"
+
+
+def _from_import_list_edits(text: str, plan: MovePlan, edits: Edits, notes: list[str]) -> None:
+    """Rewrite a ``from PACKAGE import A, B`` text that names a moved module.
+
+    Each name goes to its new package, in its old order. Names that now live in different
+    packages become one ``from`` statement for each package, joined by ``; `` as in a
+    ``python -c`` command, and the line gets a note. A Python import statement keeps the
+    rewrite of the Python rule, because that rule runs first.
+    """
+    for match in _FROM_IMPORT_LIST.finditer(text):
+        parent = match["parent"]
+        groups: dict[str, list[str]] = {}
+        moved = False
+        for name in re.split(r"[ \t]*,[ \t]*", match["names"]):
+            new = plan.modules.get(f"{parent}.{name}")
+            if new is not None and "." in new:
+                moved = True
+                new_parent, _, name = new.rpartition(".")
+            else:
+                new_parent = parent
+            groups.setdefault(new_parent, []).append(name)
+        if not moved:
+            continue
+        statements = [
+            f"from {package} import {', '.join(names)}" for package, names in groups.items()
+        ]
+        if edits.add(match.start(), match.end(), "; ".join(statements)) and len(groups) > 1:
+            line = text.count("\n", 0, match.start()) + 1
+            notes.append(
+                f"line {line}: check the import that now names {len(groups)} packages"
+            )
 
 
 def _joined_path_edits(text: str, path: str, plan: MovePlan, edits: Edits) -> None:

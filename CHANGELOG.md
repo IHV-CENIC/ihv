@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The file-move tool now rewrites a `from PACKAGE import A, B` list outside Python code, such
+  as the `python -c` image check in a Dockerfile. Before, it left such a list unchanged and
+  printed no note. A dry run of the `storage/recovery` split found one in the
+  alert-audit-backup Dockerfile. That image build would have failed. Names that move to
+  different packages become one statement for each package. The tool prints a `check` line for
+  each split.
+
 - The Weather.gov collector modules moved from the `sensors/thingsboard/` root to
   `sensors/thingsboard/weather_gov/`, and their tests moved to
   `tests/sensors/thingsboard/weather_gov/`. The modules lost their `weather_gov_` prefix, and
