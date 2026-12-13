@@ -233,7 +233,10 @@ def _new_reference(
     folder of the file that holds it. Any other path, and a Markdown path that names no
     tracked file from there, is repository-relative. A repository-relative path can sit below
     an image root such as ``/workspace/`` or a variable such as ``$ROOT/``, but not below a
-    tracked folder, because then it names a different path. A folder name alone, such as
+    tracked folder, because then it names a different path. Below an absolute folder, a moved
+    folder must name a tracked child, such as ``/app/GIS/ugcs``, except in a shell, Make,
+    Docker, CI, or list file. This keeps a URL route in code, such as ``/dense-video/yolo/``,
+    unchanged. A folder name alone, such as
     ``GIS``, is never rewritten, because prose uses the same word.
     """
     core = token.rstrip(".")
@@ -253,6 +256,7 @@ def _new_reference(
         if "/" not in core or core.strip("/") not in plan.directories:
             return None
     parts = core.split("/")
+    bare_ok = parts[0] != "" or _is_script(path)
     for first in range(len(parts)):
         if not parts[first] or not _image_root(parts[:first], before, plan):
             continue
@@ -260,7 +264,7 @@ def _new_reference(
             old, rest = "/".join(parts[first:last]), parts[last:]
             if old in plan.files and not any(rest):
                 new = plan.files[old]
-            elif old in plan.directories and _names_child(old, rest, plan):
+            elif old in plan.directories and _names_child(old, rest, plan, bare_ok):
                 new = plan.directories[old]
             else:
                 continue
@@ -310,12 +314,15 @@ def _image_root(prefix: list[str], before: str, plan: MovePlan) -> bool:
     return before == "$" and len(prefix) == 1
 
 
-def _names_child(folder: str, rest: list[str], plan: MovePlan) -> bool:
+def _names_child(folder: str, rest: list[str], plan: MovePlan, bare_ok: bool) -> bool:
     """Return whether the path after a moved folder names something in that folder.
 
-    This keeps prose such as ``GIS/remote sensing`` unchanged.
+    This keeps prose such as ``GIS/remote sensing`` unchanged. ``bare_ok`` says whether the
+    folder alone, with no child, counts.
     """
-    if not rest or not rest[0] or "*" in rest[0]:
+    if not rest or not rest[0]:
+        return bare_ok
+    if "*" in rest[0]:
         return True
     child = f"{folder}/{rest[0]}"
     return child in plan.tracked or child in plan.tracked_dirs

@@ -180,6 +180,26 @@ def test_path_joined_from_string_parts_follows_the_move() -> None:
     )
 
 
+def test_url_route_that_names_a_folder_stays() -> None:
+    """Below an absolute folder in code, only a tracked child follows the move."""
+    plan = _plan("yolo/ vision/", ["yolo/sam3_shim/app.py", "yolo/README.md"])
+    text = (
+        '@app.get("/dense-video/yolo/")\n'
+        'STATUS = api("/dense-video/api/yolo/" + role)\n'
+        'APP = "/app/yolo/sam3_shim"\n'
+    )
+
+    assert _rewrite(text, "vision_app.py", plan) == text.replace(
+        "/app/yolo/sam3_shim", "/app/vision/sam3_shim"
+    )
+    assert _rewrite("COPY yolo/ /app/yolo/\n", "Dockerfile", plan) == (
+        "COPY vision/ /app/vision/\n"
+    )
+    assert _rewrite("workingDir: /app/yolo\n", "k8s/shim.yaml", plan) == (
+        "workingDir: /app/vision\n"
+    )
+
+
 def test_line_that_names_the_new_path_keeps_the_old_one() -> None:
     """A line such as "rename `yolo/` to `vision/`" describes the move, so it stays."""
     plan = _plan("yolo/ vision/", ["yolo/README.md", "yolo/k8s/cvat-values.yaml"])

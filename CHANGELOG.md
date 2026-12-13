@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The file-move tool no longer rewrites a URL route that ends at a moved folder. A path below
+  an absolute folder, such as `/dense-video/yolo/`, follows the move only in two cases. It
+  names a tracked child, or it is in a shell, Make, Docker, CI, or list file. A dry run of the
+  `yolo/` rename changed the semantic launcher routes in `app.py`, `yolo.html`, and
+  `cvat-plugin.js`. The full suite did not detect the change.
+
 - The file mover now reports an old folder name inside a path on a script or manifest line,
   such as `/app/yolo/__init__.py`. A dry run of the `yolo/` rename found three Dockerfile
   `touch` lines that the rewrite rules leave unchanged, because `yolo/__init__.py` is not a
