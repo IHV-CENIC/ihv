@@ -2,6 +2,15 @@
 
 ## 2026-12-13
 
+- The Splat runtime image now carries the qualified gsplat CUDA extension, so the worker no
+  longer depends on a wheel folder on the claim. `Dockerfile.runtime` installs the gsplat
+  v1.4.0 release wheel after a SHA-256 check. The guarded GPU check of
+  `splat-trainer@sha256:a8b719394a1a…` passed on a V100 without JIT compilation. A first check
+  on a TITAN Xp failed, because the wheel has code for compute capability 7.0 to 9.0 only. The
+  node registry now requires `nvidia.com/gpu.compute.major` 7, 8, or 9 for the train and
+  evaluation phases of `video-splat-gpu`.
+  ([record](tmp/tasks/splat/gsplat-runtime-1213/README.md))
+
 - The file mover now rewrites a path that Python code joins from string parts, such as
   `REPO_ROOT / "yolo" / "k8s" / "x.yaml"`. One part alone stays, because a folder name such as
   `"yolo"` is also a notebook profile name. The mover also skips its own code and tests,

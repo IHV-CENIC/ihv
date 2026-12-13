@@ -199,6 +199,15 @@ def test_scene_mapping_image_selection_reaches_worker(tmp_path: Path) -> None:
     assert env["COLMAP_MAPPER_IMAGE_LIST"] == selected
 
 
+def _host_pool(expressions: list[dict]) -> list[str]:
+    """Return the eligible host pool, wherever capability rules place it."""
+    return next(
+        item["values"]
+        for item in expressions
+        if item["key"] == "kubernetes.io/hostname" and item["operator"] == "In"
+    )
+
+
 def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
     """Changing pools leaves independent selectors and mandatory exclusions in place."""
     from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
@@ -232,7 +241,9 @@ def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
             }
             | extra
         )
-        assert expressions[1]["values"] == pool
+        assert _host_pool(expressions) == pool
+        capability = [item for item in expressions if item["key"] != "kubernetes.io/hostname"]
+        assert bool(capability) is (text is train_text)
     assert (
         pod_spec_of(yaml.safe_load(train_text))["nodeSelector"][
             "topology.kubernetes.io/region"
@@ -262,5 +273,5 @@ def test_server_embedded_jobs_retain_stage_pools(tmp_path: Path) -> None:
         expressions = pod_spec_of(job)["affinity"]["nodeAffinity"][
             "requiredDuringSchedulingIgnoredDuringExecution"
         ]["nodeSelectorTerms"][0]["matchExpressions"]
-        assert expressions[1]["values"] == [host]
+        assert _host_pool(expressions) == [host]
         assert expressions[0]["operator"] == "NotIn" and len(expressions[0]["values"]) > 1

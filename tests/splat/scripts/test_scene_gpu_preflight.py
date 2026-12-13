@@ -201,7 +201,14 @@ printf '%s' "$TRAIN_AVOID_NODES" > '{tmp_path}/avoided'
         ]["nodeSelectorTerms"][0]["matchExpressions"]
         assert set(expressions[0]["values"]) == registry | failures
         assert (
-            set(expressions[1]["values"]) == {"failed-one", "failed-two", "healthy"} - failures
+            set(
+                next(
+                    item["values"]
+                    for item in expressions
+                    if item["key"] == "kubernetes.io/hostname" and item["operator"] == "In"
+                )
+            )
+            == {"failed-one", "failed-two", "healthy"} - failures
         )
     assert set((tmp_path / "avoided").read_text().strip(",").split(",")) == {
         "failed-one",

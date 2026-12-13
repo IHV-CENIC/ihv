@@ -986,13 +986,18 @@ The process and capability scope enhancement belongs to the
     guarded runtime `splat-trainer@sha256:813b8bbf…` logged its `gpu_startup` record as
     `splat-gpu-worker`. [Record](../tmp/tasks/splat/trainer-publication-1212/README.md)
 
-- [ ] Install the qualified gsplat CUDA extension in a repository-built Splat runtime.
+- [x] Install the qualified gsplat CUDA extension in a repository-built Splat runtime.
       `training-worker.sh` requires a prebuilt `_backend._C` with SHA-256 `90505a67…` and
       refuses JIT compilation. The thin trainer digest and the earlier pin have no compiled
       gsplat extension, and no repository Dockerfile installs one. Find the source of the
       qualified wheel, install it through `Dockerfile.runtime`, and verify the GPU preflight in
       one guarded run.
       [Trainer CLI record](../tmp/tasks/splat/trainer-publication-1212/README.md#trainer-cli)
+  - Done December 13. The runtime `splat-trainer@sha256:a8b719394a1a…` installs the gsplat
+    v1.4.0 release wheel after a SHA-256 check. Its guarded check passed on a V100 without JIT.
+    The wheel has code for compute capability 7.0 to 9.0 only, so the node registry keeps the
+    train and evaluation phases on those GPUs.
+    [Record](../tmp/tasks/splat/gsplat-runtime-1213/README.md)
 
 - [/] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained dataset
   and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact image

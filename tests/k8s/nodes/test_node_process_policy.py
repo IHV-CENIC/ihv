@@ -490,3 +490,41 @@ def test_review_reports_capacity_phases_and_needs(registry):
     capacity = next(rule for rule in report["process_due"] if rule.get("kind") == "capacity")
     assert capacity["phases"] == ["train"]
     assert capacity["needs"] == {"gpu_memory_gib": 24, "runtime_minutes": 45}
+
+
+def _gpu_job() -> dict:
+    """Return a minimal Job that reserves one GPU."""
+    container = {"name": "worker", "resources": {"limits": {"nvidia.com/gpu": "1"}}}
+    return {"kind": "Job", "spec": {"template": {"spec": {"containers": [container]}}}}
+
+
+@pytest.mark.parametrize(
+    ("phase", "required"), [("train", True), ("evaluation", True), ("colmap", False)]
+)
+def test_gsplat_phases_require_architectures_in_the_wheel(phase, required):
+    """The pinned gsplat wheel has sm_70 to sm_90 code only, so its phases avoid other GPUs."""
+    from k8s.nodes.cluster_node_exclusions import matches_capabilities
+
+    job = constrain_job_nodes(
+        _gpu_job(), profiles=["dagster-runs"], gpu_process="video-splat-gpu", phase=phase
+    )
+    expressions = pod_spec_of(job)["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"]
+    selectors = [item for item in expressions if item["key"] != "kubernetes.io/hostname"]
+    major = "nvidia.com/gpu.compute.major"
+    if not required:
+        assert selectors == []
+        return
+    assert selectors == [{"key": major, "operator": "In", "values": ["7", "8", "9"]}]
+    for value, accepted in [
+        ("5", False),
+        ("6", False),
+        ("7", True),
+        ("8", True),
+        ("9", True),
+        ("12", False),
+        (None, False),
+    ]:
+        labels = {} if value is None else {major: value}
+        assert matches_capabilities(labels, selectors) is accepted

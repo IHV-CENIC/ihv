@@ -6,7 +6,21 @@
     "video-splat-gpu": {
       "profiles": ["dagster-runs"],
       "phases": ["colmap", "train", "evaluation"],
-      "requirements": [],
+      "requirements": [
+        {
+          "capability": "gsplat-wheel-architectures",
+          "phases": ["train", "evaluation"],
+          "selector": {
+            "key": "nvidia.com/gpu.compute.major",
+            "operator": "In",
+            "values": ["7", "8", "9"]
+          },
+          "reason": "The pinned gsplat 1.4.0+pt21cu118 wheel has machine code for sm_70, sm_75, sm_80, sm_86 and sm_90 only, with no PTX. Compute capability 8.9 runs the sm_86 code. The guarded check on a TITAN Xp (6.1) failed in its first rasterization.",
+          "evidence": ["tmp/tasks/splat/gsplat-runtime-1213/README.md"],
+          "last_reviewed": "2026-12-13",
+          "review_due": "2027-01-12"
+        }
+      ],
       "exclusions": [
         {
           "hostname": "k8s-haosu-21.sdsc.optiputer.net",
