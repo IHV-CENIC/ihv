@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The outer wisps in the Splat full set are large, nearly opaque Gaussians far from the SfM
+  support. 2,377 of 3,067,960 rows lie more than 2 m from it. Five of the seven worst cells
+  form the eastern column. Their cameras are a median of 67 to 70 m away, all on one side. A
+  new item chooses the constraint. The November 19 plan, compositions, and tile results survive
+  on the West scratch claim. ([record](tmp/tasks/splat/outer-wisps-1213/README.md))
+
 - The Splat planner and compositor need no new data structures at twice the real capture size.
   On the H4 model, with 2,510 images and 1,026 cells, the planner peaked at 168 MB. On
   synthetic tiles, the compositor resident memory grew linearly to 4.09 GB for 5.59 GB of

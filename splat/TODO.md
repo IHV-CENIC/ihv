@@ -717,10 +717,22 @@ done.
   and [perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/). Wait: our decision
   on the absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
 
-- [ ] Diagnose the outer wisps visible in the 33-patch and full-set previews. Trace affected
+- [x] Diagnose the outer wisps visible in the 33-patch and full-set previews. Trace affected
       output rows back to their source tile, checkpoint and retained seed support. Compare
       depth, camera bearings and Gaussian scales before choosing a new constraint. Preserve the
-      current references and the no-height-filter policy.
+      current references and the no-height-filter policy. Done December 13. The wisps are
+      large, nearly opaque Gaussians more than 2 m from SfM support: 2,377 of 3,067,960
+      full-set rows. They come mostly from boundary cells whose cameras are all far away and on
+      one side, with few supported core points. Every checkpoint reached step 3999.
+      [Record](../tmp/tasks/splat/outer-wisps-1213/README.md)
+
+- [ ] Choose a constraint for boundary cells whose cameras are all far away and on one side. A
+      hold at a median camera distance above 40 m removes 65% of the full-set rows more than 4
+      m from support and loses 1.6% of rows. A hold below 1,000 supported core points gives 63%
+      and 1.4%. A training scale limit or a support-distance cut keeps the cells. Build the
+      selected variant from the retained full-set sources, and review it in the viewer next to
+      `full100-v1`. Preserve the current references and the no-height-filter policy.
+      [Wisp record](../tmp/tasks/splat/outer-wisps-1213/README.md#candidate-constraints)
 
 - [WAIT] Finish visual review of the corrected 0.75 4k comparison (`corrected0754k`) and the
   complete P drone composition. Keep the earlier allocation failure and its scoped node
