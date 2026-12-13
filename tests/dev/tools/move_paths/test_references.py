@@ -151,6 +151,48 @@ def test_non_python_file_moves_in_lists_and_attributes() -> None:
     )
 
 
+def test_path_joined_from_string_parts_follows_the_move() -> None:
+    """``ROOT / "yolo" / "k8s"`` parts change in place, and a part alone stays a label."""
+    tracked = ["yolo/k8s/cvat-values.yaml", "yolo/scripts/deploy_cvat.sh", "yolo/README.md"]
+    plan = _plan("yolo/ vision/", tracked)
+    text = (
+        'values = REPO_ROOT / "yolo" / "k8s" / "cvat-values.yaml"\n'
+        "script = (\n"
+        "    REPO_ROOT\n"
+        '    / "yolo"  # the CVAT folder\n'
+        "    / 'scripts/deploy_cvat.sh'\n"
+        ")\n"
+        'dockerfile = _dockerfile("yolo")\n'
+        'every = (REPO_ROOT / "yolo").rglob("*.py")\n'
+        'remote = BUCKET / "yolo" / "frames"\n'
+    )
+
+    assert _rewrite(text, "tests/cvat/test_cvat.py", plan) == (
+        'values = REPO_ROOT / "vision" / "k8s" / "cvat-values.yaml"\n'
+        "script = (\n"
+        "    REPO_ROOT\n"
+        '    / "vision"  # the CVAT folder\n'
+        "    / 'scripts/deploy_cvat.sh'\n"
+        ")\n"
+        'dockerfile = _dockerfile("yolo")\n'
+        'every = (REPO_ROOT / "yolo").rglob("*.py")\n'
+        'remote = BUCKET / "yolo" / "frames"\n'
+    )
+
+
+def test_joined_path_with_a_new_folder_depth_gets_new_parts() -> None:
+    """When the path gains a folder, the new parts replace the whole run of parts."""
+    plan = _plan(
+        "ingestion/dagster/sensors.py ingestion/dagster/defs/sensors.py",
+        ["ingestion/dagster/sensors.py", "ingestion/dagster/assets.py"],
+    )
+    text = "source = (ROOT / 'ingestion' / \"dagster\" / 'sensors.py').read_text()\n"
+
+    assert _rewrite(text, "tests/test_sensors.py", plan) == (
+        "source = (ROOT / 'ingestion' / 'dagster' / 'defs' / 'sensors.py').read_text()\n"
+    )
+
+
 def test_rewrite_leaves_longer_module_names_alone() -> None:
     """A module whose name starts with the moved name keeps its references."""
     plan = _plan("pkg/sorting/sorted_report.py pkg/sorting/report/build.py", [])

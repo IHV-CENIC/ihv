@@ -54,3 +54,9 @@ Two replays checked the tool against real moves:
 The replays found two bugs, and tests now cover both. The tool removed the `as` part of an
 explicit re-export such as `name as name`. It also treated a folder whose tracked files all
 moved into a subfolder of itself as a moved folder.
+
+A dry run of the `yolo/` rename printed 32 `check` lines. Most were test paths that code joins
+from string parts, such as `REPO_ROOT / "yolo" / "k8s" / "x.yaml"`. The tool now rewrites a run
+of two or more joined parts as one path. One part alone stays, because `"yolo"` is also a
+notebook profile name. The tool also skips its own code and tests, because their example moves
+name `GIS/` and `yolo/`. The dry runs now print 6 `check` lines for `GIS/` and 9 for `yolo/`.

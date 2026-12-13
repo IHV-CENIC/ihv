@@ -1,7 +1,8 @@
 """Rewrite the references to moved files in any tracked text, and find the old names left.
 
 A path reference can be repository-relative, relative to the file that holds it, or below an
-image root such as ``/workspace/``. A dotted name can be a module or a package. A document can
+image root such as ``/workspace/``. Python code can also join a path from string parts, such
+as ``ROOT / "GIS" / "kmz"``. A dotted name can be a module or a package. A document can
 quote a bare file or module name. Each rule finds its matches in the original text, so no rule
 rewrites the output of another rule.
 """
@@ -23,6 +24,7 @@ _MARKDOWN_LINK = re.compile(r"\]\(([^)\s#]+)")
 _MARKDOWN_QUOTE = re.compile(r"(?<!`)`([^`\s]+)`(?!`)")
 _DOCSTRING_QUOTE = re.compile(r"``([^`\s]+)``")
 _ROLE_QUOTE = re.compile(r":[\w:]+:`([^`\s]+)`")
+_PLAIN_STRING = re.compile(r"\"[^\"'\\\n]+\"|'[^\"'\\\n]+'")
 _FROM_IMPORT = re.compile(
     r"\bfrom\s+(?P<parent>[A-Za-z_][\w.]*)\s+import\s+(?P<name>[A-Za-z_]\w*)\b(?!\s*,)"
 )
@@ -51,6 +53,8 @@ def rewrite_text(text: str, path: str, plan: MovePlan) -> tuple[str, list[str], 
     notes: list[str] = []
     if path.endswith((".py", ".py.fixture")):
         problems, notes = python_edits(text, path, plan, edits)
+        if plan.anchors is not None and plan.anchors.search(text):
+            _joined_path_edits(text, path, plan, edits)
     if posixpath.basename(path).startswith("Dockerfile"):
         _copy_edits(text, plan, edits)
     markdown = posixpath.splitext(path)[1] in _MARKDOWN_SUFFIXES
@@ -102,6 +106,71 @@ def _from_import(match: re.Match[str], plan: MovePlan) -> str | None:
         return None
     parent, _, name = new.rpartition(".")
     return f"from {parent} import {name}"
+
+
+def _joined_path_edits(text: str, path: str, plan: MovePlan, edits: Edits) -> None:
+    """Rewrite a path that Python code joins from string parts, such as ``ROOT / "GIS" / "x"``.
+
+    Two or more plain string parts that ``/`` joins form one path reference, and it changes
+    as any other path does. Each changed part keeps its place when the path keeps its number
+    of folders. Otherwise the new parts replace the whole run. One part alone stays, because a
+    folder name alone, such as the notebook profile ``"yolo"``, can also be a label.
+    """
+    starts = [0]
+    for line in io.StringIO(text).readlines():
+        starts.append(starts[-1] + len(line))
+    for run in _joined_strings(text):
+        bodies = [token.string[1:-1] for token in run]
+        old = "/".join(bodies)
+        new = _new_reference(old, "", path, plan, markdown=False)
+        if new is None:
+            continue
+        spans = [
+            (starts[t.start[0] - 1] + t.start[1], starts[t.end[0] - 1] + t.end[1]) for t in run
+        ]
+        segments = new.split("/")
+        if len(segments) != old.count("/") + 1:
+            quote = run[0].string[0]
+            joined = " / ".join(f"{quote}{segment}{quote}" for segment in segments)
+            edits.add(spans[0][0], spans[-1][1], joined)
+            continue
+        for (start, end), body in zip(spans, bodies, strict=True):
+            count = body.count("/") + 1
+            edits.add(start + 1, end - 1, "/".join(segments[:count]))
+            segments = segments[count:]
+
+
+def _joined_strings(text: str) -> list[list[tokenize.TokenInfo]]:
+    """Return each run of two or more plain string literals that ``/`` operators join."""
+    try:
+        tokens = [
+            token
+            for token in tokenize.generate_tokens(io.StringIO(text).readline)
+            if token.type not in (tokenize.NL, tokenize.COMMENT)
+        ]
+    except (tokenize.TokenError, SyntaxError):
+        return []
+    runs = []
+    index = 0
+    while index < len(tokens):
+        run = [tokens[index]]
+        while (
+            _is_plain_string(run[-1])
+            and index + 2 < len(tokens)
+            and tokens[index + 1].exact_type == tokenize.SLASH
+            and _is_plain_string(tokens[index + 2])
+        ):
+            index += 2
+            run.append(tokens[index])
+        if len(run) > 1:
+            runs.append(run)
+        index += 1
+    return runs
+
+
+def _is_plain_string(token: tokenize.TokenInfo) -> bool:
+    """Return whether ``token`` is a one-line string literal with no prefix or escape."""
+    return token.type == tokenize.STRING and _PLAIN_STRING.fullmatch(token.string) is not None
 
 
 def _is_token_char(char: str) -> bool:

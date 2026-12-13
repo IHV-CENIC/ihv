@@ -90,16 +90,19 @@ such as `GIS/` to `gis/`. The tool moves the paths and rewrites these tracked re
   `/workspace/`
 - a Dockerfile `COPY` whose destination mirrors the old folder, which splits by new folder
 - `Path(__file__)` paths to a folder above the file or to a file near it
+- paths that Python code joins from two or more string parts, such as
+  `REPO_ROOT / "gis" / "kmz"`
 - relative Markdown paths and links, and bare file names that a document or docstring quotes
 
 Each rule reads the original text, so no rule rewrites the output of another rule. The tool
 leaves `CHANGELOG.md`, `tmp/`, `k8s/archive/`, and the recorded audits in
-`tests/fixtures/operational_evidence/` unchanged, because they record the past. Add `--dry-run`
-to list the files it would rewrite. An import that must split on a line with other code stops
-the move before any change. The tool prints a `check` line for each `__file__` use it could not
-follow, each import that keeps an old module name, and each line that still holds an old name.
-A source-text assertion on an old name can pass without checking anything, so review each
-`check` line. After a move, run `ruff format` on the rewritten Python files and prettier on the
+`tests/fixtures/operational_evidence/` unchanged, because they record the past. It also leaves
+its own code and tests unchanged, because they name example moves. Add `--dry-run` to list the
+files it would rewrite. An import that must split on a line with other code stops the move
+before any change. The tool prints a `check` line for each `__file__` use it could not follow,
+each import that keeps an old module name, and each line that still holds an old name. A
+source-text assertion on an old name can pass without checking anything, so review each `check`
+line. After a move, run `ruff format` on the rewritten Python files and prettier on the
 rewritten Markdown. The tool does not change the Git index.
 
 ## Image dependency installers

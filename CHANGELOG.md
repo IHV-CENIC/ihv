@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The file mover now rewrites a path that Python code joins from string parts, such as
+  `REPO_ROOT / "yolo" / "k8s" / "x.yaml"`. One part alone stays, because a folder name such as
+  `"yolo"` is also a notebook profile name. The mover also skips its own code and tests,
+  because they name example moves. A dry run of the `yolo/` rename now prints 9 `check` lines,
+  not 32.
+
 - `dev.tools.move_paths` replaces `dev.tools.move_python_modules`. It also moves folders and
   files that are not Python, and it renames a folder whose name changes only in letter case. It
   now does the edits that we made by hand in the simplify pass. Examples are the names that

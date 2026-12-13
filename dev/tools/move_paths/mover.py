@@ -5,7 +5,8 @@ commands, image source lists, Dockerfile copies, CI rules, test path lists, and 
 all name the old paths. This tool moves the files and rewrites those references in one pass,
 so a move does not depend on a hand-made search. It skips records of the past:
 ``CHANGELOG.md``, ``CHANGELOG.md.bak``, ``tmp/``, ``k8s/archive/``, and the recorded audits in
-``tests/fixtures/operational_evidence/``.
+``tests/fixtures/operational_evidence/``. It also skips its own code and tests, because they
+name example moves such as ``GIS/`` to ``gis/``. A move of this tool needs hand edits.
 
 Usage:
     python -m dev.tools.move_paths OLD=NEW [OLD=NEW ...]
@@ -36,7 +37,13 @@ from dev.tools.move_paths.plan import Move, MovePlan, parse_moves
 from dev.tools.move_paths.references import residual_names, rewrite_text
 
 SKIPPED_FILES = {"CHANGELOG.md", "CHANGELOG.md.bak"}
-SKIPPED_PREFIXES = ("tmp/", "k8s/archive/", "tests/fixtures/operational_evidence/")
+SKIPPED_PREFIXES = (
+    "tmp/",
+    "k8s/archive/",
+    "tests/fixtures/operational_evidence/",
+    "dev/tools/move_paths/",
+    "tests/dev/tools/move_paths/",
+)
 
 
 class MoveBlocked(Exception):
