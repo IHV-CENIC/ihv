@@ -110,7 +110,7 @@ def move_paths(
         dry_run: List the files to rewrite, and change nothing.
 
     Returns:
-        The rewritten files, and the notes for a person.
+        The rewritten files at their new paths, and the notes for a person.
 
     Raises:
         FileNotFoundError: If a source file or folder is missing.
@@ -143,7 +143,7 @@ def move_paths(
             (root / name).write_text(new_text, encoding="utf-8")
         for move in moves:
             _rename(root / move.old.rstrip("/"), root / move.new.rstrip("/"))
-    return sorted(rewrites), notes
+    return sorted(plan.new_path(name) for name in rewrites), notes
 
 
 def main(argv: list[str] | None = None) -> int:

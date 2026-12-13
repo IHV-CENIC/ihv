@@ -107,7 +107,7 @@ def test_folder_rename_changes_letter_case_and_keeps_untracked_files(
     assert "gis" in os.listdir(root)
     assert "GIS" not in os.listdir(root)
     assert (root / "gis/ugcs/local.json").read_text(encoding="utf-8") == "{}\n"
-    assert rewritten == ["Dockerfile.dagster", "GIS/ugcs/route.py"]
+    assert rewritten == ["Dockerfile.dagster", "gis/ugcs/route.py"]
     assert (root / "gis/ugcs/route.py").read_text(encoding="utf-8") == (
         "from gis.ugcs import waypoints\n"
     )

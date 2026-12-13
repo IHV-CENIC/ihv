@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- A line that names the new path, such as "rename `yolo/` to `vision/`", records the move. The
+  file mover now keeps the old path on that line. In the `GIS/` rename we restored two such
+  lines by hand. The mover also sorts a `.list` file again when its lines were in order,
+  because `dagster-sources.list` lost its order when `GIS/` became `gis/`. It prints each
+  rewritten file at its new path.
+
 - Splat scene runs can use an isolated folder of a shared claim. `PVC_SUB_PATH` mounts one
   claim folder at the work directory in the COLMAP, trainer, and upload Jobs, because those
   stages write and clear fixed paths such as `input/images`. Local submission now applies

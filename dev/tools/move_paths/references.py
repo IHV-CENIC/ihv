@@ -65,7 +65,21 @@ def rewrite_text(text: str, path: str, plan: MovePlan) -> tuple[str, list[str], 
         edits.sub(plan.dotted, lambda match: plan.new_module(match.group(0)))
     if plan.quoted_files or plan.quoted_modules:
         _quoted_name_edits(text, path, plan, edits, markdown)
-    return edits.result(), problems, notes
+    new_text = edits.result()
+    if path.endswith(".list") and new_text != text:
+        new_text = _keep_sorted(text, new_text)
+    return new_text, problems, notes
+
+
+def _keep_sorted(old: str, new: str) -> str:
+    """Sort a rewritten list again when its original lines were in order.
+
+    A case rename such as ``GIS/`` to ``gis/`` moves names to another place in the order.
+    """
+    lines = old.splitlines()
+    if lines != sorted(lines):
+        return new
+    return "\n".join(sorted(new.splitlines())) + ("\n" if new.endswith("\n") else "")
 
 
 def _quoted_name_edits(
@@ -179,7 +193,11 @@ def _is_token_char(char: str) -> bool:
 
 
 def _path_edits(text: str, path: str, plan: MovePlan, edits: Edits, markdown: bool) -> None:
-    """Rewrite each path reference that names a moved file or folder."""
+    """Rewrite each path reference that names a moved file or folder.
+
+    A line that already names the new path, such as "rename ``yolo/`` to ``vision/``", tells
+    about the move itself, so its old path stays.
+    """
     spans = set()
     if plan.anchors is not None:
         for match in plan.anchors.finditer(text):
@@ -194,8 +212,16 @@ def _path_edits(text: str, path: str, plan: MovePlan, edits: Edits, markdown: bo
     for start, end in sorted(spans):
         before = text[start - 1] if start else ""
         new = _new_reference(text[start:end], before, path, plan, markdown)
-        if new is not None:
+        if new is not None and not _line_names(text, start, new):
             edits.add(start, end, new)
+
+
+def _line_names(text: str, offset: int, reference: str) -> bool:
+    """Return whether the line at ``offset`` holds ``reference`` as a whole path token."""
+    start = text.rfind("\n", 0, offset) + 1
+    end = text.find("\n", offset)
+    line = text[start : end if end >= 0 else len(text)]
+    return re.search(rf"(?<![\w./%-]){re.escape(reference)}(?![\w/%-])", line) is not None
 
 
 def _new_reference(

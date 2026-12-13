@@ -180,6 +180,34 @@ def test_path_joined_from_string_parts_follows_the_move() -> None:
     )
 
 
+def test_line_that_names_the_new_path_keeps_the_old_one() -> None:
+    """A line such as "rename `yolo/` to `vision/`" describes the move, so it stays."""
+    plan = _plan("yolo/ vision/", ["yolo/README.md", "yolo/k8s/cvat-values.yaml"])
+    text = (
+        "We chose to rename `yolo/` to `vision/`. Read yolo/README.md.\n"
+        "Deploy `yolo/` with yolo/k8s/cvat-values.yaml.\n"
+    )
+
+    assert _rewrite(text, "TODO.md", plan) == (
+        "We chose to rename `yolo/` to `vision/`. Read vision/README.md.\n"
+        "Deploy `vision/` with vision/k8s/cvat-values.yaml.\n"
+    )
+
+
+def test_sorted_source_list_stays_sorted() -> None:
+    """A sorted ``.list`` file is sorted again, because a new name can sort elsewhere."""
+    plan = _plan("GIS/ gis/", GIS_TRACKED)
+    text = "GIS/ugcs/route_points.py\ncommon/x.py\n"
+    unsorted = "zeta.py\nGIS/ugcs/route_points.py\n"
+
+    assert _rewrite(text, "k8s/image-sources.list", plan) == (
+        "common/x.py\ngis/ugcs/route_points.py\n"
+    )
+    assert _rewrite(unsorted, "k8s/image-sources.list", plan) == (
+        "zeta.py\ngis/ugcs/route_points.py\n"
+    )
+
+
 def test_joined_path_with_a_new_folder_depth_gets_new_parts() -> None:
     """When the path gains a folder, the new parts replace the whole run of parts."""
     plan = _plan(
