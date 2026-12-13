@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Splat scene GPU preflight Jobs no longer fail on long scene IDs. Job names gave the scene and
+  run 49 characters, which fits prefixes of up to 12 characters, and `gpu-preflight` has 13.
+  The P profile run produced a 64-character name, and Kubernetes rejects a `job-name` label
+  over 63. A longer prefix now takes from that budget, and the other Job names do not change.
+  ([record](tmp/tasks/splat/fresh-native-run-1213/README.md))
+
 - A line that names the new path, such as "rename `yolo/` to `vision/`", records the move. The
   file mover now keeps the old path on that line. In the `GIS/` rename we restored two such
   lines by hand. The mover also sorts a `.list` file again when its lines were in order,

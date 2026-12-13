@@ -149,3 +149,22 @@ def test_cleanup_scene_deletes_only_bounded_job_names(tmp_path: Path) -> None:
         f"-n {namespace} delete job {job_name} --ignore-not-found" for job_name in current_jobs
     ]
     assert sorted(log_lines) == sorted(expected_deletes)
+
+
+def test_every_scene_job_name_fits_the_label_limit() -> None:
+    """Long prefixes shrink the scene and run budget, and short prefixes keep their names."""
+    scene_id = "P-2025-10-02-m3m-DJI_202510021649_002"
+    run_id = "20261213-native-v1"
+    for prefix in ("scene-runner", "colmap-sfm", "train-3dgs", "upload", "gpu-preflight"):
+        for scene, run in [
+            (scene_id, run_id),
+            (f"{scene_id}-train", f"{run_id}-train-1"),
+            ("s" * 80, "r" * 80),
+        ]:
+            name = compute_job_name(prefix, scene, run)
+            assert len(name) <= 63, (prefix, name)
+            assert name.startswith(f"{prefix}-")
+    assert (
+        compute_job_name("colmap-sfm", scene_id, run_id)
+        == "colmap-sfm-p-2025-10-02-m3m-dji-2-11607065-20261213-native-v1"
+    )

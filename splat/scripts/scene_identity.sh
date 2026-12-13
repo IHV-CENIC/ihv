@@ -77,10 +77,11 @@ normalize_s3_prefix() {
 # Args:
 #   $1: scene id
 #   $2: run id
+#   $3: optional scene and run budget (default 49, for prefixes of up to 12 characters)
 assign_k8s_scene_run_tokens() {
 	local scene_id="$1"
 	local run_id="$2"
-	local pair_budget=49
+	local pair_budget="${3:-49}"
 	local min_scene_len=12
 	local run_limit=20
 	local max_run_len
@@ -106,8 +107,14 @@ make_k8s_job_name() {
 	local prefix="$1"
 	local scene_id="$2"
 	local run_id="$3"
+	local budget=$((63 - ${#prefix} - 2))
 
-	assign_k8s_scene_run_tokens "$scene_id" "$run_id"
+	# Job names become the 63-character job-name label. Prefixes of up to 12 characters keep the
+	# shared 49-character budget, so their names stay stable. A longer prefix takes from it.
+	if [[ "$budget" -gt 49 ]]; then
+		budget=49
+	fi
+	assign_k8s_scene_run_tokens "$scene_id" "$run_id" "$budget"
 	echo "${prefix}-${K8S_SCENE_TOKEN}-${K8S_RUN_TOKEN}"
 }
 
