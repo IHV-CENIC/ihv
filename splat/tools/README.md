@@ -42,3 +42,17 @@ This fit held within 2% from 0.71 to 5.59 GB of source splats. The Python owner 
 Size the memory request from the source total, and add headroom. A container memory figure can
 also include page cache from the reads and writes. See the
 [scale record](../../tmp/tasks/splat/composition-scale-1213/README.md).
+
+## Cohort image
+
+The `splat-compositor` image composes a cohort of trained tiles on CPU. It runs
+`python -m ingestion.workflows.splat_cohort_composition REQUEST`. The request is a parameter
+file with the cohort `id`, the output `bounds`, the `source_to_world` similarity,
+`output_root`, `s3_prefix`, `steps_per_tile`, `uncovered_regions`, and `tiles`. Each tile names
+its trained `work` folder, its XY `bounds`, `last_x`, and `last_y`.
+
+For each tile, the module checks the final checkpoint step and reads one
+`dataparser_transforms.json`. It maps the trainer frame to the world and copies the export
+after a SHA-256 check. Then it composes the cohort and copies the result to `output_root` and
+to S3 under its hash. It reads the object back before it writes `result.json`.
+`hold_tiles(request, tile_ids, reason)` turns named tiles into coverage holds for a variant.

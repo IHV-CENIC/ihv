@@ -47,6 +47,7 @@ publish-review-image:
           - map-postgis
           - cvat-postgres
           - sensor-reconciliation
+          - splat-compositor
           - dagster
           - colmap-runner
           - colmap-runner-caspar
