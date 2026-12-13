@@ -1007,3 +1007,8 @@ The process and capability scope enhancement belongs to the
     Preserve logs for COLMAP version, matching method, and measured GPU activity.
   - Keep the original missing-frame failure open until the same dataset reaches training with
     every referenced cached image, including `images_4/frame_00006.JPG`.
+  - [x] Recheck the retained run and keep a run in an isolated claim folder. Run
+        `20260403-230752` keeps only its COLMAP database, sparse model, and logs in S3. The
+        input has 202 JPG images. `PVC_SUB_PATH` now mounts one claim folder in the COLMAP,
+        trainer, and upload Jobs, and local submission no longer applies the claim template to
+        an existing claim. [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md)

@@ -51,7 +51,8 @@
             "volumeMounts": [
               {
                 "name": "work",
-                "mountPath": "/work"
+                "mountPath": "/work",
+                "subPath": ""
               }
             ],
             "resources": {

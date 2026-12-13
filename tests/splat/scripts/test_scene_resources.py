@@ -96,8 +96,9 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
         "and os.environ.get('SCENE_CAPTURE_ARTIFACT') == '1':\n"
         "        artifact = pathlib.Path(args[4]).parent / 'upload.job.yaml'\n"
         "        (target.parent / 'artifact-upload.yaml').write_bytes(artifact.read_bytes())\n"
-        "elif args[2:4] == ['get', 'pvc'] and args[4:] == ['scene-resource-pvc']:\n"
-        "    pass\n"
+        "elif args[2:4] == ['get', 'pvc'] and args[4] == 'scene-resource-pvc':\n"
+        "    if os.environ['SCENE_CLAIM_PRESENT'] != '1':\n"
+        "        raise SystemExit('Error from server (NotFound): claim not found')\n"
         "elif args[2:4] == ['get', 'job'] and len(args) == 7 and args[5] == '-o':\n"
         "    assert args[6] in ['jsonpath={.status.succeeded}', "
         "'jsonpath={.status.failed}'], args\n"
@@ -132,6 +133,8 @@ def capture_scene(tmp_path, mode, resources=None, overrides=None, profile_overri
         SECRET_SOURCE_NAMESPACE="scene-resource-test",
         GPU_PREFLIGHT_ENABLED="0",
         SCENE_CAPTURE_DIRECTORY=str(captured),
+        # Server submission requires an existing claim. Local submission creates a missing one.
+        SCENE_CLAIM_PRESENT="1" if mode == "server" else "0",
     )
     env.update(overrides or {})
     result = subprocess.run(

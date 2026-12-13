@@ -208,6 +208,39 @@ def _host_pool(expressions: list[dict]) -> list[str]:
     )
 
 
+def _work_mount(pod: dict) -> dict:
+    """Return the work volume mount of the first container."""
+    mounts = pod["containers"][0]["volumeMounts"]
+    return next(mount for mount in mounts if mount["name"] == "work")
+
+
+def test_scene_jobs_mount_the_claim_root_by_default(tmp_path: Path) -> None:
+    """An unset sub-path keeps the whole claim at the work directory."""
+    train_text, colmap_text, _ = render_submit_scene_templates(tmp_path)
+    for text in (train_text, colmap_text):
+        assert _work_mount(pod_spec_of(yaml.safe_load(text))).get("subPath", "") == ""
+
+
+def test_scene_jobs_mount_an_isolated_claim_folder(tmp_path: Path) -> None:
+    """Both stages, local and delegated, mount only the selected claim folder."""
+    import base64
+
+    folder = "splat-scene/p-run-42"
+    train_text, colmap_text, runner_text = render_submit_scene_templates(
+        tmp_path, placement={"PVC_SUB_PATH": folder}
+    )
+    runner = pod_spec_of(yaml.safe_load(runner_text))["containers"][0]
+    env = {item["name"]: item.get("value") for item in runner["env"]}
+    embedded = [
+        base64.b64decode(env[key]).decode("utf-8")
+        for key in ("TRAIN_JOB_MANIFEST", "COLMAP_JOB_MANIFEST")
+    ]
+    for text in (train_text, colmap_text, *embedded):
+        pod = pod_spec_of(yaml.safe_load(text))
+        assert _work_mount(pod)["subPath"] == folder
+        assert _work_mount(pod)["mountPath"] == "/work"
+
+
 def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
     """Changing pools leaves independent selectors and mandatory exclusions in place."""
     from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest

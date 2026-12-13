@@ -64,17 +64,27 @@ def test_submit_scene_lifecycles_have_direct_owners() -> None:
 
 
 @pytest.mark.parametrize(
-    ("namespace", "apply_mode"),
-    [("demo-ns", "plain"), ("ihv-cenic", "archive-rejection")],
+    ("namespace", "apply_mode", "claim"),
+    [
+        ("demo-ns", "plain", "missing"),
+        ("ihv-cenic", "archive-rejection", "missing"),
+        ("ihv-cenic", "archive-rejection", "present"),
+        ("ihv-cenic", "archive-rejection", "unreadable"),
+    ],
 )
 def test_local_scene_owner_submits_enabled_stages_in_order(
-    tmp_path: Path, namespace: str, apply_mode: str
+    tmp_path: Path, namespace: str, apply_mode: str, claim: str
 ) -> None:
-    """Apply storage before the enabled Jobs, and archive rejections only in ihv-cenic."""
+    """Create a missing claim before the Jobs, never re-apply an existing one."""
 
     event_log = tmp_path / "events.log"
     for filename in ("pvc.yaml", "colmap-sfm.job.yaml", "train-3dgs.job.yaml"):
         (tmp_path / filename).touch()
+    lookup = {
+        "present": "echo persistentvolumeclaim/shared-claim",
+        "missing": "echo 'Error from server (NotFound): not found' >&2; return 1",
+        "unreadable": "echo 'Unable to connect to the server' >&2; return 1",
+    }[claim]
 
     script = f"""
         set -euo pipefail
@@ -83,7 +93,12 @@ def test_local_scene_owner_submits_enabled_stages_in_order(
         run_staged_k8s_job() {{
           printf 'run:%s:%s:%s:%s:%s\n' "$1" "$2" "$3" "$4" "$5" >>"{event_log}"
         }}
+        kubectl() {{
+          printf 'kubectl:%s\n' "$*" >>"{event_log}"
+          if [[ "$*" == "-n {namespace} get pvc shared-claim -o name" ]]; then {lookup}; fi
+        }}
         tmpdir="{tmp_path}"
+        PVC_NAME=shared-claim
         RUN_COLMAP=1
         RUN_TRAIN=1
         WAIT_FOR_JOBS=0
@@ -95,14 +110,23 @@ def test_local_scene_owner_submits_enabled_stages_in_order(
 
     proc = run_shell(script)
 
+    events = [f"kubectl:-n {namespace} get pvc shared-claim -o name"]
+    if claim == "unreadable":
+        assert proc.returncode != 0
+        assert "Cannot read claim shared-claim" in proc.stderr
+        assert read_lines(event_log) == events
+        return
     assert proc.returncode == 0, proc.stderr
+    if claim == "missing":
+        events.append(f"apply:{tmp_path}/pvc.yaml:{namespace}")
     assert read_lines(event_log) == [
-        f"apply:{tmp_path}/pvc.yaml:{namespace}",
+        *events,
         f"run:{tmp_path}/colmap-sfm.job.yaml:{namespace}:colmap-sfm-demo-scene-run-42:"
         f"required:{apply_mode}",
         f"run:{tmp_path}/train-3dgs.job.yaml:{namespace}:train-3dgs-demo-scene-run-42:"
         f"skip:{apply_mode}",
     ]
+    assert ("existing claim shared-claim" in proc.stderr) is (claim == "present")
 
 
 def test_server_scene_owner_applies_rbac_before_the_runner(tmp_path: Path) -> None:

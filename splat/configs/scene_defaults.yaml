@@ -2,6 +2,8 @@
 env:
   K8S_NAMESPACE: ihv-cenic
   PVC_NAME: splat-work
+  # Optional folder inside the claim; empty mounts the claim root at SCENE_WORK_DIR.
+  PVC_SUB_PATH: ""
   IMAGE_PULL_SECRET_NAME: ""
   COLMAP_IMAGE: REPLACE_ME/colmap-runner:latest
   TRAIN_IMAGE: REPLACE_ME/splat-trainer:latest

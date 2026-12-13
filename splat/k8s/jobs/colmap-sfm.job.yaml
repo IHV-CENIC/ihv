@@ -115,6 +115,7 @@ spec:
           volumeMounts:
             - name: work
               mountPath: __SCENE_WORK_DIR__
+              subPath: "__PVC_SUB_PATH__"
             - name: scratch
               mountPath: __SCENE_SCRATCH_DIR__
             - name: colmap-config

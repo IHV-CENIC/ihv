@@ -7,7 +7,7 @@
 #   GPU-count, node-selector, namespace, and build-context settings select the local lifecycle.
 # Inputs/outputs: Consumes staged PVC, COLMAP, trainer, and optional build-context manifests;
 #   render-only mode prints the rendered COLMAP manifest to stdout.
-# Side effects: Applies the PVC and enabled Kubernetes Jobs, optionally waits for them, and emits
+# Side effects: Creates a missing PVC, applies enabled Kubernetes Jobs, optionally waits, and emits
 #   deterministic Job names and completion status to stderr.
 # Exit behavior: Propagates rendering, preflight, manifest, Job wait, and optional build-context
 #   failures; render-only returns after successful rendering without cluster mutation.
@@ -87,15 +87,25 @@ prepare_local_scene_job_state() {
 #   $1: Kubernetes namespace.
 #
 # Returns:
-#   0: PVC and enabled stage submissions completed.
+#   0: The claim exists and enabled stage submissions completed.
+#   1: The claim lookup failed for a reason other than NotFound.
 # The parent submitter owns staged paths, stage toggles, wait policy, and deterministic names.
 # shellcheck disable=SC2154
 submit_local_scene_pipeline_jobs() {
 	local namespace="$1"
+	local claim_lookup
 
-	# Apply storage prerequisites before any Job submission so COLMAP/TRAIN pods can bind the PVC
-	# immediately instead of racing the volume object creation.
-	apply_staged_k8s_manifest "${tmpdir}/pvc.yaml" "$namespace"
+	# Create a missing claim before any Job so the Pods do not race its creation. Never apply the
+	# template to an existing claim: that could request a resize or rewrite another owner's claim.
+	# Any lookup failure other than NotFound stops the submission.
+	if claim_lookup="$(kubectl -n "$namespace" get pvc "$PVC_NAME" -o name 2>&1)"; then
+		echo "Using existing claim ${PVC_NAME}; the claim template is not applied" >&2
+	elif [[ "$claim_lookup" == *NotFound* ]]; then
+		apply_staged_k8s_manifest "${tmpdir}/pvc.yaml" "$namespace"
+	else
+		echo "Cannot read claim ${PVC_NAME}: ${claim_lookup}" >&2
+		return 1
+	fi
 
 	echo "Jobs: colmap=${SCENE_LOCAL_COLMAP_JOB} train=${SCENE_LOCAL_TRAIN_JOB} upload=${SCENE_LOCAL_UPLOAD_JOB} (WAIT_FOR_JOBS=${WAIT_FOR_JOBS})" >&2
 

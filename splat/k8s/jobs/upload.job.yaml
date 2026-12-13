@@ -66,6 +66,7 @@ spec:
           volumeMounts:
             - name: work
               mountPath: __SCENE_WORK_DIR__
+              subPath: "__PVC_SUB_PATH__"
           resources:
             requests:
               cpu: "__ARTIFACT_UPLOAD_CPU_REQUEST__"

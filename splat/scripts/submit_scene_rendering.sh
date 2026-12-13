@@ -42,6 +42,7 @@ build_scene_render_placeholder_pairs_common() {
         EXPORT_VIDEO_ARGS "${EXPORT_VIDEO_ARGS:-}"
 
 		PVC_NAME "${PVC_NAME}"
+		PVC_SUB_PATH "${PVC_SUB_PATH:-}"
 		COLMAP_IMAGE "${COLMAP_IMAGE}"
 		TRAIN_IMAGE "${TRAIN_IMAGE}"
 		COLMAP_CPU_REQUEST "${COLMAP_CPU_REQUEST}"

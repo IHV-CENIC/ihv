@@ -1484,6 +1484,12 @@ Scene profiles accept `SCENE_WORK_DIR`, `SCENE_SCRATCH_DIR`, `COLMAP_CONFIGMAP_N
 configured ConfigMap. Otherwise, that ConfigMap must already exist. Scratch volume sizes use
 the stage's configured ephemeral storage quantity.
 
+Set `PVC_SUB_PATH` to mount one folder of the claim at `SCENE_WORK_DIR` in the COLMAP, trainer,
+and upload Jobs. Use it to keep a run in an isolated folder of a shared claim, because the
+stages write fixed paths such as `input/images` below the work directory. Local submission
+creates the claim from `configs/pvc.yaml` only when the claim does not exist. It never applies
+that template to an existing claim. Server submission requires an existing claim.
+
 Local uploads accept `LOCAL_UPLOAD_INCLUDE`, `LOCAL_UPLOAD_EXCLUDE`,
 `LOCAL_UPLOAD_MULTIPART_THRESHOLD`, and `LOCAL_UPLOAD_MULTIPART_CHUNKSIZE`. Filter values are
 comma-separated glob patterns. The defaults retain JPEG uploads and exclude `.DS_Store`.

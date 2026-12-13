@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- Splat scene runs can use an isolated folder of a shared claim. `PVC_SUB_PATH` mounts one
+  claim folder at the work directory in the COLMAP, trainer, and upload Jobs, because those
+  stages write and clear fixed paths such as `input/images`. Local submission now applies
+  `configs/pvc.yaml` only when the claim lookup returns NotFound. Before, it applied the
+  template to an existing claim too, which could request a resize.
+  ([record](tmp/tasks/splat/fresh-native-run-1213/README.md#workspace))
+
 - The Dagster image no longer creates `map/postgres/__init__.py`, and the webserver and daemon
   no longer touch it when they start. No Dagster module imports `map.postgres`. The image and
   the start commands must change in one deploy, because the old commands fail without the
