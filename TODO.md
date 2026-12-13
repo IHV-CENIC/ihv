@@ -890,6 +890,12 @@ done.
   [Check](tmp/tasks/dev/data-protection-check-1213/README.md) Wait: the December 14 run, after
   the Mac Studio backup at 09:20 UTC.
 
+- [x] Warn when a DJI SRT sidecar is cut short. The sorter warned only at a 4 MiB multiple, so
+      it missed the two 1 MiB B-North sidecars of clip 0005 on July 23. It now warns at any 1
+      MiB multiple and when a DJI sidecar ends inside its last record. The warning comes with
+      the next sorter build.
+      [Record](tmp/tasks/splat/route-frames-1213/README.md#truncated-sidecar)
+
 ## Deferred
 
 - [WAIT] Qualify the coordinated relay schedule if the East writer starts to use

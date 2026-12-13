@@ -266,3 +266,35 @@ def test_gps_localization_does_not_reexport_s3_media_helpers() -> None:
 
     assert moved_names.isdisjoint(gps_localization.__all__)
     assert all(not hasattr(gps_localization, name) for name in moved_names)
+
+
+DJI_RECORD = (
+    "{n}\n00:00:00,000 --> 00:00:00,033\n"
+    '<font size="28">FrameCnt: {n}, DiffTime: 33ms\n'
+    "2026-07-23 14:19:58.273\n"
+    "[iso: 100] [latitude: 38.455609] [longitude: -122.898744] "
+    "[rel_alt: 11.122 abs_alt: 42.673] </font>\n\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("cut", "warned"),
+    [("one_mebibyte", True), ("inside_record", True), ("complete", False)],
+)
+def test_srt_sidecar_truncation_warning(tmp_path: Path, cut: str, warned: bool) -> None:
+    """Warn for an SRT cut at a 1 MiB multiple or inside its last DJI record."""
+    stem = "DJI_20260723141823_0005_D_point187"
+    records = "".join(DJI_RECORD.format(n=n) for n in range(1, 40))
+    if cut == "one_mebibyte":
+        line = "1\n00:00:00,000 --> 00:00:01,000\nsubtitle\n\n"
+        data = (line * (2**20 // len(line) + 1)).encode()[: 2**20]
+    elif cut == "inside_record":
+        data = records.encode()[:-30]
+    else:
+        data = records.encode()
+    (tmp_path / f"{stem}.SRT").write_bytes(data)
+    video = tmp_path / f"{stem}.MP4"
+    video.write_bytes(b"")
+
+    warnings = gps_sidecar.extract_sidecar_points_with_diagnostics(video).warnings
+    assert any("may be truncated" in warning for warning in warnings) is warned

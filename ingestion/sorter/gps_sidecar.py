@@ -19,7 +19,8 @@ from ingestion.gps.gps_sidecar_parsing import parse_points_file
 SIDECAR_RANKING_KEYWORDS = ("geo", "gps", "flight", "track")
 SIDECAR_POINT_EXTS = (".csv", ".gpx", ".srt")
 STATIC_SIDECAR_MIN_POINTS = 30
-TRUNCATION_BOUNDARY_BYTES = 4 * 1024 * 1024
+TRUNCATION_BOUNDARY_BYTES = 1024 * 1024
+DJI_RECORD_END = b"</font>"
 
 T = TypeVar("T", Path, str)
 
@@ -113,6 +114,18 @@ def parse_folder_sidecar_points(
     )
 
 
+def _ends_inside_dji_record(sidecar_path: Path) -> bool:
+    """Return whether a DJI SRT sidecar stops before the end of its last record."""
+    try:
+        with sidecar_path.open("rb") as stream:
+            if b"FrameCnt" not in stream.read(512):
+                return False
+            stream.seek(max(0, sidecar_path.stat().st_size - 256))
+            return not stream.read().rstrip().endswith(DJI_RECORD_END)
+    except OSError:
+        return False
+
+
 def _sidecar_quality_warnings(
     sidecar_path: Path,
     points: list[tuple[float, float]],
@@ -124,13 +137,14 @@ def _sidecar_quality_warnings(
     except OSError:
         size = 0
 
-    if (
-        sidecar_path.suffix.lower() == ".srt"
-        and size > 0
-        and size % TRUNCATION_BOUNDARY_BYTES == 0
-    ):
+    is_srt = sidecar_path.suffix.lower() == ".srt" and size > 0
+    if is_srt and size % TRUNCATION_BOUNDARY_BYTES == 0:
         warnings.append(
             f"GPS sidecar {sidecar_path.name} is exactly {size} bytes; it may be truncated"
+        )
+    elif is_srt and _ends_inside_dji_record(sidecar_path):
+        warnings.append(
+            f"GPS sidecar {sidecar_path.name} ends inside a DJI record; it may be truncated"
         )
 
     if len(points) >= STATIC_SIDECAR_MIN_POINTS and len(unique_points := set(points)) <= 1:

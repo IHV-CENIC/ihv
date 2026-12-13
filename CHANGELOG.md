@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- The sorter warns when an SRT sidecar is a 1 MiB multiple or a DJI sidecar ends inside its
+  last record. It warned only at a 4 MiB multiple before, and missed two 1 MiB B-North
+  sidecars. ([record](tmp/tasks/splat/route-frames-1213/README.md#truncated-sidecar))
 - `ingestion/workflows/splat_route_frames.py` selects the clip intervals of a drone route whose
   camera looks at sensor positions, from the DJI SRT records. It treats a level camera as
   transit and tells file splits from recording breaks. On the Ca-Cc route of July 14 it keeps
