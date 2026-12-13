@@ -166,10 +166,12 @@ done.
       and verify catalog entries against public range reads.
       [Viewer contract](review/README.md)
 
-- [/] Promote verified drone and Insta360 settings into the shared ingestion workflow. Preserve
-  source identity, effective parameters, artifact metadata, and checkpoint recovery. Qualify
-  automatic execution on an independent capture for each source.
-  [Reproduction recipes](RECIPES.md)
+- [WAIT] Promote verified drone and Insta360 settings into the shared ingestion workflow.
+  Preserve source identity, effective parameters, artifact metadata, and checkpoint recovery.
+  Qualify automatic execution on an independent capture for each source.
+  [Reproduction recipes](RECIPES.md) Wait: the capture items below. They wait on our decision
+  on the absent Splat evidence, our viewer reviews, and our approval of one public viewer
+  variant.
 
 - [WAIT] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
   produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
@@ -986,11 +988,13 @@ done.
     decision on the absent Splat evidence. This step continues state recorded only in
     `tmp/tasks/splat/`.
 
-- [ ] Make hierarchical reconstruction resumable across Kubernetes Jobs. Reuse native scene
-      clustering, retain image identities and overlap, checkpoint completed leaf models, and
-      merge verified leaves. Parameterize workers, leaf size, overlap, limits and deadlines.
-      Reuse shared node health and local scratch. The current native command retains leaf
-      models in memory until all workers finish. Avoid losing those results to a job deadline.
+- [WAIT] Make hierarchical reconstruction resumable across Kubernetes Jobs. Reuse native scene
+  clustering, retain image identities and overlap, checkpoint completed leaf models, and merge
+  verified leaves. Parameterize workers, leaf size, overlap, limits and deadlines. Reuse shared
+  node health and local scratch. The current native command retains leaf models in memory until
+  all workers finish. Avoid losing those results to a job deadline. Wait: a representative
+  capture for qualification. The B North full-video item, which needs this mode, waits on our
+  decision on the absent Splat evidence.
 
 - [WAIT] Qualify native Dagster video 3DGS workers and activate the scaffold. Build and verify
   the code-location image. Measure planning memory before enabling the sensors. Select one
