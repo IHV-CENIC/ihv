@@ -844,9 +844,9 @@ done.
   `splat-gpu-worker`. It credits the wait since scheduling and logs the wait and the mount
   delay. The ServiceAccount and its get-only Role are live. A failed read keeps the clock that
   starts with Python. COLMAP receipts record an attempt that starts after 300 seconds. The
-  executor logs the GPU wait of a mount retry. Wait: the guarded runtime build in "Qualify
-  trainer publication", and the next Dagster image build and pin.
-  [Record](../tmp/tasks/splat/gpu-worker-clock-1212/README.md)
+  executor logs the GPU wait of a mount retry. On December 13 the guarded runtime
+  `splat-trainer@sha256:813b8bbf…` logged its wait as `splat-gpu-worker`. Wait: the next
+  Dagster image build and pin. [Record](../tmp/tasks/splat/gpu-worker-clock-1212/README.md)
 
 - [WAIT] Recover all four comparisons independently. Keep both verified perpendicular
   checkpoints, the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel
@@ -947,7 +947,7 @@ done.
 The process and capability scope enhancement belongs to the
 [shared node-policy queue](../TODO.md#priority).
 
-- [ ] Qualify trainer publication and promote the qualified Splat images.
+- [x] Qualify trainer publication and promote the qualified Splat images.
   - Build the thin trainer layer against a selected base image using an explicit Git ref or
     approved trainer archive. Use unique image tags and Job prefixes.
   - Run the trainer CLI from its exact digest. Verify scripts, work and scratch paths, and
@@ -960,6 +960,18 @@ The process and capability scope enhancement belongs to the
     logs its `gpu_startup` record as `splat-gpu-worker`.
   - Preserve workloads and storage. Remove only qualification-owned Jobs after recording their
     UIDs. [Native qualification](../tmp/tasks/splat/native-qualification-2026-10-19/README.md)
+  - Done December 13. `TRAIN_IMAGE` is `splat-trainer@sha256:1bb2b7a7d2a9…` and `COLMAP_IMAGE`
+    is `colmap-runner@sha256:df8a6a4b4732…` in `scene.yaml` and the three real profiles. The
+    guarded runtime `splat-trainer@sha256:813b8bbf…` logged its `gpu_startup` record as
+    `splat-gpu-worker`. [Record](../tmp/tasks/splat/trainer-publication-1212/README.md)
+
+- [ ] Install the qualified gsplat CUDA extension in a repository-built Splat runtime.
+      `training-worker.sh` requires a prebuilt `_backend._C` with SHA-256 `90505a67…` and
+      refuses JIT compilation. The thin trainer digest and the earlier pin have no compiled
+      gsplat extension, and no repository Dockerfile installs one. Find the source of the
+      qualified wheel, install it through `Dockerfile.runtime`, and verify the GPU preflight in
+      one guarded run.
+      [Trainer CLI record](../tmp/tasks/splat/trainer-publication-1212/README.md#trainer-cli)
 
 - [/] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained dataset
   and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact image

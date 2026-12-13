@@ -2,6 +2,15 @@
 
 ## 2026-12-13
 
+- The Splat profiles now pin qualified images. `TRAIN_IMAGE` is the thin trainer
+  `splat-trainer@sha256:1bb2b7a7…`, built from Git ref `e4e41674` on the earlier base.
+  `COLMAP_IMAGE` is `colmap-runner@sha256:df8a6a4b…`. Both images passed CPU checks of their
+  scripts, versions, and refusals. The rendered Jobs differ from the old ones only in the two
+  image references. The guarded runtime from `Dockerfile.runtime`,
+  `splat-trainer@sha256:813b8bbf…`, logged its `gpu_startup` record as `splat-gpu-worker`. No
+  trainer image has the compiled gsplat extension that the training worker requires, so a new
+  item tracks that gap. ([record](tmp/tasks/splat/trainer-publication-1212/README.md))
+
 - The nightly Splat workflow failed in discovery on each run since November 27. To read one
   report, `read_json_reports` copied all 755 GiB under its S3 prefix, and Kubernetes evicted
   the Pod at 50 GiB. A single report now reads directly, and a batch copies only the requested
