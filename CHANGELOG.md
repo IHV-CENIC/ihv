@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+- The CVAT semantic launcher reads its run ConfigMaps in one place. The run list route and the
+  reconciler use `controller.run_identifiers`.
 - The InfluxDB operator read-token rotation sends its write probe with the TLS context of the
   run. The InfluxDB write path takes an optional TLS context for an endpoint with a private CA.
 - The ChirpStack watchdog checks read `WatchdogConfig` from `watchdog_contracts.py`. A Protocol

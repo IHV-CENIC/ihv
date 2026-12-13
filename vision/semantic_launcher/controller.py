@@ -22,6 +22,37 @@ from vision.semantic_launcher.contracts import OUTPUT_ROOT, output_prefix
 from vision.semantic_launcher.storage import client as s3_client, read_json as read_s3_json
 
 
+# Each run keeps its spec and controls in one ConfigMap with this name prefix.
+_RUN_PREFIX = "semantic-run-"
+_LAUNCHER_SELECTOR = "app.kubernetes.io/name=semantic-launcher"
+
+
+def _run_maps() -> list[client.V1ConfigMap]:
+    """List the run ConfigMaps of the launcher."""
+    maps = kube.CORE.list_namespaced_config_map(
+        jobs.NAMESPACE, label_selector=_LAUNCHER_SELECTOR
+    )
+    return [cm for cm in maps.items if kube.config_map_name(cm).startswith(_RUN_PREFIX)]
+
+
+def _run_identifier(cm: client.V1ConfigMap) -> str:
+    return kube.config_map_name(cm).removeprefix(_RUN_PREFIX)
+
+
+def _read_run_map(identifier: str) -> client.V1ConfigMap:
+    return kube.CORE.read_namespaced_config_map(f"{_RUN_PREFIX}{identifier}", jobs.NAMESPACE)
+
+
+def _run_record(cm: client.V1ConfigMap, name: str) -> dict:
+    """Decode the ``spec`` or ``controls`` record of a run ConfigMap."""
+    return json.loads(kube.config_map_data(cm)[f"{name}.json"])
+
+
+def run_identifiers() -> list[str]:
+    """Return the identifier of every saved run."""
+    return [_run_identifier(cm) for cm in _run_maps()]
+
+
 def read_json(key: str) -> dict | None:
     try:
         return read_s3_json(s3_client(), key)
@@ -132,22 +163,18 @@ def create_run(spec: dict, files: dict[str, bytes]) -> dict:
         "failed": {},
     }
     run = _ensure_config_map(
-        f"semantic-run-{spec['id']}",
+        f"{_RUN_PREFIX}{spec['id']}",
         {"app.kubernetes.io/name": "semantic-launcher", "semantic-run": spec["id"]},
         {"spec.json": json.dumps(spec), "controls.json": json.dumps(controls)},
     )
-    if json.loads(kube.config_map_data(run)["spec.json"]) != spec:
+    if _run_record(run, "spec") != spec:
         raise ValueError("existing run ID has a different specification")
-    return json.loads(kube.config_map_data(run)["controls.json"])
+    return _run_record(run, "controls")
 
 
 def load_run(identifier: str) -> tuple[dict, dict, client.V1ConfigMap]:
-    cm = kube.CORE.read_namespaced_config_map(f"semantic-run-{identifier}", jobs.NAMESPACE)
-    return (
-        json.loads(kube.config_map_data(cm)["spec.json"]),
-        json.loads(kube.config_map_data(cm)["controls.json"]),
-        cm,
-    )
+    cm = _read_run_map(identifier)
+    return _run_record(cm, "spec"), _run_record(cm, "controls"), cm
 
 
 # Run states after which no stage will start again.
@@ -156,14 +183,9 @@ FINISHED_STATES = frozenset({"ready_for_review", "failed"})
 
 def active_run_for(inspection_id: str, streams: tuple[int, ...], profile: str) -> dict | None:
     """Reopen a matching selection even after the launcher image changes."""
-    maps = kube.CORE.list_namespaced_config_map(
-        jobs.NAMESPACE, label_selector="app.kubernetes.io/name=semantic-launcher"
-    )
     matches = []
-    for cm in maps.items:
-        if not kube.config_map_name(cm).startswith("semantic-run-"):
-            continue
-        spec = json.loads(kube.config_map_data(cm)["spec.json"])
+    for cm in _run_maps():
+        spec = _run_record(cm, "spec")
         if (
             spec["inspection_id"] == inspection_id
             and spec["streams"] == list(streams)
@@ -174,8 +196,7 @@ def active_run_for(inspection_id: str, streams: tuple[int, ...], profile: str) -
     for cm in sorted(
         matches, key=lambda item: kube.creation_timestamp(item.metadata), reverse=True
     ):
-        identifier = kube.config_map_name(cm).removeprefix("semantic-run-")
-        current = status(identifier)
+        current = status(_run_identifier(cm))
         if latest is None:
             latest = current
         if current["state"] not in FINISHED_STATES:
@@ -254,8 +275,8 @@ def _durable_stage_state(identifier: str, stage: str, controls: dict) -> dict:
     job = kube.job_state(_stage_name(identifier, stage, controls))
     if job["state"] not in ("complete", "failed"):
         return job
-    cm = kube.CORE.read_namespaced_config_map(f"semantic-run-{identifier}", jobs.NAMESPACE)
-    current = json.loads(kube.config_map_data(cm)["controls.json"])
+    cm = _read_run_map(identifier)
+    current = _run_record(cm, "controls")
     if current["attempts"][stage] != attempt:
         return {"state": "queued"}
     if job["state"] == "complete":
@@ -391,15 +412,11 @@ def reconcile(identifier: str) -> None:
 def reconcile_loop() -> None:
     while True:
         try:
-            maps = kube.CORE.list_namespaced_config_map(
-                jobs.NAMESPACE, label_selector="app.kubernetes.io/name=semantic-launcher"
-            )
-            for cm in maps.items:
-                if kube.config_map_name(cm).startswith("semantic-run-"):
-                    try:
-                        reconcile(kube.config_map_name(cm).removeprefix("semantic-run-"))
-                    except Exception as exc:
-                        print(f"reconcile {kube.config_map_name(cm)}: {exc}", flush=True)
+            for identifier in run_identifiers():
+                try:
+                    reconcile(identifier)
+                except Exception as exc:
+                    print(f"reconcile {_RUN_PREFIX}{identifier}: {exc}", flush=True)
         except Exception as exc:
             print(f"reconcile listing: {exc}", flush=True)
         time.sleep(20)

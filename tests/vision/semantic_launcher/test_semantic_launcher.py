@@ -35,6 +35,27 @@ def test_finished_run_is_not_restarted_after_job_ttl(monkeypatch, launcher):
     controller.reconcile("finished")
 
 
+def test_run_listing_names_only_run_config_maps(monkeypatch, launcher):
+    """The run list, the reconciler, and run reuse read only ``semantic-run-`` maps."""
+    controller = launcher
+    from vision.semantic_launcher import kubernetes_runtime as kube
+
+    selectors = []
+
+    def list_maps(namespace, *, label_selector):
+        selectors.append((namespace, label_selector))
+        names = ["semantic-profile-a", "semantic-run-a", "semantic-run-b"]
+        return SimpleNamespace(
+            items=[SimpleNamespace(metadata=SimpleNamespace(name=name)) for name in names]
+        )
+
+    monkeypatch.setattr(kube, "CORE", SimpleNamespace(list_namespaced_config_map=list_maps))
+    assert controller.run_identifiers() == ["a", "b"]
+    assert selectors == [
+        (controller.jobs.NAMESPACE, "app.kubernetes.io/name=semantic-launcher")
+    ]
+
+
 def test_active_selection_resumes_across_launcher_revisions(monkeypatch, launcher):
     """Resume an active source selection across launcher revisions."""
     controller = launcher

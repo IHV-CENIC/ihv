@@ -117,8 +117,10 @@ constructs commands, resources, mounts, credentials, and indexed work without cl
 operations. `semantic_launcher/kubernetes_runtime.py` owns Kubernetes clients, guarded Job
 writes, status reads and required resource metadata. Routes, run reconciliation and YOLO
 controls use that owner directly. `semantic_launcher/controller.py` owns S3 reads, stage
-ordering, persisted controls and terminal attempt state. The launcher routes and YOLO controls
-read runtime settings from the Job owner directly.
+ordering, persisted controls and terminal attempt state. It is the only reader of the
+`semantic-run-<id>` ConfigMaps, so the run list route and the reconciler use its
+`run_identifiers`. The launcher routes and YOLO controls read runtime settings from the Job
+owner directly.
 
 `semantic_launcher/candidates.py` owns candidate markers, packed-array reads, dirt derivation,
 and complete pre-import verification. `semantic_launcher/postprocess.py` dispatches derivation

@@ -56,8 +56,12 @@ the decision it needs.
    `splat_execution_budget.gpu_startup_wait`. The two `_requests_gpu` copies read different
    Pod forms, Kubernetes client objects in Dagster and JSON in the recovery runner, so one
    owner needs a conversion layer that costs more than the copy.
-9. [ ] `storage/recovery` uses `common/s3` for the AWS CLI JSON call and the error codes.
-       Keep the retries and the `NoSuchVersion` and HTTP 404 checks.
+9. [SKIP] `storage/recovery` uses `common/s3` for the AWS CLI JSON call and the error codes.
+   Blocker: the two JSON runners keep different error contracts on purpose. The recovery
+   runner keeps raw launch and parse errors and the verifier's own messages, which the tests
+   pin, and `common/s3/cli.py` wraps each error in `RuntimeError`. The error-code copy is four
+   lines, and sharing it adds `common/s3/client.py` to the backup image. The s3-mirror
+   Dockerfile and the macOS list copy the two other inline checks by path.
 10. [SKIP] One client for the anonymous public sensor API (`public_client.py` and
     `api_capture.py`). Blocker: the export scripts need no third-party packages, and
     `public_client.py` imports pandas. Only the 15-line bounded GET could move, and the two
@@ -69,7 +73,10 @@ the decision it needs.
         archive (slice 5). `failure_log_upload.py` owns the marker name, the receipt, and the
         upload order. Each path keeps its own marker read: the sweeper checks that a marker
         exists, and the alert lookup needs the exact receipt.
-13. [ ] Fold four single-caller review-action modules into their callers. Dagster image.
+13. [SKIP] Fold four single-caller review-action modules into their callers. Blocker:
+    `test_review_actions.py` pins the split of the update owners on purpose, and the three
+    update modules form a tree under `apply_review_actions`, not a cycle. A fold undoes an
+    earlier pass.
 14. [ ] One Field Capture Scout-event repository in place of three.
 15. [ ] Fold the GitLab registry access check and v4 client into `gitlab_registry_diagnose`.
 16. [ ] The last private kubectl wrappers use `common/io/kubectl.py` (ThingsBoard upgrade
@@ -78,8 +85,9 @@ the decision it needs.
 17. [SKIP] Shared HTTP test fakes: a recording `urlopen` and a path-routing session fake.
     Blocker: the 33 test files that patch `urlopen` each serve different answers, faults, and
     header checks. A shared fake would hide those differences behind options.
-18. [ ] Split `vision/semantic_launcher/jobs.py` at the seam between the Job envelope and the
-        stage Jobs, and give the run records one reader.
+18. [x] Give the semantic launcher run records one reader (slice 8). `controller.py` owns
+        the `semantic-run-` ConfigMap name, the label selector, and the `spec` and `controls`
+        decoding. The `jobs.py` split stays open: the module has 478 lines and one role.
 19. [ ] Fold three single-use sensor inventory helpers into their commands.
 20. [ ] Split `sensors/thingsboard/gdd/block_plan.py` into plan and report.
 21. [ ] Shared fixtures for the three shared-media mirror test files.
@@ -158,6 +166,12 @@ the decision it needs.
   probe passes the run's context. Two tests failed before the fix and pass after it. 2,189
   sensors and dev tests and the Mypy gate passed.
 
+- Slice 8: three loops listed the `semantic-run-` ConfigMaps, and four places decoded their
+  `spec.json` or `controls.json`, in `controller.py` and `app.py`. `controller.py` now owns
+  the run list, the map read, and the record decoding, and the run list route and the
+  reconciler use `run_identifiers`. A new test checks that the list keeps only run maps. 253
+  vision tests and the Mypy gate passed.
+
 ## Images and Mac bundles with changed code
 
 - Dagster: slice 1 (`ingestion/odm/direct/`), slice 2 (`ingestion/sorter/`). The Splat
@@ -176,3 +190,4 @@ the decision it needs.
   `k8s/monitoring/external_cluster_monitor.py`,
   `storage/recovery/protection/wal_archive_receipt_check.py`).
 - ChirpStack watchdog Mac bundle: slice 6 (`sensors/chirpstack/local_archive/watchdog*.py`).
+- CVAT semantic launcher: slice 8 (`vision/semantic_launcher/controller.py`, `app.py`).

@@ -16,10 +16,9 @@ from common.s3.client import is_missing_object_error
 from botocore.exceptions import ClientError
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
-from kubernetes import client
 from pydantic import BaseModel, Field
 
-from vision.semantic_launcher import controller, jobs, yolo_control, kubernetes_runtime as kube
+from vision.semantic_launcher import controller, jobs, yolo_control
 from vision.semantic_launcher.storage import BUCKET, client as s3_client
 from vision.semantic_launcher.contracts import (
     PROFILE,
@@ -319,15 +318,7 @@ def launch(request: Request, body: LaunchRequest):
 @app.get("/dense-video/api/runs")
 def runs(request: Request):
     user_for(request)
-    maps = client.CoreV1Api().list_namespaced_config_map(
-        jobs.NAMESPACE, label_selector="app.kubernetes.io/name=semantic-launcher"
-    )
-    result = []
-    for item in maps.items:
-        name = kube.config_map_name(item)
-        if name.startswith("semantic-run-"):
-            result.append(controller.status(name.removeprefix("semantic-run-")))
-    return result
+    return [controller.status(identifier) for identifier in controller.run_identifiers()]
 
 
 @app.get("/dense-video/api/runs/{identifier}")
