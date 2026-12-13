@@ -60,8 +60,8 @@ recovery, [PurpleAir guidance](purpleair/README.md) for collector operations, an
 
 ## Inventory and field work
 
-[GIS/data/IHV Sensors.csv](../GIS/data/IHV%20Sensors.csv) owns the sensor inventory.
-[GIS guidance](../GIS/README.md) and
+[gis/data/IHV Sensors.csv](../gis/data/IHV%20Sensors.csv) owns the sensor inventory.
+[GIS guidance](../gis/README.md) and
 [device block mapping](dashboard/README.md#device-block-mapping) describe the joins to
 ThingsBoard identities and vineyard blocks. Preserve DevEUI identity when a device name
 changes. Verify device readback before changing inventory firmware fields.

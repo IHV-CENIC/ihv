@@ -409,7 +409,7 @@ def test_device_map_preserves_probe_rows_from_public_inventory(
     ]
     included = [quad, *probes_in_map]
     original = {
-        "sources": {"gis_csv": "GIS/data/IHV Sensors.csv"},
+        "sources": {"gis_csv": "gis/data/IHV Sensors.csv"},
         "summary": {
             "live_device_count": 2,
             "resolved_count": 6,

@@ -62,7 +62,7 @@ Database services have setup links where no public browser endpoint exists.
 - `splat/` - Gaussian splatting pipeline configs, jobs, scripts, and docs
 - `yolo/` - vineyard vision workflow notes plus the in-cluster CVAT labeling deployment
 - `notebooks/` - shared JupyterHub configuration and notebook setup notes
-- `GIS/` - KML, QGIS, and block geometry assets used by map and sorter workflows
+- `gis/` - KML, QGIS, and block geometry assets used by map and sorter workflows
 - `map/` - map application, frontend, planning docs, and PostGIS/pgSTAC resources
 - `k8s/` - general cluster operations, shared runtime images, configuration, and monitoring
 - `metadata/` - capture-hardware reference tables, vendor SDK archives, and the Meta glasses
@@ -88,8 +88,16 @@ retired root paths.
 | `sensors/`   | `inventory/`, `replay/`, `transport/`, `config/`, `data/` and the existing integration folders                                                         |
 | `storage/`   | `config/`, `diagnostics/` and the existing recovery and platform folders                                                                               |
 | `yolo/`      | `cvat/`, `config/` and the existing model and deployment folders                                                                                       |
-| `GIS/`       | `planning/`, `maps/`, `data/` and the existing GIS tool folders                                                                                        |
+| `gis/`       | `planning/`, `maps/`, `data/` and the existing GIS tool folders                                                                                        |
 | `tests/`     | Production domain folders, shared helpers in `support/`, and Dagster cases in `ingestion/dagster/`                                                     |
+
+Some folders have a new name. Registry image names did not change. If an old link or script
+names a path in the first column, use the path in the second column.
+
+| Old path     | New path     |
+| ------------ | ------------ |
+| `GIS/`       | `gis/`       |
+| `tests/GIS/` | `tests/gis/` |
 
 Coder and MCP belong to separate repositories. IHV keeps cross-project links and commands but
 no local source copies. The local residual folders contained only Finder metadata and Python

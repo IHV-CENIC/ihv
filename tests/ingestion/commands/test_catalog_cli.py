@@ -21,7 +21,7 @@ def test_load_sensors_parser_accepts_influx_device_source() -> None:
         [
             "load-sensors",
             "--source",
-            "GIS/data/IHV Sensors.csv",
+            "gis/data/IHV Sensors.csv",
             "--influx-device-source",
             "metadata/influxdb device query.csv",
         ]
@@ -55,7 +55,7 @@ def test_load_boundaries_parser_does_not_allow_one_type_for_every_polygon() -> N
             [
                 "load-boundaries",
                 "--source",
-                "GIS/maps/IHV-2026-06-24.kmz",
+                "gis/maps/IHV-2026-06-24.kmz",
                 "--boundary-type",
                 "vineyard_block",
             ]

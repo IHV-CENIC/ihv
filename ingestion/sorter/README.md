@@ -138,7 +138,7 @@ therefore the useful starting point for a time-aligned telemetry export. Empty f
 expected when a timed record does not contain GPS data. The
 [`metadata/I360_EMBEDDED.csv`](../../metadata/I360_EMBEDDED.csv) catalog holds the raw field
 names and sample values. The two checked-in full sample dumps live under
-[`GIS/field_capture/metadata_dumps/`](../../GIS/field_capture/metadata_dumps/).
+[`gis/field_capture/metadata_dumps/`](../../gis/field_capture/metadata_dumps/).
 
 The nightly sorter intentionally does not extract the accelerometer atom. Its bounded GPS pass
 is equivalent to:

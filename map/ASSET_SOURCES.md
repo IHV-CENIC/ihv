@@ -9,7 +9,7 @@ repo workflows can reuse those modules when they need the same map rules.
 
 Use `gis.map_catalog_boundaries` as the authoritative operational boundary source. Sorter,
 report, and classification jobs query its typed rows directly and do not materialize a KMZ
-adapter. `GIS/maps/IHV-2026-06-24.kmz` is the archived migration snapshot, and `GIS/_archive/`
+adapter. `gis/maps/IHV-2026-06-24.kmz` is the archived migration snapshot, and `gis/_archive/`
 contains older historical assets.
 
 `ingestion.spatial.geojson_polygon_geometry` owns PostGIS Polygon, MultiPolygon, and
@@ -31,7 +31,7 @@ resource. No operational consumer should read the checked-in archive.
 Use the existing sensor references as the starting point for map sensor identity:
 
 - `gis.map_catalog_sensors` is the canonical field-GPS point and NAVD88 ASL altitude reference.
-- `GIS/data/IHV Sensors.csv` is the maintained, PostGIS-enriched audit/export sheet.
+- `gis/data/IHV Sensors.csv` is the maintained, PostGIS-enriched audit/export sheet.
 - `sensors/data/device_block_map.json` is the normalized bridge from those GIS block
   assignments to telemetry-facing `device_name` and `dev_eui` values.
 - `metadata/influxdb device query.csv` is the current InfluxDB device inventory export.

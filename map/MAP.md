@@ -210,7 +210,7 @@ Map-specific source and schema notes:
 
 - Typed physical blocks and UgCS route boundaries in live `gis.map_catalog_boundaries` PostGIS
   rows; only `vineyard_block` rows are block assignments.
-- Sensor serial number and deployment references in `GIS/data/IHV Sensors.csv`.
+- Sensor serial number and deployment references in `gis/data/IHV Sensors.csv`.
 - QGIS project files for inspecting block polygons, vineyard boundaries, and sensor locations.
 
 ### Insta360 Row Video

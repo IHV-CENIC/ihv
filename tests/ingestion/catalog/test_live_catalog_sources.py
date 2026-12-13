@@ -190,7 +190,7 @@ def test_checked_in_sensor_export_links_the_four_verified_em500_devices() -> Non
 def test_checked_in_sensor_export_uses_navd88_asl_and_unknown_placeholders() -> None:
     """Keep measured and explicitly derived ASL values in the operational export."""
 
-    with Path("GIS/data/IHV Sensors.csv").open(encoding="utf-8", newline="") as handle:
+    with Path("gis/data/IHV Sensors.csv").open(encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
         rows = list(reader)
 

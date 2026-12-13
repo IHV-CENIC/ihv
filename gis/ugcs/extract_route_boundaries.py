@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Render UgCS route polygon boundaries into deterministic per-route KML files.
+
+The package CLI delegates shared parsing and source selection to the UgCS route CLI owner and
+output-path planning to the route-output owner before this module writes KML and its export
+manifest. Namespaced child creation and text assignment use the shared KML tree mutation
+owner.
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import sys
+import xml.etree.ElementTree as ET
+from functools import partial
+from pathlib import Path
+from typing import Any, Sequence
+
+from gis.kmz.kml_tree_mutations import set_child_text as _set_child_text
+from common.gis.kml_tree_queries import KML, KML_NS_URI
+from gis.ugcs.route_boundaries import (
+    UgcsBoundaryPolygon,
+    UgcsRouteBoundaries,
+)
+from gis.ugcs.route_cli import (
+    build_route_export_parser,
+    run_route_export_command as _run_route_export_command,
+)
+from gis.ugcs.route_outputs import plan_route_boundary_outputs
+from gis.ugcs.route_sources import SourcePayload
+from common.io.json_helpers import write_json
+
+
+def write_route_boundary_kml(route: UgcsRouteBoundaries, output_path: Path) -> None:
+    """Write one route's boundary polygons to a KML document.
+
+    Args:
+        route: Normalized polygon-bearing UgCS route to render.
+        output_path: KML destination. Missing parent directories are created.
+    """
+
+    ET.register_namespace("", KML_NS_URI)
+    root = ET.Element(f"{KML}kml")
+    document = ET.SubElement(root, f"{KML}Document")
+    _set_child_text(document, "name", f"{route.route_name} boundaries")
+    _set_child_text(document, "description", _route_description(route))
+    _append_boundary_style(document)
+
+    for ordinal, polygon in enumerate(route.polygons, start=1):
+        placemark = ET.SubElement(document, f"{KML}Placemark")
+        suffix = "" if len(route.polygons) == 1 else f" {ordinal}"
+        _set_child_text(placemark, "name", f"{route.route_name} boundary{suffix}")
+        _set_child_text(placemark, "styleUrl", "#ugcs-route-boundary")
+        _append_extended_data(placemark, route, polygon)
+        polygon_el = ET.SubElement(placemark, f"{KML}Polygon")
+        _set_child_text(polygon_el, "tessellate", "1")
+        _set_child_text(polygon_el, "altitudeMode", "clampToGround")
+        outer = ET.SubElement(polygon_el, f"{KML}outerBoundaryIs")
+        ring = ET.SubElement(outer, f"{KML}LinearRing")
+        _set_child_text(
+            ring,
+            "coordinates",
+            " ".join(point.to_kml_coordinate() for point in polygon.points),
+        )
+
+    ET.indent(root, space="  ")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    ET.ElementTree(root).write(output_path, encoding="utf-8", xml_declaration=True)
+
+
+def export_route_boundaries(
+    sources: Sequence[SourcePayload],
+    output_dir: Path,
+    *,
+    coordinate_unit: str = "auto",
+    clean: bool = False,
+) -> dict[str, Any]:
+    """Write KML files for all polygon-bearing routes in a UgCS source collection.
+
+    Args:
+        sources: UgCS mission payloads to process.
+        output_dir: Root directory for source-specific KML folders and ``manifest.json``.
+        coordinate_unit: Input coordinate mode forwarded to route normalization.
+        clean: Whether to remove the existing output root before rendering.
+
+    Returns:
+        Manifest payload containing source, route, polygon, and generated-file counts.
+    """
+
+    if clean and output_dir.exists():
+        shutil.rmtree(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    source_summaries: list[dict[str, Any]] = []
+    total_routes = 0
+    total_boundary_routes = 0
+    total_polygons = 0
+    total_files = 0
+
+    for source in sorted(sources, key=lambda item: item.name.lower()):
+        planned_outputs = plan_route_boundary_outputs(
+            source,
+            coordinate_unit=coordinate_unit,
+        )
+        total_routes += planned_outputs.route_count
+        total_boundary_routes += len(planned_outputs.route_outputs)
+        polygon_count = 0
+
+        for planned_output in planned_outputs.route_outputs:
+            write_route_boundary_kml(
+                planned_output.route,
+                output_dir / planned_output.relative_path,
+            )
+            polygon_count += len(planned_output.route.polygons)
+            total_files += 1
+
+        total_polygons += polygon_count
+        source_summaries.append(
+            {
+                "source_file": source.name,
+                "source_uri": source.uri,
+                "output_folder": planned_outputs.output_folder,
+                "route_count": planned_outputs.route_count,
+                "boundary_route_count": len(planned_outputs.route_outputs),
+                "boundary_polygon_count": polygon_count,
+                "kml_file_count": len(planned_outputs.route_outputs),
+                "kml_files": [
+                    output.relative_path for output in planned_outputs.route_outputs
+                ],
+                "skipped_routes_without_boundaries": list(planned_outputs.skipped_route_names),
+            }
+        )
+
+    manifest = {
+        "source_count": len(sources),
+        "route_count": total_routes,
+        "boundary_route_count": total_boundary_routes,
+        "boundary_polygon_count": total_polygons,
+        "kml_file_count": total_files,
+        "coordinate_unit": coordinate_unit,
+        "sources": source_summaries,
+    }
+    write_json(output_dir / "manifest.json", manifest, sort_keys=True)
+    return manifest
+
+
+def _append_boundary_style(document: ET.Element) -> None:
+    """Append a shared boundary polygon style to the KML document."""
+    style = ET.SubElement(document, f"{KML}Style", {"id": "ugcs-route-boundary"})
+    line_style = ET.SubElement(style, f"{KML}LineStyle")
+    _set_child_text(line_style, "color", "ff00a5ff")
+    _set_child_text(line_style, "width", "2")
+    poly_style = ET.SubElement(style, f"{KML}PolyStyle")
+    _set_child_text(poly_style, "color", "3300a5ff")
+
+
+def _append_extended_data(
+    placemark: ET.Element,
+    route: UgcsRouteBoundaries,
+    polygon: UgcsBoundaryPolygon,
+) -> None:
+    """Attach route/source metadata to a KML placemark."""
+    extended = ET.SubElement(placemark, f"{KML}ExtendedData")
+    for name, value in (
+        ("source_file", route.source_name),
+        ("source_uri", route.source_uri),
+        ("mission_name", route.mission_name),
+        ("route_name", route.route_name),
+        ("route_index", str(route.route_index)),
+        ("segment_index", str(polygon.segment_index)),
+        ("segment_type", polygon.segment_type),
+    ):
+        data = ET.SubElement(extended, f"{KML}Data", {"name": name})
+        _set_child_text(data, "value", value)
+
+
+def _route_description(route: UgcsRouteBoundaries) -> str:
+    """Return a short KML description for one extracted route."""
+    return (
+        f"Boundary polygons extracted from UgCS route '{route.route_name}' "
+        f"in mission '{route.mission_name}' from {route.source_uri}."
+    )
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    """Build the UgCS boundary-export CLI parser.
+
+    Returns:
+        Parser with shared source and coordinate options plus boundary-export settings.
+    """
+
+    parser = build_route_export_parser(
+        description="Extract polygon boundaries from UgCS route JSON exports into KML files.",
+        output_help="Output directory for per-source KML folders",
+    )
+    parser.add_argument(
+        "--clean",
+        action="store_true",
+        help="Remove the output directory before writing new KML files.",
+    )
+    return parser
+
+
+def _boundary_export_report(
+    args: argparse.Namespace,
+    sources: Sequence[SourcePayload],
+) -> dict[str, Any]:
+    """Run the boundary export and return its concise command report.
+
+    Args:
+        args: Parsed boundary-export arguments.
+        sources: Loaded local or S3 UgCS mission payloads.
+
+    Returns:
+        JSON-ready output path and generated-boundary counts.
+    """
+
+    manifest = export_route_boundaries(
+        sources,
+        args.output,
+        coordinate_unit=args.coordinate_unit,
+        clean=args.clean,
+    )
+    return {
+        "output_dir": str(args.output),
+        "source_count": manifest["source_count"],
+        "boundary_route_count": manifest["boundary_route_count"],
+        "boundary_polygon_count": manifest["boundary_polygon_count"],
+        "kml_file_count": manifest["kml_file_count"],
+    }
+
+
+main = partial(
+    _run_route_export_command,
+    parser_builder=build_arg_parser,
+    operation=_boundary_export_report,
+)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

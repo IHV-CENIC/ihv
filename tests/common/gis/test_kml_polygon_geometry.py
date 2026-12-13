@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from GIS.kmz import kml_tree_mutations, polygon_interior_search
+from gis.kmz import kml_tree_mutations, polygon_interior_search
 from common.gis import kml_polygon_geometry
 from common.gis import kml_tree_queries
 from common.gis.kml_polygon_geometry import coordinate_rings_from_element
@@ -18,8 +18,8 @@ from common.values.planar_polygon import (
     polygon_centroid,
     polygon_signed_area,
 )
-from GIS.kmz.kmz_label_geometry import best_interior_point
-from GIS.kmz.polygon_interior_search import (
+from gis.kmz.kmz_label_geometry import best_interior_point
+from gis.kmz.polygon_interior_search import (
     nearest_inside_to_target,
     point_to_polygon_signed_distance,
     polylabel_point,
@@ -117,10 +117,10 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
     lookup_source = (REPO_ROOT / "ingestion/spatial/block_polygon_lookup.py").read_text(
         encoding="utf-8"
     )
-    label_source = (REPO_ROOT / "GIS" / "kmz" / "kmz_label_geometry.py").read_text(
+    label_source = (REPO_ROOT / "gis" / "kmz" / "kmz_label_geometry.py").read_text(
         encoding="utf-8"
     )
-    placement_source = (REPO_ROOT / "GIS" / "kmz" / "add_block_labels_to_kmz.py").read_text(
+    placement_source = (REPO_ROOT / "gis" / "kmz" / "add_block_labels_to_kmz.py").read_text(
         encoding="utf-8"
     )
     tree_source = (REPO_ROOT / "common" / "gis" / "kml_tree_queries.py").read_text(
@@ -177,11 +177,11 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
         "from common.gis.kml_polygon_geometry import polygon_outer_rings" in placement_source
     )
     assert "from common.values.planar_polygon import" in placement_source
-    assert "from GIS.kmz.polygon_interior_search import nearest_inside_to_target" in (
+    assert "from gis.kmz.polygon_interior_search import nearest_inside_to_target" in (
         placement_source
     )
     assert (
-        "from GIS.kmz.polygon_interior_search import nearest_inside_to_target, polylabel_point"
+        "from gis.kmz.polygon_interior_search import nearest_inside_to_target, polylabel_point"
         in label_source
     )
     assert "def coordinate_rings_from_element" not in tree_source
@@ -229,7 +229,7 @@ def test_kml_tree_queries_and_mutations_have_disjoint_public_surfaces() -> None:
         assert name not in kml_tree_mutations.__dict__
     for name in kml_tree_mutations.__all__:
         assert name not in kml_tree_queries.__dict__
-    assert find_spec("GIS.kmz.kml_tree_helpers") is None
+    assert find_spec("gis.kmz.kml_tree_helpers") is None
 
 
 def test_named_element_removal_selects_direct_or_recursive_scope() -> None:

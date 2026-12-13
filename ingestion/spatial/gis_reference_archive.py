@@ -14,7 +14,7 @@ from typing import Any
 from ingestion.spatial import gis_reference_kml as _kml_owner
 
 
-DEFAULT_GIS_REFERENCE_SOURCE = Path("GIS/maps/IHV-2026-06-24.kmz")
+DEFAULT_GIS_REFERENCE_SOURCE = Path("gis/maps/IHV-2026-06-24.kmz")
 
 
 DEFAULT_GIS_REFERENCE_ID = "ihv-2026-06-24"

@@ -9,9 +9,9 @@ connected to the sensor. One-time LA66 preparation uses the adapter's own USB se
 
 ## Device inventory and upgrade selection
 
-Use the [device inventory](../GIS/data/IHV%20Sensors.csv) for device names, sites, identities,
+Use the [device inventory](../gis/data/IHV%20Sensors.csv) for device names, sites, identities,
 and recorded firmware. The `Firmware version` column contains the installed-version record. The
-[inventory guide](../GIS/README.md) describes its source and maintenance. Probe rows can belong
+[inventory guide](../gis/README.md) describes its source and maintenance. Probe rows can belong
 to the same transmitter. Match the parent device and DevEUI before planning an update.
 
 Refresh the sensor version before selecting an image. Open the firmware folder linked by the
@@ -154,7 +154,7 @@ ignored `_private/` storage.
 ### Save the ChirpStack registration
 
 Run the following block from the repository root. Replace the placeholder with the target
-DevEUI from the [inventory](../GIS/data/IHV%20Sensors.csv). Use the project Python environment
+DevEUI from the [inventory](../gis/data/IHV%20Sensors.csv). Use the project Python environment
 with dependencies from `requirements.txt`. The client reads `CHIRPSTACK_API_URL`,
 `CHIRPSTACK_API_KEY`, and `CHIRPSTACK_TENANT_ID` from `.env` or the process environment.
 
@@ -435,7 +435,7 @@ python3 -m sensors.inventory.generate_dragino_device_list \
   --output _private/dragino-devices.txt
 ```
 
-The script reads `GIS/data/IHV Sensors.csv`. Use `--inventory /path/to/inventory.csv` for
+The script reads `gis/data/IHV Sensors.csv`. Use `--inventory /path/to/inventory.csv` for
 another copy. It selects the project's SDI-12, SE01, and SE0X LB/LS transmitters and excludes
 other vendors and project-excluded identities. It merges probe rows by DevEUI and sorts the
 result by transmitter name. Invalid or conflicting identities stop generation. An existing
@@ -448,7 +448,7 @@ and enter its shipped OTA password manually. Enter the password again after chan
 selected device. Check import support separately for other desktop utility versions.
 
 The list provides device selection. Each firmware transfer still targets one sensor. Use
-[the inventory](../GIS/data/IHV%20Sensors.csv) to match the displayed DevEUI to its
+[the inventory](../gis/data/IHV%20Sensors.csv) to match the displayed DevEUI to its
 transmitter. The Android procedure below uses manual DevEUI entry.
 
 ## Update one sensor wirelessly through the LA66
@@ -563,7 +563,7 @@ repository. Local logs can remain under `tmp/`, but the GitLab record must state
 remaining checks.
 
 Keep OTA passwords, keys, and unredacted dumps outside tracked task evidence. Update the
-[device inventory](../GIS/data/IHV%20Sensors.csv) only after verified device readback. Update
+[device inventory](../gis/data/IHV%20Sensors.csv) only after verified device readback. Update
 the firmware field for the transmitter and its associated probe rows. Then update the
 [fleet guide](CHIRPSTACK.md#live-fleet), [sensor TODO](TODO.md#firmware-and-fleet-recovery),
 and [changelog](../CHANGELOG.md). Keep the LA66 dongle application installed for later OTA

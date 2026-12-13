@@ -8,9 +8,9 @@ Reference data and vendor SDK archives for the Iron Horse Vineyard capture hardw
 
 - `I360_EMBEDDED.csv`: embedded metadata extracted from Insta360 I360 camera files. The
   [`ingestion/sorter/build_i360_embedded_table.py`](../ingestion/sorter/build_i360_embedded_table.py)
-  helper regenerates it from the checked-in `GIS/field_capture/metadata_dumps/` samples and the
+  helper regenerates it from the checked-in `gis/field_capture/metadata_dumps/` samples and the
   field-planning notes in
-  [`GIS/_archive/Field Capture Schedule.md`](../GIS/_archive/Field%20Capture%20Schedule.md).
+  [`gis/_archive/Field Capture Schedule.md`](../gis/_archive/Field%20Capture%20Schedule.md).
   The table holds the repeated `Accelerometer`, `Angular Velocity`, `Time Code`, and GPS fields
   of the Insta360 timed `inst` trailer. It is a field catalog with sample values and occurrence
   counts, not a complete telemetry archive. The
@@ -20,7 +20,7 @@ Reference data and vendor SDK archives for the Iron Horse Vineyard capture hardw
   GPS points.
 
 - `influxdb device query.csv`: InfluxDB device inventory query export. Map ingestion uses its
-  `device_name` tag values to link `GIS/data/IHV Sensors.csv` rows to `influx_tags`.
+  `device_name` tag values to link `gis/data/IHV Sensors.csv` rows to `influx_tags`.
 
 ### Vendor SDK archives
 
@@ -35,4 +35,4 @@ them. They exist so that the documentation pins an SDK version beside the captur
 ## Related
 
 - `ingestion/sorter/`: sorting and GPS-assignment pipeline that consumes `I360_EMBEDDED.csv`
-- `GIS/`: KML block boundaries and QGIS assets used alongside the metadata tables
+- `gis/`: KML block boundaries and QGIS assets used alongside the metadata tables

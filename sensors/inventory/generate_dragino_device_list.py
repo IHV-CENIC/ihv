@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from collections.abc import Sequence
 
-from GIS.common.gis_files import SENSOR_INVENTORY_CSV
+from gis.common.gis_files import SENSOR_INVENTORY_CSV
 from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 
 

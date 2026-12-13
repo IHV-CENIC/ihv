@@ -103,7 +103,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         sorter_sources
     )
     # Block geometry comes from PostGIS, so the image stages no GIS command or KMZ tool.
-    assert "COPY GIS/" not in dockerfile
+    assert "COPY gis/" not in dockerfile
     assert "import GIS." not in dockerfile
     assert "import common.gis.xml_namespaces" in dockerfile
     assert "import common.values.numeric_values" in dockerfile

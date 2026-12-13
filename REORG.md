@@ -25,7 +25,7 @@ or report. Offer four ways to start.
 | ------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Use     | Find a vineyard block and view its imagery        | [Map user guide](map/WEBAPP.md)                                                                                       |
 | Learn   | Download readings and plot a measurement          | [Public sensor export](sensors/sensor-exports/README.md) and [sensor notebooks](notebooks/sensor-notebooks/README.md) |
-| Adapt   | Identify the inputs that describe a research site | [GIS inventory](GIS/README.md) and [site proposal](#one-configuration-per-research-site)                              |
+| Adapt   | Identify the inputs that describe a research site | [GIS inventory](gis/README.md) and [site proposal](#one-configuration-per-research-site)                              |
 | Develop | Change one workflow and run its tests             | [Architecture](ARCHITECTURE.md), [development tools](dev/README.md), and [tests](tests/README.md)                     |
 
 Label each task with its prerequisites and expected result. The public map needs only a
@@ -76,7 +76,7 @@ ihv/
 │   ├── reconstruction/
 │   └── administration/
 ├── sensors/
-├── GIS/
+├── gis/
 ├── ingestion/
 ├── map/
 ├── yolo/
@@ -206,7 +206,7 @@ use Iron Horse data for another site.
 
 | Current source                                                                                                                   | Proposed change                                                                                                                              |
 | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| [GIS inventories](GIS/README.md) and [probe depths](sensors/data/probe_depths.json)                                              | Keep approved inputs in the site’s `sensors/` folder. Generate the [device map](sensors/data/device_block_map.json) from its source records. |
+| [GIS inventories](gis/README.md) and [probe depths](sensors/data/probe_depths.json)                                              | Keep approved inputs in the site’s `sensors/` folder. Generate the [device map](sensors/data/device_block_map.json) from its source records. |
 | [Device exclusions](sensors/inventory/sensor_inventory_policy.py)                                                                | Move the site-specific list into the site folder. Keep identity matching in the sensor module.                                               |
 | [Block and route aliases](ingestion/config/boundary_aliases.json)                                                                | Give the map and ingestion code the same site file for names and paths.                                                                      |
 | [Public export client](sensors/sensor-exports/api_capture.py) and [inventory client](sensors/sensor-exports/device_inventory.py) | Select both addresses from the same site configuration.                                                                                      |

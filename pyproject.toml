@@ -4,7 +4,7 @@ indent-width = 4
 
 # Keep Ruff scoped to our code by default.
 src = [
-  "GIS",
+  "gis",
   "sensors",
   "ingestion",
   "common",

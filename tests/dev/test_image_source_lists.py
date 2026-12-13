@@ -318,7 +318,7 @@ def test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image() -> 
         if path.is_dir() and not path.name.startswith((".", "__"))
     } | {
         path.relative_to(REPOSITORY_ROOT).as_posix()
-        for folder in ("GIS/sensor_sheet", "GIS/ugcs")
+        for folder in ("gis/sensor_sheet", "gis/ugcs")
         for path in (REPOSITORY_ROOT / folder).glob("*.py")
     }
     omitted = sorted(candidates - set(entries))

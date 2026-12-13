@@ -96,7 +96,7 @@ def test_kml_and_kmz_members_share_malformed_document_policy(tmp_path: Path) -> 
 def test_current_ihv_kmz_loads_block_boundaries() -> None:
     """Keep map ingestion pointed at the checked-in current vineyard KMZ."""
 
-    source = Path("GIS/maps/IHV-2026-06-24.kmz")
+    source = Path("gis/maps/IHV-2026-06-24.kmz")
     boundaries = parse_spatial_boundary_polygons(source)
     polygons = parse_kml_polygons(source)
 

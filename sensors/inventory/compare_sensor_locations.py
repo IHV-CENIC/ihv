@@ -3,7 +3,7 @@
 Compare ThingsBoard device coordinates with the canonical GIS sensor sheet.
 
 The helper reads `sensors/data/device_block_map.json` for the current dashboard-side device
-locations, compares them against `GIS/data/IHV Sensors.csv`, and reports any missing entries or
+locations, compares them against `gis/data/IHV Sensors.csv`, and reports any missing entries or
 coordinate mismatches.
 """
 
@@ -12,7 +12,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from GIS.common.gis_files import SENSOR_INVENTORY_CSV
+from gis.common.gis_files import SENSOR_INVENTORY_CSV
 import sensors.inventory.sensor_location_comparison as _sensor_location_comparison
 from common.io.json_helpers import load_json_object
 

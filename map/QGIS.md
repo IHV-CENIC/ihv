@@ -84,7 +84,7 @@ in QGIS.
 
 ## Canonical database contents
 
-The checked-in `GIS/qgis/ihv-qgis.qgz` project is the live desktop presentation. Its read-only
+The checked-in `gis/qgis/ihv-qgis.qgz` project is the live desktop presentation. Its read-only
 vector layers use the encrypted `IHV cluster PostGIS` connection through `127.0.0.1:15432`.
 They retain the previous fine-grained presentation as filtered PostGIS layer instances:
 
@@ -126,7 +126,7 @@ frequently used visibility combinations.
 ESRI, Google, and Bing remain optional web basemaps. The project contains no GeoPackage,
 memory-layer, absolute-path, or embedded-password data source.
 
-The GeoPackages under `GIS/qgis/` remain import, refactoring, and historical presentation
+The GeoPackages under `gis/qgis/` remain import, refactoring, and historical presentation
 artifacts. Opening the main project does not read them. If this workstation's tunnel port or
 QGIS authentication configuration changes, update the project layer sources together. Keep the
 database password only in QGIS authentication storage.
@@ -142,7 +142,7 @@ live in PostGIS. To verify or repeat the complete historical archive migration, 
 
 ```bash
 python -m ingestion.commands.cli --store-kind live migrate-gis-reference \
-  --source "GIS/maps/IHV-2026-06-24.kmz" \
+  --source "gis/maps/IHV-2026-06-24.kmz" \
   --archive-id ihv-2026-06-24
 ```
 

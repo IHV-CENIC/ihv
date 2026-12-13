@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- `GIS/` is now `gis/`, and `tests/GIS/` is now `tests/gis/`. The file mover rewrote 113 files,
+  such as imports, the Dagster Dockerfile and source list, and data paths. We fixed 5
+  folder-name lists and test paths by hand. Registry image names did not change. The root
+  README lists the old and new paths.
+
 - The Splat runtime image now carries the qualified gsplat CUDA extension, so the worker no
   longer depends on a wheel folder on the claim. `Dockerfile.runtime` installs the gsplat
   v1.4.0 release wheel after a SHA-256 check. The guarded GPU check of

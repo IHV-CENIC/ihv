@@ -1,6 +1,6 @@
 {
   "sources": {
-    "gis_csv": "GIS/data/IHV Sensors.csv",
+    "gis_csv": "gis/data/IHV Sensors.csv",
     "thingsboard_config": "sensors/thingsboard-credentials.secret.yaml",
     "canonical_postgis": "postgresql://gis.map_catalog_sensors"
   },

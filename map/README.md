@@ -1151,7 +1151,7 @@ Migrate the complete historical GIS snapshot after the live catalog is reachable
 
 ```bash
 python -m ingestion.commands.cli --store-kind live migrate-gis-reference \
-  --source "GIS/maps/IHV-2026-06-24.kmz" \
+  --source "gis/maps/IHV-2026-06-24.kmz" \
   --archive-id ihv-2026-06-24
 ```
 
@@ -1178,7 +1178,7 @@ running locally from the repo root:
 
 ```bash
 python -m ingestion.commands.cli --store-kind live load-sensors \
-  --source "GIS/data/IHV Sensors.csv" \
+  --source "gis/data/IHV Sensors.csv" \
   --influx-device-source "metadata/influxdb device query.csv"
 ```
 
@@ -2603,7 +2603,7 @@ catalog records, set the asset config `store_kind: live` or
 
 Map planning should reuse existing project assets instead of defining parallel sources:
 
-- GIS block boundaries from `GIS/`
+- GIS block boundaries from `gis/`
 - current standalone sorter behavior from `ingestion/sorter/`, used as an operational
   comparison source while map-owned `ingestion` modules become the reusable API
 - field data availability from the `storage/` local -> S3 -> CephFS flow

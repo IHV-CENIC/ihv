@@ -92,7 +92,7 @@ MAP_OBJECT_REPORT_READERS = (
 )
 
 REPOSITORY_OBJECT_DOCUMENT_READERS = (
-    "GIS/field_capture/i360_duration_sources.py",
+    "gis/field_capture/i360_duration_sources.py",
     "sensors/replay/atmos41/backfill_influx.py",
     "sensors/chirpstack/milesight/em500_rf_extension_audit.py",
     "sensors/chirpstack/milesight/probe_em500_status.py",
@@ -110,9 +110,9 @@ REPOSITORY_OBJECT_DOCUMENT_READERS = (
 )
 
 REPOSITORY_CANONICAL_JSON_WRITERS = (
-    "GIS/field_capture/analyze_drone_schedule_inputs.py",
-    "GIS/ugcs/extract_route_boundaries.py",
-    "GIS/ugcs/extract_route_summaries.py",
+    "gis/field_capture/analyze_drone_schedule_inputs.py",
+    "gis/ugcs/extract_route_boundaries.py",
+    "gis/ugcs/extract_route_summaries.py",
     "sensors/dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
     "sensors/thingsboard/rule_chains/command.py",
     "ingestion/media/i360_metadata_attachment.py",
@@ -174,8 +174,8 @@ PURPLEAIR_INSERTION_ORDER_JSON_REPORTERS = (
 )
 
 REPOSITORY_ROUTE_EXPORT_COMMANDS = (
-    "GIS/ugcs/extract_route_boundaries.py",
-    "GIS/ugcs/extract_route_summaries.py",
+    "gis/ugcs/extract_route_boundaries.py",
+    "gis/ugcs/extract_route_summaries.py",
 )
 
 REPOSITORY_JSON_REPORT_COMMANDS = (

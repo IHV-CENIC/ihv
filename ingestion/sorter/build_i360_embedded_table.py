@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-FIELD_CAPTURE_DIR = REPO_ROOT / "GIS" / "field_capture"
+FIELD_CAPTURE_DIR = REPO_ROOT / "gis" / "field_capture"
 INPUT_FILES = [
     FIELD_CAPTURE_DIR / "metadata_dumps" / "VID_20260107_120100_00_023.exiftool.embedded.txt",
     FIELD_CAPTURE_DIR / "metadata_dumps" / "VID_20260107_120100_00_022.exiftool.embedded.txt",

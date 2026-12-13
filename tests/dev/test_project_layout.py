@@ -13,7 +13,7 @@ PROJECTS = {
     "map",
     "k8s",
     "ingestion",
-    "GIS",
+    "gis",
     "dev",
     "common",
 }

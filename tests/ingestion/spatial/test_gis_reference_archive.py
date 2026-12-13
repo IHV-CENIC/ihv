@@ -91,7 +91,7 @@ def test_checked_in_kmz_builds_a_complete_queryable_archive() -> None:
     assert Path(archive.source_uri) == DEFAULT_GIS_REFERENCE_SOURCE
     assert archive_summary(archive) == {
         "archive_id": "ihv-2026-06-24",
-        "source_uri": "GIS/maps/IHV-2026-06-24.kmz",
+        "source_uri": "gis/maps/IHV-2026-06-24.kmz",
         "archive_sha256": "0c07b37c933c067f828ba8989792bc741959271c857f66116e33d34f7a9bcb3a",
         "archive_byte_size": 13_788_996,
         "kml_sha256": "0ca0f913de9b4e25f9c082f687f5bc371ad2175cb52875e82fba65518dd08060",

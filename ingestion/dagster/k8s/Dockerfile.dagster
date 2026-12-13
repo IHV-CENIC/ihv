@@ -88,19 +88,19 @@ COPY common/ /workspace/common/
 COPY k8s/ /workspace/k8s/
 COPY sensors/ /workspace/sensors/
 COPY storage/ /workspace/storage/
-COPY GIS/sensor_sheet/ /workspace/GIS/sensor_sheet/
-COPY GIS/ugcs/ /workspace/GIS/ugcs/
-COPY GIS/kmz/ /workspace/GIS/kmz/
-COPY GIS/common/ /workspace/GIS/common/
+COPY gis/sensor_sheet/ /workspace/gis/sensor_sheet/
+COPY gis/ugcs/ /workspace/gis/ugcs/
+COPY gis/kmz/ /workspace/gis/kmz/
+COPY gis/common/ /workspace/gis/common/
 COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/
 
 RUN test -f /workspace/ingestion/dagster/dagster_defs.py \
     && test -f /workspace/ingestion/odm/runner.py \
     && test -f /workspace/common/config/environment.py \
-    && PYTHONDONTWRITEBYTECODE=1 python -c "import GIS.ugcs.route_points; import common.gis.xml_namespaces; import ingestion.spatial.spatial_boundary_fit; import common.values.numeric_values; import common.values.summary_values; import common.values.text_values; import ingestion.review.review_action_copy_requests; import ingestion.odm.survey.area_pipeline" \
+    && PYTHONDONTWRITEBYTECODE=1 python -c "import gis.ugcs.route_points; import common.gis.xml_namespaces; import ingestion.spatial.spatial_boundary_fit; import common.values.numeric_values; import common.values.summary_values; import common.values.text_values; import ingestion.review.review_action_copy_requests; import ingestion.odm.survey.area_pipeline" \
     && PYTHONDONTWRITEBYTECODE=1 python -m ingestion.odm.direct.retry_batch --help >/dev/null \
     && test -f /workspace/common/io/subprocess_helpers.py \
     && test -f /workspace/ingestion/sorter/scan_discovery_policy.py \
     && test -f /workspace/common/gis/kml_tree_queries.py \
-    && test -f /workspace/GIS/kmz/kml_tree_mutations.py \
+    && test -f /workspace/gis/kmz/kml_tree_mutations.py \
     && test -f /workspace/map/fixtures/datasets/i360_h4_20260107.json

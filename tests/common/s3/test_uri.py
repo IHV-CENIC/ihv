@@ -64,7 +64,7 @@ def test_operational_modules_do_not_restore_local_s3_uri_parsers() -> None:
 
     for relative_path in (
         "ingestion/sorter/runtime_s3.py",
-        "GIS/ugcs/route_sources.py",
+        "gis/ugcs/route_sources.py",
         "storage/scripts/preupload_reconcile_sorted_plan.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
@@ -81,7 +81,7 @@ def test_operational_modules_reuse_shared_s3_uri_construction() -> None:
     """Keep URI rendering out of map, GIS, sorter, and storage-operation owners."""
 
     for relative_path in (
-        "GIS/ugcs/route_sources.py",
+        "gis/ugcs/route_sources.py",
         "ingestion/sorter/s3_media_localization.py",
         "ingestion/storage/s3_report_artifacts.py",
         "ingestion/dagster/dagster_registration_preview.py",

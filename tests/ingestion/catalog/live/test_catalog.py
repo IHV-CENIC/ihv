@@ -66,7 +66,7 @@ def test_live_catalog_save_boundary_upserts_geometry_and_audit_row() -> None:
         "boundary_id": "vineyard_block:h4",
         "boundary_name": "H4",
         "boundary_type": "vineyard_block",
-        "source_uri": "GIS/maps/IHV-2026-06-24.kmz",
+        "source_uri": "gis/maps/IHV-2026-06-24.kmz",
         "bbox": [-122.0, 38.0, -121.0, 39.0],
         "geometry": {
             "type": "MultiPolygon",
@@ -153,7 +153,7 @@ def test_live_catalog_save_sensor_upserts_point_and_audit_row() -> None:
         "sensor_name": "SE01-LS",
         "block_id": "Ca",
         "dev_eui": "a84041",
-        "source_uri": "GIS/data/IHV Sensors.csv",
+        "source_uri": "gis/data/IHV Sensors.csv",
         "coordinate_source": "postgis",
         "altitude_asl_m": 56.0,
         "altitude_vertical_datum": "NAVD88",

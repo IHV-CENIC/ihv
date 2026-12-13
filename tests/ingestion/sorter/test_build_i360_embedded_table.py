@@ -18,14 +18,14 @@ def test_builder_uses_repo_relative_input_and_output_paths() -> None:
     expected_inputs = [
         (
             TEST_REPO_ROOT
-            / "GIS"
+            / "gis"
             / "field_capture"
             / "metadata_dumps"
             / "VID_20260107_120100_00_023.exiftool.embedded.txt"
         ),
         (
             TEST_REPO_ROOT
-            / "GIS"
+            / "gis"
             / "field_capture"
             / "metadata_dumps"
             / "VID_20260107_120100_00_022.exiftool.embedded.txt"

@@ -10,11 +10,11 @@ from typing import Any
 from common.gis.coordinate_parsing import parse_first_canonical_coordinate_pair
 from sensors.inventory.sensor_altitude_policy import derived_altitude_provenance
 from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
-from GIS.common.text_normalization import normalize_eui_hint, normalize_optional_text
+from gis.common.text_normalization import normalize_eui_hint, normalize_optional_text
 from common.values.text_values import collapsed_text as _collapsed_text
 from common.values.text_values import identifier_slug as _identifier_slug
 
-DEFAULT_SENSOR_SOURCE = "GIS/data/IHV Sensors.csv"
+DEFAULT_SENSOR_SOURCE = "gis/data/IHV Sensors.csv"
 DEFAULT_INFLUX_DEVICE_SOURCE = "metadata/influxdb device query.csv"
 DEFAULT_INFLUX_BUCKET = "ihv"
 ALTITUDE_ASL_HEADER = "Altitude ASL (m, NAVD88)"

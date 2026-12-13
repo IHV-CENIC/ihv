@@ -247,7 +247,7 @@ an explicitly authorized private-workspace query layer.
 ## Sensor Record
 
 Sensor records join PostGIS physical deployment references with InfluxDB identity.
-`gis.map_catalog_sensors` stores live sensor locations. The enriched `GIS/data/IHV Sensors.csv`
+`gis.map_catalog_sensors` stores live sensor locations. The enriched `gis/data/IHV Sensors.csv`
 sheet reads its `PostGIS coords` and `Altitude ASL (m, NAVD88)` from those canonical rows. The
 CSV loader accepts only `PostGIS coords`, stores a PostGIS point geometry, links matching rows
 to the `metadata/influxdb device query.csv` `device_name` tag export, and appends
@@ -281,7 +281,7 @@ Recommended fields:
 - `influx_measurement`: InfluxDB measurement name.
 - `influx_tags`: Tags required to query the sensor.
 - `postgis_feature_id`: Optional PostGIS feature ID for the sensor location geometry.
-- `source_reference`: `GIS/data/IHV Sensors.csv`, `sensors/data/device_block_map.json`,
+- `source_reference`: `gis/data/IHV Sensors.csv`, `sensors/data/device_block_map.json`,
   `metadata/influxdb device query.csv`, or another import source.
 
 ### Probe Depth History

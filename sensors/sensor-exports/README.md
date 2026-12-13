@@ -74,7 +74,7 @@ the shared pressure key. Use `device_name` in the export to distinguish Milesigh
 from the pipe-pressure sensor. The public API supplies no block for PurpleAir readings. Omit
 `--block` to include those readings.
 
-The [field inventory](../../GIS/data/IHV%20Sensors.csv) also lists devices outside the public
+The [field inventory](../../gis/data/IHV%20Sensors.csv) also lists devices outside the public
 catalog, such as the RAK12027 seismic sensor. Until its next regeneration, it also lists the
 Milesight EM300-DI pulse counter, which has no IHV deployment. See the
 [API coverage limits](../influxdb/public_api/README.md#coverage-limits) and

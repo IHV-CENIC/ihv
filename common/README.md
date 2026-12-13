@@ -248,4 +248,4 @@ the KMZ tools, the sorter, and map ingestion share them.
   changing the tree.
 - `kml_polygon_geometry` reads coordinate rings from KML polygon elements.
 
-GIS placeholder text policy and the names of the checked-in GIS files stay in `GIS/common/`.
+GIS placeholder text policy and the names of the checked-in GIS files stay in `gis/common/`.

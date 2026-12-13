@@ -17,7 +17,7 @@ old = json.loads(
     Path("tmp/tasks/sensors/chirpstack/evidence/lorawan-fleet-rf-audit.json").read_text()
 )
 inventory = {
-    r["euid"].lower(): r for r in csv.DictReader(Path("GIS/data/IHV Sensors.csv").open())
+    r["euid"].lower(): r for r in csv.DictReader(Path("gis/data/IHV Sensors.csv").open())
 }
 end = datetime.now(timezone.utc)
 start = end - timedelta(hours=72)

@@ -115,7 +115,7 @@ database.
             `CO2 by Block` (`810be3b0-59ec-11f1-8f07-39f8212df08f`)
       - [x] Export all three live dashboards and verify they still match the tracked JSON on
             the repo-controlled fields
-      - [x] Generate `sensors/data/device_block_map.json` from `GIS/data/IHV Sensors.csv` plus
+      - [x] Generate `sensors/data/device_block_map.json` from `gis/data/IHV Sensors.csv` plus
             live ThingsBoard `dev_eui` attributes so future dashboards can group devices by
             vineyard block without rejoining the GIS sheet by hand
       - [x] Add `sensors/thingsboard/sync_thingsboard_device_blocks.py` so the normalized block
@@ -123,8 +123,8 @@ database.
             block-aware dashboard work - [x] Import
             `sensors/dashboard/thingsboard/device_health.json` into the live tenant and
             validate widget readability once dashboard write access is confirmed - [x]
-            Propagate updated `GIS/data/IHV Sensors.csv` metadata (`label`, `slope`, confirmed
-            `block`) into ThingsBoard and InfluxDB - Updated `GIS/data/IHV Sensors.csv` now
+            Propagate updated `gis/data/IHV Sensors.csv` metadata (`label`, `slope`, confirmed
+            `block`) into ThingsBoard and InfluxDB - Updated `gis/data/IHV Sensors.csv` now
             carries per-device `Block`, `Label`, and `Slope` columns with complete data for all
             instrumented sensors.
     - Options analysis:
@@ -162,7 +162,7 @@ database.
           set the device entity `label`
     - [x] Regenerate `sensors/data/device_block_map.json` against the live tenant once
           ThingsBoard credentials are available (re-run
-          `GIS/sensor_sheet/generate_device_block_map.py`)
+          `gis/sensor_sheet/generate_device_block_map.py`)
     - [x] Re-run `python3 -m sensors.thingsboard.sync_thingsboard_device_blocks --apply` after
           regenerating the map to write refreshed `block`, `slope`, coordinates, legacy-key
           cleanup, managed-key cleanup, and device entity labels into ThingsBoard
