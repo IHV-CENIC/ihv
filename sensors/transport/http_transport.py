@@ -189,6 +189,7 @@ def post_bytes(
     payload: bytes,
     headers: Mapping[str, str],
     timeout_seconds: int,
+    ssl_context: ssl.SSLContext | None = None,
 ) -> HttpResponse:
     """POST one byte payload and consume success or HTTP-error response evidence.
 
@@ -197,6 +198,7 @@ def post_bytes(
         payload: Exact request body supplied by the delivery owner.
         headers: Destination-specific request headers.
         timeout_seconds: Socket timeout passed to ``urlopen``.
+        ssl_context: TLS context for an HTTPS endpoint. ``None`` uses the default context.
 
     Returns:
         Status and complete response body for both successful and rejected HTTP responses.
@@ -212,6 +214,7 @@ def post_bytes(
             headers=headers,
             timeout_seconds=timeout_seconds,
             payload=payload,
+            ssl_context=ssl_context,
         ) as response:
             return HttpResponse(response.status, response.read())
     except HTTPError as error:

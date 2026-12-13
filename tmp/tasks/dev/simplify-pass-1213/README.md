@@ -83,9 +83,10 @@ the decision it needs.
 19. [ ] Fold three single-use sensor inventory helpers into their commands.
 20. [ ] Split `sensors/thingsboard/gdd/block_plan.py` into plan and report.
 21. [ ] Shared fixtures for the three shared-media mirror test files.
-22. [ ] `rotate_operator_read_token._write_probe_status` posts its write probe without the
-        context's TLS settings, while every other call of the rotation uses them. A custom CA
-        would fail the probe alone. Pass the context through `write_transport`.
+22. [x] `rotate_operator_read_token._write_probe_status` posts its write probe without the
+        context's TLS settings, while every other call of the rotation uses them (slice 7).
+        `post_bytes`, `post_payload`, and `post_line_protocol` take an optional TLS context, and
+        the probe passes the run's context.
 23. [SKIP] One owner for the sorter inventory. Blocker: `scan_inventory` and
     `scan_inventory_reports` were split by role on purpose, and their two normalizations
     differ in key stripping. A merge removes about 60 lines and undoes that split.
@@ -151,6 +152,12 @@ the decision it needs.
   which the Mac bundle already ships, and the Protocol is gone. 402 ChirpStack and launch
   agent tests and the Mypy gate passed.
 
+- Slice 7: a defect fix. The token rotation sent its empty write probe without the TLS context
+  that its other calls use, so an endpoint with a private CA would fail the probe alone. The
+  POST path of `http_transport` and `write_transport` takes an optional TLS context, and the
+  probe passes the run's context. Two tests failed before the fix and pass after it. 2,189
+  sensors and dev tests and the Mypy gate passed.
+
 ## Images and Mac bundles with changed code
 
 - Dagster: slice 1 (`ingestion/odm/direct/`), slice 2 (`ingestion/sorter/`). The Splat
@@ -158,8 +165,10 @@ the decision it needs.
   `route_intervals`) in the next build, and it needs the live digest for its `[WAIT]` in
   `splat/TODO.md`. A build and pin needs our approval.
 - Sorter: slice 2 (`ingestion/sorter/`).
-- Collectors and reconciliation: slice 3 (`sensors/transport/http_transport.py`,
-  `sensors/thingsboard/thingsboard_transport.py`).
+- Collectors, reconciliation, sensor ingestion, and the ChirpStack local archive: slice 3
+  (`sensors/transport/http_transport.py`, `sensors/thingsboard/thingsboard_transport.py`) and
+  slice 7 (`sensors/transport/http_transport.py`, `sensors/influxdb/write_transport.py`). The
+  new parameter defaults to the old behavior, so these images need no rebuild for it.
 - Failure-runtime, s3-mirror, and alert-audit-backup, and the Mac monitor bundle: slice 5
   (`k8s/failure_logging/failure_log_upload.py`, `k8s/failure_logging/archive_failed_jobs.py`,
   `k8s/monitoring/prometheus_failure_archive.py`) and slice 4

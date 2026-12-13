@@ -691,8 +691,9 @@ credentials.
 
 - `sensors/influxdb/operator_read_token.py` and `rotate_operator_read_token.py`: exact
   bucket-read authorization policy. They own dry-run-first, rollback-safe local credential
-  rotation and canonical artifact/stdout JSON emission. The shared strict-text owner normalizes
-  their decoded URL, organization, bucket, and authorization fields
+  rotation and canonical artifact/stdout JSON emission. Every rotation call, the empty write
+  probe too, uses the TLS context of the run. The shared strict-text owner normalizes their
+  decoded URL, organization, bucket, and authorization fields
 
 - [operator-read-token-rollout.json](../../tmp/tasks/sensors/influxdb/evidence/operator-read-token-rollout.json):
   credential-free authorization scope, token-only local installation, fresh-query,
@@ -790,11 +791,11 @@ consumers before treating ingestion as recovered:
    `sensors.chirpstack.sync_influxdb_integration_token` command is retained only for a planned
    direct-integration rollback. Dashboard collectors and recovery commands share
    `sensors.influxdb.write_transport` for InfluxDB token policy, media-type policy, and the
-   `/api/v2/write` endpoint shape over the canonical dashboard HTTP transport. Its
-   `write_bucket_lines` also owns the accepted-status policy of the nanosecond bucket writers.
-   Those writers are the numeric-history mutation, fleet backfill, and primary-device replay.
-   The PurpleAir collector shares only `bucket_write_endpoint`, because it accepts every status
-   below 400.
+   `/api/v2/write` endpoint shape over the canonical dashboard HTTP transport. A caller can
+   pass a TLS context for an endpoint with a private CA. Its `write_bucket_lines` also owns the
+   accepted-status policy of the nanosecond bucket writers. Those writers are the
+   numeric-history mutation, fleet backfill, and primary-device replay. The PurpleAir collector
+   shares only `bucket_write_endpoint`, because it accepts every status below 400.
 
    Fleet backfill, primary-replica replay, and PurpleAir exact-history verification share
    `sensors.influxdb.query_transport`. That owner supplies token-authenticated JSON-dialect

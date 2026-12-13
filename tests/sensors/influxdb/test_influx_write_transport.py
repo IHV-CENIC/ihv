@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
+import ssl
 
 import pytest
 
+from sensors.transport import http_transport
 from sensors.transport.http_transport import HttpResponse
 from sensors.influxdb import write_transport
 
@@ -86,6 +89,7 @@ def test_post_line_protocol_selects_the_canonical_media_type(monkeypatch) -> Non
             "content_type": "text/plain; charset=utf-8",
             "timeout": 30,
             "user_agent": None,
+            "ssl_context": None,
         }
     ]
 
@@ -210,3 +214,29 @@ def test_all_line_write_consumers_use_the_direct_transport_owner() -> None:
     assert "urlopen" not in mutation_source
     assert "Request(" not in mutation_source
     assert "InfluxResponse" not in write_transport.__dict__
+
+
+def test_post_line_protocol_sends_the_callers_tls_context(monkeypatch) -> None:
+    """A write to an endpoint with a private CA uses the context that trusts that CA."""
+
+    calls: list[dict[str, object]] = []
+
+    def urlopen(request: object, **kwargs: object) -> io.BytesIO:
+        calls.append(kwargs)
+        response = io.BytesIO(b"")
+        response.status = 204  # type: ignore[attr-defined]
+        return response
+
+    monkeypatch.setattr(http_transport, "urlopen", urlopen)
+    tls = ssl.create_default_context()
+
+    response = write_transport.post_line_protocol(
+        "https://influx.example/api/v2/write",
+        token="read-token",
+        payload=b"",
+        timeout=20,
+        ssl_context=tls,
+    )
+
+    assert response == HttpResponse(204, b"")
+    assert calls == [{"timeout": 20, "context": tls}]

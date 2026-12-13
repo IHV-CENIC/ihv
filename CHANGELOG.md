@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+- The InfluxDB operator read-token rotation sends its write probe with the TLS context of the
+  run. The InfluxDB write path takes an optional TLS context for an endpoint with a private CA.
 - The ChirpStack watchdog checks read `WatchdogConfig` from `watchdog_contracts.py`. A Protocol
   that repeated 20 of its properties is gone.
 - The failed-Job sweeper and the Prometheus alert capture publish their failure bundles through

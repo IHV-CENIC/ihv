@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 from pathlib import Path
+import ssl
 
 import pytest
 
@@ -104,9 +106,13 @@ def test_operator_read_token_rejects_same_description_with_broader_scope() -> No
 def test_operator_read_token_write_probe_uses_an_empty_exact_bucket_write(
     monkeypatch,
 ) -> None:
-    """Prove read-only scope without creating a measurement or sharing write credentials."""
+    """Prove read-only scope without creating a measurement or sharing write credentials.
+
+    The probe uses the TLS settings of the run, as every other rotation call does.
+    """
 
     observed: dict[str, object] = {}
+    context = replace(request_context(), ssl_context=ssl.create_default_context())
 
     def post_line_protocol(endpoint: str, **kwargs):
         observed.update(endpoint=endpoint, **kwargs)
@@ -119,7 +125,7 @@ def test_operator_read_token_write_probe_uses_an_empty_exact_bucket_write(
     )
 
     status = rotate_operator_read_token._write_probe_status(
-        request_context(),
+        context,
         token="read-token",
         org_id="org-1",
         bucket_name="ihv",
@@ -133,6 +139,7 @@ def test_operator_read_token_write_probe_uses_an_empty_exact_bucket_write(
         "payload": b"",
         "timeout": 20,
         "token": "read-token",
+        "ssl_context": context.ssl_context,
     }
 
 

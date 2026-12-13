@@ -121,7 +121,10 @@ def _write_probe_status(
     org_id: str,
     bucket_name: str,
 ) -> int:
-    """Return the empty-write status used to prove the read token cannot mutate data."""
+    """Return the empty-write status used to prove the read token cannot mutate data.
+
+    The probe uses the TLS context of the run, as the other rotation calls do.
+    """
 
     query = urlencode({"org": org_id, "bucket": bucket_name, "precision": "ns"})
     return post_line_protocol(
@@ -129,6 +132,7 @@ def _write_probe_status(
         token=token,
         payload=b"",
         timeout=20,
+        ssl_context=request_context.ssl_context,
     ).status
 
 

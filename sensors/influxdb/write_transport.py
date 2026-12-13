@@ -11,6 +11,7 @@ its endpoint with :func:`bucket_write_endpoint` and keeps its own response check
 
 from __future__ import annotations
 
+import ssl
 from urllib.parse import urlencode
 
 from sensors.transport.http_transport import HttpResponse as _HttpResponse
@@ -29,6 +30,7 @@ def post_payload(
     content_type: str,
     timeout: int,
     user_agent: str | None = None,
+    ssl_context: ssl.SSLContext | None = None,
 ) -> _HttpResponse:
     """Post one byte payload to an exact authenticated InfluxDB endpoint.
 
@@ -39,6 +41,7 @@ def post_payload(
         content_type: Media type describing ``payload``.
         timeout: Request timeout in seconds.
         user_agent: Optional service identity for the request.
+        ssl_context: TLS context for the endpoint. ``None`` uses the default context.
 
     Returns:
         Response status and body for both successful and HTTP-error responses.
@@ -58,6 +61,7 @@ def post_payload(
         payload=payload,
         headers=headers,
         timeout_seconds=timeout,
+        ssl_context=ssl_context,
     )
 
 
@@ -68,6 +72,7 @@ def post_line_protocol(
     payload: bytes,
     timeout: int,
     user_agent: str | None = None,
+    ssl_context: ssl.SSLContext | None = None,
 ) -> _HttpResponse:
     """Post line protocol through the authenticated InfluxDB mutation policy.
 
@@ -77,6 +82,7 @@ def post_line_protocol(
         payload: Complete line-protocol request body.
         timeout: Request timeout in seconds.
         user_agent: Optional workflow identity for the request.
+        ssl_context: TLS context for the endpoint. ``None`` uses the default context.
 
     Returns:
         Response status and body for successful or rejected writes.
@@ -92,6 +98,7 @@ def post_line_protocol(
         content_type="text/plain; charset=utf-8",
         timeout=timeout,
         user_agent=user_agent,
+        ssl_context=ssl_context,
     )
 
 
