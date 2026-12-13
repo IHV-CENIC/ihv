@@ -13,7 +13,7 @@ no mark was woken by someone else, for example for a failover, and the run leave
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
@@ -33,7 +33,16 @@ SUCCESSFUL_OUTCOMES = frozenset({"refreshed", "skipped"})
 class ApiClient(Protocol):
     """Send one Kubernetes API request, as ``KubernetesServiceAccountClient`` does."""
 
-    def request(self, path: str, **options: Any) -> Any:
+    def request(
+        self,
+        path: str,
+        *,
+        method: str = ...,
+        query: Mapping[str, str] | None = ...,
+        payload: Mapping[str, Any] | None = ...,
+        response_json: bool = ...,
+        content_type: str | None = ...,
+    ) -> Any:
         """Return the decoded response of one request."""
 
 
