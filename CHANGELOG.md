@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The file mover now leaves `tests/fixtures/weather-gov-image-entrypoints.json` unchanged. Each
+  entry records the module that one collectors image digest contained. The weather.gov move had
+  rewritten the module names of the two old entries, so the deployment test passed with the old
+  digest and the new module, which is the mix that the test must reject. After a move, we now
+  qualify the new image and add its entry.
 - The COLMAP runner copies its images to node scratch only after the S3 download. Before, an
   isolated run failed at once in its empty claim folder, and a reused folder gave COLMAP the
   earlier run's images. The fix comes with the next `colmap-runner` build.

@@ -107,15 +107,18 @@ already names the new path, such as a note that records the move, keeps its old 
 absolute folder such as `/app/`, a path that ends at a moved folder follows the move only in a
 shell, Make, Docker, CI, or list file. In code, such a path can be a URL route, such as
 `/dense-video/yolo/`, so it keeps its name. A `.list` file whose lines were sorted is sorted
-again. The tool leaves `CHANGELOG.md`, `tmp/`, `k8s/archive/`, and the recorded audits in
-`tests/fixtures/operational_evidence/` unchanged, because they record the past. It also leaves
-its own code and tests unchanged, because they name example moves. Add `--dry-run` to list the
-files it would rewrite. An import that must split on a line with other code stops the move
-before any change. The tool prints a `check` line for each `__file__` use it could not follow,
-each import that keeps an old module name, and each line that still holds an old name. A
-source-text assertion on an old name can pass without checking anything, so review each `check`
-line. After a move, run `ruff format` on the rewritten Python files and prettier on the
-rewritten Markdown. The tool does not change the Git index.
+again. The tool leaves `CHANGELOG.md`, `tmp/`, `k8s/archive/`, the recorded audits in
+`tests/fixtures/operational_evidence/`, and the image qualifications in
+`tests/fixtures/weather-gov-image-entrypoints.json` unchanged, because they record the past. A
+qualification names the module that one image digest contained. After a move, qualify the new
+image and add its entry. The tool also leaves its own code and tests unchanged, because they
+name example moves. Add `--dry-run` to list the files it would rewrite. An import that must
+split on a line with other code stops the move before any change. The tool prints a `check`
+line for each `__file__` use it could not follow, each import that keeps an old module name,
+and each line that still holds an old name. A source-text assertion on an old name can pass
+without checking anything, so review each `check` line. After a move, run `ruff format` on the
+rewritten Python files and prettier on the rewritten Markdown. The tool does not change the Git
+index.
 
 ## Image dependency installers
 

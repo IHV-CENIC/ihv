@@ -13,6 +13,7 @@ from dev.tools.move_paths.plan import Move
 
 REPORT = Move("pkg/sorting/sorted_report.py", "pkg/sorting/report/build.py")
 AUDIT = "tests/fixtures/operational_evidence/audit.json"
+QUALIFICATION = "tests/fixtures/weather-gov-image-entrypoints.json"
 EXAMPLES = ("dev/tools/move_paths/example.py", "tests/dev/tools/move_paths/test_example.py")
 
 
@@ -51,6 +52,7 @@ def test_move_rewrites_imports_patches_commands_lists_and_links(
             "CHANGELOG.md": "pkg/sorting/sorted_report.py was added.\n",
             "tmp/notes.md": "pkg.sorting.sorted_report\n",
             AUDIT: '["pkg/sorting/sorted_report.py"]\n',
+            QUALIFICATION: '{"entrypoint": "pkg.sorting.sorted_report"}\n',
             **{name: "MAP = 'pkg/sorting/sorted_report.py'\n" for name in EXAMPLES},
         },
     )
@@ -80,6 +82,9 @@ def test_move_rewrites_imports_patches_commands_lists_and_links(
     assert "sorted_report.py" in (root / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "sorted_report" in (root / "tmp/notes.md").read_text(encoding="utf-8")
     assert (root / AUDIT).read_text(encoding="utf-8") == '["pkg/sorting/sorted_report.py"]\n'
+    assert (root / QUALIFICATION).read_text(encoding="utf-8") == (
+        '{"entrypoint": "pkg.sorting.sorted_report"}\n'
+    )
     for name in EXAMPLES:
         assert (root / name).read_text(
             encoding="utf-8"
