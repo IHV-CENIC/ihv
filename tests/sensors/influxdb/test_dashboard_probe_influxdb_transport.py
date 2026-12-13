@@ -10,6 +10,7 @@ from urllib.request import Request
 import pytest
 
 from sensors.influxdb import influxdb_api, influxdb_auth, influxdb_flux
+from sensors.transport import http_transport
 from sensors.transport.service_config import build_ssl_context
 from tests.support.dashboard_probe_influxdb_support import request_context
 from tests.support.http_response_support import FakeHTTPResponse
@@ -51,11 +52,11 @@ def test_influxdb_json_request_owns_get_and_post_transport(monkeypatch) -> None:
 
     observed: dict[str, object] = {}
 
-    def urlopen(request: Request, *, context: object) -> FakeHTTPResponse:
+    def urlopen(request: Request, *, context: object = None) -> FakeHTTPResponse:
         observed.update(request=request, context=context)
         return FakeHTTPResponse(b'{"token": "created"}')
 
-    monkeypatch.setattr(influxdb_api, "urlopen", urlopen)
+    monkeypatch.setattr(http_transport, "urlopen", urlopen)
     context = request_context()
 
     result = influxdb_api.api_json_request(
@@ -82,11 +83,11 @@ def test_influxdb_empty_request_owns_authenticated_delete_transport(monkeypatch)
 
     observed: dict[str, object] = {}
 
-    def urlopen(request: Request, *, context: object) -> FakeHTTPResponse:
+    def urlopen(request: Request, *, context: object = None) -> FakeHTTPResponse:
         observed.update(request=request, context=context)
         return FakeHTTPResponse(status=204)
 
-    monkeypatch.setattr(influxdb_api, "urlopen", urlopen)
+    monkeypatch.setattr(http_transport, "urlopen", urlopen)
     context = request_context()
 
     status = influxdb_api.api_empty_request(

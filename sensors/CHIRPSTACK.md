@@ -1101,12 +1101,12 @@ archive image stages them by path.
   timestamp-parity admission, typed payload rendering, exclusions, and credential-free report
   schema. `sensors/replay/atmos41/backfill_influx.py` retains live ThingsBoard and ChirpStack
   discovery, guarded Influx writes, report persistence, and CLI diagnostics.
-- `sensors/transport/http_transport.py` owns shared GET/POST request construction and bounded
-  response opening plus environmental decoding and complete success/HTTP-error response
-  capture. `sensors/influxdb/write_transport.py` retains InfluxDB token authentication and
-  line/payload media-type policy for ChirpStack token probes, ATMOS/fleet/Dragino recovery,
-  primary-replica replay, and PurpleAir collection. Each caller retains its exact endpoint,
-  precision, batching, timeout, accepted-status policy, and report schema.
+- `sensors/transport/http_transport.py` owns shared request construction and response opening
+  plus environmental decoding and complete success/HTTP-error response capture.
+  `sensors/influxdb/write_transport.py` retains InfluxDB token authentication and line/payload
+  media-type policy for ChirpStack token probes, ATMOS/fleet/Dragino recovery, primary-replica
+  replay, and PurpleAir collection. Each caller retains its exact endpoint, precision,
+  batching, timeout, accepted-status policy, and report schema.
 - `sensors/influxdb/query_transport.py` owns token-authenticated JSON-dialect Flux policy and
   streaming unannotated CSV decoding over the canonical dashboard request executor for fleet
   reconciliation and primary-replica replay. Each caller retains its query, timeout, row

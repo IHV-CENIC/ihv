@@ -221,11 +221,12 @@ credentials.
   `min.insync.replicas` workflow with durable exact-override rollback reports and CLI
   sequencing
 
-- `sensors/transport/http_transport.py`: shared GET/POST request construction and bounded
-  response opening, JSON/text response decoding, and complete success/HTTP-error response
-  capture for PurpleAir, Weather.gov, NOAA, InfluxDB query/mutation, and ChirpStack replay
-  owners. Endpoints, headers, timeouts, credentials, payloads, stream decoding, empty-body
-  behavior, and accepted-status policy remain caller-owned
+- `sensors/transport/http_transport.py`: shared request construction and response opening with
+  an optional TLS context, JSON requests, JSON/text response decoding, and complete
+  success/HTTP-error response capture for PurpleAir, Weather.gov, NOAA, InfluxDB
+  query/mutation, ChirpStack replay, and the ThingsBoard and InfluxDB operator clients.
+  Endpoints, headers, timeouts, credentials, payloads, stream decoding, empty-body behavior,
+  and accepted-status policy remain caller-owned
 
 - `common.values.numeric_values`: repository-wide value-preserving native finite-number
   validation. It also owns non-boolean finite-float coercion with optional inclusive bounds and
@@ -637,8 +638,9 @@ credentials.
   session construction, and current-user identity validation for ThingsBoard scripts
 
 - `sensors/thingsboard/thingsboard_transport.py`: typed authenticated sessions, generic JSON
-  REST dispatch, and the repository-owned strict object/list response validator shared by
-  authenticated domain clients and device-token telemetry sinks
+  REST dispatch through `http_transport.request_json`, and the repository-owned strict
+  object/list response validator shared by authenticated domain clients and device-token
+  telemetry sinks
 
 - `sensors/thingsboard/thingsboard_entities.py`: strict flat-or-nested entity-ID normalization
   plus whole-item ID projection shared by device and dashboard consumers
@@ -678,7 +680,7 @@ credentials.
   setup, organization selection, and authenticated request contexts
 
 - `sensors/influxdb/influxdb_api.py`: generic object-shaped JSON and empty-response InfluxDB
-  API request execution over the repository strict object validator
+  API requests through `http_transport`, over the repository strict object validator
 
 - `sensors/influxdb/influxdb_flux.py`: allowlisted annotated-CSV Flux-query transport plus
   shared measurement and response-value extraction for operator inventories

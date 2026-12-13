@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The ThingsBoard and InfluxDB operator clients send their requests through
+  `sensors/transport/http_transport.py`. `open_http_response` now takes any method and an
+  optional TLS context, and the new `request_json` sends and accepts JSON. Five private
+  `Request` and `urlopen` builders are gone. The collector and reconciliation images pick this
+  up with their next builds. ([Plan](tmp/tasks/dev/simplify-pass-1213/README.md))
 - The sorter entry module `ingestion/sorter/sort_unsorted_media_by_block.py` now owns the steps
   of one run: setup, block context, inventory, discovery, and GPS settings. Five
   `orchestration_*` modules had held one step each, with `main()` as their only caller.

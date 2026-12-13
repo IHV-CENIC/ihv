@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from io import BytesIO
 import json
+import ssl
 from urllib.error import HTTPError
 from urllib.request import Request
 
@@ -149,6 +150,50 @@ def test_post_preserves_http_error_status_and_body(monkeypatch: pytest.MonkeyPat
     ) == http_transport.HttpResponse(422, b"bad row")
 
 
+def test_request_json_encodes_the_body_and_passes_the_tls_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Send JSON with the client TLS context, keep a caller Accept, and map empty to None."""
+
+    calls: list[tuple[Request, dict[str, object]]] = []
+    bodies = iter([b'{"id": "created"}', b""])
+
+    def open_request(request: Request, **options: object) -> FakeHTTPResponse:
+        calls.append((request, options))
+        return FakeHTTPResponse(next(bodies))
+
+    monkeypatch.setattr(http_transport, "urlopen", open_request)
+    tls = ssl.create_default_context()
+
+    created = http_transport.request_json(
+        "https://api.example.test/items",
+        method="POST",
+        headers={"Authorization": "Bearer fake"},
+        payload={"name": "probe"},
+        ssl_context=tls,
+    )
+    empty = http_transport.request_json(
+        "https://api.example.test/items/1",
+        method="DELETE",
+        headers={"Accept": "*/*"},
+        timeout_seconds=5,
+    )
+
+    assert (created, empty) == ({"id": "created"}, None)
+    post, post_options = calls[0]
+    assert post.get_method() == "POST"
+    assert post.get_header("Accept") == "application/json"
+    assert post.get_header("Content-type") == "application/json"
+    assert post.get_header("Authorization") == "Bearer fake"
+    assert json.loads(post.data or b"") == {"name": "probe"}
+    assert post_options == {"context": tls}
+    delete, delete_options = calls[1]
+    assert delete.get_method() == "DELETE"
+    assert delete.data is None
+    assert delete.get_header("Accept") == "*/*"
+    assert delete_options == {"timeout": 5}
+
+
 def test_source_domains_do_not_expose_transport_compatibility_surfaces() -> None:
     """Keep request mechanics public only from their direct transport owner."""
 
@@ -158,6 +203,7 @@ def test_source_domains_do_not_expose_transport_compatibility_surfaces() -> None
         "get_text",
         "open_http_response",
         "post_bytes",
+        "request_json",
     ]
     assert "get_json" not in purpleair_source.__dict__
     assert "get_api_json" not in purpleair_source.__dict__

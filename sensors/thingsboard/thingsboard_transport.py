@@ -7,13 +7,12 @@ connection details or reimplement JSON request handling.
 
 from __future__ import annotations
 
-import json as _json
 import ssl as _ssl
 from dataclasses import dataclass as _dataclass
 from typing import Any as _Any
-from urllib.request import Request as _Request, urlopen as _urlopen
 
 from common.io.json_helpers import required_json_container as _required_json_container
+from sensors.transport.http_transport import request_json as _request_json
 
 
 @_dataclass(frozen=True)
@@ -63,29 +62,16 @@ def api_request(
         ValueError: If ``timeout_seconds`` is not positive.
     """
 
-    data = None
-    request_headers = {**headers}
-    if payload is not None:
-        data = _json.dumps(payload).encode("utf-8")
-        request_headers["Content-Type"] = "application/json"
-    request_headers.setdefault("Accept", "application/json")
-    request = _Request(
-        f"{base_url}{path}",
-        data=data,
-        headers=request_headers,
-        method=method,
-    )
     if timeout_seconds is not None and timeout_seconds < 1:
         raise ValueError("timeout_seconds must be positive")
-    if timeout_seconds is None:
-        response = _urlopen(request, context=ssl_context)
-    else:
-        response = _urlopen(request, context=ssl_context, timeout=timeout_seconds)
-    with response:
-        body = response.read().decode("utf-8")
-    if not body:
-        return None
-    return _json.loads(body)
+    return _request_json(
+        f"{base_url}{path}",
+        method=method,
+        headers=headers,
+        payload=payload,
+        ssl_context=ssl_context,
+        timeout_seconds=timeout_seconds,
+    )
 
 
 def session_request(

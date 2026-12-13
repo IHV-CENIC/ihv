@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from sensors.thingsboard import thingsboard_auth, thingsboard_transport
+from sensors.transport import http_transport
 from tests.support.http_response_support import FakeHTTPResponse
 from tests.support.thingsboard_test_support import (
     RecordingThingsBoardSessionRequest,
@@ -23,13 +24,13 @@ def test_thingsboard_api_request_applies_an_optional_explicit_timeout(
     def urlopen(
         request: object,
         *,
-        context: object,
+        context: object = None,
         timeout: int | None = None,
     ) -> FakeHTTPResponse:
         calls.append((request.full_url, context, timeout))
         return FakeHTTPResponse(b'{"accepted": true}')
 
-    monkeypatch.setattr(thingsboard_transport, "_urlopen", urlopen)
+    monkeypatch.setattr(http_transport, "urlopen", urlopen)
 
     result = thingsboard_transport.api_request(
         base_url="https://thingsboard.example.invalid",

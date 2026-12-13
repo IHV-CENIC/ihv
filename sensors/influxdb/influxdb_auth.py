@@ -11,8 +11,8 @@ import ssl
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from urllib.request import Request, urlopen
 
+from sensors.transport.http_transport import open_http_response
 from sensors.transport.service_config import (
     build_ssl_context,
     is_placeholder,
@@ -117,12 +117,12 @@ def signin_session_headers(
         ValueError: If a successful sign-in does not return a session cookie.
     """
 
-    request = Request(
+    with open_http_response(
         f"{base_url}/api/v2/signin",
-        headers={"Authorization": basic_auth_header(config)},
         method="POST",
-    )
-    with urlopen(request, context=ssl_context) as response:
+        headers={"Authorization": basic_auth_header(config)},
+        ssl_context=ssl_context,
+    ) as response:
         cookie = response.headers.get("Set-Cookie")
     if not cookie:
         raise ValueError("InfluxDB signin succeeded but did not return a session cookie")

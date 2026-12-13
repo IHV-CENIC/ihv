@@ -33,9 +33,10 @@ the decision it needs.
        private `_Transition` in `batch_transitions.py`, and `recovery_publication.py` had a
        second copy. `batch_context.py` now owns `DirectOdmTransition` and one
        `ExecutionContext` Protocol. Dagster image.
-2. [ ] One authenticated JSON request path for the ThingsBoard and InfluxDB operator clients,
-       on `sensors/transport/http_transport.py`. Keep: empty-body `None`, the Flux CSV call,
-       the status of empty requests, and the TLS context of each client.
+2. [x] One request path for the ThingsBoard and InfluxDB operator clients (slice 3).
+       `http_transport.open_http_response` takes any method and an optional TLS context, and
+       the new `request_json` sends and accepts JSON. The ThingsBoard JSON call, the InfluxDB
+       JSON, empty, Flux, and sign-in calls use them. Collector and reconciliation images.
 3. [ ] One Prometheus query client in `common/io/prometheus.py` for the alert query, the
        external monitor, the WAL receipt check, and the diagnostics query. Keep each
        User-Agent, the warning checks, and the WAL retries. Failure-runtime, s3-mirror, and
@@ -72,6 +73,12 @@ the decision it needs.
 19. [ ] Fold three single-use sensor inventory helpers into their commands.
 20. [ ] Split `sensors/thingsboard/gdd/block_plan.py` into plan and report.
 21. [ ] Shared fixtures for the three shared-media mirror test files.
+22. [ ] `rotate_operator_read_token._write_probe_status` posts its write probe without the
+        context's TLS settings, while every other call of the rotation uses them. A custom CA
+        would fail the probe alone. Pass the context through `write_transport`.
+23. [SKIP] One owner for the sorter inventory. Blocker: `scan_inventory` and
+    `scan_inventory_reports` were split by role on purpose, and their two normalizations
+    differ in key stripping. A merge removes about 60 lines and undoes that split.
 
 ### Deletion candidates (need our approval)
 
@@ -106,7 +113,16 @@ the decision it needs.
   restores the package and its parent attribute. 213 sorter tests in order, 2,620 dev and
   ingestion tests, 306 Dagster tests, and the Mypy gate passed.
 
+- Slice 3: five InfluxDB and ThingsBoard calls built their own `Request` and called `urlopen`
+  with the client TLS context. They now use `http_transport`, which passes a timeout or a TLS
+  context to `urlopen` only when the caller sets one. An empty InfluxDB JSON body now raises
+  the object-shape `ValueError` in place of `JSONDecodeError`, its subclass. Three tests patch
+  the shared `urlopen` now, and a new test covers `request_json`. 2,188 sensors and dev tests
+  and the Mypy gate passed.
+
 ## Images and Mac bundles with changed code
 
 - Dagster: slice 1 (`ingestion/odm/direct/`), slice 2 (`ingestion/sorter/`).
 - Sorter: slice 2 (`ingestion/sorter/`).
+- Collectors and reconciliation: slice 3 (`sensors/transport/http_transport.py`,
+  `sensors/thingsboard/thingsboard_transport.py`).

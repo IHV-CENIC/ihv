@@ -6,12 +6,12 @@ import csv
 import io
 from typing import Any
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 from sensors.influxdb.influxdb_auth import (
     InfluxRequestContext,
     organization_query_params,
 )
+from sensors.transport.http_transport import open_http_response
 
 
 INFLUXDB_QUERY_PATHS = ("/api/v2/query", "/primary/api/v2/query")
@@ -54,17 +54,17 @@ def api_flux_query(
     """
 
     params = organization_query_params(request_context.config)
-    request = Request(
+    with open_http_response(
         f"{request_context.base_url}{query_path(request_context.config)}?{urlencode(params)}",
-        data=query.encode("utf-8"),
+        method="POST",
         headers={
             **request_context.headers,
             "Accept": "application/csv",
             "Content-Type": "application/vnd.flux",
         },
-        method="POST",
-    )
-    with urlopen(request, context=request_context.ssl_context) as response:
+        payload=query.encode("utf-8"),
+        ssl_context=request_context.ssl_context,
+    ) as response:
         return response.read().decode("utf-8")
 
 

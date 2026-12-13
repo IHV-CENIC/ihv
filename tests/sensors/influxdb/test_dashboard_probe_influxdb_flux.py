@@ -12,6 +12,7 @@ from sensors.influxdb import (
     influxdb_flux,
     influxdb_variables,
 )
+from sensors.transport import http_transport
 from tests.support.dashboard_probe_influxdb_support import request_context
 from tests.support.http_response_support import FakeHTTPResponse
 
@@ -21,11 +22,11 @@ def test_influxdb_flux_query_supports_only_the_primary_read_token_path(monkeypat
 
     observed: dict[str, object] = {}
 
-    def urlopen(request: Request, *, context: object) -> FakeHTTPResponse:
+    def urlopen(request: Request, *, context: object = None) -> FakeHTTPResponse:
         observed.update(request=request, context=context)
         return FakeHTTPResponse(b",result,table,_time\n,,0,2026-08-21T06:00:00Z\n")
 
-    monkeypatch.setattr(influxdb_flux, "urlopen", urlopen)
+    monkeypatch.setattr(http_transport, "urlopen", urlopen)
     context = request_context()
     primary_context = influxdb_auth.InfluxRequestContext(
         base_url=context.base_url,

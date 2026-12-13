@@ -1,10 +1,12 @@
-"""Run bounded HTTP requests shared by dashboard data, query, and delivery owners.
+"""Run the HTTP requests of the sensor collectors, query owners, and operator API clients.
 
 Environmental collectors retain URL, header, timeout, and response-shape policy. InfluxDB
 query and mutation owners plus ChirpStack replay retain authentication, media type, payload,
-stream decoding, and accepted-status policy. This module owns request construction and
-execution, environmental response decoding, and complete status/body capture for both
-successful and HTTP-error POST responses.
+stream decoding, and accepted-status policy. The ThingsBoard and InfluxDB operator clients
+retain their sessions, paths, and response-shape checks. This module owns request
+construction and execution with an optional TLS context, JSON request and response encoding,
+environmental response decoding, and complete status/body capture for both successful and
+HTTP-error POST responses.
 """
 
 from __future__ import annotations
@@ -13,7 +15,8 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 import json
-from typing import Any, Literal
+import ssl
+from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -35,19 +38,22 @@ class HttpResponse:
 def open_http_response(
     url: str,
     *,
-    method: Literal["GET", "POST"],
+    method: str,
     headers: Mapping[str, str],
-    timeout_seconds: float,
+    timeout_seconds: float | None = None,
     payload: bytes | None = None,
+    ssl_context: ssl.SSLContext | None = None,
 ) -> Iterator[Any]:
-    """Open one bounded HTTP response stream through the canonical request executor.
+    """Open one HTTP response stream through the canonical request executor.
 
     Args:
         url: Absolute source or destination URL.
-        method: Explicit supported HTTP method.
+        method: Explicit HTTP method.
         headers: Caller-owned request headers.
-        timeout_seconds: Socket timeout passed directly to ``urlopen``.
+        timeout_seconds: Socket timeout passed directly to ``urlopen``. ``None`` keeps the
+            global socket default.
         payload: Optional exact request body.
+        ssl_context: Optional TLS context for an HTTPS URL. ``None`` keeps the default.
 
     Yields:
         Open urllib response for caller-owned streaming or complete body consumption.
@@ -62,8 +68,57 @@ def open_http_response(
         headers=dict(headers),
         method=method,
     )
-    with urlopen(request, timeout=timeout_seconds) as response:
+    options: dict[str, Any] = {}
+    if timeout_seconds is not None:
+        options["timeout"] = timeout_seconds
+    if ssl_context is not None:
+        options["context"] = ssl_context
+    with urlopen(request, **options) as response:
         yield response
+
+
+def request_json(
+    url: str,
+    *,
+    method: str,
+    headers: Mapping[str, str],
+    payload: Any | None = None,
+    ssl_context: ssl.SSLContext | None = None,
+    timeout_seconds: float | None = None,
+) -> Any:
+    """Send one request that accepts JSON, with an optional JSON body.
+
+    Args:
+        url: Absolute API URL, including any query string.
+        method: HTTP method to send.
+        headers: Authentication and caller headers. A caller ``Accept`` header wins.
+        payload: Optional JSON value encoded as the request body.
+        ssl_context: Optional TLS context for an HTTPS URL.
+        timeout_seconds: Optional socket timeout. ``None`` keeps the global socket default.
+
+    Returns:
+        Decoded JSON response value, or ``None`` for an empty response body.
+
+    Raises:
+        json.JSONDecodeError: If a response body is not valid JSON.
+        OSError: If the request cannot be completed or the server rejects it.
+    """
+
+    request_headers = {"Accept": "application/json", **headers}
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        request_headers["Content-Type"] = "application/json"
+    with open_http_response(
+        url,
+        method=method,
+        headers=request_headers,
+        timeout_seconds=timeout_seconds,
+        payload=data,
+        ssl_context=ssl_context,
+    ) as response:
+        body = response.read().decode("utf-8")
+    return json.loads(body) if body else None
 
 
 def get_json(
@@ -196,4 +251,11 @@ def _get_bytes(
         return response.read()
 
 
-__all__ = ["HttpResponse", "get_json", "get_text", "open_http_response", "post_bytes"]
+__all__ = [
+    "HttpResponse",
+    "get_json",
+    "get_text",
+    "open_http_response",
+    "post_bytes",
+    "request_json",
+]
