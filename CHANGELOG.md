@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The hibernated ThingsBoard mirrors in South-East and Pacific now read WAL from the West
+  archive when they wake. The primary keeps only about 4 hours of WAL, so a mirror that sleeps
+  for a day needs the archive. The generator adds the archive to each mirror's source cluster,
+  and East keeps its streaming-only source. On a one-minute wake, Pacific restored nine
+  segments from the archive, streamed again with 0 lag, and hibernated again.
+  [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md)
 - The ThingsBoard South-East copy `thingsboard-postgres-south-east` is now a hibernated backup
   mirror, like Pacific. East keeps its running copy. The generator hibernates both mirrors, and
   the regional alerts watch only East. The Pod stopped and both claims stay Bound.

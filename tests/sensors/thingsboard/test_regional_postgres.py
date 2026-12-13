@@ -76,6 +76,19 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
         )
         assert spec["affinity"]["nodeSelector"] == expected_selector
         source = spec["externalClusters"][0]
+        # A woken mirror reads the WAL that the primary no longer keeps from the West archive.
+        archive = primary["backup"]["barmanObjectStore"]
+        assert source.get("barmanObjectStore") == (
+            None
+            if region == "east"
+            else {
+                "destinationPath": archive["destinationPath"],
+                "endpointURL": archive["endpointURL"],
+                "s3Credentials": archive["s3Credentials"],
+                "serverName": "thingsboard-native-postgres",
+                "wal": {"maxParallel": 2},
+            }
+        )
         assert source["connectionParameters"]["sslmode"] == "verify-full"
         assert source["connectionParameters"]["user"] == "streaming_replica"
         assert source["connectionParameters"]["options"] == "-c wal_sender_timeout=60s"

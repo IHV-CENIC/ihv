@@ -287,15 +287,22 @@ The fresh mirror is the WAL archive and the daily base backups of the West prima
 longer watch the two mirrors. Their metrics Services stay, and they have no target while the
 copies are hibernated.
 
+The primary keeps 2048 MB of WAL (`wal_keep_size`) and holds no slot for the mirrors. At 8 MB
+of WAL a minute, that is about 4 hours. So the source cluster of each mirror also names the
+West WAL archive. A woken mirror restores the older WAL from the archive and then streams from
+the primary. On December 13 Pacific woke for one minute, restored nine segments from the
+archive, and streamed again with 0 lag.
+
 To fail over in South-East or Pacific:
 
 1. Create a new cluster in the region, for example `thingsboard-postgres-pacific-recovery`,
    with the placement, storage class, and database settings of the regional copy. Replace its
    `bootstrap` and `externalClusters` with the archive source below. The East drill cluster
    `thingsboard-wal-drill-east` recovered with the same source on December 7.
-2. Do not end the hibernation to fail over after more than about 4 hours. The primary keeps
-   2048 MB of WAL (`wal_keep_size`) and holds no slot for this copy. At 8 MB of WAL a minute,
-   the copy cannot catch up from the primary after about 4 hours.
+2. To use the mirror itself, set `cnpg.io/hibernation: "off"` on it. It replays the archive,
+   and then it streams from the primary if the primary is up. Before a promotion, check that
+   its replay position has reached the last archived WAL. If the archive is not available, use
+   step 1.
 3. Before clients use a promoted copy, do the steps in
    [WAL archive after a promotion](../sensors/thingsboard/k8s/native/README.md#wal-archive-after-a-promotion).
 

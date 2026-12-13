@@ -465,9 +465,12 @@ done.
         regional alerts. Done December 13. Its Pod stopped at 17:34 UTC, both claims stay
         Bound, and the regional alerts watch only East.
         [Record](tmp/tasks/dev/thingsboard-south-east-mirror-1213/README.md)
-  - [ ] Wake each hibernated mirror once a day, let it catch up from the West WAL archive, and
-        hibernate it again. The primary keeps only about 4 hours of WAL, so the mirrors need
-        the archive as a second WAL source. Alert when a refresh fails.
+  - [x] Give each hibernated mirror the West WAL archive as a second WAL source. The primary
+        keeps only about 4 hours of WAL. Done December 13. Woken for one minute, Pacific
+        restored nine segments from the archive, streamed again with 0 lag, and hibernated
+        again. [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md)
+  - [ ] Wake each hibernated mirror once a day, let it catch up, and hibernate it again. Alert
+        when a refresh fails.
 
 - [x] Stop the running ThingsBoard Pacific replica and keep its claims as a data mirror. Done
       December 13. We decided that Pacific needs a data mirror for failover and backup, not a

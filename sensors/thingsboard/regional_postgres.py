@@ -100,28 +100,38 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
                 ]
             }
         }
+    source_cluster: dict[str, Any] = {
+        "name": source,
+        "connectionParameters": {
+            "host": f"{source}-rw.{namespace}.svc",
+            "user": "streaming_replica",
+            "sslmode": "verify-full",
+            "connect_timeout": "5",
+            "options": "-c wal_sender_timeout=60s",
+            "application_name": name,
+        },
+        "sslKey": {"name": source + "-replication", "key": "tls.key"},
+        "sslCert": {"name": source + "-replication", "key": "tls.crt"},
+        "sslRootCert": {"name": source + "-ca", "key": "ca.crt"},
+    }
+    if region in HIBERNATED_REGIONS:
+        # The primary keeps about 4 hours of WAL, so a woken mirror reads older WAL from the
+        # West archive before it streams again.
+        archive = common["backup"]["barmanObjectStore"]
+        source_cluster["barmanObjectStore"] = {
+            "destinationPath": archive["destinationPath"],
+            "endpointURL": archive["endpointURL"],
+            "s3Credentials": deepcopy(archive["s3Credentials"]),
+            "serverName": source,
+            "wal": {"maxParallel": archive["wal"]["maxParallel"]},
+        }
     spec.update(
         affinity=affinity,
         postgresql={"parameters": deepcopy(common["postgresql"]["parameters"])},
         storage={"storageClass": "rook-ceph-block-" + region, "size": "40Gi"},
         walStorage={"storageClass": "rook-ceph-block-" + region, "size": "10Gi"},
         replica={"primary": source, "source": source},
-        externalClusters=[
-            {
-                "name": source,
-                "connectionParameters": {
-                    "host": f"{source}-rw.{namespace}.svc",
-                    "user": "streaming_replica",
-                    "sslmode": "verify-full",
-                    "connect_timeout": "5",
-                    "options": "-c wal_sender_timeout=60s",
-                    "application_name": name,
-                },
-                "sslKey": {"name": source + "-replication", "key": "tls.key"},
-                "sslCert": {"name": source + "-replication", "key": "tls.crt"},
-                "sslRootCert": {"name": source + "-ca", "key": "ca.crt"},
-            }
-        ],
+        externalClusters=[source_cluster],
     )
     metadata: dict[str, Any] = {
         "name": name,
