@@ -883,6 +883,15 @@ done.
         `03d0fcfb` ran on `exp-19-09` from 21:20 to 21:23 UTC on December 10 and passed.
         [First run](tmp/tasks/dev/simplify-rebuild-1210/README.md#8-dagster)
 
+- [WAIT] Find why the first ChirpStack East copy after the Mac delivery stops at its deadline.
+  On December 3, 11, and 13 the 09:30 UTC run stopped at 30 minutes. On December 13 it stopped
+  in its reads of the 1.38 GB Mosquitto backup, which take less than 6 minutes at the 8 MiB/s
+  limit. [Finding](tmp/tasks/sensors/chirpstack-east-deadline-1213/README.md) Wait: the 09:30
+  UTC run on December 14, the first with the rate lines below.
+  - [x] Print one dated `rclone` rate line each minute for each read. The wrapper saves them
+        with a stopped run. Live from 11:11:57 UTC on December 13, and the 11:30 UTC run
+        passed.
+
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. Earlier checks:
   [December 10](tmp/tasks/dev/data-protection-check-1210/README.md),

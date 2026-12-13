@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Each `rclone` read of the ChirpStack East copy prints one dated rate line each minute, and
+  the failure wrapper saves the lines with a stopped run. The 09:30 UTC run stopped at its
+  30-minute deadline on December 3, 11, and 13. On December 13 it stopped in the reads of the
+  1.38 GB Mosquitto backup, which take less than 6 minutes at the 8 MiB/s limit. The saved log
+  named the file but could not show the read rate.
+  ([record](tmp/tasks/sensors/chirpstack-east-deadline-1213/README.md))
 - The weather.gov CronJob runs collectors image `0e4640e1`, which pipeline #365 built after the
   move to `sensors/thingsboard/weather_gov/`. A smoke Job without credentials qualified the
   image before the pin: only `sensors.thingsboard.weather_gov.observation_sync` imports, and

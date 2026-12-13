@@ -72,6 +72,26 @@ def test_east_copy_logs_each_file_before_a_deadline_can_stop_it() -> None:
     assert script.index('if [ -f "${target_file}" ] && [ ! -f "${hash_file}" ]; then') < hashed
 
 
+def test_east_copy_logs_the_transfer_rate_of_each_read() -> None:
+    """Print rclone's one-line stats each minute, so a deadline stop shows the read rate.
+
+    On December 13 the 09:30 UTC run stopped in its copy of a 1.38 GB Mosquitto backup
+    after 26 minutes, which the 8 MiB/s limit allows in 3. Its saved stdout named the file
+    but could not show whether the copy or the hash read was slow.
+    """
+
+    _claim, cronjob = manifest_documents(COPY_MANIFEST)
+    script = pod_spec_of(cronjob)["containers"][0]["args"][0]
+
+    first_read = script.index("rclone lsf")
+    for setting in (
+        "export RCLONE_STATS=1m",
+        "export RCLONE_STATS_ONE_LINE=true",
+        "export RCLONE_STATS_LOG_LEVEL=NOTICE",
+    ):
+        assert script.index(setting) < first_read
+
+
 def test_readback_uses_only_the_east_claim() -> None:
     """Verify the East files without the West S3 Secret or write access."""
 

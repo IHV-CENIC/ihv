@@ -134,6 +134,10 @@ spec:
                   export HOME=/tmp
                   export XDG_CACHE_HOME=/tmp
                   export RCLONE_CONFIG=/tmp/rclone.conf
+                  # One dated stats line each minute on stderr, so a stopped run shows its rate.
+                  export RCLONE_STATS=1m
+                  export RCLONE_STATS_ONE_LINE=true
+                  export RCLONE_STATS_LOG_LEVEL=NOTICE
                   : > "${RCLONE_CONFIG}"
                   chmod 600 "${RCLONE_CONFIG}"
                   backup_set_day=
