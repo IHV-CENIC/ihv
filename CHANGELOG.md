@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The GitLab runner manager has run in West since 19:30 UTC on December 11. The cutover script
+  finished after the TODO entry was written, so the entry kept waiting. The first CI Pod after
+  the move ran in `us-west` and passed, and the live Helm values equal the repository values.
+  ([cutover log](tmp/tasks/dev/west-service-placement-20261211/runner-cutover.log))
+
 - The node registry now excludes `ry-gpu-06` from the long-running IHV services. On December 12
   and 13 its containers restarted while old processes kept their ports and locks, and five
   services failed until we replaced their Pods. NRP cordoned the node at 03:52 UTC on

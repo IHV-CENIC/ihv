@@ -549,12 +549,14 @@ done.
       have ready West endpoints. Keep recovery and monitoring independent of West.
       [Ingress audit](tmp/tasks/dev/west-service-placement-20261211/ingress-placements.tsv)
 
-- [WAIT] Move the GitLab runner manager to West and verify the next CI Pod. The Helm dry run
-  passed for the runner manager and CI Pod selectors. The move waits for active CI and native
-  image build Jobs to finish. Job `208656` was active at the last check. At 18:10 UTC on
-  December 12 main pipelines 97443 and 97444 ran image builds.
-  [Runner move](tmp/tasks/dev/west-service-placement-20261211/runner-cutover.log) Wait: a time
-  with no active CI Pod or native image build Job.
+- [x] Move the GitLab runner manager to West and verify the next CI Pod. Done December 11, and
+      recorded December 13. The cutover script waited for job `208656`, and Helm revision 6
+      moved the manager at 19:30 UTC. The next CI Pod, for job `208657`, ran on
+      `rci-tide-cpu-01.sdsu.edu` in `us-west` and passed at 19:34 UTC. The live Helm values
+      equal `k8s/ci/runner-values.yaml`, and later CI jobs such as `209696` passed on the same
+      runner. [Runner move](tmp/tasks/dev/west-service-placement-20261211/runner-cutover.log)
+      and
+      [first West CI Pod](tmp/tasks/dev/west-service-placement-20261211/verified-west-ci-pod.json)
 
 - [WAIT] Apply the West-first rule to the other persistent database Pods outside West. These
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
