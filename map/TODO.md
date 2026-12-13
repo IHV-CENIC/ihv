@@ -155,9 +155,12 @@ done.
         `IHV_UPLOAD/_unsorted/M3M/DJI_202603261147_001/`, and each readback matched the source
         SHA-256. Image 87 is truncated and has no band images.
         [Record](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md)
-  - [WAIT] Verify the ingestion readback in the survey journal. The journal named the folder at
-    05:11 UTC on December 13, with status `pending` and no inventory yet. Wait: its inventory,
-    two hours with no change, and then its source report.
+  - [WAIT] Verify the ingestion readback in the survey journal. At 08:01 UTC on December 13 the
+    source review held the folder with `Native inventory family counts differ`. The report has
+    87 RGB images and 86 images for each band, because image 87 has no band images. The review
+    matched the MRK object first. Wait: our choice to move image 87 out of the upload folder or
+    to let the qualification drop a last RGB image with no band images.
+    [Source review](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md#source-review)
 
 - [WAIT] Resolve the discovery holds that need a source selection. On December 5 the journal
   held 175 sources: 153 not qualified, 10 with too few area families, 2 with too little field
