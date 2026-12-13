@@ -836,8 +836,8 @@ done.
   `splat-gpu-worker`. It credits the wait since scheduling and logs the wait and the mount
   delay. The ServiceAccount and its get-only Role are live. A failed read keeps the clock that
   starts with Python. COLMAP receipts record an attempt that starts after 300 seconds. The
-  executor logs the GPU wait of a mount retry. Wait: the thin trainer build in "Qualify trainer
-  publication", and the next Dagster image build and pin.
+  executor logs the GPU wait of a mount retry. Wait: the guarded runtime build in "Qualify
+  trainer publication", and the next Dagster image build and pin.
   [Record](../tmp/tasks/splat/gpu-worker-clock-1212/README.md)
 
 - [WAIT] Recover all four comparisons independently. Keep both verified perpendicular
@@ -946,6 +946,10 @@ The process and capability scope enhancement belongs to the
     native invalid-ref and base-build failure controls. Retain logs and image IDs.
   - After both images pass, pin `COLMAP_IMAGE` and `TRAIN_IMAGE` together in `scene.yaml` and
     the three real profiles. Render the Jobs before the dataset trial.
+  - Build the guarded runtime from `Dockerfile.runtime` on the qualified thin layer, with
+    `TRAIN_CONTEXT_SUBPATH=.` and the same Git ref. No repository script builds it yet. The
+    earlier runtime images appended unlabeled layers with `crane`. Verify that one guarded run
+    logs its `gpu_startup` record as `splat-gpu-worker`.
   - Preserve workloads and storage. Remove only qualification-owned Jobs after recording their
     UIDs. [Native qualification](../tmp/tasks/splat/native-qualification-2026-10-19/README.md)
 
