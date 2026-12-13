@@ -2,6 +2,19 @@
 ARG BASE_TRAIN_IMAGE
 FROM ${BASE_TRAIN_IMAGE}
 
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# The worker loads only the qualified prebuilt gsplat CUDA extension and refuses JIT compilation.
+# The release wheel replaces the source-only gsplat that Nerfstudio installs in the base image.
+ARG GSPLAT_WHEEL_URL=https://github.com/nerfstudio-project/gsplat/releases/download/v1.4.0/gsplat-1.4.0%2Bpt21cu118-cp310-cp310-linux_x86_64.whl
+ARG GSPLAT_WHEEL_NAME=gsplat-1.4.0+pt21cu118-cp310-cp310-linux_x86_64.whl
+ARG GSPLAT_WHEEL_SHA256=954e0a19ed5c84f27bd58581c24edd3c0b1b82bfd13510f9951b30f2606682d2
+RUN mkdir -p /tmp/gsplat-wheel \
+    && curl -fsSL --retry 5 --retry-all-errors -o "/tmp/gsplat-wheel/${GSPLAT_WHEEL_NAME}" "${GSPLAT_WHEEL_URL}" \
+    && echo "${GSPLAT_WHEEL_SHA256}  /tmp/gsplat-wheel/${GSPLAT_WHEEL_NAME}" | sha256sum -c - \
+    && python3 -m pip install --no-cache-dir --no-deps --no-compile --force-reinstall "/tmp/gsplat-wheel/${GSPLAT_WHEEL_NAME}" \
+    && rm -rf /tmp/gsplat-wheel
+
 COPY splat/images/splat-trainer/runtime/ /opt/splat/runtime/
 COPY ingestion/workflows/splat_execution_budget.py /opt/splat/runtime/ingestion/workflows/splat_execution_budget.py
 COPY k8s/runtime/k8s_service_account.py /opt/splat/runtime/k8s/runtime/k8s_service_account.py
@@ -18,6 +31,7 @@ RUN python3 /opt/splat/scripts/patch_torch_cpp_extension.py \
     && python3 -m compileall -q /opt/splat/runtime \
     && PYTHONPATH=/opt/splat/runtime python3 -c "from ingestion.workflows.splat_execution_budget import GpuIdleBudget; assert GpuIdleBudget(0).observe(now=0, gpu_active=False) == 'within_budget'" \
     && PYTHONPATH=/opt/splat/runtime python3 -c "import gpu_idle_guard" \
+    && PYTHONPATH=/opt/splat/runtime python3 -m gsplat_extension \
     && bash -n /opt/splat/runtime/training-worker.sh
 
 ENTRYPOINT ["python3", "/opt/splat/runtime/guarded_training.py"]

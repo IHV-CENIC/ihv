@@ -39,19 +39,10 @@ root=Path('/workspace/video-splat-20261113-modelcache');assert json.loads((root/
 assert torch.cuda.is_available()
 assert torch.cuda.device_count()==1
 assert torch.cuda.get_device_properties(0).total_memory>=int(os.environ['MIN_GPU_MEMORY_MIB'])*2**20
-import torch.utils.cpp_extension as extension
-def deny_jit(*args,**kwargs):raise AssertionError('Qualified gsplat wheel must not invoke JIT compilation')
-extension.load=deny_jit
+from gsplat_extension import check_forward_backward,load_qualified_extension
+library=load_qualified_extension()
 import gsplat
-from gsplat.cuda import _backend
-library=Path(_backend._C.__file__);assert hashlib.sha256(library.read_bytes()).hexdigest()=='90505a67373880ca6d265616d8643bd0b48b992bb7be42ad34cbd7aff79a84e6'
-means=torch.tensor([[0.,0.,3.],[.2,0.,3.]],device='cuda',requires_grad=True)
-quats=torch.tensor([[1.,0.,0.,0.],[1.,0.,0.,0.]],device='cuda')
-scales=torch.full((2,3),.1,device='cuda');opacities=torch.full((2,),.8,device='cuda');colors=torch.tensor([[1.,0.,0.],[0.,1.,0.]],device='cuda')
-viewmats=torch.eye(4,device='cuda')[None];intrinsics=torch.tensor([[[30.,0.,16.],[0.,30.,16.],[0.,0.,1.]]],device='cuda')
-rgb,alpha,_=gsplat.rasterization(means,quats,scales,opacities,colors,viewmats,intrinsics,32,32)
-assert torch.isfinite(rgb).all() and alpha.max()>0
-rgb.sum().backward();assert means.grad is not None and torch.isfinite(means.grad).all();torch.cuda.synchronize()
+check_forward_backward()
 result={'container_cpu_budget':container_cpu_budget(),'torch_threads':torch.get_num_threads(),'gpu_memory_mib':torch.cuda.get_device_properties(0).total_memory/2**20,'allocator_configuration':os.environ.get('PYTORCH_CUDA_ALLOC_CONF'),'status':'gpu_forward_backward_passed','device':torch.cuda.get_device_name(0),'capability':list(torch.cuda.get_device_capability(0)),'torch':torch.__version__,'gsplat':gsplat.__version__,'extension_sha256':hashlib.sha256(library.read_bytes()).hexdigest(),'requested_training_steps':int(os.environ['REQUESTED_TRAINING_STEPS']),'training_views':cache['training_views'],'evaluation_views':cache['evaluation_views'],'camera_optimizer':os.environ['CAMERA_OPTIMIZER_MODE'],'image_cache':'cpu_uint8','colmap_model':str(model),'input_model_files':json.loads(os.environ['SPLAT_INPUT_MODEL_HASHES_JSON'])}
 (work/'native-gpu-ready.json').write_text(json.dumps(result,indent=2)+chr(10));print(json.dumps(result,indent=2),flush=True)
 READY
