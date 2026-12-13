@@ -163,13 +163,17 @@ def test_shell_repository_root_follows_the_new_script_depth() -> None:
 
 
 def test_quoted_bare_names_follow_the_move_from_the_quoting_file() -> None:
-    """A quoted bare name is relative to the quoting file when the target is below it."""
+    """A quoted file name is relative to the quoting file when the target is below it.
+
+    A quoted module name stays bare only when the module sits directly in the quoting file's
+    package. Otherwise it is complete, because a dotted name has no relative form.
+    """
     plan = _plan("pkg/sorted_report.py pkg/report/build.py", ["pkg/sorted_report.py"])
     text = "Run `sorted_report.py` or `sorted_report`.\n"
     docstring = '"""Uses ``sorted_report`` and :mod:`sorted_report`."""\n'
 
-    assert (
-        _rewrite(text, "pkg/README.md", plan) == "Run `report/build.py` or `report.build`.\n"
+    assert _rewrite(text, "pkg/README.md", plan) == (
+        "Run `report/build.py` or `pkg.report.build`.\n"
     )
     assert _rewrite(text, "docs/guide.md", plan) == (
         "Run `pkg/report/build.py` or `pkg.report.build`.\n"

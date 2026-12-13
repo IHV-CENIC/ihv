@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The file mover now writes the complete name of a moved module in a document or docstring. A
+  module in the same package as the quoting file keeps its bare name. Before, the tool wrote
+  the name relative to the folder of the quoting file. In `ingestion/ARCHITECTURE.md`, that
+  gave `dagster.upload_watcher.sensor`, which looks like a module of the third-party `dagster`
+  package.
 - The Splat patch planner now checks the support in each tile's core before GPU admission. The
   compositor keeps only the core, so a tile whose selected views support fewer than 100 core
   points gets the `insufficient_core_support` hold. Each tile reports its core point counts. On

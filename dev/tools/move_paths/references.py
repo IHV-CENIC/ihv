@@ -97,9 +97,11 @@ def _quoted_name_edits(
 ) -> None:
     """Rewrite each bare file or module name that a document or docstring quotes.
 
-    The new name is relative to the quoting file's new folder or package when the target is
-    below it, and complete otherwise. A Sphinx role such as ``:mod:`name``` gets the
-    complete name, because Sphinx looks it up that way.
+    A file name becomes relative to the quoting file's new folder when the target is below
+    it, and complete otherwise. A module name stays bare only when the module sits directly
+    in the quoting file's package, and is complete otherwise, because a dotted name has no
+    relative form. A Sphinx role such as ``:mod:`name``` gets the complete name, because
+    Sphinx looks it up that way.
     """
     home = posixpath.dirname(plan.new_path(path))
     package = dotted_name(home) if home else None
@@ -116,8 +118,8 @@ def _quoted_name_edits(
                 relative = posixpath.relpath(target, home or ".")
                 new = target if complete or relative.startswith("..") else relative
             elif (module := plan.quoted_modules.get(name)) is not None:
-                prefix = f"{package}." if package and not complete else ""
-                new = module.removeprefix(prefix)
+                parent, _, leaf = module.rpartition(".")
+                new = leaf if parent == package and not complete else module
             else:
                 continue
             edits.add(match.start(1), match.end(1), new)

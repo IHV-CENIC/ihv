@@ -97,7 +97,10 @@ such as `GIS/` to `gis/`. The tool moves the paths and rewrites these tracked re
   the `..` count of its new folder
 - paths that Python code joins from two or more string parts, such as
   `REPO_ROOT / "gis" / "kmz"`
-- relative Markdown paths and links, and bare file names that a document or docstring quotes
+- relative Markdown paths and links, and bare file and module names that a document or
+  docstring quotes. A quoted module name stays bare only for a module in the quoting file's own
+  package. Any other module gets its complete name, such as
+  `ingestion.dagster.upload_watcher.sensor`.
 
 Each rule reads the original text, so no rule rewrites the output of another rule. A line that
 already names the new path, such as a note that records the move, keeps its old path. Below an
