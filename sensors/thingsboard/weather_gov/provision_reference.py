@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any
 
 from sensors.thingsboard import thingsboard_reference_device as _reference_device
-from sensors.thingsboard import weather_gov_reference_device as _device_profile
-from sensors.thingsboard import weather_gov_station as station_policy
-from sensors.thingsboard import weather_gov_sync_deployment as sync_deployment
+from sensors.thingsboard.weather_gov import reference_device as _device_profile
+from sensors.thingsboard.weather_gov import station as station_policy
+from sensors.thingsboard.weather_gov import sync_deployment
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 from common.io.json_helpers import emit_json_report

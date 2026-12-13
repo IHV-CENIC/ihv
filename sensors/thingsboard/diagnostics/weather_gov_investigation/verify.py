@@ -7,8 +7,8 @@ from sensors.thingsboard.thingsboard_auth import (
     THINGSBOARD_CREDENTIALS_PATH,
 )
 from sensors.thingsboard.thingsboard_transport import session_request
-from sensors.thingsboard.weather_gov_observations import fetch_station_observations
-from sensors.thingsboard.weather_gov_telemetry import observation_telemetry_records
+from sensors.thingsboard.weather_gov.observations import fetch_station_observations
+from sensors.thingsboard.weather_gov.telemetry import observation_telemetry_records
 
 p = Path("tmp/weather-gov-investigation/expected.json")
 if not p.exists():

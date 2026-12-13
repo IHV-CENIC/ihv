@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
     [
         ("sensors.purpleair.sync", "--dry-run"),
         ("sensors.purpleair.service", "--interval-seconds"),
-        ("sensors.thingsboard.weather_gov_observation_sync", "--lookback-days"),
+        ("sensors.thingsboard.weather_gov.observation_sync", "--lookback-days"),
     ],
 )
 def test_image_sources_run_collectors(tmp_path: Path, module: str, option: str) -> None:

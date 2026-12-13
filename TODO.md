@@ -729,7 +729,7 @@ done.
       plan lists the items that wait on our decisions and the images whose code moved.
       [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
-<!-- working-on: Rename `yolo/` to `vision/`, then rebuild, pin, and deploy each image that copies it. -->
+<!-- working-on: Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its image. -->
 
 - [/] Finish the reorganization items that waited on our decisions. We chose to rename `GIS/`
   to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
@@ -744,8 +744,11 @@ done.
     together.
   - [ ] Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image.
   - [ ] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images.
-  - [ ] Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its
-        image.
+  - [/] Move the weather.gov collector to `sensors/thingsboard/weather_gov/`, then pin its
+    image. The move is in main. Next, pin the collectors image that CI builds from it in
+    `weather-gov-observation-sync.yaml`, and apply that manifest. Until then, do not apply the
+    manifest or run `provision_reference`, because the pinned image has only the old module
+    path.
   - [/] Remove the Dagster `map/postgres/__init__.py` touch with the next Dagster deploy. The
     change is in main. It deploys with the Dagster image that CI builds for the `gis/` rename.
 

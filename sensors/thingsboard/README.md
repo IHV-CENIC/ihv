@@ -15,26 +15,27 @@ The [legacy HTTP endpoint](http://thingsboard.nrp-nautilus.io:8080/) also serves
 
 The modules at the folder root are shared by every workflow: authentication, transport,
 telemetry reads and writes, device queries, and dashboard variables. Each subfolder holds one
-workflow. The first three hold telemetry that we derive or replay into ThingsBoard. The last
-three operate the tenant and its native stack. Each subfolder imports the root modules, and no
-root module imports a subfolder. The Weather.gov collector modules also stay at the root,
-because the collector image stages them by these paths.
+workflow. The first three hold telemetry that we derive or replay into ThingsBoard. The next
+three operate the tenant and its native stack. `weather_gov/` archives Weather.gov station
+observations in a reference device. Each subfolder imports the root modules, and no root module
+imports a subfolder.
 
-| Folder            | Contents                                                                                                                                                                                                                                                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gdd/`            | Growing degree days. `daily_contract.py` sets the seasons, the vineyard calendar, and the ATMOS 41 and KSTS device IDs. The `block_*` modules build corrected block series. The `hybrid_*` modules fill ATMOS gaps with KSTS temperatures. The `ksts_*` modules read the NOAA reference station archive. |
-| `rainfall/`       | Rolling-rainfall calculated fields on the ATMOS 41: the field contract, the missing-only backfill, and the reconcile command.                                                                                                                                                                            |
-| `apogee_uv/`      | Apogee SU-221 UV replay: `records.py` decodes packets, `replay_sources.py` reads ThingsBoard, `replay_execution.py` writes, and `backfill.py` is the command.                                                                                                                                            |
-| `rule_chains/`    | Root rule-chain updates: the shared `command.py`, `metadata.py`, and `scripts.py`, the ATMOS 41 normalizer and sensor sanitizer plans, their `sync_*` commands, and the two checked-in JavaScript transforms.                                                                                            |
-| `upgrade_backup/` | The guarded pre-upgrade backup and clone drill. `backup.py` is the command, and it streams `backup_remote.sh` and `drill_remote.sh` into the manager container. See the [upgrade runbook](UPGRADE.md).                                                                                                   |
-| `kafka/`          | Kafka topic durability: `state.py` parses captured output, `plan.py` builds the plan, `kubernetes_io.py` reads and changes the cluster, and `topic_durability.py` is the command.                                                                                                                        |
+| Folder            | Contents                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gdd/`            | Growing degree days. `daily_contract.py` sets the seasons, the vineyard calendar, and the ATMOS 41 and KSTS device IDs. The `block_*` modules build corrected block series. The `hybrid_*` modules fill ATMOS gaps with KSTS temperatures. The `ksts_*` modules read the NOAA reference station archive.         |
+| `rainfall/`       | Rolling-rainfall calculated fields on the ATMOS 41: the field contract, the missing-only backfill, and the reconcile command.                                                                                                                                                                                    |
+| `apogee_uv/`      | Apogee SU-221 UV replay: `records.py` decodes packets, `replay_sources.py` reads ThingsBoard, `replay_execution.py` writes, and `backfill.py` is the command.                                                                                                                                                    |
+| `rule_chains/`    | Root rule-chain updates: the shared `command.py`, `metadata.py`, and `scripts.py`, the ATMOS 41 normalizer and sensor sanitizer plans, their `sync_*` commands, and the two checked-in JavaScript transforms.                                                                                                    |
+| `upgrade_backup/` | The guarded pre-upgrade backup and clone drill. `backup.py` is the command, and it streams `backup_remote.sh` and `drill_remote.sh` into the manager container. See the [upgrade runbook](UPGRADE.md).                                                                                                           |
+| `kafka/`          | Kafka topic durability: `state.py` parses captured output, `plan.py` builds the plan, `kubernetes_io.py` reads and changes the cluster, and `topic_durability.py` is the command.                                                                                                                                |
+| `weather_gov/`    | Weather.gov reference station: `station.py` picks the nearest station, `client.py` and `observations.py` read the API, `observation_pages.py` and `telemetry.py` decode it, and `observation_sync.py` is the collector command. `provision_reference.py` creates the reference device and deploys the collector. |
 
 The `backfill_*` modules in `gdd/` are the commands. Run each one with
 `python -m sensors.thingsboard.gdd.<module>`.
 
 ## Weather.gov image and module contract
 
-The collector runs `sensors.thingsboard.weather_gov_observation_sync`. Each qualified image
+The collector runs `sensors.thingsboard.weather_gov.observation_sync`. Each qualified image
 imports this module and starts its CLI through the shared failure harness. No qualified image
 imports the older `dashboard.thingsboard.weather_gov_observation_sync` path.
 

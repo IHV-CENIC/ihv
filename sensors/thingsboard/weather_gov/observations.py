@@ -12,11 +12,11 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import quote, urlencode
 
-from sensors.thingsboard.weather_gov_client import (
+from sensors.thingsboard.weather_gov.client import (
     WEATHER_GOV_BASE_URL as _WEATHER_GOV_BASE_URL,
     fetch_json as _fetch_json,
 )
-from sensors.thingsboard.weather_gov_observation_pages import (
+from sensors.thingsboard.weather_gov.observation_pages import (
     decode_observation_page as _decode_observation_page,
 )
 from common.values.time_helpers import format_aware_rfc3339 as _format_aware_rfc3339

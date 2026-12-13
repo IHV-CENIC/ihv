@@ -8,4 +8,4 @@ COPY common/ /app/common/
 USER 65532:65532
 RUN python -m sensors.purpleair.sync --help >/dev/null \
     && python -m sensors.purpleair.service --help >/dev/null \
-    && python -m sensors.thingsboard.weather_gov_observation_sync --help >/dev/null
+    && python -m sensors.thingsboard.weather_gov.observation_sync --help >/dev/null

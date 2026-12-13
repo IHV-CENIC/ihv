@@ -17,7 +17,9 @@ from k8s.runtime.manifest_namespace import render_manifest_namespace
 
 NAMESPACE = "ihv-cenic"
 SECRET_NAME = "ihv-weather-gov-reference"
-CRONJOB_MANIFEST_PATH = Path(__file__).with_name("k8s") / "weather-gov-observation-sync.yaml"
+CRONJOB_MANIFEST_PATH = (
+    Path(__file__).parent.parent / "k8s" / "weather-gov-observation-sync.yaml"
+)
 
 
 def deploy_sync(*, token: str, namespace: str = NAMESPACE) -> None:

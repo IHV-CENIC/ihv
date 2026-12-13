@@ -83,7 +83,7 @@ spec:
                 - --
                 - python
                 - -m
-                - sensors.thingsboard.weather_gov_observation_sync
+                - sensors.thingsboard.weather_gov.observation_sync
               args:
                 - --station
                 - KSTS

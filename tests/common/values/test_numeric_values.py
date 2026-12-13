@@ -12,7 +12,7 @@ from sensors.purpleair import api_telemetry as purpleair_api_telemetry
 from sensors.purpleair import telemetry as purpleair_telemetry
 from sensors.purpleair import telemetry_values as purpleair_telemetry_values
 from sensors.thingsboard import ts_kv
-from sensors.thingsboard import weather_gov_telemetry
+from sensors.thingsboard.weather_gov import telemetry as weather_gov_telemetry
 from sensors.thingsboard.gdd import block_series
 from sensors.thingsboard.gdd import block_telemetry
 from sensors.thingsboard.gdd import ksts_daily_summary_gaps

@@ -8,8 +8,8 @@ from sensors.thingsboard.thingsboard_auth import (
     THINGSBOARD_CREDENTIALS_PATH,
 )
 from sensors.thingsboard.thingsboard_transport import session_request
-from sensors.thingsboard.weather_gov_observations import fetch_station_observations
-from sensors.thingsboard.weather_gov_telemetry import observation_telemetry_records
+from sensors.thingsboard.weather_gov.observations import fetch_station_observations
+from sensors.thingsboard.weather_gov.telemetry import observation_telemetry_records
 from sensors.thingsboard.thingsboard_device_telemetry import upload_telemetry
 
 s = load_authenticated_session(THINGSBOARD_CREDENTIALS_PATH)

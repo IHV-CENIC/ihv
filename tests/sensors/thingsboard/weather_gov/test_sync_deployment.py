@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from common.io import kubectl
-from sensors.thingsboard import weather_gov_sync_deployment as sync_deployment
+from sensors.thingsboard.weather_gov import sync_deployment
 from tests.support.k8s_manifest_support import pod_spec_of
 
 
@@ -33,7 +33,7 @@ def test_hourly_sync_manifest_uses_image_and_private_secret() -> None:
     assert container["command"][3:] == [
         "python",
         "-m",
-        "sensors.thingsboard.weather_gov_observation_sync",
+        "sensors.thingsboard.weather_gov.observation_sync",
     ]
     assert container["args"] == [
         "--station",
@@ -93,7 +93,7 @@ def test_deployment_binds_the_requested_namespace(
 
 def test_pinned_collector_entrypoint_has_native_image_qualification() -> None:
     """Keep the immutable image and module paired with native startup evidence."""
-    root = Path(__file__).resolve().parents[3]
+    root = Path(__file__).resolve().parents[4]
     qualification = json.loads(
         (root / "tests/fixtures/weather-gov-image-entrypoints.json").read_text()
     )

@@ -14,22 +14,22 @@ import os
 from sensors.thingsboard.thingsboard_device_telemetry import (
     upload_telemetry as _upload_telemetry,
 )
-from sensors.thingsboard.weather_gov_observations import (
+from sensors.thingsboard.weather_gov.observations import (
     fetch_station_observations as _fetch_station_observations,
 )
-from sensors.thingsboard.weather_gov_observations import (
+from sensors.thingsboard.weather_gov.observations import (
     format_utc_timestamp as _format_utc_timestamp,
 )
-from sensors.thingsboard.weather_gov_station import (
+from sensors.thingsboard.weather_gov.station import (
     REFERENCE_STATION_ID as _REFERENCE_STATION_ID,
 )
-from sensors.thingsboard.weather_gov_telemetry import (
+from sensors.thingsboard.weather_gov.telemetry import (
     HUMIDITY_KEY as _HUMIDITY_KEY,
 )
-from sensors.thingsboard.weather_gov_telemetry import (
+from sensors.thingsboard.weather_gov.telemetry import (
     TEMPERATURE_KEY as _TEMPERATURE_KEY,
 )
-from sensors.thingsboard.weather_gov_telemetry import (
+from sensors.thingsboard.weather_gov.telemetry import (
     observation_telemetry_records as _observation_telemetry_records,
 )
 from common.io.json_helpers import emit_json_report

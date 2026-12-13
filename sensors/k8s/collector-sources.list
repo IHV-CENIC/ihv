@@ -17,10 +17,10 @@ sensors/purpleair/telemetry_values.py
 sensors/thingsboard/thingsboard_device_telemetry.py
 sensors/thingsboard/thingsboard_telemetry_batches.py
 sensors/thingsboard/thingsboard_transport.py
-sensors/thingsboard/weather_gov_client.py
-sensors/thingsboard/weather_gov_observation_pages.py
-sensors/thingsboard/weather_gov_observation_sync.py
-sensors/thingsboard/weather_gov_observations.py
-sensors/thingsboard/weather_gov_station.py
-sensors/thingsboard/weather_gov_telemetry.py
+sensors/thingsboard/weather_gov/client.py
+sensors/thingsboard/weather_gov/observation_pages.py
+sensors/thingsboard/weather_gov/observation_sync.py
+sensors/thingsboard/weather_gov/observations.py
+sensors/thingsboard/weather_gov/station.py
+sensors/thingsboard/weather_gov/telemetry.py
 sensors/transport/http_transport.py

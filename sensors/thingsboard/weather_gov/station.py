@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 import math
 
-from sensors.thingsboard.weather_gov_client import (
+from sensors.thingsboard.weather_gov.client import (
     WEATHER_GOV_BASE_URL as _WEATHER_GOV_BASE_URL,
     fetch_json as _fetch_json,
 )

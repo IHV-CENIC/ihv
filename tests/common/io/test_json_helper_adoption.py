@@ -157,9 +157,9 @@ THINGSBOARD_INSERTION_ORDER_JSON_REPORTERS = (
     "sensors/thingsboard/gdd/backfill_hybrid.py",
     "sensors/thingsboard/gdd/backfill_ksts_daily_summary_gaps.py",
     "sensors/thingsboard/gdd/backfill_ksts_historical.py",
-    "sensors/thingsboard/provision_weather_gov_reference.py",
+    "sensors/thingsboard/weather_gov/provision_reference.py",
     "sensors/thingsboard/rainfall/calculated_field.py",
-    "sensors/thingsboard/weather_gov_observation_sync.py",
+    "sensors/thingsboard/weather_gov/observation_sync.py",
     "sensors/dashboard/thingsboard/widget_type_provisioning.py",
 )
 

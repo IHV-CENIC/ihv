@@ -253,9 +253,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/chirpstack/milesight/test_em500_co2_reconciliation_proofs.py`           | persisted EM500 and fleet reconciliation artifacts                                |
 | `sensors/chirpstack/test_apogee_uv_codec.py`                                     | UV sink sources, shared uplinks, correlation boundaries                           |
 | `sensors/thingsboard/apogee_uv/test_backfill.py`                                 | direct UV records, sources, and replay runtime                                    |
-| `sensors/thingsboard/test_weather_gov_observation_sync.py`                       | collector composition and RFC3339 owner boundaries                                |
-| `sensors/thingsboard/test_weather_gov_provisioning.py`                           | KSTS profile, device, backfill, and CLI ownership                                 |
-| `sensors/thingsboard/test_weather_gov_sync_deployment.py`                        | collector manifest, staging, and importability                                    |
+| `sensors/thingsboard/weather_gov/test_observation_sync.py`                       | collector composition and RFC3339 owner boundaries                                |
+| `sensors/thingsboard/weather_gov/test_provisioning.py`                           | KSTS profile, device, backfill, and CLI ownership                                 |
+| `sensors/thingsboard/weather_gov/test_sync_deployment.py`                        | collector manifest, staging, and importability                                    |
 | `sensors/purpleair/test_collection.py`                                           | shared value/time validation and sink normalization                               |
 | `sensors/purpleair/provisioning/test_provisioning.py`                            | PurpleAir env, Influx lifecycle, and sink boundaries                              |
 | `sensors/purpleair/test_deployment.py`                                           | Secret collector and shared JSON/time import closure                              |

@@ -6,11 +6,11 @@ from datetime import datetime, timezone
 
 import pytest
 
-from sensors.thingsboard import weather_gov_client as client
-from sensors.thingsboard import weather_gov_observation_pages as observation_pages
-from sensors.thingsboard import weather_gov_observations as observations
-from sensors.thingsboard import weather_gov_station as station_policy
-from sensors.thingsboard import weather_gov_telemetry as telemetry
+from sensors.thingsboard.weather_gov import client
+from sensors.thingsboard.weather_gov import observation_pages
+from sensors.thingsboard.weather_gov import observations
+from sensors.thingsboard.weather_gov import station as station_policy
+from sensors.thingsboard.weather_gov import telemetry
 
 
 def test_nearest_station_is_ranked_by_vineyard_distance() -> None:

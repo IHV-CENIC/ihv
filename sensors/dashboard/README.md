@@ -266,20 +266,20 @@ credentials.
   `backfill_ksts_daily_summary_gaps.py`: official NCEI Data Service recovery and exact-readback
   ownership for missing KSTS daily summary temperatures
 
-- `sensors/thingsboard/weather_gov_station.py`: the station identity, GeoJSON adaptation,
+- `sensors/thingsboard/weather_gov/station.py`: the station identity, GeoJSON adaptation,
   vineyard-distance ranking, and nearest-station owner over the repository shared unit-selected
   Haversine calculation
 
-- `sensors/thingsboard/weather_gov_observation_pages.py`: Weather.gov observation feature,
+- `sensors/thingsboard/weather_gov/observation_pages.py`: Weather.gov observation feature,
   timestamp, and next-page adaptation with explicit response-shape validation
 
-- `sensors/thingsboard/weather_gov_client.py`: shared Weather.gov base URL, request headers,
+- `sensors/thingsboard/weather_gov/client.py`: shared Weather.gov base URL, request headers,
   timeout, and empty-response policy for station and observation requests
 
-- `sensors/thingsboard/weather_gov_observations.py`: observation-window, bounded pagination,
+- `sensors/thingsboard/weather_gov/observations.py`: observation-window, bounded pagination,
   and timestamp-deduplication ownership over the repository aware-RFC3339 parser and renderer
 
-- `sensors/thingsboard/weather_gov_telemetry.py`: the source-object temperature/humidity bounds
+- `sensors/thingsboard/weather_gov/telemetry.py`: the source-object temperature/humidity bounds
   and ThingsBoard telemetry-record adaptation owner using the repository strict
   RFC3339-to-Unix-millisecond conversion
 
@@ -295,21 +295,21 @@ credentials.
   creation, ID extraction, server-attribute writes, access-token reads, and explicit
   Public-customer assignment shared by repository-owned reference devices
 
-- `sensors/thingsboard/weather_gov_observation_sync.py`: the thin package command for the
+- `sensors/thingsboard/weather_gov/observation_sync.py`: the thin package command for the
   rolling KSTS window. It selects that window through the repository aware-RFC3339 parser. It
   composes the source and sink owners. It emits the run report through the staged repository
   JSON owner
 
-- `sensors/thingsboard/weather_gov_reference_device.py`: the immutable KSTS reference-device
+- `sensors/thingsboard/weather_gov/reference_device.py`: the immutable KSTS reference-device
   profile and station/distance provenance-attribute owner
 
 - `common/io/kubectl.py`: checked, captured kubectl execution and stdin-only rendered-manifest
   application, shared by the collector deployments and other operator commands
 
-- `sensors/thingsboard/weather_gov_sync_deployment.py`: the scoped device-token Secret, and
+- `sensors/thingsboard/weather_gov/sync_deployment.py`: the scoped device-token Secret, and
   hourly Kubernetes collector deployment composition owner
 
-- `sensors/thingsboard/provision_weather_gov_reference.py`: the thin package command that
+- `sensors/thingsboard/weather_gov/provision_reference.py`: the thin package command that
   composes station resolution, reference-device provisioning, and collector deployment
 
 - `sensors/thingsboard/k8s/weather-gov-observation-sync.yaml`: the bounded, non-root hourly
@@ -2003,30 +2003,32 @@ sources plus ATMOS 41 were already public. Anonymous viewers use
 range. The dedicated collector therefore re-fetches the last eight days hourly and writes
 timestamped batches through the scoped HTTP token of the reference device. Its verification Job
 archived 2,166 observations with valid Celsius temperature and relative humidity. The hourly
-IHV archive preserves that rolling window forward. `weather_gov_observation_pages` owns
-response-shape and pagination-link adaptation, while `weather_gov_observations` owns the
-bounded page loop and timestamp deduplication. `weather_gov_client` owns shared source request
+IHV archive preserves that rolling window forward.
+`sensors.thingsboard.weather_gov.observation_pages` owns response-shape and pagination-link
+adaptation, while `sensors.thingsboard.weather_gov.observations` owns the bounded page loop and
+timestamp deduplication. `sensors.thingsboard.weather_gov.client` owns shared source request
 policy. Shared GET/JSON mechanics live in `http_transport`, without a compatibility export from
-the source owner. `weather_gov_telemetry` owns source-object shape and physical bounds, while
-`common.values.numeric_values` owns repository-wide non-boolean finite-float coercion.
-`common.values.time_helpers` owns strict timezone-qualified parsing, UTC query rendering, and
-exact Unix-millisecond conversion. Weather.gov owners retain malformed-row skipping,
-source-window bounds, and CLI diagnostics. `thingsboard_telemetry_batches` owns positive-size
-validation and order-preserving request partitioning. `thingsboard_device_telemetry` owns
-device-scoped endpoint adaptation and is also consumed directly by the historical archive
-backfill, while `thingsboard_transport` owns its bounded HTTP/JSON execution. Station discovery
-and vineyard-distance ranking remain in `weather_gov_station`, which reuses the exact kilometre
-policy in `common.values.geographic_distance`. Sorter and map-ingestion distance consumers
-select the same owner metre policy. The collector CLI retains only time-window selection and
-report composition, with insertion-order emission delegated to `common.io.json_helpers`. Its
-image contains every direct Python owner used by the package command, including the shared
+the source owner. `sensors.thingsboard.weather_gov.telemetry` owns source-object shape and
+physical bounds, while `common.values.numeric_values` owns repository-wide non-boolean
+finite-float coercion. `common.values.time_helpers` owns strict timezone-qualified parsing, UTC
+query rendering, and exact Unix-millisecond conversion. Weather.gov owners retain malformed-row
+skipping, source-window bounds, and CLI diagnostics. `thingsboard_telemetry_batches` owns
+positive-size validation and order-preserving request partitioning.
+`thingsboard_device_telemetry` owns device-scoped endpoint adaptation and is also consumed
+directly by the historical archive backfill, while `thingsboard_transport` owns its bounded
+HTTP/JSON execution. Station discovery and vineyard-distance ranking remain in
+`sensors.thingsboard.weather_gov.station`, which reuses the exact kilometre policy in
+`common.values.geographic_distance`. Sorter and map-ingestion distance consumers select the
+same owner metre policy. The collector CLI retains only time-window selection and report
+composition, with insertion-order emission delegated to `common.io.json_helpers`. Its image
+contains every direct Python owner used by the package command, including the shared
 geographic-distance, JSON, numeric, time, source-transport, and ThingsBoard-transport
 dependencies.
 
 Provision or refresh the device-scoped collector with:
 
 ```bash
-python -m sensors.thingsboard.provision_weather_gov_reference \
+python -m sensors.thingsboard.weather_gov.provision_reference \
   --apply \
   --make-public
 ```
@@ -2036,9 +2038,10 @@ The command never checks the access token into the repository. It stores it in t
 The shared collector image contains the Python modules. See the
 [collector build instructions](../purpleair/README.md#deploy-the-collector) before changing
 source. `thingsboard_reference_device` owns the shared ThingsBoard lifecycle and is consumed
-directly by both provisioning and historical backfills. `weather_gov_reference_device` owns
-only the KSTS profile and provenance attributes, while `weather_gov_sync_deployment` alone
-handles the secret-bearing kubectl flow. The live reference device ID is
+directly by both provisioning and historical backfills.
+`sensors.thingsboard.weather_gov.reference_device` owns only the KSTS profile and provenance
+attributes, while `sensors.thingsboard.weather_gov.sync_deployment` alone handles the
+secret-bearing kubectl flow. The live reference device ID is
 `30ce38f0-8b72-11f1-8f07-39f8212df08f`. The explicit `--make-public` flag keeps this public
 NOAA source visible on the already-public comparison dashboard. Omit it for a private
 dashboard.

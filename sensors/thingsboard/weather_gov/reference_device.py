@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from sensors.thingsboard.thingsboard_reference_device import ReferenceDeviceProfile
-from sensors.thingsboard.weather_gov_station import (
+from sensors.thingsboard.weather_gov.station import (
     VINEYARD_LATITUDE,
     VINEYARD_LONGITUDE,
     WeatherStation,

@@ -62,7 +62,7 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
         "sensors/thingsboard/k8s/weather-gov-observation-sync.yaml": [
             "python",
             "-m",
-            "sensors.thingsboard.weather_gov_observation_sync",
+            "sensors.thingsboard.weather_gov.observation_sync",
         ],
         "k8s/monitoring/chirpstack-archive-backup-deadman.yaml": [
             "python3",

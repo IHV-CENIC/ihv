@@ -12,7 +12,7 @@ import pytest
 
 from sensors.transport import http_transport
 from sensors.purpleair import source as purpleair_source
-from sensors.thingsboard import weather_gov_observations, weather_gov_station
+from sensors.thingsboard.weather_gov import observations, station as weather_gov_station
 
 from tests.support.http_response_support import FakeHTTPResponse
 
@@ -164,8 +164,8 @@ def test_source_domains_do_not_expose_transport_compatibility_surfaces() -> None
     assert "_api_json" not in purpleair_source.__dict__
     assert "JsonFetcher" not in purpleair_source.__dict__
     assert "ApiJsonFetcher" not in purpleair_source.__dict__
-    assert "get_json" not in weather_gov_observations.__dict__
-    assert "JsonFetcher" not in weather_gov_observations.__dict__
+    assert "get_json" not in observations.__dict__
+    assert "JsonFetcher" not in observations.__dict__
 
 
 def test_weather_gov_discovery_and_pages_share_request_policy(
@@ -198,15 +198,13 @@ def test_weather_gov_discovery_and_pages_share_request_policy(
     station = weather_gov_station.resolve_nearest_station()
     moment = datetime(2026, 9, 8, tzinfo=timezone.utc)
     assert (
-        weather_gov_observations.fetch_station_observations(
-            station.station_id, start=moment, end=moment
-        )
+        observations.fetch_station_observations(station.station_id, start=moment, end=moment)
         == []
     )
     assert [request.full_url for request, _ in calls] == [
         "https://api.weather.gov/points/38.4553,-122.8992",
         "https://api.weather.gov/stations",
-        weather_gov_observations.station_observations_url("KSTS", start=moment, end=moment),
+        observations.station_observations_url("KSTS", start=moment, end=moment),
         "https://api.weather.gov/next",
     ]
     for request, timeout in calls:

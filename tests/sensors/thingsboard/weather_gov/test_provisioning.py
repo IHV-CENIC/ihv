@@ -11,10 +11,10 @@ from typing import Any
 import pytest
 
 from sensors.thingsboard.gdd import backfill_ksts_historical as ksts_backfill
-from sensors.thingsboard import provision_weather_gov_reference as provision
+from sensors.thingsboard.weather_gov import provision_reference as provision
 from sensors.thingsboard import thingsboard_reference_device as reference_device
-from sensors.thingsboard import weather_gov_reference_device as device_profile
-from sensors.thingsboard import weather_gov_station as station_policy
+from sensors.thingsboard.weather_gov import reference_device as device_profile
+from sensors.thingsboard.weather_gov import station as station_policy
 from tests.support.thingsboard_test_support import probe_session
 
 
@@ -226,9 +226,9 @@ def test_provisioner_does_not_reexport_direct_owner_contracts() -> None:
         encoding="utf-8"
     )
     assert "thingsboard_reference_device as _reference_device" in provision_source
-    assert "weather_gov_reference_device as _device_profile" in provision_source
-    assert "weather_gov_sync_deployment as sync_deployment" in provision_source
+    assert "weather_gov import reference_device as _device_profile" in provision_source
+    assert "weather_gov import sync_deployment" in provision_source
     assert "thingsboard_reference_device as _reference_device" in backfill_source
     assert "gdd.daily_contract import" in backfill_source
     assert "REFERENCE_DEVICE_ID" not in backfill_source
-    assert "provision_weather_gov_reference import" not in backfill_source
+    assert "provision_reference" not in backfill_source

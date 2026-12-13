@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The Weather.gov collector modules moved from the `sensors/thingsboard/` root to
+  `sensors/thingsboard/weather_gov/`, and their tests moved to
+  `tests/sensors/thingsboard/weather_gov/`. The modules lost their `weather_gov_` prefix, and
+  `provision_weather_gov_reference.py` is now `provision_reference.py`. The collector CronJob
+  and the collectors image now run `sensors.thingsboard.weather_gov.observation_sync`. The live
+  CronJob keeps the old image and module path until we pin the image that CI builds.
+
 - All 34 live consumers of the IHV failure runtime now run `498566eb`. Two CronJobs ran it from
   December 12. Guarded patches moved the other 32 objects in five groups from 08:15 to 08:24
   UTC, and a read-back found no object on `322a63b4`. The frequent first runs passed. The

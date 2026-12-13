@@ -9,10 +9,10 @@ import sys
 
 import pytest
 
-from sensors.thingsboard import weather_gov_observations as observations
-from sensors.thingsboard import weather_gov_observation_sync as sync
-from sensors.thingsboard import weather_gov_station as station_policy
-from sensors.thingsboard import weather_gov_telemetry as telemetry
+from sensors.thingsboard.weather_gov import observations
+from sensors.thingsboard.weather_gov import observation_sync as sync
+from sensors.thingsboard.weather_gov import station as station_policy
+from sensors.thingsboard.weather_gov import telemetry
 from common.values import time_helpers
 
 
