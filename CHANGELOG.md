@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The Splat profiles now pin `colmap-runner@sha256:a511874a…`, which carries the compiled
+  projection helper. In the image, the geometry audit with the helper and without it gave equal
+  results on the P model. The results also equal a local run on a different CPU type. A profile
+  of the audit found that projection is now 1% of its time. Python work on each observation and
+  the independent track check use most of the rest, so we start no larger native rewrite and
+  add no fingerprint cache. ([record](tmp/tasks/splat/projection-profile-1213/README.md))
+
 - The Splat profiles now pin qualified images. `TRAIN_IMAGE` is the thin trainer
   `splat-trainer@sha256:1bb2b7a7…`, built from Git ref `e4e41674` on the earlier base.
   `COLMAP_IMAGE` is `colmap-runner@sha256:df8a6a4b…`. Both images passed CPU checks of their

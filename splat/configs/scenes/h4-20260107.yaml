@@ -6,7 +6,7 @@ env:
   PVC_NAME: splat-work
   IMAGE_PULL_SECRET_NAME: gitlab-registry-push
 
-  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:df8a6a4b4732a8bdc1acb4f0dbe26c9806a9828ef9fd2319686213ed5c1005d2
+  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:a511874ae5e59deb64debbbbfb24d8374ae6b4fbfdff15315c984ca4f73e9704
   TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer@sha256:1bb2b7a7d2a9224a7978173dbbfa183fd5c6dc0990cc67a2384fece7f2a50bc0
 
   SCENE_ID: H4-2026-01-07

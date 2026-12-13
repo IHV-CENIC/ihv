@@ -807,11 +807,14 @@ done.
       apply to every phase. We add no capacity record until we qualify one.
       [Record](../tmp/tasks/splat/node-exclusion-phases-1212/README.md)
 
-- [ ] Profile remaining Python track processing, hashing and sorting before a larger native
+- [x] Profile remaining Python track processing, hashing and sorting before a larger native
       rewrite. Preserve complete independent validation. Amortize redundant fingerprint reads
       only through verified immutable staging receipts. Include hashing cost in performance
       results. Bake the qualified projection helper into the next runner image through existing
-      build owners.
+      build owners. Done December 13. Projection is 1% of the H4 audit, and hashing is 5%. We
+      start no larger native rewrite and add no fingerprint cache. `COLMAP_IMAGE` pins
+      `colmap-runner@sha256:a511874a…` with the baked helper.
+      [Record](../tmp/tasks/splat/projection-profile-1213/README.md)
 
 - [ ] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
       shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
