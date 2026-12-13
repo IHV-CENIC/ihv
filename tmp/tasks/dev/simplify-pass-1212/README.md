@@ -101,11 +101,14 @@ choice.
     it, so it moves with an image rebuild and pin.
 16. [/] `sensors/chirpstack` (56): `milesight/` (26, done in slice 24). `sensors/influxdb`:
     `operator/` (12).
-17. [/] `ingestion/odm` (58, done in slice 23): `direct/`, `sorted/`, `survey/`.
+17. [/] `ingestion/odm` (58, done in slice 23): `direct/`, `sorted/`, `survey/`. [WAIT]
     `ingestion/dagster` (74): `health/`, `production/`, `sorted/`, `upload_watcher/`,
-    `standalone/`, `review/`.
-18. [ ] `storage/recovery` (47): `protection/` and `mirror/`. `k8s/monitoring`:
-        `prometheus_bridge/`, `alert_audit/`, `external_monitor/`, `rules/`.
+    `standalone/`, `review/`. Wait: `dagster.yaml` loads `dagster_defs` and
+    `dagster_report_queue` by module path, so those two moves need a live apply with the image.
+18. [WAIT] `storage/recovery` (47): `protection/` and `mirror/`. `k8s/monitoring`:
+    `prometheus_bridge/`, `alert_audit/`, `external_monitor/`, `rules/`. Wait: the ODM state
+    and CVAT backend backup CronJobs run their modules by path, so those moves need a live
+    apply.
 19. [/] `ingestion/catalog` (31, done in slice 22), `map/field_capture` (32), `splat/scripts`
     (33), `yolo/scripts` `cvat/`. `ingestion/media` I360 modules (12) to `i360/`, with an I360
     media SDK image rebuild and pin.
