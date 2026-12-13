@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The CVAT gateway and semantic launcher run the images that pipeline #365 built after the
+  `yolo/` to `vision/` rename, and they import `vision.*` from `/app/vision/`. The parked SAM3
+  and YOLO26 shims have the new digests at 0 replicas. The launcher now runs in West, as the
+  West placement change of December 11 asks. The CVAT server keeps its pin, because the two
+  files that its image copies did not change.
 - The sorter warns when an SRT sidecar is a 1 MiB multiple or a DJI sidecar ends inside its
   last record. It warned only at a 4 MiB multiple before, and missed two 1 MiB B-North
   sidecars. ([record](tmp/tasks/splat/route-frames-1213/README.md#truncated-sidecar))

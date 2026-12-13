@@ -17,7 +17,7 @@ docs, so the teams that use the old path can find the new one.
 
 1. [x] Teach the file-move tool the edits we made by hand.
 2. [ ] Rename `GIS/` to `gis/` and `tests/GIS/` to `tests/gis/`.
-3. [ ] Rename `yolo/` to `vision/` and `tests/yolo/` to `tests/vision/`.
+3. [x] Rename `yolo/` to `vision/` and `tests/yolo/` to `tests/vision/`.
 4. [ ] Split `ingestion/dagster/`. `dagster.yaml` names `dagster_defs` and
        `dagster_report_queue` by module path, so the move applies it live.
 5. [ ] Split `storage/recovery/`. The ODM state and CVAT backend backup CronJobs run their

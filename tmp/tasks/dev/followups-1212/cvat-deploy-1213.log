@@ -1,0 +1,37 @@
+== 2026-12-13T10:48:52Z gateway
+service/cvat-serverless-gateway unchanged
+deployment.apps/cvat-serverless-gateway configured
+Waiting for deployment "cvat-serverless-gateway" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "cvat-serverless-gateway" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "cvat-serverless-gateway" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "cvat-serverless-gateway" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "cvat-serverless-gateway" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "cvat-serverless-gateway" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "cvat-serverless-gateway" rollout to finish: 1 old replicas are pending termination...
+deployment "cvat-serverless-gateway" successfully rolled out
+== 2026-12-13T10:49:36Z launcher
+configmap/semantic-launcher-data unchanged
+serviceaccount/cvat-semantic-launcher unchanged
+role.rbac.authorization.k8s.io/cvat-semantic-launcher unchanged
+rolebinding.rbac.authorization.k8s.io/cvat-semantic-launcher unchanged
+deployment.apps/cvat-semantic-launcher configured
+service/cvat-semantic-launcher unchanged
+Waiting for deployment "cvat-semantic-launcher" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "cvat-semantic-launcher" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "cvat-semantic-launcher" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "cvat-semantic-launcher" rollout to finish: 0 of 1 updated replicas are available...
+deployment "cvat-semantic-launcher" successfully rolled out
+== 2026-12-13T10:50:35Z shims
+service/cvat-sam3-shim unchanged
+deployment.apps/cvat-sam3-shim configured
+service/cvat-yolo26-sem-shim unchanged
+deployment.apps/cvat-yolo26-sem-shim configured
+service/cvat-yolo26-seg-shim unchanged
+deployment.apps/cvat-yolo26-seg-shim configured
+cvat-sam3-shim         0     gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-sam3-shim@594183be69d6
+cvat-yolo26-seg-shim   0     gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@b6a8410664a7
+cvat-yolo26-sem-shim   0     gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@b6a8410664a7
+cvat-serverless-gateway diff lines: 0
+cvat-semantic-launcher diff lines: 0
+cvat-sam3-shim diff lines: 0
+cvat-yolo26-shims diff lines: 0

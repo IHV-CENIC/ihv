@@ -742,10 +742,13 @@ done.
         folders and any file type, and it does the edits we made by hand.
   - [/] Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it. The
     rename is in main. Next, pin the Dagster image that CI builds from it, and deploy it.
-  - [/] Rename `yolo/` to `vision/`, then rebuild, pin, and deploy each image that copies it.
-    The rename is in main. The shims, the gateway, and the launcher now load `vision.*` modules
-    from `/app/vision/`. Next, pin each CVAT image that CI builds from it, and deploy them
-    together.
+  - [x] Rename `yolo/` to `vision/`, then rebuild, pin, and deploy each image that copies it.
+        Done December 13. Pipeline #365 built the four CVAT images from `5b74fc23`. The gateway
+        and the semantic launcher run the new digests and import `vision.*` from
+        `/app/vision/`. The parked SAM3 and YOLO26 shims have the new digests at 0 replicas.
+        The launcher also moved to West, as `bff35c29` asks. The CVAT server keeps its pin,
+        because the two files that its image copies did not change.
+        [Deploy log](tmp/tasks/dev/followups-1212/cvat-deploy-1213.log)
   - [ ] Split `ingestion/dagster/`, then apply `dagster.yaml` and pin the new image.
   - [/] Split `storage/recovery/`, then apply the backup CronJobs and pin the new images. The
     split is in main. Next, pin the alert-audit-backup image that CI builds from it in
