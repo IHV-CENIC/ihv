@@ -1064,9 +1064,8 @@ The process and capability scope enhancement belongs to the
 - [WAIT] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained
   dataset and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact
   image digests, and an approved West workspace under the regional storage policy. Preserve
-  existing claims and inputs. Wait: the COLMAP Pod of run
-  `p-2025-10-02-m3m-dji-2-11607065-20261213-native-v1`, which has been Pending since 08:13 UTC
-  on December 13 for lack of free GPU and CPU capacity. A watcher saves its logs.
+  existing claims and inputs. Wait: the next `colmap-runner` build, from the unfiltered
+  pipeline after pipeline #365. Then we rerun with a new run ID in a new isolated folder.
   - Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
     Preserve logs for COLMAP version, matching method, and measured GPU activity.
   - Keep the original missing-frame failure open until the same dataset reaches training with
@@ -1076,3 +1075,8 @@ The process and capability scope enhancement belongs to the
         input has 202 JPG images. `PVC_SUB_PATH` now mounts one claim folder in the COLMAP,
         trainer, and upload Jobs, and local submission no longer applies the claim template to
         an existing claim. [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md)
+  - [x] Stage COLMAP images on scratch only after the S3 download. The first isolated run,
+        `20261213-native-v1`, waited 2.7 hours for a West GPU and then failed at once. The
+        runner copied the empty input folder to scratch before it downloaded the images. In a
+        reused folder the same order gave COLMAP the earlier run's images. Done December 13.
+        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#first-run)

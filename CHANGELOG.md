@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- The COLMAP runner copies its images to node scratch only after the S3 download. Before, an
+  isolated run failed at once in its empty claim folder, and a reused folder gave COLMAP the
+  earlier run's images. The fix comes with the next `colmap-runner` build.
+  ([record](tmp/tasks/splat/fresh-native-run-1213/README.md#first-run))
 - The CVAT gateway and semantic launcher run the images that pipeline #365 built after the
   `yolo/` to `vision/` rename, and they import `vision.*` from `/app/vision/`. The parked SAM3
   and YOLO26 shims have the new digests at 0 replicas. The launcher now runs in West, as the

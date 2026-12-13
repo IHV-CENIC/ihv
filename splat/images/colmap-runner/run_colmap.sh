@@ -39,9 +39,11 @@ main() {
 	# Record environment + key versions into logs for reproducibility.
 	write_versions_json "${WORK_DIR:-/work}/logs/versions.json"
 
-	prepare_image_inputs
-	local images_dir="${PIPELINE_IMAGES_DIR}"
-	local staging_images_dir="$images_dir"
+	# Stage on scratch only after the download below fills the input folder. The shared
+	# prepare_image_inputs copies at once, which fails in an empty isolated claim folder and
+	# hands COLMAP an earlier run's images in a reused one.
+	local staging_images_dir="${IMAGES_DIR:-${WORK_DIR:-/work}/input/images}"
+	local images_dir="$staging_images_dir"
 	local colmap_root="${COLMAP_OUTPUT_DIR:-${WORK_DIR:-/work}/colmap}"
 	local colmap_persist_dir="${COLMAP_PERSIST_DIR:-}"
 	local db="${colmap_root%/}/database.db"
