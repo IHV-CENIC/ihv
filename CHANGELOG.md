@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The Splat full set has a far-camera variant, `full100farhold-v1`. It holds the 16 boundary
+  tiles whose median horizontal camera distance is above 40 m, which removes 65% of the rows
+  more than 4 m from support. The `splat-compositor` image composed the other 84 tiles on a CPU
+  node in 436 seconds. The result has 3,018,352 Gaussians, and its S3 object passed a full
+  readback. The viewer review waits for our approval to publish it.
+  ([record](tmp/tasks/splat/outer-wisps-1213/README.md#variant-composition))
+
 - The 15 new tests for the Splat cohort composer and the gsplat extension check now have
   docstrings. The suite contract that each collected test has a docstring passes again.
 

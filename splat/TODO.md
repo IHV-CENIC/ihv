@@ -726,13 +726,13 @@ done.
       one side, with few supported core points. Every checkpoint reached step 3999.
       [Record](../tmp/tasks/splat/outer-wisps-1213/README.md)
 
-- [ ] Choose a constraint for boundary cells whose cameras are all far away and on one side. A
-      hold at a median camera distance above 40 m removes 65% of the full-set rows more than 4
-      m from support and loses 1.6% of rows. A hold below 1,000 supported core points gives 63%
-      and 1.4%. A training scale limit or a support-distance cut keeps the cells. Build the
-      selected variant from the retained full-set sources, and review it in the viewer next to
-      `full100-v1`. Preserve the current references and the no-height-filter policy.
-      [Wisp record](../tmp/tasks/splat/outer-wisps-1213/README.md#candidate-constraints)
+- [WAIT] Review the far-camera variant `full100farhold-v1` in the viewer next to `full100-v1`.
+  It holds the 16 boundary tiles whose median horizontal camera distance is above 40 m. That
+  removes 65% of the full-set rows more than 4 m from support and loses 1.6% of rows. The
+  variant has 3,018,352 Gaussians, and its S3 object passed a full readback. Preserve the
+  current references and the no-height-filter policy. Wait: our approval to publish the variant
+  to the public viewer catalog, and then our viewer review.
+  [Wisp record](../tmp/tasks/splat/outer-wisps-1213/README.md#variant-composition)
 
 - [WAIT] Finish visual review of the corrected 0.75 4k comparison (`corrected0754k`) and the
   complete P drone composition. Keep the earlier allocation failure and its scoped node
