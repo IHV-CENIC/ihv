@@ -97,8 +97,9 @@ choice.
     `kafka/`. [WAIT] `weather_gov/`. Wait: the collector image stages it and a CronJob names
     it, so it moves with an image rebuild and pin.
 16. [ ] `sensors/chirpstack` (56): `milesight/` (26). `sensors/influxdb`: `operator/` (12).
-17. [ ] `ingestion/odm` (58): `direct/`, `sorted/`, `survey/`. `ingestion/dagster` (74):
-        `health/`, `production/`, `sorted/`, `upload_watcher/`, `standalone/`, `review/`.
+17. [/] `ingestion/odm` (58, done in slice 23): `direct/`, `sorted/`, `survey/`.
+    `ingestion/dagster` (74): `health/`, `production/`, `sorted/`, `upload_watcher/`,
+    `standalone/`, `review/`.
 18. [ ] `storage/recovery` (47): `protection/` and `mirror/`. `k8s/monitoring`:
         `prometheus_bridge/`, `alert_audit/`, `external_monitor/`, `rules/`.
 19. [/] `ingestion/catalog` (31, done in slice 22), `map/field_capture` (32), `splat/scripts`
@@ -278,6 +279,12 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   mover chained two renames when `stac.py` became `stac/search.py` (it wrote
   `ingestion.catalog.stac.search.items`), and we fixed those imports by hand. A direction test
   keeps the adapters apart and lets only `catalog_backends.py` pick one.
+- Slice 23: `ingestion/odm/` gained `survey/` (11 modules), `direct/` (38), and `sorted/` (6),
+  in that layer order. The runner moved to the root, above both families. Two shared names
+  broke the layers: the Big route rule (now the root `area_names.py`) and the RTK summary (now
+  `sorted/rtk_summary.py`). The mover kept old names as aliases in 17 files, and a token-level
+  script renamed them. The geometry guard is read by sibling file name, so that path changed by
+  hand.
 
 ## Images and Mac bundles with changed code
 
@@ -300,3 +307,4 @@ blocks with no domain rules. Tests mirror the source sub-packages.
 - Slice 18 (`yolo/cvat/vineyard_labels`): YOLO26 shim and semantic launcher.
 - Slice 20 (`sensors/thingsboard/apogee_uv/records`): reconciliation.
 - Slice 22 (`ingestion/catalog`): sorter and Dagster.
+- Slice 23 (`ingestion/odm`): Dagster and operations (the big-sets tick).

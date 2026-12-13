@@ -131,7 +131,7 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
     )
     map_bounds_consumers = [
         REPO_ROOT / "ingestion/spatial/boundaries.py",
-        REPO_ROOT / "ingestion/odm/sorted_odm_publication.py",
+        REPO_ROOT / "ingestion/odm/sorted/publication.py",
         REPO_ROOT / "ingestion/spatial/spatial_capture_geometry.py",
     ]
 

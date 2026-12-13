@@ -126,8 +126,8 @@ Range responses and checkpoint setup stay with their only test owner. Runtime de
 recovery rules remain with the standalone readback source.
 
 Sorted-ODM pipeline coverage follows planning, product registration, and physical-source
-identity in the `ingestion/odm/test_sorted_odm_*` family. The shared metadata builder returns a
-fresh report. Grouped-source builders stay with the source suite.
+identity in the `ingestion/odm/sorted/` family. The shared metadata builder returns a fresh
+report. Grouped-source builders stay with the source suite.
 
 CVAT cloud-copy tests separate redirect handling, private publication, and uncertain-write
 reconciliation in the `storage/recovery/test_cvat_cloud_copy_*` family. Every suite explicitly
@@ -136,10 +136,10 @@ uncertain store behavior stay with their only consuming suite. Shared store fixt
 `cvat_cloud_copy_test_support.py`.
 
 Direct-ODM Job tests follow their source owners. The processor suite,
-`ingestion/odm/test_direct_odm_batch_jobs.py`, checks resources, recovery dispatch, GDAL setup,
-and quality options. The transfer suite, `ingestion/odm/test_direct_odm_transfer_jobs.py`,
-checks source selection, same-day grouping, collisions, retry cleanup, and source retention.
-Download scripts run with local rclone sources or executable doubles. The shared suite,
+`ingestion/odm/direct/test_batch_jobs.py`, checks resources, recovery dispatch, GDAL setup, and
+quality options. The transfer suite, `ingestion/odm/direct/test_transfer_jobs.py`, checks
+source selection, same-day grouping, collisions, retry cleanup, and source retention. Download
+scripts run with local rclone sources or executable doubles. The shared suite,
 `ingestion/kubernetes/test_kubernetes_job_owners.py`, checks identity, manifest, and rclone
 helpers across ODM, I360, and COG callers. Both ODM suites use a fresh approved entry from
 `direct_odm_job_test_support.py`. The transfer suite keeps its repeated two-folder same-day
@@ -153,7 +153,7 @@ JupyterHub profile tests follow configuration, image, and notebook workflow cont
 their only suite.
 
 Direct ODM metadata tests follow processor admission, source inventories, and multispectral
-families in `ingestion/odm/test_metadata_*`. Fresh source entries stay with admission.
+families in `ingestion/odm/direct/test_metadata_*`. Fresh source entries stay with admission.
 Synthetic photo setup stays with the family suite. Source hashes, orientation holds, and RTK
 assertions remain explicit.
 
@@ -336,10 +336,10 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/media/test_i360_metadata_attachment.py`                               | I360 attachment, shared digest, integrity, and round trips                        |
 | `yolo/yolo26_shim/test_yolo26_cvat_shim.py`                                      | YOLO26 contract, shared digest, and runtime validation                            |
 | `ingestion/media/test_i360_stitch_jobs.py`                                       | I360 shared transfer-stage and processor-script contracts                         |
-| `ingestion/odm/test_direct_odm_batch_jobs.py`                                    | direct ODM processor resources and recovery dispatch                              |
-| `ingestion/odm/test_direct_odm_transfer_jobs.py`                                 | direct ODM source selection and download execution                                |
+| `ingestion/odm/direct/test_batch_jobs.py`                                        | direct ODM processor resources and recovery dispatch                              |
+| `ingestion/odm/direct/test_transfer_jobs.py`                                     | direct ODM source selection and download execution                                |
 | `ingestion/kubernetes/test_kubernetes_job_owners.py`                             | shared Kubernetes identity, manifest, and rclone owners                           |
-| `ingestion/odm/test_fullres_cog_jobs.py`                                         | COG Job, shared upload-profile, and S3 URI contracts                              |
+| `ingestion/odm/direct/test_fullres_cog_jobs.py`                                  | COG Job, shared upload-profile, and S3 URI contracts                              |
 | `map/scripts/test_i360_media_sdk_image_build.py`                                 | I360 SDK image and shared dependency packaging                                    |
 | `ingestion/media/extractor/test_outputs.py`                                      | extractor object, attachment, and summary owners                                  |
 | `ingestion/storage/test_s3_media_objects.py`                                     | generic S3 object and lister contracts                                            |
@@ -364,11 +364,13 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/intake/test_split_candidate_routes.py`                                | split route eligibility and field precedence                                      |
 | `ingestion/sorting/test_sorted_split_candidate_plan.py`                          | complete split plans with private media assignment and ordered route-safety gates |
 | `ingestion/catalog/test_sorted_datasets.py`                                      | sorted-media metadata and registration flows                                      |
-| `ingestion/odm/test_sorted_odm_*`                                                | direct planning, products, physical sources, and RTK evidence                     |
+| `ingestion/odm/sorted/`                                                          | direct planning, products, physical sources, and RTK evidence                     |
 | `test_odm_import_direction.py`                                                   | no sorting or workflow module imports the ODM pipeline                            |
 | `test_dagster_import_direction.py`                                               | no ingestion package outside `ingestion/dagster/` imports a Dagster module        |
 | `test_leaf_package_import_direction.py`                                          | `ingestion/contracts/` and `ingestion/gps/` import no other ingestion package     |
 | `ingestion/test_package_direction.py`                                            | each listed provider package, such as `media/`, never imports its user package    |
+| `ingestion/catalog/test_package_direction.py`                                    | `live/` and `local/` stay apart, and only `catalog_backends.py` picks one         |
+| `ingestion/odm/test_package_direction.py`                                        | `survey/`, `direct/`, and `sorted/` import only lower ODM layers                  |
 | `ingestion/sorting/metadata_report/test_report.py`                               | report assembly, extraction, CLI, and preview flows                               |
 | `ingestion/sorting/metadata_report/test_owners.py`                               | direct report owners and S3 text transport                                        |
 | `ingestion/sorting/metadata_report/test_inventory.py`                            | sorted S3 inventory filters and fan-out ownership                                 |
@@ -428,10 +430,10 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/review/test_review_action_copy_report.py`                             | approved-copy payload and request/report boundaries                               |
 | `ingestion/review/test_review_action_s3_execution.py`                            | direct copy/delete and rollback request behavior                                  |
 | `ingestion/review/test_review_action_s3_transport.py`                            | bounded config and source transport contracts                                     |
-| `ingestion/odm/test_direct_odm_batch_lifecycle.py`                               | approval, download, and processing advancement                                    |
-| `ingestion/odm/test_direct_odm_batch_retries.py`                                 | publication and operator-selected retry behavior                                  |
-| `ingestion/odm/test_direct_odm_retry_policy.py`                                  | shared opening checks and audit names for direct ODM operator actions             |
-| `ingestion/odm/test_direct_odm_batch_boundaries.py`                              | runner, Kubernetes observation, and publication ownership                         |
+| `ingestion/odm/direct/test_batch_lifecycle.py`                                   | approval, download, and processing advancement                                    |
+| `ingestion/odm/direct/test_batch_retries.py`                                     | publication and operator-selected retry behavior                                  |
+| `ingestion/odm/direct/test_retry_policy.py`                                      | shared opening checks and audit names for direct ODM operator actions             |
+| `ingestion/odm/direct/test_batch_boundaries.py`                                  | runner, Kubernetes observation, and publication ownership                         |
 | `map/field_capture/test_environment_contract.py`                                 | shared environment readers and retired map facade                                 |
 | `test_map_ingestion_dagster_module_surfaces.py`                                  | direct job, schedule, and preview owner boundaries                                |
 | `test_map_ingestion_dagster_definitions.py`                                      | assembled jobs, schedules, sensors, and assets                                    |

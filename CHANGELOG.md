@@ -65,6 +65,16 @@
   since 22:52 UTC. A `kubectl patch` on December 5 made the viewer prefer `ry-gpu-06` and one
   other West host. `splat/review/deployment.yaml` now prefers the `us-west` region instead, and
   the live Deployment matches it. ([record](tmp/tasks/splat/review-crashloop-1212/README.md))
+- `ingestion/odm/` has three layered subfolders: `survey/` (11 modules) plans the Big survey
+  areas, `direct/` (38) runs the direct-ODM batches, and `sorted/` (6) holds the sorted-product
+  contracts, publication checks, and registration. Each layer imports only the layers below it.
+  The batch runner moved up to `ingestion/odm/runner.py`, because each tick also advances the
+  survey areas. The Big route naming rule moved from the survey records into the new
+  `area_names.py`, so the direct COG review no longer imports `survey/`. The RTK summary moved
+  to `sorted/`, where the Dagster gate reads it. Names lost their family prefix, so
+  `retry_direct_odm_batch` is now `direct/retry_batch` and `diagnose_direct_odm_batch` is
+  `direct/diagnose_batch`. A new test keeps the layers in order. The Dagster image and the
+  operations image (for the big-sets tick) take the new paths at their next build.
 - `ingestion/catalog/` has three subfolders: `live/` for the PostGIS and pgSTAC catalog (15
   modules), `local/` for the filesystem catalog (8), and `stac/` for the shared STAC model (4).
   The root keeps the backend selector `catalog_backends.py`, the dataset contracts, the review

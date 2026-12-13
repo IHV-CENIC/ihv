@@ -7,7 +7,7 @@ ingestion/dagster/dagster_run_pod_health.py
 ingestion/dagster/dagster_run_pod_health_cli.py
 ingestion/dagster/dagster_upload_watcher_scaling.py
 ingestion/dagster/runtime_database_role.py
-ingestion/odm/direct_odm_big_sets_tick.py
+ingestion/odm/direct/big_sets_tick.py
 k8s/nodes/cluster_node_exclusions.py
 k8s/runtime/k8s_service_account.py
 map/postgres/writer_guard/common.sh

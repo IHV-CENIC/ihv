@@ -145,10 +145,10 @@ external-tool execution over every object.
   pipeline-specific names, labels, containers, resource-profile choices, PVC contracts,
   validation, and scheduling. The multi-container full-resolution COG Job continues to use the
   generic manifest owner directly.
-- `ingestion.odm.direct_odm_batch_job_support` owns the direct-ODM namespace, shared scratch
-  PVC, and bounded names. `ingestion.odm.direct_odm_batch_process_job` owns the high-resource
-  ODM processor, while `ingestion.odm.direct_odm_batch_transfer_jobs` owns low-resource source
-  download and workspace publication. Lifecycle and retry owners consume those stages directly.
+- `ingestion.odm.direct.batch_job_support` owns the direct-ODM namespace, shared scratch PVC,
+  and bounded names. `ingestion.odm.direct.batch_process_job` owns the high-resource ODM
+  processor, while `ingestion.odm.direct.batch_transfer_jobs` owns low-resource source download
+  and workspace publication. Lifecycle and retry owners consume those stages directly.
 - `ingestion.media.i360_stitch_transfer_jobs` owns raw-source download and verified
   stitched-output publication, while `ingestion.media.i360_stitch_process_job` owns the
   GPU-scheduled Media SDK stage. `ingestion.media.i360_stitch_job_support` owns only their
@@ -334,9 +334,9 @@ external-tool execution over every object.
 - [ingestion/sorting/metadata_report/assembly.py](../ingestion/sorting/metadata_report/assembly.py)
 - [ingestion/intake/asset_organizer.py](../ingestion/intake/asset_organizer.py)
 - [ingestion/workflows/derivative_planning.py](../ingestion/workflows/derivative_planning.py)
-- [ingestion/odm/direct_odm_batch_job_support.py](../ingestion/odm/direct_odm_batch_job_support.py)
-- [ingestion/odm/direct_odm_batch_process_job.py](../ingestion/odm/direct_odm_batch_process_job.py)
-- [ingestion/odm/direct_odm_batch_transfer_jobs.py](../ingestion/odm/direct_odm_batch_transfer_jobs.py)
+- [ingestion/odm/direct/batch_job_support.py](../ingestion/odm/direct/batch_job_support.py)
+- [ingestion/odm/direct/batch_process_job.py](../ingestion/odm/direct/batch_process_job.py)
+- [ingestion/odm/direct/batch_transfer_jobs.py](../ingestion/odm/direct/batch_transfer_jobs.py)
 - [ingestion/media/i360_stitch_job_support.py](../ingestion/media/i360_stitch_job_support.py)
 - [ingestion/media/i360_stitch_process_job.py](../ingestion/media/i360_stitch_process_job.py)
 - [ingestion/media/i360_stitch_transfer_jobs.py](../ingestion/media/i360_stitch_transfer_jobs.py)

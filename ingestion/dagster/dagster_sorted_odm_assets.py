@@ -20,13 +20,13 @@ from ingestion.dagster.dagster_schema import (
     runtime_config_from_defaults as _runtime_config_from_defaults,
 )
 from ingestion.dagster.dagster_stage_outputs import report_stage_output as _report_stage_output
-from ingestion.odm.sorted_odm_planning import (
+from ingestion.odm.sorted.planning import (
     build_sorted_odm_pipeline_report_from_path as _build_plan,
 )
-from ingestion.odm.sorted_odm_registration import (
+from ingestion.odm.sorted.registration import (
     register_published_sorted_odm_products_from_path as _register_products,
 )
-from ingestion.odm.sorted_odm_rtk_gate import (
+from ingestion.odm.sorted.rtk_gate import (
     prepare_verified_sorted_odm_plan as _prepare_verified_plan,
 )
 

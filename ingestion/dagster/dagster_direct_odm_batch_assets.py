@@ -17,7 +17,7 @@ from ingestion.dagster.dagster_schema import (
     config_schema_from_defaults as _config_schema_from_defaults,
     runtime_config_from_defaults as _runtime_config_from_defaults,
 )
-from ingestion.odm.direct_odm_batch_runner import (
+from ingestion.odm.runner import (
     advance_direct_odm_batch as _advance_batch,
 )
 

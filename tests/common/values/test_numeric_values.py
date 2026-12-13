@@ -17,7 +17,7 @@ from sensors.thingsboard.gdd import block_series
 from sensors.thingsboard.gdd import block_telemetry
 from sensors.thingsboard.gdd import ksts_daily_summary_gaps
 from ingestion.gps import altitude_summaries
-from ingestion.odm import direct_odm_batch_profiles
+from ingestion.odm.direct import batch_profiles
 from ingestion.contracts import filename_metadata
 from ingestion.media import i360_embedded_metadata
 from ingestion.review import review_table_rows
@@ -276,7 +276,7 @@ def test_map_count_consumers_use_repository_numeric_owners() -> None:
     """Keep report policy local after retiring the map-specific scalar facade."""
 
     for consumer, attribute in (
-        (direct_odm_batch_profiles, "_nonnegative_int"),
+        (batch_profiles, "_nonnegative_int"),
         (sorted_media_tag_mismatches, "_parse_positive_int"),
         (sorted_media_tag_mismatch_values, "_positive_int"),
         (sorted_split_candidate_plan, "_positive_int"),

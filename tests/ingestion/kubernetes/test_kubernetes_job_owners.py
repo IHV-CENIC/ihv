@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-import ingestion.odm.direct_odm_batch_process_job as direct_odm_batch_process_job
-import ingestion.odm.direct_odm_batch_transfer_jobs as direct_odm_batch_transfer_jobs
-import ingestion.odm.fullres_cog_jobs as fullres_cog_jobs
+from ingestion.odm.direct import batch_process_job
+from ingestion.odm.direct import batch_transfer_jobs
+from ingestion.odm.direct import fullres_cog_jobs
 import ingestion.media.i360_stitch_process_job as i360_stitch_process_job
 import ingestion.media.i360_stitch_transfer_jobs as i360_stitch_transfer_jobs
 import ingestion.kubernetes.kubernetes_job_identity as kubernetes_job_identity
@@ -17,12 +17,8 @@ from tests.support.k8s_manifest_support import pod_spec_of
 def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
     """Keep identity, generic Job fragments, and rclone transfers on direct owners."""
 
-    direct_odm_process_source = Path(direct_odm_batch_process_job.__file__).read_text(
-        encoding="utf-8"
-    )
-    direct_odm_transfer_source = Path(direct_odm_batch_transfer_jobs.__file__).read_text(
-        encoding="utf-8"
-    )
+    direct_odm_process_source = Path(batch_process_job.__file__).read_text(encoding="utf-8")
+    direct_odm_transfer_source = Path(batch_transfer_jobs.__file__).read_text(encoding="utf-8")
     fullres_cog_source = Path(fullres_cog_jobs.__file__).read_text(encoding="utf-8")
     i360_process_source = Path(i360_stitch_process_job.__file__).read_text(encoding="utf-8")
     i360_transfer_source = Path(i360_stitch_transfer_jobs.__file__).read_text(encoding="utf-8")

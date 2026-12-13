@@ -5,9 +5,9 @@ from hashlib import sha256
 import json
 
 from tests.support.direct_odm_batch_runner_test_support import BatchApiError
-from ingestion.odm.direct_odm_local_job import build_local_odm_job
-from ingestion.odm.direct_odm_batch_job_support import direct_odm_retry_job_name
-from ingestion.odm.direct_odm_metadata_job import (
+from ingestion.odm.direct.local_job import build_local_odm_job
+from ingestion.odm.direct.batch_job_support import direct_odm_retry_job_name
+from ingestion.odm.direct.metadata_job import (
     ORIENTATION_PREFLIGHT_VERSION,
     odm_metadata_job_name,
     odm_retry_metadata_job_name,
@@ -150,7 +150,7 @@ class RetryBatchApi:
 def prepared_retry(tmp_path, api_type=RetryBatchApi):
     """Approve one synthetic retry through the public queue interface."""
     from types import SimpleNamespace
-    from ingestion.odm.prepared_metadata_retry import (
+    from ingestion.odm.direct.prepared_metadata_retry import (
         MetadataRetryApproval,
         queue_prepared_metadata_retry,
     )
@@ -177,6 +177,6 @@ def prepared_retry(tmp_path, api_type=RetryBatchApi):
 
 def advance_retry(q):
     """Advance the same state handler used by a production scheduler tick."""
-    from ingestion.odm.direct_odm_batch_transitions import advance_execution_state
+    from ingestion.odm.direct.batch_transitions import advance_execution_state
 
     return advance_execution_state(q.entry, q.entry["execution"], {}, {}, context=q.context)

@@ -11,7 +11,7 @@ COPY map/scripts/pgstac_migrate.py /opt/ihv/pgstac/pgstac_migrate.py
 COPY ingestion/dagster/dagster_upload_watcher_scaling.py ingestion/dagster/runtime_database_role.py /opt/ihv/dagster/
 COPY k8s/nodes/cluster_node_exclusions.py /opt/ihv/node-review/cluster_node_exclusions.py
 COPY map/postgres/writer_guard/ /opt/ihv/postgis-writer-guard/
-COPY ingestion/odm/direct_odm_big_sets_tick.py /opt/ihv/direct-odm/tick.py
+COPY ingestion/odm/direct/big_sets_tick.py /opt/ihv/direct-odm/tick.py
 COPY sensors/thingsboard/k8s/native/zookeeper/start-node.sh /opt/ihv/zookeeper/start-node.sh
 COPY yolo/cvat/database_scripts/ /opt/ihv/cvat-database/
 COPY notebooks/hub_chart_scripts/ /opt/ihv/jupyterhub/

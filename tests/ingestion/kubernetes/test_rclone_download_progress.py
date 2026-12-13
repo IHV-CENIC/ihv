@@ -11,7 +11,7 @@ import subprocess
 from ingestion.kubernetes.kubernetes_rclone_container import (
     build_rclone_source_download_script,
 )
-from ingestion.odm.direct_odm_batch_transfer_jobs import _group_download_script
+from ingestion.odm.direct.batch_transfer_jobs import _group_download_script
 from tests.support.direct_odm_selection_test_support import selected_entry
 
 PROGRESS_LINE = re.compile(r"NOTICE: +[\d.]+ \S*B / [\d.]+ \S*B, 100%, ")

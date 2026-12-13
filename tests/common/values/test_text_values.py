@@ -18,9 +18,9 @@ from ingestion.intake import asset_organizer
 from ingestion.spatial import boundaries
 from ingestion.workflows import derivative_planning
 from ingestion.workflows import derived_product_links
-from ingestion.odm import direct_odm_batch_approval
-from ingestion.odm import direct_odm_batch_process_job
-from ingestion.odm import direct_odm_batch_transfer_jobs
+from ingestion.odm.direct import batch_approval
+from ingestion.odm.direct import batch_process_job
+from ingestion.odm.direct import batch_transfer_jobs
 from ingestion.contracts import filename_metadata
 from ingestion.media import i360_embedded_metadata
 from ingestion.media import i360_stitch_job_support
@@ -41,10 +41,10 @@ from ingestion.sorting import sorted_media_set_relations
 from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
 from ingestion.sorting.mismatch import report as sorted_media_tag_mismatches
 from ingestion.sorting.metadata_report import merge as sorted_metadata_report_merge
-from ingestion.odm import sorted_odm_contracts
-from ingestion.odm import sorted_odm_planning
-from ingestion.odm import sorted_odm_publication
-from ingestion.odm import sorted_odm_registration
+from ingestion.odm.sorted import contracts as sorted_contracts
+from ingestion.odm.sorted import planning
+from ingestion.odm.sorted import publication
+from ingestion.odm.sorted import registration
 from ingestion.storage import sorted_paths
 from ingestion.sorting.set_validation import duplicate_lineage as sorted_set_duplicate_lineage
 from ingestion.sorting import sorted_split_candidate_plan
@@ -283,13 +283,13 @@ def test_map_and_ugcs_consumers_use_the_repository_text_owner() -> None:
         asset_organizer,
         derivative_planning,
         derived_product_links,
-        direct_odm_batch_approval,
+        batch_approval,
         i360_embedded_metadata,
         report_sets,
-        sorted_odm_contracts,
-        sorted_odm_planning,
-        sorted_odm_publication,
-        sorted_odm_registration,
+        sorted_contracts,
+        planning,
+        publication,
+        registration,
         stac_registrar,
         storage_locations,
     ):
@@ -362,12 +362,12 @@ def test_map_identity_consumers_use_the_repository_text_owner() -> None:
     assert find_spec("ingestion.value_helpers") is None
     for consumer in (
         boundaries,
-        direct_odm_batch_process_job,
-        direct_odm_batch_transfer_jobs,
+        batch_process_job,
+        batch_transfer_jobs,
         i360_stitch_job_support,
         sensors,
         single_block_source_grouping_policy,
-        sorted_odm_contracts,
+        sorted_contracts,
         sorted_paths,
         stac_registrar,
         unsorted_intake_paths,
@@ -375,7 +375,7 @@ def test_map_identity_consumers_use_the_repository_text_owner() -> None:
         assert consumer._identifier_slug is text_values.identifier_slug
     assert kubernetes_job_identity.kubernetes_slug is text_values.identifier_slug
     assert "kubernetes_slug" in kubernetes_job_identity.__all__
-    assert "_slug" not in sorted_odm_contracts.__dict__
+    assert "_slug" not in sorted_contracts.__dict__
     assert "_slug" not in single_block_source_grouping_policy.__dict__
     assert "DATASET_ID_RE" not in sorted_paths.__dict__
     assert "DATASET_ID_RE" not in stac_registrar.__dict__

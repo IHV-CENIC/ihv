@@ -11,7 +11,7 @@ OPERATOR_MODULES_WITH_RETIRED_BOOTSTRAP = (
     "k8s.dev.audit_cluster",
     "k8s.dev.check_registry_access",
     "k8s.dev.gitlab_registry_v2_probe",
-    "ingestion.odm.retry_direct_odm_batch",
+    "ingestion.odm.direct.retry_batch",
     "k8s.jobs.retry_k8s_job",
 )
 RETIRED_NEXTCLOUD_CLIENT_PATHS = (

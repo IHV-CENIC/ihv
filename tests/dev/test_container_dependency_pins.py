@@ -122,7 +122,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             ("amazon/aws-cli:2.36.25", "busybox:1.37.0"),
         ),
         (
-            "ingestion/odm/direct_odm_batch_process_job.py",
+            "ingestion/odm/direct/batch_process_job.py",
             ("opendronemap/odm:3.6.2",),
         ),
         ("map/k8s/scaleodm-direct-odm-job.yaml", ("opendronemap/odm:3.6.2-gpu",)),

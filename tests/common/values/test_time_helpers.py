@@ -78,7 +78,7 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         "sensors/chirpstack/local_archive/watchdog.py",
         "sensors/chirpstack/local_archive/watchdog_checks.py",
         "sensors/purpleair/atmos41/comparison.py",
-        "ingestion/odm/direct_odm_batch_approval.py",
+        "ingestion/odm/direct/batch_approval.py",
         "ingestion/sorting/approval/manifests.py",
         "k8s/alerting/state.py",
         "ingestion/sorter/run_outputs.py",
@@ -100,7 +100,7 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         assert all(expression not in source for expression in duplicate_expressions)
 
     for relative_path in (
-        "ingestion/odm/direct_odm_batch_approval.py",
+        "ingestion/odm/direct/batch_approval.py",
         "ingestion/sorting/approval/manifests.py",
     ):
         source = (ROOT / relative_path).read_text(encoding="utf-8")
@@ -113,9 +113,9 @@ def test_whole_second_utc_rendering_has_one_shared_owner() -> None:
     consumers = (
         "k8s/alerting/audit.py",
         "k8s/alerting/send_failure_alert.py",
-        "ingestion/odm/direct_odm_batch_retries.py",
-        "ingestion/odm/direct_odm_preflight_retries.py",
-        "ingestion/odm/direct_odm_batch_diagnostics.py",
+        "ingestion/odm/direct/batch_retries.py",
+        "ingestion/odm/direct/preflight_retries.py",
+        "ingestion/odm/direct/batch_diagnostics.py",
         "ingestion/catalog/dataset_contracts.py",
         "ingestion/contracts/note_contracts.py",
         "ingestion/catalog/local/dataset_writes.py",

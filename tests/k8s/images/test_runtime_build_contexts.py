@@ -329,7 +329,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 "map/postgres/writer_guard/common.sh",
                 "map/postgres/writer_guard/probe.sh",
                 "map/postgres/writer_guard/start.sh",
-                "ingestion/odm/direct_odm_big_sets_tick.py",
+                "ingestion/odm/direct/big_sets_tick.py",
                 "sensors/thingsboard/k8s/native/zookeeper/start-node.sh",
                 "storage/scripts/copy_regional_s3_reports.sh",
                 "storage/scripts/resume_regional_s3_report_copy.sh",
@@ -405,7 +405,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
         assert imported.returncode == 0, imported.stderr
         if component == "dagster":
             help_result = subprocess.run(
-                [sys.executable, "-m", "ingestion.odm.retry_direct_odm_batch", "--help"],
+                [sys.executable, "-m", "ingestion.odm.direct.retry_batch", "--help"],
                 cwd=payload,
                 env={
                     **os.environ,

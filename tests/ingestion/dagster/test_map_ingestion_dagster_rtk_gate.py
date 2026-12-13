@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ingestion.odm.direct_odm_rtk_summary import SourceRtkSummaryError
+from ingestion.odm.sorted.rtk_summary import SourceRtkSummaryError
 
 
 def test_dagster_registration_stage_holds_before_catalog_write(monkeypatch, tmp_path) -> None:

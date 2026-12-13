@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from ingestion.odm.direct_odm_batch_entry import DirectOdmBatchEntryContext
+from ingestion.odm.direct.batch_entry import DirectOdmBatchEntryContext
 
 
 def context(root: Path, submit: bool = True) -> DirectOdmBatchEntryContext:

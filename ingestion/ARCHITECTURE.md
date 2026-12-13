@@ -280,18 +280,18 @@ the detailed owner map.
 - [Map schemas and catalog/application architecture](../map/ARCHITECTURE.md)
 - [Sorting rules](../map/SORTING.md) and [raster quality gates](../map/ODM_QUALITY.md)
 
-`survey_source_headers.py` owns requested native tags, header validation and image grouping.
-`survey_source_qualification.py` binds complete families to MRK positions, clocks and one local
-capture day. `survey_area_sources.py` owns conditional S3 reads, multipart evidence and
-resumable source checkpoints. Both the reviewer and retained-evidence import call the same
-qualification.
+`odm/survey/source_headers.py` owns requested native tags, header validation and image
+grouping. `odm/survey/source_qualification.py` binds complete families to MRK positions, clocks
+and one local capture day. `odm/survey/area_sources.py` owns conditional S3 reads, multipart
+evidence and resumable source checkpoints. Both the reviewer and retained-evidence import call
+the same qualification.
 
-`survey_source_inventory.py` owns approved physical prefixes and native-image inventory rules.
-Policy validation and source listing use the same prefix check. `survey_source_collection.py`
-owns bounded crawling, stable-upload checks and fair review turns. The survey pipeline owns
-catalog registration, admission and product progress.
+`odm/survey/source_inventory.py` owns approved physical prefixes and native-image inventory
+rules. Policy validation and source listing use the same prefix check.
+`odm/survey/source_collection.py` owns bounded crawling, stable-upload checks and fair review
+turns. The survey pipeline owns catalog registration, admission and product progress.
 
-`direct_odm_retry_jobs.py` owns pure processor and metadata retry rendering. Manual retry,
+`odm/direct/retry_jobs.py` owns pure processor and metadata retry rendering. Manual retry,
 preflight and prepared admission workflows use that owner without sharing approval mutation.
 
 ## Video Gaussian reconstruction

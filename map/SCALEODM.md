@@ -77,7 +77,7 @@ processor output to
 name. It never writes to the source set's public derivative prefix.
 
 ```bash
-./.venv/bin/python -m ingestion.odm.diagnose_direct_odm_batch \
+./.venv/bin/python -m ingestion.odm.direct.diagnose_batch \
   --manifest <reviewed-approval-snapshot> \
   --report-root <audit-directory> \
   --dataset-id <failed-dataset-id> \
@@ -96,7 +96,7 @@ Job. It reuses the existing CephFS workspace. It records both the replacement an
 approval manifest/report directory:
 
 ```bash
-./.venv/bin/python -m ingestion.odm.retry_direct_odm_batch \
+./.venv/bin/python -m ingestion.odm.direct.retry_batch \
   --manifest ~/mnt/map-dagster-reports/direct-odm-batch-approval.json \
   --report-root ~/mnt/map-dagster-reports \
   --dataset-id <failed-dataset-id> \
@@ -107,18 +107,18 @@ approval manifest/report directory:
 This is intentionally not an automatic direct-ODM retry: expensive processors must have a root
 cause and remedy that we select. The normal batch tick observes the replacement Job and then
 advances it to workspace upload, COG publication, and registration after success.
-`direct_odm_batch_entry` owns terminal-state handling plus deterministic plan persistence.
-`direct_odm_batch_context` owns the shared read-only context fields. Retry and registration
-retain narrow views; ordinary and publication states use their combined execution view.
-`direct_odm_batch_transitions` owns the typed transition view plus queued, source-download, and
-ODM processor advancement. `direct_odm_batch_publication` consumes that structural contract
-while owning the later workspace-upload and COG state registry plus observation policy.
-`direct_odm_batch_kubernetes` resolves persisted stage identity, deterministic legacy
-fallbacks, canonical namespaces, and normalized Job state for those submitted-state handlers.
-Bounded automatic publication retries belong to `direct_odm_batch_publication_retries`. Their
-rendered replacement probes remain direct until the new identity is durable. Public COG
-evidence persistence and catalog registration belong to `direct_odm_batch_registration`. Shared
-HTTP range, TiTiler, and spatial COG evidence comes directly from `sorted_odm_publication`.
+`direct/batch_entry` owns terminal-state handling plus deterministic plan persistence.
+`direct/batch_context` owns the shared read-only context fields. Retry and registration retain
+narrow views; ordinary and publication states use their combined execution view.
+`direct/batch_transitions` owns the typed transition view plus queued, source-download, and ODM
+processor advancement. `direct/batch_publication` consumes that structural contract while
+owning the later workspace-upload and COG state registry plus observation policy.
+`direct/batch_kubernetes` resolves persisted stage identity, deterministic legacy fallbacks,
+canonical namespaces, and normalized Job state for those submitted-state handlers. Bounded
+automatic publication retries belong to `direct/batch_publication_retries`. Their rendered
+replacement probes remain direct until the new identity is durable. Public COG evidence
+persistence and catalog registration belong to `direct/batch_registration`. Shared HTTP range,
+TiTiler, and spatial COG evidence comes directly from `sorted/publication`.
 
 ## Map report flow
 
@@ -138,12 +138,11 @@ audit data, but there is no current command that replays or submits them.
 `map_sorted_odm_pipeline_job` runs the corresponding two-stage flow for exactly one
 already-sorted M3M RGB or multispectral set.
 
-The code keeps the boundaries explicit: `sorted_odm_contracts` owns ready-M3M validation plus
-deterministic source/derived IDs and COG payloads. `sorted_odm_planning` selects a set and
-assembles the report. `sorted_odm_publication` verifies public COGs and recovers spatial
-metadata. `sorted_odm_registration` writes verified catalog records. Dagster defaults import
-the public object-store origin directly from the contract owner rather than through the
-planner.
+The code keeps the boundaries explicit: `sorted/contracts` owns ready-M3M validation plus
+deterministic source/derived IDs and COG payloads. `sorted/planning` selects a set and
+assembles the report. `sorted/publication` verifies public COGs and recovers spatial metadata.
+`sorted/registration` writes verified catalog records. Dagster defaults import the public
+object-store origin directly from the contract owner rather than through the planner.
 
 1. `map_sorted_odm_01_plan` reads the current sorted-media metadata report, requires an
    explicit `selected_set_id` (a relative set path or source dataset ID), and writes the ODM

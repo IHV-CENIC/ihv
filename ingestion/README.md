@@ -126,21 +126,23 @@ Source folders remain separate physical records.
 
 ## Plan versioned Big-area products
 
-`survey_area_planning.build_survey_area_plan` prepares one Big product from qualified same-day
-image families. Supply physical source identities, complete native-header summaries, a boundary
-snapshot digest and a processing revision. At least one physical field must have strictly above
-95% measured union coverage. Individual percentages cannot replace that union.
+`ingestion.odm.survey.area_planning.build_survey_area_plan` prepares one Big product from
+qualified same-day image families. Supply physical source identities, complete native-header
+summaries, a boundary snapshot digest and a processing revision. At least one physical field
+must have strictly above 95% measured union coverage. Individual percentages cannot replace
+that union.
 
 The planner uses the existing family and native approval gates for one or several captures.
 Each source, selection, boundary or processing change creates a separate product ID and object
 prefix. A repeated discovery of identical inputs retains the same version. Physical source
 identities remain in the product lineage. Persist the plan and write `header_review_json` as
 exact UTF-8 bytes at its digest-named URI. Keep its byte encoding and omit an added newline.
-The serialized direct-ODM tick also calls `survey_area_pipeline.advance_survey_areas`.
-Activation requires `<report_root>/survey-area-policy.json`. Use `schema_version: 1`,
-`enabled: true`, `approved_by`, `bucket: ihv-cenic` and `processing_revision: v1`. An optional
-`seed_prefixes` list starts historical discovery at known physical captures. Delimiter-based
-scans also discover later captures under the sorted and unsorted M3M roots.
+The serialized direct-ODM tick also calls
+`ingestion.odm.survey.area_pipeline.advance_survey_areas`. Activation requires
+`<report_root>/survey-area-policy.json`. Use `schema_version: 1`, `enabled: true`,
+`approved_by`, `bucket: ihv-cenic` and `processing_revision: v1`. An optional `seed_prefixes`
+list starts historical discovery at known physical captures. Delimiter-based scans also
+discover later captures under the sorted and unsorted M3M roots.
 
 An optional `launch_exclusions` list records reviewed leading exposure families. Each entry
 requires the exact physical `prefix` with its trailing slash, the full `inventory_sha256`, and
@@ -169,9 +171,9 @@ Repeated area visits remain held for attempt review. The clear-case policy also 
 when at least 80% of the smaller route contribution overlaps. This screen identifies ambiguity.
 It does not classify an abort or restart.
 
-Contribution search stays in `survey_area_discovery`. `survey_group_evaluation` owns temporal
+Contribution search stays in `survey/area_discovery`. `survey/group_evaluation` owns temporal
 checks, measured group qualification, native selection construction and ranking. Both preserve
-the existing candidate dictionaries used by planning and admission. `survey_review_records`
+the existing candidate dictionaries used by planning and admission. `survey/review_records`
 validates the reviewed launch exclusions and source selections in the policy file.
 
 Each multipart source retains its own conditional part metadata. The clear-case path supports
@@ -191,10 +193,10 @@ Missing physical sources receive separate records before processing. Each new pr
 ordinary download, ODM, retry, geometry and publication owners. A new survey must pass the
 existing 99% valid-pixel screen for at least one declared physical field. A partial route keeps
 its partial label. Completion also requires the exact public STAC item and a visible map tile.
-Survey admission and recovery publication use `publication_readback.published_map_readback` for
-the same bounded catalog and tile checks. Previous products and their objects remain available.
-Map controls show each new survey revision. Activation and historical backfill results are
-tracked in the Map TODO.
+Survey admission and recovery publication use
+`ingestion.odm.direct.publication_readback.published_map_readback` for the same bounded catalog
+and tile checks. Previous products and their objects remain available. Map controls show each
+new survey revision. Activation and historical backfill results are tracked in the Map TODO.
 
 ## Publish verified recovery COGs
 
@@ -230,10 +232,10 @@ registration alone leaves publication unfinished.
 
 ## Retry a direct-ODM processor
 
-`retry_direct_odm_batch.py`: requeues one explicitly selected failed direct-ODM processor. The
+`odm/direct/retry_batch.py`: requeues one explicitly selected failed direct-ODM processor. The
 requeue uses a fresh Job name, preserved failed-job evidence, and a durable batch-manifest
 audit. CephFS retries use the retained workspace; node-local retries download sources again.
-Run it with `./.venv/bin/python -m ingestion.odm.retry_direct_odm_batch`. For a legacy failed
+Run it with `./.venv/bin/python -m ingestion.odm.direct.retry_batch`. For a legacy failed
 entry, run the same command with `--preflight-only` and a new `--retry-token`. This submits a
 low-resource orientation metadata Job while the entry remains failed. Review the successful Job
 and its orientation report before using the same token for the processor retry. Node-local
@@ -243,12 +245,13 @@ checks their bytes against that cache. After a node eviction, use a new token an
 `--exclude-node HOSTNAME` with `--preflight-only` to keep the replacement metadata Job off that
 node. The audit records the exclusion.
 
-For a failed node-local metadata stage, `prepared_metadata_retry` can queue an explicitly
-approved replacement for the survey scheduler. The approval binds the successful metadata Job
-UID, retry token, immutable source inputs and reviewed processor body. The caller must persist
-the entry and product state under the existing journal writer guard. Queue approval performs a
-server dry-run and creates no processor. The scheduler admits queued retries before ordinary
-ready work, under the same three-processor limit and existing quality holds.
+For a failed node-local metadata stage, `direct/prepared_metadata_retry` can queue an
+explicitly approved replacement for the survey scheduler. The approval binds the successful
+metadata Job UID, retry token, immutable source inputs and reviewed processor body. The caller
+must persist the entry and product state under the existing journal writer guard. Queue
+approval performs a server dry-run and creates no processor. The scheduler admits queued
+retries before ordinary ready work, under the same three-processor limit and existing quality
+holds.
 
 The retry owner records submission intent before creating the processor. It can recover a lost
 response only when its recorded intent and observed Job configuration match the approval. It
@@ -258,13 +261,13 @@ creator annotation can differ between dry-run and creation. The owner retains th
 creator separately and checks every other admitted configuration field. Ordinary metadata
 identity checks and the immediate retry command remain unchanged.
 
-`direct_odm_preflight_retries` owns preflight submissions that preserve approval bytes.
-`direct_odm_batch_retries` owns processor submission and approval mutation.
-`direct_odm_batch_diagnostics` owns isolated diagnostic submission with unchanged approval
-bytes. All three use `direct_odm_retry_policy` for exact manifest selection, failed-stage
-identity, retry history, and label formatting. Its `open_failed_entry_action` applies the same
-opening checks to each action: a failed entry, a retry token and reason, and a token that no
-processor retry used. Its `operator_audit_path` gives each action audit one name rule under
+`direct/preflight_retries` owns preflight submissions that preserve approval bytes.
+`direct/batch_retries` owns processor submission and approval mutation.
+`direct/batch_diagnostics` owns isolated diagnostic submission with unchanged approval bytes.
+All three use `direct/retry_policy` for exact manifest selection, failed-stage identity, retry
+history, and label formatting. Its `open_failed_entry_action` applies the same opening checks
+to each action: a failed entry, a retry token and reason, and a token that no processor retry
+used. Its `operator_audit_path` gives each action audit one name rule under
 `direct-odm-batch/<kind>/`.
 
 ## Sensor schema deployment
@@ -381,6 +384,15 @@ splits, and resolve combination lineage stay at the top of `sorting/`.
 `catalog_backends.py` picks the backend, and it is the only root module that imports `live/` or
 `local/`. Both audit owners take their change-source label from `change_source.py`.
 `tests/ingestion/catalog/test_package_direction.py` guards these directions.
+
+`odm/` groups its modules in three layers. `survey/` plans and qualifies the Big survey areas
+and starts direct batches for them. `direct/` runs the direct-ODM batches: approval, transfer
+and processor Jobs, retries, orthophoto recovery, and COG publication. `sorted/` holds the
+sorted-ODM product contracts, planning, publication checks, and catalog registration, plus the
+RTK summary that the batches and the Dagster gate read. Each layer imports only the layers
+below it. `runner.py` advances the batches, the recovery publications, and the survey areas in
+one tick. `area_names.py` holds the Big route names that `survey/` and `direct/` share.
+`tests/ingestion/odm/test_package_direction.py` guards these directions.
 
 ### Configuration and orchestration
 
@@ -568,48 +580,48 @@ retain their source-type filters and larger stage-specific reservations. Each so
 writes an rclone progress line each minute and one at its end. `kubectl_batch_api.py` adapts
 `common.io.kubectl` Job reads and creates to the minimal Batch read/create interface. It maps
 NotFound, AlreadyExists, and other command failures to status values. The ODM retry and
-diagnostic commands use it. `direct_odm_batch_job_support.py` owns the direct-ODM namespace,
+diagnostic commands use it. `odm/direct/batch_job_support.py` owns the direct-ODM namespace,
 scratch-PVC contract, node placement, and processor/retry names. Each stage Job avoids the
 nodes in the `dagster-runs` exclusion profile and prefers `us-west`. There one reader read the
 West CephFS scratch claim four times faster than in `us-east`.
-`direct_odm_batch_process_job.py` owns the high-resource ODM processor manifest, while
-`direct_odm_batch_transfer_jobs.py` owns one stage-parameterized name and Job surface for
-low-resource source download and workspace publication. `direct_odm_batch_context.py` owns the
+`odm/direct/batch_process_job.py` owns the high-resource ODM processor manifest, while
+`odm/direct/batch_transfer_jobs.py` owns one stage-parameterized name and Job surface for
+low-resource source download and workspace publication. `odm/direct/batch_context.py` owns the
 shared read-only context fields. Retry and registration retain narrow views; ordinary and
-publication states use their combined execution view. `direct_odm_batch_transitions.py` owns
+publication states use their combined execution view. `odm/direct/batch_transitions.py` owns
 the typed transition view plus queued, source-download, and ODM processor advancement.
-`direct_odm_batch_publication.py` consumes that structural contract and owns the later
+`odm/direct/batch_publication.py` consumes that structural contract and owns the later
 workspace-upload and COG state registry plus observation policy.
-`direct_odm_batch_kubernetes.py` owns create/delete/observe transport, typed persisted-stage
+`odm/direct/batch_kubernetes.py` owns create/delete/observe transport, typed persisted-stage
 Job identity resolution, canonical namespace fallback, and identity persistence shared by
 ordinary transitions, publication, and retries. Retry replacement probes retain direct
 observation of the rendered replacement identity before it becomes durable.
-`direct_odm_batch_publication_retries.py` owns bounded automatic publication retry policy,
-deletion, and replacement decisions, while `direct_odm_batch_registration.py` owns public COG
-evidence persistence and catalog registration. `sorted_odm_publication.py` owns the shared HTTP
+`odm/direct/batch_publication_retries.py` owns bounded automatic publication retry policy,
+deletion, and replacement decisions, while `odm/direct/batch_registration.py` owns public COG
+evidence persistence and catalog registration. `odm/sorted/publication.py` owns the shared HTTP
 reachability, range-read, TiTiler metadata, and GDAL spatial-evidence policy used by that state
-machine and selected-set registration. `direct_odm_batch_process_scripts.py` owns the ordinary
+machine and selected-set registration. `odm/direct/batch_process_scripts.py` owns the ordinary
 full-workspace processor invocation and dispatches explicitly selected recovery strategies.
-`direct_odm_gdal_preflight.py` owns the GDAL capability check shared by every processor path.
-`direct_odm_source_reads.py` reads the source images with eight parallel readers in the two
+`odm/direct/gdal_preflight.py` owns the GDAL capability check shared by every processor path.
+`odm/direct/source_reads.py` reads the source images with eight parallel readers in the two
 hash passes of the metadata and local ODM stages. It also writes their progress lines.
-`direct_odm_orthophoto_recovery.py` validates measured settings and selects the approved
-strategy. `direct_odm_orthophoto_sequential.py` renders one aligned band at a time.
-`direct_odm_orthophoto_tiled.py` owns OBJ mesh partitioning plus tiled band rendering.
-`direct_odm_orthophoto_bands.py` owns what both strategies share: the band table, the
+`odm/direct/orthophoto_recovery.py` validates measured settings and selects the approved
+strategy. `odm/direct/orthophoto_sequential.py` renders one aligned band at a time.
+`odm/direct/orthophoto_tiled.py` owns OBJ mesh partitioning plus tiled band rendering.
+`odm/direct/orthophoto_bands.py` owns what both strategies share: the band table, the
 `odm_orthophoto` command and its GeoTIFF options, and the four-band assembly and check.
-`fullres_cog_jobs.py` owns the later orthophoto download, GDAL conversion, and verified COG
-upload. I360 source download and verified publication share one stage-parameterized name and
-Job owner in `i360_stitch_transfer_jobs.py` while retaining their distinct containers and
-labels. The GPU-scheduled Media SDK stage belongs to `i360_stitch_process_job.py`.
-`i360_stitch_job_support.py` owns only their shared derivative validation, workspace, PVC, and
-naming contracts. `i360_stitch_runner.py` owns complete manifest construction and serial
-execution with private selection, summaries, and validated Job records. It invokes source
-transfer, processing, and publication in order after admission. `derivative_planning.py` owns
-complete derivative reports with private source facts, product rules, and I360 processing
-contracts. `i360_media_sdk_adapter.py` owns complete CLI admission, environment defaults,
-source probing, private sizing and model policy, command construction, and execution. Its
-stitch vocabulary drives both parser choices and SDK names.
+`odm/direct/fullres_cog_jobs.py` owns the later orthophoto download, GDAL conversion, and
+verified COG upload. I360 source download and verified publication share one
+stage-parameterized name and Job owner in `i360_stitch_transfer_jobs.py` while retaining their
+distinct containers and labels. The GPU-scheduled Media SDK stage belongs to
+`i360_stitch_process_job.py`. `i360_stitch_job_support.py` owns only their shared derivative
+validation, workspace, PVC, and naming contracts. `i360_stitch_runner.py` owns complete
+manifest construction and serial execution with private selection, summaries, and validated Job
+records. It invokes source transfer, processing, and publication in order after admission.
+`derivative_planning.py` owns complete derivative reports with private source facts, product
+rules, and I360 processing contracts. `i360_media_sdk_adapter.py` owns complete CLI admission,
+environment defaults, source probing, private sizing and model policy, command construction,
+and execution. Its stitch vocabulary drives both parser choices and SDK names.
 `i360_metadata_attachment_contracts.py` owns typed source/stabilization inputs, schema markers,
 source validation, and telemetry summaries. `i360_metadata_attachment_encoder.py` owns
 deterministic gzip+base64 payload construction, while `i360_metadata_attachment_decoder.py`

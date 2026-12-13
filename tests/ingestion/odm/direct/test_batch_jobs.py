@@ -1,0 +1,330 @@
+"""Check direct-ODM processor profiles, recovery dispatch, and Job contracts."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+from ingestion.odm.direct import batch_job_support
+from ingestion.odm.direct import batch_process_job
+from ingestion.odm.direct import batch_process_scripts
+from ingestion.odm.direct import batch_transfer_jobs
+from ingestion.odm.direct import gdal_preflight
+from ingestion.odm.direct import orthophoto_bands
+from ingestion.odm.direct import orthophoto_recovery
+from ingestion.odm.direct import orthophoto_sequential
+from ingestion.odm.direct import orthophoto_tiled
+import pytest
+from ingestion.odm.direct.batch_job_support import (
+    DIRECT_ODM_JOB_NAMESPACE,
+    DIRECT_ODM_SCRATCH_CLAIM,
+    direct_odm_job_name,
+)
+from ingestion.odm.direct.batch_process_job import (
+    DIRECT_ODM_PROCESS_IMAGE,
+    build_direct_odm_job,
+)
+from ingestion.odm.direct.batch_transfer_jobs import (
+    build_direct_odm_transfer_job,
+    direct_odm_transfer_job_name,
+)
+from tests.support.direct_odm_job_test_support import direct_odm_entry
+from tests.support.k8s_manifest_support import pod_spec_of
+
+
+def test_batch_jobs_preserve_direct_odm_resources_and_paths() -> None:
+    """The rendered direct-ODM Jobs keep the proven CPU production profile."""
+
+    entry = direct_odm_entry()
+    direct = build_direct_odm_job(entry, batch_id="20260717-45-image-sets")
+    download = build_direct_odm_transfer_job(
+        entry,
+        stage="source-download",
+        batch_id="20260717-45-image-sets",
+    )
+    workspace_upload = build_direct_odm_transfer_job(
+        entry,
+        stage="workspace-upload",
+        batch_id="20260717-45-image-sets",
+    )
+    process = pod_spec_of(direct)["containers"][0]
+    downloader = pod_spec_of(download)["containers"][0]
+    upload = pod_spec_of(workspace_upload)["containers"][0]
+    assert process["resources"]["requests"] == {
+        "cpu": "32",
+        "memory": "320Gi",
+        "ephemeral-storage": "100Gi",
+    }
+    assert "nvidia.com/gpu" not in process["resources"]["limits"]
+    assert "nvidia.com/gpu" not in process["resources"]["requests"]
+    assert process["image"] == DIRECT_ODM_PROCESS_IMAGE
+    pod_spec = pod_spec_of(direct)
+    assert direct["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
+    assert download["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
+    assert workspace_upload["metadata"]["namespace"] == DIRECT_ODM_JOB_NAMESPACE
+    assert pod_spec["nodeSelector"] == {"kubernetes.io/os": "linux"}
+    assert pod_spec.get("initContainers") is None
+    assert "tolerations" not in pod_spec
+    assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "full"
+    assert process["env"] == [
+        {"name": "MAP_SCALEODM_ORTHOPHOTO_RESOLUTION", "value": "0.1"},
+        {"name": "MAP_ODM_GDAL_CACHE_MAX_MIB", "value": "16384"},
+    ]
+    assert "--radiometric-calibration camera" in process["args"][0]
+    assert "--max-concurrency 32" in process["args"][0]
+    assert "for tool in gdalbuildvrt gdal_translate gdalinfo" in process["args"][0]
+    assert 'test -n "$(find' in process["args"][0]
+    assert all(container["name"] != "upload" for container in pod_spec["containers"])
+    assert pod_spec["volumes"][0] == {
+        "name": "workspace",
+        "persistentVolumeClaim": {"claimName": DIRECT_ODM_SCRATCH_CLAIM},
+    }
+    assert upload["resources"]["requests"] == {
+        "cpu": "1",
+        "memory": "2Gi",
+        "ephemeral-storage": "2Gi",
+    }
+    assert downloader["resources"]["requests"] == {
+        "cpu": "250m",
+        "memory": "1Gi",
+        "ephemeral-storage": "128Mi",
+    }
+    workspace = "/workspace/odm-drone-multispectral-20260108-h4-dji-202601081557-002"
+    upload_script = upload["args"][0]
+    assert f"test -d '{workspace}'" in upload_script
+    assert f"rm -rf '{workspace}'" in upload_script
+    assert "--exclude '/images/**'" in upload_script
+    source_uri = "s3:ihv-cenic/IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002/"
+    download_script = downloader["args"][0]
+    assert source_uri in download_script
+    assert "\n+  --config" not in download_script
+    assert "\n  --config /config/rclone/rclone.conf" in download_script
+    assert "\n+  --orthophoto" not in process["args"][0]
+    for container in (
+        *pod_spec_of(download)["containers"],
+        *pod_spec_of(direct)["containers"],
+    ):
+        assert "\n+  " not in container["args"][0]
+
+
+def test_batch_job_names_are_stable_kubernetes_names() -> None:
+    """Dataset-derived names remain bounded and distinct across job stages."""
+
+    dataset_id = "drone-multispectral-20260108-h4-dji-202601081557-002"
+    direct = direct_odm_job_name(dataset_id)
+    download = direct_odm_transfer_job_name(dataset_id, stage="source-download")
+    workspace_upload = direct_odm_transfer_job_name(dataset_id, stage="workspace-upload")
+
+    assert len(direct) <= 63
+    assert len(download) <= 63
+    assert len(workspace_upload) <= 63
+    assert direct != download
+    assert direct != workspace_upload
+
+    unsupported_stage: Any = "archive"
+    with pytest.raises(ValueError, match="unsupported direct-ODM transfer stage: archive"):
+        direct_odm_transfer_job_name(dataset_id, stage=unsupported_stage)
+
+
+def test_direct_odm_job_renderers_expose_only_direct_stage_surfaces() -> None:
+    """Keep shared contracts, processing, and transfer rendering on direct owners."""
+
+    assert not Path("ingestion/direct_odm_batch_jobs.py").exists()
+    assert set(batch_job_support.__all__) == {
+        "DIRECT_ODM_JOB_NAMESPACE",
+        "DIRECT_ODM_SCRATCH_CLAIM",
+        "direct_odm_job_name",
+        "direct_odm_retry_job_name",
+        "direct_odm_scratch_workspace_volume",
+        "place_direct_odm_job",
+    }
+    assert batch_process_job.__all__ == [
+        "DIRECT_ODM_PROCESS_IMAGE",
+        "build_direct_odm_job",
+    ]
+    assert batch_transfer_jobs.__all__ == [
+        "build_direct_odm_transfer_job",
+        "direct_odm_transfer_job_name",
+    ]
+
+
+def test_direct_odm_resources_scale_only_for_complete_small_source_inventories() -> None:
+    """Both count and bytes must fit a tier before the processor reservation shrinks."""
+
+    cases = (
+        (512, 8 * 1024**3, "compact", "8", "96Gi", "4096"),
+        (1200, 16 * 1024**3, "balanced", "16", "192Gi", "8192"),
+        (1201, 16 * 1024**3, "full", "32", "320Gi", "16384"),
+        (512, 16 * 1024**3 + 1, "full", "32", "320Gi", "16384"),
+    )
+    for file_count, total_size, profile, cpu, memory, cache_max_mib in cases:
+        entry = direct_odm_entry() | {"file_count": file_count, "total_size": total_size}
+        direct = build_direct_odm_job(entry, batch_id="capacity-test")
+        download = build_direct_odm_transfer_job(
+            entry,
+            stage="source-download",
+            batch_id="capacity-test",
+        )
+        process = pod_spec_of(direct)["containers"][0]
+        downloader = pod_spec_of(download)["containers"][0]
+
+        assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == profile
+        assert process["resources"]["requests"]["cpu"] == cpu
+        assert process["resources"]["requests"]["memory"] == memory
+        assert f"--max-concurrency {cpu}" in process["args"][0]
+        assert "expected ODM memory expression not found" in process["args"][0]
+        assert process["env"][1] == {
+            "name": "MAP_ODM_GDAL_CACHE_MAX_MIB",
+            "value": cache_max_mib,
+        }
+        assert downloader["resources"]["requests"] == {
+            "cpu": "250m",
+            "memory": "1Gi",
+            "ephemeral-storage": "128Mi",
+        }
+        assert downloader["resources"]["limits"] == downloader["resources"]["requests"]
+
+
+def test_direct_odm_high_memory_recovery_profile_keeps_concurrency_and_cache_bounded() -> None:
+    """A verified orthophoto OOM can opt into memory, not more workers or cache."""
+
+    entry = direct_odm_entry() | {
+        "file_count": 859,
+        "total_size": 8627112168,
+        "odm_resource_profile": "high-memory",
+    }
+    direct = build_direct_odm_job(entry, batch_id="high-memory-recovery")
+    process = pod_spec_of(direct)["containers"][0]
+
+    assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "high-memory"
+    assert process["resources"]["requests"]["cpu"] == "16"
+    assert process["resources"]["requests"]["memory"] == "192Gi"
+    assert "--max-concurrency 16" in process["args"][0]
+    assert process["env"][1] == {
+        "name": "MAP_ODM_GDAL_CACHE_MAX_MIB",
+        "value": "8192",
+    }
+
+
+def test_direct_odm_maximum_memory_recovery_profile_uses_the_per_pod_ceiling() -> None:
+    """An explicitly measured grid can use the available per-Pod memory ceiling."""
+
+    entry = direct_odm_entry() | {
+        "file_count": 859,
+        "total_size": 8627112168,
+        "odm_resource_profile": "maximum-memory",
+    }
+    direct = build_direct_odm_job(entry, batch_id="maximum-memory-recovery")
+    process = pod_spec_of(direct)["containers"][0]
+
+    assert direct["metadata"]["labels"]["ihv.cenic/resource-profile"] == "maximum-memory"
+    assert process["resources"]["requests"]["cpu"] == "16"
+    assert process["resources"]["requests"]["memory"] == "1Ti"
+    assert process["resources"]["requests"]["ephemeral-storage"] == "300Gi"
+    assert "--max-concurrency 16" in process["args"][0]
+    assert process["env"][1] == {
+        "name": "MAP_ODM_GDAL_CACHE_MAX_MIB",
+        "value": "8192",
+    }
+
+
+def test_direct_odm_job_dispatches_selected_orthophoto_recovery() -> None:
+    """The processor Job embeds a selected recovery script instead of ordinary ODM."""
+
+    entry = direct_odm_entry() | {
+        "odm_resource_profile": "maximum-memory",
+        "odm_orthophoto_strategy": "sequential-bands",
+        "odm_orthophoto_settings": {
+            "pixels_per_meter": 439.7740374032467,
+            "utm_north_offset": 4256337,
+            "utm_east_offset": 508934,
+            "a_srs": "+proj=utm +zone=10 +datum=WGS84 +units=m +no_defs +type=crs",
+        },
+    }
+    process = pod_spec_of(build_direct_odm_job(entry, batch_id="sequential-band-recovery"))[
+        "containers"
+    ][0]
+    script = process["args"][0]
+
+    assert "render_band Red" in script
+    assert "render_band RedEdge" in script
+    assert "python3 run.py" not in script
+
+
+def test_direct_odm_modules_keep_recovery_strategies_on_their_owners() -> None:
+    """Keep ordinary, recovery-dispatch, strategy, and preflight ownership separate."""
+
+    job_source = Path(batch_process_job.__file__).read_text(encoding="utf-8")
+    process_source = Path(batch_process_scripts.__file__).read_text(encoding="utf-8")
+    recovery_source = Path(orthophoto_recovery.__file__).read_text(encoding="utf-8")
+    sequential_source = Path(orthophoto_sequential.__file__).read_text(encoding="utf-8")
+    tiled_source = Path(orthophoto_tiled.__file__).read_text(encoding="utf-8")
+    gdal_source = Path(gdal_preflight.__file__).read_text(encoding="utf-8")
+
+    assert not hasattr(batch_process_job, "_MESH_TILE_SCRIPT")
+    assert not hasattr(orthophoto_recovery, "gdal_tool_preflight")
+    assert "def _direct_odm_resource_profile" not in job_source
+    assert "def _standard_process_script" not in job_source
+    assert "_MESH_TILE_SCRIPT" not in process_source
+    assert "def build_sequential_band_recovery_script" not in process_source
+    assert "def build_spatially_tiled_band_recovery_script" not in process_source
+    assert "def build_recovery_process_script" in recovery_source
+    assert "_MESH_TILE_SCRIPT" not in recovery_source
+    assert "def build_sequential_band_recovery_script" in sequential_source
+    assert "_MESH_TILE_SCRIPT" in tiled_source
+    assert "def build_spatially_tiled_band_recovery_script" in tiled_source
+    assert "def gdal_tool_preflight" in gdal_source
+    # Both strategies render and assemble bands through one shared owner.
+    bands_source = Path(orthophoto_bands.__file__).read_text(encoding="utf-8")
+    assert "bin/odm_orthophoto" in bands_source
+    assert "gdal_translate" in bands_source
+    for strategy_source in (sequential_source, tiled_source):
+        assert "bin/odm_orthophoto" not in strategy_source
+        assert "gdal_translate" not in strategy_source
+
+
+def test_odm_and_cog_preflight_activate_image_gdal() -> None:
+    """Overridden container entrypoints must expose the image's native GDAL tools."""
+    script = gdal_preflight.gdal_tool_preflight()
+    assert 'export PATH="/code/SuperBuild/install/bin:$PATH"' in script
+    assert (
+        'export LD_LIBRARY_PATH="/code/SuperBuild/install/lib:${LD_LIBRARY_PATH:-}"' in script
+    )
+    assert script.index("export PATH=") < script.index("command -v")
+
+
+@pytest.mark.parametrize("asset_class", ["drone_rgb_image", "drone_multispectral"])
+@pytest.mark.parametrize("local_workspace", [False, True])
+def test_quality_processing_preserves_dense_geometry_and_sensor_options(
+    asset_class: str,
+    local_workspace: bool,
+) -> None:
+    """Production mosaics retain dense geometry and sensor-specific calibration."""
+    import shlex
+    from ingestion.odm.direct.local_job import build_local_odm_job
+
+    entry = direct_odm_entry() | {"asset_class": asset_class}
+    builder = build_local_odm_job if local_workspace else build_direct_odm_job
+    job = builder(entry, batch_id="quality-policy")
+    pod = pod_spec_of(job)
+    process = pod["initContainers"][1] if local_workspace else pod["containers"][0]
+    script = process["args"][0]
+    if local_workspace:
+        wrapper_args = shlex.split(script)
+        script = wrapper_args[wrapper_args.index("/bin/bash") + 2]
+    command = script[script.index("python3 run.py ") :]
+    args = shlex.split(command.replace("\\\n", " "))
+    assert args[args.index("--feature-quality") + 1] == "high"
+    assert args[args.index("--pc-quality") + 1] == "high"
+    assert args[args.index("--orthophoto-compression") + 1] == "DEFLATE"
+    assert "--fast-orthophoto" not in args
+    assert "--skip-3dmodel" in args
+    assert "--use-3dmesh" not in args
+    assert "--ignore-gsd" not in args
+    assert "--skip-report" not in args
+    assert job["spec"]["activeDeadlineSeconds"] == 172800
+    if asset_class == "drone_multispectral":
+        assert args[args.index("--radiometric-calibration") + 1] == "camera"
+        assert args[args.index("--primary-band") + 1] == "auto"
+    else:
+        assert "--radiometric-calibration" not in args
+        assert "--primary-band" not in args
