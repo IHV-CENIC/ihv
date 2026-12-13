@@ -6,6 +6,9 @@ boundary that matches ownership. Docs slices make the guides agree with the code
 keeps behavior on reachable paths, runs its focused tests, and gets its own commit. The full
 suite runs at the end. Delete code only with our approval.
 
+Result: 25 slices, all committed. The full suite, the Dagster suite, and `make lint` passed on
+slice 25.
+
 Baseline: `058a8104`. Commits use a private Git index, because other sessions share the working
 tree. Slices that change code in an image or a Mac bundle go into the image list at the end of
 this file.
@@ -119,7 +122,7 @@ choice.
     merge would ship the live hardening code to the archive host.
 24. [x] `dev.checks` and `dev.tools` cycle (slice 19): move `normalized_python` into
         `python_source_facts`.
-25. [ ] Docs: the layout tables in `README.md` and `ARCHITECTURE.md` (`glasses/`,
+25. [x] Docs (slice 25): the layout tables in `README.md` and `ARCHITECTURE.md` (`glasses/`,
         `dev/images/`), `dev/README.md:27`, `common/README.md`, `tests/README.md` support list,
         the registry diagnostics project path. Do this after the moves.
 26. [SKIP] Move `ingestion/deploy/runtime-images.env` to `ingestion/config/`. Blocker: the
@@ -292,6 +295,11 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   joined the profile contract, so the decoder module is gone. A file-list test, three test
   rows, and the `.gitattributes` and `.prettierignore` entries for the decoder needed hand
   edits. No image stages these files.
+- Slice 25: the README folder table and the glasses paths in `README.md` and `ARCHITECTURE.md`
+  match the tree, and a layout test now checks the table. The registry diagnosis help names
+  `ihv-cenic1/ihv`. Every helper that `tests/README.md` names exists, so the support list
+  needed no change. We did not add a full helper index, because it would be one more list to
+  drift. `dev/README.md` and `common/README.md` had no stale paths.
 
 ## Images and Mac bundles with changed code
 

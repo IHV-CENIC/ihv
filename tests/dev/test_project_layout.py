@@ -1,6 +1,7 @@
 """Enforce the project roots and separate repository ownership requested by the user."""
 
 from pathlib import Path
+import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,3 +62,20 @@ def test_standalone_repositories_have_no_local_source_copy() -> None:
         .split("\0")
     )
     assert paths == [""]
+
+
+def test_readme_folder_table_names_existing_folders() -> None:
+    """Every owner folder in the README folder table exists below its project root."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = readme.split("## Folder organization", 1)[1]
+    table = section[section.index("\n| ") + 1 :].split("\n\n", 1)[0]
+    rows = table.splitlines()[2:]
+    missing = []
+    for row in rows:
+        project, owners = (cell.strip() for cell in row.strip("|").split("|"))
+        root = project.strip("`")
+        for owner in re.findall(r"`([^`]+/)`", owners):
+            if not (ROOT / root / owner).is_dir():
+                missing.append(f"{root}{owner}")
+    assert rows
+    assert missing == []

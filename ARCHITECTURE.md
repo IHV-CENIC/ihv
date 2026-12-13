@@ -82,7 +82,7 @@ own their behavior and deployment inputs. Shared packages supply reusable mechan
 | Interactive analysis  | Shared JupyterHub profiles and maintained notebooks that use the same processing tools as operator workflows.                             | [notebooks/](notebooks/README.md)                                                                      |
 | Shared infrastructure | Kubernetes runtime images, build/publication contracts, node policy, failure capture, and monitoring.                                     | [k8s/](k8s/README.md), [monitoring/](k8s/monitoring/README.md)                                         |
 | Shared development    | Validation and source-analysis tools. `common/` supplies cross-component Python primitives without owning domain policy.                  | [dev/](dev/README.md), [common/](common/README.md)                                                     |
-| Supporting assets     | Optional Coder infrastructure, capture-device notes, and vendor SDK/reference assets.                                                     | [coder/](../coder/README.md), `glasses/`, [metadata/](metadata/README.md)                              |
+| Supporting assets     | Optional Coder infrastructure, capture-device notes, and vendor SDK/reference assets.                                                     | [coder/](../coder/README.md), [metadata/](metadata/README.md), `metadata/glasses/`                     |
 
 The standalone [Sage repository](https://gitlab.nrp-nautilus.io/ihv-cenic1/sage-lorawan) owns
 H02A forwarder source, tests, build inputs and publication. This repository keeps

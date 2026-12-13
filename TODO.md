@@ -677,12 +677,12 @@ done.
       `kubectl diff` and `kubectl apply`. A pin edit leaves both input hashes unchanged.
       [Evidence](tmp/tasks/dev/runtime-image-pins-1212/README.md)
 
-<!-- working-on: Run a fifth simplify/docs pass of up to 25 slices. -->
-
-- [/] Run a fifth simplify/docs pass of up to 25 slices. Prefer refactors at module scale: one
-  owner for each concept, deep modules in place of shallow families, and package boundaries
-  that match ownership. Commit each slice after its focused tests pass. Run the full suite at
-  the end. [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
+- [x] Run a fifth simplify/docs pass of up to 25 slices. Prefer refactors at module scale: one
+      owner for each concept, deep modules in place of shallow families, and package boundaries
+      that match ownership. Commit each slice after its focused tests pass. Run the full suite
+      at the end. All 25 slices are committed, and the full suite passed on the last one. The
+      plan lists the items that wait on our decisions and the images whose code moved.
+      [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
 - [x] Strip macOS metadata from the build contexts of three builders.
       `k8s/images/build_support_image_in_k8s.sh`,

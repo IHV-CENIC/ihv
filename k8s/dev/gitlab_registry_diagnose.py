@@ -65,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--project-path",
         required=True,
-        help="GitLab project path, e.g. ihv-cenic1/ih",
+        help="GitLab project path, e.g. ihv-cenic1/ihv",
     )
     parser.add_argument(
         "--registry-repo",

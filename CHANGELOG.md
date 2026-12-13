@@ -72,6 +72,12 @@
   since 22:52 UTC. A `kubectl patch` on December 5 made the viewer prefer `ry-gpu-06` and one
   other West host. `splat/review/deployment.yaml` now prefers the `us-west` region instead, and
   the live Deployment matches it. ([record](tmp/tasks/splat/review-crashloop-1212/README.md))
+- The root `README.md` folder table named `dev/images/`, which no longer exists, and it left
+  `dagster/` and `sorter/` out of the `ingestion/` row. The `dev/` row now lists `analysis/`
+  and `regressions/`. A new test in `tests/dev/test_project_layout.py` fails when the table
+  names a folder that does not exist. The README and `ARCHITECTURE.md` now point to the Meta
+  glasses notes in `metadata/glasses/`. The registry diagnosis help example names the
+  `ihv-cenic1/ihv` project.
 - `sensors/chirpstack/milesight/` holds the 25 Milesight and EM500 device modules, their audits
   and probes, and the pinned EM500 decoder. Names lost their `milesight_` prefix, so
   `milesight_reliability_rollout` is now `milesight/reliability_rollout`. The JavaScript

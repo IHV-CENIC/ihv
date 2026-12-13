@@ -64,9 +64,9 @@ Database services have setup links where no public browser endpoint exists.
 - `notebooks/` - shared JupyterHub configuration and notebook setup notes
 - `GIS/` - KML, QGIS, and block geometry assets used by map and sorter workflows
 - `map/` - map application, frontend, planning docs, and PostGIS/pgSTAC resources
-- `glasses/` - notes on capturing stills and video with Meta glasses for the map interface
 - `k8s/` - general cluster operations, shared runtime images, configuration, and monitoring
-- `metadata/` - capture-hardware reference tables and vendor SDK archives
+- `metadata/` - capture-hardware reference tables, vendor SDK archives, and the Meta glasses
+  capture notes in `metadata/glasses/`
 - `security/` - the credential-free evidence retained by the audits in `SECURITY.md`
 - `tests/` - first-party pytest coverage for shared helpers and operational behavior
 - `tmp/` - task documents, logs, and retained evidence; keep executable code with its owner.
@@ -77,19 +77,19 @@ Project roots contain documents and subfolders. Reusable code, configuration, wo
 data live in named subfolders. Import each module from its owner. Do not add wrappers at
 retired root paths.
 
-| Folder       | Main owners                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `common/`    | `config/`, `gis/`, `io/`, `postgres/`, `protocols/`, `s3/`, `values/`                                                           |
-| `dev/`       | `checks/`, `tools/`, `images/`, `install/`, `scripts/`                                                                          |
-| `ingestion/` | `catalog/`, `commands/`, `contracts/`, `intake/`, `media/`, `odm/`, `review/`, `sorting/`, `spatial/`, `storage/`, `workflows/` |
-| `k8s/`       | `alerting/`, `failure_logging/`, `images/`, `jobs/`, `migrations/`, `monitoring/`, `nodes/`, `runtime/`, `waggle/`              |
-| `map/`       | `postgres/`, `deployment/`, `environment/` and the existing application folders                                                 |
-| `notebooks/` | `generators/`, `images/`, `k8s/`, `scripts/`, `workflows/`                                                                      |
-| `sensors/`   | `inventory/`, `replay/`, `transport/`, `config/`, `data/` and the existing integration folders                                  |
-| `storage/`   | `config/`, `diagnostics/` and the existing recovery and platform folders                                                        |
-| `yolo/`      | `cvat/`, `config/` and the existing model and deployment folders                                                                |
-| `GIS/`       | `planning/`, `maps/`, `data/` and the existing GIS tool folders                                                                 |
-| `tests/`     | Production domain folders, shared helpers in `support/`, and Dagster cases in `ingestion/dagster/`                              |
+| Folder       | Main owners                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `common/`    | `config/`, `gis/`, `io/`, `postgres/`, `protocols/`, `s3/`, `values/`                                                                                  |
+| `dev/`       | `analysis/`, `checks/`, `install/`, `regressions/`, `scripts/`, `tools/`                                                                               |
+| `ingestion/` | `catalog/`, `commands/`, `contracts/`, `dagster/`, `intake/`, `media/`, `odm/`, `review/`, `sorter/`, `sorting/`, `spatial/`, `storage/`, `workflows/` |
+| `k8s/`       | `alerting/`, `failure_logging/`, `images/`, `jobs/`, `migrations/`, `monitoring/`, `nodes/`, `runtime/`, `waggle/`                                     |
+| `map/`       | `postgres/`, `deployment/`, `environment/` and the existing application folders                                                                        |
+| `notebooks/` | `generators/`, `images/`, `k8s/`, `scripts/`, `workflows/`                                                                                             |
+| `sensors/`   | `inventory/`, `replay/`, `transport/`, `config/`, `data/` and the existing integration folders                                                         |
+| `storage/`   | `config/`, `diagnostics/` and the existing recovery and platform folders                                                                               |
+| `yolo/`      | `cvat/`, `config/` and the existing model and deployment folders                                                                                       |
+| `GIS/`       | `planning/`, `maps/`, `data/` and the existing GIS tool folders                                                                                        |
+| `tests/`     | Production domain folders, shared helpers in `support/`, and Dagster cases in `ingestion/dagster/`                                                     |
 
 Coder and MCP belong to separate repositories. IHV keeps cross-project links and commands but
 no local source copies. The local residual folders contained only Finder metadata and Python
