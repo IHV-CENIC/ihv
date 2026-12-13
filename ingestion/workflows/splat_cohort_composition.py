@@ -13,7 +13,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import resource
 import shutil
 import time
 from typing import Any
@@ -23,6 +22,7 @@ import numpy as np
 from common.io.file_hashes import sha256_file
 from common.s3.client import S3ClientRuntime, build_s3_client, is_missing_object_error
 from ingestion.workflows.splat_composition import canonical_similarity, compose_gaussian_tiles
+from ingestion.workflows.splat_execution_budget import StageMeter
 
 
 def hold_tiles(request: dict[str, Any], tile_ids: list[str], reason: str) -> dict[str, Any]:
@@ -79,6 +79,7 @@ def _copy_verified(source: Path, destination: Path, sha256: str) -> None:
 def compose_cohort(request: dict[str, Any], scratch: Path) -> tuple[dict[str, Any], Path]:
     """Stage each verified tile export and compose the cohort with its coverage holds."""
     start = time.monotonic()
+    meter = StageMeter()
     world = np.asarray(request["source_to_world"], dtype="f8")
     steps = int(request.get("steps_per_tile", 4000))
     rows = []
@@ -109,7 +110,6 @@ def compose_cohort(request: dict[str, Any], scratch: Path) -> tuple[dict[str, An
     )
     composed = scratch / "composed.ply"
     proof = compose_gaussian_tiles(manifest, composed, timeout=2400)
-    memory_peak = Path("/sys/fs/cgroup/memory.peak")
     proof.update(
         request_id=request["id"],
         source_artifacts=artifacts,
@@ -118,11 +118,7 @@ def compose_cohort(request: dict[str, Any], scratch: Path) -> tuple[dict[str, An
         gpu_requested=0,
         source_to_world=world.tolist(),
         composition_seconds=time.monotonic() - start,
-        cgroup_memory_peak_bytes=(
-            int(memory_peak.read_text()) if memory_peak.exists() else None
-        ),
-        self_peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-        child_peak_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+        resources=meter.receipt(),
     )
     return proof, composed
 

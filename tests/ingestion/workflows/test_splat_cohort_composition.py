@@ -135,6 +135,10 @@ def test_cohort_composes_each_core_once_and_keeps_the_sources(tmp_path):
     assert [tile["id"] for tile in proof["tiles"]] == ["left", "right"]
     assert [row["id"] for row in proof["source_artifacts"]] == ["left", "right"]
     assert [path.read_bytes() for path in sources] == originals
+    resources = proof["resources"]
+    fields = {"cpu_budget", "measured_cpu_parallelism", "memory", "peak_rss_kib"}
+    assert fields <= set(resources)
+    assert resources["cpu_seconds"] > 0
 
 
 def test_held_tile_leaves_its_core_empty(tmp_path):

@@ -752,12 +752,20 @@ done.
       [memory rule](tools/README.md#memory) sizes the compositor.
       [Record](../tmp/tasks/splat/composition-scale-1213/README.md)
 
-- [ ] Use measured batch costs to refine resource sizing and input reuse. The full CPU
-      compositor reached a cgroup peak near 8.0 GB on 2.86 GB of source splats. Its resident
-      memory at that size is about 2.4 GB, by the [memory rule](tools/README.md#memory).
-      Profile shared per-frame RGB caches across overlapping patches and check retained core
-      support before GPU admission. Keep CPU tool parallelism, actual cgroup budgets and GPU
-      idle spans in each stage receipt.
+- [/] Use measured batch costs to refine resource sizing and input reuse. The full CPU
+  compositor reached a cgroup peak near 8.0 GB on 2.86 GB of source splats. Its resident memory
+  at that size is about 2.4 GB, by the [memory rule](tools/README.md#memory).
+  - [x] Keep CPU tool parallelism, actual cgroup budgets and GPU idle spans in each stage
+        receipt. The cohort receipt has a `resources` object with the CPU budget, the measured
+        CPU parallelism, the memory limit and peak, and the anonymous and file bytes. The
+        guarded trainer writes `gpu-allocation.json` with its outcome, each idle span of 60
+        seconds or more from scheduling, and the same figures.
+        [Record](../tmp/tasks/splat/stage-receipts-1213/README.md)
+  - [WAIT] Build the next guarded runtime and the `splat-compositor` image with the receipts.
+    Verify that one guarded run writes `gpu-allocation.json`. Wait: the image builds of
+    pipeline #365 end, so that the builds do not overlap.
+  - [ ] Check retained core support before GPU admission.
+  - [ ] Profile shared per-frame RGB caches across overlapping patches.
 
 - [WAIT] Count distinct physical captures when applying training-seed admission to i360 cube
   faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on

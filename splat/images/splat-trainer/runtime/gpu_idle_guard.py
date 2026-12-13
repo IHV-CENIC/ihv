@@ -10,7 +10,11 @@ import signal
 import subprocess
 import time
 
-from ingestion.workflows.splat_execution_budget import GpuIdleBudget, pod_startup_wait
+from ingestion.workflows.splat_execution_budget import (
+    GpuIdleBudget,
+    StageMeter,
+    pod_startup_wait,
+)
 from k8s.runtime.k8s_service_account import (
     KubernetesApiError,
     KubernetesServiceAccountClient,
@@ -72,9 +76,21 @@ def measure_startup_idle(read_pod, *, utc_now=lambda: datetime.now(timezone.utc)
 
 
 def run_guarded(
-    command, *, log, trace, policy, timeout, poll_seconds=1, startup_idle_seconds=0.0
+    command,
+    *,
+    log,
+    trace,
+    policy,
+    timeout,
+    poll_seconds=1,
+    startup_idle_seconds=0.0,
+    receipt=None,
 ):
     """Run a command and stop it when the GPU stays idle past the hard limit.
+
+    When the worker ends for any reason, the guard logs one ``gpu_allocation`` record and
+    writes it to ``receipt``. The record keeps the outcome, the idle spans from scheduling,
+    and the CPU and memory figures of the container.
 
     Args:
         command: Worker command and arguments.
@@ -85,6 +101,7 @@ def run_guarded(
         poll_seconds: Seconds between idle checks.
         startup_idle_seconds: GPU idle time before this process started, from
             :func:`measure_startup_idle`.
+        receipt: Optional path of the JSON allocation receipt.
 
     Raises:
         ValueError: The policy or the startup idle time is invalid.
@@ -101,6 +118,8 @@ def run_guarded(
         soft_seconds=policy["soft_seconds"],
         hard_seconds=policy["hard_seconds"],
     )
+    meter = StageMeter()
+    outcome = "guard_error"
     position = 0
     buffer = ""
     warned = False
@@ -112,7 +131,9 @@ def run_guarded(
             try:
                 code = process.wait(timeout=poll_seconds)
                 if code:
+                    outcome = "worker_failed"
                     raise subprocess.CalledProcessError(code, command)
+                outcome = "completed"
                 return
             except subprocess.TimeoutExpired:
                 pass
@@ -144,8 +165,10 @@ def run_guarded(
                 )
                 warned = True
             if state == "hard_limit":
+                outcome = "gpu_idle_hard_limit"
                 raise TimeoutError("Continuous GPU idle hard limit reached")
             if now - started >= timeout:
+                outcome = "compute_timeout"
                 raise subprocess.TimeoutExpired(command, timeout)
     finally:
         if process.poll() is None:
@@ -155,3 +178,19 @@ def run_guarded(
             except subprocess.TimeoutExpired:
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
+        record = {
+            "outcome": outcome,
+            "exit_code": process.returncode,
+            "gpu_idle": {
+                "policy": {key: policy[key] for key in ("soft_seconds", "hard_seconds")},
+                "startup_idle_seconds": startup_idle_seconds,
+                "spans": clock.idle_spans(now=time.monotonic()),
+            },
+            "resources": meter.receipt(),
+        }
+        print(json.dumps({"gpu_allocation": record}), flush=True)
+        if receipt is not None:
+            try:
+                Path(receipt).write_text(json.dumps(record, indent=2) + "\n")
+            except OSError as error:
+                print(json.dumps({"warning": "receipt_unwritten", "error": str(error)}))

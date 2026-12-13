@@ -7,13 +7,18 @@ iterations, frame selection or geometry acceptance. Callers retain shared Job co
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 import math
 import os
 from pathlib import Path
+import resource
+import time
 from typing import Any
+
+# The trainer samples GPU utilization every two seconds, so shorter gaps are sampling noise.
+IDLE_SPAN_RECORD_SECONDS = 60
 
 
 def incremental_mapping_budget(
@@ -116,6 +121,98 @@ def container_cpu_budget(*, cgroup_root: Path = Path("/sys/fs/cgroup")) -> dict[
     }
 
 
+def container_memory_budget(*, cgroup_root: Path = Path("/sys/fs/cgroup")) -> dict[str, Any]:
+    """Read the visible cgroup-v2 memory limit, peak and current page cache for a receipt.
+
+    The peak can include page cache from reads and writes, so the receipt also keeps the
+    current anonymous and file bytes of ``memory.stat``.
+
+    Args:
+        cgroup_root: Mounted container cgroup directory.
+
+    Returns:
+        The raw ``memory.max`` text and the byte counts. An absent file, or an unlimited
+        ``max``, gives ``None``.
+    """
+
+    def read(name: str) -> str | None:
+        try:
+            return (cgroup_root / name).read_text().strip()
+        except OSError:
+            return None
+
+    def count(text: str | None) -> int | None:
+        return int(text) if text is not None and text.isdigit() else None
+
+    limit = read("memory.max")
+    lines = (read("memory.stat") or "").splitlines()
+    stat = {key: value for key, _, value in (line.partition(" ") for line in lines)}
+    return {
+        "memory_max": limit,
+        "memory_max_bytes": count(limit),
+        "memory_peak_bytes": count(read("memory.peak")),
+        "anon_bytes": count(stat.get("anon")),
+        "file_bytes": count(stat.get("file")),
+    }
+
+
+def process_tree_cpu_seconds() -> float:
+    """Return user and system CPU seconds of this process and its waited-for children."""
+    return sum(
+        usage.ru_utime + usage.ru_stime
+        for usage in (
+            resource.getrusage(resource.RUSAGE_SELF),
+            resource.getrusage(resource.RUSAGE_CHILDREN),
+        )
+    )
+
+
+@dataclass
+class StageMeter:
+    """Measure the CPU use of one stage and read its container budgets for the receipt.
+
+    Create the meter when the stage starts and call :meth:`receipt` when it ends.
+
+    Args:
+        cgroup_root: Mounted container cgroup directory.
+        wall_clock: Monotonic seconds.
+        cpu_clock: CPU seconds of the process tree.
+    """
+
+    cgroup_root: Path = Path("/sys/fs/cgroup")
+    wall_clock: Callable[[], float] = time.monotonic
+    cpu_clock: Callable[[], float] = process_tree_cpu_seconds
+    _started: tuple[float, float] = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Start both clocks."""
+        self._started = (self.wall_clock(), self.cpu_clock())
+
+    def receipt(self) -> dict[str, Any]:
+        """Return the CPU budget, the measured parallelism, and the memory figures.
+
+        Returns:
+            ``measured_cpu_parallelism`` is CPU seconds over wall seconds since the start.
+            An unreadable CPU budget becomes an ``error`` entry and keeps the receipt.
+        """
+        wall = self.wall_clock() - self._started[0]
+        cpu = self.cpu_clock() - self._started[1]
+        try:
+            budget: dict[str, Any] = container_cpu_budget(cgroup_root=self.cgroup_root)
+        except ValueError as error:
+            budget = {"error": str(error)}
+        return {
+            "cpu_budget": budget,
+            "cpu_seconds": cpu,
+            "measured_cpu_parallelism": cpu / wall if wall > 0 else None,
+            "memory": container_memory_budget(cgroup_root=self.cgroup_root),
+            "peak_rss_kib": {
+                "self": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                "children": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+            },
+        }
+
+
 @dataclass
 class GpuIdleBudget:
     """Track continuous GPU inactivity across all phases of one allocation.
@@ -131,6 +228,7 @@ class GpuIdleBudget:
     hard_seconds: float = 900
     last_active_at: float = field(init=False)
     _last_observed_at: float = field(init=False)
+    _spans: list[dict[str, Any]] = field(init=False, default_factory=list)
 
     def __post_init__(self) -> None:
         """Reject invalid policy and initialize one clock for the entire allocation."""
@@ -159,6 +257,9 @@ class GpuIdleBudget:
             raise ValueError("GPU idle observations must use increasing finite time")
         self._last_observed_at = now
         if gpu_active:
+            span = self._span(now)
+            if span is not None:
+                self._spans.append(span)
             self.last_active_at = now
         idle = now - self.last_active_at
         if idle >= self.hard_seconds:
@@ -166,6 +267,26 @@ class GpuIdleBudget:
         if idle >= self.soft_seconds:
             return "soft_limit"
         return "within_budget"
+
+    def idle_spans(self, *, now: float) -> list[dict[str, Any]]:
+        """Return each idle span of at least one minute, from the allocation start.
+
+        Args:
+            now: Current monotonic time. An idle span still open at ``now`` ends the list
+                with ``open`` set.
+
+        Returns:
+            Spans with ``start_seconds`` after ``started_at`` and their length in seconds.
+        """
+        span = self._span(now)
+        return [*self._spans, *([] if span is None else [{**span, "open": True}])]
+
+    def _span(self, now: float) -> dict[str, Any] | None:
+        """Return the idle span that ends at ``now`` when it is long enough to record."""
+        seconds = now - self.last_active_at
+        if seconds < IDLE_SPAN_RECORD_SECONDS:
+            return None
+        return {"start_seconds": self.last_active_at - self.started_at, "seconds": seconds}
 
 
 @dataclass(frozen=True)

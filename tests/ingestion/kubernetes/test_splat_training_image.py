@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import json
 import importlib.util
 from pathlib import Path
+import subprocess
 import sys
 import time
 
@@ -169,18 +170,62 @@ def guard():
     return module
 
 
-def _run_idle(guard, tmp_path, *, seconds, startup_idle_seconds):
+def _run_idle(guard, tmp_path, *, seconds, startup_idle_seconds, receipt=None, code=0):
     """Run an idle command under the 300/900 policy with a fast poll."""
     with (tmp_path / "log").open("w") as log:
         guard.run_guarded(
-            [sys.executable, "-c", f"import time; time.sleep({seconds})"],
+            [
+                sys.executable,
+                "-c",
+                f"import sys, time; time.sleep({seconds}); sys.exit({code})",
+            ],
             log=log,
             trace=tmp_path / "trace.csv",
             policy={"soft_seconds": 300, "hard_seconds": 900},
             timeout=60,
             poll_seconds=0.05,
             startup_idle_seconds=startup_idle_seconds,
+            receipt=receipt,
         )
+
+
+def test_guard_writes_the_allocation_receipt_with_idle_spans(guard, tmp_path):
+    """The receipt keeps the startup wait as the first idle span and the stage resources."""
+    receipt = tmp_path / "gpu-allocation.json"
+    _run_idle(guard, tmp_path, seconds=0.3, startup_idle_seconds=120, receipt=receipt)
+    record = json.loads(receipt.read_text())
+    assert record["outcome"] == "completed"
+    assert record["gpu_idle"]["startup_idle_seconds"] == 120
+    assert record["gpu_idle"]["policy"] == {"soft_seconds": 300, "hard_seconds": 900}
+    [span] = record["gpu_idle"]["spans"]
+    assert span["start_seconds"] == 0
+    assert span["seconds"] >= 120
+    assert span["open"] is True
+    assert {"cpu_budget", "cpu_seconds", "memory"} <= set(record["resources"])
+
+
+@pytest.mark.parametrize(
+    ("seconds", "startup_idle_seconds", "code", "error", "outcome"),
+    [
+        (30, 900, 0, TimeoutError, "gpu_idle_hard_limit"),
+        (0, 0, 3, subprocess.CalledProcessError, "worker_failed"),
+    ],
+)
+def test_guard_keeps_the_receipt_when_the_worker_does_not_complete(
+    guard, tmp_path, seconds, startup_idle_seconds, code, error, outcome
+):
+    """A stopped or failed worker still leaves its idle spans for diagnosis."""
+    receipt = tmp_path / "gpu-allocation.json"
+    with pytest.raises(error):
+        _run_idle(
+            guard,
+            tmp_path,
+            seconds=seconds,
+            startup_idle_seconds=startup_idle_seconds,
+            receipt=receipt,
+            code=code,
+        )
+    assert json.loads(receipt.read_text())["outcome"] == outcome
 
 
 def test_guard_stops_at_once_when_the_startup_wait_used_the_hard_limit(guard, tmp_path):

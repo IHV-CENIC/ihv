@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- Splat stage receipts now keep the CPU and memory figures of their container. The cohort
+  compositor receipt has a `resources` object with the CPU budget, the CPU seconds over the
+  wall seconds, the memory limit and peak, and the anonymous and file bytes. Its three loose
+  memory fields moved into that object. The guarded trainer writes `gpu-allocation.json` and
+  logs a `gpu_allocation` record for every outcome, also when it stops the worker. The record
+  keeps each GPU idle span of 60 seconds or more from scheduling. The images with these
+  receipts come with the next builds. ([record](tmp/tasks/splat/stage-receipts-1213/README.md))
 - `storage/recovery/` now has two folders. `protection/` holds the scheduled backups and their
   checks, with the files of the alert-audit-backup image. `mirror/` holds the copies to other
   regions, the full report readback, and the table fingerprint. The restore and audit commands

@@ -40,8 +40,10 @@ was 0.63 GB, plus 0.515 bytes for each source byte, plus 106 bytes for each reta
 This fit held within 2% from 0.71 to 5.59 GB of source splats. The Python owner added at most
 3%. The real 100-patch run recorded a Node peak of 2.31 GB, and the fit gives 2.43 GB for it.
 Size the memory request from the source total, and add headroom. A container memory figure can
-also include page cache from the reads and writes. See the
-[scale record](../../tmp/tasks/splat/composition-scale-1213/README.md).
+also include page cache from the reads and writes. The `resources` object of the cohort receipt
+keeps the container memory limit and peak, and the anonymous and file bytes at the end. It also
+keeps the container CPU budget and the CPU seconds over the wall seconds of the composition.
+See the [scale record](../../tmp/tasks/splat/composition-scale-1213/README.md).
 
 ## Cohort image
 

@@ -148,9 +148,12 @@ is lost.
 The guarded Splat trainer reads its own Pod as `splat-gpu-worker` and starts its idle clock at
 scheduling. One 300-second soft and 900-second hard budget then spans the whole allocation. The
 trainer logs a `gpu_startup` record with the wait and the mount delay. If the read fails, its
-clock starts with Python, and the release above still limits the time before the start. The
-COLMAP recovery records the wait of an attempt that starts after 300 seconds in its receipt.
-The executor adds the GPU wait to the log line of a Pod that the mount retry replaces.
+clock starts with Python, and the release above still limits the time before the start. When
+the worker ends for any reason, the trainer logs a `gpu_allocation` record and writes it to
+`gpu-allocation.json` in its work folder. The record keeps the outcome, each idle span of 60
+seconds or more from scheduling, and the CPU and memory figures of the container. The COLMAP
+recovery records the wait of an attempt that starts after 300 seconds in its receipt. The
+executor adds the GPU wait to the log line of a Pod that the mount retry replaces.
 
 Run the real Prometheus replay with `promtool` on `PATH`:
 

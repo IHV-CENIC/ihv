@@ -106,6 +106,96 @@ def test_actual_gpu_activity_resets_only_the_continuous_idle_clock():
     assert watch.observe(now=5900, gpu_active=False) == "hard_limit"
 
 
+def test_gpu_idle_clock_keeps_each_long_idle_span_from_the_allocation_start():
+    """A receipt shows when the GPU waited, including the open span at the end."""
+    from ingestion.workflows.splat_execution_budget import GpuIdleBudget
+
+    watch = GpuIdleBudget(started_at=100)
+    watch.observe(now=190, gpu_active=True)
+    watch.observe(now=200, gpu_active=True)
+    watch.observe(now=230, gpu_active=False)
+    watch.observe(now=290, gpu_active=True)
+    watch.observe(now=300, gpu_active=False)
+    assert watch.idle_spans(now=400) == [
+        {"start_seconds": 0, "seconds": 90},
+        {"start_seconds": 100, "seconds": 90},
+        {"start_seconds": 190, "seconds": 110, "open": True},
+    ]
+
+
+def test_gpu_idle_clock_omits_short_gaps_between_trace_samples():
+    """Gaps below one minute come from the two-second trace interval, not real waits."""
+    from ingestion.workflows.splat_execution_budget import GpuIdleBudget
+
+    watch = GpuIdleBudget(started_at=0)
+    for second in range(2, 600, 2):
+        watch.observe(now=second, gpu_active=True)
+    assert watch.idle_spans(now=630) == []
+
+
+def test_memory_budget_reads_the_container_limit_peak_and_page_cache(tmp_path):
+    """The receipt separates anonymous memory from page cache in the cgroup figure."""
+    from ingestion.workflows.splat_execution_budget import container_memory_budget
+
+    (tmp_path / "memory.max").write_text("8589934592\n")
+    (tmp_path / "memory.peak").write_text("5000\n")
+    (tmp_path / "memory.stat").write_text("anon 3000\nfile 2000\nkernel 10\nmalformed\n")
+    assert container_memory_budget(cgroup_root=tmp_path) == {
+        "memory_max": "8589934592",
+        "memory_max_bytes": 8589934592,
+        "memory_peak_bytes": 5000,
+        "anon_bytes": 3000,
+        "file_bytes": 2000,
+    }
+
+
+def test_unlimited_or_unreadable_memory_reads_as_unknown(tmp_path):
+    """A receipt records an absent limit or file as null and keeps the stage result."""
+    from ingestion.workflows.splat_execution_budget import container_memory_budget
+
+    (tmp_path / "memory.max").write_text("max\n")
+    assert container_memory_budget(cgroup_root=tmp_path) == {
+        "memory_max": "max",
+        "memory_max_bytes": None,
+        "memory_peak_bytes": None,
+        "anon_bytes": None,
+        "file_bytes": None,
+    }
+    assert container_memory_budget(cgroup_root=tmp_path / "absent")["memory_max"] is None
+
+
+def test_stage_meter_reports_measured_cpu_parallelism_and_budgets(tmp_path, monkeypatch):
+    """CPU seconds over wall seconds show how much of the CPU budget a stage used."""
+    from ingestion.workflows import splat_execution_budget as budget
+
+    affinity = {0, 1, 2, 3}
+    monkeypatch.setattr(budget.os, "sched_getaffinity", lambda pid: affinity, raising=False)
+    (tmp_path / "cpu.max").write_text("200000 100000\n")
+    (tmp_path / "memory.max").write_text("max\n")
+    wall = iter([10.0, 14.0])
+    cpu = iter([1.0, 7.0])
+    meter = budget.StageMeter(
+        cgroup_root=tmp_path, wall_clock=lambda: next(wall), cpu_clock=lambda: next(cpu)
+    )
+    receipt = meter.receipt()
+    assert receipt["cpu_seconds"] == 6.0
+    assert receipt["measured_cpu_parallelism"] == 1.5
+    assert receipt["cpu_budget"]["thread_budget"] == 2
+    assert receipt["memory"]["memory_max"] == "max"
+    assert set(receipt["peak_rss_kib"]) == {"self", "children"}
+
+
+def test_stage_meter_keeps_the_receipt_when_the_cpu_budget_is_unreadable(tmp_path):
+    """A host without a visible cgroup quota still gets measured CPU use."""
+    from ingestion.workflows.splat_execution_budget import StageMeter
+
+    receipt = StageMeter(cgroup_root=tmp_path / "absent").receipt()
+    assert receipt["cpu_budget"] == {
+        "error": "Cannot establish the visible container CPU budget"
+    }
+    assert receipt["cpu_seconds"] >= 0
+
+
 def test_gpu_startup_clock_starts_when_the_pod_is_scheduled():
     """Image pulls and mounts count from scheduling, before the worker clock can start."""
     from datetime import datetime, timedelta, timezone
