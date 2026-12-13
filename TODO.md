@@ -234,6 +234,14 @@ done.
 
 ### Priority
 
+- [ ] Size each in-cluster image build for the image it builds. The runtime, Dagster, and CVAT
+      builders all render `splat/k8s/jobs/build-train-image.job.yaml`, so each Kaniko container
+      requests the Splat training size of 4 CPU and 48 GiB. On December 13 the
+      sensor-reconciliation build in pipeline #364 waited 2 hours for a us-west node with that
+      much free space and failed at its 2-hour publish timeout. Its logs are in
+      `s3://ihv-cenic/_logs/job/ihv-cenic/ihv-review-6066-209762/20261213T083743Z/`. Next, read
+      the peak Kaniko memory of recent builds, then give each builder a size that fits it.
+
 - [x] Give the ThingsBoard Kafka readiness-probe test more time to start its client. In the
       full suite with `-n 8`, `test_kafka_readiness_probe_owns_the_client_process` failed once
       on December 13, because its client wrote no PID file within 2 seconds. Alone it passed
