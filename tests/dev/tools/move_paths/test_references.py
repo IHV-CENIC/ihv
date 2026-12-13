@@ -146,6 +146,22 @@ def test_path_below_an_untracked_staging_folder_follows_the_move() -> None:
     assert _rewrite(other, "tests/test_ctx.py", plan) == other
 
 
+def test_shell_repository_root_follows_the_new_script_depth() -> None:
+    """A ``dirname`` chain that reached the repository root still reaches it after the move.
+
+    A chain that reached another folder stays, because that folder can have moved too.
+    """
+    plan = _plan("storage/rec/deploy.sh storage/rec/protection/deploy.sh", ["storage/x.py"])
+    text = (
+        'repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)\n'
+        'parent=$(cd "$(dirname "$0")/.." && pwd)\n'
+    )
+
+    assert _rewrite(text, "storage/rec/deploy.sh", plan) == text.replace(
+        '")/../.."', '")/../../.."'
+    )
+
+
 def test_quoted_bare_names_follow_the_move_from_the_quoting_file() -> None:
     """A quoted bare name is relative to the quoting file when the target is below it."""
     plan = _plan("pkg/sorted_report.py pkg/report/build.py", ["pkg/sorted_report.py"])

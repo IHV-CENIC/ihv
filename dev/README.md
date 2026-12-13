@@ -93,6 +93,8 @@ such as `GIS/` to `gis/`. The tool moves the paths and rewrites these tracked re
   `/workspace/`, and in a Dockerfile below a build-context folder such as `runtime/`
 - a Dockerfile `COPY` whose destination mirrors the old folder, which splits by new folder
 - `Path(__file__)` paths to a folder above the file or to a file near it
+- the `$(dirname "$0")/../..` chain of a moved shell script to the repository root, which gets
+  the `..` count of its new folder
 - paths that Python code joins from two or more string parts, such as
   `REPO_ROOT / "gis" / "kmz"`
 - relative Markdown paths and links, and bare file names that a document or docstring quotes

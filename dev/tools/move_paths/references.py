@@ -32,6 +32,9 @@ _FROM_IMPORT_LIST = re.compile(
     r"\bfrom\s+(?P<parent>[A-Za-z_][\w.]*)\s+import\s+"
     r"(?P<names>[A-Za-z_]\w*(?:[ \t]*,[ \t]*[A-Za-z_]\w*)+)"
 )
+_SHELL_ROOT = re.compile(
+    r'\$\(dirname "(?:\$\{BASH_SOURCE\[0\]\}|\$0)"\)(?P<relative>(?:/\.\.)+)(?=")'
+)
 _STRING_TOKENS = {
     tokenize.STRING,
     tokenize.COMMENT,
@@ -61,6 +64,8 @@ def rewrite_text(text: str, path: str, plan: MovePlan) -> tuple[str, list[str], 
             _joined_path_edits(text, path, plan, edits)
     if posixpath.basename(path).startswith("Dockerfile"):
         _copy_edits(text, plan, edits)
+    if path.endswith(".sh"):
+        _shell_root_edits(text, path, plan, edits)
     markdown = posixpath.splitext(path)[1] in _MARKDOWN_SUFFIXES
     if "import" in text:
         edits.sub(_FROM_IMPORT, lambda match: _from_import(match, plan))
@@ -157,6 +162,21 @@ def _from_import_list_edits(text: str, plan: MovePlan, edits: Edits, notes: list
             notes.append(
                 f"line {line}: check the import that now names {len(groups)} packages"
             )
+
+
+def _shell_root_edits(text: str, path: str, plan: MovePlan, edits: Edits) -> None:
+    """Keep a moved script's ``$(dirname "$0")/../..`` chain at the repository root.
+
+    Only a chain whose ``..`` count equals the script's folder depth reached the root, so only
+    that chain changes, to the depth of the new folder. A chain to another folder stays.
+    """
+    old_depth = path.count("/")
+    new_depth = plan.new_path(path).count("/")
+    if new_depth == old_depth:
+        return
+    for match in _SHELL_ROOT.finditer(text):
+        if match["relative"].count("/") == old_depth:
+            edits.add(match.start("relative"), match.end("relative"), "/.." * new_depth)
 
 
 def _joined_path_edits(text: str, path: str, plan: MovePlan, edits: Edits) -> None:

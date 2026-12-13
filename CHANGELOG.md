@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- When the file-move tool moves a shell script, its `$(dirname "$0")/../..` chain to the
+  repository root now gets the `..` count of the new folder. A chain to another folder stays.
+  In a dry run of the `storage/recovery` split, four deploy scripts moved one folder deeper, so
+  their root became `storage/`.
+
 - In a Dockerfile, the file-move tool now rewrites a repository path below an untracked
   build-context folder, such as `COPY runtime/storage/recovery/...`. The runtime builder stages
   its listed files below `runtime/`. Outside Dockerfiles such a path stays, because in code it
