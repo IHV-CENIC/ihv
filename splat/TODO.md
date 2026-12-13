@@ -840,10 +840,10 @@ done.
   Wait: our decision on the absent Splat evidence. This step continues state recorded only in
   `tmp/tasks/splat/`.
 
-- [WAIT] Promote qualified automatic GPU selection and efficient phase profiles through the
-  existing placement and ingestion owners. Keep effective init requests, compatibility checks,
-  fault exclusions, and saved checkpoints. Reservation tolerations require approval. Wait: the
-  two GPU idle-limit items below. The phase profile item is done.
+- [ ] Promote qualified automatic GPU selection and efficient phase profiles through the
+      existing placement and ingestion owners. Keep effective init requests, compatibility
+      checks, fault exclusions, and saved checkpoints. Reservation tolerations require
+      approval. The phase profile and GPU idle-limit items below are done.
 
 - [x] Record Splat node exclusions with the failure reason, phase, runtime and memory needs.
       Process policies list their phases, and a rule with `phases` applies only to those
@@ -905,25 +905,28 @@ done.
         trainer keeps its best-effort exports.
         [Record](../tmp/tasks/splat/ply-audit-1213/README.md)
 
-- [WAIT] Enforce GPU idle limits before the container starts through existing monitoring and
-  ingestion owners. The worker clock cannot observe image pulls or volume mounts before Python
-  starts. Keep the 300-second soft and 900-second hard policy across the whole GPU allocation.
-  Record the storage mount delay and preserve checkpoints when releasing stalled allocations.
-  The `ihv-gpu-startup` rules are live. They warn at 300 seconds after scheduling and page two
-  minutes after 900 seconds. The Dagster executor and the COLMAP recovery release a GPU Pod
-  whose main container has not started at 900 seconds. They count init containers and record
-  the wait and the mount time. Wait: the next Dagster image build and pin in
-  `ingestion/deploy/runtime-images.env`, which ships the release code.
-  [Record](../tmp/tasks/splat/gpu-startup-idle-1212/README.md)
+- [x] Enforce GPU idle limits before the container starts through existing monitoring and
+      ingestion owners. The worker clock cannot observe image pulls or volume mounts before
+      Python starts. Keep the 300-second soft and 900-second hard policy across the whole GPU
+      allocation. Record the storage mount delay and preserve checkpoints when releasing
+      stalled allocations. The `ihv-gpu-startup` rules are live. They warn at 300 seconds after
+      scheduling and page two minutes after 900 seconds. The Dagster executor and the COLMAP
+      recovery release a GPU Pod whose main container has not started at 900 seconds. They
+      count init containers and record the wait and the mount time. Done December 13. The
+      Dagster image `ihv-map-dagster@sha256:71bb0c0b…`, pinned in `443eac18`, ships the release
+      code, and the running daemon has it.
+      [Record](../tmp/tasks/splat/gpu-startup-idle-1212/README.md)
 
-- [WAIT] Carry the GPU startup wait into the worker idle clock, so that one 300-second soft and
-  900-second hard budget spans the whole allocation. The guarded trainer reads its own Pod as
-  `splat-gpu-worker`. It credits the wait since scheduling and logs the wait and the mount
-  delay. The ServiceAccount and its get-only Role are live. A failed read keeps the clock that
-  starts with Python. COLMAP receipts record an attempt that starts after 300 seconds. The
-  executor logs the GPU wait of a mount retry. On December 13 the guarded runtime
-  `splat-trainer@sha256:813b8bbf…` logged its wait as `splat-gpu-worker`. Wait: the next
-  Dagster image build and pin. [Record](../tmp/tasks/splat/gpu-worker-clock-1212/README.md)
+- [x] Carry the GPU startup wait into the worker idle clock, so that one 300-second soft and
+      900-second hard budget spans the whole allocation. The guarded trainer reads its own Pod
+      as `splat-gpu-worker`. It credits the wait since scheduling and logs the wait and the
+      mount delay. The ServiceAccount and its get-only Role are live. A failed read keeps the
+      clock that starts with Python. COLMAP receipts record an attempt that starts after 300
+      seconds. The executor logs the GPU wait of a mount retry. On December 13 the guarded
+      runtime `splat-trainer@sha256:813b8bbf…` logged its wait as `splat-gpu-worker`. Done
+      December 13. Guarded run b of `46c9ffdb` credited a 446-second wait, and its idle span
+      started at scheduling. The executor and COLMAP changes ship in the Dagster image
+      `71bb0c0b…`. [Record](../tmp/tasks/splat/gpu-worker-clock-1212/README.md)
 
 - [WAIT] Recover all four comparisons independently. Keep both verified perpendicular
   checkpoints, the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel

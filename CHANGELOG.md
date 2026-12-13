@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The GPU startup limits for Splat are now live in Dagster. The Dagster image
+  `ihv-map-dagster@sha256:71bb0c0b…` from pipeline #366 ships the code that releases a GPU Pod
+  whose main container has not started at 900 seconds and records the wait and the mount time.
+  The guarded trainer also credits the wait since scheduling to its idle clock, as run b showed
+  with a 446-second wait. [Release](tmp/tasks/splat/gpu-startup-idle-1212/README.md),
+  [worker clock](tmp/tasks/splat/gpu-worker-clock-1212/README.md)
 - The guarded Splat runtime `splat-trainer@sha256:46c9ffdba35d…` completed its first guarded
   training run, `splat-guarded-qualify-1213-b`. It logged the GPU startup wait, native cache
   loads, phase profiles, the PLY audit, and a `gpu_allocation` receipt with the outcome
