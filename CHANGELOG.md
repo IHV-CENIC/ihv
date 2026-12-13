@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The node registry now excludes `ry-gpu-06` from the long-running IHV services. On December 12
+  and 13 its containers restarted while old processes kept their ports and locks, and five
+  services failed until we replaced their Pods. NRP cordoned the node at 03:52 UTC on
+  December 13. The `core-services` and `dagster-services` profiles now name the host, and 12
+  manifests carry it. Each workload takes the exclusion at its next apply. The review is due on
+  January 12. ([incident](tmp/tasks/dev/ry-gpu-06-restart-1213/README.md))
+
 - The outer wisps in the Splat full set are large, nearly opaque Gaussians far from the SfM
   support. 2,377 of 3,067,960 rows lie more than 2 m from it. Five of the seven worst cells
   form the eastern column. Their cameras are a median of 67 to 70 m away, all on one side. A

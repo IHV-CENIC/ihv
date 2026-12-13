@@ -269,6 +269,7 @@ spec:
                       - k8s-haosu-09.sdsc.optiputer.net
                       - suncave-14
                       - k8s-haosu-06.sdsc.optiputer.net
+                      - ry-gpu-06.sdsc.optiputer.net
       securityContext:
         runAsUser: 1001
         runAsGroup: 0

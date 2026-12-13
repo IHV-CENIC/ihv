@@ -244,13 +244,17 @@ done.
       lost their port to a leftover process on `ry-gpu-06`. The viewer now prefers the West
       region instead of that host. [Incident](tmp/tasks/splat/review-crashloop-1212/README.md)
 
-- [ ] Keep long-running IHV services off `ry-gpu-06`, or record why we keep the node. At 03:42
+- [x] Keep long-running IHV services off `ry-gpu-06`, or record why we keep the node. At 03:42
       UTC on December 13 its containers restarted, and the old processes kept running. The
       Dagster webserver, CVAT ClickHouse, and ThingsBoard Valkey then failed in a loop until we
       replaced their Pods. The viewer and one CoAP replica failed the same way on December 12.
       The `dagster-services` profile in `k8s/config/cluster-node-exclusions.json` already
       excludes three hosts from the webserver.
-      [Incident](tmp/tasks/dev/ry-gpu-06-restart-1213/README.md)
+      [Incident](tmp/tasks/dev/ry-gpu-06-restart-1213/README.md) Done December 13. NRP cordoned
+      the node at 03:52 UTC, and no IHV Pod runs there. `ry-gpu-06.sdsc.optiputer.net` is now
+      in the `core-services` and `dagster-services` profiles, with a review due on January 12.
+      The sync added the host to 12 manifests. Each workload takes the exclusion at its next
+      apply. The viewer keeps its region preference, which a test limits to regions.
 
 - [WAIT] Keep the result line of each mirror reader shard in its Pod status. On December 12 the
   nodes no longer served the container logs of 5 of the 32 finished shards of

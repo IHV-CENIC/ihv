@@ -118,7 +118,8 @@
     "dagster-services": [
       "ren-gp-argo-01.madren.org",
       "ry-gpu-15.sdsc.optiputer.net",
-      "k8s-haosu-09.sdsc.optiputer.net"
+      "k8s-haosu-09.sdsc.optiputer.net",
+      "ry-gpu-06.sdsc.optiputer.net"
     ],
     "dagster-steps": [
       "k8s-a100-01.suncorridor.org",
@@ -207,7 +208,8 @@
       "k8s-chase-ci-07.calit2.optiputer.net",
       "k8s-haosu-09.sdsc.optiputer.net",
       "suncave-14",
-      "k8s-haosu-06.sdsc.optiputer.net"
+      "k8s-haosu-06.sdsc.optiputer.net",
+      "ry-gpu-06.sdsc.optiputer.net"
     ]
   },
   "nodes": {
@@ -1192,6 +1194,15 @@
       ],
       "last_reviewed": "2026-12-11",
       "review_due": "2026-12-18"
+    },
+    "ry-gpu-06.sdsc.optiputer.net": {
+      "reason": "Added December 13. On December 12 and 13 its containers restarted while the old processes kept their ports and locks. Five IHV services then failed in a loop until we replaced their Pods. NRP cordoned the node at 03:52 UTC on December 13.",
+      "evidence": [
+        "tmp/tasks/dev/ry-gpu-06-restart-1213/README.md",
+        "tmp/tasks/splat/review-crashloop-1212/README.md"
+      ],
+      "last_reviewed": "2026-12-13",
+      "review_due": "2027-01-12"
     }
   },
   "targets": [
