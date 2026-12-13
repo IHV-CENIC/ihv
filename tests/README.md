@@ -232,24 +232,25 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/thingsboard/test_dashboard_import_direction.py`                         | no ThingsBoard module imports a dashboard module                                  |
 | `sensors/reconciliation/test_import_direction.py`                                | no sensor-store reconciliation module imports the ChirpStack package              |
 | `sensors/thingsboard/test_chirpstack_import_direction.py`                        | no ThingsBoard module outside `diagnostics/` imports the ChirpStack package       |
+| `sensors/chirpstack/test_milesight_import_direction.py`                          | no shared ChirpStack module imports `milesight/`                                  |
 | `sensors/thingsboard/test_dashboard_http_transport.py`                           | shared GET/POST opening, decoding, and response evidence                          |
 | `common/values/test_numeric_values.py`                                           | finite/count/percentage values, limits, and direct owners                         |
-| `sensors/chirpstack/test_history_probe.py`                                       | confirmed and range-limited history probing                                       |
+| `sensors/chirpstack/milesight/test_probe_history.py`                             | confirmed and range-limited history probing                                       |
 | `sensors/chirpstack/test_history_recovery.py`                                    | shared UTC, authenticated RPC, device, history contracts                          |
 | `sensors/chirpstack/local_archive/test_watchdog_compose.py`                      | receipt, QoS, backlog, broker, and snapshot checks                                |
 | `sensors/chirpstack/local_archive/test_watchdog_checks.py`                       | restart, disk, and Nextcloud audits                                               |
 | `sensors/chirpstack/local_archive/test_watchdog_state.py`                        | upload deadlines, backup receipts, and checksum audits                            |
 | `sensors/chirpstack/local_archive/test_watchdog_runtime.py`                      | watchdog command, heartbeat, and LaunchAgent contracts                            |
 | `sensors/chirpstack/test_influx_token_sync.py`                                   | integration command, policy, mutation, and rollback                               |
-| `sensors/chirpstack/test_milesight_dr2_pilot.py`                                 | DR2 profile, rollback, and ADR plugin contracts                                   |
+| `sensors/chirpstack/milesight/test_dr2_pilot.py`                                 | DR2 profile, rollback, and ADR plugin contracts                                   |
 | `sensors/chirpstack/test_concurrent_targets.py`                                  | shared concurrent fleet result collection                                         |
 | `sensors/chirpstack/test_retained_uplinks.py`                                    | shared retained-uplink selection and ordering                                     |
-| `sensors/chirpstack/test_milesight_reliability.py`                               | fleet, feature payload, and confirmed rollout contracts                           |
-| `sensors/chirpstack/test_reconciliation_proofs.py`                               | persisted ChirpStack reconciliation artifacts                                     |
-| `sensors/chirpstack/test_em500_co2_status_probe.py`                              | EM500 status readback, resume, and event correlation                              |
-| `sensors/chirpstack/test_em500_co2_rf_audit.py`                                  | EM500 RF-loss window and DR2 extension audits                                     |
-| `sensors/chirpstack/test_em500_co2_local_history.py`                             | EM500 local history integrity, matching, and resume                               |
-| `sensors/chirpstack/test_em500_co2_reconciliation_proofs.py`                     | persisted EM500 and fleet reconciliation artifacts                                |
+| `sensors/chirpstack/milesight/test_reliability.py`                               | fleet, feature payload, and confirmed rollout contracts                           |
+| `sensors/chirpstack/milesight/test_reconciliation_proofs.py`                     | persisted ChirpStack reconciliation artifacts                                     |
+| `sensors/chirpstack/milesight/test_em500_co2_status_probe.py`                    | EM500 status readback, resume, and event correlation                              |
+| `sensors/chirpstack/milesight/test_em500_co2_rf_audit.py`                        | EM500 RF-loss window and DR2 extension audits                                     |
+| `sensors/chirpstack/milesight/test_em500_co2_local_history.py`                   | EM500 local history integrity, matching, and resume                               |
+| `sensors/chirpstack/milesight/test_em500_co2_reconciliation_proofs.py`           | persisted EM500 and fleet reconciliation artifacts                                |
 | `sensors/chirpstack/test_apogee_uv_codec.py`                                     | UV sink sources, shared uplinks, correlation boundaries                           |
 | `sensors/thingsboard/apogee_uv/test_backfill.py`                                 | direct UV records, sources, and replay runtime                                    |
 | `sensors/thingsboard/test_weather_gov_observation_sync.py`                       | collector composition and RFC3339 owner boundaries                                |
@@ -619,9 +620,9 @@ stdout, artifact bytes, and existing-parent policy instead of rebuilding that li
 Milesight profile coverage imports typed contracts, ChirpStack gRPC access, reviewed single and
 labeled sample-set decoder execution, and guarded transaction/CLI orchestration from their
 direct owners. Boundary tests keep the synchronizer and device commands free of moved
-compatibility exports. `sensors/chirpstack/test_profile_rollout_evidence.py` checks retained
-rollout and rollback evidence through an explicit EM500-PP case. Decoder and runtime payload
-checks remain in the device suites.
+compatibility exports. `sensors/chirpstack/milesight/test_profile_rollout_evidence.py` checks
+retained rollout and rollback evidence through an explicit EM500-PP case. Decoder and runtime
+payload checks remain in the device suites.
 
 Map frontend regressions are separated by deployment, private Field Capture, public-map
 interaction, and catalog-rendering ownership. Each module reads its checked-in contract

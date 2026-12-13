@@ -6,11 +6,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from sensors.chirpstack import (
-    guarded_profile_sync,
-    milesight_profile_sync,
-    sync_dragino_codec_safety,
-)
+from sensors.chirpstack import guarded_profile_sync, sync_dragino_codec_safety
+from sensors.chirpstack.milesight import profile_sync as milesight_profile_sync
 from sensors.chirpstack.profile_sync_arguments import parse_profile_sync_args
 
 

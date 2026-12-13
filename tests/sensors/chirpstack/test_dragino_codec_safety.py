@@ -9,7 +9,7 @@ from chirpstack_api.api import device_profile_pb2
 import pytest
 
 from sensors.chirpstack.dragino_codec_safety import harden_dragino_codec
-from sensors.chirpstack.milesight_profile_decoder import execute_decoder
+from sensors.chirpstack.codec_runner import execute_decoder
 from sensors.chirpstack import sync_dragino_codec_safety as synchronizer
 
 

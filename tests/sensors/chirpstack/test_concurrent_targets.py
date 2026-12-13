@@ -50,10 +50,10 @@ def test_target_results_propagate_unhandled_failures() -> None:
 def test_fleet_orchestrators_use_the_shared_target_collector() -> None:
     """Prevent duplicated executor and future collection loops from returning."""
 
-    root = Path(__file__).parents[3] / "sensors/chirpstack"
+    root = Path(__file__).parents[3] / "sensors/chirpstack/milesight"
     for module_name in (
         "em500_local_history_resume.py",
-        "milesight_reliability_rollout.py",
+        "reliability_rollout.py",
         "probe_em500_status.py",
         "verify_em500_local_history.py",
     ):

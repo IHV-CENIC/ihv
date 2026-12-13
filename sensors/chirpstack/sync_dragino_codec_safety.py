@@ -14,7 +14,7 @@ import sensors.chirpstack.guarded_profile_sync as _guarded
 from sensors.chirpstack.dragino_codec_safety import harden_dragino_codec
 from sensors.chirpstack.dragino_history_codec import add_dragino_history_codec
 from sensors.chirpstack.history_recovery import decode_se01_history
-from sensors.chirpstack.milesight_profile_decoder import execute_decoder
+from sensors.chirpstack.codec_runner import execute_decoder
 from common.values.time_helpers import utc_now_iso
 
 

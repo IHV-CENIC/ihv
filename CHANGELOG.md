@@ -72,6 +72,14 @@
   since 22:52 UTC. A `kubectl patch` on December 5 made the viewer prefer `ry-gpu-06` and one
   other West host. `splat/review/deployment.yaml` now prefers the `us-west` region instead, and
   the live Deployment matches it. ([record](tmp/tasks/splat/review-crashloop-1212/README.md))
+- `sensors/chirpstack/milesight/` holds the 25 Milesight and EM500 device modules, their audits
+  and probes, and the pinned EM500 decoder. Names lost their `milesight_` prefix, so
+  `milesight_reliability_rollout` is now `milesight/reliability_rollout`. The JavaScript
+  decoder runner moved out of the Milesight decoder module into the root `codec_runner.py`,
+  because the Dragino safety sync and the TEROS 22 checks use it too. The pinned-decoder loader
+  joined the Milesight profile contract. A new test keeps the shared root modules free of
+  `milesight/`. The Dragino modules stay at the root, because the local archive image stages
+  them by path. No image stages the moved files.
 - `ingestion/odm/` has three layered subfolders: `survey/` (11 modules) plans the Big survey
   areas, `direct/` (38) runs the direct-ODM batches, and `sorted/` (6) holds the sorted-product
   contracts, publication checks, and registration. Each layer imports only the layers below it.

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from sensors.chirpstack import teros22_capture as m
-from sensors.chirpstack.milesight_profile_decoder import execute_decoder
+from sensors.chirpstack.codec_runner import execute_decoder
 from sensors.influxdb.matric_response import crc6, legacy_checksum, decode_response
 from sensors.influxdb.public_api.decoded_measurements import decode_value
 from sensors.influxdb.public_quality import matric_reading_quality

@@ -13,7 +13,7 @@ from sensors.chirpstack.dragino_history_codec import (
     add_dragino_history_codec,
 )
 from sensors.chirpstack.history_recovery import decode_se01_history
-from sensors.chirpstack.milesight_profile_decoder import execute_decoder
+from sensors.chirpstack.codec_runner import execute_decoder
 from sensors.chirpstack.sync_dragino_codec_safety import PROFILE_ASSIGNMENTS
 
 

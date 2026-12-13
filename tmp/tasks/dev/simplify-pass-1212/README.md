@@ -96,7 +96,8 @@ choice.
     `rainfall/`, and `apogee_uv/`. Slice 21 made `rule_chains/`, `upgrade_backup/`, and
     `kafka/`. [WAIT] `weather_gov/`. Wait: the collector image stages it and a CronJob names
     it, so it moves with an image rebuild and pin.
-16. [ ] `sensors/chirpstack` (56): `milesight/` (26). `sensors/influxdb`: `operator/` (12).
+16. [/] `sensors/chirpstack` (56): `milesight/` (26, done in slice 24). `sensors/influxdb`:
+    `operator/` (12).
 17. [/] `ingestion/odm` (58, done in slice 23): `direct/`, `sorted/`, `survey/`.
     `ingestion/dagster` (74): `health/`, `production/`, `sorted/`, `upload_watcher/`,
     `standalone/`, `review/`.
@@ -285,6 +286,12 @@ blocks with no domain rules. Tests mirror the source sub-packages.
   `sorted/rtk_summary.py`). The mover kept old names as aliases in 17 files, and a token-level
   script renamed them. The geometry guard is read by sibling file name, so that path changed by
   hand.
+- Slice 24: `sensors/chirpstack/` gained `milesight/` (25 modules and the EM500 decoder file).
+  The generic JavaScript decoder runner became the root `codec_runner.py`, because Dragino and
+  TEROS 22 code reached into the Milesight decoder module for it. The pinned-decoder loader
+  joined the profile contract, so the decoder module is gone. A file-list test, three test
+  rows, and the `.gitattributes` and `.prettierignore` entries for the decoder needed hand
+  edits. No image stages these files.
 
 ## Images and Mac bundles with changed code
 

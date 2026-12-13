@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Safely probe one Milesight device for one stored historical observation."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+import grpc
+
+from sensors.chirpstack.client import ChirpStackClient, load_settings
+from sensors.chirpstack.downlink_exchange import open_downlink_exchange
+from sensors.chirpstack.history_recovery import (
+    DownlinkQuery,
+    MilesightFamily,
+    milesight_time_point_query,
+    milesight_time_range_query,
+    parse_utc_timestamp,
+)
+from sensors.chirpstack.milesight.history_probe_capture import (
+    MilesightHistoryProbeCapture,
+)
+from common.io.json_helpers import run_json_report_command
+
+
+def _probe_query(
+    *,
+    client: ChirpStackClient,
+    dev_eui: str,
+    family: MilesightFamily,
+    query: DownlinkQuery,
+    response_type: int,
+    query_fields: dict[str, int],
+    expected_records: int,
+    capture_timeout: float,
+    confirmed: bool,
+) -> dict[str, Any]:
+    """Enqueue one bounded query and capture correlated response evidence."""
+
+    with open_downlink_exchange(
+        client,
+        dev_eui,
+        query,
+        confirmed=confirmed,
+        capture_timeout=capture_timeout,
+        label="Device",
+    ) as exchange:
+        report: dict[str, Any] = {
+            "tenant": client.tenant_name(),
+            "dev_eui": dev_eui,
+            "family": family.value,
+            **query_fields,
+            "queue_item_id": exchange.queue_item_id,
+            "query_payload": query.payload.hex(),
+            "confirmed": confirmed,
+            "confirmed_acknowledged": None,
+            "delivery_events": [],
+            "uplinks": [],
+            "decoded_records": [],
+            "stream_status": "waiting",
+        }
+        capture = MilesightHistoryProbeCapture(
+            family=family,
+            response_type=response_type,
+            expected_records=expected_records,
+            queue_item_id=exchange.queue_item_id,
+            capture_started_at=exchange.started_at,
+            confirmed=confirmed,
+            report=report,
+        )
+        capture.consume_stream(exchange.events)
+    report["queue_items_after_capture"] = client.queue_count(dev_eui)
+    return report
+
+
+def probe(
+    *,
+    client: ChirpStackClient,
+    dev_eui: str,
+    family: MilesightFamily,
+    timestamp: int,
+    capture_timeout: float,
+    confirmed: bool,
+) -> dict[str, Any]:
+    """Enqueue one time-point query and capture its result or bounded timeout."""
+
+    return _probe_query(
+        client=client,
+        dev_eui=dev_eui,
+        family=family,
+        query=milesight_time_point_query(timestamp),
+        response_type=0x6B,
+        query_fields={"query_timestamp": timestamp},
+        expected_records=1,
+        capture_timeout=capture_timeout,
+        confirmed=confirmed,
+    )
+
+
+def probe_range(
+    *,
+    client: ChirpStackClient,
+    dev_eui: str,
+    family: MilesightFamily,
+    start: int,
+    end: int,
+    capture_timeout: float,
+    confirmed: bool,
+) -> dict[str, Any]:
+    """Probe an inclusive range no wider than 20 minutes at a 10-minute cadence."""
+
+    maximum_window_seconds = 20 * 60
+    if end - start > maximum_window_seconds:
+        raise ValueError("Milesight diagnostic range must not exceed 20 minutes")
+    expected_records = (end - start) // (10 * 60) + 1
+    return _probe_query(
+        client=client,
+        dev_eui=dev_eui,
+        family=family,
+        query=milesight_time_range_query(start, end),
+        response_type=0x6C,
+        query_fields={"query_start": start, "query_end": end},
+        expected_records=expected_records,
+        capture_timeout=capture_timeout,
+        confirmed=confirmed,
+    )
+
+
+def main() -> int:
+    """Plan a probe by default and mutate ChirpStack only with explicit ``--enqueue``."""
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--env-file", type=Path, default=Path(".env"))
+    parser.add_argument("--dev-eui", required=True)
+    parser.add_argument(
+        "--family", choices=[item.value for item in MilesightFamily], required=True
+    )
+    parser.add_argument("--at", help="ISO-8601 observation timestamp with zone")
+    parser.add_argument(
+        "--from",
+        dest="range_start",
+        help="ISO-8601 start of a diagnostic range with zone",
+    )
+    parser.add_argument(
+        "--to",
+        dest="range_end",
+        help="ISO-8601 end of a diagnostic range with zone",
+    )
+    parser.add_argument("--capture-timeout", type=float, default=900)
+    parser.add_argument(
+        "--confirmed",
+        action="store_true",
+        help="Require a LoRaWAN acknowledgement for delivery diagnostics",
+    )
+    parser.add_argument("--enqueue", action="store_true")
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+
+    if args.at and (args.range_start or args.range_end):
+        parser.error("--at cannot be combined with --from or --to")
+    if not args.at and not (args.range_start and args.range_end):
+        parser.error("provide --at or both --from and --to")
+    family = MilesightFamily(args.family)
+    timestamp = parse_utc_timestamp(args.at) if args.at else None
+    range_start = parse_utc_timestamp(args.range_start) if args.range_start else None
+    range_end = parse_utc_timestamp(args.range_end) if args.range_end else None
+    if timestamp is not None:
+        query = milesight_time_point_query(timestamp)
+        query_fields = {"query_timestamp": timestamp}
+    else:
+        assert range_start is not None and range_end is not None
+        if range_end - range_start > 20 * 60:
+            parser.error("Milesight diagnostic range must not exceed 20 minutes")
+        query = milesight_time_range_query(range_start, range_end)
+        query_fields = {"query_start": range_start, "query_end": range_end}
+    if not args.enqueue:
+        print(
+            json.dumps(
+                {
+                    "dry_run": True,
+                    "dev_eui": args.dev_eui,
+                    "family": family.value,
+                    **query_fields,
+                    "f_port": query.f_port,
+                    "payload": query.payload.hex(),
+                    "confirmed": args.confirmed,
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+    if args.report is None:
+        parser.error("--report is required with --enqueue")
+    if args.capture_timeout <= 0:
+        parser.error("--capture-timeout must be positive")
+
+    def run_history_probe() -> dict[str, Any]:
+        """Run the selected point or bounded-range history probe."""
+
+        client = ChirpStackClient(load_settings(args.env_file))
+        if timestamp is not None:
+            return probe(
+                client=client,
+                dev_eui=args.dev_eui,
+                family=family,
+                timestamp=timestamp,
+                capture_timeout=args.capture_timeout,
+                confirmed=args.confirmed,
+            )
+        assert range_start is not None and range_end is not None
+        return probe_range(
+            client=client,
+            dev_eui=args.dev_eui,
+            family=family,
+            start=range_start,
+            end=range_end,
+            capture_timeout=args.capture_timeout,
+            confirmed=args.confirmed,
+        )
+
+    return run_json_report_command(
+        run_history_probe,
+        output_path=args.report,
+        failure_prefix="Milesight history probe failed",
+        handled_errors=(grpc.RpcError, OSError, ValueError),
+        exit_code=lambda report: (
+            0 if report["stream_status"] in {"history-received", "no-data"} else 1
+        ),
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

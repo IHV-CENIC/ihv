@@ -94,9 +94,9 @@ MAP_OBJECT_REPORT_READERS = (
 REPOSITORY_OBJECT_DOCUMENT_READERS = (
     "GIS/field_capture/i360_duration_sources.py",
     "sensors/replay/atmos41/backfill_influx.py",
-    "sensors/chirpstack/em500_rf_extension_audit.py",
-    "sensors/chirpstack/probe_em500_status.py",
-    "sensors/chirpstack/verify_em500_local_history.py",
+    "sensors/chirpstack/milesight/em500_rf_extension_audit.py",
+    "sensors/chirpstack/milesight/probe_em500_status.py",
+    "sensors/chirpstack/milesight/verify_em500_local_history.py",
     "sensors/inventory/compare_sensor_locations.py",
     "sensors/replay/dragino_numeric/mutation.py",
     "sensors/purpleair/historical/backfill.py",
@@ -180,16 +180,16 @@ REPOSITORY_ROUTE_EXPORT_COMMANDS = (
 
 REPOSITORY_JSON_REPORT_COMMANDS = (
     "sensors/chirpstack/audit_apogee_uv.py",
-    "sensors/chirpstack/audit_em500_dr2_extension.py",
-    "sensors/chirpstack/audit_em500_history_integrity.py",
-    "sensors/chirpstack/audit_em500_rf.py",
+    "sensors/chirpstack/milesight/audit_em500_dr2_extension.py",
+    "sensors/chirpstack/milesight/audit_em500_history_integrity.py",
+    "sensors/chirpstack/milesight/audit_em500_rf.py",
     "sensors/chirpstack/application_integration_command.py",
     "sensors/replay/atmos41/backfill_influx.py",
     "sensors/chirpstack/guarded_profile_sync.py",
-    "sensors/chirpstack/milesight_reliability.py",
-    "sensors/chirpstack/probe_em500_status.py",
-    "sensors/chirpstack/probe_milesight_history.py",
-    "sensors/chirpstack/verify_em500_local_history.py",
+    "sensors/chirpstack/milesight/reliability.py",
+    "sensors/chirpstack/milesight/probe_em500_status.py",
+    "sensors/chirpstack/milesight/probe_history.py",
+    "sensors/chirpstack/milesight/verify_em500_local_history.py",
     "sensors/thingsboard/audit_public_transport_contract.py",
 )
 

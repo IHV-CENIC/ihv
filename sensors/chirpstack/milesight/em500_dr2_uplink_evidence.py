@@ -1,0 +1,137 @@
+"""Correlate post-assignment EM500 DR2 uplink evidence.
+
+This owner correlates a retained ChirpStack uplink with one exact ThingsBoard RF observation.
+Fleet admission and report orchestration remain in
+:mod:`sensors.chirpstack.milesight.audit_em500_dr2_extension`.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from typing import Any
+
+from sensors.chirpstack.history_recovery import format_utc_timestamp_ms
+from sensors.chirpstack.milesight.reliability_policy import MilesightTarget
+from common.values.time_helpers import parse_rfc3339_utc
+
+
+RF_KEYS = ("f_cnt", "dr", "rssi", "snr")
+MAX_THINGSBOARD_LAG_MS = 2_000
+
+
+def _matching_row(
+    rows: dict[str, list[dict[str, Any]]],
+    *,
+    key: str,
+    timestamp_ms: int,
+) -> dict[str, Any] | None:
+    """Return the telemetry row at one exact ThingsBoard observation timestamp."""
+
+    return next((row for row in rows.get(key, []) if row.get("ts") == timestamp_ms), None)
+
+
+def correlate_uplink(
+    *,
+    target: MilesightTarget,
+    event: dict[str, Any],
+    rows: dict[str, list[dict[str, Any]]],
+    pilot_profile_id: str,
+    not_before: datetime,
+) -> dict[str, Any]:
+    """Correlate one DR2 ChirpStack event with its exact ThingsBoard RF record.
+
+    Args:
+        target: Expected Milesight device identity.
+        event: Retained ChirpStack uplink event.
+        rows: ThingsBoard RF telemetry grouped by key.
+        pilot_profile_id: Expected isolated DR2 profile identifier.
+        not_before: Inclusive assignment boundary.
+
+    Returns:
+        Correlation checks, matched RF evidence, and the evaluation boundary.
+
+    Raises:
+        ValueError: If a candidate frame-counter value or timestamp is malformed.
+    """
+
+    frame_counter = event.get("fCnt")
+    counter_row = next(
+        (
+            row
+            for row in rows.get("f_cnt", [])
+            if isinstance(row.get("value"), (int, float, str))
+            and int(row["value"]) == frame_counter
+        ),
+        None,
+    )
+    timestamp_ms = counter_row.get("ts") if isinstance(counter_row, dict) else None
+    if not isinstance(timestamp_ms, int):
+        timestamp_ms = -1
+    dr_row = _matching_row(rows, key="dr", timestamp_ms=timestamp_ms)
+    rssi_row = _matching_row(rows, key="rssi", timestamp_ms=timestamp_ms)
+    snr_row = _matching_row(rows, key="snr", timestamp_ms=timestamp_ms)
+    event_time = event.get("time")
+    event_ms = (
+        int(parse_rfc3339_utc(event_time).timestamp() * 1_000)
+        if isinstance(event_time, str)
+        else -1
+    )
+    device_info = event.get("deviceInfo")
+    if not isinstance(device_info, dict):
+        device_info = {}
+    rx_info = event.get("rxInfo")
+    receiver = rx_info[0] if isinstance(rx_info, list) and rx_info else {}
+    if not isinstance(receiver, dict):
+        receiver = {}
+    checks = {
+        "chirpstack_identity_matches": (
+            device_info.get("deviceName") == target.name
+            and device_info.get("devEui") == target.dev_eui
+        ),
+        "pilot_profile_matches": device_info.get("deviceProfileId") == pilot_profile_id,
+        "uplink_after_assignment": (
+            isinstance(event_time, str) and parse_rfc3339_utc(event_time) >= not_before
+        ),
+        "chirpstack_dr2": event.get("dr") == 2,
+        "thingsboard_frame_counter_matches": counter_row is not None,
+        "thingsboard_dr2": dr_row is not None and int(dr_row.get("value", -1)) == 2,
+        "thingsboard_delivery_correlates": 0
+        <= timestamp_ms - event_ms
+        <= MAX_THINGSBOARD_LAG_MS,
+    }
+    confirmed = all(checks.values())
+    thingsboard_time = format_utc_timestamp_ms(timestamp_ms) if timestamp_ms >= 0 else None
+    return {
+        "device": {"name": target.name, "dev_eui": target.dev_eui},
+        "confirmed": confirmed,
+        "checks": checks,
+        "dr2_uplink": {
+            "chirpstack_time": event_time,
+            "thingsboard_time": thingsboard_time,
+            "f_cnt": frame_counter,
+            "dr": event.get("dr"),
+            "rssi": receiver.get("rssi"),
+            "snr": receiver.get("snr"),
+            "gateway_id": receiver.get("gatewayId"),
+        },
+        "thingsboard": {
+            "f_cnt": counter_row,
+            "dr": dr_row,
+            "rssi": rssi_row,
+            "snr": snr_row,
+            "maximum_accepted_delivery_lag_ms": MAX_THINGSBOARD_LAG_MS,
+        },
+        "evaluation_window": {
+            "start": thingsboard_time,
+            "evaluate_after": (
+                format_utc_timestamp_ms(
+                    timestamp_ms + int(timedelta(hours=24).total_seconds() * 1_000)
+                )
+                if timestamp_ms >= 0
+                else None
+            ),
+        },
+    }
+
+
+__all__ = ["RF_KEYS", "correlate_uplink"]
