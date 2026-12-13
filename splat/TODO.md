@@ -58,7 +58,7 @@ done.
 - [WAIT] Restore or replace the 43 absent Splat evidence folders that open items link.
   `tmp/tasks/splat/` was absent on December 12. No Git, backup, or worktree copy exists. Wait:
   our decision on whether the removal was on purpose or a copy exists in a different location.
-  14 items wait on this decision. The West scratch claim keeps 209 Splat work folders, and the
+  17 items wait on this decision. The West scratch claim keeps 209 Splat work folders, and the
   pinned images keep the worker scripts.
   [Search record](../tmp/tasks/splat/evidence-missing-1212/README.md)
 
@@ -770,19 +770,23 @@ done.
 - [ ] Add published splat visualization to the Map web app after the standalone viewer is
       established. Reuse the published catalog and immutable object references.
 
-- [/] Use the accepted small training extent while completing the stitched-capture pipeline.
+- [WAIT] Use the accepted small training extent while completing the stitched-capture pipeline.
   Use overlapping patches and a complete-set stitched output. Validate seams as separate layers
   before Gaussian fusion. Keep the existing ingestion, placement, checkpoint and monitoring
-  owners.
+  owners. Wait: our decision on the absent Splat evidence. This step continues state recorded
+  only in `tmp/tasks/splat/`.
 
-- [/] Compare repaired and inherited geometry on the same fast patch. Verify matching pixels
+- [WAIT] Compare repaired and inherited geometry on the same fast patch. Verify matching pixels
   and camera normalization for the two prepared 36-view subsets. Keep fixed cameras, no scale
   regularization, held-out views, and the 2k profile. Review free-view blobs before changing
-  patch size or view mix.
+  patch size or view mix. The West scratch claim keeps the two prepared subsets, but their
+  trainer scripts and Job manifests were in the absent records. Wait: our decision on the
+  absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
 
-- [/] Isolate why the fast patch looks better than the large captures. Review the nested
+- [WAIT] Isolate why the fast patch looks better than the large captures. Review the nested
   twice-area trial in free view. Vary view mix separately and record seed support and parser
-  normalization. Preserve common pixels and training visits per view.
+  normalization. Preserve common pixels and training visits per view. Wait: our decision on the
+  absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
 
 - [WAIT] Diagnose the central blobs before baseline adoption. Finish the guided-matching
   0.80/0.75 comparison on unchanged features, matches, pairs, and cameras. Check the affected

@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Three more Splat items now wait on our decision about the absent evidence: the
+  stitched-capture pipeline, the repaired and inherited geometry comparison, and the fast patch
+  isolation. The West scratch claim keeps their prepared subsets, but their trainer scripts and
+  Job manifests were in `tmp/tasks/splat/`. 17 items now wait on the decision.
+  ([record](tmp/tasks/splat/evidence-missing-1212/README.md#items-that-wait-december-13))
+
 - The Splat ingestion job now publishes reviewed approvals. The new asset
   `map_splat_04_publication` reads `ingestion/config/approved_splats.json`, gives each record
   to the existing publisher, and lists a splat only after its public receipt verifies. A failed
