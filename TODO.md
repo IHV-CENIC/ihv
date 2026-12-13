@@ -375,7 +375,7 @@ done.
   At 18:21 UTC on December 12 the hub log since the 17:06 UTC upgrade on December 11 had one
   sign-in that opened the spawn page, but no server started. Prometheus showed no `jupyter-*`
   Pod in the 40 hours before. Read the log again before the 03:00 UTC restart on December 13.
-  [Hub log](tmp/tasks/dev/waits-check-1212/README.md#jupyterhub-culler) At 00:29 UTC on
+  [Hub log](tmp/tasks/dev/waits-check-1212/README.md#jupyterhub-culler) At 00:22 UTC on
   December 13 the log still had no user server. The culler polled 72 times with HTTP 200. Read
   the log again before the 03:00 UTC restart on December 15.
 
