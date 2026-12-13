@@ -879,19 +879,16 @@ done.
         [First run](tmp/tasks/dev/simplify-rebuild-1210/README.md#8-dagster)
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
-  late Job in its task, with the saved logs. The check sends no message. The December 10 check
-  at 09:20 UTC found 6 failed Jobs and no late Job. Their tasks or records hold each one. Two
-  WAL receipt check runs reached their deadline without a log, and a task now limits the run.
-  [Check](tmp/tasks/dev/data-protection-check-1210/README.md) A Job list at 21:30 UTC found 11
-  more failed Jobs. Each has a cause and a later success, except the Mac archive dead-man.
-  [Afternoon failures](tmp/tasks/dev/failed-jobs-1210-pm/README.md) The December 11 check at
-  15:48 UTC found 9 failed Jobs and no late Job. Three were new, and each has a cause: the old
-  WAL check image, a node fault on `ry-gpu-08`, and a ChirpStack East copy deadline with an
-  empty saved log. [Check](tmp/tasks/dev/data-protection-check-1211/README.md) The December 12
-  check at 17:53 UTC found 7 failed Jobs and no late Job. Four were new, and in each one an
-  image pull from the NRP registry failed or stalled until the Job deadline. The failed-Job
-  archive kept their events. [Check](tmp/tasks/dev/data-protection-check-1212/README.md) Wait:
-  the December 13 run, after the Mac Studio backup at 09:20 UTC.
+  late Job in its task, with the saved logs. The check sends no message. Earlier checks:
+  [December 10](tmp/tasks/dev/data-protection-check-1210/README.md),
+  [December 10 afternoon](tmp/tasks/dev/failed-jobs-1210-pm/README.md),
+  [December 11](tmp/tasks/dev/data-protection-check-1211/README.md) and
+  [December 12](tmp/tasks/dev/data-protection-check-1212/README.md). The December 13 check at
+  09:35 UTC found 5 failed Jobs and no late Job. One was new: an East alert-audit backup whose
+  pull of runtime `322a63b4` stalled until its deadline at 21:46 UTC on December 12. The
+  failed-Job archive kept its events, and the later hourly runs passed.
+  [Check](tmp/tasks/dev/data-protection-check-1213/README.md) Wait: the December 14 run, after
+  the Mac Studio backup at 09:20 UTC.
 
 ## Deferred
 
