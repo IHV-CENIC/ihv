@@ -75,6 +75,12 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
             }
         )
         assert spec["affinity"]["nodeSelector"] == expected_selector
+        # A woken mirror is Ready only when it streams again. The refresh job waits for that.
+        assert spec.get("probes") == (
+            None
+            if region == "east"
+            else {"readiness": {"type": "streaming", "maximumLag": "16Mi"}}
+        )
         source = spec["externalClusters"][0]
         # A woken mirror reads the WAL that the primary no longer keeps from the West archive.
         archive = primary["backup"]["barmanObjectStore"]

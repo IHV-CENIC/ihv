@@ -130,6 +130,10 @@ spec:
       owner: thingsboard
       secret:
         name: thingsboard-native-postgres-app
+  probes:
+    readiness:
+      type: streaming
+      maximumLag: 16Mi
   affinity:
     nodeSelector:
       topology.kubernetes.io/region: us-east
@@ -232,6 +236,10 @@ spec:
       owner: thingsboard
       secret:
         name: thingsboard-native-postgres-app
+  probes:
+    readiness:
+      type: streaming
+      maximumLag: 16Mi
   affinity:
     nodeSelector:
       topology.kubernetes.io/region: pacific

@@ -76,6 +76,7 @@ EXPECTED_CRONJOBS = {
     "regional-s3-artifacts-central",
     "regional-s3-artifacts-east",
     "thingsboard-native-postgres-backup",
+    "thingsboard-mirror-refresh",
 }
 
 
@@ -157,6 +158,7 @@ def test_east_archive_copy_has_independent_freshness_alert() -> None:
         "cvat-backend-backup-east",
         "cvat-coordinated-backup-east",
         "influxdb-backup-south-east",
+        "thingsboard-mirror-refresh",
     ),
 )
 def test_regional_backup_alerts_cover_failure_staleness_and_deadline(cronjob: str) -> None:

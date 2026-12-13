@@ -74,6 +74,11 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
             "-m",
             "k8s.monitoring.prometheus_alert_email_bridge",
         ],
+        "sensors/thingsboard/k8s/thingsboard-mirror-refresh.yaml": [
+            "python3",
+            "-m",
+            "sensors.thingsboard.mirror_refresh",
+        ],
     }
     for name, command in targets.items():
         job = manifest_resource(root / name, "CronJob")
@@ -91,7 +96,9 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
         assert not any(
             "persistentVolumeClaim" in v or "configMap" in v for v in pod["volumes"]
         )
-        if name.endswith("chirpstack-archive-backup-deadman.yaml"):
+        if name.endswith(
+            ("chirpstack-archive-backup-deadman.yaml", "thingsboard-mirror-refresh.yaml")
+        ):
             assert archive_path == "/opt/ihv-runtime/failure-logging.pyz"
             assert "/ihv-failure-runtime@sha256:" in child["image"]
         elif name.endswith("prometheus-email-bridge.yaml"):

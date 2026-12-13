@@ -293,6 +293,13 @@ West WAL archive. A woken mirror restores the older WAL from the archive and the
 the primary. On December 13 Pacific woke for one minute, restored nine segments from the
 archive, and streamed again with 0 lag.
 
+The readiness probe of each mirror uses the CloudNativePG `streaming` strategy with a
+`maximumLag` of 16Mi. A woken mirror is Ready only when it streams within 16 MiB of the
+primary. The CronJob `thingsboard-mirror-refresh` in
+[thingsboard-mirror-refresh.yaml](../sensors/thingsboard/k8s/thingsboard-mirror-refresh.yaml)
+wakes each mirror once a day, waits until it is Ready, and hibernates it again. It leaves a
+mirror alone that someone else woke. We apply it with the next failure runtime move.
+
 To fail over in South-East or Pacific:
 
 1. Create a new cluster in the region, for example `thingsboard-postgres-pacific-recovery`,

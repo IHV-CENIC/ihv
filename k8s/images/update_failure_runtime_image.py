@@ -21,7 +21,7 @@ DIRECTORIES = (
     "splat/k8s/jobs",
     "vision/k8s",
 )
-IMAGE_REFERENCE_COUNT = 40
+IMAGE_REFERENCE_COUNT = 41
 IMAGE_PATTERN = re.compile(
     rf"(?m)^(\s*image: ){re.escape(IMAGE_REPOSITORY)}@sha256:[0-9a-f]{{64}}(?=\s*$)"
 )

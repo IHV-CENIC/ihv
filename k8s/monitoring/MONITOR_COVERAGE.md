@@ -116,6 +116,7 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `nrp-thingsboard` | `influxdb-backup-central`               | Daily            | 30 hours                             | InfluxDB chart backup path                                              |
 | `nrp-thingsboard` | `influxdb-backup-south-east`            | Daily            | 30 hours                             | InfluxDB South-East full backup path                                    |
 | `nrp-thingsboard` | `thingsboard-native-postgres-backup`    | Daily            | 30 hours                             | Generic cluster Job monitoring only                                     |
+| `nrp-thingsboard` | `thingsboard-mirror-refresh`            | Daily 04:40 UTC  | 30 hours                             | Wakes the hibernated mirrors, waits for streaming, and hibernates them  |
 | `ihv-cenic`       | `ihv-reference-ingest-coordinator`      | Daily            | 40 hours                             | CPU check that starts the GPU writer Job, with generic Job monitoring   |
 | `ihv-cenic`       | `ihv-reference-ingest-nightly`          | On change        | None                                 | Suspended GPU writer Jobs, with failed-run and near-deadline rules only |
 | `ihv-cenic`       | `ihv-sort-unsorted-nightly`             | Daily            | 40 hours                             | Wrapper SMTP and S3 diagnostics                                         |

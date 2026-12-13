@@ -469,11 +469,9 @@ done.
       and the live diff is empty.
       [Record](tmp/tasks/dev/thingsboard-west-memory-1213/README.md)
 
-<!-- working-on: Make the ThingsBoard South-East copy a backup mirror too, and keep the hibernated mirrors current. -->
-
-- [/] Make the ThingsBoard South-East copy a backup mirror too, and keep the hibernated mirrors
-  current. We decided on December 13: East keeps running, South-East becomes a hibernated
-  mirror like Pacific, and both mirrors stay current.
+- [WAIT] Make the ThingsBoard South-East copy a backup mirror too, and keep the hibernated
+  mirrors current. We decided on December 13: East keeps running, South-East becomes a
+  hibernated mirror like Pacific, and both mirrors stay current.
   - [x] Hibernate `thingsboard-postgres-south-east` and keep its claims. Remove it from the
         regional alerts. Done December 13. Its Pod stopped at 17:34 UTC, both claims stay
         Bound, and the regional alerts watch only East.
@@ -482,8 +480,18 @@ done.
         keeps only about 4 hours of WAL. Done December 13. Woken for one minute, Pacific
         restored nine segments from the archive, streamed again with 0 lag, and hibernated
         again. [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md)
-  - [ ] Wake each hibernated mirror once a day, let it catch up, and hibernate it again. Alert
-        when a refresh fails.
+  - [x] Write a daily job that wakes each hibernated mirror, waits until it streams, and
+        hibernates it again. Done December 13. `sensors/thingsboard/mirror_refresh.py` runs
+        from the CronJob `thingsboard-mirror-refresh`, and the CronJob alert rules watch it.
+        Each mirror's readiness probe now uses the `streaming` strategy, so its Pod is Ready
+        only when it streams. Run from the repository with a kubectl client, the module
+        refreshed South-East in 172 seconds and hibernated it again.
+        [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md)
+  - [WAIT] Apply the CronJob `thingsboard-mirror-refresh` and the CronJob alert rules with the
+    next failure runtime move, which ships `sensors/thingsboard/mirror_refresh.py`. Then check
+    its first run. Wait: each runtime consumer uses one digest, and the first-run checks of the
+    `498566eb` move end on December 15. The WAL archive keeps all WAL, so a later first run
+    only takes longer to catch up.
 
 - [x] Stop the running ThingsBoard Pacific replica and keep its claims as a data mirror. Done
       December 13. We decided that Pacific needs a data mirror for failover and backup, not a

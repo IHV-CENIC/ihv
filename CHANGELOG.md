@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- A daily job can now keep the hibernated ThingsBoard mirrors current.
+  `sensors/thingsboard/mirror_refresh.py` wakes each mirror, waits until its Pod is Ready, and
+  hibernates it again. It leaves a mirror alone when someone else woke it, and it keeps the end
+  of the PostgreSQL log after a timeout. The mirrors now use the CloudNativePG `streaming`
+  readiness probe, so Ready means streaming within 16 MiB. The module refreshed South-East in
+  172 seconds. The CronJob `thingsboard-mirror-refresh` and its alert rules go live with the
+  next failure runtime move. [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md)
 - Dagster runs `ihv-map-dagster@sha256:71bb0c0b…` and its init containers and run-pod health
   CronJob run `ihv-operations@sha256:deec137f…`, both from pipeline #366. This deploy adds the
   `ingestion/dagster/` split and the `gis/` rename. A probe Pod first showed that SDSC West

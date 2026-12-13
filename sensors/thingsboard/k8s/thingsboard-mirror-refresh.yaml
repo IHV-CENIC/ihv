@@ -1,0 +1,200 @@
+# Wake each hibernated ThingsBoard mirror once a day, wait until it streams from the West
+# primary, and hibernate it again. The mirrors and their settings come from
+# sensors/thingsboard/regional_postgres.py. A test keeps the --cluster list in step with its
+# HIBERNATED_REGIONS.
+# Not applied yet: the pinned failure runtime predates sensors/thingsboard/mirror_refresh.py.
+# Apply this file with the next failure runtime move, which ships the module.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: thingsboard-mirror-refresh
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-mirror-refresh
+    app.kubernetes.io/part-of: thingsboard-native
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: thingsboard-mirror-refresh
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-mirror-refresh
+    app.kubernetes.io/part-of: thingsboard-native
+rules:
+  - apiGroups:
+      - postgresql.cnpg.io
+    resources:
+      - clusters
+    resourceNames:
+      - thingsboard-postgres-south-east
+      - thingsboard-postgres-pacific
+    verbs:
+      - get
+      - patch
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - list
+  # After a timeout the receipt keeps the end of the PostgreSQL log, which goes away with the
+  # hibernation.
+  - apiGroups:
+      - ""
+    resources:
+      - pods/log
+    resourceNames:
+      - thingsboard-postgres-south-east-1
+      - thingsboard-postgres-pacific-1
+    verbs:
+      - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: thingsboard-mirror-refresh
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-mirror-refresh
+    app.kubernetes.io/part-of: thingsboard-native
+subjects:
+  - kind: ServiceAccount
+    name: thingsboard-mirror-refresh
+    namespace: nrp-thingsboard
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: thingsboard-mirror-refresh
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: thingsboard-mirror-refresh
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-mirror-refresh
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  # After the 02:30 UTC base backup of the West primary.
+  schedule: "40 4 * * *"
+  suspend: false
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      # Two mirrors, each with 45 minutes to catch up and 5 minutes to stop.
+      activeDeadlineSeconds: 7200
+      ttlSecondsAfterFinished: 259200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: thingsboard-mirror-refresh
+            app.kubernetes.io/part-of: thingsboard-native
+        spec:
+          serviceAccountName: thingsboard-mirror-refresh
+          automountServiceAccountToken: true
+          restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: nvidia.com/gpu.present
+                        operator: DoesNotExist
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: refresh
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:498566ebfe28de288073530722d6a876c8048e9a7c77dbdaefe317b9afceec88
+              imagePullPolicy: IfNotPresent
+              workingDir: /opt/ihv-runtime
+              command:
+                - python3
+                - /opt/ihv-runtime/failure-logging.pyz
+                - --
+                - python3
+                - -m
+                - sensors.thingsboard.mirror_refresh
+              args:
+                - --cluster
+                - thingsboard-postgres-south-east
+                - --cluster
+                - thingsboard-postgres-pacific
+              env:
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: PERSIST_COMMAND_LOGS_ONLY
+                  value: "1"
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: SEND_FAILURE_ALERTS
+                  value: "0"
+                - name: PERSIST_LOG_MAX_BYTES
+                  value: "1048576"
+                - name: PERSIST_LOG_REDACT_ENV
+                  value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN
+                - name: PERSIST_HELPER_TIMEOUT_SECONDS
+                  value: "30"
+                - name: LOG_S3_BUCKET
+                  value: ihv-cenic
+                - name: LOG_S3_PREFIX
+                  value: _logs
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: ihv-monitoring-log-s3
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: ihv-monitoring-log-s3
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: ihv-monitoring-log-s3
+                      key: S3_ENDPOINT_URL
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 100m
+                  memory: 128Mi
+              volumeMounts:
+                - name: temporary
+                  mountPath: /tmp
+          volumes:
+            - name: temporary
+              emptyDir:
+                sizeLimit: 16Mi
