@@ -23,8 +23,17 @@ extents and field membership do not prove visual overlap.
 `ingestion/workflows/splat_route_frames.py` selects the frames of a drone route whose camera
 looks at sensor positions. It reads the position and gimbal angles of each DJI SRT record,
 treats a level camera as transit, and joins the covering frames into clip intervals. It also
-tells a file split from a recording break between clips. The planning job does not call it yet.
+tells a file split from a recording break between clips.
 [Qualification](../tmp/tasks/splat/route-frames-1213/README.md)
+
+`map_splat_02_reconstruction` binds that selection to each drone request through
+`ingestion/workflows/splat_route_binding.py`. It reads the `.SRT` sidecar next to each drone
+`.MP4` from S3 and the sensor positions of the source blocks from the live PostGIS catalog.
+Each request stores the result in `route_intervals`, keyed by source version. A drone request
+without selected intervals gets the `route_intervals_required` hold. A missing sidecar, a block
+without sensor positions, a route that never looks at a sensor and an unreadable sensor catalog
+all give this hold. The binding runs after the optional prepared COLMAP screen, so that screen
+keeps its own frame list.
 
 We report sensor-area flights since about May, at about 5–10 meters and a camera angle of about
 30 degrees. Most tracks follow rows. Some use cross-grid or perpendicular tracks. Insta360

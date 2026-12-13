@@ -1,8 +1,5 @@
 """Select drone video intervals whose camera looks at sensor rows, from DJI SRT records."""
 
-from datetime import datetime, timedelta
-import math
-
 import pytest
 
 from ingestion.workflows.splat_route_frames import (
@@ -10,6 +7,7 @@ from ingestion.workflows.splat_route_frames import (
     parse_dji_srt,
     select_route_intervals,
 )
+from tests.support.drone_srt_support import SENSOR, srt_text
 
 FIELDS = (
     "[iso: 100] [shutter: 1/2543.29] [fnum: 2.8] [ev: 0] [color_md : default] "
@@ -29,30 +27,6 @@ SAMPLE = (
     + "[latitude: 38.461470] [longitude: -122.894980] [rel_alt: -26.100 abs_alt: 4.600] "
     "[gb_yaw: 170.2 gb_pitch: -89.9 gb_roll: 0.0] </font>\n\n"
 )
-SENSOR = {"sensor_id": "sensor:a", "latitude": 38.46, "longitude": -122.89}
-METRES_PER_DEGREE = math.radians(1) * 6371008.8
-
-
-def _srt(points, *, start="2026-07-23 13:00:00.000", step=1.0):
-    """Write SRT blocks for (north metres from the sensor, gimbal pitch, gimbal yaw) points."""
-    first = datetime.fromisoformat(start)
-    blocks = []
-    for index, (north, pitch, yaw) in enumerate(points, start=1):
-        offset = (index - 1) * step
-        stamp = first + timedelta(seconds=offset)
-        latitude = SENSOR["latitude"] + north / METRES_PER_DEGREE
-        start_text = (
-            f"{int(offset // 3600):02}:{int(offset % 3600 // 60):02}:{offset % 60:06.3f}"
-        )
-        blocks.append(
-            f"{index}\n{start_text.replace('.', ',')} --> 00:00:00,000\n"
-            f'<font size="28">FrameCnt: {index}, DiffTime: {int(step * 1000)}ms\n'
-            f"{stamp.isoformat(sep=' ', timespec='milliseconds')}\n"
-            f"[iso: 100] [latitude: {latitude:.7f}] [longitude: {SENSOR['longitude']}] "
-            f"[rel_alt: 8.0 abs_alt: 40.0] "
-            f"[gb_yaw: {yaw} gb_pitch: {pitch} gb_roll: 0.0] </font>\n"
-        )
-    return "\n".join(blocks) + "\n"
 
 
 def _clip(text, key="route/DJI_0001_D.SRT"):
@@ -89,7 +63,7 @@ def test_level_camera_transit_over_a_sensor_is_not_selected():
     survey = [(north, -35.0, 0.0) for north in range(-60, 61, 2)]
     ferry = [(north, 0.0, 0.0) for north in range(-60, 61, 2)]
     report = select_route_intervals(
-        [_clip(_srt(survey + ferry))], [SENSOR], CoveragePolicy(pad_seconds=0)
+        [_clip(srt_text(survey + ferry))], [SENSOR], CoveragePolicy(pad_seconds=0)
     )
 
     clip = report["clips"][0]
@@ -112,7 +86,7 @@ def test_short_gaps_bridge_and_short_passes_drop():
     near = (-10, -35.0, 0.0)
     points = [near] * 4 + [away] * 2 + [near] * 4 + [away] * 10 + [near] * 2 + [away] * 3
     policy = CoveragePolicy(bridge_seconds=3, minimum_interval_seconds=3, pad_seconds=1)
-    report = select_route_intervals([_clip(_srt(points))], [SENSOR], policy)
+    report = select_route_intervals([_clip(srt_text(points))], [SENSOR], policy)
 
     intervals = report["clips"][0]["intervals"]
     assert [(i["first_frame"], i["last_frame"]) for i in intervals] == [(1, 11)]
@@ -123,9 +97,9 @@ def test_short_gaps_bridge_and_short_passes_drop():
 def test_breaks_tell_a_file_split_from_a_recording_break():
     """Treat a continuous next clip as a file split and a later one as a recording break."""
     points = [(-10, -35.0, 0.0)] * 5
-    first = _clip(_srt(points, start="2026-07-23 13:00:00.000"), "r/DJI_0001_D.SRT")
-    split = _clip(_srt(points, start="2026-07-23 13:00:05.000"), "r/DJI_0002_D.SRT")
-    later = _clip(_srt(points, start="2026-07-23 13:01:00.000"), "r/DJI_0003_D.SRT")
+    first = _clip(srt_text(points, start="2026-07-23 13:00:00.000"), "r/DJI_0001_D.SRT")
+    split = _clip(srt_text(points, start="2026-07-23 13:00:05.000"), "r/DJI_0002_D.SRT")
+    later = _clip(srt_text(points, start="2026-07-23 13:01:00.000"), "r/DJI_0003_D.SRT")
     report = select_route_intervals([later, first, split], [SENSOR], CoveragePolicy())
 
     assert [clip["key"] for clip in report["clips"]] == [
@@ -143,8 +117,8 @@ def test_breaks_tell_a_file_split_from_a_recording_break():
 def test_truncated_sidecar_holds_its_clip_and_the_next_break():
     """Hold coverage after the cut, and do not call the next boundary a file split."""
     points = [(-10, -35.0, 0.0)] * 5
-    cut = _clip(_srt(points)[:-40], "r/DJI_0001_D.SRT")
-    after = _clip(_srt(points, start="2026-07-23 13:00:05.000"), "r/DJI_0002_D.SRT")
+    cut = _clip(srt_text(points)[:-40], "r/DJI_0001_D.SRT")
+    after = _clip(srt_text(points, start="2026-07-23 13:00:05.000"), "r/DJI_0002_D.SRT")
     report = select_route_intervals([cut, after], [SENSOR], CoveragePolicy())
 
     assert report["holds"] == ["truncated_sidecar:r/DJI_0001_D.SRT"]
@@ -154,7 +128,7 @@ def test_truncated_sidecar_holds_its_clip_and_the_next_break():
 
 def test_frames_without_gimbal_angles_are_counted_and_not_selected():
     """Count a frame with no gimbal record apart and keep it out of the selection."""
-    text = _srt([(-10, -35.0, 0.0)] * 3).replace(
+    text = srt_text([(-10, -35.0, 0.0)] * 3).replace(
         " [gb_yaw: 0.0 gb_pitch: -35.0 gb_roll: 0.0]", ""
     )
     report = select_route_intervals([_clip(text)], [SENSOR], CoveragePolicy())

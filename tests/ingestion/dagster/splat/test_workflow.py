@@ -9,10 +9,15 @@ from ingestion.dagster.dagster_defs import load_definitions
 
 from dagster import AssetMaterialization, DagsterInstance, MetadataValue, build_sensor_context
 from tests.ingestion.workflows.test_splat_video_workflow import report, video_set
+from tests.support.drone_srt_support import SENSOR, srt_text
+
+SIDECAR = "IHV/SORTED/BLOCKS/H4/2026-06-01/drone/a/a.SRT"
+SURVEY = srt_text([(north, -35.0, 0.0) for north in range(-60, 61, 2)]).encode()
 
 
-def test_dagster_splat_job_materializes_requests_without_gpu_submission(tmp_path):
+def test_dagster_splat_job_materializes_requests_without_gpu_submission(tmp_path, monkeypatch):
     """The splat job writes combined requests that wait for verification."""
+    _serve_routes(monkeypatch, {SIDECAR: SURVEY})
     path = tmp_path / "input.json"
     path.write_text(json.dumps(report(video_set(), video_set("i360"))))
     definitions = load_definitions()
@@ -204,6 +209,99 @@ def test_dagster_colmap_failure_leaves_phase_receipts(tmp_path, monkeypatch):
     assert json.loads((receipts / "matches-1.json").read_text())["reason"] == "Evicted"
     observation = json.loads((receipts / "matches-1.observation_failed.json").read_text())
     assert observation["reason"] == "API unavailable"
+
+
+def _serve_routes(monkeypatch, sidecars):
+    """Serve an H4 sensor reference and the given S3 sidecars, and return the S3 reads."""
+    from types import SimpleNamespace
+
+    from botocore.exceptions import ClientError
+    from ingestion.dagster.splat import assets
+
+    reads = []
+
+    class Client:
+        def get_object(self, Bucket, Key):
+            reads.append((Bucket, Key))
+            if Key not in sidecars:
+                raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
+            return {"Body": BytesIO(sidecars[Key])}
+
+    position = f"lat={SENSOR['latitude']}, lon={SENSOR['longitude']}"
+    reference = SimpleNamespace(
+        sensors=[{"device_name": "H4 1", "block": "H4", "postgis_coords": position}]
+    )
+    monkeypatch.setattr(assets, "load_postgis_reference", lambda: reference)
+    monkeypatch.setattr(assets, "s3_client", lambda profile: Client())
+    return reads
+
+
+def _reconstruction_requests(tmp_path):
+    """Run the splat job on one H4 drone and i360 pair and return its requests."""
+    input_path = tmp_path / "input.json"
+    input_path.write_text(json.dumps(report(video_set(), video_set("i360"))))
+    result = (
+        load_definitions()
+        .resolve_job_def("map_splat_workflow_job")
+        .execute_in_process(
+            run_config={
+                "ops": {
+                    "map_splat_01_discovery": {"config": {"report_paths": [str(input_path)]}}
+                }
+            },
+            tags={"splat/output-root": str(tmp_path / "out")},
+        )
+    )
+    assert result.success
+    output = result.output_for_node("map_splat_02_reconstruction")
+    return json.loads(Path(output["output_path"]).read_text())["requests"]
+
+
+def test_dagster_reconstruction_binds_drone_route_intervals_from_s3(tmp_path, monkeypatch):
+    """The reconstruction step reads an SRT sidecar once and binds it to its drone requests."""
+    reads = _serve_routes(monkeypatch, {SIDECAR: SURVEY})
+
+    requests = _reconstruction_requests(tmp_path)
+
+    assert reads == [("ihv-cenic", SIDECAR)]
+    drones = [r for r in requests if any(s["kind"] == "drone" for s in r["inputs"])]
+    assert len(drones) == 2
+    for request in drones:
+        (entry,) = request["route_intervals"].values()
+        assert entry["status"] == "selected"
+        assert entry["blocks"] == ["H4"]
+        assert request["status"] == "awaiting_worker_qualification"
+    (ground,) = [r for r in requests if r not in drones]
+    assert "route_intervals" not in ground
+
+
+def test_dagster_reconstruction_holds_a_drone_request_without_its_sidecar(
+    tmp_path, monkeypatch
+):
+    """A missing SRT object holds the drone requests and names the absent sidecar."""
+    _serve_routes(monkeypatch, {})
+
+    drones = [r for r in _reconstruction_requests(tmp_path) if "route_intervals" in r]
+
+    assert len(drones) == 2
+    for request in drones:
+        (entry,) = request["route_intervals"].values()
+        assert entry["status"] == "no_sidecars"
+        assert entry["missing_sidecars"] == [SIDECAR]
+        assert request["status"] == "blocked"
+        assert "route_intervals_required" in request["holds"]
+
+
+def test_dagster_reconstruction_holds_drone_requests_without_a_sensor_reference(tmp_path):
+    """An unreadable sensor reference holds the drone requests and keeps the run alive."""
+    requests = _reconstruction_requests(tmp_path)
+
+    statuses = {
+        entry["status"]
+        for request in requests
+        for entry in request.get("route_intervals", {}).values()
+    }
+    assert statuses == {"sensor_reference_unavailable"}
 
 
 def _publication_run(tmp_path, monkeypatch, instance, *, range_status):

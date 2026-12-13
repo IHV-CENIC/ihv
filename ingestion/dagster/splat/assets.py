@@ -7,6 +7,11 @@ import os
 from pathlib import Path
 from typing import Any
 
+from botocore.exceptions import ClientError
+from psycopg2 import Error as PostgresError
+
+from common.s3.client import is_missing_object_error
+from gis.sensor_sheet.postgis import load_postgis_reference
 from ingestion.dagster.config.artifact_config import dagster_artifact_root_default
 from ingestion.storage.report_artifacts import (
     join_artifact_uri,
@@ -23,6 +28,11 @@ from ingestion.workflows.splat_publication import (
     PUBLIC_S3_ENDPOINT,
     publish_approved_splats,
     read_approved_splats,
+)
+from ingestion.workflows.splat_route_binding import (
+    SidecarReader,
+    bind_route_intervals,
+    sensors_by_block,
 )
 from ingestion.workflows.splat_workflow import (
     build_splat_combination_requests,
@@ -77,6 +87,32 @@ def _output(context, name, report) -> Output:
             "execution_status": report.get("execution_status", "scaffold_only"),
         },
     )
+
+
+def _route_sensors(context) -> dict[str, list[dict[str, Any]]] | None:
+    """Read the sensors of each block, or None with a warning when PostGIS is unreadable."""
+    try:
+        return sensors_by_block(load_postgis_reference().sensors)
+    except (RuntimeError, ValueError, OSError, PostgresError) as error:
+        context.log.warning(f"Drone route intervals held: no sensor reference ({error})")
+        return None
+
+
+def _sidecar_reader() -> SidecarReader:
+    """Read S3 objects through one client made at the first read. A missing object is None."""
+    clients: list[Any] = []
+
+    def read(bucket: str, key: str) -> bytes | None:
+        if not clients:
+            clients.append(s3_client(DEFAULT_PROFILE))
+        try:
+            return clients[0].get_object(Bucket=bucket, Key=key)["Body"].read()
+        except ClientError as error:
+            if is_missing_object_error(error):
+                return None
+            raise
+
+    return read
 
 
 @asset(
@@ -183,6 +219,9 @@ def map_splat_02_reconstruction(context, map_splat_01_discovery: dict[str, Any])
             "phase_receipts": str(receipt_root),
         }
         report["execution_status"] = "colmap_registration_screened"
+    bind_route_intervals(
+        report, read_sidecar=_sidecar_reader(), load_sensors=lambda: _route_sensors(context)
+    )
     yield _output(context, "reconstruction", report)
 
 

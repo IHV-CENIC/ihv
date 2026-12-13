@@ -1017,11 +1017,12 @@ done.
   Dagster image `71bb0c0b`. It gives the planning memory. Every run since November 27 failed
   before it planned, as the urgent discovery item in the root TODO records.
 
-- [ ] Qualify frame selection for partial-field drone routes before 3DGS training. GPS points
-      inside a field can be transit footage. Select clip intervals and camera views that
-      actually cover the sensor rows. Keep the full source lineage and compare recording
-      breaks. The `ingestion/dagster/` split landed on December 13.
-      [Record](../tmp/tasks/splat/route-frames-1213/README.md)
+- [WAIT] Qualify frame selection for partial-field drone routes before 3DGS training. GPS
+  points inside a field can be transit footage. Select clip intervals and camera views that
+  actually cover the sensor rows. Keep the full source lineage and compare recording breaks.
+  The `ingestion/dagster/` split landed on December 13.
+  [Record](../tmp/tasks/splat/route-frames-1213/README.md) Wait: the next Dagster image and its
+  first planning run.
   - [x] Select the sensor-covering intervals of a route from its DJI SRT records. Done
         December 13. `splat_route_frames.py` treats a level camera as transit, joins covering
         frames into padded clip intervals with their source keys and hashes, and tells file
@@ -1029,8 +1030,15 @@ done.
         intervals. On Ca-Cc July 14 it keeps 15 Ca passes and no Cc frame, because the drone
         never came within 59.8 m of a Cc sensor. Sample frames show row views in the intervals
         and the horizon in the excluded ferry legs.
-  - [ ] Bind the interval report into the drone worker requests of `map_splat_workflow_job`,
-        with the SRT sidecars read from S3. It goes live with the next Dagster image.
+  - [x] Bind the interval report into the drone worker requests of `map_splat_workflow_job`,
+        with the SRT sidecars read from S3. Done December 13. `map_splat_02_reconstruction`
+        reads the `.SRT` next to each drone `.MP4` and the live PostGIS sensors of the source
+        blocks. Each drone request stores `route_intervals` by source version. A request
+        without selected intervals gets the `route_intervals_required` hold. The live catalog
+        has 41 sensors in 7 blocks, so a drone source in another block gets that hold.
+  - [WAIT] Check `route_intervals` in the first planning run on the next Dagster image: the
+    statuses by source, the step time and the peak memory. Wait: the next Dagster image build
+    and pin.
 
 - [WAIT] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline.
   Verify each input contract, runtime, weights and export quality. Record InfiniSplat project

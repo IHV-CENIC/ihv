@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- `map_splat_workflow_job` now binds the sensor-covering route intervals to each drone request.
+  `map_splat_02_reconstruction` reads the DJI `.SRT` sidecar next to each drone `.MP4` from S3
+  and the sensor positions of the source blocks from the live PostGIS catalog. Each drone
+  request stores the selection in `route_intervals`. A request without selected intervals gets
+  the `route_intervals_required` hold. No worker reads the intervals yet. The binding runs
+  after the optional prepared COLMAP screen. The Dagster image picks it up with its next build.
+  ([Record](tmp/tasks/splat/route-frames-1213/README.md))
 - The alert bridge query, the external cluster monitor, and the WAL archive receipt check send
   their Prometheus requests through the new `common/io/prometheus.py`. It adds
   `partial_response=false`, checks for a complete answer, and reads an instant vector. Each
