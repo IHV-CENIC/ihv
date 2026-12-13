@@ -4,6 +4,7 @@ import gc
 import hashlib
 import json
 from pathlib import Path
+import time
 
 import torch  # type: ignore[import-not-found]
 
@@ -71,6 +72,14 @@ def save_native_cache(manager, destination, binding):
 
 
 def install_native_cache_loader(destination, expected_binding, *, pin_memory=True):
+    """Replace the Nerfstudio image cache with the verified shards saved on CPU.
+
+    Each load logs one ``native_cache_load`` record. ``hash_seconds`` reads and hashes the
+    shard files, ``read_seconds`` deserializes them, usually from the page cache, and
+    ``pin_seconds`` page-locks the images. ``setup_seconds_before_load`` runs from this call
+    to the load, so for the first split it covers the parser and the dataset setup.
+    """
+    installed_at = time.monotonic()
     from nerfstudio.data.datamanagers.full_images_datamanager import (  # type: ignore[import-not-found]
         FullImageDatamanager,
     )
@@ -81,6 +90,7 @@ def install_native_cache_loader(destination, expected_binding, *, pin_memory=Tru
     assert receipt["binding"] == expected_binding
 
     def load(self, split, cache_images_device):
+        started = time.monotonic()
         assert cache_images_device == "cpu" and self.config.cache_images_type == "uint8"
         saved = receipt["splits"][split]
         dataset = self.train_dataset if split == "train" else self.eval_dataset
@@ -92,20 +102,38 @@ def install_native_cache_loader(destination, expected_binding, *, pin_memory=Tru
         # post-undistortion values exactly, including the changed image dimensions.
         dataset.cameras.__dict__.update(cameras.__dict__)
         result = []
+        seconds = {"hash_seconds": 0.0, "read_seconds": 0.0, "pin_seconds": 0.0}
         for shard in saved["shards"]:
             path = destination / shard["file"]
+            mark = time.monotonic()
             assert path.stat().st_size == shard["bytes"] and sha(path) == shard["sha256"]
+            seconds["hash_seconds"] += time.monotonic() - mark
+            mark = time.monotonic()
             rows = torch.load(path, map_location="cpu")
+            seconds["read_seconds"] += time.monotonic() - mark
             assert len(rows) == shard["images"]
             if pin_memory:
+                mark = time.monotonic()
                 for row in rows:
                     row["image"] = row["image"].pin_memory()
                     if "mask" in row:
                         row["mask"] = row["mask"].pin_memory()
+                seconds["pin_seconds"] += time.monotonic() - mark
             result.extend(rows)
         assert len(result) == len(dataset) == saved["images"]
         self.train_cameras = self.train_dataset.cameras
         print("Reused verified native", split, "cache:", len(result), "images", flush=True)
+        record = {
+            "split": split,
+            "images": len(result),
+            "shards": len(saved["shards"]),
+            "bytes": sum(shard["bytes"] for shard in saved["shards"]),
+            "pinned": pin_memory,
+            "setup_seconds_before_load": started - installed_at,
+            **seconds,
+            "total_seconds": time.monotonic() - started,
+        }
+        print(json.dumps({"native_cache_load": record}), flush=True)
         return result
 
     FullImageDatamanager._load_images = load

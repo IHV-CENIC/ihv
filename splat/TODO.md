@@ -854,14 +854,22 @@ done.
       `colmap-runner@sha256:a511874a…` with the baked helper.
       [Record](../tmp/tasks/splat/projection-profile-1213/README.md)
 
-- [ ] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
-      shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
-      measured headroom. Qualify exact parser-output reuse and concurrent reads before
-      adoption. Preserve pixels, poses, source hashes and the 300-second soft and 900-second
-      hard idle limits. The B North boundary trainers stage the same 2.09 GB input tree in 273
-      seconds for DA3 and 475 seconds for PaGeR on different nodes. Compare the current
-      3,635-file copy with an immutable archive prepared by a CPU worker. See the
-      [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
+<!-- working-on: Reduce GPU startup I/O through the existing native cache owner -->
+
+- [/] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
+  shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
+  measured headroom. Qualify exact parser-output reuse and concurrent reads before adoption.
+  Preserve pixels, poses, source hashes and the 300-second soft and 900-second hard idle
+  limits. The B North boundary trainers stage the same 2.09 GB input tree in 273 seconds for
+  DA3 and 475 seconds for PaGeR on different nodes. Compare the current 3,635-file copy with an
+  immutable archive prepared by a CPU worker. See the
+  [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/).
+  - [x] Log the hash, read and pin seconds of each native cache load, and the parser and
+        dataset setup seconds before it. [Record](../tmp/tasks/splat/startup-io-1213/README.md)
+  - [/] Time the staging copy, the frame hash and an archive of one B North input tree on CPU.
+  - [WAIT] Qualify exact parser-output reuse, local staging headroom and concurrent reads in a
+    guarded run of the next runtime. Wait: the next guarded runtime build, after the image
+    builds of pipeline #365.
 
 - [ ] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
       changing evaluation or export phase boundaries. Use local scratch and existing

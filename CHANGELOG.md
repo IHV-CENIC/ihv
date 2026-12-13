@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- The guarded Splat trainer logs a `native_cache_load` record for each cache split. It keeps
+  the shard hash, deserialization and page-locking seconds apart, with the parser and dataset
+  setup seconds before the load. The record comes with the next runtime build.
+  ([record](tmp/tasks/splat/startup-io-1213/README.md))
 - The file mover now writes the complete name of a moved module in a document or docstring. A
   module in the same package as the quoting file keeps its bare name. Before, the tool wrote
   the name relative to the folder of the quoting file. In `ingestion/ARCHITECTURE.md`, that
