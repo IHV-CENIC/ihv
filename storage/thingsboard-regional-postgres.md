@@ -272,26 +272,27 @@ prove extended-outage recovery, expired-history reseeding, fencing, promotion, o
 Keep those rehearsals open. Do not repeat WAL-heavy tests on the failing South East storage
 topology.
 
-## December 13 Pacific data mirror
+## December 13 South-East and Pacific data mirrors
 
-Pacific needs a data mirror for failover and backup, not a running copy. On December 13 the
-generator gave `thingsboard-postgres-pacific` the annotation `cnpg.io/hibernation: "on"`.
-CloudNativePG removed its Pod at 17:12 UTC and kept its 40 GiB data and 10 GiB WAL claims on
-`rook-ceph-block-pacific`. Their data stops at position `84/70008980` or a little later. The
-Cluster owns both claims, so deleting the Cluster deletes them. Each deletion needs our
-approval.
+South-East and Pacific need data mirrors for failover and backup, not running copies. East
+keeps its running copy. On December 13 the generator gave `thingsboard-postgres-pacific` and
+`thingsboard-postgres-south-east` the annotation `cnpg.io/hibernation: "on"`. CloudNativePG
+removed the Pacific Pod at 17:12 UTC and the South-East Pod at 17:34 UTC. Each copy keeps its
+40 GiB data and 10 GiB WAL claims on its regional storage class. The Pacific data stops at
+position `84/70008980` and the South-East data at `84/7400CDD0`, or a little later. Each
+Cluster owns its claims, so deleting a Cluster deletes them. Each deletion needs our approval.
 
 The fresh mirror is the WAL archive and the daily base backups of the West primary. See the
 [WAL archive](../sensors/thingsboard/k8s/native/README.md#wal-archive). The regional alerts no
-longer watch Pacific. Its metrics Service stays, and it has no target while the copy is
-hibernated.
+longer watch the two mirrors. Their metrics Services stay, and they have no target while the
+copies are hibernated.
 
-To fail over in Pacific:
+To fail over in South-East or Pacific:
 
-1. Create a new Pacific cluster, for example `thingsboard-postgres-pacific-recovery`, with the
-   placement, storage class `rook-ceph-block-pacific`, and database settings of the Pacific
-   copy. Replace its `bootstrap` and `externalClusters` with the archive source below. The East
-   drill cluster `thingsboard-wal-drill-east` recovered with the same source on December 7.
+1. Create a new cluster in the region, for example `thingsboard-postgres-pacific-recovery`,
+   with the placement, storage class, and database settings of the regional copy. Replace its
+   `bootstrap` and `externalClusters` with the archive source below. The East drill cluster
+   `thingsboard-wal-drill-east` recovered with the same source on December 7.
 2. Do not end the hibernation to fail over after more than about 4 hours. The primary keeps
    2048 MB of WAL (`wal_keep_size`) and holds no slot for this copy. At 8 MB of WAL a minute,
    the copy cannot catch up from the primary after about 4 hours.

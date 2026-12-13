@@ -456,6 +456,19 @@ done.
       and the live diff is empty.
       [Record](tmp/tasks/dev/thingsboard-west-memory-1213/README.md)
 
+<!-- working-on: Make the ThingsBoard South-East copy a backup mirror too, and keep the hibernated mirrors current. -->
+
+- [/] Make the ThingsBoard South-East copy a backup mirror too, and keep the hibernated mirrors
+  current. We decided on December 13: East keeps running, South-East becomes a hibernated
+  mirror like Pacific, and both mirrors stay current.
+  - [x] Hibernate `thingsboard-postgres-south-east` and keep its claims. Remove it from the
+        regional alerts. Done December 13. Its Pod stopped at 17:34 UTC, both claims stay
+        Bound, and the regional alerts watch only East.
+        [Record](tmp/tasks/dev/thingsboard-south-east-mirror-1213/README.md)
+  - [ ] Wake each hibernated mirror once a day, let it catch up from the West WAL archive, and
+        hibernate it again. The primary keeps only about 4 hours of WAL, so the mirrors need
+        the archive as a second WAL source. Alert when a refresh fails.
+
 - [x] Stop the running ThingsBoard Pacific replica and keep its claims as a data mirror. Done
       December 13. We decided that Pacific needs a data mirror for failover and backup, not a
       running copy. This replaces the task to qualify 8 GiB for that copy. The generator

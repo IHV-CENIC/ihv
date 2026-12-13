@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- The ThingsBoard South-East copy `thingsboard-postgres-south-east` is now a hibernated backup
+  mirror, like Pacific. East keeps its running copy. The generator hibernates both mirrors, and
+  the regional alerts watch only East. The Pod stopped and both claims stay Bound.
+  [Record](tmp/tasks/dev/thingsboard-south-east-mirror-1213/README.md)
 - The ThingsBoard Pacific copy `thingsboard-postgres-pacific` no longer runs. Pacific needs a
   data mirror for failover and backup, not a running copy. The replica generator gives Pacific
   the CloudNativePG hibernation annotation, so the operator removed the Pod and kept its two

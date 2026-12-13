@@ -11,7 +11,7 @@ import yaml
 REGIONS = ("east", "south-east", "pacific")
 # These copies keep their claims as data mirrors with no running Pod. Failover recovers from
 # the WAL archive and base backups of the West primary.
-HIBERNATED_REGIONS = ("pacific",)
+HIBERNATED_REGIONS = ("south-east", "pacific")
 
 
 def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
