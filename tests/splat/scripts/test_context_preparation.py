@@ -58,7 +58,8 @@ def test_context_archive_runs_frame_cli_without_checkout(tmp_path, tenant):
     )
     assert result.returncode == 0, result.stderr
     for instruction in (native / "Dockerfile").read_text().splitlines():
-        if instruction.startswith("COPY "):
+        # A COPY --from line reads a build stage, not the context.
+        if instruction.startswith("COPY ") and not instruction.startswith("COPY --from="):
             assert (native / instruction.split()[1]).exists(), instruction
     # Simulate the image package layout. -S removes site packages, including checkout installs.
     runtime = tmp_path / "runtime"

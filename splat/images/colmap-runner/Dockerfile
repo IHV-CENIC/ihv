@@ -1,4 +1,16 @@
 ARG COLMAP_BASE_IMAGE=colmap/colmap:20260427.6785@sha256:187ca5ec98e55ed8fbec5f43f9d8f78b7a322b3b7413356634191f7a43c1efcf
+
+# The geometry audit loads this helper for its projection arithmetic. The compiler stays in this
+# stage, and the same base keeps the C library of the runtime image.
+FROM ${COLMAP_BASE_IMAGE} AS projection-helper
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY images/colmap-runner/build_projection_helper.sh /src/build_projection_helper.sh
+COPY python/ingestion/workflows/splat_projection.c /src/splat_projection.c
+RUN mkdir -p /out \
+    && CC=gcc sh /src/build_projection_helper.sh /src/splat_projection.c /out/splat_projection.so
+
 FROM ${COLMAP_BASE_IMAGE}
 
 # Runtime image used by the COLMAP job template.
@@ -82,6 +94,8 @@ COPY images/colmap-runner/run_colmap_phase.sh /opt/splat/bin/run_colmap_phase.sh
 COPY scripts/ /opt/splat/scripts/
 COPY python/ /opt/splat/python/
 ENV PYTHONPATH="/opt:/opt/splat/python"
+COPY --from=projection-helper /out/splat_projection.so /opt/splat/lib/splat_projection.so
+ENV SPLAT_PROJECTION_LIBRARY=/opt/splat/lib/splat_projection.so
 RUN python3 -m splat.scripts.extract_video_frames --help >/dev/null \
     && python3 -m splat.scripts.colmap_ba_input --help >/dev/null \
     && python3 -m splat.scripts.colmap_ba_restore --help >/dev/null \
@@ -90,7 +104,8 @@ RUN python3 -m splat.scripts.extract_video_frames --help >/dev/null \
     && python3 -m splat.scripts.colmap_mapping_database --help >/dev/null \
     && python3 -m splat.scripts.colmap_model_delta --help >/dev/null \
     && python3 -m ingestion.workflows.splat_camera_registration --help >/dev/null \
-    && python3 -m ingestion.workflows.splat_geometry --help >/dev/null
+    && python3 -m ingestion.workflows.splat_geometry --help >/dev/null \
+    && python3 -c "import ctypes, os; assert ctypes.CDLL(os.environ['SPLAT_PROJECTION_LIBRARY']).splat_projection_abi() == 1"
 
 RUN chmod +x /opt/splat/bin/run_colmap.sh /opt/splat/scripts/extract_video_frames.py
 

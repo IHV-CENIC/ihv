@@ -13,33 +13,18 @@ import pytest
 from ingestion.workflows.splat_geometry import audit
 
 
+ROOT = Path(__file__).resolve().parents[3]
+BUILD_HELPER = ROOT / "splat/images/colmap-runner/build_projection_helper.sh"
+
+
 @pytest.fixture(scope="module")
 def projection_library(tmp_path_factory):
-    """Compile the small CPU helper with the same strict arithmetic policy as the worker."""
-    compiler = shutil.which("cc")
-    if not compiler:
+    """Compile the small CPU helper with the runner image's own strict build script."""
+    if not shutil.which("cc"):
         pytest.skip("Native projection controls require a C compiler")
     library = tmp_path_factory.mktemp("projection") / "projection.so"
-    source = Path(__file__).resolve().parents[3] / "ingestion/workflows/splat_projection.c"
-    subprocess.run(
-        [
-            compiler,
-            "-std=c11",
-            "-O3",
-            "-shared",
-            "-fPIC",
-            "-ffp-contract=off",
-            "-fno-math-errno",
-            "-Wall",
-            "-Wextra",
-            "-Werror",
-            str(source),
-            "-lm",
-            "-o",
-            str(library),
-        ],
-        check=True,
-    )
+    source = ROOT / "ingestion/workflows/splat_projection.c"
+    subprocess.run(["sh", str(BUILD_HELPER), str(source), str(library)], check=True)
     assert ctypes.CDLL(str(library)).splat_project
     return library
 

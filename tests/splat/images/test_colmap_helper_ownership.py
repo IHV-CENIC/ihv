@@ -191,3 +191,45 @@ def test_colmap_archive_restages_and_runs_without_mcp(tmp_path: Path) -> None:
     )
     assert geometry_cli.returncode == 0, geometry_cli.stderr
     assert "model output" in geometry_cli.stdout
+
+
+def test_colmap_runner_bakes_the_strict_projection_helper(tmp_path: Path) -> None:
+    """Compile the projection helper in a separate stage and select it in the runtime image."""
+
+    dockerfile = RUNNER_ROOT.joinpath("Dockerfile").read_text(encoding="utf-8")
+    stages = [line for line in dockerfile.splitlines() if line.startswith("FROM ")]
+    assert stages == [
+        "FROM ${COLMAP_BASE_IMAGE} AS projection-helper",
+        "FROM ${COLMAP_BASE_IMAGE}",
+    ]
+    for line in (
+        "COPY images/colmap-runner/build_projection_helper.sh /src/build_projection_helper.sh",
+        "COPY python/ingestion/workflows/splat_projection.c /src/splat_projection.c",
+        "COPY --from=projection-helper /out/splat_projection.so "
+        "/opt/splat/lib/splat_projection.so",
+        "ENV SPLAT_PROJECTION_LIBRARY=/opt/splat/lib/splat_projection.so",
+    ):
+        assert line in dockerfile
+    runtime = dockerfile.split("FROM ${COLMAP_BASE_IMAGE}\n", 1)[1]
+    assert "splat_projection_abi() == 1" in runtime
+    assert "gcc" not in runtime
+
+    staged = tmp_path / "splat"
+    result = subprocess.run(
+        ["sh", str(ROOT / "splat/scripts/stage_colmap_context.sh"), str(ROOT), str(staged)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+    for staged_path, source_path in (
+        (
+            "images/colmap-runner/build_projection_helper.sh",
+            "splat/images/colmap-runner/build_projection_helper.sh",
+        ),
+        (
+            "python/ingestion/workflows/splat_projection.c",
+            "ingestion/workflows/splat_projection.c",
+        ),
+    ):
+        assert (staged / staged_path).read_bytes() == (ROOT / source_path).read_bytes()

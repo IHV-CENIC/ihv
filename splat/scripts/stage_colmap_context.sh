@@ -17,6 +17,7 @@ for relative in \
     images/colmap-runner/Dockerfile \
     images/colmap-runner/Dockerfile.gpu-solvers \
     images/colmap-runner/gpu_solver_capabilities.cc \
+    images/colmap-runner/build_projection_helper.sh \
     images/colmap-runner/colmap_input_acquisition.sh \
     images/colmap-runner/colmap_image_preflight.sh \
     images/colmap-runner/colmap_output_helpers.sh \
@@ -41,5 +42,6 @@ cp "$source_root/common/io/subprocess_helpers.py" "$destination/python/common/io
 mkdir -p "$destination/python/ingestion/workflows"
 cp "$source_root/ingestion/workflows/splat_camera_registration.py" \
     "$source_root/ingestion/workflows/splat_geometry.py" \
+    "$source_root/ingestion/workflows/splat_projection.c" \
     "$destination/python/ingestion/workflows/"
 cp "$destination/images/colmap-runner/Dockerfile" "$destination/Dockerfile"
