@@ -156,7 +156,8 @@ done.
         SHA-256. Image 87 is truncated and has no band images.
         [Record](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md)
   - [WAIT] Verify the ingestion readback in the survey journal. Wait: the survey crawl reaches
-    `IHV_UPLOAD/_unsorted/M3M/`, near 01:00 UTC on December 13.
+    `IHV_UPLOAD/_unsorted/M3M/`, near 05:00 UTC on December 13. At 00:27 UTC the queue held 215
+    prefixes that add no children.
 
 - [WAIT] Resolve the discovery holds that need a source selection. On December 5 the journal
   held 175 sources: 153 not qualified, 10 with too few area families, 2 with too little field
