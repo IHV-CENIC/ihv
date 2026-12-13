@@ -449,20 +449,12 @@ done.
   only the NRP admins can read the CSI node plugin and Ceph logs. We must report the answer
   from the admins.
 
-- [WAIT] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers.
-  Recheck storage and replication before changing requests and limits. Keep the current copy
-  streaming on its original claims. At 11:20 UTC on December 5, 18 of 1,024 placement groups
-  were still degraded, down from 211 on November 29 and 21 at 12:50 UTC on December 4. Recovery
-  needs about six more days at this rate. Recheck once a day.
-  [Memory and pool preflight](tmp/tasks/dev/thingsboard-west-recovery-1948-20261129/README.md)
-  At 22:13 UTC on December 9, 5 groups were still degraded, with 0 incomplete. The count fell
-  from 6 to 5 at about 20:00 UTC on December 9, so recovery stays at about one group each day.
-  [Pool state](tmp/tasks/dev/waits-check-1209/README.md#west-rbd-pool) At 22:15 UTC on December
-  10, 2 groups were still degraded, with 0 incomplete. Three groups recovered in 24 hours.
-  [Pool state](tmp/tasks/dev/waits-check-1210/README.md#west-rbd-pool) At 18:10 UTC on December
-  12, 1 group was still degraded, with 0 incomplete. The count fell from 2 to 1 at about 20:00
-  UTC on December 11. [Pool state](tmp/tasks/dev/waits-check-1212/README.md#west-rbd-pool)
-  Wait: the West RBD pool recovery. Recheck daily, next at about 18:00 UTC on December 13.
+- [x] Reduce the West ThingsBoard recovery copy to 8 GiB after its RBD pool recovers. Done
+      December 13. The pool had 0 degraded groups of 1,024 from about 05:00 UTC. The copy
+      peaked at 3.78 GiB of total memory and 1.09 GiB of working set in 14 days. CloudNativePG
+      replaced its Pod in 50 seconds. It streams again with 0 lag on its two original claims,
+      and the live diff is empty.
+      [Record](tmp/tasks/dev/thingsboard-west-memory-1213/README.md)
 
 - [WAIT] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
   restart. Verify the owning Pod, original claims, and WAL catch-up. Keep the West production

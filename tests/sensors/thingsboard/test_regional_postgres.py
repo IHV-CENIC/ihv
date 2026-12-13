@@ -91,6 +91,23 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
             }
 
 
+def test_west_recovery_copy_reserves_its_measured_memory():
+    """The extra West copy peaked at 3.8 GiB of total memory, so 8 GiB keeps double room."""
+    copy = manifest_resource(
+        manifest_documents(REGIONAL / "postgres-west-recovery.yaml"),
+        "Cluster",
+        "thingsboard-postgres-west-recovery",
+    )
+    assert copy["spec"]["resources"] == {
+        "limits": {"cpu": "1000m", "ephemeral-storage": "4Gi", "memory": "8Gi"},
+        "requests": {"cpu": "1000m", "ephemeral-storage": "1Gi", "memory": "8Gi"},
+    }
+    # The copy keeps streaming on its original claims.
+    assert copy["spec"]["storage"] == {"storageClass": "rook-ceph-block", "size": "40Gi"}
+    assert copy["spec"]["walStorage"] == {"storageClass": "rook-ceph-block", "size": "10Gi"}
+    assert copy["spec"]["postgresql"]["parameters"]["shared_buffers"] == "1536MB"
+
+
 def test_metrics_services_follow_each_cluster_including_primary_changes():
     """Metrics select all cluster instances rather than one hard-coded primary Pod."""
     documents = manifest_documents(REGIONAL / "postgres-monitoring.yaml")

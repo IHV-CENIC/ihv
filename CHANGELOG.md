@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The West ThingsBoard recovery copy `thingsboard-postgres-west-recovery` now reserves 8 GiB of
+  memory in place of 12 GiB. Its RBD pool had recovered, with 0 degraded groups. In 14 days the
+  copy peaked at 3.78 GiB of total memory and 1.09 GiB of working set. A test checks the budget
+  and the original claim sizes. The copy restarted in 50 seconds and streams again with 0 lag
+  on its original claims. [Record](tmp/tasks/dev/thingsboard-west-memory-1213/README.md)
 - `ingestion/dagster/` now has twelve folders in place of 68 flat `dagster_*` modules. Each
   folder holds one part of the code location, such as `config/`, `jobs/`, `reports/`,
   `production/`, `sorted/`, `upload_watcher/`, and `health/`. The modules lost their `dagster_`

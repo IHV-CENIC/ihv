@@ -1,5 +1,6 @@
 # Independent West recovery copy while the original third instance is unavailable.
 # Keep the primary and its stranded claims in place. This replica does not route writes.
+# Memory: 14 days peaked at 3.8 GiB in total and 1.1 GiB working set (December 13).
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -21,11 +22,11 @@ spec:
     limits:
       cpu: 1000m
       ephemeral-storage: 4Gi
-      memory: 12Gi
+      memory: 8Gi
     requests:
       cpu: 1000m
       ephemeral-storage: 1Gi
-      memory: 12Gi
+      memory: 8Gi
   instances: 1
   bootstrap:
     pg_basebackup:
