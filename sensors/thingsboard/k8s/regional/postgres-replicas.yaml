@@ -190,6 +190,8 @@ metadata:
     app.kubernetes.io/name: thingsboard-postgres
     app.kubernetes.io/part-of: thingsboard-native
     ihv-storage-region: pacific
+  annotations:
+    cnpg.io/hibernation: "on"
 spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:16.9@sha256:cca50a94e2da46ddcaefb23260c805ed3b466763bd2a25e1617410176d5fd0ab
   primaryUpdateStrategy: unsupervised

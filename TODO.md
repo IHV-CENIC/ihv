@@ -456,11 +456,15 @@ done.
       and the live diff is empty.
       [Record](tmp/tasks/dev/thingsboard-west-memory-1213/README.md)
 
-- [WAIT] Qualify 8 GiB for the ThingsBoard Pacific PostgreSQL replica at its next coordinated
-  restart. Verify the owning Pod, original claims, and WAL catch-up. Keep the West production
-  Cluster at 16 GiB per instance.
-  [Memory and replication preflight](tmp/tasks/dev/cnpg-memory-0346-20261130-4sENpzR5/README.md)
-  Wait: the next coordinated restart of the Pacific replica.
+- [x] Stop the running ThingsBoard Pacific replica and keep its claims as a data mirror. Done
+      December 13. We decided that Pacific needs a data mirror for failover and backup, not a
+      running copy. This replaces the task to qualify 8 GiB for that copy. The generator
+      hibernates `thingsboard-postgres-pacific`, and the regional alerts no longer watch it.
+      Its Pod stopped at 17:13 UTC, and both claims stay Bound. The fresh mirror is the West
+      WAL archive and the daily base backups in the East bucket. The failover steps are in
+      `storage/thingsboard-regional-postgres.md`. A copy of the archive on Pacific storage
+      would wait on the Pacific Ceph repair.
+      [Record](tmp/tasks/dev/thingsboard-pacific-mirror-1213/README.md)
 
 - [WAIT] Review overdue node exclusions against their original workloads. Use standalone Jobs
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
@@ -592,9 +596,10 @@ done.
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
   `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
   PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
-  PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. A design
-  on December 3 proposes WAL archiving to regional buckets and recovery drills, with a first
-  trial on the alert-audit database that needs our approval.
+  PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. The
+  ThingsBoard `pacific` copy is hibernated since December 13, with the West archive as its
+  mirror. A design on December 3 proposes WAL archiving to regional buckets and recovery
+  drills, with a first trial on the alert-audit database that needs our approval.
   [Design](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/database-mirror-design.md) On
   December 4 the preparation found that the alert-audit image has no `barman-cloud` tools, so
   the trial first changes it to `ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie`. Both

@@ -272,6 +272,57 @@ prove extended-outage recovery, expired-history reseeding, fencing, promotion, o
 Keep those rehearsals open. Do not repeat WAL-heavy tests on the failing South East storage
 topology.
 
+## December 13 Pacific data mirror
+
+Pacific needs a data mirror for failover and backup, not a running copy. On December 13 the
+generator gave `thingsboard-postgres-pacific` the annotation `cnpg.io/hibernation: "on"`.
+CloudNativePG removed its Pod at 17:12 UTC and kept its 40 GiB data and 10 GiB WAL claims on
+`rook-ceph-block-pacific`. Their data stops at position `84/70008980` or a little later. The
+Cluster owns both claims, so deleting the Cluster deletes them. Each deletion needs our
+approval.
+
+The fresh mirror is the WAL archive and the daily base backups of the West primary. See the
+[WAL archive](../sensors/thingsboard/k8s/native/README.md#wal-archive). The regional alerts no
+longer watch Pacific. Its metrics Service stays, and it has no target while the copy is
+hibernated.
+
+To fail over in Pacific:
+
+1. Create a new Pacific cluster, for example `thingsboard-postgres-pacific-recovery`, with the
+   placement, storage class `rook-ceph-block-pacific`, and database settings of the Pacific
+   copy. Replace its `bootstrap` and `externalClusters` with the archive source below. The East
+   drill cluster `thingsboard-wal-drill-east` recovered with the same source on December 7.
+2. Do not end the hibernation to fail over after more than about 4 hours. The primary keeps
+   2048 MB of WAL (`wal_keep_size`) and holds no slot for this copy. At 8 MB of WAL a minute,
+   the copy cannot catch up from the primary after about 4 hours.
+3. Before clients use a promoted copy, do the steps in
+   [WAL archive after a promotion](../sensors/thingsboard/k8s/native/README.md#wal-archive-after-a-promotion).
+
+```yaml
+bootstrap:
+  recovery:
+    source: thingsboard-archive
+    database: thingsboard
+    owner: thingsboard
+    secret:
+      name: thingsboard-native-postgres-app
+externalClusters:
+  - name: thingsboard-archive
+    barmanObjectStore:
+      destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/thingsboard-native-postgres
+      endpointURL: https://s3-east.nrp-nautilus.io
+      serverName: thingsboard-native-postgres
+      s3Credentials:
+        accessKeyId:
+          name: thingsboard-wal-archive-s3
+          key: AWS_ACCESS_KEY_ID
+        secretAccessKey:
+          name: thingsboard-wal-archive-s3
+          key: AWS_SECRET_ACCESS_KEY
+      wal:
+        maxParallel: 2
+```
+
 ## September 16 West recovery copy
 
 At 20:52 UTC, `thingsboard-postgres-west-recovery` passed verification as an additional West

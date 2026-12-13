@@ -9,6 +9,9 @@ from typing import Any
 import yaml
 
 REGIONS = ("east", "south-east", "pacific")
+# These copies keep their claims as data mirrors with no running Pod. Failover recovers from
+# the WAL archive and base backups of the West primary.
+HIBERNATED_REGIONS = ("pacific",)
 
 
 def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
@@ -19,7 +22,8 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
         region: NRP storage region from ``REGIONS``.
 
     Returns:
-        A Cluster using source-compatible settings and existing replication credentials.
+        A Cluster using source-compatible settings and existing replication credentials. A
+        region in ``HIBERNATED_REGIONS`` gets the CloudNativePG hibernation annotation.
 
     Raises:
         ValueError: The requested region is not supported.
@@ -119,18 +123,21 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
             }
         ],
     )
+    metadata: dict[str, Any] = {
+        "name": name,
+        "namespace": namespace,
+        "labels": {
+            "app.kubernetes.io/name": "thingsboard-postgres",
+            "app.kubernetes.io/part-of": "thingsboard-native",
+            "ihv-storage-region": region,
+        },
+    }
+    if region in HIBERNATED_REGIONS:
+        metadata["annotations"] = {"cnpg.io/hibernation": "on"}
     return {
         "apiVersion": primary["apiVersion"],
         "kind": "Cluster",
-        "metadata": {
-            "name": name,
-            "namespace": namespace,
-            "labels": {
-                "app.kubernetes.io/name": "thingsboard-postgres",
-                "app.kubernetes.io/part-of": "thingsboard-native",
-                "ihv-storage-region": region,
-            },
-        },
+        "metadata": metadata,
         "spec": spec,
     }
 

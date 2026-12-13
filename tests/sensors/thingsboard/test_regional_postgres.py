@@ -33,6 +33,10 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
     ):
         spec = replica["spec"]
         assert replica["metadata"]["name"] == "thingsboard-postgres-" + region
+        # Pacific keeps its claims as a data mirror with no running Pod.
+        assert replica["metadata"].get("annotations", {}) == (
+            {"cnpg.io/hibernation": "on"} if region == "pacific" else {}
+        )
         assert spec["instances"] == 1
         assert spec["replica"] == {
             "primary": "thingsboard-native-postgres",
@@ -125,7 +129,7 @@ def test_metrics_services_follow_each_cluster_including_primary_changes():
     assert monitor["metadata"]["labels"]["prometheus"] == "k8s"
 
 
-@pytest.mark.parametrize("region", ["east", "south-east", "pacific"])
+@pytest.mark.parametrize("region", ["east", "south-east"])
 def test_regional_alerts_cover_outage_lag_capacity_and_recovery(tmp_path, region):
     """Replay actual exporter label shapes, including WAL size versus volume capacity."""
     promtool = shutil.which("promtool")
@@ -144,7 +148,7 @@ def test_regional_alerts_cover_outage_lag_capacity_and_recovery(tmp_path, region
             "series": f'up{{{namespace},service="thingsboard-postgres-{region}-metrics"}}',
             "values": "1+0x24",
         }
-        for region in ["east", "south-east", "pacific"]
+        for region in ["east", "south-east"]
     ]
     alert_count = 'count(ALERTS{alertname="%s",alertstate="firing"}) or vector(0)'
     cases = []
@@ -232,10 +236,11 @@ def test_regional_alerts_cover_outage_lag_capacity_and_recovery(tmp_path, region
             }
         )
     for name, inputs, expected in [
-        ("all healthy", healthy, 0),
-        ("all missing", [], 3),
-        ("one missing", healthy[:2], 1),
-        ("one down", [healthy[0], {**healthy[1], "values": "0+0x24"}, healthy[2]], 1),
+        # The hibernated Pacific copy has no target, and it raises no alert.
+        ("all streaming copies healthy", healthy, 0),
+        ("all missing", [], 2),
+        ("one missing", healthy[:1], 1),
+        ("one down", [healthy[0], {**healthy[1], "values": "0+0x24"}], 1),
     ]:
         cases.append(
             {

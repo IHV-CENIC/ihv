@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The ThingsBoard Pacific copy `thingsboard-postgres-pacific` no longer runs. Pacific needs a
+  data mirror for failover and backup, not a running copy. The replica generator gives Pacific
+  the CloudNativePG hibernation annotation, so the operator removed the Pod and kept its two
+  claims. The regional alerts no longer watch Pacific, and a promtool replay checks that a
+  missing Pacific target raises no alert. The West WAL archive and daily base backups in the
+  East bucket are the mirror. `storage/thingsboard-regional-postgres.md` has the failover steps
+  and the archive source. [Record](tmp/tasks/dev/thingsboard-pacific-mirror-1213/README.md)
 - The West ThingsBoard recovery copy `thingsboard-postgres-west-recovery` now reserves 8 GiB of
   memory in place of 12 GiB. Its RBD pool had recovered, with 0 degraded groups. In 14 days the
   copy peaked at 3.78 GiB of total memory and 1.09 GiB of working set. A test checks the budget
