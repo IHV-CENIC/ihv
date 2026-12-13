@@ -1013,14 +1013,15 @@ done.
   same-day sensor area. Qualify source readback, Insta360 stitching, frame preparation, exact
   GPU images, baseline and joint outputs, alignment, export readback and cancellation. Preserve
   source videos and splats. Keep publication withheld until the required evidence passes. Wait:
-  the Dagster image that pipeline #365 builds, and its pin. Then we measure the planning memory
-  with that image.
+  the nightly `map_splat_workflow_job` run near 03:35 UTC on December 14, the first with the
+  Dagster image `71bb0c0b`. It gives the planning memory. Every run since November 27 failed
+  before it planned, as the urgent discovery item in the root TODO records.
 
-- [WAIT] Qualify frame selection for partial-field drone routes before 3DGS training. GPS
-  points inside a field can be transit footage. Select clip intervals and camera views that
-  actually cover the sensor rows. Keep the full source lineage and compare recording breaks.
-  Wait: the `ingestion/dagster/` split in the reorganization item of the root TODO, which lands
-  after pipeline #365. [Record](../tmp/tasks/splat/route-frames-1213/README.md)
+- [ ] Qualify frame selection for partial-field drone routes before 3DGS training. GPS points
+      inside a field can be transit footage. Select clip intervals and camera views that
+      actually cover the sensor rows. Keep the full source lineage and compare recording
+      breaks. The `ingestion/dagster/` split landed on December 13.
+      [Record](../tmp/tasks/splat/route-frames-1213/README.md)
   - [x] Select the sensor-covering intervals of a route from its DJI SRT records. Done
         December 13. `splat_route_frames.py` treats a level camera as transit, joins covering
         frames into padded clip intervals with their source keys and hashes, and tells file
@@ -1028,9 +1029,8 @@ done.
         intervals. On Ca-Cc July 14 it keeps 15 Ca passes and no Cc frame, because the drone
         never came within 59.8 m of a Cc sensor. Sample frames show row views in the intervals
         and the horizon in the excluded ferry legs.
-  - [WAIT] Bind the interval report into the drone worker requests of `map_splat_workflow_job`,
-    with the SRT sidecars read from S3. Wait: the `ingestion/dagster/` split, which lands after
-    pipeline #365.
+  - [ ] Bind the interval report into the drone worker requests of `map_splat_workflow_job`,
+        with the SRT sidecars read from S3. It goes live with the next Dagster image.
 
 - [WAIT] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline.
   Verify each input contract, runtime, weights and export quality. Record InfiniSplat project
@@ -1076,8 +1076,10 @@ The process and capability scope enhancement belongs to the
 - [WAIT] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained
   dataset and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact
   image digests, and an approved West workspace under the regional storage policy. Preserve
-  existing claims and inputs. Wait: the next `colmap-runner` build, from the unfiltered
-  pipeline after pipeline #365. Then we rerun with a new run ID in a new isolated folder.
+  existing claims and inputs. Wait: run `20261213-native-v2` in the folder
+  `splat-scene-p-20261213/20261213-native-v2`, submitted at 18:32 UTC on December 13 with
+  `colmap-runner@sha256:c42f4b33…` from pipeline #366. That runner stages the images after the
+  S3 download. [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md)
   - Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
     Preserve logs for COLMAP version, matching method, and measured GPU activity.
   - Keep the original missing-frame failure open until the same dataset reaches training with

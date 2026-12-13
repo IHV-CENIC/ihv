@@ -13,8 +13,9 @@ done.
   reads one sorted media report, but `read_json_reports` copied the parent prefix with
   `aws s3 cp --recursive`. That prefix holds 136,557 objects and 755 GiB, so Kubernetes evicted
   the Pod at its 50 GiB disk limit. A single report now reads directly, and a batch copies only
-  the requested names. [Finding](tmp/tasks/dev/splat-discovery-eviction-1213/README.md) Wait:
-  the next Dagster image build and pin.
+  the requested names. [Finding](tmp/tasks/dev/splat-discovery-eviction-1213/README.md) The
+  Dagster image `71bb0c0b`, pinned in `443eac18`, has the fix. Wait: the nightly run near 03:35
+  UTC on December 14, the first with the fix.
 
 - [x] Retry a failed backup run automatically until it completes. Each daily backup CronJob has
       `backoffLimit: 0`, so a failed Pod ends the run, and the work waits up to 24 hours for
