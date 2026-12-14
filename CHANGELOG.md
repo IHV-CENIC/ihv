@@ -2,6 +2,11 @@
 
 ## 2026-12-14
 
+- Separate the scheduling wait from the run deadline of Splat COLMAP phase Jobs and GPU
+  preflight Jobs. The shared Job builder takes an optional `scheduling_wait_seconds`. The Pod
+  deadline then bounds the run from the Pod start, and the Job deadline adds the wait as an
+  outer cap. The COLMAP phases and the preflight use a 1,800-second default wait. The preflight
+  reads it from `GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS`.
 - Added the Mac Studio media-landing agent. Every 5 minutes it copies each new `IHV-UPLOAD`
   file to S3 once the file stops changing, so new media no longer waits a day for the nightly.
   Only the external tree, which the nightly uploads, seeds its ledger, and the NVMe tree waits

@@ -22,6 +22,7 @@ def build_kubernetes_job_manifest(
     node_selector: Mapping[str, str] | None = None,
     tolerations: Sequence[Mapping[str, str]] | None = None,
     include_linux_node_selector: bool = True,
+    scheduling_wait_seconds: int | None = None,
 ) -> dict[str, Any]:
     """Build one Kubernetes Job while retaining caller-owned Pod-stage content.
 
@@ -29,7 +30,8 @@ def build_kubernetes_job_manifest(
         name: Bounded Kubernetes Job name.
         namespace: Kubernetes namespace that owns the Job.
         labels: Stable labels copied to Job and Pod metadata.
-        active_deadline_seconds: Maximum allowed Job run time.
+        active_deadline_seconds: Maximum run time. Without ``scheduling_wait_seconds`` it
+            bounds the Job from its creation, so time in the scheduling queue counts.
         containers: Main container definitions in execution order.
         volumes: Pod volume definitions consumed by the stage containers.
         init_containers: Optional init-container definitions in execution order.
@@ -37,12 +39,23 @@ def build_kubernetes_job_manifest(
             ``include_linux_node_selector`` is false.
         tolerations: Optional Pod tolerations, such as the GPU scheduling toleration.
         include_linux_node_selector: Whether a Pod without an explicit selector targets Linux.
+        scheduling_wait_seconds: Optional queue allowance. When given, the Pod deadline holds
+            the run time and counts from the Pod's start on a node, after scheduling, so it
+            covers the image pull, init containers and the run. The Job deadline becomes the
+            wait plus the run, as an outer cap. A run timeout then fails the Pod with reason
+            ``DeadlineExceeded``. A Job that waits too long fails with that reason on the Job.
 
     Returns:
         A directly applicable ``batch/v1`` Kubernetes Job manifest.
     """
 
     pod_spec: dict[str, Any] = {"restartPolicy": "Never"}
+    job_deadline = active_deadline_seconds
+    if scheduling_wait_seconds is not None:
+        if type(scheduling_wait_seconds) is not int or scheduling_wait_seconds < 0:
+            raise ValueError("scheduling_wait_seconds must be a nonnegative integer")
+        pod_spec["activeDeadlineSeconds"] = active_deadline_seconds
+        job_deadline = active_deadline_seconds + scheduling_wait_seconds
     if node_selector is not None:
         pod_spec["nodeSelector"] = dict(node_selector)
     elif include_linux_node_selector:
@@ -59,7 +72,7 @@ def build_kubernetes_job_manifest(
         "metadata": {"name": name, "namespace": namespace, "labels": dict(labels)},
         "spec": {
             "backoffLimit": 0,
-            "activeDeadlineSeconds": active_deadline_seconds,
+            "activeDeadlineSeconds": job_deadline,
             "ttlSecondsAfterFinished": 604800,
             "template": {"metadata": {"labels": dict(labels)}, "spec": pod_spec},
         },

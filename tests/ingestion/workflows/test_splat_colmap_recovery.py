@@ -439,3 +439,22 @@ def test_release_skips_the_delete_when_the_job_changed():
             "preconditions": {"uid": "job", "resourceVersion": "7"},
         }
     ]
+
+
+def test_colmap_phase_deadlines_keep_the_queue_wait_out_of_the_run():
+    """Bound each phase run on its Pod, and add the queue wait only to the Job cap."""
+    cluster = FakeCluster()
+    custom = plan()
+    custom["resources"] = {
+        "features": {"deadline_seconds": 600, "scheduling_wait_seconds": 120}
+    }
+    recovery.run_colmap_phases(custom, cluster, lambda receipt: None)
+    deadlines = {
+        stage: (
+            job["spec"]["activeDeadlineSeconds"],
+            pod_spec_of(job)["activeDeadlineSeconds"],
+        )
+        for stage, job in cluster.launched
+    }
+    assert deadlines["features"] == (720, 600)
+    assert deadlines["mapping"] == (28800 + 1800, 28800)

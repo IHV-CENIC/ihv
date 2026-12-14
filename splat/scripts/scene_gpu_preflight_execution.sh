@@ -3,9 +3,9 @@
 # Purpose: Execute, diagnose, and retry Splat GPU-preflight Kubernetes Jobs.
 # Usage: Source after scene_identity.sh, kubernetes_manifest_jobs.sh, and
 #   scene_gpu_preflight_manifest.sh before calling run_gpu_driver_preflight.
-# Environment: GPU_PREFLIGHT_ENABLED, GPU_PREFLIGHT_MAX_ATTEMPTS and GPU_PREFLIGHT_DEADLINE_SECONDS
-#   control execution; the parent scene submitter supplies scene/run identity, manifest staging,
-#   and image-pull settings.
+# Environment: GPU_PREFLIGHT_ENABLED, GPU_PREFLIGHT_MAX_ATTEMPTS, GPU_PREFLIGHT_DEADLINE_SECONDS and
+#   GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS control execution; the parent scene submitter supplies
+#   scene/run identity, manifest staging, and image-pull settings.
 # Inputs/outputs: Accepts stage, image, GPU, selector, and namespace inputs; writes manifests under
 #   the parent tmpdir and emits progress or diagnostics to stderr.
 # Side effects: Applies, polls, describes, reads logs for, and deletes Kubernetes Jobs; sleeps two
@@ -94,15 +94,17 @@ wait_for_gpu_preflight_job_completion() {
 #   $5: Kubernetes namespace.
 #
 # The colmap stage also runs the GPU solver probe when COLMAP_MAPPER_USE_GPU is 1. Each attempt
-# has GPU_PREFLIGHT_DEADLINE_SECONDS (default: 900) for scheduling, the image pull and the checks.
-# A cold pull of the 9.8 GB trainer image took 445 seconds, longer than the earlier fixed 300.
+# has GPU_PREFLIGHT_DEADLINE_SECONDS (default: 900) for the image pull and the checks after its Pod
+# starts on a node. A cold pull of the 9.8 GB trainer image took 445 seconds, longer than the
+# earlier fixed 300. The attempt has GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS (default: 1800) more
+# to wait for a GPU, so a busy queue does not cut the pull short.
 # Each attempt prints its node. A passing attempt also prints its check output, so the submit log
 # names the GPU that a later stage failure ran beside.
 #
 # Returns:
 #   0: Preflight is disabled, no GPU is requested, or one attempt succeeded.
 #   1: Every configured attempt failed.
-#   2: GPU count, maximum attempts or deadline is invalid.
+#   2: GPU count, maximum attempts, deadline or scheduling wait is invalid.
 #
 # Side effects:
 #   Uses the parent submitter's SCENE_ID, RUN_ID, tmpdir, and optional
@@ -116,6 +118,7 @@ run_gpu_driver_preflight() {
 	local namespace="$5"
 	local max_attempts="${GPU_PREFLIGHT_MAX_ATTEMPTS:-3}"
 	local deadline_seconds="${GPU_PREFLIGHT_DEADLINE_SECONDS:-900}"
+	local scheduling_wait_seconds="${GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS:-1800}"
 	local avoid_node=""
 	local attempt=1
 	local require_gpu_solver=0
@@ -136,6 +139,11 @@ run_gpu_driver_preflight() {
 
 	if ! [[ "$deadline_seconds" =~ ^[0-9]+$ ]] || [[ "$deadline_seconds" -lt 1 ]]; then
 		echo "GPU_PREFLIGHT_DEADLINE_SECONDS must be a positive integer (got: ${deadline_seconds})" >&2
+		return 2
+	fi
+
+	if ! [[ "$scheduling_wait_seconds" =~ ^[0-9]+$ ]]; then
+		echo "GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS must be a nonnegative integer (got: ${scheduling_wait_seconds})" >&2
 		return 2
 	fi
 
@@ -166,12 +174,14 @@ run_gpu_driver_preflight() {
 			"$stage_name" \
 			"${image_pull_secrets_block:-}" \
 			"$require_gpu_solver" \
-			"$deadline_seconds" |
+			"$deadline_seconds" \
+			"$scheduling_wait_seconds" |
 			expand -t 2 | constrain_scene_job_nodes "$stage_name" "$avoid_node" >"$manifest_path"
 		apply_staged_k8s_manifest "$manifest_path" "$namespace"
 
 		passed=0
-		wait_for_gpu_preflight_job_completion "$job_name" "$namespace" "$deadline_seconds" && passed=1
+		wait_for_gpu_preflight_job_completion "$job_name" "$namespace" \
+			"$((deadline_seconds + scheduling_wait_seconds))" && passed=1
 		node="$(kubectl -n "$namespace" get pods -l job-name="$job_name" -o jsonpath='{.items[0].spec.nodeName}' 2>/dev/null || true)"
 		if [[ "$passed" == "1" ]]; then
 			case "$stage_name" in

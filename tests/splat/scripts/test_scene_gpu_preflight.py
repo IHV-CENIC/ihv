@@ -153,7 +153,7 @@ done
 
 
 def test_preflight_deadline_covers_a_cold_image_pull(tmp_path: Path) -> None:
-    """Give each attempt 900 seconds by default, since a cold trainer pull took 445 seconds."""
+    """Give each attempt 900 run seconds from its Pod start, since a cold pull took 445."""
     script = f"""set -euo pipefail
 source '{GPU_PREFLIGHT_MANIFEST_SH}'
 source '{GPU_PREFLIGHT_EXECUTION_SH}'
@@ -163,26 +163,52 @@ make_k8s_job_name() {{ echo "job-$2"; }}
 apply_staged_k8s_manifest() {{ :; }}
 wait_for_gpu_preflight_job_completion() {{ echo "$3" > "$tmpdir/waited"; }}
 train() {{
-  GPU_PREFLIGHT_DEADLINE_SECONDS="$1" run_gpu_driver_preflight train demo/image 1 '' demo
+  GPU_PREFLIGHT_DEADLINE_SECONDS="$1" GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS="$2" \\
+    run_gpu_driver_preflight train demo/image 1 '' demo
 }}
-for case in default:'' set:1200; do
-  mkdir -p "{tmp_path}/${{case%%:*}}"
-  tmpdir="{tmp_path}/${{case%%:*}}"
-  train "${{case#*:}}"
+for case in default:: set:1200:0 queue:600:3000; do
+  name="${{case%%:*}}"; rest="${{case#*:}}"
+  mkdir -p "{tmp_path}/$name"
+  tmpdir="{tmp_path}/$name"
+  train "${{rest%%:*}}" "${{rest#*:}}"
 done
-train soon || echo "rc=$?"
+train soon '' || echo "rc=$?"
+train 900 later || echo "rc=$?"
 """
     proc = run_shell(script)
     assert proc.returncode == 0, proc.stderr
 
-    for case, seconds in [("default", 900), ("set", 1200)]:
+    deadlines = [("default", 900, 2700), ("set", 1200, 1200), ("queue", 600, 3600)]
+    for case, run, total in deadlines:
         job = yaml.safe_load((tmp_path / case / "gpu-preflight-train-1.yaml").read_text())
-        assert job["spec"]["activeDeadlineSeconds"] == seconds
-        assert (tmp_path / case / "waited").read_text().strip() == str(seconds)
-    assert "rc=2" in proc.stdout
+        assert job["spec"]["activeDeadlineSeconds"] == total
+        assert pod_spec_of(job)["activeDeadlineSeconds"] == run
+        assert (tmp_path / case / "waited").read_text().strip() == str(total)
+    assert proc.stdout.count("rc=2") == 2
     assert (
         "GPU_PREFLIGHT_DEADLINE_SECONDS must be a positive integer (got: soon)" in proc.stderr
     )
+    assert (
+        "GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS must be a nonnegative integer (got: later)"
+        in proc.stderr
+    )
+
+
+def test_gpu_preflight_manifest_keeps_one_deadline_without_a_wait() -> None:
+    """Leave the Pod without its own deadline when the caller gives no scheduling wait."""
+    script = (
+        "set -euo pipefail\n"
+        f"source '{GPU_PREFLIGHT_MANIFEST_SH}'\n"
+        "build_gpu_preflight_manifest demo-job demo/image:tag 1 '' '' train '' 0 700"
+        " | expand -t 2\n"
+    )
+
+    proc = run_shell(script)
+
+    assert proc.returncode == 0, proc.stderr
+    job = yaml.safe_load(proc.stdout)
+    assert job["spec"]["activeDeadlineSeconds"] == 700
+    assert "activeDeadlineSeconds" not in pod_spec_of(job)
 
 
 def test_wait_for_gpu_preflight_job_completion_waits_out_the_deadline(tmp_path: Path) -> None:

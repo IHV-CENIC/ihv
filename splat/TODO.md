@@ -202,7 +202,17 @@ done.
   - [ ] The silhouette sky loss as a trainer option in the repo image, in place of the custom
         image `splat-trainer@ff0270d0`.
   - [ ] A training profile under `splat/configs`, with the scene slug from the capture identity
-        and the variant.
+        and the variant. Give its trainer Job a scheduling wait apart from the run deadline.
+
+- [x] Separate the scheduling wait from the run deadline of Splat Jobs, so that time in the GPU
+      queue does not shorten a run. The Pod deadline bounds the run from the Pod's start on a
+      node. The Job deadline is the wait plus the run, as an outer cap.
+  - [x] Add `scheduling_wait_seconds` to `build_kubernetes_job_manifest`. Callers without it
+        keep one Job deadline.
+  - [x] Give the Dagster COLMAP phase Jobs a 1,800-second default wait, with a per-stage
+        override in the plan.
+  - [x] Use the same split in the GPU preflight Jobs of `submit_scene.sh`, with
+        `GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS` and a 1,800-second default.
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs

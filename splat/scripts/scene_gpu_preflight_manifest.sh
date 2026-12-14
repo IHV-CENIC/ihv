@@ -106,7 +106,10 @@ EOF
 #   $6: Stage name used in diagnostics.
 #   $7: Optional rendered imagePullSecrets block.
 #   $8: 1 to run the GPU solver probe that COLMAP GPU mapping requires, else 0 (default).
-#   $9: Active deadline of the Job in seconds, including scheduling and image pull (default: 900).
+#   $9: Run deadline in seconds (default: 900). With $10 it bounds the Pod from its start on a
+#       node, so it covers the image pull and the checks. Without $10 it is the Job deadline and
+#       also covers the scheduling wait.
+#   $10: Optional scheduling wait in seconds. The Job deadline is the run deadline plus this wait.
 #
 # Outputs:
 #   Complete Kubernetes Job YAML on stdout.
@@ -123,7 +126,16 @@ build_gpu_preflight_manifest() {
 	local image_pull_secrets_block="${7:-}"
 	local require_gpu_solver="${8:-0}"
 	local deadline_seconds="${9:-900}"
+	local scheduling_wait_seconds="${10:-}"
+	local job_deadline_seconds="$deadline_seconds" pod_deadline_line=""
 	local pod_spec_blocks="" block solver_check=""
+
+	# The Pod deadline counts from the Pod start on a node, so a GPU queue does not shorten the
+	# run. The Job deadline counts from Job creation and caps the wait plus the run.
+	if [[ -n "$scheduling_wait_seconds" ]]; then
+		job_deadline_seconds=$((deadline_seconds + scheduling_wait_seconds))
+		printf -v pod_deadline_line '      activeDeadlineSeconds: %s\n' "$deadline_seconds"
+	fi
 
 	# The COLMAP mapper stops at this probe only after the download, features and matching.
 	# Run it here so an image without the solver fails before the stage starts.
@@ -154,12 +166,12 @@ metadata:
   name: ${job_name}
 spec:
   backoffLimit: 0
-  activeDeadlineSeconds: ${deadline_seconds}
+  activeDeadlineSeconds: ${job_deadline_seconds}
   ttlSecondsAfterFinished: 300
   template:
     spec:
       restartPolicy: Never
-${pod_spec_blocks}			containers:
+${pod_deadline_line}${pod_spec_blocks}			containers:
         - name: preflight
           image: ${image}
           imagePullPolicy: IfNotPresent

@@ -1297,14 +1297,15 @@ targeting specific hardware (GPU types, high-memory nodes).
 The scene submission path now performs a fast GPU preflight before launching COLMAP or training
 jobs. It checks `nvidia-smi` plus a CUDA runtime init call, and retries the preflight on a
 different node up to `GPU_PREFLIGHT_MAX_ATTEMPTS` times (default: `3`). Each attempt has
-`GPU_PREFLIGHT_DEADLINE_SECONDS` (default: `900`) for scheduling, the image pull, and the
-checks, because a cold pull of the 9.8 GB trainer image takes about 445 seconds. A failed
-attempt prints the Pod events, which show a wait for a GPU or an image pull. Set
-`GPU_PREFLIGHT_ENABLED=0` to skip the check when we know the node pool is already compatible.
-`scripts/scene_gpu_preflight_manifest.sh` directly owns placement and Job YAML, including valid
-separation of multiple selectors, pull secrets, and retry affinity.
-`scripts/scene_gpu_preflight_execution.sh` owns Kubernetes diagnostics, combined status
-polling, cleanup, and failed-node avoidance.
+`GPU_PREFLIGHT_DEADLINE_SECONDS` (default: `900`) for the image pull and the checks after its
+Pod starts on a node, because a cold pull of the 9.8 GB trainer image takes about 445 seconds.
+The attempt has `GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS` (default: `1800`) more to wait for a
+GPU, so time in the queue does not shorten the pull. A failed attempt prints the Pod events,
+which show a wait for a GPU or an image pull. Set `GPU_PREFLIGHT_ENABLED=0` to skip the check
+when we know the node pool is already compatible. `scripts/scene_gpu_preflight_manifest.sh`
+directly owns placement and Job YAML, including valid separation of multiple selectors, pull
+secrets, and retry affinity. `scripts/scene_gpu_preflight_execution.sh` owns Kubernetes
+diagnostics, combined status polling, cleanup, and failed-node avoidance.
 
 ---
 

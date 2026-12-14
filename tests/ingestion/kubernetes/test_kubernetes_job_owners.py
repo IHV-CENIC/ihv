@@ -242,3 +242,30 @@ def test_gpu_resource_name_preserves_the_existing_default_and_cpu_jobs() -> None
         **values, gpu_resource="nvidia.com/h100"
     )
     assert all(not any(k.startswith("nvidia.com/") for k in v) for v in cpu.values())
+
+
+def test_job_manifest_separates_the_scheduling_wait_from_the_run() -> None:
+    """Bound the run from Pod start, and cap the Job at the wait plus the run."""
+
+    common = {
+        "name": "stage",
+        "namespace": "ihv-cenic",
+        "labels": {"app": "stage"},
+        "active_deadline_seconds": 600,
+        "containers": [{"name": "main", "image": "example"}],
+        "volumes": [],
+    }
+    build = kubernetes_job_manifest.build_kubernetes_job_manifest
+    plain = build(**common)
+    assert plain["spec"]["activeDeadlineSeconds"] == 600
+    assert "activeDeadlineSeconds" not in pod_spec_of(plain)
+    split = build(**common, scheduling_wait_seconds=1800)
+    assert split["spec"]["activeDeadlineSeconds"] == 2400
+    assert pod_spec_of(split)["activeDeadlineSeconds"] == 600
+    assert build(**common, scheduling_wait_seconds=0)["spec"]["activeDeadlineSeconds"] == 600
+    for invalid in (-1, True, 1.5):
+        try:
+            build(**common, scheduling_wait_seconds=invalid)
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted scheduling wait {invalid!r}")

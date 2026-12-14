@@ -38,6 +38,8 @@ _INTERRUPTED = {"Evicted", "NodeLost", "Shutdown", "Preempted", "UnexpectedAdmis
 # Job-level reason for an attempt deleted because its GPU sat idle before any container ran.
 _GPU_STARTUP_RELEASE = "GPUStartupIdle"
 _GPU_CHECK_SECONDS = 30
+# Default queue allowance. Each phase deadline bounds only its run, from the Pod's start.
+_SCHEDULING_WAIT_SECONDS = 1800
 
 
 def _check_plan(plan: Mapping[str, Any]) -> None:
@@ -74,6 +76,7 @@ def _job(
     cpu = int(overrides.get("cpu", cpu))
     memory = str(overrides.get("memory", memory))
     deadline = int(overrides.get("deadline_seconds", deadline))
+    wait = int(overrides.get("scheduling_wait_seconds", _SCHEDULING_WAIT_SECONDS))
     scratch = str(overrides.get("scratch", "30Gi"))
     if cpu < 1 or deadline < 1:
         raise ValueError(f"{stage} requires positive CPU and deadline values")
@@ -122,6 +125,7 @@ def _job(
         namespace=namespace,
         labels=kubernetes_stage_labels("splat-colmap", identity, plan["request_id"], stage),
         active_deadline_seconds=deadline,
+        scheduling_wait_seconds=wait,
         containers=[container],
         volumes=[
             {
