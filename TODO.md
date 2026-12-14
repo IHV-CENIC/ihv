@@ -251,10 +251,12 @@ done.
     files and checksummed only 7,565 changed files, 8.65 GB. It reached `reused-proofs` 43
     minutes after its start and ended after 53.6 minutes. Peak resident memory was 1.64 GiB of
     3 GiB. CPU averaged 0.20 cores, 0.72 at p95, and 1.05 at peak, so the writer now requests 1
-    core with a 1.2-core limit. [December 13 run](tmp/tasks/dev/east-writer-1213/README.md)
-    Wait: the reader check of the receipt of the December 14 run, which is the first on
-    `4877d9b5`. Suspend the CronJob after that run, run the reader, and resume the CronJob when
-    the reader completes.
+    core with a 1.2-core limit. [December 13 run](tmp/tasks/dev/east-writer-1213/README.md) The
+    December 14 run completed at 11:04 UTC with 1,030,450 files and 8.95 TB. We suspended the
+    CronJob at 17:40 UTC and started the reader `ihv-data-mirror-east-readback-1214` on its
+    receipt `ebd3097b…`. A local watcher resumes the CronJob when the reader completes.
+    [Reader](tmp/tasks/dev/east-reader-1214/README.md) Wait: the reader, at about 17:30 UTC on
+    December 15. Resume the CronJob by hand if the watcher stops.
   - [x] Check the first run on image `38890a03`. The manual run matched 6 batches of at most
         100,000 files with 0 differences in 14 hours 2 minutes. Peak RSS was 1.31 GiB, below
         the 2.16 GiB of December 9. The gap after a batch took 8 seconds after a short batch
@@ -364,8 +366,9 @@ done.
 - [WAIT] Keep the result line of each mirror reader shard in its Pod status. On December 12 the
   nodes no longer served the container logs of 5 of the 32 finished shards of
   `ihv-data-mirror-east-readback-1212`, although their Pods remained.
-  [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result) Wait: the next reader run,
-  after the East writer run of December 14.
+  [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result) Wait: the reader
+  `ihv-data-mirror-east-readback-1214`, started at 17:40 UTC on December 14.
+  [Reader](tmp/tasks/dev/east-reader-1214/README.md)
   - [x] Write the verify result JSON to `/dev/termination-log` when the file exists, so the Pod
         status keeps it. A failed write prints a warning and does not fail the shard.
   - [x] Build the s3-mirror image and show the result in the Pod status. Pipeline 97451 built
