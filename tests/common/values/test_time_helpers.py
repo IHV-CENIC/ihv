@@ -321,7 +321,7 @@ def test_timezone_qualified_runtime_parsing_has_one_shared_owner() -> None:
         "sensors/replay/dragino_numeric/mutation.py",
         "sensors/chirpstack/device_event_capture.py",
         "sensors/chirpstack/milesight/em500_rf_extension_audit.py",
-        "sensors/chirpstack/local_archive/watchdog.py",
+        "sensors/chirpstack/local_archive/watchdog_contracts.py",
         "sensors/chirpstack/local_archive/cutover.py",
         "sensors/chirpstack/local_archive/nextcloud_temp_audit.py",
     )
