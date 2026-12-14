@@ -31,10 +31,11 @@ done.
   folder, and S3 never held it. We approved phases 1 and 2 on December 14: land new media in S3
   within 15 minutes, check every Mac Studio tree, and stop every sync and cleanup tool from
   deleting or replacing media. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
-  - [/] Land new media from both `IHV-UPLOAD` trees in S3 within 15 minutes, with a ledger, a
-    state file, and a watchdog check. On the Mac since 19:30 UTC on December 14. Next: deploy
-    the `media-landing` watchdog check.
-    [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/landing-deploy.log)
+  - [x] Land new media from both `IHV-UPLOAD` trees in S3 within 15 minutes, with a ledger, a
+        state file, and a watchdog check. The agent runs on the Mac since 19:30 UTC on December
+        14, and the `media-landing` check since 22:55 UTC.
+        [Agent](tmp/tasks/storage/no-media-loss-1214/mac/landing-deploy.log),
+        [check](tmp/tasks/storage/no-media-loss-1214/mac/watchdog-deploy.log)
   - [ ] Check every Mac Studio tree: Nextcloud chunks on the NVMe and external drives, sidecars
         without media, media in a Trash, and new files in the holding folders. The audit now
         scans only the external `_unsorted` tree, so it sees 6 of the 12 chunk files.

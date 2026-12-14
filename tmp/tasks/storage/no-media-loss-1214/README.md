@@ -117,3 +117,6 @@ moves the old file into a holding folder on the same volume.
   seeded 507,794 external files in 7 minutes and copied none, because each NVMe file version
   matched an external one. The next run walked only the NVMe tree in 14 seconds.
   [Deploy](mac/landing-deploy.log)
+- December 14, 22:55 UTC: the watchdog `media-landing` check runs on the Mac from `85f718eb`.
+  Its first run passed, with the last success 319 seconds old. In the 35 landing runs since
+  19:30 UTC, 28 succeeded and 7 skipped behind bisync. [Deploy](mac/watchdog-deploy.log)

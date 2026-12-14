@@ -2,6 +2,10 @@
 
 ## 2026-12-14
 
+- Deployed the `media-landing` watchdog check on the Mac Studio at 22:55 UTC. Its first run
+  passed, and the landing agent has had 28 successful runs, 7 skips behind bisync, and no
+  failures since 19:30 UTC.
+  [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/watchdog-deploy.log)
 - Added the `media-landing` watchdog check. It alerts on one failing landing run, on no success
   for 60 minutes, or on a tree walk older than 3 hours. While the nightly upload holds the
   lock, both limits extend to the nightly's 36-hour deadline.
