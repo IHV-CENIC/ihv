@@ -13,7 +13,8 @@ alert sender. Each Mac watchdog check gets its own Prometheus alert through sens
 1. ThingsBoard LoRaWAN freshness, read from the ThingsBoard database. Done on December 14.
 2. Per-sink delivery checks in the Mac watchdog: `delivery-thingsboard`, `delivery-influxdb`,
    and `delivery-postgres-http`. A check fails when rows stay undelivered 15 minutes after
-   their first attempt. It also fails when due rows wait 15 minutes with no success.
+   their first attempt. It also fails when due rows wait 15 minutes with no success. Done on
+   December 14.
 3. The heartbeat sends `failures`: the name, summary, and exit code of each failed check.
 4. The sensor API exports watchdog metrics, and Prometheus alerts on each failed check. The
    deploy order is watchdog, then API, then rules.
@@ -72,3 +73,29 @@ remote code imports `common.postgres.runtime`, and neither live sensor API image
 `ihv-alert-audit` runs `dfad047d` with `map/postgres/postgres_runtime.py`, and
 `map-sensor-ingestion` runs the pinned `72126bd6` with `map/postgres_runtime.py`. We ran the
 same read-only query with the audit Pod's import path.
+
+## Slice 2: per-sink delivery checks
+
+Commit `5840fdf7` adds `watchdog_delivery_checks`. We ran its query read-only on the Mac
+before the deploy. It took 46 ms during the drain and returned these counts:
+
+```text
+thingsboard   failing_rows=0 overdue_rows=8528 successes=536 failures=0
+influxdb      failing_rows=0 overdue_rows=0    successes=77  failures=0
+postgres_http failing_rows=0 overdue_rows=0    successes=77  failures=0
+```
+
+We deployed the watchdog from a clean worktree at `5840fdf7` with
+`sensors/chirpstack/deploy_local_archive_watchdog.sh`. It finished at 06:39:47 UTC. The first run
+returned 22 checks:
+
+```text
+delivery-backlog False | deliveries pending=8562, in_progress=1, blocked=0, outstanding=8563, oldest=94730.4s
+delivery-thingsboard True | thingsboard over 15 min: failing_rows=0, overdue_rows=8481, successes=516, failures=1. Last error: URLError: <urlopen error timed out>
+delivery-influxdb True | influxdb over 15 min: failing_rows=0, overdue_rows=0, successes=77, failures=0
+delivery-postgres-http True | postgres_http over 15 min: failing_rows=0, overdue_rows=0, successes=77, failures=0
+```
+
+During the drain, ThingsBoard has due rows but keeps delivering, so its check passes. The
+`delivery-backlog` check still fails until the drain ends. On December 12 the 145 refused rows
+would have failed `delivery-thingsboard` about 15 minutes after their first attempt.

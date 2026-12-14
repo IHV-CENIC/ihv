@@ -44,8 +44,8 @@ in a fresh checkout.
   - [x] Alert when ThingsBoard stores no LoRaWAN reading for 30 minutes. The query runs on the
         CloudNativePG exporter. Live at 06:13 UTC on December 14, and its first email went out
         at 06:21 UTC.
-  - [ ] Add per-sink delivery checks to the Mac watchdog: `delivery-thingsboard`,
-        `delivery-influxdb`, and `delivery-postgres-http`.
+  - [x] Add per-sink delivery checks to the Mac watchdog: `delivery-thingsboard`,
+        `delivery-influxdb`, and `delivery-postgres-http`. Live at 06:39 UTC on December 14.
   - [ ] Send the summary and exit code of each failed check in the Mac watchdog heartbeat. On
         December 8 the heartbeat named only `service-state-backup`, and on December 10 only
         `delivery-backlog`. Both times the reason stayed on the Mac. This changes the heartbeat
