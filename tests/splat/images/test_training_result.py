@@ -121,7 +121,10 @@ def test_main_writes_and_logs_the_result(work, monkeypatch, capsys):
 
 
 def test_worker_and_image_use_the_shared_audit():
-    """Run the shared audit in the worker, and ship and import it in the runtime image."""
+    """Run the shared audit in the worker, and ship it in the runtime image.
+
+    test_runtime_image.py checks that the image holds each module that the audit imports.
+    """
     worker = (RUNTIME / "training-worker.sh").read_text(encoding="utf-8")
     assert "python3 -u /opt/splat/runtime/verify_training_result.py" in worker
     assert "st_size>0" not in worker
@@ -130,4 +133,4 @@ def test_worker_and_image_use_the_shared_audit():
     )
     for source in ["ingestion/workflows/splat_ply.py", "common/io/file_hashes.py"]:
         assert f"COPY {source} /opt/splat/runtime/{source}" in dockerfile
-    assert 'python3 -c "import verify_training_result"' in dockerfile
+    assert "COPY splat/images/splat-trainer/runtime/ /opt/splat/runtime/" in dockerfile

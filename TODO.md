@@ -272,10 +272,11 @@ done.
 
 - [/] Move the RUN steps of the guarded trainer runtime into a pinned runtime base, so that
   Kaniko skips the base unpack for a code-only build. Now each trainer build unpacks the 10 GB
-  base because `Dockerfile.runtime` has RUN steps. Static tests replace the build checks. Next:
-  build `Dockerfile.runtime-base` once on `splat-trainer@sha256:1bb2b7a7…`, then build the
-  runtime on that digest and check that Kaniko logs "Skipping unpacking as no commands require
-  it". [Record](tmp/tasks/k8s/kaniko-direct-push-1213/README.md)
+  base because `Dockerfile.runtime` has RUN steps. Static tests replace the build checks. The
+  runtime base `splat-trainer@sha256:103d0e97…` built from `8d64ca0a` on December 14, and
+  `splat/configs/image_build.yaml` pins it. Next: build the COPY-only runtime on it and check
+  that Kaniko logs "Skipping unpacking as no commands require it".
+  [Record](tmp/tasks/splat/runtime-base-1214/README.md)
 
 - [x] Push in-cluster image builds directly from Kaniko, and remove the tar and publisher step.
       On December 13 a probe pushed a 4 GB layer of random data directly in 6 minutes 16

@@ -22,6 +22,8 @@ env:
   TRAIN_CONTEXT_SUBPATH: splat/images/splat-trainer
   TRAIN_BASE_DOCKERFILE: Dockerfile
   TRAIN_DOCKERFILE: Dockerfile.patch
+  # The only parent of Dockerfile.runtime: Dockerfile.runtime-base from 8d64ca0a on splat-trainer@sha256:1bb2b7a7.
+  TRAIN_RUNTIME_BASE_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer@sha256:103d0e97baff26e4df77fb193de2f66683413a5962778a0c70ad8328057b4c3a
   COLMAP_CONTEXT_SUBPATH: colmap-buildctx
   COLMAP_DOCKERFILE: Dockerfile
   IMAGE_BUILD_BACKOFF_LIMIT: "1"

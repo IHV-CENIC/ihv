@@ -130,13 +130,20 @@ Image build helpers live under `splat/images/`, not here:
 - `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow. It defaults to
   the repo-clone build context when clone auth is configured. It switches to S3 tarballs when
   clone auth is unavailable or when we set `BUILD_CONTEXT_SOURCE=s3`. It builds the trainer
-  base image first, then the thin trainer image. Kaniko pushes each image itself
+  base image first, then the thin trainer image. Kaniko pushes each image itself.
+
+- `../images/splat-trainer/Dockerfile.runtime-base` and `Dockerfile.runtime`: the guarded
+  trainer runtime in two images. The runtime base adds the pinned gsplat wheel and the patches
+  to the trainer image. `TRAIN_RUNTIME_BASE_IMAGE` in `configs/image_build.yaml` pins its
+  digest. `Dockerfile.runtime` only copies code onto that digest, so Kaniko skips the 10 GB
+  base unpack. The build script refuses any other parent for it. Rebuild the runtime base only
+  when the gsplat pin or a patch script changes.
 
 - `../images/splat_image_build_context.sh`: Git/S3 source selection plus SSH/HTTPS
   authentication block ownership
 
-- `../images/splat_image_build_manifest.sh`: Kaniko workspace, image-tar storage, and template
-  environment rendering
+- `../images/splat_image_build_manifest.sh`: Kaniko workspace and template environment
+  rendering
 
 ## Configs
 

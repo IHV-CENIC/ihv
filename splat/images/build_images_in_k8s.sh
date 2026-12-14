@@ -28,6 +28,7 @@ set -euo pipefail
 #   TRAIN_BASE_IMAGE_NAME      image name under REGISTRY_REPO (default: splat-trainer-base)
 #   TRAIN_IMAGE_NAME           image name under REGISTRY_REPO (default: splat-trainer)
 #   BASE_TRAIN_IMAGE           optional existing base for the thin trainer build
+#   TRAIN_RUNTIME_BASE_IMAGE   the only parent of Dockerfile.runtime (default from configs/image_build.yaml)
 #   COLMAP_JOB_PREFIX          prefix before the unique run ID (default: build-colmap)
 #   TRAIN_BASE_JOB_PREFIX      prefix before the unique run ID (default: build-train-base)
 #   TRAIN_JOB_PREFIX           prefix before the unique run ID (default: build-train)
@@ -205,6 +206,19 @@ if [[ -n "${TORCH_CUDA_INDEX_URL:-}" ]]; then
 fi
 
 train_parent_image="${BASE_TRAIN_IMAGE:-${train_base_image}}"
+# Dockerfile.runtime only copies code. Another parent would lack the gsplat wheel and patches.
+if [[ "${BUILD_TRAIN_FINAL}" == "1" && "${TRAIN_DOCKERFILE##*/}" == "Dockerfile.runtime" ]]; then
+	if [[ "${BUILD_TRAIN_BASE}" == "1" ]]; then
+		echo "Dockerfile.runtime builds on TRAIN_RUNTIME_BASE_IMAGE. Set BUILD_TRAIN_BASE=0." >&2
+		exit 2
+	fi
+	if [[ -n "${BASE_TRAIN_IMAGE:-}" && "${BASE_TRAIN_IMAGE}" != "${TRAIN_RUNTIME_BASE_IMAGE}" ]]; then
+		echo "Dockerfile.runtime only copies code. Build it on TRAIN_RUNTIME_BASE_IMAGE" \
+			"(${TRAIN_RUNTIME_BASE_IMAGE}), not ${BASE_TRAIN_IMAGE}." >&2
+		exit 2
+	fi
+	train_parent_image="${TRAIN_RUNTIME_BASE_IMAGE}"
+fi
 train_build_args_block=$'            - --build-arg=BASE_TRAIN_IMAGE='"${train_parent_image}"$'\n'
 
 tmpdir="$(mktemp -d)"

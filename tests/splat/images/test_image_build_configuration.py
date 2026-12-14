@@ -234,3 +234,114 @@ def test_splat_image_missing_profile_fails_before_submission(tmp_path):
     assert proc.returncode != 0
     assert "Config file not found" in proc.stderr
     assert "unexpected-native-call" not in proc.stderr
+
+
+RUNTIME_BASE = "registry.example/team/splat-trainer@sha256:" + "e" * 64
+
+
+def _build_runtime_image(
+    tmp_path: Path, **overrides: str | None
+) -> tuple[subprocess.CompletedProcess, list]:
+    """Run the builder for Dockerfile.runtime with a fake kubectl, and return its Jobs.
+
+    An override of ``None`` leaves the setting out of both the profile and the environment.
+    """
+    values = {
+        "K8S_NAMESPACE": "team",
+        "REGISTRY_REPO": "registry.example/team",
+        "BUILD_CONTEXT_SOURCE": "git",
+        "GIT_CLONE_URL": "https://git.example/team/project.git",
+        "GIT_CLONE_SECRET_NAME": "team-git",
+        "BUILD_COLMAP": "0",
+        "BUILD_TRAIN_BASE": "0",
+        "BUILD_TRAIN_FINAL": "1",
+        "WAIT_FOR_COMPLETION": "0",
+        "KUBECTL_VALIDATE": "false",
+        "TAG": "runtime-test",
+        "TRAIN_CONTEXT_SUBPATH": ".",
+        "TRAIN_DOCKERFILE": "splat/images/splat-trainer/Dockerfile.runtime",
+        "TRAIN_RUNTIME_BASE_IMAGE": RUNTIME_BASE,
+    }
+    for key in [key for key, value in overrides.items() if value is None]:
+        values.pop(key, None)
+    profile = tmp_path / "profile.yaml"
+    profile.write_text(yaml.safe_dump({"env": values}))
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    capture = tmp_path / "capture"
+    capture.mkdir()
+    write_executable(
+        fake_bin / "kubectl",
+        f"#!{sys.executable}\n"
+        "import os, pathlib, shutil, sys\n"
+        "target = pathlib.Path(os.environ['CAPTURE_DIRECTORY'])\n"
+        "shutil.copyfile(sys.argv[-1], target / f'{len(list(target.iterdir()))}.yaml')\n",
+    )
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in values
+        and key
+        not in {
+            "BASE_TRAIN_IMAGE",
+            "SPLAT_IMAGE_BUILD_CONFIG_PATH",
+            "TRAIN_RUNTIME_BASE_IMAGE",
+        }
+    }
+    env.update(
+        PATH=f"{fake_bin}:{env['PATH']}",
+        PYTHON_BIN=sys.executable,
+        CAPTURE_DIRECTORY=str(capture),
+        SPLAT_IMAGE_BUILD_CONFIG_PATH=str(profile),
+    )
+    env.update({key: value for key, value in overrides.items() if value is not None})
+    proc = subprocess.run(
+        ["bash", str(BUILDER)], env=env, capture_output=True, text=True, timeout=30
+    )
+    jobs = [yaml.safe_load(path.read_text()) for path in sorted(capture.glob("*.yaml"))]
+    return proc, jobs
+
+
+def _configured_runtime_base() -> str:
+    config = yaml.safe_load((ROOT / "splat/configs/image_build.yaml").read_text())
+    return config["env"]["TRAIN_RUNTIME_BASE_IMAGE"]
+
+
+@pytest.mark.parametrize(
+    "overrides,parent",
+    [
+        ({}, RUNTIME_BASE),
+        ({"BASE_TRAIN_IMAGE": RUNTIME_BASE}, RUNTIME_BASE),
+        ({"TRAIN_RUNTIME_BASE_IMAGE": None}, _configured_runtime_base()),
+    ],
+)
+def test_runtime_dockerfile_builds_on_the_pinned_runtime_base(tmp_path, overrides, parent):
+    """Dockerfile.runtime only copies code, so its parent is the pinned runtime base.
+
+    A profile without the pin gets it from ``splat/configs/image_build.yaml``.
+    """
+    proc, jobs = _build_runtime_image(tmp_path, **overrides)
+
+    assert proc.returncode == 0, proc.stderr
+    [job] = jobs
+    builder = {c["name"]: c for c in pod_spec_of(job)["containers"]}["kaniko-build"]
+    assert f"--build-arg=BASE_TRAIN_IMAGE={parent}" in builder["args"]
+
+
+@pytest.mark.parametrize(
+    "overrides,message",
+    [
+        (
+            {"BASE_TRAIN_IMAGE": "registry.example/team/splat-trainer@sha256:" + "1" * 64},
+            "Dockerfile.runtime only copies code",
+        ),
+        ({"BUILD_TRAIN_BASE": "1"}, "BUILD_TRAIN_BASE=0"),
+    ],
+)
+def test_runtime_dockerfile_refuses_any_other_parent(tmp_path, overrides, message):
+    """A runtime image on another parent would lack the gsplat wheel and the patches."""
+    proc, jobs = _build_runtime_image(tmp_path, **overrides)
+
+    assert proc.returncode == 2
+    assert message in proc.stderr
+    assert jobs == []

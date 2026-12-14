@@ -2,8 +2,8 @@
 
 # Purpose: Render placeholder and Kaniko Kubernetes manifests without changing cluster state.
 # Usage: Source this file from operator entrypoints that need manifest text generation.
-# Environment: KANIKO_*, IMAGE_BUILD_RESOURCE_*, registry, Git, S3, and image-tar block
-#   variables configure Kaniko template expansion.
+# Environment: KANIKO_*, IMAGE_BUILD_RESOURCE_*, registry, Git, and S3 variables configure
+#   Kaniko template expansion.
 # Inputs/outputs: Reads caller-selected templates and writes rendered manifest text to stdout.
 # Side effects: Reads template files and environment values; performs no Kubernetes mutations.
 # Exit behavior: Fails for invalid placeholder pairs or template-read/rendering errors.

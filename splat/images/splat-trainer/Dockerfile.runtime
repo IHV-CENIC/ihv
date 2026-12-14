@@ -1,19 +1,11 @@
-# Build from the repository root or its allowlisted root-shaped archive.
+# Guarded Splat trainer runtime: repository code over the pinned runtime base.
+# Build from the repository root or its allowlisted root-shaped archive. build_images_in_k8s.sh
+# sets BASE_TRAIN_IMAGE to TRAIN_RUNTIME_BASE_IMAGE from splat/configs/image_build.yaml, the
+# Dockerfile.runtime-base digest. Every step is a COPY, so Kaniko does not unpack the 10 GB base.
+# Packages and patches belong in Dockerfile.runtime-base. The static checks in
+# tests/splat/images/test_runtime_image.py replace the import checks of a build step.
 ARG BASE_TRAIN_IMAGE
 FROM ${BASE_TRAIN_IMAGE}
-
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-
-# The worker loads only the qualified prebuilt gsplat CUDA extension and refuses JIT compilation.
-# The release wheel replaces the source-only gsplat that Nerfstudio installs in the base image.
-ARG GSPLAT_WHEEL_URL=https://github.com/nerfstudio-project/gsplat/releases/download/v1.4.0/gsplat-1.4.0%2Bpt21cu118-cp310-cp310-linux_x86_64.whl
-ARG GSPLAT_WHEEL_NAME=gsplat-1.4.0+pt21cu118-cp310-cp310-linux_x86_64.whl
-ARG GSPLAT_WHEEL_SHA256=954e0a19ed5c84f27bd58581c24edd3c0b1b82bfd13510f9951b30f2606682d2
-RUN mkdir -p /tmp/gsplat-wheel \
-    && curl -fsSL --retry 5 --retry-all-errors -o "/tmp/gsplat-wheel/${GSPLAT_WHEEL_NAME}" "${GSPLAT_WHEEL_URL}" \
-    && echo "${GSPLAT_WHEEL_SHA256}  /tmp/gsplat-wheel/${GSPLAT_WHEEL_NAME}" | sha256sum -c - \
-    && python3 -m pip install --no-cache-dir --no-deps --no-compile --force-reinstall "/tmp/gsplat-wheel/${GSPLAT_WHEEL_NAME}" \
-    && rm -rf /tmp/gsplat-wheel
 
 COPY splat/images/splat-trainer/runtime/ /opt/splat/runtime/
 COPY ingestion/workflows/splat_execution_budget.py /opt/splat/runtime/ingestion/workflows/splat_execution_budget.py
@@ -25,17 +17,5 @@ COPY splat/images/splat-trainer/nerfstudio_command_helpers.sh /opt/splat/bin/ner
 COPY splat/images/splat-trainer/nerfstudio_output_helpers.sh /opt/splat/bin/nerfstudio_output_helpers.sh
 COPY splat/images/splat-trainer/nerfstudio_training_helpers.sh /opt/splat/bin/nerfstudio_training_helpers.sh
 COPY splat/images/splat-trainer/nerfstudio_export_helpers.sh /opt/splat/bin/nerfstudio_export_helpers.sh
-COPY splat/images/splat-trainer/patch_torch_cpp_extension.py /opt/splat/scripts/patch_torch_cpp_extension.py
-COPY splat/images/splat-trainer/patch_nerfstudio_checkpoint.py /opt/splat/scripts/patch_nerfstudio_checkpoint.py
-
-RUN python3 /opt/splat/scripts/patch_torch_cpp_extension.py \
-    && python3 /opt/splat/scripts/patch_nerfstudio_checkpoint.py \
-    && python3 -m compileall -q /opt/splat/runtime \
-    && PYTHONPATH=/opt/splat/runtime python3 -c "from ingestion.workflows.splat_execution_budget import GpuIdleBudget; assert GpuIdleBudget(0).observe(now=0, gpu_active=False) == 'within_budget'" \
-    && PYTHONPATH=/opt/splat/runtime python3 -c "import gpu_idle_guard" \
-    && PYTHONPATH=/opt/splat/runtime python3 -c "import phase_profile" \
-    && PYTHONPATH=/opt/splat/runtime python3 -c "import verify_training_result" \
-    && PYTHONPATH=/opt/splat/runtime python3 -m gsplat_extension \
-    && bash -n /opt/splat/runtime/training-worker.sh
 
 ENTRYPOINT ["python3", "/opt/splat/runtime/guarded_training.py"]
