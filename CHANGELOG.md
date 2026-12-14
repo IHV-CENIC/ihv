@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- Pinned s3-mirror image `55de47c5` on the East ihv-data mirror writer and its reader. A
+  guarded patch moved the live writer at 02:58 UTC on December 14. Its first run on the image
+  is at 10:13 UTC. [Record](tmp/tasks/dev/pass6-followups-1213/README.md#6-s3-mirror)
 - Pinned and applied CVAT semantic launcher image `5c4073b0`. The new Pod started at 02:48 UTC
   on December 14. It has 0 restarts, and `/healthz` answers 200.
   [Record](tmp/tasks/dev/pass6-followups-1213/README.md#5-cvat-semantic-launcher)

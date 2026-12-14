@@ -138,3 +138,23 @@ both end.
   restarts, and `/healthz` answers 200. [Before](launcher/deploy-before.json),
   [apply](launcher/apply.log), and [log](launcher/pod-log.txt)
 
+### 6. s3-mirror
+
+- Pipeline 97710 built `ihv-s3-mirror@sha256:55de47c5…` from `51dac750`.
+  [Image record](s3-mirror/s3-mirror.json)
+- A smoke Job copied 40 files and read the receipt in 4 shards. It then changed one file, added
+  one, and copied again. The second receipt held 41 files, all 4 shards read it with no writes,
+  and both changed files compare equal at the destination. [Log](s3-mirror/smoke.log) and
+  [Job](s3-mirror/smoke-job.yaml.txt)
+- Only the East mirror writer runs the code that slices 9 and 10 changed. The regional artifact
+  copies and the S3-to-CephFS sync run unchanged scripts and keep their digests. The Pacific
+  writer stays suspended on its own digest until its repair.
+- The East writer and its reader Job manifest pin the new digest. `kubectl diff` of the writer
+  showed only the image line. The 939 `tests/storage` tests pass.
+  [Diff](s3-mirror/kubectl-diff.txt)
+- At 02:58 UTC on December 14 a JSON patch moved `ihv-data-mirror-east` to `55de47c5`. The patch
+  first tests the old image, so a different live value changes nothing. No run was active, and
+  the schedule stays active. The first run on the new image starts at 10:13 UTC.
+  [Before](s3-mirror/cronjob-before.json), [patch](s3-mirror/patch.json), and
+  [apply](s3-mirror/apply.log)
+

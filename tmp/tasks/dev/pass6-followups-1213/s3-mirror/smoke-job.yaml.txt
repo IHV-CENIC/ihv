@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ihv-s3-mirror-smoke-55de47c5
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-s3-mirror-smoke
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-s3-mirror-smoke
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - us-west
+      containers:
+      - name: smoke
+        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:55de47c526c6c0894990914b14d2090a6528a356390ce3773546c253fdf4e608
+        command:
+        - sh
+        - -c
+        - "\nset -eu\nsrc=/tmp/src; dst=/tmp/dst\nmkdir -p \"$src/IHV/a\" \"$src/IHV/b\"\
+          \ \"$src/IHV_UPLOAD\"\ni=0; while [ $i -lt 40 ]; do printf 'file %s %s'\
+          \ $i $(seq -s x $i) > \"$src/IHV/$([ $((i % 2)) -eq 0 ] && echo a || echo\
+          \ b)/f$i.dat\"; i=$((i+1)); done\nverify() {\n  digest=$(python3 -c 'import\
+          \ json,sys; print(json.load(open(sys.argv[1]))[\"receipt_sha256\"])' \"\
+          $1\")\n  for k in 0 1 2 3; do\n    JOB_COMPLETION_INDEX=$k python3 -B /opt/ihv/shared_media_mirror.py\
+          \ verify --destination \"$dst\" --expected-receipt-sha256 \"$digest\" --shard-count\
+          \ 4 | tail -1\n  done\n}\necho \"== first copy\"\npython3 -B /opt/ihv/shared_media_mirror.py\
+          \ copy --source \"$src\" --destination \"$dst\" --minimum-bytes 1 --reserve-bytes\
+          \ 0 --bwlimit off | tail -1 > /tmp/copy1.json\ncat /tmp/copy1.json\nverify\
+          \ /tmp/copy1.json\necho \"== second copy after one change and one new file\"\
+          \nprintf 'changed content' > \"$src/IHV/a/f0.dat\"\nprintf 'new file' >\
+          \ \"$src/IHV/b/new.dat\"\npython3 -B /opt/ihv/shared_media_mirror.py copy\
+          \ --source \"$src\" --destination \"$dst\" --minimum-bytes 1 --reserve-bytes\
+          \ 0 --bwlimit off | tail -1 > /tmp/copy2.json\ncat /tmp/copy2.json\nverify\
+          \ /tmp/copy2.json\ncmp \"$src/IHV/a/f0.dat\" \"$dst/IHV/a/f0.dat\"\ncmp\
+          \ \"$src/IHV/b/new.dat\" \"$dst/IHV/b/new.dat\"\necho \"smoke ok\"\n"
+        resources:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 65534
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi

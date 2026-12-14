@@ -1,0 +1,266 @@
+{
+    "apiVersion": "batch/v1",
+    "kind": "CronJob",
+    "metadata": {
+        "annotations": {
+            "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"batch/v1\",\"kind\":\"CronJob\",\"metadata\":{\"annotations\":{},\"labels\":{\"app.kubernetes.io/name\":\"ihv-data-mirror-east\",\"app.kubernetes.io/part-of\":\"ihv-data-protection\"},\"name\":\"ihv-data-mirror-east\",\"namespace\":\"ihv-cenic\"},\"spec\":{\"concurrencyPolicy\":\"Forbid\",\"failedJobsHistoryLimit\":3,\"jobTemplate\":{\"spec\":{\"activeDeadlineSeconds\":72000,\"backoffLimit\":6,\"podFailurePolicy\":{\"rules\":[{\"action\":\"Ignore\",\"onPodConditions\":[{\"status\":\"True\",\"type\":\"DisruptionTarget\"}]}]},\"template\":{\"metadata\":{\"labels\":{\"app.kubernetes.io/name\":\"ihv-data-mirror-east\",\"app.kubernetes.io/part-of\":\"ihv-data-protection\"}},\"spec\":{\"affinity\":{\"nodeAffinity\":{\"requiredDuringSchedulingIgnoredDuringExecution\":{\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"NotIn\",\"values\":[\"pas.hart2.net.internet2.edu\",\"nautilus-ext-gpu01.fullerton.edu\"]}]}]}}},\"automountServiceAccountToken\":false,\"containers\":[{\"command\":[\"python3\",\"-B\",\"/opt/ihv/failure-logging.pyz\",\"--\",\"python3\",\"-B\",\"/opt/ihv/shared_media_mirror.py\",\"copy\"],\"env\":[{\"name\":\"TMPDIR\",\"value\":\"/tmp\"},{\"name\":\"PYTHONDONTWRITEBYTECODE\",\"value\":\"1\"},{\"name\":\"AWS_ACCESS_KEY_ID\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"AWS_ACCESS_KEY_ID\",\"name\":\"s3-credentials\"}}},{\"name\":\"AWS_SECRET_ACCESS_KEY\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"AWS_SECRET_ACCESS_KEY\",\"name\":\"s3-credentials\"}}},{\"name\":\"LOG_S3_ENDPOINT_URL\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"S3_ENDPOINT_URL\",\"name\":\"s3-credentials\"}}},{\"name\":\"LOG_S3_BUCKET\",\"value\":\"ihv-cenic\"},{\"name\":\"LOG_S3_PREFIX\",\"value\":\"_logs\"},{\"name\":\"PERSIST_COMMAND_LOGS_ONLY\",\"value\":\"1\"},{\"name\":\"PERSIST_FAILURE_LOGS\",\"value\":\"1\"},{\"name\":\"SEND_FAILURE_ALERTS\",\"value\":\"0\"},{\"name\":\"FAILURE_LOG_HIDE_S3_KEYS\",\"value\":\"1\"},{\"name\":\"PERSIST_LOG_MAX_BYTES\",\"value\":\"1048576\"},{\"name\":\"PERSIST_LOG_REDACT_ENV\",\"value\":\"AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN\"},{\"name\":\"PERSIST_HELPER_TIMEOUT_SECONDS\",\"value\":\"30\"},{\"name\":\"POD_NAME\",\"valueFrom\":{\"fieldRef\":{\"fieldPath\":\"metadata.name\"}}},{\"name\":\"POD_NAMESPACE\",\"valueFrom\":{\"fieldRef\":{\"fieldPath\":\"metadata.namespace\"}}}],\"image\":\"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:4877d9b5aaf46f3b1bd9c74928342e212e9445b2e4aeeabd35995b0b22a85bc3\",\"imagePullPolicy\":\"IfNotPresent\",\"name\":\"mirror\",\"resources\":{\"limits\":{\"cpu\":\"1200m\",\"ephemeral-storage\":\"1Gi\",\"memory\":\"3Gi\"},\"requests\":{\"cpu\":\"1\",\"ephemeral-storage\":\"1Gi\",\"memory\":\"3Gi\"}},\"securityContext\":{\"allowPrivilegeEscalation\":false,\"capabilities\":{\"drop\":[\"ALL\"]},\"readOnlyRootFilesystem\":true},\"volumeMounts\":[{\"mountPath\":\"/source\",\"name\":\"source\",\"readOnly\":true},{\"mountPath\":\"/mirror\",\"name\":\"mirror\"},{\"mountPath\":\"/tmp\",\"name\":\"temporary\"}]}],\"nodeSelector\":{\"kubernetes.io/arch\":\"amd64\",\"topology.kubernetes.io/region\":\"us-west\"},\"restartPolicy\":\"Never\",\"securityContext\":{\"runAsGroup\":0,\"runAsUser\":0,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"terminationGracePeriodSeconds\":60,\"volumes\":[{\"name\":\"source\",\"persistentVolumeClaim\":{\"claimName\":\"ihv-data-cephfs-west-v1\",\"readOnly\":true}},{\"name\":\"mirror\",\"persistentVolumeClaim\":{\"claimName\":\"ihv-data-cephfs-east-v1\"}},{\"emptyDir\":{\"sizeLimit\":\"1Gi\"},\"name\":\"temporary\"}]}},\"ttlSecondsAfterFinished\":604800}},\"schedule\":\"13 10 * * *\",\"startingDeadlineSeconds\":3600,\"successfulJobsHistoryLimit\":2,\"suspend\":false,\"timeZone\":\"Etc/UTC\"}}\n"
+        },
+        "creationTimestamp": "2026-11-18T07:28:46Z",
+        "generation": 20,
+        "labels": {
+            "app.kubernetes.io/name": "ihv-data-mirror-east",
+            "app.kubernetes.io/part-of": "ihv-data-protection"
+        },
+        "name": "ihv-data-mirror-east",
+        "namespace": "ihv-cenic",
+        "resourceVersion": "15913904845",
+        "uid": "f7a6c73b-ceb8-4acc-a1e4-8535fc695a2a"
+    },
+    "spec": {
+        "concurrencyPolicy": "Forbid",
+        "failedJobsHistoryLimit": 3,
+        "jobTemplate": {
+            "metadata": {},
+            "spec": {
+                "activeDeadlineSeconds": 72000,
+                "backoffLimit": 6,
+                "podFailurePolicy": {
+                    "rules": [
+                        {
+                            "action": "Ignore",
+                            "onPodConditions": [
+                                {
+                                    "status": "True",
+                                    "type": "DisruptionTarget"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "app.kubernetes.io/name": "ihv-data-mirror-east",
+                            "app.kubernetes.io/part-of": "ihv-data-protection"
+                        }
+                    },
+                    "spec": {
+                        "affinity": {
+                            "nodeAffinity": {
+                                "requiredDuringSchedulingIgnoredDuringExecution": {
+                                    "nodeSelectorTerms": [
+                                        {
+                                            "matchExpressions": [
+                                                {
+                                                    "key": "kubernetes.io/hostname",
+                                                    "operator": "NotIn",
+                                                    "values": [
+                                                        "pas.hart2.net.internet2.edu",
+                                                        "nautilus-ext-gpu01.fullerton.edu"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "automountServiceAccountToken": false,
+                        "containers": [
+                            {
+                                "command": [
+                                    "python3",
+                                    "-B",
+                                    "/opt/ihv/failure-logging.pyz",
+                                    "--",
+                                    "python3",
+                                    "-B",
+                                    "/opt/ihv/shared_media_mirror.py",
+                                    "copy"
+                                ],
+                                "env": [
+                                    {
+                                        "name": "TMPDIR",
+                                        "value": "/tmp"
+                                    },
+                                    {
+                                        "name": "PYTHONDONTWRITEBYTECODE",
+                                        "value": "1"
+                                    },
+                                    {
+                                        "name": "AWS_ACCESS_KEY_ID",
+                                        "valueFrom": {
+                                            "secretKeyRef": {
+                                                "key": "AWS_ACCESS_KEY_ID",
+                                                "name": "s3-credentials"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "name": "AWS_SECRET_ACCESS_KEY",
+                                        "valueFrom": {
+                                            "secretKeyRef": {
+                                                "key": "AWS_SECRET_ACCESS_KEY",
+                                                "name": "s3-credentials"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "name": "LOG_S3_ENDPOINT_URL",
+                                        "valueFrom": {
+                                            "secretKeyRef": {
+                                                "key": "S3_ENDPOINT_URL",
+                                                "name": "s3-credentials"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "name": "LOG_S3_BUCKET",
+                                        "value": "ihv-cenic"
+                                    },
+                                    {
+                                        "name": "LOG_S3_PREFIX",
+                                        "value": "_logs"
+                                    },
+                                    {
+                                        "name": "PERSIST_COMMAND_LOGS_ONLY",
+                                        "value": "1"
+                                    },
+                                    {
+                                        "name": "PERSIST_FAILURE_LOGS",
+                                        "value": "1"
+                                    },
+                                    {
+                                        "name": "SEND_FAILURE_ALERTS",
+                                        "value": "0"
+                                    },
+                                    {
+                                        "name": "FAILURE_LOG_HIDE_S3_KEYS",
+                                        "value": "1"
+                                    },
+                                    {
+                                        "name": "PERSIST_LOG_MAX_BYTES",
+                                        "value": "1048576"
+                                    },
+                                    {
+                                        "name": "PERSIST_LOG_REDACT_ENV",
+                                        "value": "AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN"
+                                    },
+                                    {
+                                        "name": "PERSIST_HELPER_TIMEOUT_SECONDS",
+                                        "value": "30"
+                                    },
+                                    {
+                                        "name": "POD_NAME",
+                                        "valueFrom": {
+                                            "fieldRef": {
+                                                "apiVersion": "v1",
+                                                "fieldPath": "metadata.name"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "name": "POD_NAMESPACE",
+                                        "valueFrom": {
+                                            "fieldRef": {
+                                                "apiVersion": "v1",
+                                                "fieldPath": "metadata.namespace"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:4877d9b5aaf46f3b1bd9c74928342e212e9445b2e4aeeabd35995b0b22a85bc3",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "mirror",
+                                "resources": {
+                                    "limits": {
+                                        "cpu": "1200m",
+                                        "ephemeral-storage": "1Gi",
+                                        "memory": "3Gi"
+                                    },
+                                    "requests": {
+                                        "cpu": "1",
+                                        "ephemeral-storage": "1Gi",
+                                        "memory": "3Gi"
+                                    }
+                                },
+                                "securityContext": {
+                                    "allowPrivilegeEscalation": false,
+                                    "capabilities": {
+                                        "drop": [
+                                            "ALL"
+                                        ]
+                                    },
+                                    "readOnlyRootFilesystem": true
+                                },
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File",
+                                "volumeMounts": [
+                                    {
+                                        "mountPath": "/source",
+                                        "name": "source",
+                                        "readOnly": true
+                                    },
+                                    {
+                                        "mountPath": "/mirror",
+                                        "name": "mirror"
+                                    },
+                                    {
+                                        "mountPath": "/tmp",
+                                        "name": "temporary"
+                                    }
+                                ]
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "nodeSelector": {
+                            "kubernetes.io/arch": "amd64",
+                            "topology.kubernetes.io/region": "us-west"
+                        },
+                        "restartPolicy": "Never",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {
+                            "runAsGroup": 0,
+                            "runAsUser": 0,
+                            "seccompProfile": {
+                                "type": "RuntimeDefault"
+                            }
+                        },
+                        "terminationGracePeriodSeconds": 60,
+                        "volumes": [
+                            {
+                                "name": "source",
+                                "persistentVolumeClaim": {
+                                    "claimName": "ihv-data-cephfs-west-v1",
+                                    "readOnly": true
+                                }
+                            },
+                            {
+                                "name": "mirror",
+                                "persistentVolumeClaim": {
+                                    "claimName": "ihv-data-cephfs-east-v1"
+                                }
+                            },
+                            {
+                                "emptyDir": {
+                                    "sizeLimit": "1Gi"
+                                },
+                                "name": "temporary"
+                            }
+                        ]
+                    }
+                },
+                "ttlSecondsAfterFinished": 604800
+            }
+        },
+        "schedule": "13 10 * * *",
+        "startingDeadlineSeconds": 3600,
+        "successfulJobsHistoryLimit": 2,
+        "suspend": false,
+        "timeZone": "Etc/UTC"
+    },
+    "status": {
+        "lastScheduleTime": "2026-12-13T10:13:00Z",
+        "lastSuccessfulTime": "2026-12-13T11:06:54Z"
+    }
+}
