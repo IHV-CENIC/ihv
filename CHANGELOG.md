@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- Pinned sensor reconciliation image `0e955295` in `sensors/config/runtime-images.env`. The
+  reconciliation and history-backfill Jobs read it when we start them.
+  [Record](tmp/tasks/dev/pass6-followups-1213/README.md#4-sensor-store-reconciliation)
 - Splat COLMAP Jobs now run only on GPUs of compute capability 7, 8, or 9. The caspar COLMAP
   build has code for those GPUs only. Native run `20261213-native-v5` reached a UCSC GPU
   outside that range, where SIFT failed all 202 images with no kernel image for the device. The

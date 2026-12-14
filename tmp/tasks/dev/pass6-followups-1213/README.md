@@ -112,3 +112,18 @@ both end.
   [CronJob before](collectors/cronjob-before.json), [apply](collectors/apply.log), and
   [Pod log](collectors/purpleair-pod-log.txt)
 
+### 4. Sensor-store reconciliation
+
+- Pipeline 97706 built `ihv-sensor-store-reconciliation@sha256:0e955295…` from `50c783a7`.
+  [Image record](reconciliation/sensor-reconciliation.json)
+- A smoke Job ran as the image's user 10001. The reconciliation Job stopped at its password
+  check, and the backfill printed its usage. Both entrypoints, the two notebook source modules,
+  and the two transport modules from slices 3 and 7 import. [Log](reconciliation/smoke.log)
+  and [Job](reconciliation/smoke-job.yaml.txt)
+- The one pin is `SENSOR_STORE_RECONCILIATION_IMAGE` in `sensors/config/runtime-images.env`.
+  The reconciliation and history-backfill Job templates read it. Both run only on demand, so no
+  live object changes.
+- Commit `83b9ee3e` renamed the smoke Job records to `smoke-job.yaml.txt`. The node-exclusion
+  contract reads every tracked YAML file, and the collector smoke Job's `hostname NotIn` list
+  has no `# node-exclusions:` marker.
+

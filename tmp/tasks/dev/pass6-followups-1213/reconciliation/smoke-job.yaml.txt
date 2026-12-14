@@ -1,0 +1,65 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ihv-image-smoke-reconciliation-0e955295
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-image-smoke
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-image-smoke
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - us-west
+      containers:
+      - name: smoke
+        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-store-reconciliation@sha256:0e955295dbee52f644412c24c477bd26bf263b7f72b4bb9bd0998e99f0ca47a8
+        command:
+        - sh
+        - -c
+        - "set -eu\ncd /workspace\npython -m sensors.reconciliation.sensor_store_reconciliation_job\
+          \ --help 2>&1 | head -3 || true\npython -m ingestion.sensors.backfill_influx\
+          \ --help | head -3\npython - <<'PY'\nimport importlib\nfor name in (\n \
+          \   \"sensors.reconciliation.sensor_store_reconciliation_job\",\n    \"\
+          ingestion.sensors.backfill_influx\",\n    \"sensors.influxdb.sensor_notebook\"\
+          ,\n    \"sensors.influxdb.sensor_notebook_sources\",\n    \"sensors.influxdb.write_transport\"\
+          ,\n    \"sensors.transport.http_transport\",\n):\n    importlib.import_module(name)\n\
+          \    print(\"imported\", name)\nPY\necho \"smoke ok\"\n"
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 250m
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
