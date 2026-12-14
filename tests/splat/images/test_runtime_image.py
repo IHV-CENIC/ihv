@@ -156,14 +156,14 @@ def test_build_config_pins_the_runtime_base_by_digest():
 
 
 def _stage_layer(
-    tmp_path: Path, context: Path, dockerfile: str
+    tmp_path: Path, context: Path, dockerfile: str, output: Path | None = None
 ) -> tuple[subprocess.CompletedProcess, Path, Path]:
     """Run the layer stager with a recording ``chown``, which needs root in the build Pod."""
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     chown_log = tmp_path / "chown.log"
     write_executable(fake_bin / "chown", f'#!/bin/sh\necho "$@" >> "{chown_log}"\n')
-    output = tmp_path / "layer"
+    output = output or tmp_path / "layer"
     proc = subprocess.run(
         ["sh", str(STAGER), str(context), dockerfile, str(output)],
         env={**os.environ, "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}"},
@@ -256,6 +256,33 @@ def test_runtime_layer_follows_copy_semantics(tmp_path):
         PurePosixPath("/opt/b/sub/mod.py"): 0o644,
         PurePosixPath("/opt/bin/tool.sh"): 0o755,
         PurePosixPath("/opt/c/renamed.sh"): 0o755,
+    }
+    assert (output / "entrypoint").read_text() == "python3,/opt/a/main.py\n"
+
+
+def test_runtime_layer_replaces_only_the_contents_of_its_output_folder(tmp_path):
+    """The build Pod mounts the output folder, and a mount point cannot be removed.
+
+    A read-only parent makes removing the folder fail in the same way. Old output goes.
+    """
+    clone = _clone_with_package(
+        tmp_path, 'COPY pkg/ /opt/a/\nENTRYPOINT ["python3", "/opt/a/main.py"]\n'
+    )
+    mounts = tmp_path / "mounts"
+    output = mounts / "layer"
+    (output / "rootfs/opt/old").mkdir(parents=True)
+    (output / "rootfs/opt/old/stale.py").write_text("stale\n")
+    (output / "entrypoint").write_text("stale\n")
+    mounts.chmod(0o555)
+    try:
+        proc, _, _ = _stage_layer(tmp_path, clone, "Dockerfile", output)
+    finally:
+        mounts.chmod(0o755)
+
+    assert proc.returncode == 0, proc.stderr
+    assert set(_layer_files(output / "layer.tar")) == {
+        PurePosixPath("/opt/a/main.py"),
+        PurePosixPath("/opt/a/sub/mod.py"),
     }
     assert (output / "entrypoint").read_text() == "python3,/opt/a/main.py\n"
 

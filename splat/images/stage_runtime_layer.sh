@@ -7,7 +7,8 @@ set -eu
 # Inputs/outputs: Reads DOCKERFILE, a path under CONTEXT, and the context files that its COPY
 #   lines name. Writes OUTPUT_DIR/rootfs, OUTPUT_DIR/layer.tar, and OUTPUT_DIR/entrypoint, which
 #   holds the exec-form ENTRYPOINT as the comma-separated value of crane --entrypoint.
-# Side effects: Replaces OUTPUT_DIR. Sets owner 0:0 on the staged files, as a Kaniko COPY does.
+# Side effects: Replaces those three paths in OUTPUT_DIR, which can be a mount point. Sets owner
+#   0:0 on the staged files, as a Kaniko COPY does.
 # Exit behavior: Exits 2 for an instruction other than ARG, FROM, a two-argument COPY, and an
 #   exec-form ENTRYPOINT, and propagates copy, chown, and tar failures.
 # Notes: ARG and FROM name the parent, which the build passes to crane. A folder source copies
@@ -23,10 +24,11 @@ fail() {
 context="$1"
 dockerfile="$1/$2"
 [ -f "${dockerfile}" ] || fail "Missing Dockerfile: ${dockerfile}"
-rm -rf "$3"
 mkdir -p "$3"
 output="$(cd "$3" && pwd)"
 rootfs="${output}/rootfs"
+# The build Pod mounts OUTPUT_DIR, so remove only what this script writes there.
+rm -rf "${rootfs}" "${output}/layer.tar" "${output}/entrypoint"
 mkdir "${rootfs}"
 
 entrypoint=""
