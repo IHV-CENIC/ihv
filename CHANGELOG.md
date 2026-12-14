@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Each Splat GPU preflight attempt now has `GPU_PREFLIGHT_DEADLINE_SECONDS`, 900 by default,
+  for scheduling, the image pull, and the checks. The fixed 300 seconds were shorter than the
+  445-second cold pull of the 9.8 GB trainer image, so run `20261213-native-v4` stopped at the
+  train preflight and the submitter avoided a healthy node. The wait loop now stops by the
+  clock after the deadline, and a failed attempt prints its Pod events.
+  ([Record](tmp/tasks/splat/fresh-native-run-1213/README.md#preflight-deadline-fix))
 - The shared-media mirror tests share one source tree, rclone check, and copy helper in
   `tests/support/shared_media_test_support.py`. The mirror test file split into writer,
   destination, readback, and manifest tests.

@@ -152,6 +152,75 @@ done
     assert "gpu_solver_capabilities" not in check("train:1", "train")
 
 
+def test_preflight_deadline_covers_a_cold_image_pull(tmp_path: Path) -> None:
+    """Give each attempt 900 seconds by default, since a cold trainer pull took 445 seconds."""
+    script = f"""set -euo pipefail
+source '{GPU_PREFLIGHT_MANIFEST_SH}'
+source '{GPU_PREFLIGHT_EXECUTION_SH}'
+SCENE_ID=scene
+RUN_ID=run
+make_k8s_job_name() {{ echo "job-$2"; }}
+apply_staged_k8s_manifest() {{ :; }}
+wait_for_gpu_preflight_job_completion() {{ echo "$3" > "$tmpdir/waited"; }}
+for case in default:'' set:1200; do
+  mkdir -p "{tmp_path}/${{case%%:*}}"
+  tmpdir="{tmp_path}/${{case%%:*}}"
+  GPU_PREFLIGHT_DEADLINE_SECONDS="${{case#*:}}" run_gpu_driver_preflight train demo/image 1 '' demo
+done
+GPU_PREFLIGHT_DEADLINE_SECONDS=soon run_gpu_driver_preflight train demo/image 1 '' demo || echo "rc=$?"
+"""
+    proc = run_shell(script)
+    assert proc.returncode == 0, proc.stderr
+
+    for case, seconds in [("default", 900), ("set", 1200)]:
+        job = yaml.safe_load((tmp_path / case / "gpu-preflight-train-1.yaml").read_text())
+        assert job["spec"]["activeDeadlineSeconds"] == seconds
+        assert (tmp_path / case / "waited").read_text().strip() == str(seconds)
+    assert "rc=2" in proc.stdout
+    assert "GPU_PREFLIGHT_DEADLINE_SECONDS must be a positive integer (got: soon)" in proc.stderr
+
+
+def test_wait_for_gpu_preflight_job_completion_waits_out_the_deadline(tmp_path: Path) -> None:
+    """Stop polling a running Job by the clock, 60 seconds after its own deadline."""
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    write_executable(
+        fake_bin / "kubectl",
+        "#!/bin/bash\n"
+        'if [[ "$*" == *" get job "* ]]; then\n'
+        '  echo x >> "$POLLS"; n=$(wc -l < "$POLLS")\n'
+        '  if (( n >= SUCCEED_AT )); then printf "1|0"; else printf "0|0"; fi\n'
+        "fi\n",
+    )
+    # Each simulated two-second sleep moves the bash clock 20 seconds instead of waiting.
+    clock = "sleep() { SECONDS=$((SECONDS + 10 * $1)); }\n"
+
+    def wait(deadline: int, succeed_at: int) -> tuple[int, str, int]:
+        polls = tmp_path / f"polls-{deadline}-{succeed_at}"
+        env = os.environ.copy()
+        env.update(
+            {
+                "PATH": f"{fake_bin}:/usr/bin:/bin",
+                "POLLS": str(polls),
+                "SUCCEED_AT": str(succeed_at),
+            }
+        )
+        proc = run_shell(
+            clock + f"wait_for_gpu_preflight_job_completion demo-job demo-ns {deadline}\n",
+            env,
+            sources=[GPU_PREFLIGHT_EXECUTION_SH],
+        )
+        return proc.returncode, proc.stderr, len(read_lines(polls))
+
+    # A Job that passes 880 seconds after its start, as after a cold pull, still counts.
+    assert wait(900, 45)[0] == 0
+    rc, stderr, polls = wait(900, 1000)
+    assert rc == 1
+    assert "Timed out waiting for GPU preflight job: demo-job" in stderr
+    assert polls == 49
+    assert wait(100, 1000)[2] == 9
+
+
 def test_print_gpu_preflight_job_diagnostics_respects_log_flag(tmp_path: Path) -> None:
     """Emit logs only when the caller asks for the full GPU preflight diagnostics set."""
     fake_bin = tmp_path / "bin"
@@ -178,8 +247,10 @@ def test_print_gpu_preflight_job_diagnostics_respects_log_flag(tmp_path: Path) -
     assert proc.returncode == 0, proc.stderr
     assert read_lines(kubectl_log) == [
         "-n demo-ns describe job demo-job",
+        "-n demo-ns describe pods -l job-name=demo-job",
         "-n demo-ns logs -l job-name=demo-job --all-containers --tail=80 --timestamps",
         "-n demo-ns describe job demo-job",
+        "-n demo-ns describe pods -l job-name=demo-job",
     ]
 
 
@@ -220,6 +291,7 @@ def test_wait_for_gpu_preflight_job_completion_reports_failure_diagnostics(
     assert read_lines(kubectl_log) == [
         '-n demo-ns get job demo-job -o jsonpath={.status.succeeded}{"|"}{.status.failed}',
         "-n demo-ns describe job demo-job",
+        "-n demo-ns describe pods -l job-name=demo-job",
         "-n demo-ns logs -l job-name=demo-job --all-containers --tail=80 --timestamps",
     ]
 

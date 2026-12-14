@@ -106,6 +106,7 @@ EOF
 #   $6: Stage name used in diagnostics.
 #   $7: Optional rendered imagePullSecrets block.
 #   $8: 1 to run the GPU solver probe that COLMAP GPU mapping requires, else 0 (default).
+#   $9: Active deadline of the Job in seconds, including scheduling and image pull (default: 900).
 #
 # Outputs:
 #   Complete Kubernetes Job YAML on stdout.
@@ -121,6 +122,7 @@ build_gpu_preflight_manifest() {
 	local stage_name="$6"
 	local image_pull_secrets_block="${7:-}"
 	local require_gpu_solver="${8:-0}"
+	local deadline_seconds="${9:-900}"
 	local pod_spec_blocks="" block solver_check=""
 
 	# The COLMAP mapper stops at this probe only after the download, features and matching.
@@ -152,7 +154,7 @@ metadata:
   name: ${job_name}
 spec:
   backoffLimit: 0
-  activeDeadlineSeconds: 300
+  activeDeadlineSeconds: ${deadline_seconds}
   ttlSecondsAfterFinished: 300
   template:
     spec:

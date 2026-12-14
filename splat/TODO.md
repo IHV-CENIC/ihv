@@ -1095,10 +1095,11 @@ The process and capability scope enhancement belongs to the
 - [WAIT] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained
   dataset and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact
   image digests, and an approved West workspace under the regional storage policy. Preserve
-  existing claims and inputs. Wait: run `20261213-native-v4` in the folder
-  `splat-scene-p-20261213/20261213-native-v4`, whose submission started at 01:02 UTC on
-  December 14, with `colmap-runner-caspar@sha256:d50f357b…` from pipeline #366 and the fixed P
-  profile. [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md)
+  existing claims and inputs. Wait: run `20261213-native-v5` in the folder
+  `splat-scene-p-20261213/20261213-native-v5`, whose submission started at 01:26 UTC on
+  December 14, with `colmap-runner-caspar@sha256:d50f357b…` from pipeline #366, the fixed P
+  profile, and the preflight deadline fix.
+  [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#fifth-run)
   - Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
     Preserve logs for COLMAP version, matching method, and measured GPU activity.
   - Keep the original missing-frame failure open until the same dataset reaches training with
@@ -1120,6 +1121,12 @@ The process and capability scope enhancement belongs to the
         training stopped on `--pipeline.model.max-gs-num`, which the P profile no longer
         passes. The COLMAP GPU preflight now runs the solver probe when GPU mapping is on.
         [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#third-run)
+  - [x] Give each GPU preflight attempt time for a cold image pull. Done December 14. Run v4
+        stopped at the train preflight. Its first attempt still pulled the 9.8 GB trainer image
+        at the fixed 300-second deadline, and the submitter blamed that node. Each attempt now
+        has `GPU_PREFLIGHT_DEADLINE_SECONDS`, 900 by default, and a failed attempt prints its
+        Pod events.
+        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#preflight-deadline-fix)
   - [WAIT] Pin `colmap-runner-caspar@sha256:d50f357b…` in `scene.yaml` and the three real
     profiles, because each one turns on GPU mapping and the pinned plain runner cannot map on
-    the GPU. Wait: run `20261213-native-v4` passes.
+    the GPU. Wait: run `20261213-native-v5` passes.
