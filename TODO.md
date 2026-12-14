@@ -14,8 +14,9 @@ done.
   `aws s3 cp --recursive`. That prefix holds 136,557 objects and 755 GiB, so Kubernetes evicted
   the Pod at its 50 GiB disk limit. A single report now reads directly, and a batch copies only
   the requested names. [Finding](tmp/tasks/dev/splat-discovery-eviction-1213/README.md) The
-  Dagster image `71bb0c0b`, pinned in `443eac18`, has the fix. Wait: the nightly run near 03:35
-  UTC on December 14, the first with the fix.
+  Dagster image `71bb0c0b`, pinned in `443eac18`, has the fix. So does `5de23696`, pinned in
+  `e072e4e2` and applied at 02:16 UTC on December 14. Wait: the nightly run near 03:35 UTC on
+  December 14 on `5de23696`, the first with the fix.
 
 - [x] Retry a failed backup run automatically until it completes. Each daily backup CronJob has
       `backoffLimit: 0`, so a failed Pod ends the run, and the work waits up to 24 hours for
@@ -256,18 +257,19 @@ done.
       GiB. The next review pipeline rebuilds every image once.
       [Record](tmp/tasks/dev/kaniko-sizing-1213/README.md)
 
-- [WAIT] Push in-cluster image builds directly from Kaniko, and remove the tar and publisher
-  step. With `--tarPath`, Kaniko downloads every base layer again, which took 21.7 of the 31
-  minutes of the gsplat build on December 13. On December 13 a probe pushed a 4 GB layer of
-  random data directly in 6 minutes 16 seconds. The largest runtime layer is 3.75 GB. Three
-  changes made it work. `DOCKER_CONFIG=/kaniko/.docker` lets the slim executor read our
-  registry secret. `--compressed-caching=false` stops the OOM kill at 8 GiB.
-  `GODEBUG=http2client=0` uses HTTP/1.1, which sent at 10.6 MB/s, and HTTP/2 sent at 6.3 MB/s.
-  The change goes into `splat/k8s/jobs/build-train-image.job.yaml`,
-  `splat/k8s/jobs/build-colmap-image.job.yaml`, and `k8s/jobs/build-support-image.job.yaml`.
-  Wait: our OK to reverse the rule that direct Kaniko pushes stay unsupported, and to delete
-  the probe tags `kaniko-push-probe:a3-1213` and `b3-1213` (about 4 GB each).
-  [Record](tmp/tasks/k8s/kaniko-direct-push-1213/README.md)
+<!-- working-on: Push in-cluster image builds directly from Kaniko -->
+
+- [/] Push in-cluster image builds directly from Kaniko, and remove the tar and publisher step.
+  With `--tarPath`, Kaniko downloads every base layer again, which took 21.7 of the 31 minutes
+  of the gsplat build on December 13. On December 13 a probe pushed a 4 GB layer of random data
+  directly in 6 minutes 16 seconds. The largest runtime layer is 3.75 GB. Three changes made it
+  work. `DOCKER_CONFIG=/kaniko/.docker` lets the slim executor read our registry secret.
+  `--compressed-caching=false` stops the OOM kill at 8 GiB. `GODEBUG=http2client=0` uses
+  HTTP/1.1, which sent at 10.6 MB/s, and HTTP/2 sent at 6.3 MB/s. The change goes into
+  `splat/k8s/jobs/build-train-image.job.yaml`, `splat/k8s/jobs/build-colmap-image.job.yaml`,
+  and `k8s/jobs/build-support-image.job.yaml`. Wait: our OK to reverse the rule that direct
+  Kaniko pushes stay unsupported, and to delete the probe tags `kaniko-push-probe:a3-1213` and
+  `b3-1213` (about 4 GB each). [Record](tmp/tasks/k8s/kaniko-direct-push-1213/README.md)
 
 - [x] Give the ThingsBoard Kafka readiness-probe test more time to start its client. In the
       full suite with `-n 8`, `test_kafka_readiness_probe_owns_the_client_process` failed once

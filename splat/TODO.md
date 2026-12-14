@@ -1030,8 +1030,9 @@ done.
   GPU images, baseline and joint outputs, alignment, export readback and cancellation. Preserve
   source videos and splats. Keep publication withheld until the required evidence passes. Wait:
   the nightly `map_splat_workflow_job` run near 03:35 UTC on December 14, the first with the
-  Dagster image `71bb0c0b`. It gives the planning memory. Every run since November 27 failed
-  before it planned, as the urgent discovery item in the root TODO records.
+  discovery fix. It runs on the Dagster image `5de23696`, applied at 02:16 UTC. It gives the
+  planning memory. Every run since November 27 failed before it planned, as the urgent
+  discovery item in the root TODO records.
 
 - [WAIT] Qualify frame selection for partial-field drone routes before 3DGS training. GPS
   points inside a field can be transit footage. Select clip intervals and camera views that
@@ -1053,8 +1054,9 @@ done.
         without selected intervals gets the `route_intervals_required` hold. The live catalog
         has 41 sensors in 7 blocks, so a drone source in another block gets that hold.
   - [WAIT] Check `route_intervals` in the first planning run on the next Dagster image: the
-    statuses by source, the step time and the peak memory. Wait: our OK for one Dagster image
-    build and pin. The simplify pass report asks for it, and its image list names `22aacc6b`.
+    statuses by source, the step time and the peak memory. Wait: the nightly run near 03:35 UTC
+    on December 14. Its image `ihv-map-dagster@sha256:5de23696…` from `13770b1a` has `22aacc6b`
+    and went live at 02:16 UTC.
 
 - [WAIT] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline.
   Verify each input contract, runtime, weights and export quality. Record InfiniSplat project
