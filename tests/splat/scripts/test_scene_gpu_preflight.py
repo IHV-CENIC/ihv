@@ -85,6 +85,73 @@ def test_gpu_preflight_manifest_keeps_combined_placement_blocks_valid() -> None:
     assert "cudaGetDeviceCount" in pod_spec["containers"][0]["args"][0]
 
 
+def _preflight_check(tmp_path: Path, require_solver: str) -> str:
+    """Render one preflight Job and return the check script of its container."""
+    script = (
+        "set -euo pipefail\n"
+        f"source '{GPU_PREFLIGHT_MANIFEST_SH}'\n"
+        "build_gpu_preflight_manifest demo-job demo/image:tag 1 '' '' colmap ''"
+        f" {require_solver} | expand -t 2\n"
+    )
+    proc = run_shell(script)
+    assert proc.returncode == 0, proc.stderr
+    return pod_spec_of(yaml.safe_load(proc.stdout))["containers"][0]["args"][0]
+
+
+def test_gpu_preflight_checks_the_gpu_solver_only_when_asked(tmp_path: Path) -> None:
+    """Fail the preflight in an image without the GPU solver probe, as the mapper would."""
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    write_executable(fake_bin / "nvidia-smi", "#!/bin/bash\necho 'Tesla V100, 535, 32768'\n")
+    write_executable(fake_bin / "python3", "#!/bin/bash\necho 'cudaGetDeviceCount rc=0'\n")
+    env = {"PATH": f"{fake_bin}:/usr/bin:/bin"}
+
+    assert "gpu_solver_capabilities" not in _preflight_check(tmp_path, "0")
+    check = _preflight_check(tmp_path, "1")
+    missing = run_shell(check, env)
+    write_executable(
+        fake_bin / "gpu_solver_capabilities", "#!/bin/bash\necho '{\"cuda_sparse\":true}'\n"
+    )
+    present = run_shell(check, env)
+    write_executable(fake_bin / "gpu_solver_capabilities", "#!/bin/bash\nexit 1\n")
+    unsupported = run_shell(check, env)
+
+    assert missing.returncode != 0
+    assert "gpu_solver_capabilities is missing" in missing.stderr
+    assert present.returncode == 0, present.stderr
+    assert '"cuda_sparse":true' in present.stdout
+    assert unsupported.returncode != 0
+
+
+def test_colmap_preflight_requires_the_gpu_solver_for_gpu_mapping(tmp_path: Path) -> None:
+    """Ask for the solver probe in the COLMAP preflight only when the mapper uses the GPU."""
+    script = f"""set -euo pipefail
+source '{GPU_PREFLIGHT_MANIFEST_SH}'
+source '{GPU_PREFLIGHT_EXECUTION_SH}'
+SCENE_ID=scene
+RUN_ID=run
+make_k8s_job_name() {{ echo "job-$2"; }}
+apply_staged_k8s_manifest() {{ :; }}
+wait_for_gpu_preflight_job_completion() {{ :; }}
+for case in colmap:1 colmap:0 train:1; do
+  mkdir -p "{tmp_path}/$case"
+  tmpdir="{tmp_path}/$case"
+  stage="${{case%:*}}"
+  COLMAP_MAPPER_USE_GPU="${{case#*:}}" run_gpu_driver_preflight "$stage" demo/image 1 '' demo
+done
+"""
+    proc = run_shell(script)
+    assert proc.returncode == 0, proc.stderr
+
+    def check(case: str, stage: str) -> str:
+        job = yaml.safe_load((tmp_path / case / f"gpu-preflight-{stage}-1.yaml").read_text())
+        return pod_spec_of(job)["containers"][0]["args"][0]
+
+    assert "gpu_solver_capabilities" in check("colmap:1", "colmap")
+    assert "gpu_solver_capabilities" not in check("colmap:0", "colmap")
+    assert "gpu_solver_capabilities" not in check("train:1", "train")
+
+
 def test_print_gpu_preflight_job_diagnostics_respects_log_flag(tmp_path: Path) -> None:
     """Emit logs only when the caller asks for the full GPU preflight diagnostics set."""
     fake_bin = tmp_path / "bin"

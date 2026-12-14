@@ -88,6 +88,8 @@ wait_for_gpu_preflight_job_completion() {
 #   $4: Node selector.
 #   $5: Kubernetes namespace.
 #
+# The colmap stage also runs the GPU solver probe when COLMAP_MAPPER_USE_GPU is 1.
+#
 # Returns:
 #   0: Preflight is disabled, no GPU is requested, or one attempt succeeded.
 #   1: Every configured attempt failed.
@@ -106,6 +108,11 @@ run_gpu_driver_preflight() {
 	local max_attempts="${GPU_PREFLIGHT_MAX_ATTEMPTS:-3}"
 	local avoid_node=""
 	local attempt=1
+	local require_gpu_solver=0
+
+	if [[ "$stage_name" == "colmap" && "${COLMAP_MAPPER_USE_GPU:-0}" == "1" ]]; then
+		require_gpu_solver=1
+	fi
 
 	if [[ "${GPU_PREFLIGHT_ENABLED:-1}" != "1" ]]; then
 		echo "Skipping ${stage_name} GPU preflight (GPU_PREFLIGHT_ENABLED=0)" >&2
@@ -142,7 +149,8 @@ run_gpu_driver_preflight() {
 			"$node_selector_block" \
 			"$avoid_node_block" \
 			"$stage_name" \
-			"${image_pull_secrets_block:-}" |
+			"${image_pull_secrets_block:-}" \
+			"$require_gpu_solver" |
 			expand -t 2 | constrain_scene_job_nodes "$stage_name" "$avoid_node" >"$manifest_path"
 		apply_staged_k8s_manifest "$manifest_path" "$namespace"
 

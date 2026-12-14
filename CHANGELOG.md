@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The Splat COLMAP GPU preflight now runs `gpu_solver_capabilities` when
+  `COLMAP_MAPPER_USE_GPU` is 1. Run `20261213-native-v2` lost 26 minutes before its mapper
+  found no GPU solver in the plain `colmap-runner`. The scene defaults turn on GPU mapping, and
+  `colmap-runner-caspar` carries the solver. The P scene profile also drops
+  `--pipeline.model.max-gs-num`, which nerfstudio 1.1.5 does not have and which stopped the
+  training of run v3. ([Record](tmp/tasks/splat/fresh-native-run-1213/README.md#third-run))
 - The `dagster-services` node profile now excludes `ry-gpu-08`. Three Dagster image pulls
   failed there on December 13, and at 18:58 UTC a fresh 140 MB pull made no progress for 5
   minutes before the kubelet canceled it. The node was already in `core-services` and

@@ -27,4 +27,4 @@ env:
 
   EXPORT_ARTIFACTS: 1
   EXPORT_GAUSSIAN_SPLAT: 1
-  NS_TRAIN_ARGS: "--vis tensorboard --pipeline.model.stop-split-at 5000 --pipeline.model.max-gs-num 500000"
+  NS_TRAIN_ARGS: "--vis tensorboard --pipeline.model.stop-split-at 5000"

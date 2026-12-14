@@ -1037,8 +1037,8 @@ done.
         without selected intervals gets the `route_intervals_required` hold. The live catalog
         has 41 sensors in 7 blocks, so a drone source in another block gets that hold.
   - [WAIT] Check `route_intervals` in the first planning run on the next Dagster image: the
-    statuses by source, the step time and the peak memory. Wait: the next Dagster image build
-    and pin.
+    statuses by source, the step time and the peak memory. Wait: our OK for one Dagster image
+    build and pin. The simplify pass report asks for it, and its image list names `22aacc6b`.
 
 - [WAIT] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline.
   Verify each input contract, runtime, weights and export quality. Record InfiniSplat project
@@ -1084,10 +1084,10 @@ The process and capability scope enhancement belongs to the
 - [WAIT] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained
   dataset and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact
   image digests, and an approved West workspace under the regional storage policy. Preserve
-  existing claims and inputs. Wait: run `20261213-native-v2` in the folder
-  `splat-scene-p-20261213/20261213-native-v2`, submitted at 18:32 UTC on December 13 with
-  `colmap-runner@sha256:c42f4b33…` from pipeline #366. That runner stages the images after the
-  S3 download. [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md)
+  existing claims and inputs. Wait: run `20261213-native-v4` in the folder
+  `splat-scene-p-20261213/20261213-native-v4`, whose submission started at 01:02 UTC on
+  December 14, with `colmap-runner-caspar@sha256:d50f357b…` from pipeline #366 and the fixed P
+  profile. [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md)
   - Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
     Preserve logs for COLMAP version, matching method, and measured GPU activity.
   - Keep the original missing-frame failure open until the same dataset reaches training with
@@ -1102,3 +1102,13 @@ The process and capability scope enhancement belongs to the
         runner copied the empty input folder to scratch before it downloaded the images. In a
         reused folder the same order gave COLMAP the earlier run's images. Done December 13.
         [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#first-run)
+  - [x] Give GPU mapping a runner with the GPU solver, and drop the trainer option that
+        nerfstudio 1.1.5 lacks. Done December 14. Run v2 failed at mapping, because the plain
+        `colmap-runner` has no solver probe and the scene defaults turn on GPU mapping. Run v3
+        used `colmap-runner-caspar` and passed COLMAP with 193 of 202 images posed. Its
+        training stopped on `--pipeline.model.max-gs-num`, which the P profile no longer
+        passes. The COLMAP GPU preflight now runs the solver probe when GPU mapping is on.
+        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#third-run)
+  - [WAIT] Pin `colmap-runner-caspar@sha256:d50f357b…` in `scene.yaml` and the three real
+    profiles, because each one turns on GPU mapping and the pinned plain runner cannot map on
+    the GPU. Wait: run `20261213-native-v4` passes.

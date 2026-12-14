@@ -1130,14 +1130,14 @@ single-source drone captures.
 
 **Training settings (Nerfstudio splatfacto):**
 
-| Setting                   | Value                                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| Method                    | `splatfacto`                                                                               |
-| `NS_TRAIN_ARGS`           | `--vis tensorboard --pipeline.model.stop-split-at 5000 --pipeline.model.max-gs-num 500000` |
-| Checkpoint interval       | 5000 steps                                                                                 |
-| Max checkpoints           | 3                                                                                          |
-| Export Gaussian splat PLY | enabled                                                                                    |
-| Export artifacts          | enabled                                                                                    |
+| Setting                   | Value                                                   |
+| ------------------------- | ------------------------------------------------------- |
+| Method                    | `splatfacto`                                            |
+| `NS_TRAIN_ARGS`           | `--vis tensorboard --pipeline.model.stop-split-at 5000` |
+| Checkpoint interval       | 5000 steps                                              |
+| Max checkpoints           | 3                                                       |
+| Export Gaussian splat PLY | enabled                                                 |
+| Export artifacts          | enabled                                                 |
 
 **Results:**
 

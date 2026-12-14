@@ -105,6 +105,7 @@ EOF
 #   $5: Rendered avoid-node affinity block.
 #   $6: Stage name used in diagnostics.
 #   $7: Optional rendered imagePullSecrets block.
+#   $8: 1 to run the GPU solver probe that COLMAP GPU mapping requires, else 0 (default).
 #
 # Outputs:
 #   Complete Kubernetes Job YAML on stdout.
@@ -119,7 +120,18 @@ build_gpu_preflight_manifest() {
 	local avoid_node_block="$5"
 	local stage_name="$6"
 	local image_pull_secrets_block="${7:-}"
-	local pod_spec_blocks="" block
+	local require_gpu_solver="${8:-0}"
+	local pod_spec_blocks="" block solver_check=""
+
+	# The COLMAP mapper stops at this probe only after the download, features and matching.
+	# Run it here so an image without the solver fails before the stage starts.
+	if [[ "$require_gpu_solver" == "1" ]]; then
+		printf -v solver_check '%s\n' \
+			"              echo \"== ${stage_name} GPU solver ==\"" \
+			"              command -v gpu_solver_capabilities >/dev/null || { echo \"gpu_solver_capabilities is missing from this image, so GPU mapping cannot run\" >&2; exit 3; }" \
+			"              gpu_solver_capabilities" \
+			""
+	fi
 
 	# Command substitution strips trailing newlines from rendered fragments. Restore exactly one
 	# separator between each non-empty block so multiple selectors and retry affinity stay valid.
@@ -160,7 +172,7 @@ ${pod_spec_blocks}			containers:
               echo "== ${stage_name} CUDA runtime init =="
 							python3 -c $'import ctypes,ctypes.util,sys\ncandidates=[]\nfound=ctypes.util.find_library("cudart")\nif found:\n    candidates.append(found)\ncandidates.extend(["libcudart.so.12","libcudart.so","/usr/local/cuda/lib64/libcudart.so.12","/usr/local/cuda/lib64/libcudart.so"])\nlast_error=None\nlib=None\nfor candidate in candidates:\n    try:\n        lib=ctypes.CDLL(candidate)\n        print(f"loaded cudart: {candidate}")\n        break\n    except OSError as exc:\n        last_error=exc\nif lib is None:\n    print(f"failed to load libcudart: {last_error}", file=sys.stderr)\n    sys.exit(2)\ndevice_count=ctypes.c_int(-1)\ncuda_get_device_count=lib.cudaGetDeviceCount\ncuda_get_device_count.argtypes=[ctypes.POINTER(ctypes.c_int)]\ncuda_get_device_count.restype=ctypes.c_int\nrc=cuda_get_device_count(ctypes.byref(device_count))\nprint(f"cudaGetDeviceCount rc={rc} device_count={device_count.value}")\nsys.exit(0 if rc == 0 else 1)'
 
-              echo "OK"
+${solver_check}              echo "OK"
           resources:
             requests:
               cpu: "250m"
