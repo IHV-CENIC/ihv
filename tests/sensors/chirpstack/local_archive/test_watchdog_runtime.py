@@ -301,6 +301,22 @@ def test_deployer_pairs_private_archive_settings_without_enabling_notifications(
     )
 
 
+def test_watchdog_deployer_defaults_to_the_watchdog_qos_cutoff(tmp_path: Path) -> None:
+    """Without an override, the deployer writes the cutoff that the watchdog itself uses."""
+
+    write_alert_secrets(
+        tmp_path,
+        "nrp-thingsboard/ihv-prometheus-email-smtp",
+        "ihv-cenic/map-sensor-ingestion-runtime",
+    )
+    result, calls = run_deployer(WATCHDOG_DEPLOYER, tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    environment = environment_lines(calls[-1].stdin)
+    assert environment["IHV_ARCHIVE_QOS_CUTOFF"] == "2026-08-21T05:12:20Z"
+    assert environment["IHV_ARCHIVE_QOS_CUTOFF"] == watchdog_contracts.DEFAULT_QOS_CUTOFF
+
+
 def test_state_checks_have_one_direct_owner() -> None:
     """Keep state policy out of the host collector and deploy both focused owners."""
 

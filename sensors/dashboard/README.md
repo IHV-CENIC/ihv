@@ -411,7 +411,7 @@ credentials.
   alert orchestration. That watchdog adds an authenticated cluster heartbeat and an independent
   external dead-man alert.
 
-- [local-archive-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json)
+- [local-archive-rollout.json](../../tests/fixtures/operational_evidence/sensors/chirpstack/evidence/local-archive-rollout.json)
   and `local-archive-sink-parity.json`: credential-free broker durability, exact
   frozen-boundary parity, repair, cutover, and post-cutover live-delivery evidence
 

@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Fixed the default QoS cutoff in the Mac watchdog deployer. It read a deleted `tmp/` rollout
+  record and stopped, so it now reads the watchdog's own `DEFAULT_QOS_CUTOFF`. A new test runs
+  the deployer without the setting. The Mac archive backlog item now records its cause: 62
+  failed ThingsBoard rows fill each replay cycle.
+  [Evidence](tmp/tasks/sensors/chirpstack-backlog-1214/README.md)
 - Pinned s3-mirror image `55de47c5` on the East ihv-data mirror writer and its reader. A
   guarded patch moved the live writer at 02:58 UTC on December 14. Its first run on the image
   is at 10:13 UTC. [Record](tmp/tasks/dev/pass6-followups-1213/README.md#6-s3-mirror)

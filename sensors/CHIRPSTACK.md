@@ -236,8 +236,9 @@ The installer creates an owner-only `.env.local-archive`, a timestamped rollback
 separate database and least-privilege core-database grants, and the Compose overlay. It stops
 the old publishers before subscribing the archive, then requires a new QoS-1 application event
 and gateway frame within 60 seconds. The installer copies a successful credential-free result
-to
-[local-archive-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json).
+to `tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json`. The 2026-08-21 result is
+kept in
+[local-archive-rollout.json](../tests/fixtures/operational_evidence/sensors/chirpstack/evidence/local-archive-rollout.json).
 
 Detailed implementation ownership is recorded in
 [the sensor guide](README.md#archive-implementation-contracts).
@@ -341,7 +342,7 @@ outage plus private-broker restart advanced them from 22 to 25, proving both the
 session and disk-backed queue. Native `event_up` ingestion was live, all 11 ThingsBoard,
 InfluxDB, and HTTP application integrations were present during archive-only validation, all 27
 sink configuration snapshots existed, and the replay ledger had zero delivery attempts.
-[local-archive-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json)
+[local-archive-rollout.json](../tests/fixtures/operational_evidence/sensors/chirpstack/evidence/local-archive-rollout.json)
 retains the credential-free deployment and durability evidence.
 
 The delivery-owner cutover is complete. Stopped ChirpStack at the exact

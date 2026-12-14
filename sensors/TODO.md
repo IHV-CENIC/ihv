@@ -21,16 +21,17 @@ in a fresh checkout.
       passed at 09:36 UTC, and `chirpstack-archive-backup-east` verified the December 9 Redis
       and Mosquitto files at 09:43 UTC. The cause of the December 8 failure stays on the Mac.
       [Evidence](../tmp/tasks/sensors/chirpstack-deadman-1208/README.md#recovery-on-december-9)
-- [SKIP] Clear the Mac archive delivery backlog. From 09:22:59 UTC on December 10, each
+- [WAIT] Clear the Mac archive delivery backlog. From 09:22:59 UTC on December 10, each
   `chirpstack-archive` heartbeat fails `delivery-backlog`, and the cluster dead-man fails each
   minute. The backlog cleared at 14:11 UTC on December 11 and returned at 09:23:58 UTC on
-  December 12. Each failure starts within four minutes after the Mac backup at 09:20 UTC. The
-  sensor API, InfluxDB, and ThingsBoard still get current data from all 25 devices, so the
-  cluster loses no reading. The heartbeat holds only the check name. A `blocked` row or a stuck
-  replay worker can cause it, and only the Mac log shows which.
-  [Evidence](../tmp/tasks/sensors/chirpstack-deadman-1210/README.md) Blocker: a person on the
-  Mac must read `~/Library/Logs/ihv/chirpstack-archive-watchdog.log`, or we must approve SSH to
-  the Mac Studio.
+  December 12. The sensor API, InfluxDB, and ThingsBoard still get current data from all 25
+  devices, so the cluster loses no reading. Only the ThingsBoard replay is behind. At 03:06 UTC
+  on December 14, 13,300 ThingsBoard deliveries had no attempt, and 145 had failed up to 494
+  times. Each replay cycle claims 100 rows, and the 62 failed rows that are due again are older
+  than every untried row. So the failed rows fill each cycle, and the untried rows never get a
+  claim. [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md) Wait: our choice
+  between two fixes. One marks the 145 failed rows `blocked`, which changes archive data. The
+  other claims untried rows first, which needs a new replay image on the Mac.
 - [WAIT] Send the summary and exit code of each failed check in the Mac watchdog heartbeat, so
   the cluster keeps the reason for a Mac backup failure. On December 8 the heartbeat named only
   `service-state-backup`, and on December 10 only `delivery-backlog`. Both times the reason

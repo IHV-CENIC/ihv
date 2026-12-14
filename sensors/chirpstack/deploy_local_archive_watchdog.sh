@@ -4,7 +4,8 @@
 # Environment: IHV_CHIRPSTACK_SSH_HOST, _USER, _IDENTITY, and _BIND_ADDRESS select the target
 #   host. IHV_WATCHDOG_SMTP_NAMESPACE and _SECRET name the copied SMTP credential.
 #   IHV_WATCHDOG_HEARTBEAT_NAMESPACE and _SECRET name the heartbeat credential.
-#   IHV_ARCHIVE_QOS_CUTOFF pins the rollout cutoff.
+#   IHV_ARCHIVE_QOS_CUTOFF overrides the rollout cutoff. The default is the watchdog's own
+#   DEFAULT_QOS_CUTOFF.
 #   IHV_WATCHDOG_VALIDATE_EMAIL sends one test alert.
 # Side effects: Installs the runner, environment file, and LaunchAgent. The archive services
 #   keep running throughout.
@@ -32,10 +33,9 @@ remote_mac_init "$remote_user@$remote_host" "$identity" "$bind_address" "$remote
 
 if [[ -z "$qos_cutoff" ]]; then
   qos_cutoff=$(python3 -c '
-import json, sys
-value = json.load(open(sys.argv[1], encoding="utf-8"))
-print(value["post_deploy_verification"]["verified_at"])
-' tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json)
+from sensors.chirpstack.local_archive.watchdog_contracts import DEFAULT_QOS_CUTOFF
+print(DEFAULT_QOS_CUTOFF)
+')
 fi
 
 # Build the environment before any remote change so that a bad Secret stops the deploy.
