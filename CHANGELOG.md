@@ -21,6 +21,14 @@
 - Pinned sensor reconciliation image `0e955295` in `sensors/config/runtime-images.env`. The
   reconciliation and history-backfill Jobs read it when we start them.
   [Record](tmp/tasks/dev/pass6-followups-1213/README.md#4-sensor-store-reconciliation)
+- The nightly Splat workflow passed on December 14, the first success since November 27. Run
+  `e18ec6d1` on Dagster image `5de23696` finished all four steps at 03:38 UTC. Discovery read
+  one report in 38 seconds and no longer copies the reports prefix.
+  [Record](tmp/tasks/dev/splat-discovery-eviction-1213/README.md#nightly-run-of-december-14)
+- The first planning run with drone route intervals selected frames for 22 of 118 drone sources
+  and kept 54,107 of their 871,247 frames. The other sources have no covering interval (57), no
+  sensor in their blocks (33) or no sidecar (6), and their requests keep the hold.
+  [Record](tmp/tasks/splat/route-frames-1213/README.md#first-planning-run)
 - A passing Splat GPU preflight now prints its node and its check output, with the GPU name
   from `nvidia-smi`. Runs `20261213-native-v5` and `-v6` passed the COLMAP preflight and then
   failed SIFT, and the submit log did not say which GPU the preflight had checked.

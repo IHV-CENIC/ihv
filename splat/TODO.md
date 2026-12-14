@@ -1053,10 +1053,12 @@ done.
         blocks. Each drone request stores `route_intervals` by source version. A request
         without selected intervals gets the `route_intervals_required` hold. The live catalog
         has 41 sensors in 7 blocks, so a drone source in another block gets that hold.
-  - [WAIT] Check `route_intervals` in the first planning run on the next Dagster image: the
-    statuses by source, the step time and the peak memory. Wait: the nightly run near 03:35 UTC
-    on December 14. Its image `ihv-map-dagster@sha256:5de23696…` from `13770b1a` has `22aacc6b`
-    and went live at 02:16 UTC.
+  - [x] Check `route_intervals` in the first planning run on the next Dagster image: the
+        statuses by source, the step time and the peak memory. Done December 14. The nightly
+        run on `5de23696` gave 118 drone sources: 22 `selected`, 57 `no_covering_intervals`, 33
+        `no_sensors` and 6 `no_sidecars`. The selected sources keep 54,107 of 871,247 frames.
+        The step took 217 seconds, and the Pod peaked at 1.97 GiB.
+        [Record](../tmp/tasks/splat/route-frames-1213/README.md#first-planning-run)
 
 - [WAIT] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline.
   Verify each input contract, runtime, weights and export quality. Record InfiniSplat project
