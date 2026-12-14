@@ -289,10 +289,9 @@ def test_nerfstudio_builder_records_replaced_package_metadata_deletions(
     # The recorded wait stops the build after the Job is applied.
     assert result.returncode == 99, result.stderr
     spec = pod_spec_of(_load_yaml(manifest))
+    # Kaniko builds and pushes in the main container since the direct push in 84613d01.
     builder = next(
-        container
-        for container in spec["initContainers"]
-        if container["name"] == "kaniko-build"
+        container for container in spec["containers"] if container["name"] == "kaniko-build"
     )
     assert "--snapshot-mode=redo" in builder["args"]
     assert f"--use-new-run={new_run}" in builder["args"]
