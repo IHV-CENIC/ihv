@@ -71,7 +71,7 @@ both end.
   Splat commit `22aacc6b`. [Image record](dagster/dagster.json)
 - A smoke Job loaded `ingestion.dagster.dagster_defs` (12 jobs, 3 schedules, 4 sensors) and
   imported the moved lock modules. The old `storage.scripts.s3_operation_lock` path does not
-  import. [Log](dagster/smoke.log) and [Job](dagster/smoke.yaml)
+  import. [Log](dagster/smoke.log) and [Job](dagster/smoke-job.yaml.txt)
 - `kubectl diff` of the render showed the three image lines and the `ry-gpu-08` exclusion from
   `bcb8184c`. [Diff](dagster/kubectl-diff.txt)
 - At 02:16 UTC on December 14 the instance ConfigMap, the webserver, and the daemon took the new
@@ -85,7 +85,7 @@ both end.
   [Image record](sorter/sorter.json)
 - A smoke Job printed the sorter `--help` and ran the AWS CLI, ExifTool 13.59, and rclone
   1.75.0. The sorter module and `psycopg2` import. [Log](sorter/smoke.log) and
-  [Job](sorter/smoke.yaml)
+  [Job](sorter/smoke-job.yaml.txt)
 - A `kubectl` shim ran the installer with `kubectl diff` in place of `apply`. At the old pin the
   render matched the live CronJob. At the new pin only the image line changed. The installer
   sends `kubectl` output to `/dev/null`, so the shim writes its diff to stderr.
@@ -103,7 +103,7 @@ both end.
   modules import, and the older flat and `dashboard.*` paths do not. The weather `--help` exits
   0 through the failure harness, and the PurpleAir service `--help` exits 0. The result is a new
   entry in `tests/fixtures/weather-gov-image-entrypoints.json`. [Log](collectors/smoke.log) and
-  [Job](collectors/smoke.yaml)
+  [Job](collectors/smoke-job.yaml.txt)
 - Two pins changed: the PurpleAir Deployment (from `e9980625`) and the weather CronJob (from
   `0e4640e1`). `kubectl diff` showed only the two image lines. The 1,841 `tests/sensors` tests
   pass. [Diff](collectors/kubectl-diff.txt)
