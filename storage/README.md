@@ -456,9 +456,14 @@ The step moves that local file to the reported local `IHV/SORTED/BLOCKS/...` des
 move to `_unsorted/NO_GPS/` or `_misc/` goes to the same path in the local upload root, so the
 next upload keeps the new path and does not restore the old one. It drains historical copies
 from `/Volumes/ihv-studio-ext/IHV-UPLOAD-QUARANTINE/` into canonical storage during the same
-pass. It removes byte-identical duplicates only after it compares them with that canonical
-destination. A timestamped quarantine sibling holds only unsafe report rows or differing
-destination conflicts.
+pass. It compares each duplicate byte for byte with that canonical destination. It never
+deletes a duplicate. It renames a byte-identical duplicate into
+`/Volumes/ihv-studio-ext/IHV-UPLOAD-HOLD/reconcile/<UTC run stamp>/` on the same volume. The
+file keeps its path below `IHV-UPLOAD` and its modification time. A historical copy keeps its
+path below `IHV-UPLOAD-QUARANTINE/`. The audit row says `duplicate_held` and gives the hold
+path. When the hold path exists or the rename fails, the row says `hold_failed` and the source
+stays in place. A dry run only names the hold path. A timestamped quarantine sibling holds only
+unsafe report rows or differing destination conflicts.
 
 After local moves, `upload_baseline_plan.py` binds the request and validates saved receipts and
 local snapshots. `upload_baseline_carry.py` verifies fresh remote identities and carries
@@ -604,14 +609,14 @@ interrupted run separately.
 The processed-unsorted path keeps report interpretation separate from local mutation. The
 `preupload_reconcile_unsorted_report.py` module filters completed operations and validates
 source and destination paths into typed plans. The `preupload_reconcile_unsorted_candidates.py`
-module inventories current and historical local copies and removes only byte-identical
-historical duplicates. The `preupload_reconcile_unsorted_execution.py` module applies typed
-plans through move, deduplication, quarantine, and empty-directory cleanup policy. The backup
-coordinator composes those direct owners.
+module inventories current and historical local copies and holds only byte-identical historical
+duplicates. The `preupload_reconcile_unsorted_execution.py` module applies typed plans through
+move, duplicate hold, quarantine, and empty-directory cleanup policy. The backup coordinator
+composes those direct owners.
 
 Generic local entry identity, byte comparison, conflict-path allocation, and empty-tree pruning
 live in `local_files.py`. The standalone sorted-alignment workflow shares them. Audited local
-moves and duplicate removals remain in `preupload_reconcile_local.py`. Ephemeral rclone
+moves and duplicate holds remain in `preupload_reconcile_local.py`. Ephemeral rclone
 environment, URI, S3-prefix, and subprocess policy remain in `preupload_reconcile_rclone.py`.
 All three are installed with the nightly `storage.scripts` payload.
 
@@ -647,6 +652,7 @@ PREUPLOAD_RECONCILE=0                     # skip pre-upload reconcile
 PREUPLOAD_RECONCILE_DRY_RUN=1             # audit without moving local files
 PREUPLOAD_RECONCILE_REQUIRED=1            # fail if sorting-copy-report.json is unavailable
 PREUPLOAD_RECONCILE_QUARANTINE_ROOT=...   # change historical/conflict quarantine location
+PREUPLOAD_RECONCILE_HOLD_ROOT=...         # change the duplicate holding folder (same volume)
 SORTING_COPY_REPORT_URI=...               # override the copy/move report source
 SORTED_MISMATCH_REPORT_URI=...            # override the sorted-prefix correction report source
 PREUPLOAD_RECONCILE_SORTED_ALIGNMENT_REQUIRED=1  # also require sorted alignment report

@@ -36,7 +36,11 @@ done.
   - [ ] Check every Mac Studio tree: Nextcloud chunks on the NVMe and external drives, sidecars
         without media, media in a Trash, and new files in the holding folders. The audit now
         scans only the external `_unsorted` tree, so it sees 6 of the 12 chunk files.
-  - [ ] Make the pre-upload reconciler move verified duplicates into a holding folder.
+  - [/] Make the pre-upload reconciler move verified duplicates into a holding folder. The code
+    holds them in `IHV-UPLOAD-HOLD/reconcile/<run stamp>/` and never deletes. Next: reinstall
+    the Mac nightly bundle before the 10:00 UTC run.
+  - [ ] Make the generated `align_local_sorted_to_s3` move script hold byte-identical
+        duplicates. It deletes them when we run it by hand with `DRY_RUN=0`.
   - [ ] Make bisync move deleted and replaced files into holding folders.
   - [ ] Replace the two-way Nextcloud client with a one-way rclone push from the Mac Studio.
         The push holds removed server files in a dated folder, and a server-only file raises an

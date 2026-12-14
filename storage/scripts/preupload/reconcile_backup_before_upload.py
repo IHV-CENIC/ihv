@@ -5,7 +5,8 @@ The backup Mac keeps a local ``IHV-UPLOAD`` tree that is later uploaded to S3. W
 sorts or corrects objects directly in S3, old local paths can re-upload stale duplicates. This
 CLI coordinates report fetching, composes validated processed-source plans with their direct
 execution owner, and runs sorted-prefix reconciliation while candidate inventory, mutation,
-and rclone mechanics remain in focused sibling modules.
+and rclone mechanics remain in focused sibling modules. A verified duplicate moves into a
+stamped holding folder beside the upload tree. The CLI never deletes it.
 """
 
 from __future__ import annotations
@@ -80,6 +81,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
             str(local_root.parent / "IHV-UPLOAD-QUARANTINE"),
         )
     ).expanduser()
+    hold_root = Path(
+        env.get("PREUPLOAD_RECONCILE_HOLD_ROOT", str(local_root.parent / "IHV-UPLOAD-HOLD"))
+    ).expanduser()
     copy_report_uri = env.get(
         "SORTING_COPY_REPORT_URI",
         rclone_s3_uri(s3_bucket, f"{reports_prefix}/sorting-copy-report.json"),
@@ -96,6 +100,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--local-root", default=str(local_root))
     parser.add_argument("--sorted-root", default=str(sorted_root))
     parser.add_argument("--quarantine-root", default=str(quarantine_root))
+    parser.add_argument(
+        "--hold-root",
+        default=str(hold_root),
+        help="Folder on the same volume that receives verified duplicates.",
+    )
     parser.add_argument("--work-dir", default=str(work_dir))
     parser.add_argument("--s3-bucket", default=s3_bucket)
     parser.add_argument("--s3-prefix", default=s3_prefix)
@@ -161,6 +170,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     _log_stage("report-directory", "completed")
     quarantine_base = Path(args.quarantine_root).expanduser()
     quarantine_root = quarantine_base / stamp
+    hold_root = Path(args.hold_root).expanduser() / "reconcile" / stamp
 
     _log_stage("report-fetch", "started")
     try:
@@ -198,6 +208,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     sorted_root=sorted_root,
                     quarantine_root=quarantine_base,
                     conflict_quarantine_root=quarantine_root,
+                    hold_root=hold_root,
                     dry_run=args.dry_run,
                     rclone_bin=args.rclone_bin,
                 ),
@@ -248,6 +259,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "local_root": str(local_root),
         "sorted_root": str(sorted_root),
         "quarantine_root": str(quarantine_root),
+        "hold_root": str(hold_root),
         "copy_report": str(copy_report or ""),
         "sorted_mismatch_report": str(mismatch_report or ""),
         "sorted_plan_csv": str(sorted_plan_csv if sorted_plan_csv.exists() else ""),

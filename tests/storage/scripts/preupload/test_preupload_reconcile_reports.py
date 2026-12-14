@@ -26,7 +26,7 @@ def test_preupload_reconcile_owners_expose_only_direct_operations() -> None:
     assert set(reconcile_local.__all__) == {
         "MoveResult",
         "move_local_path",
-        "remove_local_duplicate",
+        "hold_local_duplicate",
     }
     assert set(local_files.__all__) == {
         "prune_empty_directories",
@@ -54,8 +54,8 @@ def test_preupload_reconcile_owners_expose_only_direct_operations() -> None:
         (reconcile_reports, {"fetch_report"}, {"normalize_report_uri", "run_command"}),
         (
             unsorted_candidates,
-            {"local_reconcile_candidates", "remove_identical_quarantine_duplicates"},
-            {"move_local_path", "remove_local_duplicate", "same_file_contents"},
+            {"local_reconcile_candidates", "hold_identical_quarantine_duplicates"},
+            {"move_local_path", "hold_local_duplicate", "same_file_contents"},
         ),
         (
             unsorted_execution,

@@ -67,6 +67,7 @@ EXPECTED_VOLUME_NAME=ihv-studio-ext  # volume name guard; device check is option
 # PREUPLOAD_RECONCILE_DRY_RUN=0
 # PREUPLOAD_RECONCILE_REQUIRED=1  # require the sorting-copy report
 # PREUPLOAD_RECONCILE_QUARANTINE_ROOT=/Volumes/ihv-studio-ext/IHV-UPLOAD-QUARANTINE
+# PREUPLOAD_RECONCILE_HOLD_ROOT=/Volumes/ihv-studio-ext/IHV-UPLOAD-HOLD
 # SORTING_COPY_REPORT_URI=          # default: latest stable Dagster sorting-copy-report.json
 # SORTED_MISMATCH_REPORT_URI=       # default: latest stable sorted-mismatch apply report
 EOF

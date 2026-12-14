@@ -1,8 +1,10 @@
 """Execute typed processed-unsorted plans against local backup storage.
 
 The backup coordinator supplies validated report plans and one immutable execution context.
-This direct mutation owner resolves each destination, delegates candidate inventory and
-verified duplicate cleanup, quarantines conflicts, and prunes emptied source directories.
+This direct mutation owner resolves each destination, delegates candidate inventory, holds
+verified duplicates, quarantines conflicts, and prunes emptied source directories. A verified
+duplicate moves into the run's holding folder at its path below its tree root. Nothing here
+deletes a file.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from .local_files import same_file_contents as _same_file_contents
 from .local_files import unique_path as _unique_path
 from .preupload_reconcile_local import MoveResult as _MoveResult
 from .preupload_reconcile_local import move_local_path as _move_local_path
-from .preupload_reconcile_local import remove_local_duplicate as _remove_local_duplicate
+from .preupload_reconcile_local import hold_local_duplicate as _hold_local_duplicate
 from .preupload_reconcile_rclone import CommandRunner as _CommandRunner
 from .preupload_reconcile_rclone import run_command as _run_command
 from .preupload_reconcile_unsorted_report import (
@@ -34,7 +36,8 @@ class ProcessedUnsortedExecutionContext:
         sorted_root: Canonical sorted-media root.
         quarantine_root: Root containing timestamped historical quarantines.
         conflict_quarantine_root: Current run's destination for unsafe or differing sources.
-        dry_run: Whether moves and duplicate removals leave files unchanged.
+        hold_root: Current run's holding folder for verified duplicates.
+        dry_run: Whether moves and duplicate holds leave files unchanged.
         rclone_bin: Executable used for local moves.
         runner: Command runner used to execute rclone.
     """
@@ -43,6 +46,7 @@ class ProcessedUnsortedExecutionContext:
     sorted_root: _Path
     quarantine_root: _Path
     conflict_quarantine_root: _Path
+    hold_root: _Path
     dry_run: bool
     rclone_bin: str
     runner: _CommandRunner = _run_command
@@ -160,13 +164,14 @@ class _ProcessedSourceReconciler:
         )
 
     def _reconcile_existing_destination(self, candidate: _Path, destination: _Path) -> None:
-        """Remove a matching source or quarantine one that differs from canonical bytes."""
+        """Hold a matching source or quarantine one that differs from canonical bytes."""
 
         if _same_file_contents(candidate, destination):
             self._rows.append(
-                _remove_local_duplicate(
+                _hold_local_duplicate(
                     candidate,
                     destination,
+                    hold_path=self._hold_path(candidate),
                     dry_run=self._execution.dry_run,
                     reason=(
                         "processed source is byte-identical to its canonical local destination"
@@ -204,17 +209,31 @@ class _ProcessedSourceReconciler:
             self._drain_identical_candidates(destination)
 
     def _drain_identical_candidates(self, destination: _Path) -> None:
-        """Remove remaining matching candidates after a non-dry-run canonical result."""
+        """Hold remaining matching candidates after a non-dry-run canonical result."""
 
         if self._execution.dry_run:
             return
         self._rows.extend(
-            _candidates.remove_identical_quarantine_duplicates(
+            _candidates.hold_identical_quarantine_duplicates(
                 self._candidates,
                 destination,
+                self._hold_path,
             )
         )
         self._candidates = [path for path in self._candidates if path.exists()]
+
+    def _hold_path(self, candidate: _Path) -> _Path:
+        """Map one candidate to its path below the run's holding folder.
+
+        A current source keeps its path below the upload root. A historical copy keeps its
+        path below the quarantine root, under that root's folder name.
+        """
+
+        hold_root = self._execution.hold_root
+        if candidate.is_relative_to(self._execution.local_root):
+            return hold_root / candidate.relative_to(self._execution.local_root)
+        quarantine_root = self._execution.quarantine_root
+        return hold_root / quarantine_root.name / candidate.relative_to(quarantine_root)
 
     def _next_candidate(self) -> _Path | None:
         """Pop the next current or historical source candidate when one remains."""

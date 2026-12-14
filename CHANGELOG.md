@@ -2,6 +2,9 @@
 
 ## 2026-12-14
 
+- Hold verified duplicates from the nightly pre-upload reconciler in
+  `IHV-UPLOAD-HOLD/reconcile/<run stamp>/` instead of deleting them. A failed hold leaves the
+  file in place. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
 - Reinstall the Mac upload-bisync runner on the `storage/scripts/locks/` path and move the old
   flat module copies out of the Mac payload into a backup folder. The import check and the next
   bisync run passed on December 14. The Mac Studio sync logs show how the originals of the

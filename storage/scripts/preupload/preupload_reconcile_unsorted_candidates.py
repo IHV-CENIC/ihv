@@ -1,20 +1,19 @@
-"""Own local candidate discovery and verified duplicate cleanup for unsorted reconciliation.
+"""Own local candidate discovery and verified duplicate holds for unsorted reconciliation.
 
 Processed-source execution asks this direct filesystem owner for current and historical local
-copies. After a canonical destination is established, the same owner removes only historical
-copies whose bytes still match that destination.
+copies. After a canonical destination is established, the same owner moves only historical
+copies whose bytes still match that destination into the holding folder. It never deletes them.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable as _Callable
 from collections.abc import Sequence as _Sequence
 from pathlib import Path as _Path
 
 from .local_files import same_file_contents as _same_file_contents
 from .preupload_reconcile_local import MoveResult as _MoveResult
-from .preupload_reconcile_local import (
-    remove_local_duplicate as _remove_local_duplicate,
-)
+from .preupload_reconcile_local import hold_local_duplicate as _hold_local_duplicate
 
 
 def local_reconcile_candidates(
@@ -47,27 +46,30 @@ def local_reconcile_candidates(
     return candidates
 
 
-def remove_identical_quarantine_duplicates(
+def hold_identical_quarantine_duplicates(
     candidates: _Sequence[_Path],
     destination: _Path,
+    hold_path_for: _Callable[[_Path], _Path],
 ) -> list[_MoveResult]:
-    """Remove historical candidate files whose bytes match canonical storage.
+    """Hold historical candidate files whose bytes match canonical storage.
 
     Args:
         candidates: Current and historical source paths that may still exist.
         destination: Established canonical destination used for byte comparison.
+        hold_path_for: Mapping from one candidate to its holding path.
 
     Returns:
-        Ordered audit rows for every verified duplicate that was removed.
+        Ordered audit rows for every verified duplicate that the run tried to hold.
     """
 
     rows: list[_MoveResult] = []
     for candidate in candidates:
         if candidate.exists() and _same_file_contents(candidate, destination):
             rows.append(
-                _remove_local_duplicate(
+                _hold_local_duplicate(
                     candidate,
                     destination,
+                    hold_path=hold_path_for(candidate),
                     dry_run=False,
                     reason=(
                         "historical quarantine copy is byte-identical to canonical storage"
@@ -77,4 +79,4 @@ def remove_identical_quarantine_duplicates(
     return rows
 
 
-__all__ = ["local_reconcile_candidates", "remove_identical_quarantine_duplicates"]
+__all__ = ["hold_identical_quarantine_duplicates", "local_reconcile_candidates"]

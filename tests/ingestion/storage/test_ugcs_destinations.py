@@ -208,6 +208,7 @@ def test_local_route_reconciliation_is_idempotent(tmp_path: Path) -> None:
         quarantine_root=tmp_path / "quarantine",
         dry_run=False,
         conflict_quarantine_root=tmp_path / "conflicts",
+        hold_root=tmp_path / "hold",
         rclone_bin="rclone",
         runner=RecordingRcloneMoveRunner(),
     )

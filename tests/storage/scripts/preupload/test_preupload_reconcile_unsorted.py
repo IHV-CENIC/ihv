@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
+import errno
 import json
+import os
 from pathlib import Path
+
+import pytest
 
 from storage.scripts.preupload.preupload_reconcile_rclone import CommandRunner
 from storage.scripts.preupload.preupload_reconcile_unsorted_execution import (
@@ -15,6 +20,9 @@ from storage.scripts.preupload.preupload_reconcile_unsorted_report import (
     load_processed_unsorted_plans,
 )
 from tests.support.subprocess_test_support import RecordingRcloneMoveRunner
+
+
+HOLD_RUN = "IHV-UPLOAD-HOLD/reconcile/20260713T010203Z"
 
 
 def _execution_context(
@@ -31,9 +39,42 @@ def _execution_context(
         sorted_root=sorted_root,
         quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE",
         conflict_quarantine_root=(tmp_path / "IHV-UPLOAD-QUARANTINE/20260713T010203Z"),
+        hold_root=tmp_path / HOLD_RUN,
         dry_run=False,
         rclone_bin="rclone",
         runner=runner,
+    )
+
+
+def _refuse_unlink(path: Path, missing_ok: bool = False) -> None:
+    """Fail the test when reconciliation deletes a local file."""
+
+    del missing_ok
+    raise AssertionError(f"reconcile deleted {path}")
+
+
+def _duplicate_fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
+    """Create one local source whose canonical sorted copy has the same bytes."""
+
+    local_root = tmp_path / "IHV-UPLOAD"
+    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
+    source = local_root / "_unsorted/I360/capture.insv"
+    destination = sorted_root / "H4/capture.insv"
+    source.parent.mkdir(parents=True)
+    destination.parent.mkdir(parents=True)
+    source.write_bytes(b"same")
+    destination.write_bytes(b"same")
+    return local_root, sorted_root, source
+
+
+def _duplicate_plan() -> tuple[ProcessedUnsortedSourcePlan]:
+    """Return the processed-source plan used by the duplicate fixtures."""
+
+    return (
+        ProcessedUnsortedSourcePlan(
+            source_relative=Path("_unsorted/I360/capture.insv"),
+            destination_relatives=(Path("H4/capture.insv"),),
+        ),
     )
 
 
@@ -156,27 +197,18 @@ def test_execute_processed_unsorted_plans_drains_historical_quarantine(
     assert not quarantined.exists()
 
 
-def test_execute_processed_unsorted_plans_removes_identical_duplicate(
+def test_execute_processed_unsorted_plans_holds_identical_duplicate(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A source duplicate is removed only after canonical local bytes match exactly."""
+    """A verified duplicate moves to the run's holding folder and is never deleted."""
 
-    local_root = tmp_path / "IHV-UPLOAD"
-    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
-    source = local_root / "_unsorted/I360/capture.insv"
-    destination = sorted_root / "H4/capture.insv"
-    source.parent.mkdir(parents=True)
-    destination.parent.mkdir(parents=True)
-    source.write_bytes(b"same")
-    destination.write_bytes(b"same")
+    local_root, sorted_root, source = _duplicate_fixture(tmp_path)
+    os.utime(source, ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+    monkeypatch.setattr(Path, "unlink", _refuse_unlink)
 
     rows = execute_processed_unsorted_plans(
-        (
-            ProcessedUnsortedSourcePlan(
-                source_relative=Path("_unsorted/I360/capture.insv"),
-                destination_relatives=(Path("H4/capture.insv"),),
-            ),
-        ),
+        _duplicate_plan(),
         _execution_context(
             tmp_path,
             local_root=local_root,
@@ -185,9 +217,132 @@ def test_execute_processed_unsorted_plans_removes_identical_duplicate(
         ),
     )
 
-    assert [row.action for row in rows] == ["duplicate_removed"]
+    held = tmp_path / HOLD_RUN / "_unsorted/I360/capture.insv"
+    assert [row.action for row in rows] == ["duplicate_held"]
+    assert rows[0].to_dict()["hold_path"] == str(held)
     assert not source.exists()
-    assert destination.read_bytes() == b"same"
+    assert held.read_bytes() == b"same"
+    assert held.stat().st_mtime_ns == 1_700_000_000_000_000_000
+    assert (sorted_root / "H4/capture.insv").read_bytes() == b"same"
+
+
+def test_execute_processed_unsorted_plans_holds_historical_quarantine_duplicates(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Identical quarantine copies keep their quarantine path inside the holding folder."""
+
+    local_root, sorted_root, source = _duplicate_fixture(tmp_path)
+    quarantined = tmp_path / "IHV-UPLOAD-QUARANTINE/20260702T010203Z/_unsorted/I360"
+    quarantined /= "capture.insv"
+    quarantined.parent.mkdir(parents=True)
+    quarantined.write_bytes(b"same")
+    monkeypatch.setattr(Path, "unlink", _refuse_unlink)
+
+    rows = execute_processed_unsorted_plans(
+        _duplicate_plan(),
+        _execution_context(
+            tmp_path,
+            local_root=local_root,
+            sorted_root=sorted_root,
+            runner=lambda _command: None,
+        ),
+    )
+
+    hold = tmp_path / HOLD_RUN
+    held_quarantine = hold / "IHV-UPLOAD-QUARANTINE/20260702T010203Z/_unsorted/I360"
+    held_quarantine /= "capture.insv"
+    assert [row.action for row in rows] == ["duplicate_held", "duplicate_held"]
+    assert [row.hold_path for row in rows] == [
+        str(hold / "_unsorted/I360/capture.insv"),
+        str(held_quarantine),
+    ]
+    assert not source.exists()
+    assert not quarantined.exists()
+    assert held_quarantine.read_bytes() == b"same"
+
+
+def test_execute_processed_unsorted_plans_dry_run_reports_hold_without_changes(
+    tmp_path: Path,
+) -> None:
+    """A dry run names the holding path but leaves every local file in place."""
+
+    local_root, sorted_root, source = _duplicate_fixture(tmp_path)
+    context = _execution_context(
+        tmp_path,
+        local_root=local_root,
+        sorted_root=sorted_root,
+        runner=lambda _command: None,
+    )
+
+    rows = execute_processed_unsorted_plans(
+        _duplicate_plan(), dataclasses.replace(context, dry_run=True)
+    )
+
+    assert [row.action for row in rows] == ["dry_run_duplicate"]
+    assert rows[0].hold_path == str(tmp_path / HOLD_RUN / "_unsorted/I360/capture.insv")
+    assert source.read_bytes() == b"same"
+    assert not (tmp_path / "IHV-UPLOAD-HOLD").exists()
+
+
+def test_execute_processed_unsorted_plans_keeps_source_when_hold_path_exists(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An occupied holding path fails the row and overwrites nothing."""
+
+    local_root, sorted_root, source = _duplicate_fixture(tmp_path)
+    held = tmp_path / HOLD_RUN / "_unsorted/I360/capture.insv"
+    held.parent.mkdir(parents=True)
+    held.write_bytes(b"earlier hold")
+    monkeypatch.setattr(Path, "unlink", _refuse_unlink)
+
+    rows = execute_processed_unsorted_plans(
+        _duplicate_plan(),
+        _execution_context(
+            tmp_path,
+            local_root=local_root,
+            sorted_root=sorted_root,
+            runner=lambda _command: None,
+        ),
+    )
+
+    assert [row.action for row in rows] == ["hold_failed"]
+    assert "already exists" in rows[0].reason
+    assert source.read_bytes() == b"same"
+    assert held.read_bytes() == b"earlier hold"
+
+
+def test_execute_processed_unsorted_plans_keeps_source_when_rename_fails(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failed same-volume rename reports the error and never falls back to a delete."""
+
+    local_root, sorted_root, source = _duplicate_fixture(tmp_path)
+
+    def cross_device_rename(self: Path, target: Path) -> Path:
+        """Fail like a rename across two volumes."""
+
+        raise OSError(errno.EXDEV, os.strerror(errno.EXDEV), str(self), str(target))
+
+    monkeypatch.setattr(Path, "rename", cross_device_rename)
+    monkeypatch.setattr(Path, "unlink", _refuse_unlink)
+
+    rows = execute_processed_unsorted_plans(
+        _duplicate_plan(),
+        _execution_context(
+            tmp_path,
+            local_root=local_root,
+            sorted_root=sorted_root,
+            runner=lambda _command: None,
+        ),
+    )
+
+    assert [row.action for row in rows] == ["hold_failed"]
+    assert os.strerror(errno.EXDEV) in rows[0].reason
+    assert source.read_bytes() == b"same"
+    assert not (tmp_path / HOLD_RUN / "_unsorted/I360/capture.insv").exists()
 
 
 def test_execute_processed_unsorted_plans_recognizes_existing_destination(

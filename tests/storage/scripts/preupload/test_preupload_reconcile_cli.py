@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -100,6 +101,67 @@ def test_reconcile_default_raw_root_uses_the_studio_external_drive(monkeypatch) 
     args = reconcile_cli.parse_args([])
 
     assert Path(args.local_root) == Path("/Volumes/ihv-studio-ext/IHV-UPLOAD")
+
+
+def test_reconcile_holds_duplicates_beside_the_upload_tree(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    """The holding folder defaults to a sibling of the upload tree and accepts an override."""
+
+    monkeypatch.setenv("LOCAL_DIR", str(tmp_path / "IHV-UPLOAD"))
+    monkeypatch.delenv("PREUPLOAD_RECONCILE_HOLD_ROOT", raising=False)
+
+    assert Path(reconcile_cli.parse_args([]).hold_root) == tmp_path / "IHV-UPLOAD-HOLD"
+
+    monkeypatch.setenv("PREUPLOAD_RECONCILE_HOLD_ROOT", str(tmp_path / "hold"))
+
+    assert Path(reconcile_cli.parse_args([]).hold_root) == tmp_path / "hold"
+
+
+def test_main_holds_duplicates_below_the_run_stamp(monkeypatch, tmp_path: Path) -> None:
+    """Each run holds duplicates below reconcile/<run stamp> and records that folder."""
+
+    local_root = tmp_path / "IHV-UPLOAD"
+    local_root.mkdir()
+    copy_report = tmp_path / "sorting-copy-report.json"
+    copy_report.write_text('{"operations": []}')
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(reconcile_cli, "utc_now_compact", lambda: "20261214T174521Z")
+    monkeypatch.setattr(reconcile_cli, "fetch_report", lambda *_args, **_kwargs: copy_report)
+    contexts: list[object] = []
+
+    def fake_execute(_plans, execution):
+        """Record the execution context without moving local files."""
+        contexts.append(execution)
+        return []
+
+    monkeypatch.setattr(
+        reconcile_cli._unsorted_execution,
+        "execute_processed_unsorted_plans",
+        fake_execute,
+    )
+
+    exit_code = reconcile_cli.main(
+        [
+            "--local-root",
+            str(local_root),
+            "--work-dir",
+            str(tmp_path / "work"),
+            "--hold-root",
+            str(tmp_path / "IHV-UPLOAD-HOLD"),
+            "--copy-report-uri",
+            "copy",
+            "--skip-sorted-alignment",
+        ]
+    )
+
+    hold_run = tmp_path / "IHV-UPLOAD-HOLD/reconcile/20261214T174521Z"
+    audit_path = tmp_path / "work/reports/20261214T174521Z/preupload-reconcile-report.json"
+    assert exit_code == 0
+    assert [getattr(context, "hold_root", None) for context in contexts] == [hold_run]
+    assert json.loads(audit_path.read_text())["hold_root"] == str(hold_run)
+    assert not hold_run.exists()
 
 
 def test_required_reconcile_cannot_skip_sorted_alignment(monkeypatch) -> None:
