@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+- Run the sensor API and the alert audit API on sensor image `4912bc02`. The sensor API now
+  exports watchdog metrics, and the alert audit CLI works again.
 - Accept OCI manifests in the registry digest lookup. Since Kaniko pushes builds directly, an
   image on an OCI base got a 404 from the lookup, and the builder reported the pushed image as
   absent.
