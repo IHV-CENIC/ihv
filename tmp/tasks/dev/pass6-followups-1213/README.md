@@ -14,8 +14,8 @@ We approved the four decisions that the sixth pass left open. The pass plan is
 4. [x] Build, smoke-test, pin, and apply each image with changed code, one image for each
    push. Send the Splat session the live Dagster digest. All eight images are live from 09:35
    UTC on December 14.
-5. [x] Reinstall the Mac bundles: the monitor and the ChirpStack watchdog. The nightly upload
-   bundle waits for our decision. See [Mac bundles](#mac-bundles).
+5. [x] Reinstall the Mac bundles: the monitor, the ChirpStack watchdog, and the nightly upload.
+   See [Mac bundles](#mac-bundles).
 
 The alert-audit-backup image waits for the December 14 backup check, so it builds last.
 
@@ -54,9 +54,10 @@ both end.
   `storage/k8s/chirpstack-archive-backup-east-readback.job.yaml` runs
   `/workspace/storage/scripts/archive_readback.py` from a pinned image digest. The full main
   suite passed (8,601 tests, 9 skipped), 309 Dagster tests passed, and `make lint` passed.
-- The Mac reinstall in step 5 leaves the old flat copies under
-  `~/Library/Scripts/ihv/storage/scripts/`. A stale copy can hide a missed path, so the
-  reinstall moves them aside after we approve that.
+- The Mac reinstall in step 5 leaves the old flat copies under `~/Library/Scripts/ihv/`. A
+  stale copy can hide a missed path, so we move them aside after we approve that. The
+  upload-bisync runner still loads the flat `storage/scripts/local_operation_lock.py`, so it
+  needs its own reinstall first.
 - Step 3: the 12 notebook generator modules moved to `sensors/influxdb/notebook_generation/`.
   Only they and the tests import them, and no image stages them, so the move needs no build.
   The 10 runtime modules and `sensor_notebook_home.py` stay at the root. The Hub refreshes the
@@ -93,10 +94,35 @@ The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed 
   watchdog log also showed the cause of that backlog.
   [Deploy](mac/watchdog-deploy.txt) and
   [backlog record](../../sensors/chirpstack-backlog-1214/README.md)
-- We did not reinstall the nightly-upload bundle. Its installed copy is complete in itself, so
-  the `storage/scripts` split does not affect it. Of its 45 files, 12 match the repository, 18
-  changed, and 15 no longer exist. A reinstall ships months of upload changes, so it needs our
-  decision.
+- We reinstalled the nightly-upload bundle at 16:05 UTC on December 14, after we approved it.
+  The weekly checksum audit and the nightly upload had ended, and both agents were idle. The
+  Mac checkout moved from `638e0f33` to `18760b18`, and `storage/macos/install.sh
+  --only-nightly` exited 0. [Install log](mac/nightly-install.log)
+- Before the install, we saved the payload, both plists, and the venv package list in
+  `/Users/ihv/.local/share/ihv/backups/reinstall-20261214-nightly/` on the Mac.
+- The install added 27 files in the new package layout. In the three runner scripts, only the
+  module paths changed. The venv packages, `pyvenv.cfg`, and both plists stay the same. Most
+  module changes are import paths. `upload_baseline_carry.py` split into the carry and plan
+  modules. [Module map](mac/nightly-module-map.txt),
+  [before](mac/nightly-payload-sha256-before.txt), and
+  [after](mac/nightly-payload-sha256-after.txt)
+- With the runner's `PYTHONPATH`, 26 modules imported from the payload on Python 3.14.7, and
+  the three entry modules printed their usage. [Import check](mac/nightly-import-smoke.txt)
+- A plan-only upload with the nightly settings ran from 16:08 to 16:17 UTC. It listed 507,794
+  raw and 242,892 sorted files and selected 0 files to copy, the same as the 10:00 UTC run.
+  [Plan-only log](mac/nightly-plan-only.log)
+- A dry run of the pre-upload reconciler read the same copy report (SHA-256 `624c9453…`) as
+  the 10:00 UTC run. Both runs count 181,562 rows and plan the same 2 moves. Six rows moved
+  from `missing` to `already_reconciled`. [Dry run](mac/nightly-reconcile-dry-run.txt)
+- The 2 moves are the same 2 files on December 12, 13, and 14, so a later step moves them back
+  each day. The old code does the same.
+- The new watchdog runner on Python 3.14.7 found six orphaned Nextcloud chunks (6 GiB) in
+  `IHV-UPLOAD/_unsorted`. They are from March and June, and no file changed after July 27. The
+  old runner on `/usr/bin/python3` reported zero files at each audit, with the same code and
+  settings. The audit calls `os.walk` without `onerror`, so a folder that launchd cannot read
+  reads as empty. The check fails from 13:56 UTC. A deferred audit during bisync reports
+  `ok`, so a new failure transition goes out about every 20 minutes.
+  [Finding](mac/watchdog-nextcloud-1214.txt)
 
 ### 1. Dagster
 
@@ -192,6 +218,9 @@ The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed 
   the schedule stays active. The first run on the new image starts at 10:13 UTC.
   [Before](s3-mirror/cronjob-before.json), [patch](s3-mirror/patch.json), and
   [apply](s3-mirror/apply.log)
+- The first East mirror run on `55de47c5` passed from 10:13 to 11:04:37 UTC on December 14. Its
+  receipt lists 1,030,450 files and 8,945,685,345,241 bytes, with no errors.
+  [Summary](s3-mirror/first-run-summary.txt) and [log](s3-mirror/first-run.log)
 
 ### 7. Failure runtime
 
@@ -227,6 +256,13 @@ The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed 
   object. [Read-back](failure-runtime/move/readback.txt)
 - The new PurpleAir Pod started at 09:18:16. Its init container ran `5774be45` and exited 0, and
   its first cycle succeeded in 2.4 seconds. [Pod log](failure-runtime/move/purpleair-pod-log.txt)
+- The first runs of groups 1 and 2 on `5774be45` passed from 09:20 to 11:00 UTC, except the
+  ChirpStack archive dead-man at 09:20. It failed on the Mac delivery backlog, as before the
+  move. Its runs passed again after the drain at 11:34 UTC, and from 13:56 UTC they repeat the
+  Mac watchdog's Nextcloud failure in [Mac bundles](#mac-bundles). The watcher lists the PurpleAir
+  Deployment as pending only because its Pod label differs.
+  [Group 1](failure-runtime/move/first-runs/group1.txt) and
+  [group 2](failure-runtime/move/first-runs/group2.txt)
 - The saved live objects for a rollback stay on the workstation in `failure-runtime/move/group*/`,
   outside Git. Group 6 in `groups.txt` names only the mirror-refresh CronJob for the first-run
   watch, so `patch_runtime.py` must not run it.

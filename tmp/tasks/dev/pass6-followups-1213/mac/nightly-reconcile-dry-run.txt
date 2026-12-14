@@ -1,0 +1,17 @@
+Pre-upload reconcile stage: report-directory started at 2026-12-14T16:17:42.789455Z
+Pre-upload reconcile stage: report-directory completed at 2026-12-14T16:17:42.858196Z
+Pre-upload reconcile stage: report-fetch started at 2026-12-14T16:17:42.858239Z
+Pre-upload reconcile stage: report-fetch completed at 2026-12-14T16:17:48.649290Z
+Pre-upload reconcile stage: processed-unsorted started at 2026-12-14T16:17:48.649334Z
+2026/12/14 08:17:51 NOTICE: DJI_202512131639_004_Timestamp.MRK: Skipped move as --dry-run is set (size 37.793Ki)
+2026/12/14 08:17:51 NOTICE: DJI_20260219124908_0001_D_point0.MP4: Skipped move as --dry-run is set (size 1.633Gi)
+Pre-upload reconcile stage: processed-unsorted completed at 2026-12-14T16:18:25.921058Z
+Pre-upload reconcile stage: sorted-alignment started at 2026-12-14T16:18:25.921134Z
+Pre-upload reconcile stage: sorted-alignment completed at 2026-12-14T16:19:47.042362Z
+Pre-upload reconcile stage: baseline-carry started at 2026-12-14T16:19:47.042389Z
+Pre-upload reconcile stage: baseline-carry completed at 2026-12-14T16:19:48.394945Z
+Pre-upload reconcile stage: audit-write started at 2026-12-14T16:19:48.660998Z
+Pre-upload reconcile stage: audit-write completed at 2026-12-14T16:19:49.109325Z
+Pre-upload reconcile report: /Volumes/ihv-studio-ext/.ihv-preupload-reconcile/reports/20261214T161742Z/preupload-reconcile-report.json
+Summary: already_reconciled=179405, dry_run=2, missing=2155
+Dry run only; no local files were moved.

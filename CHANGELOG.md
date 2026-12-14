@@ -2,6 +2,10 @@
 
 ## 2026-12-14
 
+- Reinstall the Mac nightly-upload bundle on the `storage/scripts` subfolders. A plan-only
+  upload selected 0 files, and a dry run of the pre-upload reconciler planned the same moves as
+  the last nightly run. The new watchdog runner exposed six orphaned Nextcloud chunks that the
+  old runner could not see. [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)
 - Close the Mac archive delivery backlog item. The replay sent the last waiting LoRaWAN rows,
   and the ThingsBoard freshness and `delivery-backlog` alerts cleared by 11:34:30 UTC on
   December 14. [Record](tmp/tasks/sensors/chirpstack-backlog-1214/README.md#drain-end)

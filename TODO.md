@@ -8,6 +8,21 @@ done.
 
 ### Urgent
 
+- [WAIT] Stop the Mac watchdog's Nextcloud check from alerting about every 20 minutes. From
+  13:56 UTC on December 14, the check `nextcloud-temp-files` fails on six orphaned Nextcloud
+  chunks (6 GiB) in `IHV-UPLOAD/_unsorted`. They are from four DJI video uploads in March and
+  June that never completed. The old runner on `/usr/bin/python3` read zero files with the same
+  code, and the audit walk drops read errors, so the chunks stayed hidden until the runner
+  moved to `upload-venv` on December 14. Each bisync run defers the audit and reports `ok`, so
+  each later audit sends a new failure, and the cluster dead-man repeats it.
+  [Finding](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-1214.txt) Wait: our
+  decision on the six chunks and on the watchdog fix.
+  - [ ] Decide what to do with the six chunks. No complete copy of the four videos is on the
+        disk. S3 holds the same chunks under `IHV_UPLOAD/_unsorted`.
+  - [ ] Keep the last audit result while an audit is deferred, so a deferral does not read as a
+        recovery.
+  - [ ] Fail the audit when a folder cannot be read: give `os.walk` an `onerror` handler.
+
 - [x] Stop the nightly Splat discovery step from copying the whole reports prefix. Each
       `map_splat_workflow_job` run since November 27 failed in `map_splat_01_discovery`. The
       step reads one sorted media report, but `read_json_reports` copied the parent prefix with
@@ -823,12 +838,11 @@ done.
   - [x] Decide on the images, the Mac bundles, the folder splits, and the deletion candidate.
         We approved all of them on December 13. The follow-up item below owns the work.
 
-<!-- working-on: Do the work we approved after the sixth simplify pass -->
-
-- [/] Do the work we approved after the sixth simplify pass: delete the unused urllib3 adapter,
-  split `storage/scripts` and the `sensors/influxdb` notebook modules into subfolders, build,
-  pin, and apply the images with changed code, and reinstall the Mac bundles.
-  [Plan](tmp/tasks/dev/pass6-followups-1213/README.md)
+- [WAIT] Do the work we approved after the sixth simplify pass: delete the unused urllib3
+  adapter, split `storage/scripts` and the `sensors/influxdb` notebook modules into subfolders,
+  build, pin, and apply the images with changed code, and reinstall the Mac bundles.
+  [Plan](tmp/tasks/dev/pass6-followups-1213/README.md) Wait: the first runs through 10:30 UTC
+  on December 15, and our approval to move the old Mac copies aside.
   - [x] Delete `install_urllib3_service_account_ssl_context`, its marker, and its test.
   - [x] Split `storage/scripts` into subfolders by role: `nightly_upload/`, `preupload/`,
         `locks/`, `s3_mount/`, `s3_admin/`, and `regional_reports/`. The three ChirpStack
@@ -846,9 +860,23 @@ done.
   - [x] Reinstall the Mac monitor and ChirpStack watchdog bundles. Both run the pushed code
         from 03:12 UTC on December 14.
         [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)
-  - [WAIT] Reinstall the Mac nightly-upload bundle. Its installed copy is older than the
-    `storage/scripts` split and still runs. Of its 45 files, 18 changed and 15 no longer exist
-    in the repository. Wait: our decision, because a reinstall ships months of upload changes.
+  - [x] Reinstall the Mac nightly-upload bundle. Done at 16:05 UTC on December 14. A plan-only
+        upload selected 0 files, and a dry run of the pre-upload reconciler planned the same 2
+        moves as the 10:00 UTC run.
+        [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)
+  - [WAIT] Record the first runs on failure runtime `5774be45` and alert-audit-backup
+    `60da3439`, and the first nightly upload on the new bundle. Groups 1 and 2 and the East
+    mirror passed. Wait: the backups, restart senders, sorter, and upload through 10:30 UTC on
+    December 15.
+  - [WAIT] Move the old flat copies in `~/Library/Scripts/ihv/` on the Mac aside. First
+    reinstall the upload-bisync runner, which still loads the flat
+    `storage/scripts/local_operation_lock.py`. Wait: our approval.
+
+- [ ] Find what moves two files back each day, so the nightly pre-upload reconciler stops
+      moving them again. On December 12, 13, and 14 it moved the same two files,
+      `DJI_202512131639_004_Timestamp.MRK` and `DJI_20260219124908_0001_D_point0.MP4`, into
+      `probably dupes - m3m/`.
+      [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)
 
 - [x] Finish the reorganization items that waited on our decisions. We chose to rename `GIS/`
       to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
@@ -924,9 +952,8 @@ done.
       checkout at `1271ef52`. Both commits are on their remotes.
       [Evidence](tmp/tasks/dev/close-open-items-1211/README.md)
 
-- [WAIT] Give the five remaining `storage/scripts/align_local_sorted_to_s3_*` modules names
-  that match their only user, the Mac nightly pre-upload reconciler. Wait: the Mac installer
-  run in the subtask.
+- [x] Give the five remaining `storage/scripts/align_local_sorted_to_s3_*` modules names that
+      match their only user, the Mac nightly pre-upload reconciler. Done December 14.
   - [x] Merge the five modules into
         `storage/scripts/preupload/preupload_reconcile_sorted_plan.py`.
         `preupload_reconcile_sorted.py` runs the plan, and the installer copies the new file. A
@@ -934,11 +961,12 @@ done.
         and the skip branch of the retired manual command. The plan CSV and the plan counts
         stay the same. The review-action plan and moves files keep their
         `align_local_sorted_to_s3_` names.
-  - [WAIT] Run `storage/macos/install_macos_support.sh` on the Mac again, so the nightly upload
-    gets `preupload_reconcile_sorted_plan.py`. Until then the Mac runs its installed copies,
-    which stay consistent with each other. The installer does not remove old files, so the five
-    old modules and `align_local_sorted_to_s3_folder_structure.py` stay there. Nothing imports
-    them. Wait: our installer run on the Mac.
+  - [x] Run the Mac installer again, so the nightly upload gets
+        `preupload_reconcile_sorted_plan.py`. Done at 16:05 UTC on December 14 with
+        `storage/macos/install.sh --only-nightly`. A dry run of the reconciler ran the sorted
+        alignment from the new module and passed. The installer does not remove old files, so
+        the five old modules and `align_local_sorted_to_s3_folder_structure.py` stay on the Mac
+        with the other flat copies. Nothing imports them.
 
 - [WAIT] Rebuild and pin the images that hold code from the December 9 simplify pass. Each
   slice kept behavior, so the running images stay correct until then. The

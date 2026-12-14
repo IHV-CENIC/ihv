@@ -1,0 +1,4 @@
+3.14.7 26 modules imported from the payload; 0 from elsewhere
+storage.scripts.locks.local_operation_lock --help rc=0
+storage.scripts.nightly_upload.nightly_upload_state --help rc=0
+storage.scripts.preupload.reconcile_backup_before_upload --help rc=0

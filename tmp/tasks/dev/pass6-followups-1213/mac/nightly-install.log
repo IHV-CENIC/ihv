@@ -1,0 +1,22 @@
+Existing env file found: /Users/ihv/.config/ihv/upload.env (not modified)
+Requirement already satisfied: boto3<2,>=1.43.74 in /Users/ihv/Library/Scripts/ihv/upload-venv/lib/python3.14/site-packages (1.43.93)
+Requirement already satisfied: botocore<1.44.0,>=1.43.93 in /Users/ihv/Library/Scripts/ihv/upload-venv/lib/python3.14/site-packages (from boto3<2,>=1.43.74) (1.43.93)
+Requirement already satisfied: jmespath<2.0.0,>=0.7.1 in /Users/ihv/Library/Scripts/ihv/upload-venv/lib/python3.14/site-packages (from boto3<2,>=1.43.74) (1.1.0)
+Requirement already satisfied: s3transfer<0.20.0,>=0.19.0 in /Users/ihv/Library/Scripts/ihv/upload-venv/lib/python3.14/site-packages (from boto3<2,>=1.43.74) (0.19.2)
+Requirement already satisfied: python-dateutil<3.0.0,>=2.1 in /Users/ihv/Library/Scripts/ihv/upload-venv/lib/python3.14/site-packages (from botocore<1.44.0,>=1.43.93->boto3<2,>=1.43.74) (2.9.0.post0)
+Requirement already satisfied: urllib3!=2.2.0,<3,>=1.25.4 in /Users/ihv/Library/Scripts/ihv/upload-venv/lib/python3.14/site-packages (from botocore<1.44.0,>=1.43.93->boto3<2,>=1.43.74) (2.7.0)
+Requirement already satisfied: six>=1.5 in /Users/ihv/Library/Scripts/ihv/upload-venv/lib/python3.14/site-packages (from python-dateutil<3.0.0,>=2.1->botocore<1.44.0,>=1.43.93->boto3<2,>=1.43.74) (1.17.0)
+
+[notice] A new release of pip is available: 26.2.1 -> 26.3.1
+[notice] To update, run: /Users/ihv/Library/Scripts/ihv/upload-venv/bin/python3 -m pip install --upgrade pip
+Installed plist: /Users/ihv/Library/LaunchAgents/com.ihv.nightly-upload.plist
+Installed plist: /Users/ihv/Library/LaunchAgents/com.ihv.checksum-audit.plist
+Loaded agent: com.ihv.nightly-upload
+Loaded agent: com.ihv.checksum-audit
+
+Installation complete.
+
+Existing configuration retained:
+    /Users/ihv/.config/ihv/upload.env
+
+The selected agents were reinstalled with that configuration. No fresh-setup steps are needed.

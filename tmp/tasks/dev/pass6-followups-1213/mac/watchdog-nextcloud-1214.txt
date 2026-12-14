@@ -1,0 +1,38 @@
+Mac watchdog check nextcloud-temp-files, December 14, 2026 (times UTC)
+
+Non-deferred audits (checked_at, ok, temporary_file_count, orphan_file_count):
+2026-12-13T07:49:48  ok     0  0   old bundle, /usr/bin/python3 3.9.6
+2026-12-13T13:50:30  ok     0  0   old bundle
+2026-12-13T19:51:08  ok     0  0   old bundle
+2026-12-14T01:53:14  ok     0  0   old bundle
+                                   03:12:32 watchdog reinstall, runner moved to upload-venv 3.14.7
+2026-12-14T07:56:11  ok     6  0   6 aged candidates in 4 transfer groups await confirmation
+2026-12-14T13:56:41  FAIL   6  6   6 orphaned chunks, 4 groups, 6,442,450,944 bytes,
+                                   complete counterparts=0, missing counterparts=4
+
+Code and settings: the old and new _nextcloud_temp_file_check bodies are the same except for
+type names. storage nextcloud_temp_files.py is byte-identical. IHV_NEXTCLOUD_UNSORTED_ROOT,
+IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS (21600), and IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS
+(86400) are the same in the old and new environment files.
+
+The six chunk files (relative to /Volumes/ihv-studio-ext/IHV-UPLOAD/_unsorted):
+birth 2026-03-25T12:04:06Z  ctime 2026-07-27T17:18:45Z  M3M/DJI_202603251254_002/DJI_20260325125705_0001_D_point0.MP4-chunking-2453901686-4-{0,1,2}
+birth 2026-06-26T09:51:01Z  ctime 2026-07-27T17:19:42Z  M3M/DJI_202606261026_001/DJI_20260626104359_0003_F_point182.MP4-chunking-4001848941-4-0
+birth 2026-06-26T10:26:19Z  ctime 2026-07-27T17:19:42Z  M3M/DJI_202606261057_002/DJI_20260626112237_0004_F_point533.MP4-chunking-2020042361-2-0
+birth 2026-06-26T12:09:38Z  ctime 2026-07-27T17:19:43Z  M3M/DJI_202606261243_006/DJI_20260626130340_0003_F_point218.MP4-chunking-2781954106-3-0
+Each file is 1,073,741,824 bytes. No file changed after July 27, so the files were present
+during every old audit. The bisync filters exclude *-chunking-*-*-*. The S3 prefix
+IHV_UPLOAD/_unsorted holds the same six chunk objects with the same times.
+
+os.walk test over SSH (onerror recorded):
+3.9.6  dirs 424 files 83794 chunks 6 walk errors 0
+3.14.7 dirs 424 files 83794 chunks 6 walk errors 0
+The SSH session has volume access for both interpreters, so this test does not show the
+launchd privacy context. The audit calls os.walk(root) without onerror, so an unreadable root
+or folder is skipped and reads as zero files.
+
+Alert transitions: a deferred audit (bisync or nightly upload running) returns ok=True, so the
+check alternates. The watchdog wrote a failure transition at 13:56:44, 14:05:07, 14:24:59,
+14:44:53, 15:04:46, 15:23:53, 15:42:56, and 16:03:07, each after a deferred pass. Email is off,
+so each line reads "SMTP alerting suppressed". The cluster dead-man repeats the same failure
+from the Mac heartbeat, for example the runs at 16:15, 16:16, and 16:17.

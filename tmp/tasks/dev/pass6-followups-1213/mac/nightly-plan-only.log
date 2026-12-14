@@ -1,0 +1,28 @@
+Source:  /Volumes/ihv-studio-ext/IHV-UPLOAD
+Target:  s3://ihv-cenic/IHV_UPLOAD/
+Sorted source: /Volumes/ihv-studio-ext/IHV/SORTED
+Sorted target: s3://ihv-cenic/IHV/SORTED/
+{"stage": "local-list", "source": "/Volumes/ihv-studio-ext/IHV-UPLOAD/"}
+2026/12/14 08:08:08 NOTICE: _reference/sensor-reference/dragino-OTA-Firmware/OTA_Update.app/Contents/Resources/OTA_Runtime/base_library.zip: Can't follow symlink without -L/--copy-links
+{"stage": "remote-list", "source_files": 507794}
+{"stage": "remote-list", "listed": 62666}
+{"stage": "remote-list", "listed": 152909}
+{"stage": "remote-list", "listed": 243176}
+{"stage": "remote-list", "listed": 322337}
+{"stage": "remote-list", "listed": 425972}
+{"stage": "remote-list", "listed": 528142}
+{"stage": "remote-list", "listed": 654500}
+{"stage": "remote-list", "listed": 716408}
+{"stage": "remote-list", "listed": 786987}
+{"stage": "metadata-check", "requests": 0, "workers": 32}
+{"stage": "legacy-baseline", "established": 0, "reused": 166500}
+{"stage": "upload-plan", "source_files": 507794, "selected_files": 0, "selected_bytes": 0}
+{"stage": "local-list", "source": "/Volumes/ihv-studio-ext/IHV/SORTED/"}
+{"stage": "remote-list", "source_files": 242892}
+{"stage": "remote-list", "listed": 74311}
+{"stage": "remote-list", "listed": 154126}
+{"stage": "remote-list", "listed": 212586}
+{"stage": "metadata-check", "requests": 0, "workers": 32}
+{"stage": "legacy-baseline", "established": 0, "reused": 72732}
+{"stage": "upload-plan", "source_files": 242892, "selected_files": 0, "selected_bytes": 0}
+OK: upload complete

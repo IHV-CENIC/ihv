@@ -1,0 +1,40 @@
+common/__init__.py                                           -> (gone)
+common/json_helpers.py                                       -> common/io/json_helpers.py                                              25
+common/time_helpers.py                                       -> common/values/time_helpers.py                                          0
+scripts/__init__.py                                          -> (gone)
+scripts/json_helpers.py                                      -> common/io/json_helpers.py                                              32
+scripts/s3_cli.py                                            -> common/s3/cli.py                                                       0
+scripts/s3_object_metadata.py                                -> common/s3/object_metadata.py                                           0
+scripts/s3_uri.py                                            -> common/s3/uri.py                                                       17
+scripts/time_helpers.py                                      -> common/values/time_helpers.py                                          0
+storage/__init__.py                                          -> (gone)
+storage/s3_cli.py                                            -> common/s3/cli.py                                                       0
+storage/s3_copy_receipt.py                                   -> common/s3/copy_receipt.py                                              0
+storage/s3_object_metadata.py                                -> common/s3/object_metadata.py                                           0
+storage/s3_uri.py                                            -> common/s3/uri.py                                                       0
+storage/scripts/__init__.py                                  -> storage/scripts/__init__.py                                            0
+storage/scripts/align_local_sorted_to_s3_contracts.py        -> (gone)
+storage/scripts/align_local_sorted_to_s3_folder_structure.py -> (gone)
+storage/scripts/align_local_sorted_to_s3_inventory.py        -> (gone)
+storage/scripts/align_local_sorted_to_s3_matching.py         -> (gone)
+storage/scripts/align_local_sorted_to_s3_planning.py         -> (gone)
+storage/scripts/align_local_sorted_to_s3_report.py           -> (gone)
+storage/scripts/local_files.py                               -> storage/scripts/preupload/local_files.py                               22
+storage/scripts/local_operation_lock.py                      -> storage/scripts/locks/local_operation_lock.py                          2
+storage/scripts/nightly_upload_policy.py                     -> storage/scripts/nightly_upload/nightly_upload_policy.py                0
+storage/scripts/nightly_upload_state.py                      -> storage/scripts/nightly_upload/nightly_upload_state.py                 4
+storage/scripts/preupload_reconcile_local.py                 -> storage/scripts/preupload/preupload_reconcile_local.py                 4
+storage/scripts/preupload_reconcile_rclone.py                -> storage/scripts/preupload/preupload_reconcile_rclone.py                4
+storage/scripts/preupload_reconcile_reports.py               -> storage/scripts/preupload/preupload_reconcile_reports.py               0
+storage/scripts/preupload_reconcile_runtime.py               -> (gone)
+storage/scripts/preupload_reconcile_sorted.py                -> storage/scripts/preupload/preupload_reconcile_sorted.py                15
+storage/scripts/preupload_reconcile_unsorted.py              -> (gone)
+storage/scripts/preupload_reconcile_unsorted_candidates.py   -> storage/scripts/preupload/preupload_reconcile_unsorted_candidates.py   0
+storage/scripts/preupload_reconcile_unsorted_execution.py    -> storage/scripts/preupload/preupload_reconcile_unsorted_execution.py    0
+storage/scripts/preupload_reconcile_unsorted_report.py       -> storage/scripts/preupload/preupload_reconcile_unsorted_report.py       13
+storage/scripts/reconcile_backup_before_upload.py            -> storage/scripts/preupload/reconcile_backup_before_upload.py            29
+storage/scripts/s3_operation_lock.py                         -> storage/scripts/locks/s3_operation_lock.py                             6
+storage/scripts/s3_operation_lock_stores.py                  -> storage/scripts/locks/s3_operation_lock_stores.py                      2
+storage/scripts/upload_baseline_carry.py                     -> storage/scripts/nightly_upload/upload_baseline_carry.py                192
+storage/scripts/upload_baseline_paths.py                     -> storage/scripts/nightly_upload/upload_baseline_paths.py                0
+storage/scripts/upload_metadata.py                           -> storage/scripts/nightly_upload/upload_metadata.py                      0
