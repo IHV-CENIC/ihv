@@ -1,0 +1,12 @@
+usage: python -m ingestion.sorter.sort_unsorted_media_by_block
+       [-h] [--unsorted-root UNSORTED_ROOT] [--date DATE] [--output OUTPUT]
+       [--json-output JSON_OUTPUT]
+       [--progress-json-output PROGRESS_JSON_OUTPUT]
+       [--previous-json PREVIOUS_JSON] [--max-files-per-set MAX_FILES_PER_SET]
+sorter help exit 0
+aws-cli/2.36.25 Python/3.14.6 Linux/6.8.0-155-generic exe/x86_64.debian.13
+13.59
+rclone v1.75.0
+imported ingestion.sorter.sort_unsorted_media_by_block
+imported psycopg2
+smoke ok

@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- Pinned and applied sorter image `8e7d7062`, with the sixth simplify pass. The nightly sorter
+  CronJob took it at 02:25 UTC on December 14. Its next run is at 09:00 UTC.
+  [Record](tmp/tasks/dev/pass6-followups-1213/README.md#2-sorter)
 - Pinned and applied Dagster image `5de23696`. It holds the sixth simplify pass, the
   `storage/scripts` lock move, and the Splat `route_intervals` change. The webserver and daemon
   took it at 02:16 UTC on December 14. The run-node profile now leaves out `ry-gpu-08`.

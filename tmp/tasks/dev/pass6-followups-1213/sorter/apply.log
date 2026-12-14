@@ -1,0 +1,4 @@
+Installed CronJob: ihv-sort-unsorted-nightly
+Schedule: 0 1 * * * (America/Los_Angeles)
+Image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sort-unsorted@sha256:8e7d7062ddfc8ccc8c281ecf19c24345ca073416505076f09939fda6b1df2aad
+Namespace: ihv-cenic

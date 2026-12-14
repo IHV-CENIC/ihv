@@ -79,3 +79,18 @@ both end.
   errors, and the daemon's instance file names `ry-gpu-08`. [Apply](dagster/apply.log),
   [rollout](dagster/rollout.txt), and [daemon log](dagster/daemon-log.txt)
 
+### 2. Sorter
+
+- Pipeline 97701 built `ihv-sort-unsorted@sha256:8e7d7062…` from `e072e4e2`.
+  [Image record](sorter/sorter.json)
+- A smoke Job printed the sorter `--help` and ran the AWS CLI, ExifTool 13.59, and rclone
+  1.75.0. The sorter module and `psycopg2` import. [Log](sorter/smoke.log) and
+  [Job](sorter/smoke.yaml)
+- A `kubectl` shim ran the installer with `kubectl diff` in place of `apply`. At the old pin the
+  render matched the live CronJob. At the new pin only the image line changed. The installer
+  sends `kubectl` output to `/dev/null`, so the shim writes its diff to stderr.
+  [Diff](sorter/kubectl-diff.txt)
+- At 02:25 UTC on December 14 the installer updated `ihv-sort-unsorted-nightly`. No sorter Job
+  was active. The next run is at 01:00 Pacific, 09:00 UTC. [Before](sorter/cronjob-before.json)
+  and [apply](sorter/apply.log)
+
