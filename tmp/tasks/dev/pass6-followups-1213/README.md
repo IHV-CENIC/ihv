@@ -20,17 +20,28 @@ The alert-audit-backup image waits for the December 14 backup check, so it build
 
 ## Images to build
 
-| Image | Reason |
-| --- | --- |
-| Dagster | Pass slices 1 and 2, the Splat commit `22aacc6b`, step 1, step 2 |
-| sorter | Pass slice 2 |
-| collectors and reconciliation | Pass slices 3 and 7 |
-| failure-runtime | Pass slices 4 and 5, step 1 |
-| s3-mirror | Pass slices 4, 5, 9, and 10 |
-| CVAT semantic launcher | Pass slice 8 |
-| operations | Step 1, step 2 if it moves operations scripts |
-| sensor ingestion (`Dockerfile.python`) | Step 1 |
-| alert-audit-backup | Pass slices 4 and 5, last, after the December 14 check |
+Each push builds one image (`REVIEW_IMAGE_FILTER`). A build needs a new commit on `main`, so
+the pin commit of one image goes out with the filter of the next image.
+
+| Order | CI name                  | Pins                                                                 | Live move                                   |
+| ----: | ------------------------ | -------------------------------------------------------------------- | ------------------------------------------- |
+|     1 | `dagster`                | `MAP_DAGSTER_IMAGE` in `ingestion/deploy/runtime-images.env`         | Render, `kubectl diff`, apply               |
+|     2 | `sorter`                 | `SORTER_IMAGE` in `ingestion/deploy/runtime-images.env`              | The installer, before 09:00 UTC             |
+|     3 | `collectors`             | The PurpleAir Deployment, the weather CronJob, and the fixture       | `kubectl diff`, apply                       |
+|     4 | `sensor-reconciliation`  | `sensors/config/runtime-images.env`                                  | None: the Jobs run on demand                |
+|     5 | `cvat-semantic-launcher` | `vision/k8s/cvat-semantic-launcher.yaml`                             | `kubectl diff`, apply                       |
+|     6 | `s3-mirror`              | The mirror, readback, and S3-to-CephFS manifests in `storage/k8s/`   | Between runs                                |
+|     7 | `failure-runtime`        | 40 references                                                        | After the December 14 first runs            |
+|     8 | `alert-audit-backup`     | 11 references                                                        | After the December 14 check                 |
+
+Images that need no build: the operations image (step 2 changed only the source paths of three
+byte-identical scripts), and the Influx runtime and Splat trainer images (step 1 deleted an
+unused function). The sensor notebook image stages no moved module.
+
+The failure runtime moved to `498566eb` at 08:15 UTC on December 13. Its daily copies and CVAT
+backend backups first run on it from 03:43 to 06:27 UTC on December 14, and the
+alert-audit-backup check runs from 04:31 to 09:11 UTC. The failure-runtime move waits until
+both end.
 
 ## Progress
 
