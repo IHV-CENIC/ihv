@@ -106,6 +106,28 @@ spec:
               JavaScript and TBEL calls in 5 minutes. A failed script sends its message to the
               Failure branch, which can skip storage. Check the rule-engine and
               thingsboard-native-js logs.
+        # A Pod whose consumer stops adds no failed or timed-out count. On December 14 each Pod
+        # processed at least 64 Main messages in every 10 minutes, so an empty 15-minute window
+        # is a fault while another Pod still processes. A stop of all input is left to the
+        # ThingsBoard freshness alert.
+        - alert: IHVThingsBoardRuleEngineStalled
+          expr: >-
+            sum by (pod) (increase(ruleEngine_Main_total{namespace="nrp-thingsboard",statsName="totalMsgs"}[15m])) == 0
+            and on ()
+            sum(increase(ruleEngine_Main_total{namespace="nrp-thingsboard",statsName="totalMsgs"}[15m])) > 0
+          for: 10m
+          labels:
+            namespace: nrp-thingsboard
+            team: ihv
+            severity: critical
+            runbook: ihv-monitoring
+          annotations:
+            summary: ThingsBoard rule-engine Pod {{ $labels.pod }} processes no Main messages
+            description: >-
+              Rule-engine Pod {{ $labels.pod }} processed no message of the Main queue in 15
+              minutes, while the other rule-engine Pods processed messages. The devices of its
+              partitions get no new ThingsBoard telemetry, and no failed or timed-out count
+              shows it. Check its log, and restart the Pod if its consumer does not recover.
         - alert: IHVThingsBoardRuleEngineMetricsMissing
           expr: >-
             absent(up{namespace="nrp-thingsboard",job="thingsboard-native-rule-engine-metrics"} == 1)

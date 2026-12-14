@@ -220,8 +220,10 @@ watch it:
   check.
 - `IHVThingsBoardRuleEngineFailing` and `IHVThingsBoardRuleScriptFailing` read the queue and
   script counters of each rule-engine Pod. They name the Pod that fails messages, also when the
-  other Pods keep storing data. `IHVThingsBoardRuleEngineMetricsMissing` fires when Prometheus
-  cannot scrape a rule-engine Pod. See
+  other Pods keep storing data. `IHVThingsBoardRuleEngineStalled` names a Pod that processes no
+  Main message in 15 minutes while another Pod still processes.
+  `IHVThingsBoardRuleEngineMetricsMissing` fires when Prometheus cannot scrape a rule-engine
+  Pod. See
   [the native ThingsBoard README](../../sensors/thingsboard/k8s/native/README.md#rule-engine-alerts).
 
 On December 12, 2026 a rule-engine Pod refused LoRaWAN messages for 40 hours while every Pod

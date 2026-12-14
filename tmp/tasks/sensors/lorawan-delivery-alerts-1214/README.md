@@ -64,9 +64,9 @@ prometheus-k8s-1 rules [('IHVThingsBoardLoRaWANStale', 'pending', 'ok'), ('IHVTh
 
 The stale alert fired, and the email bridge sent it. The alert audit row
 `22f5c68d-972b-4e7b-9156-95c661562063` shows `smtp-accepted` at 06:21:33 UTC for
-`IHVThingsBoardLoRaWANStale`, to our three addresses. The alert clears when ThingsBoard is again
-within 30 minutes of the current time. Until then, the digest every 4 hours lists it among the
-firing critical alerts.
+`IHVThingsBoardLoRaWANStale`, to our three addresses. The alert clears when ThingsBoard is
+again within 30 minutes of the current time. Until then, the digest every 4 hours lists it
+among the firing critical alerts.
 
 The repository audit CLI failed for this check with `No module named 'common.postgres'`. Its
 remote code imports `common.postgres.runtime`, and neither live sensor API image has that path.
@@ -76,8 +76,8 @@ same read-only query with the audit Pod's import path.
 
 ## Slice 2: per-sink delivery checks
 
-Commit `5840fdf7` adds `watchdog_delivery_checks`. We ran its query read-only on the Mac
-before the deploy. It took 46 ms during the drain and returned these counts:
+Commit `5840fdf7` adds `watchdog_delivery_checks`. We ran its query read-only on the Mac before
+the deploy. It took 46 ms during the drain and returned these counts:
 
 ```text
 thingsboard   failing_rows=0 overdue_rows=8528 successes=536 failures=0
@@ -86,8 +86,8 @@ postgres_http failing_rows=0 overdue_rows=0    successes=77  failures=0
 ```
 
 We deployed the watchdog from a clean worktree at `5840fdf7` with
-`sensors/chirpstack/deploy_local_archive_watchdog.sh`. It finished at 06:39:47 UTC. The first run
-returned 22 checks:
+`sensors/chirpstack/deploy_local_archive_watchdog.sh`. It finished at 06:39:47 UTC. The first
+run returned 22 checks:
 
 ```text
 delivery-backlog False | deliveries pending=8562, in_progress=1, blocked=0, outstanding=8563, oldest=94730.4s
@@ -121,8 +121,8 @@ alerts now stand down while their heartbeat is younger than 180 seconds.
 The code review changed three points before the commit:
 
 - The rules do not read the heartbeat age. The email bridge sends recovery emails, so an age
-  limit would make every failed check look recovered when the watchdog stops. A stale
-  heartbeat now keeps its last failed checks, and the dead-man alerts on the age.
+  limit would make every failed check look recovered when the watchdog stops. A stale heartbeat
+  now keeps its last failed checks, and the dead-man alerts on the age.
 - The rules read both heartbeats. The backup dead-man stands down while its heartbeat is fresh,
   so a backup check must also alert when only the backup heartbeat names it.
 - The exported age adds any delay between the Mac observation and the receipt, as the dead-man
@@ -238,3 +238,25 @@ The expression returns one row for each Pod and queue, and each rule has no erro
   a few minutes can fire the alert. The native README states this.
 - The queue regex occurs three times in the manifest. The test helpers repeat the resource
   names and the promtool input shape.
+
+## Slice 6: stalled rule-engine Pod
+
+The first follow-up above asks for an alert on a Pod whose consumer stops. The scrape keeps no
+Kafka lag, so `IHVThingsBoardRuleEngineStalled` uses the progress of `totalMsgs` on the Main
+queue. It fires when one Pod processes no Main message in 15 minutes while the Pods together
+still process, for 10 minutes. A stop of all input stays with the freshness alert.
+
+Range queries from 08:02 to 19:50 UTC on December 14, at 1-minute steps:
+
+| Pod     | Lowest Main count in 10 minutes | Lowest in 15 minutes |
+| ------- | ------------------------------- | -------------------- |
+| `4q4lj` | 132.2                           | 209.9                |
+| `njppd` | 64.4                            | 93.4                 |
+
+The full alert expression returned no series over the same 13 hours. Promtool tests cover a
+stall that is still pending at minute 30 and fires at minute 36, a slow Pod with one message
+each minute, and two idle Pods.
+
+We saved the live PrometheusRule as
+[prometheusrule-before-stalled.yaml](prometheusrule-before-stalled.yaml) and applied the
+manifest at 19:55:45 UTC. The server diff added only the new rule.

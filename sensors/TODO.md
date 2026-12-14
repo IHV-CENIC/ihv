@@ -65,10 +65,12 @@ in a fresh checkout.
   - [x] Enable ThingsBoard rule-engine metrics and alert on rule failures. The rolling restart
         ended at 07:39:44 UTC on December 14, and the scrape and three rules went live at
         07:59:59 UTC. Both Prometheus replicas scrape both Pods.
-- [ ] Alert when a rule-engine Pod stops consuming messages without timeouts. Such a Pod adds
+- [x] Alert when a rule-engine Pod stops consuming messages without timeouts. Such a Pod adds
       no failed or timed-out count, and a rule node that sends a message to its Failure branch
-      counts a success. The freshness alert and the Mac sink checks see both, more slowly. The
-      alert needs queue lag or the progress of `totalMsgs` for each Pod.
+      counts a success. `IHVThingsBoardRuleEngineStalled` fires when one Pod processes no Main
+      message in 15 minutes while another Pod still processes, for 10 minutes. On December 14
+      each Pod processed at least 64 Main messages in every 10 minutes, and the expression
+      returned no series over 13 hours. Live at 19:57 UTC on December 14.
       [Evidence](../tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md#follow-ups)
 
 - [x] Decode matric frames with a CR and a legacy checksum. SDI-12-LS-US915-1 (P) and -2 (Cc)

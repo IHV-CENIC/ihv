@@ -279,3 +279,58 @@ def test_metrics_missing_alert_fires_without_every_scrape(
         else [],
         "15m",
     )
+
+
+@pytest.mark.parametrize(
+    ("stalled", "eval_time", "fires"),
+    [
+        # The Pod stops after 10 minutes. Its 15-minute window is empty from minute 25, and
+        # the 10 minutes of the for end at minute 35.
+        pytest.param("0+50x10 500x50", "30m", False, id="stall-pending"),
+        pytest.param("0+50x10 500x50", "36m", True, id="stalled"),
+        # A Pod with little traffic still makes progress.
+        pytest.param("0+1x60", "40m", False, id="slow"),
+    ],
+)
+def test_stalled_alert_names_a_pod_that_stops_processing_main_messages(
+    tmp_path: Path, stalled: str, eval_time: str, fires: bool
+) -> None:
+    """Alert on a Pod whose Main queue makes no progress while another Pod still processes.
+
+    Such a Pod adds no failed or timed-out count. On December 14 each Pod processed at least
+    64 Main messages in every 10 minutes.
+    """
+
+    inputs = [
+        _counter("ruleEngine_Main_total", "re-stalled", "totalMsgs", stalled),
+        _counter("ruleEngine_Main_total", "re-healthy", "totalMsgs", "0+50x60"),
+    ]
+    replay_alert_rule(
+        tmp_path,
+        _rule("IHVThingsBoardRuleEngineStalled"),
+        inputs,
+        [
+            _alert(
+                {"pod": "re-stalled"},
+                "ThingsBoard rule-engine Pod re-stalled processes no Main messages",
+                "Rule-engine Pod re-stalled processed no message of the Main queue in 15 "
+                "minutes, while the other rule-engine Pods processed messages. The devices of "
+                "its partitions get no new ThingsBoard telemetry, and no failed or timed-out "
+                "count shows it. Check its log, and restart the Pod if its consumer does not "
+                "recover.",
+            )
+        ]
+        if fires
+        else [],
+        eval_time,
+    )
+
+
+def test_stalled_alert_stays_quiet_when_no_pod_processes_messages(tmp_path: Path) -> None:
+    """Leave a stop of all input to the ThingsBoard freshness alert, which names its cause."""
+
+    inputs = [
+        _counter("ruleEngine_Main_total", pod, "totalMsgs", "100x60")
+        for pod in ("re-a", "re-b")
+    ]
+    replay_alert_rule(tmp_path, _rule("IHVThingsBoardRuleEngineStalled"), inputs, [], "40m")

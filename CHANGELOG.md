@@ -2,6 +2,10 @@
 
 ## 2026-12-14
 
+- `IHVThingsBoardRuleEngineStalled` names a ThingsBoard rule-engine Pod that processes no Main
+  message in 15 minutes while another Pod still processes. A stopped consumer adds no failed or
+  timed-out count, so the failing alert does not see it. On December 14 each Pod processed at
+  least 64 Main messages in every 10 minutes. The rule went live at 19:57 UTC.
 - The Mac archive replay claims rows without an attempt before retried rows within each sink.
   On December 12 the 145 oldest ThingsBoard rows failed at each attempt and took every claim
   for about 40 hours. The new image tag is `untried-first-20261214`, and the Mac Studio deploy

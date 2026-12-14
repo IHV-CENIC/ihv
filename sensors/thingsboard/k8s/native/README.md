@@ -125,7 +125,7 @@ one faulty Pod. The rule engine sets `METRICS_ENABLED` and `METRICS_ENDPOINTS_EX
 port 8080. The core keeps metrics off.
 
 [rule-engine-monitoring.yaml](rule-engine-monitoring.yaml) holds a headless Service, a
-ServiceMonitor, and three critical rules. The ServiceMonitor keeps only `ruleEngine_*_total`,
+ServiceMonitor, and four critical rules. The ServiceMonitor keeps only `ruleEngine_*_total`,
 `jsInvoke_total`, and `tbelInvoke_total`, because NRP Prometheus is shared. It copies the queue
 name into a `queue` label and the script engine into an `engine` label. Apply the file with
 `kubectl apply -f`. `stage_from_backup.sh` does not apply it.
@@ -138,6 +138,10 @@ name into a `queue` label and the script engine into an `engine` label. Apply th
   Pod timed out 3 messages after its start.
 - `IHVThingsBoardRuleScriptFailing` fires when one Pod counts more than 10 failed or timed-out
   JavaScript and TBEL calls in 5 minutes, for 10 minutes.
+- `IHVThingsBoardRuleEngineStalled` fires when one Pod processes no Main message in 15 minutes
+  while another Pod still processes, for 10 minutes. A stopped consumer adds no failed or
+  timed-out count. On December 14 each Pod processed at least 64 Main messages in every 10
+  minutes. A stop of all input is left to the freshness alert.
 - `IHVThingsBoardRuleEngineMetricsMissing` fires when Prometheus has no rule-engine target, or
   cannot scrape one, for 10 minutes.
 
