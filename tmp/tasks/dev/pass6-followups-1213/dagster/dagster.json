@@ -1,0 +1,42 @@
+{
+  "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:inputs-c5e27b3578c6ed48ae5b729da85cfafa7debc9050c0b128fb5fb8ae0a86a367c",
+  "inputs_sha256": "c5e27b3578c6ed48ae5b729da85cfafa7debc9050c0b128fb5fb8ae0a86a367c",
+  "status": "published",
+  "commit": "13770b1af06b9d69078b86921a1a0af0a0d7bb93",
+  "native_job": {
+    "project_id": "6066",
+    "ci_job_id": "210025",
+    "namespace": "ihv-cenic",
+    "name": "ihv-review-6066-210025"
+  },
+  "immutable_image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:5de2369635ce86f5599b7b48b3e17d2d05e3895f0e2f5a558d01c133b92ee97e",
+  "native_job_uid": "50e8d188-54b3-4a05-8f68-7b81bc99d0e4",
+  "native_job_status": {
+    "completionTime": "2026-12-14T02:12:20Z",
+    "conditions": [
+      {
+        "lastProbeTime": "2026-12-14T02:12:20Z",
+        "lastTransitionTime": "2026-12-14T02:12:20Z",
+        "message": "Reached expected number of succeeded pods",
+        "reason": "CompletionsReached",
+        "status": "True",
+        "type": "SuccessCriteriaMet"
+      },
+      {
+        "lastProbeTime": "2026-12-14T02:12:21Z",
+        "lastTransitionTime": "2026-12-14T02:12:21Z",
+        "message": "Reached expected number of succeeded pods",
+        "reason": "CompletionsReached",
+        "status": "True",
+        "type": "Complete"
+      }
+    ],
+    "ready": 0,
+    "startTime": "2026-12-14T02:06:21Z",
+    "succeeded": 1,
+    "terminating": 0,
+    "uncountedTerminatedPods": {}
+  },
+  "native_active_pods": [],
+  "native_job_state": "terminal"
+}

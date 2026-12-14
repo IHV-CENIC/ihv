@@ -64,3 +64,18 @@ both end.
   device notebooks import `sensor_notebook` and `sensor_notebook_sources`, and four runtime
   images stage those two. 2,619 sensor, dev, notebook, and image tests passed, and
   `make lint` passed.
+
+### 1. Dagster
+
+- Pipeline 97700 built `ihv-map-dagster@sha256:5de23696…` from `13770b1a`, which holds the
+  Splat commit `22aacc6b`. [Image record](dagster/dagster.json)
+- A smoke Job loaded `ingestion.dagster.dagster_defs` (12 jobs, 3 schedules, 4 sensors) and
+  imported the moved lock modules. The old `storage.scripts.s3_operation_lock` path does not
+  import. [Log](dagster/smoke.log) and [Job](dagster/smoke.yaml)
+- `kubectl diff` of the render showed the three image lines and the `ry-gpu-08` exclusion from
+  `bcb8184c`. [Diff](dagster/kubectl-diff.txt)
+- At 02:16 UTC on December 14 the instance ConfigMap, the webserver, and the daemon took the new
+  image. No run Pod was active. Both services were ready at 02:17 UTC, the sensors ran without
+  errors, and the daemon's instance file names `ry-gpu-08`. [Apply](dagster/apply.log),
+  [rollout](dagster/rollout.txt), and [daemon log](dagster/daemon-log.txt)
+

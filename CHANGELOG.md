@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- Pinned and applied Dagster image `5de23696`. It holds the sixth simplify pass, the
+  `storage/scripts` lock move, and the Splat `route_intervals` change. The webserver and daemon
+  took it at 02:16 UTC on December 14. The run-node profile now leaves out `ry-gpu-08`.
+  [Record](tmp/tasks/dev/pass6-followups-1213/README.md#1-dagster)
 - Moved the 12 sensor notebook generator modules into `sensors/influxdb/notebook_generation/`.
   The command is now
   `python -m sensors.influxdb.notebook_generation.generate_sensor_notebooks`. The modules that
