@@ -19,11 +19,11 @@ set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-local_lock_module_path="${here}/storage/scripts/local_operation_lock.py"
+local_lock_module_path="${here}/storage/scripts/locks/local_operation_lock.py"
 if [[ -f "${local_lock_module_path}" ]]; then
     payload_root="${here}"
 else
-    local_lock_module_path="${here}/../scripts/local_operation_lock.py"
+    local_lock_module_path="${here}/../scripts/locks/local_operation_lock.py"
     payload_root="$(cd "${here}/../.." && pwd)"
 fi
 export PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"
@@ -36,7 +36,7 @@ if [[ ! -f "${local_lock_module_path}" ]]; then
     exit 1
 fi
 if [[ "${IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0}" != "1" ]]; then
-    exec python3 -m storage.scripts.local_operation_lock \
+    exec python3 -m storage.scripts.locks.local_operation_lock \
         --lock-file "${IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE:-${HOME}/Library/Application Support/IHV/media-tree-operation.lock}" \
         --operation "ihv-upload-bisync" \
         --wait-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-43200}" \

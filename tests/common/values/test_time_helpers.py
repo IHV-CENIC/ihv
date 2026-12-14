@@ -84,7 +84,7 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         "ingestion/sorter/run_outputs.py",
         "ingestion/sorter/set_date_cache.py",
         "ingestion/sorter/set_reuse.py",
-        "storage/scripts/local_operation_lock.py",
+        "storage/scripts/locks/local_operation_lock.py",
         "vision/scripts/write_yolo26_cvat_provenance.py",
     )
     duplicate_expressions = (
@@ -142,7 +142,7 @@ def test_compact_utc_artifact_rendering_has_one_shared_owner() -> None:
         "ingestion/review/review_action_alignment.py",
         "sensors/chirpstack/local_archive/install.py",
         "sensors/thingsboard/upgrade_backup/backup.py",
-        "storage/scripts/reconcile_backup_before_upload.py",
+        "storage/scripts/preupload/reconcile_backup_before_upload.py",
     )
     for relative_path in consumers:
         source = (ROOT / relative_path).read_text(encoding="utf-8")

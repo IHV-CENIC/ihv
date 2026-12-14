@@ -93,7 +93,7 @@ def test_s3_read_consumers_do_not_receive_write_credentials() -> None:
     assert "secretName:" not in contents
     assert "name: AWS_NO_SIGN_REQUEST" in contents
 
-    sync_script = read_repo_file("storage/scripts/sync_s3_access_secrets.sh")
+    sync_script = read_repo_file("storage/scripts/s3_admin/sync_s3_access_secrets.sh")
     assert "\nsource " not in sync_script
     assert "s3-readonly-credentials" in sync_script
     assert "s3-readwrite-credentials" in sync_script

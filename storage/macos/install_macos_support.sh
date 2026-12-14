@@ -98,7 +98,7 @@ macos_install_copy_wrapper_script() {
 macos_install_copy_s3_mount_helper() {
     local destination="${MACOS_INSTALL_SCRIPTS_DIR}/s3_mount_paths.sh"
 
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/s3_mount_paths.sh" "${destination}"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/s3_mount/s3_mount_paths.sh" "${destination}"
     chmod +x "${destination}"
     if [[ ! -x "${destination}" ]]; then
         echo "ERROR: S3 mount helper was not installed: ${destination}" >&2
@@ -163,7 +163,7 @@ macos_install_s3_mountpoint_daemon() {
 }
 
 macos_install_local_operation_lock_runtime() {
-    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts" "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3"
+    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks" "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3"
     mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/common/config" "${MACOS_INSTALL_SCRIPTS_DIR}/common/values" "${MACOS_INSTALL_SCRIPTS_DIR}/common/io"
     cp "${MACOS_INSTALL_REPO_ROOT}/common/config/__init__.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/common/config/__init__.py"
@@ -173,13 +173,13 @@ macos_install_local_operation_lock_runtime() {
         "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/__init__.py"
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/__init__.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/local_operation_lock.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/locks/local_operation_lock.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/local_operation_lock.py"
     if [[ ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/config/__init__.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/values/time_helpers.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/__init__.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py" ]]; then
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/local_operation_lock.py" ]]; then
         echo "ERROR: local operation lock runtime was not installed completely." >&2
         return 1
     fi
@@ -193,7 +193,7 @@ macos_install_nightly_payload() {
     "${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv/bin/python3" -m pip install 'boto3>=1.43.74,<2'
     macos_install_copy_wrapper_script "run-nightly-upload.sh"
     macos_install_copy_wrapper_script "run-checksum-audit.sh"
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/upload_ihv_data.sh" \
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/nightly_upload/upload_ihv_data.sh" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
     chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
     # Reconciliation imports shared S3 transport and value owners from the root scripts package
@@ -210,36 +210,37 @@ macos_install_nightly_payload() {
     cp "${MACOS_INSTALL_REPO_ROOT}/common/io/json_helpers.py" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py"
     for package_file in \
-        scripts/local_files.py \
-        scripts/nightly_upload_state.py \
-        scripts/nightly_upload_policy.py \
-        scripts/upload_metadata.py \
-        scripts/upload_baseline_paths.py \
-        scripts/upload_baseline_carry.py \
-        scripts/upload_baseline_plan.py \
-        scripts/s3_operation_lock.py \
-        scripts/s3_operation_lock_stores.py \
-        scripts/reconcile_backup_before_upload.py \
-        scripts/preupload_reconcile_reports.py \
-        scripts/preupload_reconcile_sorted.py \
-        scripts/preupload_reconcile_unsorted_candidates.py \
-        scripts/preupload_reconcile_unsorted_execution.py \
-        scripts/preupload_reconcile_unsorted_report.py \
-        scripts/preupload_reconcile_local.py \
-        scripts/preupload_reconcile_rclone.py \
-        scripts/preupload_reconcile_sorted_plan.py
+        scripts/preupload/local_files.py \
+        scripts/nightly_upload/nightly_upload_state.py \
+        scripts/nightly_upload/nightly_upload_policy.py \
+        scripts/nightly_upload/upload_metadata.py \
+        scripts/nightly_upload/upload_baseline_paths.py \
+        scripts/nightly_upload/upload_baseline_carry.py \
+        scripts/nightly_upload/upload_baseline_plan.py \
+        scripts/locks/s3_operation_lock.py \
+        scripts/locks/s3_operation_lock_stores.py \
+        scripts/preupload/reconcile_backup_before_upload.py \
+        scripts/preupload/preupload_reconcile_reports.py \
+        scripts/preupload/preupload_reconcile_sorted.py \
+        scripts/preupload/preupload_reconcile_unsorted_candidates.py \
+        scripts/preupload/preupload_reconcile_unsorted_execution.py \
+        scripts/preupload/preupload_reconcile_unsorted_report.py \
+        scripts/preupload/preupload_reconcile_local.py \
+        scripts/preupload/preupload_reconcile_rclone.py \
+        scripts/preupload/preupload_reconcile_sorted_plan.py
     do
+        mkdir -p "$(dirname "${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}")"
         cp "${MACOS_INSTALL_REPO_ROOT}/storage/${package_file}" \
             "${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}"
     done
     if [[ ! -x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/reconcile_backup_before_upload.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/nightly_upload_state.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/s3_operation_lock.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/s3_operation_lock_stores.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_files.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/preupload_reconcile_sorted_plan.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/preupload/reconcile_backup_before_upload.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/nightly_upload/nightly_upload_state.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/local_operation_lock.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/s3_operation_lock.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/s3_operation_lock_stores.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/preupload/local_files.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/preupload/preupload_reconcile_sorted_plan.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/cli.py" || \
         ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/copy_receipt.py" || \

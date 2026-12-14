@@ -13,13 +13,13 @@ from ingestion.dagster.dagster_report_queue import (
     TOKEN_TAG,
 )
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_client
-from storage.scripts.s3_operation_lock import (
+from storage.scripts.locks.s3_operation_lock import (
     OperationLockSettings,
     acquire_operation_lock,
     operation_lock_is_ready,
     release_operation_lock,
 )
-from storage.scripts.s3_operation_lock_stores import Boto3OperationLockStore
+from storage.scripts.locks.s3_operation_lock_stores import Boto3OperationLockStore
 
 
 def acquire_report_operation_lock(context: Any, operation: str) -> str:

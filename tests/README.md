@@ -168,10 +168,11 @@ boundary and sensor exports. `map/frontend/test_catalog.py` retains public catal
 assets, pagination, boundary labels, and sensor groups. The existing stylesheet reader remains
 shared.
 
-`storage/scripts/test_preupload_reconcile_cli.py` checks required report handling, local
-defaults, and package entrypoints. `storage/scripts/test_nightly_upload_payload.py` owns
-offline installation, wheel integrity, private state, and durable claim release. The wheel
-verifier stays local to the payload suite.
+`storage/scripts/preupload/test_preupload_reconcile_cli.py` checks required report handling,
+local defaults, and package entrypoints.
+`storage/scripts/nightly_upload/test_nightly_upload_payload.py` owns offline installation,
+wheel integrity, private state, and durable claim release. The wheel verifier stays local to
+the payload suite.
 
 CronJob monitoring tests separate static inventory and routing in
 `k8s/monitoring/test_ihv_cronjob_monitoring_inventory.py` from executable promtool cases in
@@ -388,15 +389,15 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/intake/test_unsorted_intake_paths.py`                                 | source identity and set-listing path contracts                                    |
 | `ingestion/intake/test_unsorted_intake_set_record_owners.py`                     | direct set-record owner surfaces                                                  |
 | `ingestion/dagster/upload_watcher/test_upload_watcher.py`                        | watcher settings, shared text, state, and scaling                                 |
-| `storage/scripts/test_preupload_reconcile_sorted_plan.py`                        | sorted-prefix report input, inventory, planning, and plan audit                   |
-| `storage/scripts/test_preupload_reconcile_reports.py`                            | report retrieval, URI normalization, and owners                                   |
-| `storage/scripts/test_preupload_reconcile_unsorted.py`                           | processed-unsorted typed planning and execution                                   |
-| `storage/scripts/test_preupload_reconcile_sorted.py`                             | sorted-prefix local reconciliation                                                |
+| `storage/scripts/preupload/test_preupload_reconcile_sorted_plan.py`              | sorted-prefix report input, inventory, planning, and plan audit                   |
+| `storage/scripts/preupload/test_preupload_reconcile_reports.py`                  | report retrieval, URI normalization, and owners                                   |
+| `storage/scripts/preupload/test_preupload_reconcile_unsorted.py`                 | processed-unsorted typed planning and execution                                   |
+| `storage/scripts/preupload/test_preupload_reconcile_sorted.py`                   | sorted-prefix local reconciliation                                                |
 | `ingestion/dagster/test_diagnostic_instance_configmap.py`                        | active instance selection, guarded writes, and release callers                    |
-| `storage/scripts/test_preupload_reconcile_cli.py`                                | required report handling, defaults, and package entrypoints                       |
-| `storage/scripts/test_nightly_upload_payload.py`                                 | offline payload, wheel integrity, private state, and durable claims               |
-| `storage/scripts/test_s3_operation_lock.py`                                      | queued lease policy and direct S3 store ownership                                 |
-| `storage/scripts/test_s3_mount_rclone.py`                                        | direct rclone runtime and mount-mode boundaries                                   |
+| `storage/scripts/preupload/test_preupload_reconcile_cli.py`                      | required report handling, defaults, and package entrypoints                       |
+| `storage/scripts/nightly_upload/test_nightly_upload_payload.py`                  | offline payload, wheel integrity, private state, and durable claims               |
+| `storage/scripts/locks/test_s3_operation_lock.py`                                | queued lease policy and direct S3 store ownership                                 |
+| `storage/scripts/s3_mount/test_s3_mount_rclone.py`                               | direct rclone runtime and mount-mode boundaries                                   |
 | `common/io/test_json_helpers_decoding.py`                                        | strict/tolerant JSON value decoding and validation                                |
 | `common/io/test_json_helpers_files.py`                                           | JSON loading, canonical writing, and atomic replacement                           |
 | `common/io/test_json_helpers_reporting.py`                                       | report emission and the JSON report-command lifecycle                             |
@@ -413,7 +414,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `storage/recovery/protection/test_archive_pair_retention.py`                     | shared archive and receipt pair retention and Central exact-version deletes       |
 | `storage/recovery/test_s3_exact_version.py`                                      | shared exact-version readbacks and the owner-only ACL rule                        |
 | `storage/recovery/test_central_s3_redirects.py`                                  | shared Central S3 redirect checks for the recovery commands                       |
-| `storage/scripts/test_local_files.py`                                            | shared storage-local filesystem mechanics                                         |
+| `storage/scripts/preupload/test_local_files.py`                                  | shared storage-local filesystem mechanics                                         |
 | `storage/windows/test_storage_mounts.py`                                         | executable PowerShell mount behavior and failures                                 |
 | `ingestion/gps/test_altitude_metadata.py`                                        | shared file/set GPS and altitude summary ownership                                |
 | `ingestion/media/gps_evidence/test_sidecar.py`                                   | GPS sidecar points and metadata summaries                                         |

@@ -795,7 +795,10 @@ done.
   pin, and apply the images with changed code, and reinstall the Mac bundles.
   [Plan](tmp/tasks/dev/pass6-followups-1213/README.md)
   - [x] Delete `install_urllib3_service_account_ssl_context`, its marker, and its test.
-  - [ ] Split `storage/scripts` into subfolders by role.
+  - [x] Split `storage/scripts` into subfolders by role: `nightly_upload/`, `preupload/`,
+        `locks/`, `s3_mount/`, `s3_admin/`, and `regional_reports/`. The three ChirpStack
+        readback tools move with the alert-audit-backup rebuild, because the readback Job runs
+        `archive_readback.py` by path from the pinned image.
   - [ ] Split the sensor-notebook modules out of the `sensors/influxdb` root.
   - [ ] Build, smoke-test, pin, and apply each image. Send the Splat session the live Dagster
         digest. Build alert-audit-backup last, after the December 14 backup check.
@@ -876,7 +879,8 @@ done.
 - [WAIT] Give the five remaining `storage/scripts/align_local_sorted_to_s3_*` modules names
   that match their only user, the Mac nightly pre-upload reconciler. Wait: the Mac installer
   run in the subtask.
-  - [x] Merge the five modules into `storage/scripts/preupload_reconcile_sorted_plan.py`.
+  - [x] Merge the five modules into
+        `storage/scripts/preupload/preupload_reconcile_sorted_plan.py`.
         `preupload_reconcile_sorted.py` runs the plan, and the installer copies the new file. A
         plan is always a move, so `MovePlan` lost the other action names, the optional fields,
         and the skip branch of the retired manual command. The plan CSV and the plan counts

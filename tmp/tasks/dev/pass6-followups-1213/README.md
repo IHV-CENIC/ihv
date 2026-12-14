@@ -7,7 +7,7 @@ We approved the four decisions that the sixth pass left open. The pass plan is
 
 1. [x] Delete `install_urllib3_service_account_ssl_context`, its marker, and its test. No
    caller remains in this repository or in the mcp repository.
-2. [ ] Split `storage/scripts` into subfolders by role. Update the Mac installer and runner,
+2. [x] Split `storage/scripts` into subfolders by role. Update the Mac installer and runner,
    the image source lists, the manifests, the docs, and the tests.
 3. [ ] Split the sensor-notebook modules out of the `sensors/influxdb` root. Keep the imports
    that generated notebooks use working, or regenerate the notebooks in the repository.
@@ -35,3 +35,13 @@ The alert-audit-backup image waits for the December 14 backup check, so it build
 ## Progress
 
 - Step 1: the focused `tests/k8s/runtime` run passed (33 tests).
+- Step 2: six subfolders now hold 34 of the 42 files. The root keeps `common.sh`, which about
+  80 files and several images source, and four single tools. The readback tools
+  (`archive_readback.py`, `readback_chirpstack_east.py`, `stream_k8s_file_verified.py`) wait
+  for the alert-audit-backup rebuild, because
+  `storage/k8s/chirpstack-archive-backup-east-readback.job.yaml` runs
+  `/workspace/storage/scripts/archive_readback.py` from a pinned image digest. The full main
+  suite passed (8,601 tests, 9 skipped), 309 Dagster tests passed, and `make lint` passed.
+- The Mac reinstall in step 5 leaves the old flat copies under
+  `~/Library/Scripts/ihv/storage/scripts/`. A stale copy can hide a missed path, so the
+  reinstall moves them aside after we approve that.

@@ -77,12 +77,13 @@ Three coordination paths protect different resources:
 | S3-to-CephFS mirror Jobs                               | Intake sync and sorted copy on the shared destination.           | Kubernetes Lease plus the CronJob concurrency policy.      |
 | East Dagster file backup                               | Its versioned destination and success receipt.                   | Exclusive destination file lock.                           |
 
-The [S3 operation queue](scripts/s3_operation_lock.py) keeps candidate ordering separate from
-its boto3 and CLI transport stores. Candidate release binds the observed object version. The
-nightly wrapper uses a ticket that requires explicit release. A failed or crashed upload keeps
-that ticket so a possible orphan writer cannot overlap its replacement. A missed heartbeat does
-not authorize takeover. The [upload runbook](README.md#field-data-backup-local-volume-to-s3)
-owns stopped-writer checks and abandoned-ticket handling.
+The [S3 operation queue](scripts/locks/s3_operation_lock.py) keeps candidate ordering separate
+from its boto3 and CLI transport stores. Candidate release binds the observed object version.
+The nightly wrapper uses a ticket that requires explicit release. A failed or crashed upload
+keeps that ticket so a possible orphan writer cannot overlap its replacement. A missed
+heartbeat does not authorize takeover. The
+[upload runbook](README.md#field-data-backup-local-volume-to-s3) owns stopped-writer checks and
+abandoned-ticket handling.
 
 Content checks must match the claim. Upload selection metadata is weaker than a full content
 comparison. A sampled read does not prove all bytes. A receipt for an exact stored version

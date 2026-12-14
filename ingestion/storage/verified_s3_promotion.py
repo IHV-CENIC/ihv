@@ -8,12 +8,12 @@ from datetime import datetime, timezone
 import time
 from uuid import uuid4
 
-from storage.scripts.s3_operation_lock import (
+from storage.scripts.locks.s3_operation_lock import (
     enqueue_operation_lock,
     operation_lock_is_ready,
     release_operation_lock,
 )
-from storage.scripts.s3_operation_lock_stores import Boto3OperationLockStore
+from storage.scripts.locks.s3_operation_lock_stores import Boto3OperationLockStore
 from hashlib import sha256
 import json
 from typing import Any

@@ -210,6 +210,21 @@ workloads.
 
 ## Scripts (`storage/scripts/`)
 
+Each subfolder holds the scripts of one role:
+
+| Folder              | Role                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `nightly_upload/`   | The Mac nightly upload: the uploader, its metadata selection, baselines, policy, and state   |
+| `preupload/`        | The pre-upload reconcile command and its sorted and unsorted move planners                   |
+| `locks/`            | The S3 operation lock, its store adapters, and the local operation lock                      |
+| `s3_mount/`         | The local rclone S3 mount and unmount scripts                                                |
+| `s3_admin/`         | Bucket creation and copy, the public-read policy, access Secrets, and public-boundary checks |
+| `regional_reports/` | The regional S3 report copy, batch, and resume scripts that the operations image runs        |
+
+The root keeps `common.sh`, the shell library that many scripts and images source. It also
+keeps the single tools: `nextcloud_temp_files.py`, `publish_cog.sh`,
+`trigger_s3_to_cephfs_now.sh`, and the ChirpStack archive readback tools.
+
 ### S3 local mount
 
 Mount (or unmount) an S3 bucket as a local directory using rclone.
@@ -221,13 +236,13 @@ export AWS_SECRET_ACCESS_KEY='...'
 # Optional: export S3_ENDPOINT_URL=https://s3-west.nrp-nautilus.io
 
 # Mount import + export prefixes
-./storage/scripts/mount_s3_local.sh --mode import-export
+./storage/scripts/s3_mount/mount_s3_local.sh --mode import-export
 
 # Mount entire bucket root
-./storage/scripts/mount_s3_local.sh --mode root
+./storage/scripts/s3_mount/mount_s3_local.sh --mode root
 
 # Unmount
-./storage/scripts/unmount_s3_local.sh /Volumes/ihv-s3
+./storage/scripts/s3_mount/unmount_s3_local.sh /Volumes/ihv-s3
 ```
 
 On macOS these S3 mounts now default to `/Volumes/ihv-s3` so Finder treats them like normal
@@ -268,7 +283,7 @@ Keep our identities in the ignored repository-root `.env` as
 Synchronize them into distinct runtime-only Secrets without sourcing the dotenv file:
 
 ```bash
-./storage/scripts/sync_s3_access_secrets.sh
+./storage/scripts/s3_admin/sync_s3_access_secrets.sh
 ```
 
 Read consumers use `s3-readonly-credentials`. Writer workloads retain a write-capable Secret.
@@ -284,13 +299,13 @@ not put the private key in a tracked manifest or S3 object.
 
 ```bash
 # Create a new bucket
-./storage/scripts/create_s3_bucket.sh <bucket-name>
+./storage/scripts/s3_admin/create_s3_bucket.sh <bucket-name>
 
 # Copy between buckets (via K8s job)
-./storage/scripts/copy_s3_bucket.sh <src> <dst>
+./storage/scripts/s3_admin/copy_s3_bucket.sh <src> <dst>
 
 # Set a public-read policy on the IHV/PUBLISHED/ prefix
-./storage/scripts/set_public_read_policy.sh <bucket-name>
+./storage/scripts/s3_admin/set_public_read_policy.sh <bucket-name>
 ```
 
 The live `ihv-cenic` policy allows anonymous list/get under `IHV/` and `IHV_UPLOAD/_unsorted/`
@@ -348,7 +363,7 @@ and set the STAC media type to `image/tiff; application=geotiff; profile=cloud-o
 
 ```bash
 set -a && source ~/.config/ihv/upload.env && set +a
-./storage/scripts/upload_ihv_data.sh
+./storage/scripts/nightly_upload/upload_ihv_data.sh
 ```
 
 Backs up raw intake from `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/`
@@ -533,10 +548,10 @@ failure or process crash retains the ticket. This prevents another caller from e
 an orphaned writer might still run. A missed heartbeat cannot authorize takeover.
 
 Before releasing an abandoned upload ticket, verify that the wrapper and all child writers have
-stopped on the Mac Studio. Then use `storage.scripts.s3_operation_lock release` with that exact
-token. Do not release an upload ticket merely because its timestamp is old. The finite lease
-argument does not limit tickets acquired with `--hold-until-release`. Older deployed readers
-also honor these tickets through a far-future expiry timestamp.
+stopped on the Mac Studio. Then use `storage.scripts.locks.s3_operation_lock release` with that
+exact token. Do not release an upload ticket merely because its timestamp is old. The finite
+lease argument does not limit tickets acquired with `--hold-until-release`. Older deployed
+readers also honor these tickets through a far-future expiry timestamp.
 
 Production Dagster reports wait for inventory admission in `QUEUED` for up to 24 hours. No
 report pod exists during this wait. The admission sensor checks the shared queue every 15
@@ -752,10 +767,10 @@ modes inline. We can therefore debug LaunchAgent issues from the script headers 
 the installed plist templates first.
 
 The nightly uploader and `IHV-UPLOAD` bisync agent share one installed
-`storage.scripts.local_operation_lock` runtime. Both wrappers expose the installed payload root
-through `PYTHONPATH` and invoke that package owner directly. The installer stages its
-`common.values.time_helpers` dependency so lock metadata retains explicit `+00:00` timestamps
-even when only the bisync agent is installed.
+`storage.scripts.locks.local_operation_lock` runtime. Both wrappers expose the installed
+payload root through `PYTHONPATH` and invoke that package owner directly. The installer stages
+its `common.values.time_helpers` dependency so lock metadata retains explicit `+00:00`
+timestamps even when only the bisync agent is installed.
 
 ### Keep the external and NVMe `IHV-UPLOAD` folders synchronized
 
@@ -808,8 +823,8 @@ instead of printing a false completion.
 The wrappers are installed-only runtime payloads. Rerun the canonical installer after we change
 them. It then refreshes their adjacent helpers and package files under `~/Library/Scripts/ihv`.
 They do not fall back to a repository checkout. For a manual S3 mount or upload from a
-checkout, use `storage/scripts/mount_s3_local.sh` or `storage/scripts/upload_ihv_data.sh`
-directly.
+checkout, use `storage/scripts/s3_mount/mount_s3_local.sh` or
+`storage/scripts/nightly_upload/upload_ihv_data.sh` directly.
 
 ### Install only the local S3 mount
 

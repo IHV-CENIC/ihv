@@ -74,6 +74,6 @@ sensors/inventory/probe_depths.py
 sensors/inventory/sensor_altitude_policy.py
 sensors/inventory/sensor_inventory_policy.py
 storage/scripts/__init__.py
+storage/scripts/locks/s3_operation_lock.py
+storage/scripts/locks/s3_operation_lock_stores.py
 storage/scripts/nextcloud_temp_files.py
-storage/scripts/s3_operation_lock.py
-storage/scripts/s3_operation_lock_stores.py

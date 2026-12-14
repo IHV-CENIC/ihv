@@ -25,9 +25,9 @@ splat/images/splat-trainer/nerfstudio_command_helpers.sh
 splat/images/splat-trainer/nerfstudio_output_helpers.sh
 splat/images/splat-trainer/pipeline_common.sh
 splat/scripts/run_nerfstudio_standalone.sh
-storage/scripts/copy_regional_s3_report_batch.sh
-storage/scripts/copy_regional_s3_reports.sh
-storage/scripts/resume_regional_s3_report_copy.sh
+storage/scripts/regional_reports/copy_regional_s3_report_batch.sh
+storage/scripts/regional_reports/copy_regional_s3_reports.sh
+storage/scripts/regional_reports/resume_regional_s3_report_copy.sh
 vision/cvat/database_scripts/LICENSE
 vision/cvat/database_scripts/NOTICE
 vision/cvat/database_scripts/clickhouse/setup

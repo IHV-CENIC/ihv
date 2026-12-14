@@ -16,7 +16,9 @@ from ingestion.storage.sorted_paths import (
 )
 from ingestion.sorting.approval.manifests import build_sorting_approval_plan
 from ingestion.intake.unsorted_sorting_candidate import build_sorting_candidate
-from storage.scripts.preupload_reconcile_unsorted_report import load_processed_unsorted_plans
+from storage.scripts.preupload.preupload_reconcile_unsorted_report import (
+    load_processed_unsorted_plans,
+)
 
 
 def _report(source: str = "m3m") -> dict:
@@ -180,11 +182,13 @@ def test_nightly_routes_to_archive_sibling_and_rejects_unsafe_paths(tmp_path: Pa
 def test_local_route_reconciliation_is_idempotent(tmp_path: Path) -> None:
     """A completed route copy moves the raw local file once into the UGCS sibling."""
 
-    from storage.scripts.preupload_reconcile_unsorted_execution import (
+    from storage.scripts.preupload.preupload_reconcile_unsorted_execution import (
         ProcessedUnsortedExecutionContext,
         execute_processed_unsorted_plans,
     )
-    from storage.scripts.preupload_reconcile_unsorted_report import ProcessedUnsortedSourcePlan
+    from storage.scripts.preupload.preupload_reconcile_unsorted_report import (
+        ProcessedUnsortedSourcePlan,
+    )
 
     local_root = tmp_path / "IHV-UPLOAD"
     source = local_root / "_unsorted/M3M/photo.JPG"

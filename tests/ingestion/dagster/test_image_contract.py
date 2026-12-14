@@ -143,8 +143,8 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "common/s3/cli.py",
         "common/s3/client.py",
         "common/s3/uri.py",
-        "storage/scripts/s3_operation_lock.py",
-        "storage/scripts/s3_operation_lock_stores.py",
+        "storage/scripts/locks/s3_operation_lock.py",
+        "storage/scripts/locks/s3_operation_lock_stores.py",
     } <= set(sources)
     assert '"${root}/ingestion/dagster/k8s/dagster-sources.list"' in build_script
     assert "import gis.ugcs.route_points" in dockerfile

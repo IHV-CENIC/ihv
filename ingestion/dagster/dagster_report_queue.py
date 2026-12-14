@@ -20,13 +20,13 @@ from dagster._core.run_coordinator.queued_run_coordinator import (  # type: igno
 
 from ingestion.storage.s3_clients import DEFAULT_PROFILE, s3_runtime
 from common.s3.client import build_s3_client
-from storage.scripts.s3_operation_lock import (
+from storage.scripts.locks.s3_operation_lock import (
     OperationLockSettings,
     enqueue_operation_lock,
     operation_lock_is_ready,
     release_operation_lock,
 )
-from storage.scripts.s3_operation_lock_stores import Boto3OperationLockStore
+from storage.scripts.locks.s3_operation_lock_stores import Boto3OperationLockStore
 from common.values.time_helpers import parse_aware_rfc3339_utc
 
 

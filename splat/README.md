@@ -246,7 +246,7 @@ Create a bucket (if we do not already have one):
 export K8S_NAMESPACE=<namespace>
 export S3_BUCKET=<your-bucket-name>
 
-./storage/scripts/create_s3_bucket.sh
+./storage/scripts/s3_admin/create_s3_bucket.sh
 ```
 
 ### 3) Create COLMAP preset ConfigMap
@@ -878,10 +878,10 @@ recovery.
 Use those instructions when mounting import/export prefixes or the full bucket locally for file
 inspection, manual transfers, or ad hoc artifact review.
 
-Internally, `storage/scripts/mount_s3_local.sh` now keeps the operator-facing CLI, default
-handling, and mode selection. `storage/scripts/mount_s3_rclone_modes.sh` owns root and
-import/export policy while consuming credential, mount-point, and canonical command execution
-from `storage/scripts/mount_s3_rclone_runtime.sh` directly.
+Internally, `storage/scripts/s3_mount/mount_s3_local.sh` now keeps the operator-facing CLI,
+default handling, and mode selection. `storage/scripts/s3_mount/mount_s3_rclone_modes.sh` owns
+root and import/export policy while consuming credential, mount-point, and canonical command
+execution from `storage/scripts/s3_mount/mount_s3_rclone_runtime.sh` directly.
 
 Why this works:
 
@@ -904,19 +904,19 @@ ps aux | rg '[r]clone mount|mount_macfuse .*ihv-cenic'
 
 ```bash
 export MOUNT_POINT=/mnt/my-s3-bucket
-./storage/scripts/mount_s3_local.sh --mode import-export
+./storage/scripts/s3_mount/mount_s3_local.sh --mode import-export
 
 # For rclone mounts, override MOUNT_ROOT/MOUNT_IMPORT/MOUNT_EXPORT instead:
 #   export MOUNT_ROOT=/mnt/my-s3-bucket
 #   export MOUNT_IMPORT=/mnt/my-s3-bucket/import
 #   export MOUNT_EXPORT=/mnt/my-s3-bucket/export
-#   ./storage/scripts/mount_s3_local.sh --mode import-export
+#   ./storage/scripts/s3_mount/mount_s3_local.sh --mode import-export
 
 # Optional macOS Finder display names (rclone --volname):
 #   export MOUNT_VOLNAME=ihv-cenic
 #   export MOUNT_IMPORT_VOLNAME=ihv-cenic-import
 #   export MOUNT_EXPORT_VOLNAME=ihv-cenic-export
-#   ./storage/scripts/mount_s3_local.sh --mode root --volname ihv-cenic
+#   ./storage/scripts/s3_mount/mount_s3_local.sh --mode root --volname ihv-cenic
 
 # Optional caching controls (aggressive defaults are already enabled):
 #   export RCLONE_DIR_CACHE_TIME=15m

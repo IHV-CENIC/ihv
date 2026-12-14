@@ -16,9 +16,9 @@ COPY ingestion/odm/direct/big_sets_tick.py /opt/ihv/direct-odm/tick.py
 COPY sensors/thingsboard/k8s/native/zookeeper/start-node.sh /opt/ihv/zookeeper/start-node.sh
 COPY vision/cvat/database_scripts/ /opt/ihv/cvat-database/
 COPY notebooks/hub_chart_scripts/ /opt/ihv/jupyterhub/
-COPY storage/scripts/copy_regional_s3_reports.sh /opt/ihv/regional-s3/copy.sh
-COPY storage/scripts/resume_regional_s3_report_copy.sh /opt/ihv/regional-s3/resume.sh
-COPY storage/scripts/copy_regional_s3_report_batch.sh /opt/ihv/regional-s3/batch.sh
+COPY storage/scripts/regional_reports/copy_regional_s3_reports.sh /opt/ihv/regional-s3/copy.sh
+COPY storage/scripts/regional_reports/resume_regional_s3_report_copy.sh /opt/ihv/regional-s3/resume.sh
+COPY storage/scripts/regional_reports/copy_regional_s3_report_batch.sh /opt/ihv/regional-s3/batch.sh
 COPY splat/scripts/run_nerfstudio_standalone.sh splat/images/splat-trainer/pipeline_common.sh splat/images/splat-trainer/nerfstudio_command_helpers.sh splat/images/splat-trainer/nerfstudio_output_helpers.sh /opt/ihv/nerfstudio-standalone/
 RUN chmod 755 /map-health/check_run_pods.sh \
     && python3 -c "import runpy; runpy.run_path('/opt/ihv/autoscaler.py', run_name='image_check')" \

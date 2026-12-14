@@ -18,7 +18,10 @@ from dagster._core.remote_origin import (
 from dagster._core.run_coordinator.base import SubmitRunContext
 from dagster._core.workspace.context import BaseWorkspaceRequestContext
 from dagster._utils.tags import TagConcurrencyLimitsCounter
-from storage.scripts.s3_operation_lock import acquire_operation_lock, release_operation_lock
+from storage.scripts.locks.s3_operation_lock import (
+    acquire_operation_lock,
+    release_operation_lock,
+)
 
 from dagster import DagsterInstance, DagsterRunStatus, job
 from ingestion.dagster import dagster_report_queue as q

@@ -31,10 +31,10 @@ def test_canonical_s3_targets_run_the_direct_scripts() -> None:
     unmount = run_make("s3-unmount")
 
     assert mount.returncode == 0, mount.stderr
-    assert "./storage/scripts/mount_s3_local.sh" in mount.stdout
+    assert "./storage/scripts/s3_mount/mount_s3_local.sh" in mount.stdout
     assert f"--mount-point {TEST_MOUNT_POINT}" in mount.stdout
     assert unmount.returncode == 0, unmount.stderr
-    assert "./storage/scripts/unmount_s3_local.sh" in unmount.stdout
+    assert "./storage/scripts/s3_mount/unmount_s3_local.sh" in unmount.stdout
     assert TEST_MOUNT_POINT in unmount.stdout
 
 

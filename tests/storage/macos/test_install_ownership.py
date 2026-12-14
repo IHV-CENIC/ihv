@@ -104,8 +104,13 @@ def test_macos_launchagent_wrappers_require_installed_payloads() -> None:
     assert '"${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/cli.py"' in support
     assert '"${MACOS_INSTALL_REPO_ROOT}/common/values/time_helpers.py"' in support
     assert '"${MACOS_INSTALL_SCRIPTS_DIR}/common/values/time_helpers.py"' in support
-    assert '"${MACOS_INSTALL_REPO_ROOT}/storage/scripts/local_operation_lock.py"' in support
-    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/local_operation_lock.py"' in support
+    assert (
+        '"${MACOS_INSTALL_REPO_ROOT}/storage/scripts/locks/local_operation_lock.py"' in support
+    )
+    assert (
+        '"${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/local_operation_lock.py"'
+        in support
+    )
 
 
 def test_cephfs_mount_wrapper_preserves_password_obscuring_failures() -> None:

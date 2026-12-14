@@ -26,7 +26,7 @@ fi
 # Serialize only audits. This distinct file cannot block nightly uploads or ODM publication.
 if [[ "${CHECKSUM_AUDIT_LOCK_HELD:-0}" != "1" ]]; then
     export CHECKSUM_AUDIT_LOCK_HELD=1
-    exec "${python_cmd}" -m storage.scripts.local_operation_lock \
+    exec "${python_cmd}" -m storage.scripts.locks.local_operation_lock \
         --lock-file "${HOME}/Library/Application Support/IHV/checksum-audit.lock" \
         --operation "checksum-audit" --wait-seconds 1 -- "$0" "$@"
 fi
@@ -34,7 +34,7 @@ state_file="${CHECKSUM_AUDIT_STATE_FILE:-${HOME}/Library/Application Support/IHV
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 caffeinate_pid=""
 write_state() {
-    "${python_cmd}" -m storage.scripts.nightly_upload_state \
+    "${python_cmd}" -m storage.scripts.nightly_upload.nightly_upload_state \
         --state-file "${state_file}" --status "$1" --stage checksum-audit \
         --run-started-at "${started_at}" --stage-started-at "${started_at}" \
         --pid "$$" --reason "$2"

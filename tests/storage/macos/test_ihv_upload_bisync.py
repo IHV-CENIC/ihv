@@ -44,7 +44,7 @@ def test_bisync_preserves_links_and_quarantines_link_conflicts(
         encoding="utf-8",
     )
     shutil.copyfile(GUARDS, scripts / GUARDS.name)
-    lock = scripts / "storage/scripts/local_operation_lock.py"
+    lock = scripts / "storage/scripts/locks/local_operation_lock.py"
     lock.parent.mkdir(parents=True)
     lock.touch()
     external = tmp_path / "Volumes/ihv-studio-ext/IHV-UPLOAD"
@@ -185,8 +185,8 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert 'mv "${conflict_path}"' not in script
     assert "rclone must be readable for macOS privacy attribution" in script
     assert "python3 is required for conflict quarantine parsing" in script
-    assert "storage/scripts/local_operation_lock.py" in script
-    assert "-m storage.scripts.local_operation_lock" in script
+    assert "storage/scripts/locks/local_operation_lock.py" in script
+    assert "-m storage.scripts.locks.local_operation_lock" in script
     assert 'export PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"' in script
     assert "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0" in script
     assert '--operation "ihv-upload-bisync"' in script

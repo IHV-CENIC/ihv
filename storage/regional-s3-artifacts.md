@@ -221,11 +221,12 @@ and approval schedules separate until qualification of this larger scope passes.
 ## Retained report selection resume
 
 The [Central resume manifest](k8s/regional-s3-report-resume.job.yaml) and
-[resume wrapper](scripts/resume_regional_s3_report_copy.sh) reuse the original immutable report
-copy script. The wrapper reads the failed Pod's saved name list and size record from Central.
-Its expected list hash, count, initial bytes, and original-script hash are explicit in the
-manifest. Wrong inputs stop before copy writes. The original copy retains its image, resource
-limits, transfer settings, full downloaded comparison, and completion-publication gate.
+[resume wrapper](scripts/regional_reports/resume_regional_s3_report_copy.sh) reuse the original
+immutable report copy script. The wrapper reads the failed Pod's saved name list and size
+record from Central. Its expected list hash, count, initial bytes, and original-script hash are
+explicit in the manifest. Wrong inputs stop before copy writes. The original copy retains its
+image, resource limits, transfer settings, full downloaded comparison, and
+completion-publication gate.
 
 The selection contains names, not pinned source versions or an atomic snapshot. A completed
 resume still needs separate destination-only readback, report version qualification, and an
@@ -242,16 +243,17 @@ finds both the original East Job and Central resume failed. Check the preflight 
 resume. Check that the selected destination has no active report copy. Keep further Central
 copies on hold for a concrete correction or actionable evidence.
 
-The operations image ships the [resume wrapper](scripts/resume_regional_s3_report_copy.sh) and
-the [original copy script](scripts/copy_regional_s3_reports.sh). The resume Job's init
-container copies them from `/opt/ihv/regional-s3/` into two scratch volumes. The wrapper checks
-the original script against its pinned SHA-256, so the original script must stay byte for byte
-as it ran on October 9. Lint skips that file. Before a new resume, pin an operations image that
-holds `/opt/ihv/regional-s3/` in the init container.
+The operations image ships the
+[resume wrapper](scripts/regional_reports/resume_regional_s3_report_copy.sh) and the
+[original copy script](scripts/regional_reports/copy_regional_s3_reports.sh). The resume Job's
+init container copies them from `/opt/ihv/regional-s3/` into two scratch volumes. The wrapper
+checks the original script against its pinned SHA-256, so the original script must stay byte
+for byte as it ran on October 9. Lint skips that file. Before a new resume, pin an operations
+image that holds `/opt/ihv/regional-s3/` in the init container.
 
 ## East report batches
 
-The [batch worker](scripts/copy_regional_s3_report_batch.sh) and
+The [batch worker](scripts/regional_reports/copy_regional_s3_report_batch.sh) and
 [indexed Job](k8s/regional-s3-report-batches.job.yaml) replace one long East copy with bounded
 slices of the retained selection. The seed remains 70,221 raw names and the saved initial size
 record. Its source Pod UID and list hash are explicit in the manifest. A changed list, size

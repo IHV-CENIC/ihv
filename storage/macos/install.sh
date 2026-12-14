@@ -20,8 +20,8 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${here}/../.." && pwd)"
 
-# shellcheck source=storage/scripts/s3_mount_paths.sh
-source "${repo_root}/storage/scripts/s3_mount_paths.sh"
+# shellcheck source=storage/scripts/s3_mount/s3_mount_paths.sh
+source "${repo_root}/storage/scripts/s3_mount/s3_mount_paths.sh"
 
 MACOS_INSTALL_SOURCE_DIR="${here}"
 MACOS_INSTALL_REPO_ROOT="${repo_root}"

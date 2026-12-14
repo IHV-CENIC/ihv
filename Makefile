@@ -1,10 +1,10 @@
 # IHV Makefile: operational helper targets
 
 CODER_DIR ?= ../coder
-S3_MOUNT_SCRIPT = ./storage/scripts/mount_s3_local.sh
-S3_UNMOUNT_SCRIPT = ./storage/scripts/unmount_s3_local.sh
+S3_MOUNT_SCRIPT = ./storage/scripts/s3_mount/mount_s3_local.sh
+S3_UNMOUNT_SCRIPT = ./storage/scripts/s3_mount/unmount_s3_local.sh
 S3_BUCKET ?= ihv-s3
-S3_MOUNT_POINT ?= $(shell S3_BUCKET='$(S3_BUCKET)' ./storage/scripts/s3_mount_paths.sh)
+S3_MOUNT_POINT ?= $(shell S3_BUCKET='$(S3_BUCKET)' ./storage/scripts/s3_mount/s3_mount_paths.sh)
 PYTHON ?= $(if $(wildcard .venv/bin/python),./.venv/bin/python,python3)
 RUFF = $(PYTHON) -m ruff
 PYTEST = $(PYTHON) -m pytest

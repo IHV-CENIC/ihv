@@ -6,7 +6,8 @@
 # This wrapper exists so launchd can execute one stable script while the reconcile and upload
 # logic stay in the shared operator-facing CLIs under storage/scripts/.
 # The canonical installer stages the wrapper, uploader, and storage package together under
-# ~/Library/Scripts/ihv. For a manual checkout upload, invoke storage/scripts/upload_ihv_data.sh.
+# ~/Library/Scripts/ihv. For a manual checkout upload, invoke
+# storage/scripts/nightly_upload/upload_ihv_data.sh.
 #
 # Usage:
 #   launchctl kickstart -k gui/$(id -u)/com.ihv.nightly-upload
@@ -56,10 +57,10 @@ fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 upload_script="${here}/upload_ihv_data.sh"
 payload_root="${here}"
-reconcile_module_path="${payload_root}/storage/scripts/reconcile_backup_before_upload.py"
-state_module_path="${payload_root}/storage/scripts/nightly_upload_state.py"
-lock_module_path="${payload_root}/storage/scripts/s3_operation_lock.py"
-local_lock_module_path="${payload_root}/storage/scripts/local_operation_lock.py"
+reconcile_module_path="${payload_root}/storage/scripts/preupload/reconcile_backup_before_upload.py"
+state_module_path="${payload_root}/storage/scripts/nightly_upload/nightly_upload_state.py"
+lock_module_path="${payload_root}/storage/scripts/locks/s3_operation_lock.py"
+local_lock_module_path="${payload_root}/storage/scripts/locks/local_operation_lock.py"
 
 python_cmd=""
 for candidate in "${IHV_PYTHON:-}" "${here}/upload-venv/bin/python3" /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do
@@ -95,7 +96,7 @@ fi
 
 export PYTHONPATH="${payload_root}${PYTHONPATH:+:${PYTHONPATH}}"
 if [[ "${IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD:-0}" != "1" ]]; then
-    exec "${python_cmd}" -m storage.scripts.local_operation_lock \
+    exec "${python_cmd}" -m storage.scripts.locks.local_operation_lock \
         --lock-file "${IHV_LOCAL_MEDIA_OPERATION_LOCK_FILE:-${HOME}/Library/Application Support/IHV/media-tree-operation.lock}" \
         --operation "nightly-upload" \
         --wait-seconds "${IHV_LOCAL_MEDIA_OPERATION_LOCK_WAIT_SECONDS:-21600}" \
@@ -119,7 +120,7 @@ write_stage_state() {
     local stage="$2"
     local reason="$3"
 
-    "${python_cmd}" -m storage.scripts.nightly_upload_state \
+    "${python_cmd}" -m storage.scripts.nightly_upload.nightly_upload_state \
         --state-file "${state_file}" \
         --status "${status}" \
         --stage "${stage}" \
@@ -144,7 +145,7 @@ finish_stage() {
 
 release_coordination_lock() {
     [[ -n "${coordination_token}" ]] || return 0
-    "${python_cmd}" -m storage.scripts.s3_operation_lock release \
+    "${python_cmd}" -m storage.scripts.locks.s3_operation_lock release \
         --bucket "${coordination_bucket}" \
         --key "${coordination_key}" \
         --endpoint-url "${coordination_endpoint}" \
@@ -184,7 +185,7 @@ fi
 # Allow the 13-hour production report lease to expire, plus one hour of queue margin.
 begin_stage "coordination-wait" "waiting for sorted and unsorted media reports"
 coordination_token="$(
-    "${python_cmd}" -m storage.scripts.s3_operation_lock acquire \
+    "${python_cmd}" -m storage.scripts.locks.s3_operation_lock acquire \
         --bucket "${coordination_bucket}" \
         --key "${coordination_key}" \
         --endpoint-url "${coordination_endpoint}" \
@@ -203,7 +204,7 @@ if [[ "${PREUPLOAD_RECONCILE:-1}" != "0" ]]; then
     fi
     begin_stage "pre-upload-reconcile" "fetching reports and reconciling external storage"
     PREUPLOAD_RECONCILE_REQUIRED="${PREUPLOAD_RECONCILE_REQUIRED:-1}" \
-        "${python_cmd}" -m storage.scripts.reconcile_backup_before_upload
+        "${python_cmd}" -m storage.scripts.preupload.reconcile_backup_before_upload
     finish_stage
 fi
 # Nightly backup is additive. Local absence is not deletion authority for S3 because files may

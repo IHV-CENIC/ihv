@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Split `storage/scripts` into six subfolders by role: `nightly_upload/`, `preupload/`,
+  `locks/`, `s3_mount/`, `s3_admin/`, and `regional_reports/`. The new paths are now in the Mac
+  installer and runners, the Dagster and operations image lists, the Makefile, the docs, and
+  the tests. The root keeps `common.sh` and four single tools. The Mac bundles need a reinstall
+  for the new layout. The Dagster and operations images need a rebuild.
+  [Plan](tmp/tasks/dev/pass6-followups-1213/README.md)
 - Deleted `install_urllib3_service_account_ssl_context`, its patch marker, and its test from
   `k8s/runtime/k8s_service_account.py`. Its only caller, the Dagster `sitecustomize.py`, went
   away on November 29, and no module in this repository or the mcp repository uses it. We

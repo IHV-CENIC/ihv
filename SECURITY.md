@@ -141,8 +141,8 @@ granted.
 The applied policy is
 [storage/config/ihv-public-read-policy.json](storage/config/ihv-public-read-policy.json). See
 [ACCESS.md](ACCESS.md#read-only-object-storage) for anonymous client instructions.
-[`verify_public_s3_boundary.sh`](storage/scripts/verify_public_s3_boundary.sh) checks this
-boundary with unsigned requests.
+[`verify_public_s3_boundary.sh`](storage/scripts/s3_admin/verify_public_s3_boundary.sh) checks
+this boundary with unsigned requests.
 
 ## Anonymous sensor API: September 17, 2026
 

@@ -14,7 +14,7 @@
 #
 # Runtime layout: The installer places this LaunchAgent wrapper beside its required
 # s3_mount_paths.sh helper under ~/Library/Scripts/ihv. For a manual checkout mount, use
-# storage/scripts/mount_s3_local.sh instead.
+# storage/scripts/s3_mount/mount_s3_local.sh instead.
 #
 # Exit codes:
 #   1: rclone is missing, the mountpoint cannot be prepared, or the mount command fails.

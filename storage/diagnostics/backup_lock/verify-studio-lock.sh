@@ -8,8 +8,8 @@ cd "${1:-/Users/ihv/ihv-backup-lock-20260906/source}"
 python3 - <<'PY'
 import os
 from uuid import uuid4
-from storage.scripts.s3_operation_lock_stores import AwsCliOperationLockStore
-from storage.scripts.s3_operation_lock import acquire_operation_lock, release_operation_lock
+from storage.scripts.locks.s3_operation_lock_stores import AwsCliOperationLockStore
+from storage.scripts.locks.s3_operation_lock import acquire_operation_lock, release_operation_lock
 store=AwsCliOperationLockStore(bucket='ihv-cenic',key='IHV_UPLOAD/_coordination/media-inventory.lock',endpoint_url=os.environ['S3_ENDPOINT_URL'])
 assert store.read('diagnostic-absent-20260906') is None
 print('PASS: exact missing-key reproduction returns absent')
