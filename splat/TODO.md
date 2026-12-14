@@ -173,15 +173,13 @@ done.
   views. Compare held-out sky opacity and protected foliage coverage with
   `bnorthi360compactskysil2k`. A viewer entry needs our approval.
 
-<!-- working-on: Test oblique side faces in the i360 extraction -->
-
-- [/] Test oblique side faces in the i360 extraction on the same compact window. The right face
-  looks straight at a vine row about 1 m away, so near leaves change viewing angle quickly
-  between captures. The stitch seams lie in the forward and back faces, so they do not explain
-  the weak right side.
-  [Seam check](../tmp/tasks/splat/bnorth-right-matching-1214/README.md#seam-check-result)
-  Compare verified right-side pairs within five capture steps with the current 139 of 300 for
-  side faces at 45 degrees from the walking direction, a level side pitch, and 8 fps.
+- [x] Test oblique side faces in the i360 extraction on the same compact window. With CPU SIFT,
+      32,768 features and pairs within five capture steps, the 45 degree right face at -20
+      degrees gives 241 of 300 calibrated pairs and a median of 551 inliers. The current 90
+      degree face gives 213 and 64. A level pitch is worse (102 at 90 degrees), and 8 fps does
+      not raise the calibrated fraction. This matcher does not reproduce the native side
+      ranking: the left face gets 149 here and 203 with the native preset.
+      [Result](../tmp/tasks/splat/bnorth-right-matching-1214/README.md#oblique-test-result)
 
 <!-- working-on: Move the i360 ground-patch steps into parameterized repo stages -->
 
@@ -193,10 +191,15 @@ done.
   - [x] Held-out audit and directional gate in `ingestion/workflows/splat_holdout_audit.py`. On
         the persisted B North guided model it gives the same gate and held-out rows as the
         December 14 screen.
-  - [ ] Pose-guided matching for faces with few verified pairs, with fixed-pose triangulation
-        and a pose check.
-  - [ ] A yaw and pitch for each face in `splat_video_projection`, with a matching rig. Use the
-        oblique test result for the defaults.
+  - [x] Pose-guided matching for faces with few verified pairs in
+        `ingestion/workflows/splat_guided_matching.py`, and the fixed-pose check in
+        `splat_fixed_pose.py`. On the persisted B North database the matching stage adds the
+        same 128 pairs and 39,748 matches as the December 14 run, with identical rows.
+  - [ ] Add `guided`, `triangulate` and `screen` phases to the Dagster COLMAP phase chain, with
+        NumPy in the phase runner image.
+  - [ ] A yaw and pitch for each face in `splat_video_projection`, with a matching rig. Then
+        compare the 45 degree right face with the 90 degree face under the native
+        `balanced_video` preset before changing the defaults.
   - [ ] Native admission from `prepare_ground_geometry.py`.
   - [ ] Training cache and sky masks, with the mask model and threshold as parameters.
   - [ ] The silhouette sky loss as a trainer option in the repo image, in place of the custom

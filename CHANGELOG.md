@@ -7,6 +7,17 @@
   deadline then bounds the run from the Pod start, and the Job deadline adds the wait as an
   outer cap. The COLMAP phases and the preflight use a 1,800-second default wait. The preflight
   reads it from `GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS`.
+- Add the pose-guided matching stage `ingestion/workflows/splat_guided_matching.py` and the
+  fixed-pose check `splat_fixed_pose.py` for i360 ground patches. The matching stage takes its
+  band, ratio, match floor, gap and guided directions as parameters and writes a new database.
+  On the B North database it adds the same 128 right-face pairs and 39,748 matches as the
+  December 14 run, with identical match and geometry rows.
+  [Stage plan](tmp/tasks/splat/ground-patch-stages-1214/README.md)
+- Test oblique side faces on the compact B North window. With CPU SIFT and pairs within five
+  capture steps, a 45 degree right face gives 241 of 300 calibrated pairs and a median of 551
+  inliers, against 213 and 64 for the current face. A level pitch and 8 fps do not help. This
+  matcher reverses the native side ranking, so the native preset must confirm the gain.
+  [Result](tmp/tasks/splat/bnorth-right-matching-1214/README.md#oblique-test-result)
 - Added the Mac Studio media-landing agent. Every 5 minutes it copies each new `IHV-UPLOAD`
   file to S3 once the file stops changing, so new media no longer waits a day for the nightly.
   Only the external tree, which the nightly uploads, seeds its ledger, and the NVMe tree waits

@@ -1,7 +1,6 @@
 """Gate a patch on held-out views scored against training-only tracks."""
 
 import json
-import struct
 
 import numpy as np
 import pytest
@@ -13,6 +12,7 @@ from ingestion.workflows.splat_holdout_audit import (
     main,
     view_roles_from_names,
 )
+from tests.support.colmap_model_test_support import write_camera, write_images
 
 FOCAL, CENTER, SIZE = 400.0, 320.0, 640
 # World-to-camera rotations: "right" looks along +y, "left" along -y; camera y points down.
@@ -27,20 +27,6 @@ EVAL_CAPTURES = {2, 7, 12, 17, 22, 27}
 def name(face, capture):
     split = "eval" if capture in EVAL_CAPTURES else "train"
     return f"{face}/{split}_capture_{capture:06d}.jpg"
-
-
-def quaternion(r):
-    """Return (w, x, y, z) for a rotation matrix by the largest-component method."""
-    if np.trace(r) > 0:
-        s = 2 * np.sqrt(1 + np.trace(r))
-        return s / 4, (r[2, 1] - r[1, 2]) / s, (r[0, 2] - r[2, 0]) / s, (r[1, 0] - r[0, 1]) / s
-    i = int(np.argmax(np.diag(r)))
-    j, k = (i + 1) % 3, (i + 2) % 3
-    s = 2 * np.sqrt(1 + r[i, i] - r[j, j] - r[k, k])
-    q = [0.0] * 4
-    q[0] = (r[k, j] - r[j, k]) / s
-    q[1 + i], q[1 + j], q[1 + k] = s / 4, (r[i, j] + r[j, i]) / s, (r[i, k] + r[k, i]) / s
-    return tuple(q)
 
 
 def write_model(root, *, shift=None, keep=None, camera_model=1, extra_image=None):
@@ -62,8 +48,8 @@ def write_model(root, *, shift=None, keep=None, camera_model=1, extra_image=None
     views = [(face, capture) for capture in CAPTURES for face in FACES]
     if extra_image:
         views.append(extra_image)
-    records = []
-    for image_id, (face, capture) in enumerate(views, 1):
+    rows = []
+    for face, capture in views:
         r = FACES[face]
         center = np.array([0.3 * capture, 0.0, 0.0])
         local = (points - center) @ r.T
@@ -75,23 +61,13 @@ def write_model(root, *, shift=None, keep=None, camera_model=1, extra_image=None
         label = name(face, capture)
         visible = visible[: keep.get(label, len(visible))]
         observed = uv[visible] + rng.normal(0, 0.3, (len(visible), 2)) + shift.get(label, 0.0)
-        t = -r @ center
-        header = struct.pack("<IdddddddI", image_id, *quaternion(r), *t, 1)
-        body = b"".join(
-            struct.pack("<ddQ", u, v, int(point) + 1)
-            for (u, v), point in zip(observed, visible)
-        )
-        records.append(
-            header + label.encode() + b"\0" + struct.pack("<Q", len(visible)) + body
-        )
+        rows.append((label, r, -r @ center, observed, visible + 1))
     root.mkdir()
-    (root / "images.bin").write_bytes(struct.pack("<Q", len(records)) + b"".join(records))
+    write_images(root, rows)
     params = (
         (FOCAL, FOCAL, CENTER, CENTER) if camera_model == 1 else (FOCAL, CENTER, CENTER, 0.01)
     )
-    (root / "cameras.bin").write_bytes(
-        struct.pack("<QiiQQ4d", 1, 1, camera_model, SIZE, SIZE, *params)
-    )
+    write_camera(root, params, size=SIZE, model=camera_model)
     return root
 
 
