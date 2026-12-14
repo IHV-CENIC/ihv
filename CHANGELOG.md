@@ -2,6 +2,11 @@
 
 ## 2026-12-14
 
+- Add the held-out stage `ingestion/workflows/splat_holdout_audit.py`, the first i360
+  ground-patch step that takes its rules and view roles as parameters. It scores held-out views
+  against training-only tracks and gates the patch by view direction. On the persisted B North
+  guided model it gives the same gate and the same 12 held-out rows as the December 14 screen.
+  [Stage plan](tmp/tasks/splat/ground-patch-stages-1214/README.md)
 - Deployed the reconciler and bisync holds to the Mac Studio at 18:43 UTC on December 14, and
   measured where new media first arrives for the landing job.
   [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/holds-deploy.log)

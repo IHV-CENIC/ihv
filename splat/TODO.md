@@ -165,19 +165,44 @@ done.
       keeps 63 of 63 and 6 of 6. The geometry is in `001-colmap/checkpoints/right-guided-v1` on
       the West scratch claim. [Record](../tmp/tasks/splat/bnorth-right-matching-1214/README.md)
 
-- [ ] Retrain the compact B North i360 patch on the guided geometry in
-      `001-colmap/checkpoints/right-guided-v1`. Use the skyline control recipe in
-      [RECIPES.md](RECIPES.md#insta360-reference) with the new 228 training and 23 evaluation
-      views. Compare held-out sky opacity and protected foliage coverage with
-      `bnorthi360compactskysil2k`. A viewer entry needs our approval.
+<!-- working-on: Retrain the compact B North i360 patch on the guided geometry -->
 
-- [ ] Test oblique side faces in the i360 extraction on the same compact window. The right face
-      looks straight at a vine row about 1 m away, so near leaves change viewing angle quickly
-      between captures. The stitch seams lie in the forward and back faces, so they do not
-      explain the weak right side.
-      [Seam check](../tmp/tasks/splat/bnorth-right-matching-1214/README.md#seam-check-result)
-      Compare verified right-side pairs within five capture steps with the current 139 of 300
-      for side faces at 45 degrees from the walking direction, a level side pitch, and 8 fps.
+- [/] Retrain the compact B North i360 patch on the guided geometry in
+  `001-colmap/checkpoints/right-guided-v1`. Use the skyline control recipe in
+  [RECIPES.md](RECIPES.md#insta360-reference) with the new 228 training and 23 evaluation
+  views. Compare held-out sky opacity and protected foliage coverage with
+  `bnorthi360compactskysil2k`. A viewer entry needs our approval.
+
+<!-- working-on: Test oblique side faces in the i360 extraction -->
+
+- [/] Test oblique side faces in the i360 extraction on the same compact window. The right face
+  looks straight at a vine row about 1 m away, so near leaves change viewing angle quickly
+  between captures. The stitch seams lie in the forward and back faces, so they do not explain
+  the weak right side.
+  [Seam check](../tmp/tasks/splat/bnorth-right-matching-1214/README.md#seam-check-result)
+  Compare verified right-side pairs within five capture steps with the current 139 of 300 for
+  side faces at 45 degrees from the walking direction, a level side pitch, and 8 fps.
+
+<!-- working-on: Move the i360 ground-patch steps into parameterized repo stages -->
+
+- [/] Move the i360 ground-patch steps into parameterized repo stages, so that the automated
+  pipeline can run them on other capture sets. Each stage takes the parameters of one patch
+  spec, gets its counts from its inputs, and writes a status file for the next stage. A `tmp/`
+  Job only qualifies a stage on one set.
+  [Stage plan](../tmp/tasks/splat/ground-patch-stages-1214/README.md)
+  - [x] Held-out audit and directional gate in `ingestion/workflows/splat_holdout_audit.py`. On
+        the persisted B North guided model it gives the same gate and held-out rows as the
+        December 14 screen.
+  - [ ] Pose-guided matching for faces with few verified pairs, with fixed-pose triangulation
+        and a pose check.
+  - [ ] A yaw and pitch for each face in `splat_video_projection`, with a matching rig. Use the
+        oblique test result for the defaults.
+  - [ ] Native admission from `prepare_ground_geometry.py`.
+  - [ ] Training cache and sky masks, with the mask model and threshold as parameters.
+  - [ ] The silhouette sky loss as a trainer option in the repo image, in place of the custom
+        image `splat-trainer@ff0270d0`.
+  - [ ] A training profile under `splat/configs`, with the scene slug from the capture identity
+        and the variant.
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs

@@ -190,6 +190,16 @@ capture, 100 points and median point error at most two pixels. All thresholds ha
 A failed screen writes its report and returns a nonzero exit code. Passing this screen does not
 prove geometric accuracy or splat quality; both remain explicit later checks.
 
+The held-out stage [`splat_holdout_audit.py`](../ingestion/workflows/splat_holdout_audit.py)
+checks a fixed-pose binary model before training. It rebuilds each point from training
+observations only and scores each held-out view against those points. A held-out view passes
+with at least 50 observations and a 90th-percentile error at most 4 px. A track counts when its
+training views span three captures and two degrees and reproject within 2 px. The gate also
+requires 85 percent admitted views in each direction, at most two missing views in a row, and
+five of six passing held-out views in each held-out direction. Image names give each view's
+direction, capture and split through the `--name-pattern` option. Every rule is a policy key. A
+held gate writes its report and returns a nonzero exit code.
+
 These native preparation checks do not qualify camera registration, splat training or live
 Dagster execution. The active [run record](../tmp/tasks/splat/video-e2e-2026-11-13/README.md)
 tracks those gates and the selected image digests.
