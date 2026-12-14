@@ -776,9 +776,15 @@ done.
         of the decodes. A CPU allocation builds the cache, so the saving is CPU time and space.
         [Record](../tmp/tasks/splat/rgb-cache-reuse-1213/README.md)
 
-- [ ] Count distinct physical captures when applying training-seed admission to i360 cube
-      faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker
-      on both first B North pilot maps.
+- [WAIT] Count distinct physical captures when applying training-seed admission to i360 cube
+  faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on
+  both first B North pilot maps. The subset owner counts distinct captures and rejects a capture
+  in both splits since `567bf90c`, with tests in
+  `tests/ingestion/workflows/test_splat_training_subset.py`. In November the pinned worker ran
+  on both pilots with capture IDs, and both stopped below the 85 percent split floor: 92 training
+  and 10 evaluation captures in clip 001, and 88 and 9 in clip 002.
+  [Ground record](../tmp/tasks/splat/ground-matching-20261120/README.md#mapping-recovery-and-training-geometry)
+  Wait: more seed support from the right-side matching item above.
 
 - [WAIT] Extend standard batch monitoring to Jobs rejected before Pod creation. Cover
   `FailedCreate`, quota admission, bounded no-Pod waits, and intentional suspension. Preserve
