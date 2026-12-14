@@ -894,6 +894,14 @@ the run that finds it, so the age of the last success limits how long new media 
 missing volume or an unreadable folder fails the run, and the files that the job could read
 still land.
 
+The Mac Studio archive watchdog reads this file as the `media-landing` check. One failing run,
+an unknown status, no successful run, or no complete tree walk fails the check. It also fails
+when the last success is more than 60 minutes old or the stalest tree walk is more than 3 hours
+old. While the nightly upload holds the lock, both limits extend to the nightly's own 36-hour
+deadline, and the `nightly-upload` check covers a nightly that runs longer.
+`IHV_MEDIA_LANDING_MAX_AGE_SECONDS` and `IHV_MEDIA_LANDING_WALK_MAX_AGE_SECONDS` set the two
+limits.
+
 ### Install only the local S3 mount
 
 ```bash

@@ -2,6 +2,10 @@
 
 ## 2026-12-14
 
+- Added the `media-landing` watchdog check. It alerts on one failing landing run, on no success
+  for 60 minutes, or on a tree walk older than 3 hours. While the nightly upload holds the
+  lock, both limits extend to the nightly's 36-hour deadline.
+  [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
 - `IHVThingsBoardRuleEngineStalled` names a ThingsBoard rule-engine Pod that processes no Main
   message in 15 minutes while another Pod still processes. A stopped consumer adds no failed or
   timed-out count, so the failing alert does not see it. On December 14 each Pod processed at

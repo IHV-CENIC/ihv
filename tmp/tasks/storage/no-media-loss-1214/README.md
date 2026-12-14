@@ -70,9 +70,10 @@ The S3 bucket keeps every version (no lifecycle rule), and the East mirror only 
 - It writes a state file with the status, the counts, the last success, and the last complete
   walk of each tree. A settled file lands in the run that finds it, so the age of the last
   success limits how long new media waits.
-- A watchdog check fails when the last success is more than 60 minutes old or the external
-  tree's last walk is too old. That slice also decides how a skip counts while bisync or the
-  nightly holds the lock for a long time.
+- The watchdog `media-landing` check fails on one failing run, an unknown status, no successful
+  run, or no complete tree walk. It also fails when the last success is more than 60 minutes
+  old or the stalest tree walk is more than 3 hours old. Decision (December 14): while the
+  nightly holds the lock, both limits extend to the nightly's own 36-hour deadline.
 
 ### 2. Check every Mac Studio tree
 

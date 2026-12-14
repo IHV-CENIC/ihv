@@ -17,6 +17,7 @@ from k8s.monitoring import monitor_checks
 from sensors.chirpstack.local_archive import watchdog_compose_checks
 from sensors.chirpstack.local_archive import watchdog_contracts
 from sensors.chirpstack.local_archive import watchdog_delivery_checks
+from sensors.chirpstack.local_archive import watchdog_media_landing
 from sensors.chirpstack.local_archive import watchdog_state_checks
 from sensors.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
@@ -401,6 +402,7 @@ def collect_checks(
             _disk_check(config, runner),
             _nextcloud_temp_file_check(config),
             watchdog_state_checks.nightly_upload_check(config),
+            watchdog_media_landing.media_landing_check(config),
             watchdog_state_checks.archive_backup_check(config),
             watchdog_state_checks.companion_backup_check(config, "core-backup"),
             watchdog_state_checks.companion_backup_check(config, "service-state-backup"),

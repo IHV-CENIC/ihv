@@ -53,6 +53,8 @@ watchdog_env=$(
     IHV_ARCHIVE_DISK_MAX_PERCENT=85 \
     IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS=900 \
     IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS=129600 \
+    IHV_MEDIA_LANDING_MAX_AGE_SECONDS=3600 \
+    IHV_MEDIA_LANDING_WALK_MAX_AGE_SECONDS=10800 \
     IHV_NEXTCLOUD_UNSORTED_ROOT=/Volumes/ihv-studio-ext/IHV-UPLOAD/_unsorted \
     IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS=21600 \
     IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS=86400 \
@@ -68,6 +70,7 @@ remote_mac_sync \
   sensors/chirpstack/local_archive/watchdog.py \
   sensors/chirpstack/local_archive/watchdog_checks.py \
   sensors/chirpstack/local_archive/watchdog_state_checks.py \
+  sensors/chirpstack/local_archive/watchdog_media_landing.py \
   sensors/chirpstack/local_archive/watchdog_compose_checks.py \
   sensors/chirpstack/local_archive/watchdog_contracts.py \
   sensors/chirpstack/local_archive/watchdog_delivery_checks.py \

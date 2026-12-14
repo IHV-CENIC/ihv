@@ -420,6 +420,7 @@ def test_collector_preserves_order_and_private_restart_observations(
         "disk-utilization",
         "nextcloud-temp-files",
         "nightly-upload",
+        "media-landing",
         "archive-backup",
         "core-backup",
         "service-state-backup",

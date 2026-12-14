@@ -183,6 +183,7 @@ Compose, local PostgreSQL, filesystem, or internal state access:
 - `disk-utilization`
 - `nextcloud-temp-files`
 - `nightly-upload`
+- `media-landing`
 - `archive-backup`
 - `core-backup`
 - `service-state-backup`

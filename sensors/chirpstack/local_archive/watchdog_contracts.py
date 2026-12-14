@@ -45,6 +45,9 @@ class WatchdogConfig:
         nightly_upload_state_file: Internal-disk nightly-upload stage state path.
         nightly_upload_reconcile_max_age_seconds: Reconcile-stage alert deadline.
         nightly_upload_max_age_seconds: Maximum age of any other active upload stage.
+        media_landing_state_file: Internal-disk state of the media-landing agent.
+        media_landing_max_age_seconds: Maximum time since the last successful landing run.
+        media_landing_walk_max_age_seconds: Maximum time since the stalest complete tree walk.
         archive_backup_state_file: Encrypted archive backup completion state path.
         archive_backup_max_age_seconds: Maximum age of the last verified backup.
         checksum_audit_state_file: Independent weekly checksum-audit state path.
@@ -72,6 +75,9 @@ class WatchdogConfig:
     nightly_upload_state_file: Path
     nightly_upload_reconcile_max_age_seconds: float
     nightly_upload_max_age_seconds: float
+    media_landing_state_file: Path
+    media_landing_max_age_seconds: float
+    media_landing_walk_max_age_seconds: float
     archive_backup_state_file: Path
     archive_backup_max_age_seconds: float
     checksum_audit_state_file: Path
@@ -144,6 +150,13 @@ class WatchdogConfig:
             ),
             nightly_upload_max_age_seconds=_positive_float_env(
                 "IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS", 129_600
+            ),
+            media_landing_state_file=state_directory / "media-landing-state.json",
+            media_landing_max_age_seconds=_positive_float_env(
+                "IHV_MEDIA_LANDING_MAX_AGE_SECONDS", 3_600
+            ),
+            media_landing_walk_max_age_seconds=_positive_float_env(
+                "IHV_MEDIA_LANDING_WALK_MAX_AGE_SECONDS", 10_800
             ),
             archive_backup_state_file=state_directory / "chirpstack-archive-backup-state.json",
             archive_backup_max_age_seconds=_positive_float_env(
