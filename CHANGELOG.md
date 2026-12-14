@@ -2,6 +2,9 @@
 
 ## 2026-12-14
 
+- Close the reorganization item. All six CVAT and ODM backup runs on alert-audit-backup
+  `a3bd0770` succeeded on December 14, from 04:31 to 09:11 UTC.
+  [Runs](tmp/tasks/dev/followups-1212/backup-runs-1214/)
 - Restore the 43 absent Splat evidence folders from a MacBook copy. The newest restored file is
   from December 6, and the 26 records written since December 12 stay unchanged. In
   `splat/TODO.md`, 18 items that waited only on this restore are open again, and four keep

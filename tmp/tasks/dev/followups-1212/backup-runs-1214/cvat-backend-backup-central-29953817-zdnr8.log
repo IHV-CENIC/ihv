@@ -1,0 +1,4 @@
+2026-12-14T06:17:15.046205765Z {"stage": "capture", "region": "central"}
+2026-12-14T06:17:25.607257299Z {"stage": "encrypt", "region": "central"}
+2026-12-14T06:17:25.643249705Z {"stage": "publish", "region": "central"}
+2026-12-14T06:17:32.114750875Z {"applicationRestoreVerified": false, "bytes": 1837021, "completedAt": "2026-12-14T06:17:28.158902+00:00", "files": 60, "inventorySha256": "943ae2d5a2558113b6c20a0ef558b20c7d93c9844f6c912e400de1edbeff0e4f", "key": "_backups/cvat_backend/periodic/v1/cvat-backend-20261214T061725Z-a0a188e8be2a18a88c4cf912cd9bfe94494aac00a011be9a05c1fad1c4d303dc.tar.gz.age", "recipientSha256": "ec201459cd413cd0498c4405b747a3757d36e06912749680a3a87e8b1a0e1dc6", "region": "central", "schema": 1, "sha256": "a0a188e8be2a18a88c4cf912cd9bfe94494aac00a011be9a05c1fad1c4d303dc", "sourceBytes": 23718758, "sourceClaim": "cvat-backend-data-west-v1", "versionId": "GHiwPt9g4vA3MHdtsXdPCWwcE5wIyad"}

@@ -60,3 +60,20 @@ from string parts, such as `REPO_ROOT / "yolo" / "k8s" / "x.yaml"`. The tool now
 of two or more joined parts as one path. One part alone stays, because `"yolo"` is also a
 notebook profile name. The tool also skips its own code and tests, because their example moves
 name `GIS/` and `yolo/`. The dry runs now print 6 `check` lines for `GIS/` and 9 for `yolo/`.
+
+## Backup runs on a3bd0770, December 14
+
+All six CVAT and ODM backup runs on alert-audit-backup `a3bd0770` succeeded. Job YAML and Pod
+logs are in [backup-runs-1214](backup-runs-1214/). The Pod log of the CVAT backend East run was
+gone before we saved it, so only its Job status stays.
+
+| Job                                   | Start (UTC) | End (UTC) |
+| ------------------------------------- | ----------- | --------- |
+| direct-odm-state-backup-east-29953711 | 04:31:00    | 04:32:18  |
+| cvat-backend-backup-west-29953807     | 06:07:00    | 06:07:27  |
+| cvat-backend-backup-central-29953817  | 06:17:00    | 06:17:35  |
+| cvat-backend-backup-east-29953827     | 06:27:00    | 06:27:22  |
+| cvat-coordinated-backup-east-29953847 | 06:47:00    | 07:11:36  |
+| direct-odm-state-backup-s3-29953991   | 09:11:00    | 09:11:57  |
+
+The S3 run wrote 158 files and 35,980,729 bytes to `IHV/BACKUPS/direct-odm-state/v1/`.

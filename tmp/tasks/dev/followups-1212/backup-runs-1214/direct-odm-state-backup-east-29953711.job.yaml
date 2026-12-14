@@ -1,0 +1,128 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    batch.kubernetes.io/cronjob-scheduled-timestamp: "2026-12-14T04:31:00Z"
+    nrp.ai/username: system:serviceaccount:kube-system:cronjob-controller
+  creationTimestamp: "2026-12-14T04:31:00Z"
+  generation: 1
+  labels:
+    app: direct-odm-state-backup
+    destination: east
+  name: direct-odm-state-backup-east-29953711
+  namespace: ihv-cenic
+  ownerReferences:
+  - apiVersion: batch/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: CronJob
+    name: direct-odm-state-backup-east
+    uid: a2b1ebf6-db3f-4953-9c62-a95c317f4e1d
+  resourceVersion: "15923866068"
+  uid: 68eedaf6-f02e-4193-9ee7-7c75c7233e03
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 1
+  completionMode: NonIndexed
+  completions: 1
+  manualSelector: false
+  parallelism: 1
+  podReplacementPolicy: TerminatingOrFailed
+  selector:
+    matchLabels:
+      batch.kubernetes.io/controller-uid: 68eedaf6-f02e-4193-9ee7-7c75c7233e03
+  suspend: false
+  template:
+    metadata:
+      labels:
+        app: direct-odm-state-backup
+        batch.kubernetes.io/controller-uid: 68eedaf6-f02e-4193-9ee7-7c75c7233e03
+        batch.kubernetes.io/job-name: direct-odm-state-backup-east-29953711
+        controller-uid: 68eedaf6-f02e-4193-9ee7-7c75c7233e03
+        destination: east
+        job-name: direct-odm-state-backup-east-29953711
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - us-east
+            weight: 100
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - python3
+        - -m
+        - storage.recovery.protection.odm_state_backup
+        - backup
+        - /source
+        - /backup/snapshots
+        env:
+        - name: PYTHONPATH
+          value: /workspace
+        - name: PYTHONDONTWRITEBYTECODE
+          value: "1"
+        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:a3bd0770a37bcba9a1083e9ec7a76ae16dfdc65e283484c25b17962c6bb42850
+        imagePullPolicy: IfNotPresent
+        name: backup
+        resources:
+          limits:
+            cpu: "1"
+            ephemeral-storage: 1Gi
+            memory: 2Gi
+          requests:
+            cpu: "1"
+            ephemeral-storage: 256Mi
+            memory: 2Gi
+        securityContext:
+          runAsGroup: 0
+          runAsUser: 0
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /source
+          name: source
+          readOnly: true
+          subPath: map-ingestion-west/reports
+        - mountPath: /backup
+          name: destination
+      dnsPolicy: ClusterFirst
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - name: source
+        persistentVolumeClaim:
+          claimName: map-dagster-data-west-v1
+          readOnly: true
+      - name: destination
+        persistentVolumeClaim:
+          claimName: direct-odm-backup-east-v1
+  ttlSecondsAfterFinished: 86400
+status:
+  completionTime: "2026-12-14T04:32:18Z"
+  conditions:
+  - lastProbeTime: "2026-12-14T04:32:18Z"
+    lastTransitionTime: "2026-12-14T04:32:18Z"
+    message: Reached expected number of succeeded pods
+    reason: CompletionsReached
+    status: "True"
+    type: SuccessCriteriaMet
+  - lastProbeTime: "2026-12-14T04:32:18Z"
+    lastTransitionTime: "2026-12-14T04:32:18Z"
+    message: Reached expected number of succeeded pods
+    reason: CompletionsReached
+    status: "True"
+    type: Complete
+  ready: 0
+  startTime: "2026-12-14T04:31:00Z"
+  succeeded: 1
+  terminating: 0
+  uncountedTerminatedPods: {}

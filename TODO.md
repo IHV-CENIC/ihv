@@ -845,11 +845,13 @@ done.
     `storage/scripts` split and still runs. Of its 45 files, 18 changed and 15 no longer exist
     in the repository. Wait: our decision, because a reinstall ships months of upload changes.
 
-- [WAIT] Finish the reorganization items that waited on our decisions. We chose to rename
-  `GIS/` to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
-  deploys that the waiting moves need. All subtasks are done. Wait: the first CVAT and ODM
-  backup runs on the new alert-audit-backup image, on December 14 from 04:31 to 09:11 UTC.
-  [Plan](tmp/tasks/dev/followups-1212/README.md)
+- [x] Finish the reorganization items that waited on our decisions. We chose to rename `GIS/`
+      to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
+      deploys that the waiting moves need. All subtasks are done. Done December 14. All six
+      CVAT and ODM backup runs on alert-audit-backup `a3bd0770` succeeded, from the ODM East
+      run at 04:31 UTC to the ODM S3 run at 09:11 UTC. The S3 run wrote 158 files and
+      35,980,729 bytes in 57 seconds. [Runs](tmp/tasks/dev/followups-1212/backup-runs-1214/)
+      [Plan](tmp/tasks/dev/followups-1212/README.md)
   - [x] Teach the file-move tool the edits we made by hand. `dev.tools.move_paths` now moves
         folders and any file type, and it does the edits we made by hand.
   - [x] Rename `GIS/` to `gis/`, then rebuild, pin, and deploy each image that copies it. Done
