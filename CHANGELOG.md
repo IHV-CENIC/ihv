@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Alert on each failed Mac watchdog check. The heartbeat now sends the summary and exit code of
+  each failed check, and the sensor API exports the heartbeat age and the failed checks at
+  `/metrics`. `IHVLoRaWANDeliveryFailing` and `IHVMacWatchdogCheckFailing` send one alert for
+  each failed check, and the ChirpStack dead-man alerts stand down while the heartbeat is
+  fresh. [Record](tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md)
 - Checked the cancellation of a native Splat run. Run `20261214-cancel-v8` ran
   `cleanup_scene.sh` while its COLMAP Pod ran. Both Jobs and Pods were gone within 36 seconds,
   the runner made no train Job, and S3 got no object. This closes the fresh native run item.

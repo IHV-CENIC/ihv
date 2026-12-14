@@ -17,6 +17,7 @@ readonly CRONJOB_MONITOR_MANIFEST="${SCRIPT_DIR}/ihv-cronjob-alerts.yaml"
 readonly BATCH_MONITOR_MANIFEST="${SCRIPT_DIR}/batch-job-alerts.yaml"
 readonly AVAILABILITY_MONITOR_MANIFEST="${SCRIPT_DIR}/workload-availability-alerts.yaml"
 readonly PUBLIC_API_MANIFEST="${SCRIPT_DIR}/influx-public-api.yaml"
+readonly MAC_WATCHDOG_MANIFEST="${SCRIPT_DIR}/mac-watchdog-alerts.yaml"
 readonly RESOURCE_MANIFEST="${SCRIPT_DIR}/pod-resource-alerts.yaml"
 readonly BRIDGE_MANIFEST="${SCRIPT_DIR}/prometheus-email-bridge.yaml"
 readonly DIGEST_MANIFEST="${SCRIPT_DIR}/prometheus-alert-digest.yaml"
@@ -119,6 +120,7 @@ apply_logged_monitor() {
 kubectl apply --dry-run=server -f "${RESOURCE_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${PUBLIC_API_MANIFEST}" >/dev/null
+kubectl apply --dry-run=server -f "${MAC_WATCHDOG_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${CRONJOB_MONITOR_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${BATCH_MONITOR_MANIFEST}" >/dev/null
 kubectl apply --dry-run=server -f "${AVAILABILITY_MONITOR_MANIFEST}" >/dev/null
@@ -132,6 +134,7 @@ sync_log_secret
 kubectl apply -f "${RESOURCE_MANIFEST}"
 kubectl apply -f "${MANIFEST}"
 kubectl apply -f "${PUBLIC_API_MANIFEST}"
+kubectl apply -f "${MAC_WATCHDOG_MANIFEST}"
 apply_logged_monitor "${BRIDGE_MANIFEST}"
 apply_logged_monitor "${DIGEST_MANIFEST}"
 kubectl apply -f "${DEADMAN_MANIFEST}"

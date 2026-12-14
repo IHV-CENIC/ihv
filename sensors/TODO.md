@@ -46,14 +46,14 @@ in a fresh checkout.
         at 06:21 UTC.
   - [x] Add per-sink delivery checks to the Mac watchdog: `delivery-thingsboard`,
         `delivery-influxdb`, and `delivery-postgres-http`. Live at 06:39 UTC on December 14.
-  - [ ] Send the summary and exit code of each failed check in the Mac watchdog heartbeat. On
-        December 8 the heartbeat named only `service-state-backup`, and on December 10 only
-        `delivery-backlog`. Both times the reason stayed on the Mac. This changes the heartbeat
-        contract of the sensor API.
-  - [ ] Export watchdog metrics from the sensor API, and alert on each failed check in
-        Prometheus. Deploy the watchdog first, then the API, then the rules. Move
-        `ihv-alert-audit` to the same new image: the audit CLI imports
-        `common.postgres.runtime`, and neither live sensor API image has it.
+  - [/] Send the summary and exit code of each failed check in the Mac watchdog heartbeat. On
+    December 8 the heartbeat named only `service-state-backup`, and on December 10 only
+    `delivery-backlog`. Both times the reason stayed on the Mac. This changes the heartbeat
+    contract of the sensor API.
+  - [/] Export watchdog metrics from the sensor API, and alert on each failed check in
+    Prometheus. Deploy the watchdog first, then the API, then the rules. Move `ihv-alert-audit`
+    to the same new image: the audit CLI imports `common.postgres.runtime`, and neither live
+    sensor API image has it.
   - [ ] Enable ThingsBoard rule-engine metrics and alert on rule failures. This needs a rolling
         restart in a planned window.
 

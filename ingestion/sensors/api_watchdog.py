@@ -1,4 +1,9 @@
-"""Register sensor watchdog heartbeat writes and validated status reads."""
+"""Register sensor watchdog heartbeat writes, validated status reads, and metrics.
+
+``/metrics`` exports the heartbeat age and the failed checks of the Mac watchdogs for
+Prometheus. It exports check names and exit codes only. NRP Prometheus is shared, so the
+check summaries stay in the stored heartbeat, which the authorized status route returns.
+"""
 
 from __future__ import annotations
 
@@ -9,12 +14,18 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from ingestion.sensors.api_requests import json_body, require_authorization
-from ingestion.sensors.repository import SensorRepository
+from ingestion.sensors.repository import SensorRepository, WatchdogHeartbeatStatus
 from ingestion.sensors.settings import SensorIngestionSettings
 from common.values.time_helpers import parse_rfc3339_ns
 
 
-_WATCHDOG_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+"""Watchdog identifiers and check names: lowercase hyphenated words, safe as label values."""
+_SUMMARY_CHARACTERS = 300
+_FAILURE_KEYS = {"name", "summary", "exitCode"}
+
+METRIC_WATCHDOG_IDS = ("chirpstack-archive", "chirpstack-archive-backup")
+"""Watchdog identities that ``/metrics`` exports, as the Mac Studio watchdog publishes them."""
 
 
 def register_watchdog_routes(
@@ -103,14 +114,99 @@ def register_watchdog_routes(
             "ageSeconds": heartbeat.age_seconds,
             "healthy": payload["healthy"],
             "failedChecks": payload["failedChecks"],
+            "failures": payload.get("failures"),
         }
+
+    @app.get("/metrics", include_in_schema=False)
+    def watchdog_metrics() -> Response:
+        """Export the newest heartbeat of each Mac watchdog in Prometheus text format.
+
+        The Ingress routes only ``/chirpstack-integration``, so this route stays inside the
+        cluster. A database error fails the scrape, and the missing-metrics alert fires.
+
+        Returns:
+            The heartbeat age and failed checks of each watchdog with a valid heartbeat.
+        """
+
+        heartbeats = {
+            watchdog_id: repository.latest_watchdog_heartbeat(watchdog_id)
+            for watchdog_id in METRIC_WATCHDOG_IDS
+        }
+        return Response(
+            _render_watchdog_metrics(heartbeats),
+            media_type="text/plain; version=0.0.4; charset=utf-8",
+        )
+
+
+def _render_watchdog_metrics(heartbeats: Mapping[str, WatchdogHeartbeatStatus | None]) -> str:
+    """Render heartbeat age, failed checks, and exit codes as Prometheus text.
+
+    The age follows the archive dead-man: the receipt age, plus any delay between the
+    Mac's ``time`` and the receipt. A missing or invalid heartbeat exports nothing for its
+    watchdog, so its series go absent and the missing-metrics alert fires.
+
+    Args:
+        heartbeats: Newest stored heartbeat of each watchdog, or ``None``.
+
+    Returns:
+        Prometheus text exposition with a trailing newline.
+    """
+
+    ages: list[str] = []
+    failing: list[str] = []
+    exit_codes: list[str] = []
+    for watchdog_id, heartbeat in heartbeats.items():
+        if heartbeat is None:
+            continue
+        try:
+            _validate_watchdog_heartbeat(heartbeat.payload)
+        except HTTPException:
+            continue
+        identity = f'watchdog_id="{watchdog_id}"'
+        observed_at, _ = parse_rfc3339_ns(heartbeat.payload["time"])
+        # The dead-man's rule: receipt age, plus any delay before the receipt.
+        delay = max(0.0, (heartbeat.received_at - observed_at).total_seconds())
+        ages.append(
+            f"ihv_watchdog_heartbeat_age_seconds{{{identity}}} {heartbeat.age_seconds + delay}"
+        )
+        exit_by_name = {
+            failure["name"]: failure["exitCode"]
+            for failure in heartbeat.payload.get("failures") or []
+        }
+        for name in heartbeat.payload["failedChecks"]:
+            series = f'{{{identity},check="{name}"}}'
+            failing.append(f"ihv_watchdog_check_failing{series} 1")
+            if exit_by_name.get(name) is not None:
+                exit_codes.append(f"ihv_watchdog_check_exit_code{series} {exit_by_name[name]}")
+    families = (
+        (
+            "ihv_watchdog_heartbeat_age_seconds",
+            "Seconds since the Mac observed the newest valid heartbeat.",
+            ages,
+        ),
+        (
+            "ihv_watchdog_check_failing",
+            "Failed checks of the newest valid heartbeat.",
+            failing,
+        ),
+        ("ihv_watchdog_check_exit_code", "Exit code of a failed check, if any.", exit_codes),
+    )
+    lines = [
+        line
+        for name, description, samples in families
+        for line in (f"# HELP {name} {description}", f"# TYPE {name} gauge", *samples)
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def _validate_watchdog_heartbeat(payload: Mapping[str, Any]) -> None:
     """Require every field the heartbeat contract defines.
 
-    The identifier, the failed check names, and their count are all bounded, so one
-    heartbeat cannot store an unbounded payload.
+    The identifier and each failed check name are lowercase hyphenated words of at most 64
+    characters, and at most 32 checks can fail. So one heartbeat cannot store an unbounded
+    payload, and every name is safe as a Prometheus label value. The optional ``failures``
+    list names the failed checks in the same order, each with a summary of at most 300
+    characters and an integer or null exit code.
 
     Args:
         payload: Decoded heartbeat body.
@@ -123,7 +219,7 @@ def _validate_watchdog_heartbeat(payload: Mapping[str, Any]) -> None:
     observed_at = payload.get("time")
     healthy = payload.get("healthy")
     failed_checks = payload.get("failedChecks")
-    if not isinstance(watchdog_id, str) or _WATCHDOG_ID.fullmatch(watchdog_id) is None:
+    if not isinstance(watchdog_id, str) or _NAME.fullmatch(watchdog_id) is None:
         raise HTTPException(status_code=422, detail="invalid watchdogId")
     if not isinstance(observed_at, str):
         raise HTTPException(status_code=422, detail="time must be RFC 3339 text")
@@ -136,12 +232,36 @@ def _validate_watchdog_heartbeat(payload: Mapping[str, Any]) -> None:
     if (
         not isinstance(failed_checks, list)
         or len(failed_checks) > 32
-        or not all(isinstance(value, str) and 1 <= len(value) <= 64 for value in failed_checks)
+        or not all(isinstance(name, str) and _NAME.fullmatch(name) for name in failed_checks)
     ):
         raise HTTPException(
             status_code=422,
-            detail="failedChecks must contain at most 32 bounded names",
+            detail="failedChecks must contain at most 32 lowercase hyphenated names",
+        )
+    failures = payload.get("failures")
+    if failures is not None and (
+        not isinstance(failures, list)
+        or not all(_valid_failure(failure) for failure in failures)
+        or [failure["name"] for failure in failures] != failed_checks
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="failures must name the failed checks in order with bounded detail",
         )
 
 
-__all__ = ["register_watchdog_routes"]
+def _valid_failure(failure: object) -> bool:
+    """Return whether one failure entry has exactly a name, a summary, and an exit code."""
+
+    if not isinstance(failure, dict) or set(failure) != _FAILURE_KEYS:
+        return False
+    summary = failure["summary"]
+    exit_code = failure["exitCode"]
+    return (
+        isinstance(summary, str)
+        and len(summary) <= _SUMMARY_CHARACTERS
+        and (exit_code is None or type(exit_code) is int)
+    )
+
+
+__all__ = ["METRIC_WATCHDOG_IDS", "register_watchdog_routes"]

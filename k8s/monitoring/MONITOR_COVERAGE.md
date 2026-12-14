@@ -188,10 +188,23 @@ Compose, local PostgreSQL, filesystem, or internal state access:
 - `service-state-backup`
 - `checksum-audit`
 
-The cluster heartbeat stores their aggregate `healthy` state and failed-check names. The
-cluster dead-man now fails when that aggregate is unhealthy as well as when the heartbeat is
-stale. `IHVChirpStackArchiveDeadmanStale` therefore becomes the Prometheus-owned outage signal.
-The failed-check list remains available in the dead-man Job details and local watchdog output.
+The cluster heartbeat stores the aggregate `healthy` state, the failed-check names, and the
+summary and exit code of each failed check. The sensor API exports the heartbeat age, the
+failed-check names, and their exit codes at `/metrics`. The summaries stay out of the shared
+Prometheus. [mac-watchdog-alerts.yaml](mac-watchdog-alerts.yaml) gives each failed check its
+own critical alert, so a second failure is not hidden behind the first:
+
+- `IHVLoRaWANDeliveryFailing` covers the `delivery-*` checks.
+- `IHVMacWatchdogCheckFailing` covers every other check, and shows its exit code.
+- `IHVMacWatchdogMetricsMissing` fires when Prometheus has no heartbeat series for 10 minutes.
+
+The rules read both the `chirpstack-archive` and `chirpstack-archive-backup` heartbeats, and a
+backup check that fails in both sends one alert. A stale heartbeat keeps its last failed
+checks, so a stopped watchdog sends no recovery email. The dead-man alerts
+`IHVChirpStackArchiveDeadmanStale` and `IHVChirpStackArchiveBackupStale` now fire only when the
+heartbeat is older than 180 seconds or its metrics are missing. The exported age counts from
+the Mac observation time, as the dead-man Jobs do. The authorized
+`/chirpstack-integration/watchdog-heartbeat` route returns the summary of each failed check.
 
 ## LoRaWAN delivery
 
@@ -203,8 +216,8 @@ watch it:
   CloudNativePG exporter query. See
   [the native ThingsBoard README](../../sensors/thingsboard/k8s/native/README.md#lorawan-freshness-alert).
 - The Mac watchdog checks each delivery sink: `delivery-thingsboard`, `delivery-influxdb`, and
-  `delivery-postgres-http`. A failed sink check makes the heartbeat unhealthy, so the dead-man
-  fails. Prometheus then sends `IHVChirpStackArchiveDeadmanStale` once for all failed checks.
+  `delivery-postgres-http`. Prometheus sends `IHVLoRaWANDeliveryFailing` for each failed sink
+  check.
 
 On December 12, 2026 a rule-engine Pod refused LoRaWAN messages for 40 hours while every Pod
 stayed ready. The sink check now fails about 15 minutes after the first refused attempt. The

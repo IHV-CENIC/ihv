@@ -9,7 +9,7 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 import subprocess
-from typing import Sequence
+from typing import Any, Sequence
 import urllib.request
 
 from sensors.chirpstack.local_archive.watchdog_checks import (
@@ -88,10 +88,11 @@ def _post_heartbeat(
     result_name: str,
     checks: Sequence[_CheckResult],
 ) -> _CheckResult:
-    """Publish one named heartbeat with its failed check names.
+    """Publish one named heartbeat with its failed checks and their detail.
 
     The heartbeat is what proves the watchdog itself is alive, so it reports the run
-    even when checks failed.
+    even when checks failed. ``failures`` keeps the summary (at most 300 characters) and
+    the integer exit code of each failed check, so the cluster keeps the reason.
 
     Args:
         config: Watchdog endpoint and credential settings.
@@ -102,13 +103,14 @@ def _post_heartbeat(
     """
 
     observed_at = utc_now_iso()
-    failed_checks = [check.name for check in checks if not check.ok]
+    failed = [check for check in checks if not check.ok]
     body = json.dumps(
         {
             "watchdogId": watchdog_id,
             "time": observed_at,
-            "healthy": not failed_checks,
-            "failedChecks": failed_checks,
+            "healthy": not failed,
+            "failedChecks": [check.name for check in failed],
+            "failures": [_failure(check) for check in failed],
         },
         separators=(",", ":"),
     ).encode("utf-8")
@@ -143,6 +145,17 @@ def _post_heartbeat(
             f"cluster heartbeat failed: {type(exc).__name__}: {exc}",
             {"observed_at": observed_at, "error_type": type(exc).__name__},
         )
+
+
+def _failure(check: _CheckResult) -> dict[str, Any]:
+    """Return the heartbeat detail of one failed check: its name, summary, and exit code."""
+
+    exit_code = check.details.get("exit_code")
+    return {
+        "name": check.name,
+        "summary": check.summary[:300],
+        "exitCode": exit_code if type(exit_code) is int else None,
+    }
 
 
 def _publish_heartbeats(

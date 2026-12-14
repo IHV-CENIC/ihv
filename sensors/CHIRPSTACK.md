@@ -298,10 +298,12 @@ After evaluating those local transitions, every run posts an authenticated heart
 `watchdog_heartbeat` raw event and returns the latest database receipt time and server-computed
 age.
 
-The local payload includes overall health and failed check names for diagnosis. The cluster
-dead-man fails on either stale receipt age or aggregate `healthy=false`, making its
-last-success timestamp the Prometheus-owned signal while retaining failed-check detail in Job
-and local logs.
+The payload holds overall health, the failed check names, and a `failures` list. Each entry in
+`failures` has the check name, its summary (at most 300 characters), and its integer exit code
+or `null`, in the order of the failed check names. The status route returns the same list. The
+sensor API also exports the heartbeat age and the failed checks at `/metrics`, and Prometheus
+alerts on each failed check. See
+[the coverage map](../k8s/monitoring/MONITOR_COVERAGE.md#mac-studio-archive-checks).
 
 The independent `nrp-thingsboard/ihv-chirpstack-archive-deadman` CronJob reads that persisted
 status once a minute through the in-cluster sensor-ingestion Service. It retries transient

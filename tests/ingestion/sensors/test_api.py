@@ -26,7 +26,7 @@ class _FakeRepository:
         self.event_sources: list[str] = []
         self.pings = 0
         self.closed = False
-        self.heartbeat: WatchdogHeartbeatStatus | None = None
+        self.heartbeats: dict[str, WatchdogHeartbeatStatus] = {}
 
     def ping(self) -> None:
         self.pings += 1
@@ -46,8 +46,7 @@ class _FakeRepository:
         return UUID("5ef64cc4-30de-4e1f-96c2-1abc333c61b3")
 
     def latest_watchdog_heartbeat(self, watchdog_id: str) -> WatchdogHeartbeatStatus | None:
-        assert watchdog_id == "chirpstack-archive"
-        return self.heartbeat
+        return self.heartbeats.get(watchdog_id)
 
     def close(self) -> None:
         self.closed = True
@@ -155,7 +154,7 @@ def test_watchdog_heartbeat_is_authenticated_persisted_and_read_by_server_age() 
         "healthy": True,
         "failedChecks": [],
     }
-    repository.heartbeat = WatchdogHeartbeatStatus(
+    repository.heartbeats["chirpstack-archive"] = WatchdogHeartbeatStatus(
         payload=payload,
         received_at=datetime(2026, 8, 21, 23, 6, 46, tzinfo=timezone.utc),
         age_seconds=12.5,
@@ -188,6 +187,7 @@ def test_watchdog_heartbeat_is_authenticated_persisted_and_read_by_server_age() 
         "ageSeconds": 12.5,
         "healthy": True,
         "failedChecks": [],
+        "failures": None,
     }
 
 
@@ -217,6 +217,12 @@ def test_watchdog_heartbeat_is_authenticated_persisted_and_read_by_server_age() 
             "time": "2026-08-21T23:06:45Z",
             "healthy": True,
             "failedChecks": [""],
+        },
+        {
+            "watchdogId": "chirpstack-archive",
+            "time": "2026-08-21T23:06:45Z",
+            "healthy": False,
+            "failedChecks": ['Delivery "thingsboard"'],
         },
     ],
 )
@@ -288,6 +294,178 @@ def test_sensor_api_preserves_route_order_and_disabled_schema() -> None:
         ("/chirpstack-integration", {"POST"}),
         ("/chirpstack-integration/watchdog-heartbeat", {"POST"}),
         ("/chirpstack-integration/watchdog-heartbeat", {"GET"}),
+        ("/metrics", {"GET"}),
         ("/chirpstack-integration", {"GET"}),
     ]
     assert all(route.include_in_schema is False for route in app.routes)
+
+
+def _failing_heartbeat(**overrides: Any) -> dict[str, Any]:
+    """Build a heartbeat with two failed checks and their failure detail."""
+
+    payload: dict[str, Any] = {
+        "watchdogId": "chirpstack-archive",
+        "time": "2026-12-14T06:39:35Z",
+        "healthy": False,
+        "failedChecks": ["delivery-thingsboard", "archive-backup"],
+        "failures": [
+            {
+                "name": "delivery-thingsboard",
+                "summary": "thingsboard over 15 min: failing_rows=145",
+                "exitCode": None,
+            },
+            {
+                "name": "archive-backup",
+                "summary": "backup failed with exit code 3",
+                "exitCode": 3,
+            },
+        ],
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_watchdog_heartbeat_keeps_and_returns_failure_detail() -> None:
+    """Store the summary and exit code of each failed check, and return them on read."""
+
+    repository = _FakeRepository()
+    payload = _failing_heartbeat()
+    app = create_app(ingestion_settings(), cast(SensorRepository, repository))
+    headers = {"Authorization": "Bearer integration-secret"}
+
+    with TestClient(app) as client:
+        accepted = client.post(
+            "/chirpstack-integration/watchdog-heartbeat", headers=headers, json=payload
+        )
+        repository.heartbeats["chirpstack-archive"] = WatchdogHeartbeatStatus(
+            payload=repository.events[0][1],
+            received_at=datetime(2026, 12, 14, 6, 39, 36, tzinfo=timezone.utc),
+            age_seconds=4.0,
+        )
+        status_response = client.get(
+            "/chirpstack-integration/watchdog-heartbeat",
+            headers=headers,
+            params={"watchdog_id": "chirpstack-archive"},
+        )
+
+    assert accepted.status_code == 204
+    assert status_response.json()["failures"] == payload["failures"]
+
+
+@pytest.mark.parametrize(
+    "failures",
+    [
+        "not a list",
+        [{"name": "delivery-thingsboard", "summary": "x", "exitCode": None}],
+        [
+            {"name": "archive-backup", "summary": "x", "exitCode": 3},
+            {"name": "delivery-thingsboard", "summary": "x", "exitCode": None},
+        ],
+        [
+            {"name": "delivery-thingsboard", "summary": "x" * 301, "exitCode": None},
+            {"name": "archive-backup", "summary": "x", "exitCode": 3},
+        ],
+        [
+            {"name": "delivery-thingsboard", "summary": "x", "exitCode": True},
+            {"name": "archive-backup", "summary": "x", "exitCode": "3"},
+        ],
+        [
+            {"name": "delivery-thingsboard", "summary": "x", "exitCode": None, "extra": 1},
+            {"name": "archive-backup", "summary": "x", "exitCode": 3},
+        ],
+    ],
+    ids=["type", "count", "order", "summary", "exit-code", "keys"],
+)
+def test_watchdog_heartbeat_rejects_failure_detail_that_breaks_the_contract(
+    failures: object,
+) -> None:
+    """Failure detail must name the failed checks in order, with bounded fields."""
+
+    repository = _FakeRepository()
+    app = create_app(ingestion_settings(), cast(SensorRepository, repository))
+    with TestClient(app) as client:
+        response = client.post(
+            "/chirpstack-integration/watchdog-heartbeat",
+            headers={"Authorization": "Bearer integration-secret"},
+            json=_failing_heartbeat(failures=failures),
+        )
+
+    assert response.status_code == 422
+    assert repository.events == []
+
+
+def test_metrics_export_heartbeat_age_and_failed_checks_without_text() -> None:
+    """Export only names, ages, and exit codes, so no free text reaches Prometheus."""
+
+    repository = _FakeRepository()
+    repository.heartbeats["chirpstack-archive"] = WatchdogHeartbeatStatus(
+        payload=_failing_heartbeat(time="2026-12-14T06:39:36Z"),
+        received_at=datetime(2026, 12, 14, 6, 39, 36, tzinfo=timezone.utc),
+        age_seconds=42.5,
+    )
+    repository.heartbeats["chirpstack-archive-backup"] = WatchdogHeartbeatStatus(
+        payload=_failing_heartbeat(watchdogId="not valid!"),
+        received_at=datetime(2026, 12, 14, 6, 39, 36, tzinfo=timezone.utc),
+        age_seconds=42.5,
+    )
+    app = create_app(ingestion_settings(), cast(SensorRepository, repository))
+
+    with TestClient(app) as client:
+        response = client.get("/metrics")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/plain; version=0.0.4")
+    samples = [line for line in response.text.splitlines() if not line.startswith("#")]
+    archive = 'watchdog_id="chirpstack-archive"'
+    assert samples == [
+        f"ihv_watchdog_heartbeat_age_seconds{{{archive}}} 42.5",
+        f'ihv_watchdog_check_failing{{{archive},check="delivery-thingsboard"}} 1',
+        f'ihv_watchdog_check_failing{{{archive},check="archive-backup"}} 1',
+        f'ihv_watchdog_check_exit_code{{{archive},check="archive-backup"}} 3',
+    ]
+    assert "failing_rows" not in response.text
+
+
+@pytest.mark.parametrize(
+    ("observed_at", "expected"),
+    [
+        pytest.param("2026-12-14T06:30:36Z", "543.0", id="observed-9-minutes-before-receipt"),
+        pytest.param("2026-12-14T06:40:36Z", "3.0", id="mac-clock-ahead"),
+    ],
+)
+def test_metrics_age_counts_from_the_mac_observation(observed_at: str, expected: str) -> None:
+    """Export the dead-man's observation age, so a delayed heartbeat does not look fresh."""
+
+    repository = _FakeRepository()
+    repository.heartbeats["chirpstack-archive"] = WatchdogHeartbeatStatus(
+        payload=_failing_heartbeat(time=observed_at),
+        received_at=datetime(2026, 12, 14, 6, 39, 36, tzinfo=timezone.utc),
+        age_seconds=3,
+    )
+    app = create_app(ingestion_settings(), cast(SensorRepository, repository))
+
+    with TestClient(app) as client:
+        text = client.get("/metrics").text
+
+    age = 'ihv_watchdog_heartbeat_age_seconds{watchdog_id="chirpstack-archive"}'
+    assert f"{age} {expected}" in text.splitlines()
+
+
+def test_metrics_name_failed_checks_from_heartbeats_without_failure_detail() -> None:
+    """A heartbeat from before the failure detail still exports its failed checks."""
+
+    repository = _FakeRepository()
+    payload = _failing_heartbeat()
+    del payload["failures"]
+    repository.heartbeats["chirpstack-archive"] = WatchdogHeartbeatStatus(
+        payload=payload,
+        received_at=datetime(2026, 12, 14, 6, 39, 36, tzinfo=timezone.utc),
+        age_seconds=3,
+    )
+    app = create_app(ingestion_settings(), cast(SensorRepository, repository))
+
+    with TestClient(app) as client:
+        text = client.get("/metrics").text
+
+    assert 'check="archive-backup"} 1' in text
+    assert "ihv_watchdog_check_exit_code{" not in text

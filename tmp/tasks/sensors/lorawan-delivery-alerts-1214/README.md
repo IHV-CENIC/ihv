@@ -99,3 +99,35 @@ delivery-postgres-http True | postgres_http over 15 min: failing_rows=0, overdue
 During the drain, ThingsBoard has due rows but keeps delivering, so its check passes. The
 `delivery-backlog` check still fails until the drain ends. On December 12 the 145 refused rows
 would have failed `delivery-thingsboard` about 15 minutes after their first attempt.
+
+## Slices 3 and 4: failure detail and per-check alerts
+
+The heartbeat now sends `failures`: the name, summary, and exit code of each failed check. The
+sensor API checks that the list names the failed checks in order, and its status route returns
+the list. Check names must be lowercase hyphenated words, so each name is safe as a Prometheus
+label value. All 22 live check names fit that rule.
+
+The sensor API exports three gauges at `/metrics`:
+
+- `ihv_watchdog_heartbeat_age_seconds`, with the dead-man's observation age rule.
+- `ihv_watchdog_check_failing`, one series for each failed check.
+- `ihv_watchdog_check_exit_code`, when the check has an exit code.
+
+[mac-watchdog-alerts.yaml](../../../../k8s/monitoring/mac-watchdog-alerts.yaml) adds a
+ServiceMonitor and three critical rules: `IHVLoRaWANDeliveryFailing`,
+`IHVMacWatchdogCheckFailing`, and `IHVMacWatchdogMetricsMissing`. The two ChirpStack dead-man
+alerts now stand down while their heartbeat is younger than 180 seconds.
+
+The code review changed three points before the commit:
+
+- The rules do not read the heartbeat age. The email bridge sends recovery emails, so an age
+  limit would make every failed check look recovered when the watchdog stops. A stale
+  heartbeat now keeps its last failed checks, and the dead-man alerts on the age.
+- The rules read both heartbeats. The backup dead-man stands down while its heartbeat is fresh,
+  so a backup check must also alert when only the backup heartbeat names it.
+- The exported age adds any delay between the Mac observation and the receipt, as the dead-man
+  Jobs do. Without it, a heartbeat with an old observation time would hide the dead-man alert.
+
+A follow-up for the tests: `replay_alert_rule()` replays one rule, so
+`test_mac_watchdog_alerts.py` runs promtool itself. A list of rules in the shared helper would
+remove that copy.

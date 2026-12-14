@@ -561,17 +561,19 @@ authoritative outage threshold, so the extra Job-runtime headroom does not delay
 recovery. The dead-man uses the same unstable-node exclusions as the email bridge so one
 impaired kubelet cannot suppress both monitoring paths.
 
-The dead-man also fails when a fresh Mac heartbeat reports `healthy=false`. Its successful run
-timestamp is therefore the aggregate contract for the Mac checks. Those checks cover local
-Compose, receipt, backlog, disk, Nextcloud, and nightly upload. Failed-check names remain in
-the Job output for diagnosis.
+The dead-man also fails when a fresh Mac heartbeat reports `healthy=false`. Failed-check names
+remain in the Job output for diagnosis. While the heartbeat is fresh, the per-check rules in
+[mac-watchdog-alerts.yaml](mac-watchdog-alerts.yaml) send one alert for each failed check, and
+`IHVChirpStackArchiveDeadmanStale` stays quiet. It fires when the heartbeat is stale or the
+sensor API exports no heartbeat metrics.
 
 The watchdog also posts `chirpstack-archive-backup`, which contains only the `archive-backup`
 check. `ihv-chirpstack-archive-backup-deadman` reads that identity every minute. The separate
-`IHVChirpStackArchiveBackupStale` rule alerts after its last success is older than 180 seconds.
-This gives a new backup failure its own alert while another archive check is already failing.
-Both dead-men use the same 180-second receipt and observation age rule. A failed backup
-heartbeat post also fails the aggregate Mac heartbeat.
+`IHVChirpStackArchiveBackupStale` rule alerts after its last success is older than 180 seconds,
+while the backup heartbeat is stale or its metrics are missing. The per-check rules alert on a
+failed backup check. Both dead-men use the same 180-second receipt and observation age rule,
+and the age that the sensor API exports at `/metrics` uses it too. A failed backup heartbeat
+post also fails the aggregate Mac heartbeat.
 
 The `ihv-cenic/chirpstack-archive-backup-east` CronJob copies encrypted files from West S3 to
 East CephFS each hour. `IHVChirpStackArchiveEastCopyStale` alerts when that Job has no

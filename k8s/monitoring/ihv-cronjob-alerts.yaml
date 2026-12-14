@@ -53,9 +53,13 @@ spec:
             )
         - alert: IHVChirpStackArchiveDeadmanStale
           expr: >-
-            ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-deadman"} > 180
-            or
-            absent(ihv:cronjob_last_success_time_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-deadman"})
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-deadman"} > 180
+              or
+              absent(ihv:cronjob_last_success_time_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-deadman"})
+            )
+            unless on ()
+            max(ihv_watchdog_heartbeat_age_seconds{namespace="ihv-cenic", watchdog_id="chirpstack-archive"}) < 180
           for: 1m
           labels:
             cronjob: ihv-chirpstack-archive-deadman
@@ -66,13 +70,18 @@ spec:
           annotations:
             summary: Mac Studio archive dead-man has no fresh successful run
             description: >-
-              The cluster-side archive dead-man has not succeeded in 180 seconds. This covers a
-              stale or unhealthy Mac watchdog heartbeat and dead-man scheduling or runtime failure.
+              The cluster-side archive dead-man has not succeeded in 180 seconds, and the Mac
+              watchdog heartbeat is stale or its metrics are missing. While the heartbeat is fresh,
+              mac-watchdog-alerts.yaml alerts on each failed check instead.
         - alert: IHVChirpStackArchiveBackupStale
           expr: >-
-            ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-backup-deadman"} > 180
-            or
-            absent(ihv:cronjob_last_success_time_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-backup-deadman"})
+            (
+              ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-backup-deadman"} > 180
+              or
+              absent(ihv:cronjob_last_success_time_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-chirpstack-archive-backup-deadman"})
+            )
+            unless on ()
+            max(ihv_watchdog_heartbeat_age_seconds{namespace="ihv-cenic", watchdog_id="chirpstack-archive-backup"}) < 180
           for: 1m
           labels:
             cronjob: ihv-chirpstack-archive-backup-deadman
@@ -83,8 +92,9 @@ spec:
           annotations:
             summary: Mac Studio encrypted archive backup has no fresh healthy report
             description: >-
-              The backup dead-man has not succeeded in 180 seconds. Check the Mac backup state,
-              dedicated heartbeat, and backup dead-man Job before recovery.
+              The backup dead-man has not succeeded in 180 seconds, and the backup heartbeat is
+              stale or its metrics are missing. Check the Mac backup state, dedicated heartbeat,
+              and backup dead-man Job before recovery.
         - alert: IHVChirpStackArchiveEastCopyStale
           expr: >-
             ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="chirpstack-archive-backup-east"} > 10800

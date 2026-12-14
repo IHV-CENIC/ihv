@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-import yaml
 
 from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring.prometheus_alert_scope import AlertScope
@@ -33,13 +32,14 @@ AUDIT_QUERY_OWNER = ROOT / "k8s/monitoring/alert_delivery_audit_query.py"
         "map/k8s/postgis-regional-alerts.yaml",
         "sensors/thingsboard/k8s/regional/postgres-alerts.yaml",
         "sensors/thingsboard/k8s/native/lorawan-freshness-alerts.yaml",
+        "k8s/monitoring/mac-watchdog-alerts.yaml",
         "sensors/influxdb/runtime/timescaledb-alerts.yaml",
     ],
 )
-def test_database_alerts_enter_the_owned_email_delivery_scope(manifest: str) -> None:
-    """Route every database alert through the existing namespace and team selector."""
+def test_alert_rules_enter_the_owned_email_delivery_scope(manifest: str) -> None:
+    """Route every listed alert rule through the existing namespace and team selector."""
 
-    document = yaml.safe_load((ROOT / manifest).read_text())
+    document = manifest_resource(manifest_documents(ROOT / manifest), "PrometheusRule")
     namespace = document["metadata"]["namespace"]
     alerts = [
         {

@@ -24,6 +24,7 @@ from sensors.chirpstack.local_archive import (
     watchdog_state_checks,
 )
 from sensors.chirpstack.local_archive.schema import SINKS
+from ingestion.sensors.api_watchdog import METRIC_WATCHDOG_IDS
 from tests.support.chirpstack_watchdog_test_support import watchdog_config
 from tests.support.http_response_support import FakeHTTPResponse
 from tests.support.remote_mac_deploy_support import (
@@ -145,6 +146,10 @@ def test_heartbeat_publishes_bounded_health_without_exposing_token(
     assert aggregate["watchdogId"] == "chirpstack-archive"
     assert aggregate["healthy"] is False
     assert aggregate["failedChecks"] == ["mqtt-bridge"]
+    assert aggregate["failures"] == [
+        {"name": "mqtt-bridge", "summary": "down", "exitCode": None}
+    ]
+    assert {backup["watchdogId"], aggregate["watchdogId"]} == set(METRIC_WATCHDOG_IDS)
     for request in requests:
         assert isinstance(request.data, bytes)
         assert b"heartbeat-secret" not in request.data
@@ -188,8 +193,8 @@ def test_backup_failure_has_its_own_heartbeat(
         watchdog_config(tmp_path),
         [
             monitor_checks.CheckResult("checksum-audit", False, "overdue", {}),
-            monitor_checks.CheckResult("archive-backup", False, "failed", {}),
-            monitor_checks.CheckResult("core-backup", False, "stale", {}),
+            monitor_checks.CheckResult("archive-backup", False, "x" * 400, {"exit_code": 3}),
+            monitor_checks.CheckResult("core-backup", False, "stale", {"exit_code": True}),
             monitor_checks.CheckResult("service-state-backup", True, "fresh", {}),
         ],
     )
@@ -197,6 +202,10 @@ def test_backup_failure_has_its_own_heartbeat(
     assert not payloads[0]["healthy"]
     assert payloads[0]["failedChecks"] == ["archive-backup", "core-backup"]
     assert payloads[1]["failedChecks"] == ["checksum-audit", "archive-backup", "core-backup"]
+    assert payloads[0]["failures"] == [
+        {"name": "archive-backup", "summary": "x" * 300, "exitCode": 3},
+        {"name": "core-backup", "summary": "stale", "exitCode": None},
+    ]
     assert all(item.ok for item in result)
 
 
