@@ -70,6 +70,7 @@ remote_mac_sync \
   sensors/chirpstack/local_archive/watchdog_state_checks.py \
   sensors/chirpstack/local_archive/watchdog_compose_checks.py \
   sensors/chirpstack/local_archive/watchdog_contracts.py \
+  sensors/chirpstack/local_archive/watchdog_delivery_checks.py \
   sensors/chirpstack/local_archive/nextcloud_temp_audit.py \
   sensors/chirpstack/local_archive/run_watchdog.sh \
   sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist \

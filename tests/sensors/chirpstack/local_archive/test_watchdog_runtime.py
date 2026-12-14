@@ -20,8 +20,10 @@ from sensors.chirpstack.local_archive import (
     watchdog_checks,
     watchdog_compose_checks,
     watchdog_contracts,
+    watchdog_delivery_checks,
     watchdog_state_checks,
 )
+from sensors.chirpstack.local_archive.schema import SINKS
 from tests.support.chirpstack_watchdog_test_support import watchdog_config
 from tests.support.http_response_support import FakeHTTPResponse
 from tests.support.remote_mac_deploy_support import (
@@ -366,6 +368,15 @@ def test_collector_preserves_order_and_private_restart_observations(
     }
     monkeypatch.setattr(watchdog_compose_checks, "inspect_services", lambda *_args: services)
     monkeypatch.setattr(watchdog_compose_checks, "database_snapshot", lambda *_args: snapshot)
+    deliveries = {
+        sink: watchdog_delivery_checks.SinkDelivery(
+            failing_rows=0, overdue_rows=0, successes=10, failures=0, last_error=None
+        )
+        for sink in SINKS
+    }
+    monkeypatch.setattr(
+        watchdog_delivery_checks, "delivery_snapshot", lambda *_args: deliveries
+    )
     monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: True)
     DiskUsage = namedtuple("DiskUsage", "total used free")
     monkeypatch.setattr(
@@ -393,6 +404,9 @@ def test_collector_preserves_order_and_private_restart_observations(
         "gateway-receipt-freshness",
         "post-rollout-qos",
         "delivery-backlog",
+        "delivery-thingsboard",
+        "delivery-influxdb",
+        "delivery-postgres-http",
         "container-restarts",
         "disk-utilization",
         "nextcloud-temp-files",
@@ -402,8 +416,14 @@ def test_collector_preserves_order_and_private_restart_observations(
         "service-state-backup",
         "checksum-audit",
     ]
-    assert [check.ok for check in checks] == [True] * 13 + [False] * 4
-    assert checks[9].details["baseline"] is True
+    assert [check.name for check in checks if not check.ok] == [
+        "archive-backup",
+        "core-backup",
+        "service-state-backup",
+        "checksum-audit",
+    ]
+    restarts = {check.name: check for check in checks}["container-restarts"]
+    assert restarts.details["baseline"] is True
     observations = json.loads(config.observation_state_file.read_text(encoding="utf-8"))
     assert observations["version"] == 1
     assert observations["restart_counts"] == {service: 2 for service in services}
@@ -411,7 +431,8 @@ def test_collector_preserves_order_and_private_restart_observations(
     assert config.observation_state_file.stat().st_mode & 0o777 == 0o600
     assert config.observation_state_file.parent.stat().st_mode & 0o777 == 0o700
     steady = watchdog_checks.collect_checks(config, Runner())
-    assert steady[9].ok and steady[9].details["baseline"] is False
+    restarts = {check.name: check for check in steady}["container-restarts"]
+    assert restarts.ok and restarts.details["baseline"] is False
 
 
 def test_declared_deployment_bundle_imports_without_repository_sources(tmp_path: Path) -> None:

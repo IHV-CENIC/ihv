@@ -176,15 +176,40 @@ Compose, local PostgreSQL, filesystem, or internal state access:
 - `gateway-receipt-freshness`
 - `post-rollout-qos`
 - `delivery-backlog`
+- `delivery-thingsboard`
+- `delivery-influxdb`
+- `delivery-postgres-http`
 - `container-restarts`
 - `disk-utilization`
 - `nextcloud-temp-files`
 - `nightly-upload`
+- `archive-backup`
+- `core-backup`
+- `service-state-backup`
+- `checksum-audit`
 
 The cluster heartbeat stores their aggregate `healthy` state and failed-check names. The
 cluster dead-man now fails when that aggregate is unhealthy as well as when the heartbeat is
 stale. `IHVChirpStackArchiveDeadmanStale` therefore becomes the Prometheus-owned outage signal.
 The failed-check list remains available in the dead-man Job details and local watchdog output.
+
+## LoRaWAN delivery
+
+The Mac archive replay is the only path from ChirpStack to ThingsBoard. Two kinds of check
+watch it:
+
+- `IHVThingsBoardLoRaWANStale` and `IHVThingsBoardLoRaWANFreshnessMissing` are critical
+  Prometheus rules. They read the newest LoRaWAN reading that ThingsBoard stored, through a
+  CloudNativePG exporter query. See
+  [the native ThingsBoard README](../../sensors/thingsboard/k8s/native/README.md#lorawan-freshness-alert).
+- The Mac watchdog checks each delivery sink: `delivery-thingsboard`, `delivery-influxdb`, and
+  `delivery-postgres-http`. A failed sink check makes the heartbeat unhealthy, so the dead-man
+  fails. Prometheus then sends `IHVChirpStackArchiveDeadmanStale` once for all failed checks.
+
+On December 12, 2026 a rule-engine Pod refused LoRaWAN messages for 40 hours while every Pod
+stayed ready. The sink check now fails about 15 minutes after the first refused attempt. The
+freshness alert fires about 35 minutes after the last stored reading. See
+[the delivery alert record](../../tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md).
 
 ## External failure-domain checks
 

@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- Check each LoRaWAN delivery sink in the Mac archive watchdog. `delivery-thingsboard`,
+  `delivery-influxdb`, and `delivery-postgres-http` fail when a row stays undelivered 15
+  minutes after its first attempt. They also fail when rows have been due for 15 minutes and
+  the sink had no success. [Record](tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md)
 - Closed two Splat items after the first passing nightly run on Dagster image `5de23696`. Route
   frame selection gave `route_intervals` for 118 drone sources. `map_splat_04_publication` ran
   and reported `no_approvals`, so approved splat promotion is in the workflow. The native

@@ -156,6 +156,44 @@ select json_build_object(
 """.strip()
 
 
+def archive_query(
+    config: watchdog_contracts.WatchdogConfig,
+    runner: watchdog_contracts.CommandExecutor,
+    sql: str,
+) -> Any:
+    """Run one SQL statement in the archive database and parse its single JSON value.
+
+    Args:
+        config: Compose project configuration.
+        runner: Bounded command executor.
+        sql: Statement whose only output is one JSON value.
+
+    Returns:
+        The parsed JSON value.
+
+    Raises:
+        json.JSONDecodeError: If PostgreSQL output is not valid JSON.
+    """
+
+    output = runner.run(
+        _compose_command(
+            config.compose_files,
+            "exec",
+            "-T",
+            "postgres",
+            "sh",
+            "-c",
+            (
+                'psql -X -A -t --username "$POSTGRES_USER" '
+                '--dbname chirpstack_integration --command "$1"'
+            ),
+            "watchdog-psql",
+            sql,
+        )
+    )
+    return json.loads(output)
+
+
 def database_snapshot(
     config: watchdog_contracts.WatchdogConfig,
     runner: watchdog_contracts.CommandExecutor,
@@ -175,23 +213,7 @@ def database_snapshot(
     """
 
     sql = DATABASE_SNAPSHOT_SQL.replace("__QOS_CUTOFF__", config.qos_cutoff)
-    output = runner.run(
-        _compose_command(
-            config.compose_files,
-            "exec",
-            "-T",
-            "postgres",
-            "sh",
-            "-c",
-            (
-                'psql -X -A -t --username "$POSTGRES_USER" '
-                '--dbname chirpstack_integration --command "$1"'
-            ),
-            "watchdog-psql",
-            sql,
-        )
-    )
-    value = json.loads(output)
+    value = archive_query(config, runner, sql)
     if not isinstance(value, dict):
         raise RuntimeError("archive database snapshot was not a JSON object")
     return {str(key): number for key, number in value.items()}
@@ -299,6 +321,7 @@ def backlog_check(
 __all__ = [
     "DATABASE_SNAPSHOT_SQL",
     "MONITORED_SERVICES",
+    "archive_query",
     "backlog_check",
     "bridge_check",
     "database_snapshot",

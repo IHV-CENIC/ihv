@@ -16,6 +16,7 @@ from typing import Any, Mapping
 from k8s.monitoring import monitor_checks
 from sensors.chirpstack.local_archive import watchdog_compose_checks
 from sensors.chirpstack.local_archive import watchdog_contracts
+from sensors.chirpstack.local_archive import watchdog_delivery_checks
 from sensors.chirpstack.local_archive import watchdog_state_checks
 from sensors.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
@@ -323,6 +324,7 @@ def collect_checks(
     services = watchdog_compose_checks.inspect_services(config, runner)
     previous = watchdog_state_checks.load_state(config.observation_state_file)
     snapshot = watchdog_compose_checks.database_snapshot(config, runner)
+    deliveries = watchdog_delivery_checks.delivery_snapshot(config, runner)
     restart_check, restart_counts, container_ids = _restart_check(services, previous)
     checks = [
         watchdog_compose_checks.service_check(services, service, name)
@@ -348,6 +350,7 @@ def collect_checks(
             ),
             watchdog_compose_checks.qos_check(snapshot, config.qos_cutoff),
             watchdog_compose_checks.backlog_check(snapshot, config),
+            *watchdog_delivery_checks.delivery_checks(deliveries),
             restart_check,
             _disk_check(config, runner),
             _nextcloud_temp_file_check(config),
