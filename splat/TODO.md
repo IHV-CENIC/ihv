@@ -1114,17 +1114,18 @@ The process and capability scope enhancement belongs to the
     train and evaluation phases on those GPUs.
     [Record](../tmp/tasks/splat/gsplat-runtime-1213/README.md)
 
-- [/] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained dataset
-  and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact image
-  digests, and an approved West workspace under the regional storage policy. Preserve existing
-  claims and inputs. Run `20261213-native-v7` passed on December 14. Next: run
-  `20261214-cancel-v8` checks cancellation.
-  [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#seventh-run)
-  - [/] Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
-    Preserve logs for COLMAP version, matching method, and measured GPU activity. Run v7
-    verified all but cancellation. COLMAP 4.2.1 with exhaustive matching posed 193 of 202
-    images. A Tesla V100 trained 30,000 steps at 83.7% mean GPU use. The S3 `splat.ply` holds
-    3,383,258 Gaussians. Run v8 cancels a run while its COLMAP Pod runs.
+- [x] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained dataset
+      and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact image
+      digests, and an approved West workspace under the regional storage policy. Preserve
+      existing claims and inputs. Done December 14. Run `20261213-native-v7` passed, and run
+      `20261214-cancel-v8` checked cancellation.
+      [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md)
+  - [x] Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
+        Preserve logs for COLMAP version, matching method, and measured GPU activity. Done
+        December 14. COLMAP 4.2.1 with exhaustive matching posed 193 of 202 images. A Tesla
+        V100 trained 30,000 steps at 83.7% mean GPU use. The S3 `splat.ply` holds 3,383,258
+        Gaussians. In run v8, `cleanup_scene.sh` removed the run while its COLMAP Pod ran, the
+        runner made no later Job, and S3 got no object.
   - [x] Keep the original missing-frame failure open until the same dataset reaches training
         with every referenced cached image, including `images_4/frame_00006.JPG`. Done
         December 14. Run v7 cached every image at downscale factor 4, and its sparse model

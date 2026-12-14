@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- Checked the cancellation of a native Splat run. Run `20261214-cancel-v8` ran
+  `cleanup_scene.sh` while its COLMAP Pod ran. Both Jobs and Pods were gone within 36 seconds,
+  the runner made no train Job, and S3 got no object. This closes the fresh native run item.
+  [Record](tmp/tasks/splat/fresh-native-run-1213/README.md#eighth-run-cancellation)
 - The guarded Splat trainer runtime now builds on a pinned runtime base,
   `splat-trainer@sha256:103d0e97…`, which holds the gsplat wheel and the patches.
   `Dockerfile.runtime` only copies code, and the build script refuses any other parent for it.
