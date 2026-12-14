@@ -105,6 +105,14 @@ done.
       UTC, held it through the sync, and deleted it at 03:04 UTC.
       [Record](tmp/tasks/dev/s3-to-cephfs-fail-1211/README.md#nightly-run-december-13)
 
+- [x] Make the CronJob manifests record the live suspend state. The East mirror manifest said
+      `suspend: true` while the qualified schedule ran, so a plain apply or the mirror
+      installer would have stopped it. The CVAT East backup had the same fault. Done
+      December 14. The manifests now record the live state, and
+      `k8s/jobs/apply_keeping_suspend.sh` keeps the live state of an existing CronJob and
+      starts a new one suspended. Both deploy scripts use it, and `kubectl diff` against the
+      namespace is empty. [Record](tmp/tasks/dev/cronjob-suspend-drift-1214/README.md)
+
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
   files and disable destination deletions. Keep each regional schedule suspended until its full

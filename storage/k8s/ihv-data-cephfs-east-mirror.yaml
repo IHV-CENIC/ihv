@@ -24,7 +24,9 @@ metadata:
 spec:
   schedule: "13 10 * * *"
   timeZone: Etc/UTC
-  suspend: true
+  # The East receipt passed its independent reader on December 12, and the schedule runs.
+  # The installer keeps the live state and starts a new CronJob suspended.
+  suspend: false
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 2

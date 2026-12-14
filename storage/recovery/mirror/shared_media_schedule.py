@@ -78,13 +78,18 @@ def render_schedule(
     *,
     destination_region: str,
 ) -> dict[str, Any]:
-    """Render three suspended CronJobs from the writer, CI image, and claims."""
-    if baseline["kind"] != "CronJob" or baseline["spec"]["suspend"] is not True:
-        raise ValueError("Expected the suspended mirror CronJob template.")
+    """Render three suspended CronJobs from the writer, CI image, and claims.
+
+    The repository writer records the live schedule state, which can be running. The rendered
+    writer and readers start suspended whatever that state is.
+    """
+    if baseline["kind"] != "CronJob":
+        raise ValueError("Expected the mirror CronJob template.")
     for nodes in (west_nodes, mirror_nodes):
         if not nodes or any(not node for node in nodes) or len(set(nodes)) != len(nodes):
             raise ValueError("Each reader role requires distinct node names.")
     writer = deepcopy(baseline)
+    writer["spec"]["suspend"] = True
     writer_name = writer["metadata"]["name"]
     namespace = writer["metadata"]["namespace"]
     pod = _pod(writer)

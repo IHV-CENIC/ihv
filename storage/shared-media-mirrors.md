@@ -96,9 +96,12 @@ Install the immutable worker and suspended schedules:
 bash storage/recovery/mirror/deploy_shared_media_mirror.sh
 ```
 
-The installer creates the East claim. It uses the existing Pacific claim. The pinned native
-mirror image contains the worker, Python, and rclone. The copy Pods receive no S3 credentials
-or Kubernetes API token.
+The installer creates the East claim. It uses the existing Pacific claim. A new schedule starts
+suspended, and an existing schedule keeps its live suspended state, through
+`k8s/jobs/apply_keeping_suspend.sh`. Each manifest records the state that we intend to run: the
+East schedule runs, and the Pacific schedule stays suspended. The pinned native mirror image
+contains the worker, Python, and rclone. The copy Pods receive no S3 credentials or Kubernetes
+API token.
 
 Verify source and destination identities before creating an initial Job. Confirm that no writer
 holds the destination lock. Create one seed from each suspended CronJob. The first
@@ -218,6 +221,7 @@ status keeps the result after the node drops the container log. Read it with
 `kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[0].state.terminated.message}'`.
 
 After the independent reader passes, verify the original CronJob identity and complete
-specification. Change only its suspended state. Preserve the 10:13 UTC schedule, limits, source
-mount and destination claim. Record the qualified receipt and the next natural run. A regional
-file copy does not establish application failover or database recovery.
+specification. Change only its suspended state, and record the new state in the repository
+manifest. Preserve the 10:13 UTC schedule, limits, source mount and destination claim. Record
+the qualified receipt and the next natural run. A regional file copy does not establish
+application failover or database recovery.

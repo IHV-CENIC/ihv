@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- The CronJob manifests now record the live suspend state. The East mirror and the CVAT East
+  backup said `suspend: true` while both ran, and the suspended Pacific ODM backup had no
+  suspend field. `k8s/jobs/apply_keeping_suspend.sh` keeps the live state of an existing
+  CronJob, starts a new one suspended, and applies it running with `--enable`. The mirror
+  installer and the CVAT deploy script use it, and the mirror schedule renderer suspends its
+  own output. ([Record](tmp/tasks/dev/cronjob-suspend-drift-1214/README.md))
 - Pinned and applied sorter image `8e7d7062`, with the sixth simplify pass. The nightly sorter
   CronJob took it at 02:25 UTC on December 14. Its next run is at 09:00 UTC.
   [Record](tmp/tasks/dev/pass6-followups-1213/README.md#2-sorter)

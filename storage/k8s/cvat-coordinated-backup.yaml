@@ -10,7 +10,9 @@ metadata:
 spec:
   schedule: 47 6 * * *
   timeZone: Etc/UTC
-  suspend: true
+  # The schedule runs since its qualification on October 11. The deploy script keeps the live
+  # state and starts a new CronJob suspended.
+  suspend: false
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 1200
   successfulJobsHistoryLimit: 2

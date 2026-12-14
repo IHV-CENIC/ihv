@@ -118,15 +118,18 @@ matching bundle and its private completion receipt. Bundle encryption uses the s
 readback, private ACLs, and anonymous denial. Plaintext exports stay in private temporary
 storage. Failure cannot publish a qualified completion receipt or prune any recovery copy.
 
-The [CronJob](../../k8s/cvat-coordinated-backup.yaml) starts suspended. Its daily window is
-06:47 UTC. It has a three-hour deadline and two retries, because the backup deletes nothing.
-Each capture process stops after 50 minutes, so each attempt keeps 10 minutes for Pod start and
-the failure-log upload. Change the deadline, the retry count, and the process limit together.
-One CPU, 2 GiB RAM, and 1 GiB scratch bound the capture. Existing per-object, total-cloud, and
-backend limits remain enforced. Database fingerprinting and each export are bounded at 128 MiB.
-The encrypted bundle is bounded at 260 MiB. Growth beyond any limit fails the run.
+The [CronJob](../../k8s/cvat-coordinated-backup.yaml) runs since its qualification on October
+11, and its manifest records `suspend: false`. The deploy script keeps the live suspended state
+of the CronJob, so a later deploy cannot stop the schedule. A new CronJob starts suspended
+until `--enable`. Its daily window is 06:47 UTC. It has a three-hour deadline and two retries,
+because the backup deletes nothing. Each capture process stops after 50 minutes, so each
+attempt keeps 10 minutes for Pod start and the failure-log upload. Change the deadline, the
+retry count, and the process limit together. One CPU, 2 GiB RAM, and 1 GiB scratch bound the
+capture. Existing per-object, total-cloud, and backend limits remain enforced. Database
+fingerprinting and each export are bounded at 128 MiB. The encrypted bundle is bounded at 260
+MiB. Growth beyond any limit fails the run.
 
-1. Install the immutable code and suspended schedule:
+1. Install the immutable code and the schedule, which starts suspended when it is new:
 
    ```bash
    ./storage/recovery/protection/deploy_cvat_coordinated_backup.sh

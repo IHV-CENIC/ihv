@@ -105,6 +105,8 @@ metadata:
   namespace: ihv-cenic
 spec:
   schedule: 21 9 * * *
+  # The live CronJob is suspended since its run of October 4, and this records that state.
+  suspend: true
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3

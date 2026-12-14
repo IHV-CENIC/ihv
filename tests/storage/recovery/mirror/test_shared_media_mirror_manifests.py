@@ -26,7 +26,8 @@ def test_deployed_copy_and_readback_keep_independent_mounts():
     assert claim["spec"]["resources"]["requests"]["storage"] == "10Ti"
     cron = _east_mirror_document("CronJob")
     assert cron["spec"]["concurrencyPolicy"] == "Forbid"
-    assert cron["spec"]["suspend"] is True
+    # The East schedule passed its reader on December 12 and runs.
+    assert cron["spec"]["suspend"] is False
     spec = pod_spec_of(cron)
     assert spec["automountServiceAccountToken"] is False
     volumes = {v["name"]: v for v in spec["volumes"]}

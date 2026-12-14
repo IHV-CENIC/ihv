@@ -312,7 +312,8 @@ def test_manifest_keeps_source_readonly_and_credentials_projected():
     """The backup Pod mounts the source read-only, verifies TLS, and holds no identity key."""
     root = Path(__file__).resolve().parents[4]
     job = yaml.safe_load((root / "storage/k8s/cvat-coordinated-backup.yaml").read_text())
-    assert job["spec"]["suspend"]
+    # The schedule runs since its qualification on October 11.
+    assert job["spec"]["suspend"] is False
     template = job["spec"]["jobTemplate"]["spec"]
     pod = template["template"]["spec"]
     assert not pod["automountServiceAccountToken"]
