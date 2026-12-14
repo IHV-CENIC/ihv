@@ -152,12 +152,32 @@ done.
       of 6 independent right-facing views pass.
       [Native evidence](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
 
-- [ ] Improve geometric matching on the compact B North i360 right side before retraining. Keep
+- [x] Improve geometric matching on the compact B North i360 right side before retraining. Keep
       the source frames, poses and reserved captures fixed for the first comparison. Local
       calibrated pair counts are 139 of 300 on the right and 203 of 300 on the left. Of the 161
       right-facing pairs that fail verification, 150 have tentative matches. Require the
       directional coverage screen and independent checks on both sides.
       [Match audit](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/evidence/match-pair-verification-audit.json)
+      Done December 14. Matching the saved descriptors along the fixed-pose epipolar lines
+      added 128 right-face pairs with 39,748 matches. A rig rotation correction did not help.
+      Fixed-pose triangulation with the new pairs passes the December 5 directional gate. The
+      right side has 62 of 63 supported views and 5 of 6 held-out views, and the left side
+      keeps 63 of 63 and 6 of 6. The geometry is in `001-colmap/checkpoints/right-guided-v1` on
+      the West scratch claim. [Record](../tmp/tasks/splat/bnorth-right-matching-1214/README.md)
+
+- [ ] Retrain the compact B North i360 patch on the guided geometry in
+      `001-colmap/checkpoints/right-guided-v1`. Use the skyline control recipe in
+      [RECIPES.md](RECIPES.md#insta360-reference) with the new 228 training and 23 evaluation
+      views. Compare held-out sky opacity and protected foliage coverage with
+      `bnorthi360compactskysil2k`. A viewer entry needs our approval.
+
+- [ ] Test oblique side faces in the i360 extraction on the same compact window. The right face
+      looks straight at a vine row about 1 m away, so near leaves change viewing angle quickly
+      between captures. The stitch seams lie in the forward and back faces, so they do not
+      explain the weak right side.
+      [Seam check](../tmp/tasks/splat/bnorth-right-matching-1214/README.md#seam-check-result)
+      Compare verified right-side pairs within five capture steps with the current 139 of 300
+      for side faces at 45 degrees from the walking direction, a level side pitch, and 8 fps.
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
@@ -778,13 +798,14 @@ done.
 
 - [WAIT] Count distinct physical captures when applying training-seed admission to i360 cube
   faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on
-  both first B North pilot maps. The subset owner counts distinct captures and rejects a capture
-  in both splits since `567bf90c`, with tests in
+  both first B North pilot maps. The subset owner counts distinct captures and rejects a
+  capture in both splits since `567bf90c`, with tests in
   `tests/ingestion/workflows/test_splat_training_subset.py`. In November the pinned worker ran
-  on both pilots with capture IDs, and both stopped below the 85 percent split floor: 92 training
-  and 10 evaluation captures in clip 001, and 88 and 9 in clip 002.
+  on both pilots with capture IDs, and both stopped below the 85 percent split floor: 92
+  training and 10 evaluation captures in clip 001, and 88 and 9 in clip 002.
   [Ground record](../tmp/tasks/splat/ground-matching-20261120/README.md#mapping-recovery-and-training-geometry)
-  Wait: more seed support from the right-side matching item above.
+  Wait: more seed support on the two pilot maps. Guided matching passed the compact window on
+  December 14.
 
 - [WAIT] Extend standard batch monitoring to Jobs rejected before Pod creation. Cover
   `FailedCreate`, quota admission, bounded no-Pod waits, and intentional suspension. Preserve

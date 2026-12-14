@@ -2,6 +2,13 @@
 
 ## 2026-12-14
 
+- The compact B North i360 patch passes the directional gate on both sides. Guided matching
+  along the fixed-pose epipolar lines added 128 right-face pairs. Fixed-pose triangulation then
+  raised the right side from 3 to 5 of 6 held-out views and from 60 to 62 of 63 supported
+  views. The geometry is saved in `checkpoints/right-guided-v1` on the West scratch claim. A
+  seam check showed that the stitch seams lie in the forward and back faces, and that the CPU
+  SDK gives the same panorama for optical-flow and template stitching.
+  [Record](tmp/tasks/splat/bnorth-right-matching-1214/README.md)
 - Hold each file that the IHV-UPLOAD bisync deletes or replaces in
   `IHV-UPLOAD-HOLD/bisync/<run stamp>/` on its own volume, instead of destroying it.
   [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
