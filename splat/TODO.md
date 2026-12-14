@@ -843,10 +843,15 @@ done.
   Wait: our decision on the absent Splat evidence. This step continues state recorded only in
   `tmp/tasks/splat/`.
 
-- [ ] Promote qualified automatic GPU selection and efficient phase profiles through the
-      existing placement and ingestion owners. Keep effective init requests, compatibility
-      checks, fault exclusions, and saved checkpoints. Reservation tolerations require
-      approval. The phase profile and GPU idle-limit items below are done.
+- [WAIT] Promote qualified automatic GPU selection and efficient phase profiles through the
+  existing placement and ingestion owners. Keep effective init requests, compatibility checks,
+  fault exclusions, and saved checkpoints. Reservation tolerations require approval. The phase
+  profile and GPU idle-limit items below are done. NRP nodes carry `nvidia.com/gpu.memory` in
+  MiB, and the placement owner takes a train-phase requirement with a `Gt` selector. Training
+  peaks range from 0.2 GB on small guarded scenes to 8.9 GB on v7 and past 11 GB on the
+  full-resolution trainers. Wait: our choice between a static train rule above 11 GB, a need
+  for each scene profile, and manual selection.
+  [Record](../tmp/tasks/splat/gpu-memory-selection-1214/README.md)
   - [x] Log the peak GPU memory of each guarded allocation and each Nerfstudio command, since a
         selection by GPU memory needs it. Done December 14. The `gpu_allocation` record keeps
         the peak used memory of the `nvidia-smi` trace, and each `phase_profile` record keeps
@@ -870,17 +875,17 @@ done.
       `colmap-runner@sha256:a511874a…` with the baked helper.
       [Record](../tmp/tasks/splat/projection-profile-1213/README.md)
 
-- [ ] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
-      shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
-      measured headroom. Qualify exact parser-output reuse and concurrent reads before
-      adoption. Preserve pixels, poses, source hashes and the 300-second soft and 900-second
-      hard idle limits. The B North boundary trainers stage the same 2.09 GB input tree in 273
-      seconds for DA3 and 475 seconds for PaGeR on different nodes. Compare the current
-      3,635-file copy with an immutable archive prepared by a CPU worker. See the
-      [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/). Guarded run b on
-      December 13 staged 423 MB in 35 seconds, and its setup before the first cache load took
-      21.5 to 24.6 seconds.
-      [Run b](../tmp/tasks/splat/guarded-runtime-1213/README.md#run-b-a-complete-guarded-run)
+- [WAIT] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
+  shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
+  measured headroom. Qualify exact parser-output reuse and concurrent reads before adoption.
+  Preserve pixels, poses, source hashes and the 300-second soft and 900-second hard idle
+  limits. The B North boundary trainers stage the same 2.09 GB input tree in 273 seconds for
+  DA3 and 475 seconds for PaGeR on different nodes. Compare the current 3,635-file copy with an
+  immutable archive prepared by a CPU worker. See the
+  [startup evidence](../tmp/tasks/splat/shared-pose-direction-20261118/). Guarded run b on
+  December 13 staged 423 MB in 35 seconds, and its setup before the first cache load took 21.5
+  to 24.6 seconds. Wait: the per-file staging step below.
+  [Run b](../tmp/tasks/splat/guarded-runtime-1213/README.md#run-b-a-complete-guarded-run)
   - [x] Log the hash, read and pin seconds of each native cache load, and the parser and
         dataset setup seconds before it. [Record](../tmp/tasks/splat/startup-io-1213/README.md)
   - [x] Time the staging copy, the frame hash and an archive of one B North input tree on CPU.
