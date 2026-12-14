@@ -54,10 +54,10 @@ both end.
   `storage/k8s/chirpstack-archive-backup-east-readback.job.yaml` runs
   `/workspace/storage/scripts/archive_readback.py` from a pinned image digest. The full main
   suite passed (8,601 tests, 9 skipped), 309 Dagster tests passed, and `make lint` passed.
-- The Mac reinstall in step 5 leaves the old flat copies under `~/Library/Scripts/ihv/`. A
-  stale copy can hide a missed path, so we move them aside after we approve that. The
-  upload-bisync runner still loads the flat `storage/scripts/local_operation_lock.py`, so it
-  needs its own reinstall first.
+- The Mac reinstall in step 5 left the old flat copies under `~/Library/Scripts/ihv/`. A
+  stale copy can hide a missed path. The upload-bisync runner still loaded the flat
+  `storage/scripts/local_operation_lock.py`, so we reinstalled it first. On December 14 we
+  moved the flat copies aside. [Mac bundles](#mac-bundles)
 - Step 3: the 12 notebook generator modules moved to `sensors/influxdb/notebook_generation/`.
   Only they and the tests import them, and no image stages them, so the move needs no build.
   The 10 runtime modules and `sensor_notebook_home.py` stay at the root. The Hub refreshes the
@@ -123,6 +123,24 @@ The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed 
   reads as empty. The check fails from 13:56 UTC. A deferred audit during bisync reports
   `ok`, so a new failure transition goes out about every 20 minutes.
   [Finding](mac/watchdog-nextcloud-1214.txt)
+- The Mac Studio's own Nextcloud client uploaded the originals of the March chunks. A local
+  delete reached the server for one video. For the other, the server kept chunk-named pieces,
+  so the client removed its local copy. S3 never held either complete video. The audit scans
+  the external drive, but the client syncs the NVMe, and bisync skips chunk files. So the audit
+  misses new chunks, such as one from August 20. [Originals](mac/nextcloud-originals-1214.md)
+- We reinstalled the upload-bisync runner at 17:32:26 UTC on December 14, after we approved it.
+  `storage/macos/install.sh --only-upload-bisync` exited 0. The runner changed only the lock
+  module path, and the plist and `volume_guards.sh` stay the same. The run from 17:32:37 UTC
+  completed with exit 0. We saved the runner, guards, plist, and payload hashes in
+  `/Users/ihv/.local/share/ihv/backups/reinstall-20261214-bisync/` on the Mac.
+  [Install and run](mac/bisync-reinstall.log)
+- At 17:45:21 UTC we moved the 44 old flat entries (88 files) to
+  `/Users/ihv/.local/share/ihv/backups/reinstall-20261214-flat-copies/` on the Mac, with the
+  same relative paths. Git tracks none of them at `18760b18`, and every moved file kept its
+  SHA-256. With the runner's `PYTHONPATH`, 25 modules imported from the payload and none from
+  elsewhere, and the four entry modules printed their usage. `storage` and `common` now load
+  as namespace packages, as in the repository. The bisync run from 17:45:40 UTC completed with
+  exit 0. [Move](mac/flat-copies-move.log) and [manifest](mac/flat-copies-manifest-sha256.txt)
 
 ### 1. Dagster
 

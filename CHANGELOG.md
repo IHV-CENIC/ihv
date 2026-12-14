@@ -2,6 +2,13 @@
 
 ## 2026-12-14
 
+- Reinstall the Mac upload-bisync runner on the `storage/scripts/locks/` path and move the old
+  flat module copies out of the Mac payload into a backup folder. The import check and the next
+  bisync run passed on December 14. The Mac Studio sync logs show how the originals of the
+  March Nextcloud chunks were lost, and that S3 never held them. They also show that the
+  watchdog audit misses new chunks on the NVMe.
+  [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles) and
+  [originals](tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.md)
 - Keep the last Nextcloud audit verdict while the Mac watchdog defers the scan, and fail the
   audit when a folder cannot be listed. A deferral during bisync reported `ok`, so six orphaned
   chunks sent a new failure about every 20 minutes. The fixed watchdog runs on the Mac from

@@ -20,7 +20,24 @@ done.
   decision on the six chunks.
   - [WAIT] Decide what to do with the six chunks. Neither the local trees nor the sorter
     reports hold a complete copy of the four videos. Only the subtitle tracks of two of them
-    were sorted. S3 holds the same chunks under `IHV_UPLOAD/_unsorted`. Wait: our decision.
+    were sorted. S3 holds the same chunks under `IHV_UPLOAD/_unsorted`, and no S3 version holds
+    a complete video.
+    [Originals](tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.md) Wait: our
+    decision.
+
+- [ ] Point the Mac watchdog's Nextcloud audit at the folder that the Nextcloud client syncs,
+      `/Volumes/ihv-cenic-nvme/IHV-UPLOAD`. The audit scans
+      `/Volumes/ihv-studio-ext/IHV-UPLOAD/_unsorted`, and bisync skips chunk files, so a new
+      chunk never reaches it. The NVMe holds 12 chunk files, and the audit sees 6. The newest
+      is from August 20, and its original `.mov` is on no Mac Studio volume and in no S3
+      version. [Originals](tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.md)
+  - [ ] Scan the whole NVMe `IHV-UPLOAD` tree, so that `_quarantine` counts too. Check that the
+        first audit reports the 12 known chunks.
+  - [ ] When the audit finds a new chunk, look for its original in the Trash of that volume and
+        name it in the alert. The client moves a removed original to the Trash, so we can copy
+        it back before someone empties the Trash.
+  - [ ] Find why the server lists chunk-named pieces in place of a finished upload. It happened
+        with client 4.0.8 in March and July, and with client 34.0.2 in August.
   - [x] Keep the last audit result while an audit is deferred, so a deferral does not read as a
         recovery. The check now repeats the last verdict and adds the deferral reason.
   - [x] Fail the audit when a folder cannot be read. The walk now raises each listing error,
@@ -855,7 +872,7 @@ done.
   adapter, split `storage/scripts` and the `sensors/influxdb` notebook modules into subfolders,
   build, pin, and apply the images with changed code, and reinstall the Mac bundles.
   [Plan](tmp/tasks/dev/pass6-followups-1213/README.md) Wait: the first runs through 10:30 UTC
-  on December 15, and our approval to move the old Mac copies aside.
+  on December 15.
   - [x] Delete `install_urllib3_service_account_ssl_context`, its marker, and its test.
   - [x] Split `storage/scripts` into subfolders by role: `nightly_upload/`, `preupload/`,
         `locks/`, `s3_mount/`, `s3_admin/`, and `regional_reports/`. The three ChirpStack
@@ -881,9 +898,12 @@ done.
     `60da3439`, and the first nightly upload on the new bundle. Groups 1 and 2 and the East
     mirror passed. Wait: the backups, restart senders, sorter, and upload through 10:30 UTC on
     December 15.
-  - [WAIT] Move the old flat copies in `~/Library/Scripts/ihv/` on the Mac aside. First
-    reinstall the upload-bisync runner, which still loads the flat
-    `storage/scripts/local_operation_lock.py`. Wait: our approval.
+  - [x] Move the old flat copies in `~/Library/Scripts/ihv/` on the Mac aside. First reinstall
+        the upload-bisync runner, which still loads the flat
+        `storage/scripts/local_operation_lock.py`. Done December 14. The runner reinstalled at
+        17:32 UTC, and 44 entries (88 files) moved to a backup folder at 17:45 UTC. The import
+        check and the next bisync run passed.
+        [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)
 
 - [ ] Find what moves two files back each day, so the nightly pre-upload reconciler stops
       moving them again. On December 12, 13, and 14 it moved the same two files,

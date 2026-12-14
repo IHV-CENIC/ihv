@@ -379,8 +379,13 @@ done.
   backup surfaces. Preserve the existing chunks and source folders. Blocker: the original
   videos are missing. Only the Nextcloud owner can check the trash or supply a backup.
   - [SKIP] Obtain an owner-side Nextcloud trash check or a backup for `DJI_202603251241_001`
-    and `DJI_202603251254_002`. Blocker: only the Nextcloud owner can check the trash or supply
-    a backup.
+    and `DJI_202603251254_002`. The Mac Studio deleted the first video
+    (`DJI_20260325124259_0001_D_point0.MP4`, 3,759,664,217 bytes) on the server at 20:42:43 UTC
+    on March 25, so the owner's trash can hold it. After its upload, the server listed only
+    chunk-named pieces of the second video. S3 never held either video, so bucket versioning
+    cannot restore them.
+    [Log review](../tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.md)
+    Blocker: only the Nextcloud owner can check the trash or supply a backup.
   - [WAIT] Verify complete video bytes and reconcile the second video's four-part upload before
     clearing the integrity holds or moving folders.
     [Recovery audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/MARCH25_VIDEO_RECOVERY_AUDIT.md)
