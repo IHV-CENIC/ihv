@@ -196,6 +196,30 @@ def test_manifest_digest_hashes_the_manifest_bytes(monkeypatch: pytest.MonkeyPat
     assert requests[2].get_header("Authorization") == "Bearer bearer-token"
 
 
+def test_manifest_request_accepts_docker_and_oci_image_manifests(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ask for both manifest types, because Kaniko pushes OCI and older builds pushed Docker.
+
+    The registry answers 404 when a tag holds an OCI manifest that the request does not
+    accept, and that 404 would read as an absent image.
+    """
+    requests = _serve(
+        monkeypatch,
+        _http_error(MANIFEST_URL, 401, CHALLENGE),
+        FakeHTTPResponse.from_json({"token": "bearer-token"}),
+        FakeHTTPResponse(b"{}"),
+    )
+
+    registry.manifest_digest("registry.example:5000/group/image:tag", ("u", "p"))
+
+    accepted = {value.strip() for value in requests[2].get_header("Accept").split(",")}
+    assert accepted == {
+        "application/vnd.docker.distribution.manifest.v2+json",
+        "application/vnd.oci.image.manifest.v1+json",
+    }
+
+
 @pytest.mark.parametrize("code", [404, 401, 500])
 def test_manifest_digest_treats_only_a_manifest_404_as_absent(
     monkeypatch: pytest.MonkeyPatch, code: int

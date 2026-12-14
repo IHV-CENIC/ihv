@@ -36,6 +36,14 @@ DEFAULT_SECRET_NAME = "gitlab-registry-push"
 # look up the digest after they publish the image, so a lost lookup would fail a done build.
 LOOKUP_RETRY_SECONDS = (5, 10, 20)
 _AUTH_PARAM_RE = re.compile(r'(\w+)="([^"]*)"')
+# Kaniko pushes OCI manifests, and older builds pushed Docker v2 manifests. The registry
+# answers 404 for a stored type that the request does not accept.
+_MANIFEST_TYPES = ", ".join(
+    (
+        "application/vnd.docker.distribution.manifest.v2+json",
+        "application/vnd.oci.image.manifest.v1+json",
+    )
+)
 
 
 def split_reference(reference: str) -> tuple[str, str, str]:
@@ -218,7 +226,7 @@ def fetch_manifest(
         manifest_url,
         headers={
             "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.docker.distribution.manifest.v2+json",
+            "Accept": _MANIFEST_TYPES,
         },
     )
     with urllib.request.urlopen(request, timeout=30) as response:

@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- Accept OCI manifests in the registry digest lookup. Since Kaniko pushes builds directly, an
+  image on an OCI base got a 404 from the lookup, and the builder reported the pushed image as
+  absent.
 - Alert on each failed Mac watchdog check. The heartbeat now sends the summary and exit code of
   each failed check, and the sensor API exports the heartbeat age and the failed checks at
   `/metrics`. `IHVLoRaWANDeliveryFailing` and `IHVMacWatchdogCheckFailing` send one alert for
