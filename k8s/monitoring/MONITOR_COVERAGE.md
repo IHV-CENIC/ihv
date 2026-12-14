@@ -208,7 +208,7 @@ the Mac observation time, as the dead-man Jobs do. The authorized
 
 ## LoRaWAN delivery
 
-The Mac archive replay is the only path from ChirpStack to ThingsBoard. Two kinds of check
+The Mac archive replay is the only path from ChirpStack to ThingsBoard. Three kinds of check
 watch it:
 
 - `IHVThingsBoardLoRaWANStale` and `IHVThingsBoardLoRaWANFreshnessMissing` are critical
@@ -218,10 +218,16 @@ watch it:
 - The Mac watchdog checks each delivery sink: `delivery-thingsboard`, `delivery-influxdb`, and
   `delivery-postgres-http`. Prometheus sends `IHVLoRaWANDeliveryFailing` for each failed sink
   check.
+- `IHVThingsBoardRuleEngineFailing` and `IHVThingsBoardRuleScriptFailing` read the queue and
+  script counters of each rule-engine Pod. They name the Pod that fails messages, also when the
+  other Pods keep storing data. `IHVThingsBoardRuleEngineMetricsMissing` fires when Prometheus
+  cannot scrape a rule-engine Pod. See
+  [the native ThingsBoard README](../../sensors/thingsboard/k8s/native/README.md#rule-engine-alerts).
 
 On December 12, 2026 a rule-engine Pod refused LoRaWAN messages for 40 hours while every Pod
 stayed ready. The sink check now fails about 15 minutes after the first refused attempt. The
-freshness alert fires about 35 minutes after the last stored reading. See
+freshness alert fires about 35 minutes after the last stored reading. At the December 12 rate,
+the rule-engine alert fires about 11 minutes after a Pod starts to fail messages. See
 [the delivery alert record](../../tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md).
 
 ## External failure-domain checks

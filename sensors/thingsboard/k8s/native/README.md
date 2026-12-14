@@ -102,7 +102,7 @@ the stored result instead.
   query for the primary. It reports the time of the newest stored `f_cnt` value and the number
   of devices that have one. `00-postgres.yaml` lists it after the operator's default queries.
 - [lorawan-freshness-alerts.yaml](lorawan-freshness-alerts.yaml) holds the two rules. Apply it
-  with `kubectl apply -f`. The restore does not change it.
+  with `kubectl apply -f`. `stage_from_backup.sh` does not apply it.
 - `IHVThingsBoardLoRaWANStale` is critical. It fires when the newest reading stays more than 30
   minutes old for 5 minutes.
 - `IHVThingsBoardLoRaWANFreshnessMissing` is critical. It fires when Prometheus has no
@@ -116,6 +116,30 @@ grant is lost and the missing-series alert fires.
 The alert uses the newest reading from any device, so one working device keeps it quiet. The
 Mac archive watchdog reports the delivery backlog, which includes messages that ThingsBoard
 refused.
+
+## Rule-engine alerts
+
+The freshness alert sees a fault only when no device stores data. The rule-engine alerts see
+one faulty Pod. The rule engine sets `METRICS_ENABLED` and `METRICS_ENDPOINTS_EXPOSE` in
+`04-application.yaml`, so each Pod serves its queue statistics at `/actuator/prometheus` on
+port 8080. The core keeps metrics off.
+
+[rule-engine-monitoring.yaml](rule-engine-monitoring.yaml) holds a headless Service, a
+ServiceMonitor, and three critical rules. The ServiceMonitor keeps only `ruleEngine_*_total`,
+`jsInvoke_total`, and `tbelInvoke_total`, because NRP Prometheus is shared. It copies the queue
+name into a `queue` label and the script engine into an `engine` label. Apply the file with
+`kubectl apply -f`. `stage_from_backup.sh` does not apply it.
+
+- `IHVThingsBoardRuleEngineFailing` fires when one queue of one Pod fails or times out more
+  than 10 messages in 5 minutes, for 10 minutes. It also counts the attempts that a queue
+  retries, because HighPriority retries without limit. On December 12 the faulty Pod timed out
+  about 35 messages each minute. A rolling update moves partitions each time a Pod starts or
+  stops. Several bursts above 10 within a few minutes can fire the alert. On December 14 a new
+  Pod timed out 3 messages after its start.
+- `IHVThingsBoardRuleScriptFailing` fires when one Pod counts more than 10 failed or timed-out
+  JavaScript and TBEL calls in 5 minutes, for 10 minutes.
+- `IHVThingsBoardRuleEngineMetricsMissing` fires when Prometheus has no rule-engine target, or
+  cannot scrape one, for 10 minutes.
 
 ## Regional PostgreSQL replicas
 

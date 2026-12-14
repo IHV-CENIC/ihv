@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- Alert when a ThingsBoard rule-engine Pod keeps failing messages or rule scripts, and when
+  Prometheus cannot scrape the rule engine. The rules read the queue and script counters of
+  each Pod.
+  [Record](tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md#slice-5-rule-engine-alerts)
 - Build the guarded Splat runtime with crane instead of Kaniko. Kaniko 1.24 unpacks the 10 GB
   runtime base for every COPY. For `Dockerfile.runtime`, the build now stages the COPY files as
   one layer tar with `splat/images/stage_runtime_layer.sh`, and `crane mutate` appends it to

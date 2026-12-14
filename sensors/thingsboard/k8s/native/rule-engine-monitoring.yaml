@@ -1,0 +1,126 @@
+# Scrape the queue statistics of each ThingsBoard rule-engine Pod, and alert when a Pod keeps
+# failing messages. On December 12, 2026 one rule-engine Pod logged RECEIVED INVALID MESSAGE for the
+# LoRaWAN messages of its partitions for 40 hours, while every Pod stayed ready. The rule
+# engine sets METRICS_ENABLED in 04-application.yaml. The ServiceMonitor keeps only the queue
+# and script counters, because NRP Prometheus is shared.
+apiVersion: v1
+kind: Service
+metadata:
+  name: thingsboard-native-rule-engine-metrics
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-native-rule-engine-metrics
+    app.kubernetes.io/part-of: thingsboard-native
+spec:
+  clusterIP: None
+  selector:
+    app: thingsboard-native-rule-engine
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ihv-thingsboard-rule-engine
+  namespace: nrp-thingsboard
+  labels:
+    prometheus: k8s
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  namespaceSelector:
+    matchNames: [nrp-thingsboard]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: thingsboard-native-rule-engine-metrics
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 60s
+      scrapeTimeout: 10s
+      metricRelabelings:
+        - action: keep
+          sourceLabels: [__name__]
+          regex: ruleEngine_.+_total|jsInvoke_total|tbelInvoke_total
+        # Copy the queue and the script engine from the metric name into a label. increase()
+        # removes the name, and the counters of one Pod must still have different labels.
+        - action: replace
+          sourceLabels: [__name__]
+          regex: ruleEngine_(.+)_total
+          targetLabel: queue
+          replacement: $1
+        - action: replace
+          sourceLabels: [__name__]
+          regex: (js|tbel)Invoke_total
+          targetLabel: engine
+          replacement: $1
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-thingsboard-rule-engine
+  namespace: nrp-thingsboard
+  labels:
+    prometheus: k8s
+    role: alert-rules
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  groups:
+    - name: ihv-thingsboard-rule-engine
+      interval: 30s
+      rules:
+        # A Pod times out a few messages while partitions move, and a slow database write can
+        # time out a message that it still stores. More than 10 failed or timed-out messages in
+        # 5 minutes, for 10 minutes, is a fault. The tmp counters count the attempts that a
+        # queue retries. They are the only sign of a fault on a queue with unlimited retries.
+        - alert: IHVThingsBoardRuleEngineFailing
+          expr: >-
+            sum by (pod, queue) (increase({__name__=~"ruleEngine_.+_total",namespace="nrp-thingsboard",statsName=~"failedMsgs|timeoutMsgs|tmpFailed|tmpTimeout"}[5m])) > 10
+          for: 10m
+          labels:
+            namespace: nrp-thingsboard
+            team: ihv
+            severity: critical
+            runbook: ihv-monitoring
+          annotations:
+            summary: ThingsBoard rule-engine Pod {{ $labels.pod }} fails {{ $labels.queue }} messages
+            description: >-
+              Rule-engine Pod {{ $labels.pod }} failed or timed out {{ $value | humanize }}
+              messages of the {{ $labels.queue }} queue in 5 minutes. Their telemetry can be
+              missing. Check its log for RECEIVED INVALID MESSAGE and "Timeout to process". On
+              December 12 a restart of the Pod stopped the fault.
+        - alert: IHVThingsBoardRuleScriptFailing
+          expr: >-
+            sum by (pod) (increase({__name__=~"jsInvoke_total|tbelInvoke_total",namespace="nrp-thingsboard",statsName=~"failures|timeouts"}[5m])) > 10
+          for: 10m
+          labels:
+            namespace: nrp-thingsboard
+            team: ihv
+            severity: critical
+            runbook: ihv-monitoring
+          annotations:
+            summary: ThingsBoard rule scripts fail on rule-engine Pod {{ $labels.pod }}
+            description: >-
+              Rule-engine Pod {{ $labels.pod }} counted {{ $value | humanize }} failed or timed-out
+              JavaScript and TBEL calls in 5 minutes. A failed script sends its message to the
+              Failure branch, which can skip storage. Check the rule-engine and
+              thingsboard-native-js logs.
+        - alert: IHVThingsBoardRuleEngineMetricsMissing
+          expr: >-
+            absent(up{namespace="nrp-thingsboard",job="thingsboard-native-rule-engine-metrics"} == 1)
+            or
+            min(up{namespace="nrp-thingsboard",job="thingsboard-native-rule-engine-metrics"}) == 0
+          for: 10m
+          labels:
+            namespace: nrp-thingsboard
+            team: ihv
+            severity: critical
+            runbook: ihv-monitoring
+          annotations:
+            summary: ThingsBoard rule-engine metrics are missing
+            description: >-
+              Prometheus cannot scrape at least one rule-engine Pod at /actuator/prometheus.
+              Check METRICS_ENABLED on the thingsboard-native-rule-engine Deployment, the
+              thingsboard-native-rule-engine-metrics Service, and the
+              ihv-thingsboard-rule-engine ServiceMonitor.

@@ -32,6 +32,7 @@ AUDIT_QUERY_OWNER = ROOT / "k8s/monitoring/alert_delivery_audit_query.py"
         "map/k8s/postgis-regional-alerts.yaml",
         "sensors/thingsboard/k8s/regional/postgres-alerts.yaml",
         "sensors/thingsboard/k8s/native/lorawan-freshness-alerts.yaml",
+        "sensors/thingsboard/k8s/native/rule-engine-monitoring.yaml",
         "k8s/monitoring/mac-watchdog-alerts.yaml",
         "sensors/influxdb/runtime/timescaledb-alerts.yaml",
     ],
