@@ -2,12 +2,16 @@
 
 from pathlib import Path
 from collections.abc import Iterator
+import json
 import os
+import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 import pytest
+from tests.support.shell_script_test_support import write_executable
 
 
 SCRIPT = Path(__file__).parents[3] / "storage/macos/run-ihv-upload-bisync.sh"
@@ -26,6 +30,71 @@ def bisync_root() -> Iterator[Path]:
         yield Path(directory)
 
 
+def _stage_wrapper(root: Path, fake_bin: Path | None = None) -> Path:
+    """Copy the wrapper and its helpers into ``root`` with each volume under ``root/Volumes``.
+
+    Args:
+        root: Scratch directory that the wrapper runs from.
+        fake_bin: Optional directory of test doubles to put first on the wrapper's PATH.
+
+    Returns:
+        The staged wrapper path.
+    """
+    scripts = root / "scripts"
+    scripts.mkdir()
+    wrapper = scripts / SCRIPT.name
+    text = SCRIPT.read_text(encoding="utf-8").replace('"/Volumes/', '"Volumes/')
+    if fake_bin is not None:
+        text = text.replace('export PATH="', f'export PATH="{fake_bin}:', 1)
+    wrapper.write_text(text, encoding="utf-8")
+    shutil.copyfile(GUARDS, scripts / GUARDS.name)
+    lock = scripts / "storage/scripts/locks/local_operation_lock.py"
+    lock.parent.mkdir(parents=True)
+    lock.touch()
+    return wrapper
+
+
+def _run_wrapper(wrapper: Path, cwd: Path, **env: str) -> subprocess.CompletedProcess[str]:
+    """Run a staged wrapper with stub volume identities and the media lock already held.
+
+    Args:
+        wrapper: Wrapper path from ``_stage_wrapper``.
+        cwd: Scratch directory that holds the ``Volumes`` tree.
+        **env: Extra environment values for this run.
+
+    Returns:
+        The completed wrapper process with text output.
+    """
+    return subprocess.run(
+        [
+            "bash",
+            "-c",
+            'diskutil() { printf "Volume Name: %s\\n" "${2##*/}"; }; source "$1"',
+            "bash",
+            str(wrapper),
+        ],
+        env={
+            **os.environ,
+            "RCLONE_CONFIG": os.devnull,
+            "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD": "1",
+            "IHV_UPLOAD_BISYNC_MIN_AGE": "0s",
+            **env,
+        },
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        cwd=cwd,
+    )
+
+
+def _run_stamp(result: subprocess.CompletedProcess[str]) -> str:
+    """Return the UTC run stamp from the wrapper's completion line."""
+    match = re.search(r"IHV-UPLOAD bisync completed at (\d{8}T\d{6}Z)\.", result.stderr)
+    assert match, result.stderr
+    return match.group(1)
+
+
 @pytest.mark.parametrize("initialize", [False, True])
 def test_bisync_preserves_links_and_quarantines_link_conflicts(
     bisync_root: Path, initialize: bool
@@ -36,17 +105,7 @@ def test_bisync_preserves_links_and_quarantines_link_conflicts(
     if rclone is None:
         pytest.skip("rclone is required for the local bisync integration test")
 
-    scripts = tmp_path / "scripts"
-    scripts.mkdir()
-    wrapper = scripts / SCRIPT.name
-    wrapper.write_text(
-        SCRIPT.read_text().replace('"/Volumes/', '"Volumes/'),
-        encoding="utf-8",
-    )
-    shutil.copyfile(GUARDS, scripts / GUARDS.name)
-    lock = scripts / "storage/scripts/locks/local_operation_lock.py"
-    lock.parent.mkdir(parents=True)
-    lock.touch()
+    wrapper = _stage_wrapper(tmp_path)
     external = tmp_path / "Volumes/ihv-studio-ext/IHV-UPLOAD"
     nvme = tmp_path / "Volumes/ihv-cenic-nvme/IHV-UPLOAD"
     state = external.parent / ".ihv-upload-bisync-state"
@@ -93,27 +152,11 @@ def test_bisync_preserves_links_and_quarantines_link_conflicts(
         shutil.copytree(nvme / "OTA_Update.app", external / "OTA_Update.app", symlinks=True)
         (nvme / "nvme-only-link").symlink_to("target.zip")
 
-    result = subprocess.run(
-        [
-            "bash",
-            "-c",
-            'diskutil() { printf "Volume Name: %s\\n" "${2##*/}"; }; source "$1"',
-            "bash",
-            str(wrapper),
-        ],
-        env={
-            **os.environ,
-            "RCLONE_CONFIG": os.devnull,
-            "IHV_LOCAL_MEDIA_OPERATION_LOCK_HELD": "1",
-            "IHV_UPLOAD_BISYNC_MIN_AGE": "0s",
-            "IHV_UPLOAD_BISYNC_CHECK_SYNC": "true",
-            "INITIALIZE": "1" if initialize else "0",
-        },
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=30,
-        cwd=tmp_path,
+    result = _run_wrapper(
+        wrapper,
+        tmp_path,
+        IHV_UPLOAD_BISYNC_CHECK_SYNC="true",
+        INITIALIZE="1" if initialize else "0",
     )
     assert result.returncode == 0, result.stderr
     assert "Can't follow symlink" not in result.stderr
@@ -135,6 +178,83 @@ def test_bisync_preserves_links_and_quarantines_link_conflicts(
         displaced = list(quarantine.rglob("nvme-only-link*.nvme-before-external-*"))
         assert len(displaced) == 1
         assert os.readlink(displaced[0]) == "target.zip"
+
+
+@pytest.mark.parametrize("initialize", [False, True])
+def test_bisync_command_holds_displaced_files_on_their_own_volume(
+    tmp_path: Path, initialize: bool
+) -> None:
+    """Every bisync run holds displaced files in a dated folder on their own volume."""
+    calls = tmp_path / "rclone-calls"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    write_executable(
+        fake_bin / "rclone",
+        f"#!{sys.executable}\nimport json, sys\n"
+        f"with open({str(calls)!r}, 'a') as f: f.write(json.dumps(sys.argv[1:]) + '\\n')\n",
+    )
+    wrapper = _stage_wrapper(tmp_path, fake_bin)
+    for volume in ("ihv-studio-ext", "ihv-cenic-nvme"):
+        (tmp_path / "Volumes" / volume / "IHV-UPLOAD").mkdir(parents=True)
+
+    result = _run_wrapper(wrapper, tmp_path, INITIALIZE="1" if initialize else "0")
+
+    assert result.returncode == 0, result.stderr
+    stamp = _run_stamp(result)
+    records = [json.loads(line) for line in calls.read_text().splitlines()]
+    bisyncs = [record for record in records if record[0] == "bisync"]
+    assert len(bisyncs) == 1
+    bisync = bisyncs[0]
+    for flag, volume in (
+        ("--backup-dir1", "ihv-studio-ext"),
+        ("--backup-dir2", "ihv-cenic-nvme"),
+    ):
+        hold_root = f"Volumes/{volume}/IHV-UPLOAD-HOLD/bisync"
+        assert bisync.count(flag) == 1
+        assert bisync[bisync.index(flag) + 1] == f"{hold_root}/{stamp}"
+        # rclone holds the removable-volume grant, so it makes the hold root before the run.
+        assert records.index(["mkdir", hold_root]) < records.index(bisync)
+
+
+def test_bisync_run_keeps_deleted_and_replaced_files_in_volume_holds(
+    bisync_root: Path,
+) -> None:
+    """A real rclone run moves each displaced file into the hold on its own volume."""
+    rclone = shutil.which("rclone")
+    if rclone is None:
+        pytest.skip("rclone is required for the local bisync integration test")
+    wrapper = _stage_wrapper(bisync_root)
+    volumes = bisync_root / "Volumes"
+    external = volumes / "ihv-studio-ext/IHV-UPLOAD"
+    nvme = volumes / "ihv-cenic-nvme/IHV-UPLOAD"
+    only_copy = "only copy after the external delete"
+    for root in (external, nvme):
+        (root / "sub").mkdir(parents=True)
+        (root / "sub/gone.mp4").write_text(only_copy)
+        (root / "edited.srt").write_text("old caption")
+        (root / "keep.txt").write_text("keep both trees nonempty")
+        for path in root.rglob("*"):
+            os.utime(path, (1_700_000_000, 1_700_000_000))
+    assert _run_wrapper(wrapper, bisync_root, INITIALIZE="1").returncode == 0
+
+    (external / "sub/gone.mp4").unlink()
+    (nvme / "edited.srt").write_text("new caption text")
+    os.utime(nvme / "edited.srt", (1_700_000_100, 1_700_000_100))
+    result = _run_wrapper(wrapper, bisync_root, IHV_UPLOAD_BISYNC_MAX_DELETE="50")
+
+    assert result.returncode == 0, result.stderr
+    stamp = _run_stamp(result)
+    assert not (nvme / "sub/gone.mp4").exists()
+    assert (external / "edited.srt").read_text() == "new caption text"
+    held = {
+        str(path.relative_to(volumes)): path.read_text()
+        for path in volumes.glob("*/IHV-UPLOAD-HOLD/**/*")
+        if path.is_file()
+    }
+    assert held == {
+        f"ihv-studio-ext/IHV-UPLOAD-HOLD/bisync/{stamp}/edited.srt": "old caption",
+        f"ihv-cenic-nvme/IHV-UPLOAD-HOLD/bisync/{stamp}/sub/gone.mp4": only_copy,
+    }
 
 
 def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None:

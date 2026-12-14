@@ -23,7 +23,7 @@ copy of a media file.
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Nextcloud client, `IHV-UPLOAD` and `IHV` | Two-way. A local delete removes the server copy, and a server change removes the local file.          |
 | Trash                                    | The client moves a removed file to the Trash. A person can empty it.                                  |
-| bisync, NVMe and external `IHV-UPLOAD`   | Two-way, up to 10 deletes in each run.                                                                |
+| bisync, NVMe and external `IHV-UPLOAD`   | Two-way. `--max-delete 10` is a percentage, about 50,000 files.                                       |
 | Pre-upload reconciler                    | It deletes verified local duplicates. The deletes then reach the NVMe and Nextcloud.                  |
 | Nightly upload                           | Copy-only, but once a day at 10:00 UTC. New media has no S3 copy for up to 24 hours.                  |
 | Checks                                   | The Nextcloud audit scans only the external `_unsorted` tree. No check finds a sidecar without video. |

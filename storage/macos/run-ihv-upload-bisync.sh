@@ -5,6 +5,10 @@
 # between runs. rclone leaves the losing conflict copy with a distinctive suffix; this wrapper
 # immediately moves those copies from either volume into the external quarantine tree.
 #
+# bisync never destroys a file. When a delete or a replacement on one volume reaches the other
+# volume, rclone moves the old file into IHV-UPLOAD-HOLD/bisync/<run_stamp>/ on that volume.
+# The hold sits beside IHV-UPLOAD, outside both synced trees, so bisync never lists it.
+#
 # Usage:
 #   storage/macos/run-ihv-upload-bisync.sh
 #   INITIALIZE=1 storage/macos/run-ihv-upload-bisync.sh
@@ -52,6 +56,8 @@ readonly EXTERNAL_VOLUME_NAME="ihv-studio-ext"
 readonly NVME_VOLUME_NAME="ihv-cenic-nvme"
 readonly STATE_ROOT="${EXTERNAL_VOLUME}/.ihv-upload-bisync-state"
 readonly QUARANTINE_ROOT="${EXTERNAL_VOLUME}/IHV-UPLOAD-BISYNC-QUARANTINE"
+readonly EXTERNAL_HOLD_ROOT="${EXTERNAL_VOLUME}/IHV-UPLOAD-HOLD/bisync"
+readonly NVME_HOLD_ROOT="${NVME_VOLUME}/IHV-UPLOAD-HOLD/bisync"
 readonly INITIALIZED_MARKER="${STATE_ROOT}/initialized"
 readonly CONFLICT_MARKER=".ihv-conflict"
 readonly FILE_SETTLE_AGE="${IHV_UPLOAD_BISYNC_MIN_AGE:-30m}"
@@ -112,6 +118,9 @@ command -v python3 >/dev/null 2>&1 || die "python3 is required for conflict quar
 # external support paths through the approved rclone binary instead of generic shell tools.
 rclone mkdir "${STATE_ROOT}"
 rclone mkdir "${QUARANTINE_ROOT}"
+# rclone makes the dated folder under each hold root only when it holds a file.
+rclone mkdir "${EXTERNAL_HOLD_ROOT}"
+rclone mkdir "${NVME_HOLD_ROOT}"
 run_stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 
 filters=(
@@ -142,6 +151,9 @@ bisync_args=(
     --conflict-resolve path1
     --conflict-loser num
     --conflict-suffix "ihv-conflict"
+    # Move each file that a delete or a replacement displaces into a hold on its own volume.
+    --backup-dir1 "${EXTERNAL_HOLD_ROOT}/${run_stamp}"
+    --backup-dir2 "${NVME_HOLD_ROOT}/${run_stamp}"
     "${filters[@]}"
 )
 

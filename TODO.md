@@ -41,7 +41,9 @@ done.
     the Mac nightly bundle before the 10:00 UTC run.
   - [ ] Make the generated `align_local_sorted_to_s3` move script hold byte-identical
         duplicates. It deletes them when we run it by hand with `DRY_RUN=0`.
-  - [ ] Make bisync move deleted and replaced files into holding folders.
+  - [/] Make bisync move deleted and replaced files into holding folders. The runner passes
+    `--backup-dir1` and `--backup-dir2` for `IHV-UPLOAD-HOLD/bisync/<run stamp>/` on each
+    volume. Next: reinstall the Mac upload-bisync runner.
   - [ ] Replace the two-way Nextcloud client with a one-way rclone push from the Mac Studio.
         The push holds removed server files in a dated folder, and a server-only file raises an
         alert. The cutover needs a Nextcloud app password in a Mac environment file.

@@ -103,6 +103,10 @@ The agent waits for its one-time baseline before making changes. On the backup M
 Conflicting versions are retained under:
     /Volumes/ihv-studio-ext/IHV-UPLOAD-BISYNC-QUARANTINE/
 
+Deleted and replaced files are held on their own volume under:
+    /Volumes/ihv-studio-ext/IHV-UPLOAD-HOLD/bisync/
+    /Volumes/ihv-cenic-nvme/IHV-UPLOAD-HOLD/bisync/
+
 Watch logs:
     tail -f ${MACOS_INSTALL_LOGS_DIR}/ihv-upload-bisync.log
 EOF

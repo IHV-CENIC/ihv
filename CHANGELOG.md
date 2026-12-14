@@ -2,6 +2,9 @@
 
 ## 2026-12-14
 
+- Hold each file that the IHV-UPLOAD bisync deletes or replaces in
+  `IHV-UPLOAD-HOLD/bisync/<run stamp>/` on its own volume, instead of destroying it.
+  [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
 - Hold verified duplicates from the nightly pre-upload reconciler in
   `IHV-UPLOAD-HOLD/reconcile/<run stamp>/` instead of deleting them. A failed hold leaves the
   file in place. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)

@@ -803,6 +803,14 @@ corresponding path instead of deleting and recopying the file. If the same non-i
 changes on both volumes between runs, the external version wins. The external quarantine keeps
 the NVMe version.
 
+bisync does not destroy a file. A delete or a replacement on one volume moves the old copy on
+the other volume into a hold on that volume. The holds are
+`/Volumes/ihv-studio-ext/IHV-UPLOAD-HOLD/bisync/<run_stamp>/` and
+`/Volumes/ihv-cenic-nvme/IHV-UPLOAD-HOLD/bisync/<run_stamp>/`. `<run_stamp>` is the UTC start
+time of the run. Each held file keeps its path relative to `IHV-UPLOAD`. The holds sit beside
+`IHV-UPLOAD`, outside both synced trees, so bisync never lists them. The wrapper uses rclone
+`--backup-dir1` and `--backup-dir2`. rclone makes a dated folder only when a run holds a file.
+
 The bisync wrapper preserves symbolic links on both local volumes with rclone `--links`. This
 includes app-bundle links, directory links, and links with missing targets. Conflict scans and
 quarantine moves use the same option. The wrapper does not follow link targets.
