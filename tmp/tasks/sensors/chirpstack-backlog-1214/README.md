@@ -85,6 +85,18 @@ use the Mac replay.
    row, and a 30-second pause after each 100-row batch. So it should finish near 09:30 UTC on
    December 14.
 
+## Drain end
+
+The replay finished about two hours after the estimate. Prometheus range queries on December 14
+show the last firing samples of both alerts:
+
+- `IHVThingsBoardLoRaWANStale`: 11:29:30 UTC.
+- `IHVLoRaWANDeliveryFailing{check="delivery-backlog"}`: 11:34:30 UTC.
+
+At 11:50 UTC the ChirpStack archive dead-man passed. The `chirpstack-archive` heartbeat from
+11:49:49 UTC had no failed check, and both Prometheus replicas had no active LoRaWAN or
+ThingsBoard alert. [Query](drain-range.txt)
+
 ## Follow-ups
 
 - The claim order still lets failed rows block all later rows of a sink. The fix claims untried

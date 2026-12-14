@@ -2,6 +2,9 @@
 
 ## 2026-12-14
 
+- Close the Mac archive delivery backlog item. The replay sent the last waiting LoRaWAN rows,
+  and the ThingsBoard freshness and `delivery-backlog` alerts cleared by 11:34:30 UTC on
+  December 14. [Record](tmp/tasks/sensors/chirpstack-backlog-1214/README.md#drain-end)
 - Pin alert-audit-backup `60da3439` from pipeline 97745 on the 11 backup CronJobs and the East
   readback Job template. Guarded image patches moved the live CronJobs at 09:35 UTC on December
   14, and all eight images of the sixth simplify pass now run live.

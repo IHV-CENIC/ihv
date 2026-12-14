@@ -21,16 +21,18 @@ in a fresh checkout.
       passed at 09:36 UTC, and `chirpstack-archive-backup-east` verified the December 9 Redis
       and Mosquitto files at 09:43 UTC. The cause of the December 8 failure stays on the Mac.
       [Evidence](../tmp/tasks/sensors/chirpstack-deadman-1208/README.md#recovery-on-december-9)
-- [WAIT] Clear the Mac archive delivery backlog. From 09:22:59 UTC on December 10, each
-  `chirpstack-archive` heartbeat fails `delivery-backlog`, and the cluster dead-man fails each
-  minute. The backlog cleared at 14:11 UTC on December 11 and returned at 09:23:58 UTC on
-  December 12. The sensor API and InfluxDB still got current data from all 25 devices. But
-  ThingsBoard stored no LoRaWAN reading newer than 11:17 UTC on December 12. A faulty
-  rule-engine Pod rejected part of the LoRaWAN messages, and the failed rows then blocked every
-  later ThingsBoard row. We saved an extra archive backup and restarted the Pod at 03:40 UTC on
-  December 14. All 145 failed rows then succeeded.
-  [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md) Wait: the replay sends the
-  13,254 remaining rows, near 09:30 UTC on December 14. Then confirm that the heartbeat passes.
+- [x] Clear the Mac archive delivery backlog. From 09:22:59 UTC on December 10, each
+      `chirpstack-archive` heartbeat fails `delivery-backlog`, and the cluster dead-man fails
+      each minute. The backlog cleared at 14:11 UTC on December 11 and returned at 09:23:58 UTC
+      on December 12. The sensor API and InfluxDB still got current data from all 25 devices.
+      But ThingsBoard stored no LoRaWAN reading newer than 11:17 UTC on December 12. A faulty
+      rule-engine Pod rejected part of the LoRaWAN messages, and the failed rows then blocked
+      every later ThingsBoard row. We saved an extra archive backup and restarted the Pod at
+      03:40 UTC on December 14. All 145 failed rows then succeeded. Done December 14. The
+      replay sent the remaining rows, and both alerts cleared: the ThingsBoard freshness alert
+      after 11:29:30 UTC and `delivery-backlog` after 11:34:30 UTC. The `chirpstack-archive`
+      heartbeat at 11:49 UTC had no failed check.
+      [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md#drain-end)
 - [ ] Keep failed ThingsBoard rows from blocking the later rows. The replay claims the oldest
       due row of a sink first, so on December 12 the 145 failed rows took every ThingsBoard
       claim for about 40 hours. Claim untried rows first, or limit the retried rows in each
