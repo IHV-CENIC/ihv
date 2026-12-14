@@ -19,8 +19,7 @@ alert sender. Each Mac watchdog check gets its own Prometheus alert through sens
    on December 14.
 4. The sensor API exports watchdog metrics, and Prometheus alerts on each failed check. The
    deploy order is watchdog, then API, then rules. Done on December 14.
-5. ThingsBoard rule-engine metrics and alerts. This needs a rolling restart, so it waits for a
-   planned window.
+5. ThingsBoard rule-engine metrics and alerts. Done on December 14.
 
 ## Slice 1: ThingsBoard freshness
 
@@ -165,3 +164,77 @@ Both replicas returned the same alerts and rules. The bridge sent
 `IHVLoRaWANDeliveryFailing[check=delivery-backlog]` at 07:24:06 UTC (audit row
 `bf94eb34-036e-48db-91f6-4b3ed54f7666`). The alert clears when the drain ends and the check
 passes. Until then, the digest every 4 hours lists it.
+
+## Slice 5: rule-engine alerts
+
+Commit `4370cae3` sets `METRICS_ENABLED` and `METRICS_ENDPOINTS_EXPOSE` on the rule engine. We
+applied it at 07:33:15 UTC on December 14, and the rolling restart ended at 07:39:44 UTC. The
+new Pods `-4q4lj` and `-njppd` logged no RECEIVED INVALID MESSAGE. Each Pod serves these
+counters at `/actuator/prometheus` on port 8080:
+
+- `ruleEngine_Main_total`, `ruleEngine_HighPriority_total`, and
+  `ruleEngine_SequentialByOriginator_total`, with `statsName` and `tenantId="system"`.
+- `jsInvoke_total` and `tbelInvoke_total`, with `statsName`.
+
+Main skips failed messages, so a fault there counts `failedMsgs` or `timeoutMsgs`. HighPriority
+retries without limit, so a fault there counts only `tmpFailed` or `tmpTimeout`. LoRaWAN
+telemetry goes to Main.
+
+Commit `3a311ad8` adds
+[rule-engine-monitoring.yaml](../../../../sensors/thingsboard/k8s/native/rule-engine-monitoring.yaml):
+a headless Service, a ServiceMonitor, and three critical rules. The code review changed two
+points before the commit:
+
+- `increase()` removes the metric name. The three queues of one Pod then had the same labels,
+  and promtool showed that Prometheus rejects the rule at each evaluation. The ServiceMonitor
+  now copies the queue and the script engine into the `queue` and `engine` labels. The tests
+  apply the relabel steps of the manifest and give each Pod all three queues.
+- A 15-minute window with a 10-minute `for` fired on one burst. The rules now use a 5-minute
+  window. One burst leaves the window before the `for` ends, and the December 12 rate still
+  fires the alert after about 11 minutes.
+
+Nine mutations each failed a test: each relabel step removed, a `labeldrop` step added, an
+unanchored emulation, a 15-minute window in each rule, threshold 0, `for: 0m`, and the retry
+counters removed.
+
+### Timeouts under the drain
+
+From 07:35 to 07:48 UTC the new Pods logged 10 Save Timeseries timeouts on Main. The drain
+replays each reading with its uplink time in the metadata `ts`. All 10 readings are in `ts_kv`
+with every key, so the database write ended after the timeout. One reading timed out on both
+Pods. At 07:58 UTC `-4q4lj` counted 9 timeouts in 25 minutes and `-njppd` counted 3. The alert
+needs more than 10 in 5 minutes. Both Pods showed 0 retries, 0 failed messages, and 0 failed
+scripts. The commit message rounds the timeout rate to 0.2 a minute, and the counts here are
+exact.
+
+### Deploy
+
+We applied `rule-engine-monitoring.yaml` at 07:59:59 UTC. A probe Pod read both Prometheus
+replicas at 08:00 UTC:
+
+```text
+up [('thingsboard-native-rule-engine-78884cc94f-4q4lj', '1'), ('thingsboard-native-rule-engine-78884cc94f-njppd', '1')]
+kept ruleEngine_*_total with queue Main, HighPriority, SequentialByOriginator (16 series each); jsInvoke_total engine js and tbelInvoke_total engine tbel (10 series each)
+rules [('IHVThingsBoardRuleEngineFailing', 'inactive', 'ok', None), ('IHVThingsBoardRuleScriptFailing', 'inactive', 'ok', None), ('IHVThingsBoardRuleEngineMetricsMissing', 'inactive', 'ok', None)]
+```
+
+With one sample for each series, `increase()` returned nothing, so that probe could not show
+the label fix. A second probe at 08:05 UTC read the alert expression on both replicas:
+
+```text
+failed-5m [('...-4q4lj', 'HighPriority', 0.0), ('...-4q4lj', 'Main', 0.0), ('...-4q4lj', 'SequentialByOriginator', 0.0), ('...-njppd', 'HighPriority', 0.0), ('...-njppd', 'Main', 1.2), ('...-njppd', 'SequentialByOriginator', 0.0)]
+alerts []
+rules [('IHVThingsBoardRuleEngineFailing', 'inactive', 'ok', None), ('IHVThingsBoardRuleScriptFailing', 'inactive', 'ok', None), ('IHVThingsBoardRuleEngineMetricsMissing', 'inactive', 'ok', None)]
+```
+
+The expression returns one row for each Pod and queue, and each rule has no error.
+
+### Follow-ups
+
+- A Pod whose consumer stops without timeouts adds no failed or timed-out count. A rule node
+  that sends a message to its Failure branch counts a success, and only the script alert sees a
+  failed script. The freshness alert and the Mac sink checks still see both, more slowly.
+- A rolling update moves partitions at each Pod start and stop. Several bursts above 10 within
+  a few minutes can fire the alert. The native README states this.
+- The queue regex occurs three times in the manifest. The test helpers repeat the resource
+  names and the promtool input shape.

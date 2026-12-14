@@ -36,11 +36,11 @@ in a fresh checkout.
       claim for about 40 hours. Claim untried rows first, or limit the retried rows in each
       cycle. This needs a new replay image on the Mac and a restart of the replay service.
       [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md#cause)
-- [/] Alert when LoRaWAN data stops reaching a sink, and on each failed Mac watchdog check. On
-  December 12 a rule-engine Pod dropped LoRaWAN messages for 40 hours. Only the first deadman
-  failure sent an alert, and we found the fault by chance. Prometheus stays the only sender. We
-  approved the Mac Studio deploys on December 13.
-  [Plan and evidence](../tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md)
+- [x] Alert when LoRaWAN data stops reaching a sink, and on each failed Mac watchdog check. On
+      December 12 a rule-engine Pod dropped LoRaWAN messages for 40 hours. Only the first
+      deadman failure sent an alert, and we found the fault by chance. Prometheus stays the
+      only sender. We approved the Mac Studio deploys on December 13.
+      [Plan and evidence](../tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md)
   - [x] Alert when ThingsBoard stores no LoRaWAN reading for 30 minutes. The query runs on the
         CloudNativePG exporter. Live at 06:13 UTC on December 14, and its first email went out
         at 06:21 UTC.
@@ -52,8 +52,14 @@ in a fresh checkout.
         Prometheus. Sensor image `4912bc02` went live at 07:19 UTC on December 14, and the
         rules at 07:20 UTC. The first `IHVLoRaWANDeliveryFailing` email went out at 07:24 UTC.
         `ihv-alert-audit` runs the same image, and the audit CLI works again.
-  - [/] Enable ThingsBoard rule-engine metrics and alert on rule failures. We approved the
-    rolling restart on December 13.
+  - [x] Enable ThingsBoard rule-engine metrics and alert on rule failures. The rolling restart
+        ended at 07:39:44 UTC on December 14, and the scrape and three rules went live at
+        07:59:59 UTC. Both Prometheus replicas scrape both Pods.
+- [ ] Alert when a rule-engine Pod stops consuming messages without timeouts. Such a Pod adds
+      no failed or timed-out count, and a rule node that sends a message to its Failure branch
+      counts a success. The freshness alert and the Mac sink checks see both, more slowly. The
+      alert needs queue lag or the progress of `totalMsgs` for each Pod.
+      [Evidence](../tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md#follow-ups)
 
 - [x] Decode matric frames with a CR and a legacy checksum. SDI-12-LS-US915-1 (P) and -2 (Cc)
       send `0.0 9.5\rv6` below 10 °C, and the parser rejected that shape. The public API,
