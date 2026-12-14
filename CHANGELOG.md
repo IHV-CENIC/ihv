@@ -2,6 +2,9 @@
 
 ## 2026-12-14
 
+- Deployed the reconciler and bisync holds to the Mac Studio at 18:43 UTC on December 14, and
+  measured where new media first arrives for the landing job.
+  [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/holds-deploy.log)
 - The compact B North i360 patch passes the directional gate on both sides. Guided matching
   along the fixed-pose epipolar lines added 128 right-face pairs. Fixed-pose triangulation then
   raised the right side from 3 to 5 of 6 held-out views and from 60 to 62 of 63 supported

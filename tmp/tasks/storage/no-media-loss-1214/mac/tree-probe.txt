@@ -1,0 +1,22 @@
+# IHV-UPLOAD tree probes on the Mac Studio, 2026-12-14 (UTC)
+
+--- full metadata walk, two passes per tree (walktime.py)
+/Volumes/ihv-cenic-nvme/IHV-UPLOAD pass1: files=508248 seconds=7.5 errors=0 []
+/Volumes/ihv-cenic-nvme/IHV-UPLOAD pass2: files=508248 seconds=9.3 errors=0 []
+/Volumes/ihv-studio-ext/IHV-UPLOAD pass1: files=507908 seconds=223.8 errors=0 []
+/Volumes/ihv-studio-ext/IHV-UPLOAD pass2: files=507908 seconds=266.0 errors=0 []
+
+--- which tree each recent file reached first, by inode change time (birthside.py)
+nvme walk 8.1s dirs=17465 recent_files=19007
+files >= 1 MB in the last 90 days by first tree: {'ext-first': 1, 'nvme-first': 17343}
+  _unsorted: {'nvme-first': 17290}
+  _reference: {'nvme-first': 53}
+  .sync_06fe0200594e.db: {'ext-first': 1}
+gap minutes p50=85.2 p90=135.0 p99=147.6
+external folder-only lstat pass 9.4s dirs=17465 missing=13
+
+--- APFS behavior, tested on the laptop data volume
+rename: ctime advanced, birth time kept
+cp -p: mtime kept, birth time kept (2020), ctime new
+ditto (Finder-like): mtime kept, birth time kept (2020), ctime new
+in-place write: parent folder mtime unchanged

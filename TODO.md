@@ -31,19 +31,20 @@ done.
   folder, and S3 never held it. We approved phases 1 and 2 on December 14: land new media in S3
   within 15 minutes, check every Mac Studio tree, and stop every sync and cleanup tool from
   deleting or replacing media. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
-  - [ ] Land new media from both `IHV-UPLOAD` trees in S3 within 15 minutes, with a ledger, a
-        state file, and a watchdog check.
+  - [/] Land new media from both `IHV-UPLOAD` trees in S3 within 15 minutes, with a ledger, a
+    state file, and a watchdog check. Next: build the launchd job.
   - [ ] Check every Mac Studio tree: Nextcloud chunks on the NVMe and external drives, sidecars
         without media, media in a Trash, and new files in the holding folders. The audit now
         scans only the external `_unsorted` tree, so it sees 6 of the 12 chunk files.
-  - [/] Make the pre-upload reconciler move verified duplicates into a holding folder. The code
-    holds them in `IHV-UPLOAD-HOLD/reconcile/<run stamp>/` and never deletes. Next: reinstall
-    the Mac nightly bundle before the 10:00 UTC run.
+  - [x] Make the pre-upload reconciler move verified duplicates into a holding folder. The code
+        holds them in `IHV-UPLOAD-HOLD/reconcile/<run stamp>/` and never deletes. On the Mac
+        since 18:43 UTC on December 14.
+        [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/holds-deploy.log)
   - [ ] Make the generated `align_local_sorted_to_s3` move script hold byte-identical
         duplicates. It deletes them when we run it by hand with `DRY_RUN=0`.
-  - [/] Make bisync move deleted and replaced files into holding folders. The runner passes
-    `--backup-dir1` and `--backup-dir2` for `IHV-UPLOAD-HOLD/bisync/<run stamp>/` on each
-    volume. Next: reinstall the Mac upload-bisync runner.
+  - [x] Make bisync move deleted and replaced files into holding folders. The runner passes
+        `--backup-dir1` and `--backup-dir2` for `IHV-UPLOAD-HOLD/bisync/<run stamp>/` on each
+        volume. On the Mac since 18:43 UTC on December 14, and the first run exited 0.
   - [ ] Replace the two-way Nextcloud client with a one-way rclone push from the Mac Studio.
         The push holds removed server files in a dated folder, and a server-only file raises an
         alert. The cutover needs a Nextcloud app password in a Mac environment file.

@@ -37,23 +37,32 @@ The S3 bucket keeps every version (no lifecycle rule), and the East mirror only 
 - From June to July, the client logs show 19,664 to 31,464 uploads for each log file, 13,293
   renames and 55,424 removals on the server, and 1 to 5 downloads. The downloads were the chunk
   files. The `IHV` share shows uploads only.
-- Both volumes are APFS, so each file has a birth time on the volume. A copy from a card keeps
-  the camera's modification time, so a selection by modification time misses new copies.
+- A copy with `cp -p` or the Finder keeps the source's birth and modification times. A copy or
+  a rename always sets a new inode change time, so the change time shows when a file arrived. A
+  folder move does not change the change times of the files in the folder.
+- In the 90 days to December 14, 17,343 of 17,344 new files of 1 MB or more reached the NVMe
+  tree first. bisync copied them to the external tree after a median of 85 minutes.
+- A metadata walk takes 8 seconds on the NVMe tree and 4 minutes on the external tree.
+  [Probes](mac/tree-probe.txt)
 
 ## Phase 1
 
 ### 1. Land new media in S3 within 15 minutes
 
-- A launchd job runs every 5 minutes. It walks both `IHV-UPLOAD` trees with the nightly raw
-  filters.
+- A launchd job runs every 5 minutes. It walks the NVMe `IHV-UPLOAD` tree on each run and the
+  external tree once an hour, with the nightly raw filters. New media reaches the NVMe first,
+  and the hourly walk limits the delay for a file that reaches only the external tree.
 - It selects a file when its path, size, and modification time are not in its landing ledger,
   and its inode change time is at least 5 minutes old, so the file is no longer being written.
+  A ledger finds a folder moved in from the same volume, which a change-time window misses.
 - It copies the selected files to `IHV_UPLOAD/<path>` with rclone, then records each file in
   the ledger. The ledger is on the internal disk.
-- The first run seeds the ledger with each file born before the start of the last successful
-  nightly run. The nightly owns those files.
-- It holds the local media-tree lock and the S3 inventory lock while it copies. When either
-  lock is busy, it skips the run and records the reason.
+- The first run seeds the ledger with each file whose inode change time is before the start of
+  the last successful nightly run. The nightly owns those files.
+- It holds the local media-tree lock while it selects and copies. When the lock is busy, it
+  skips the run and records the holder.
+- It does not take the S3 inventory lock. It only adds objects and versions, like the copy-only
+  nightly, and the Dagster reports hold that lock from 03:00 UTC each night.
 - It writes a state file. A watchdog check fails when the last success is more than 60 minutes
   old, or when a settled file has waited more than 60 minutes.
 
@@ -92,3 +101,6 @@ moves the old file into a holding folder on the same volume.
 ## Progress
 
 - December 14: plan and decisions recorded.
+- December 14, 18:43 UTC: the reconciler and bisync holds run on the Mac from `46fa44ec`. A
+  bisync run exited 0, and a reconciler dry run planned the same 2 moves as before.
+  [Deploy](mac/holds-deploy.log)
