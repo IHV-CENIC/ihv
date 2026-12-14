@@ -1,0 +1,32 @@
+# Custom exporter queries for thingsboard-native-postgres. 00-postgres.yaml references this
+# ConfigMap, so we apply it first. The query runs on the primary as cnpg_metrics_exporter and
+# reports the time of the newest LoRaWAN reading that ThingsBoard stored.
+# lorawan-freshness-alerts.yaml alerts on it. The exporter role needs SELECT on both tables,
+# and stage_from_backup.sh grants it after a restore.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: thingsboard-native-postgres-monitoring
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: thingsboard-native
+    cnpg.io/reload: "true"
+data:
+  queries: |
+    ihv_thingsboard_lorawan:
+      primary: true
+      target_databases:
+        - thingsboard
+      query: |
+        SELECT COALESCE(max(latest.ts), 0) / 1000.0 AS newest_reading_timestamp_seconds,
+          count(*) AS devices
+        FROM public.ts_kv_latest AS latest
+        JOIN public.key_dictionary AS dictionary ON dictionary.key_id = latest.key
+        WHERE dictionary.key = 'f_cnt'
+      metrics:
+        - newest_reading_timestamp_seconds:
+            usage: GAUGE
+            description: Time of the newest LoRaWAN frame counter that ThingsBoard stored
+        - devices:
+            usage: GAUGE
+            description: Devices with a stored LoRaWAN frame counter

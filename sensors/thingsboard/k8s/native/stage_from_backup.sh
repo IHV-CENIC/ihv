@@ -117,6 +117,7 @@ restart_stale_kafka_brokers() {
 }
 
 if [[ "$verify_only" != true ]]; then
+  kubectl apply -f "$manifest_dir/00-postgres-monitoring.yaml"
   kubectl apply -f "$manifest_dir/00-postgres.yaml"
   kubectl apply -f "$manifest_dir/01-coordination.yaml"
   kubectl apply -f "$manifest_dir/02-kafka.yaml"
@@ -319,6 +320,12 @@ migrated_counts=$(kubectl -n "$namespace" exec "$primary_pod" -c postgres -- \
   psql -X -v ON_ERROR_STOP=1 -U postgres -d thingsboard -At -F '|' -c "$count_sql" |
   grep -Ev '^(database_size_bytes|widget_type_count)\|')
 diff -u <(printf '%s\n' "$restored_migration_counts") <(printf '%s\n' "$migrated_counts")
+
+# The LoRaWAN freshness query in 00-postgres-monitoring.yaml runs as the exporter role.
+# pg_restore --no-privileges drops grants, so we grant its two tables after the migration.
+kubectl -n "$namespace" exec "$primary_pod" -c postgres -- \
+  psql -X -v ON_ERROR_STOP=1 -U postgres -d thingsboard \
+  -c "GRANT SELECT ON public.ts_kv_latest, public.key_dictionary TO cnpg_metrics_exporter;"
 
 kubectl apply -f "$manifest_dir/04-application.yaml"
 kubectl apply -f "$manifest_dir/05-autoscaling.yaml"

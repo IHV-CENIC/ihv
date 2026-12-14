@@ -1,0 +1,48 @@
+# Alert when ThingsBoard stores no LoRaWAN reading for 30 minutes, or when the freshness series
+# is missing. The series comes from the query in 00-postgres-monitoring.yaml. Ready Pods do
+# not prove storage. On December 12, 2026 a rule-engine Pod dropped LoRaWAN messages for 40
+# hours while every Pod stayed ready.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ihv-thingsboard-lorawan-freshness
+  namespace: nrp-thingsboard
+  labels:
+    prometheus: k8s
+    role: alert-rules
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  groups:
+    - name: ihv-thingsboard-lorawan-freshness
+      interval: 30s
+      rules:
+        - alert: IHVThingsBoardLoRaWANStale
+          expr: >-
+            time() - max(cnpg_ihv_thingsboard_lorawan_newest_reading_timestamp_seconds{namespace="nrp-thingsboard"}) > 1800
+          for: 5m
+          labels:
+            namespace: nrp-thingsboard
+            team: ihv
+            severity: critical
+            runbook: ihv-monitoring
+          annotations:
+            summary: ThingsBoard has stored no LoRaWAN reading for 30 minutes
+            description: >-
+              The newest LoRaWAN frame counter in ThingsBoard is {{ $value | humanizeDuration }}
+              old. Check the rule-engine logs for RECEIVED INVALID MESSAGE, and check the Mac
+              archive replay for failed ThingsBoard deliveries.
+        - alert: IHVThingsBoardLoRaWANFreshnessMissing
+          expr: >-
+            absent(cnpg_ihv_thingsboard_lorawan_newest_reading_timestamp_seconds{namespace="nrp-thingsboard"})
+          for: 10m
+          labels:
+            namespace: nrp-thingsboard
+            team: ihv
+            severity: critical
+            runbook: ihv-monitoring
+          annotations:
+            summary: ThingsBoard LoRaWAN freshness cannot be read
+            description: >-
+              Prometheus has no LoRaWAN freshness series from the thingsboard-native-postgres
+              primary. Check the exporter query, the cluster monitoring reference, and the
+              ihv-regional-postgres ServiceMonitor.

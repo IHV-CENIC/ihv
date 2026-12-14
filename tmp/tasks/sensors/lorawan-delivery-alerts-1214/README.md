@@ -1,0 +1,74 @@
+# LoRaWAN delivery alerts
+
+On December 12, 2026 one ThingsBoard rule-engine Pod dropped LoRaWAN messages for 40 hours.
+Every Pod stayed ready, and Kafka lag stayed near zero. The cluster deadman sent one alert at
+09:24 UTC and then suppressed each repeat. We found the fault by chance. The
+[backlog record](../chirpstack-backlog-1214/README.md) has the cause and the fix.
+
+We want an alert for each path that can stop LoRaWAN delivery, and Prometheus stays the only
+alert sender. Each Mac watchdog check gets its own Prometheus alert through sensor API metrics.
+
+## Slices
+
+1. ThingsBoard LoRaWAN freshness, read from the ThingsBoard database. Done on December 14.
+2. Per-sink delivery checks in the Mac watchdog: `delivery-thingsboard`, `delivery-influxdb`,
+   and `delivery-postgres-http`. A check fails when rows stay undelivered 15 minutes after
+   their first attempt. It also fails when due rows wait 15 minutes with no success.
+3. The heartbeat sends `failures`: the name, summary, and exit code of each failed check.
+4. The sensor API exports watchdog metrics, and Prometheus alerts on each failed check. The
+   deploy order is watchdog, then API, then rules.
+5. ThingsBoard rule-engine metrics and alerts. This needs a rolling restart, so it waits for a
+   planned window.
+
+## Slice 1: ThingsBoard freshness
+
+[00-postgres-monitoring.yaml](../../../../sensors/thingsboard/k8s/native/00-postgres-monitoring.yaml)
+holds a CloudNativePG custom query.
+[lorawan-freshness-alerts.yaml](../../../../sensors/thingsboard/k8s/native/lorawan-freshness-alerts.yaml)
+holds two critical rules. We applied them at 06:13 UTC on December 14:
+
+- `kubectl apply` of the ConfigMap and the PrometheusRule.
+- A merge patch of `spec.monitoring.customQueriesConfigMap` on `thingsboard-native-postgres`.
+  The patch keeps the operator's `cnpg-default-monitoring` entry, and `00-postgres.yaml` now
+  lists both entries.
+- `kubectl apply` of the regional ServiceMonitor. Its keep regex now passes
+  `cnpg_ihv_thingsboard_lorawan_.*`.
+
+No Postgres Pod restarted. The start times stayed at 2026-11-23T19:47:04Z (`-1`),
+2026-11-23T18:14:03Z (`-2`), and 2026-10-09T00:35:10Z (`-5`, primary). The primary's one
+restart dates from October 12.
+
+The first query failed with `permission denied for table ts_kv_latest`, because the exporter
+connects as `cnpg_metrics_exporter`. We granted that role `SELECT` on `ts_kv_latest` and
+`key_dictionary` at 06:14 UTC. `stage_from_backup.sh` now grants the same after a restore.
+
+Exporter output at 06:15 UTC:
+
+```text
+cnpg_ihv_thingsboard_lorawan_devices 32
+cnpg_ihv_thingsboard_lorawan_newest_reading_timestamp_seconds 1.797126224982e+09
+```
+
+The newest stored reading was 2026-12-13T01:43:45Z. So during the drain, ThingsBoard was 28.5
+hours behind. A probe Pod read both Prometheus replicas at 06:16 UTC:
+
+```text
+prometheus-k8s-0 series [('thingsboard-native-postgres-5', '1797126517.962')]
+prometheus-k8s-0 alerts [('IHVThingsBoardLoRaWANStale', 'pending')]
+prometheus-k8s-0 rules [('IHVThingsBoardLoRaWANStale', 'pending', 'ok'), ('IHVThingsBoardLoRaWANFreshnessMissing', 'inactive', 'ok')]
+prometheus-k8s-1 series [('thingsboard-native-postgres-5', '1797126517.962')]
+prometheus-k8s-1 alerts [('IHVThingsBoardLoRaWANStale', 'pending')]
+prometheus-k8s-1 rules [('IHVThingsBoardLoRaWANStale', 'pending', 'ok'), ('IHVThingsBoardLoRaWANFreshnessMissing', 'inactive', 'ok')]
+```
+
+The stale alert fired, and the email bridge sent it. The alert audit row
+`22f5c68d-972b-4e7b-9156-95c661562063` shows `smtp-accepted` at 06:21:33 UTC for
+`IHVThingsBoardLoRaWANStale`, to our three addresses. The alert clears when ThingsBoard is again
+within 30 minutes of the current time. Until then, the digest every 4 hours lists it among the
+firing critical alerts.
+
+The repository audit CLI failed for this check with `No module named 'common.postgres'`. Its
+remote code imports `common.postgres.runtime`, and neither live sensor API image has that path.
+`ihv-alert-audit` runs `dfad047d` with `map/postgres/postgres_runtime.py`, and
+`map-sensor-ingestion` runs the pinned `72126bd6` with `map/postgres_runtime.py`. We ran the
+same read-only query with the audit Pod's import path.

@@ -19,6 +19,14 @@ spec:
   failoverDelay: 30
   smartShutdownTimeout: 180
   stopDelay: 1800
+  # cnpg-default-monitoring is the operator's default query set. 00-postgres-monitoring.yaml
+  # holds our LoRaWAN freshness query. A merge patch replaces the whole list, so keep both.
+  monitoring:
+    customQueriesConfigMap:
+      - name: cnpg-default-monitoring
+        key: queries
+      - name: thingsboard-native-postgres-monitoring
+        key: queries
   bootstrap:
     initdb:
       database: thingsboard

@@ -36,11 +36,26 @@ in a fresh checkout.
       claim for about 40 hours. Claim untried rows first, or limit the retried rows in each
       cycle. This needs a new replay image on the Mac and a restart of the replay service.
       [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md#cause)
-- [WAIT] Send the summary and exit code of each failed check in the Mac watchdog heartbeat, so
-  the cluster keeps the reason for a Mac backup failure. On December 8 the heartbeat named only
-  `service-state-backup`, and on December 10 only `delivery-backlog`. Both times the reason
-  stayed on the Mac. The change touches the watchdog, the heartbeat contract of the sensor API,
-  and the deadman. Wait: our approval to deploy to the Mac Studio over SSH.
+- [/] Alert when LoRaWAN data stops reaching a sink, and on each failed Mac watchdog check. On
+  December 12 a rule-engine Pod dropped LoRaWAN messages for 40 hours. Only the first deadman
+  failure sent an alert, and we found the fault by chance. Prometheus stays the only sender. We
+  approved the Mac Studio deploys on December 13.
+  [Plan and evidence](../tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md)
+  - [x] Alert when ThingsBoard stores no LoRaWAN reading for 30 minutes. The query runs on the
+        CloudNativePG exporter. Live at 06:13 UTC on December 14, and its first email went out
+        at 06:21 UTC.
+  - [ ] Add per-sink delivery checks to the Mac watchdog: `delivery-thingsboard`,
+        `delivery-influxdb`, and `delivery-postgres-http`.
+  - [ ] Send the summary and exit code of each failed check in the Mac watchdog heartbeat. On
+        December 8 the heartbeat named only `service-state-backup`, and on December 10 only
+        `delivery-backlog`. Both times the reason stayed on the Mac. This changes the heartbeat
+        contract of the sensor API.
+  - [ ] Export watchdog metrics from the sensor API, and alert on each failed check in
+        Prometheus. Deploy the watchdog first, then the API, then the rules. Move
+        `ihv-alert-audit` to the same new image: the audit CLI imports
+        `common.postgres.runtime`, and neither live sensor API image has it.
+  - [ ] Enable ThingsBoard rule-engine metrics and alert on rule failures. This needs a rolling
+        restart in a planned window.
 
 - [x] Decode matric frames with a CR and a legacy checksum. SDI-12-LS-US915-1 (P) and -2 (Cc)
       send `0.0 9.5\rv6` below 10 °C, and the parser rejected that shape. The public API,

@@ -92,6 +92,31 @@ new sensor timestamps, frame counters, and measurement values against retained C
 receipts. A successful HTTP upload or a ready pod is not storage proof. The existing native
 stack validator also checks PostgreSQL replication, Kafka durability, routing, and resources.
 
+## LoRaWAN freshness alert
+
+Ready Pods do not prove that ThingsBoard stores LoRaWAN data. On December 12, 2026, one
+rule-engine Pod dropped LoRaWAN messages for 40 hours while every Pod stayed ready. So we watch
+the stored result instead.
+
+- [00-postgres-monitoring.yaml](00-postgres-monitoring.yaml) holds a CloudNativePG exporter
+  query for the primary. It reports the time of the newest stored `f_cnt` value and the number
+  of devices that have one. `00-postgres.yaml` lists it after the operator's default queries.
+- [lorawan-freshness-alerts.yaml](lorawan-freshness-alerts.yaml) holds the two rules. Apply it
+  with `kubectl apply -f`. The restore does not change it.
+- `IHVThingsBoardLoRaWANStale` is critical. It fires when the newest reading stays more than 30
+  minutes old for 5 minutes.
+- `IHVThingsBoardLoRaWANFreshnessMissing` is critical. It fires when Prometheus has no
+  freshness series for 10 minutes.
+
+The exporter role `cnpg_metrics_exporter` needs `SELECT` on `ts_kv_latest` and
+`key_dictionary`. `stage_from_backup.sh` grants it after the migration, because
+`pg_restore --no-privileges` drops grants. If a ThingsBoard upgrade recreates either table, the
+grant is lost and the missing-series alert fires.
+
+The alert uses the newest reading from any device, so one working device keeps it quiet. The
+Mac archive watchdog reports the delivery backlog, which includes messages that ThingsBoard
+refused.
+
 ## Regional PostgreSQL replicas
 
 See [the regional plan](../../../../storage/thingsboard-regional-postgres.md) for West, East,

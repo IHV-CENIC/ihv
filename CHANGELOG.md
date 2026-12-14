@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Alert when ThingsBoard stores no LoRaWAN reading for 30 minutes. A CloudNativePG exporter
+  query reports the newest stored `f_cnt` time, and two critical rules fire on a stale or
+  missing series. The restore grants the exporter role read access to the two tables. The alert
+  went live at 06:13 UTC on December 14, and its first email went out at 06:21 UTC.
+  [Record](tmp/tasks/sensors/lorawan-delivery-alerts-1214/README.md)
 - Qualified the startup records of the guarded Splat runtime. Two guarded scenes logged their
   local scratch headroom: each used under 0.7 GiB, with at least 39 GiB free. Two CPU Jobs ran
   the image's staging code at the same time and alone, and the times differed by 6% or less. We
