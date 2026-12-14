@@ -74,6 +74,16 @@ def cache(tmp_path, monkeypatch):
 
     manager_module = types.ModuleType("nerfstudio.data.datamanagers.full_images_datamanager")
     manager_module.FullImageDatamanager = type("FullImageDatamanager", (), {})
+    parser_module = types.ModuleType("nerfstudio.data.dataparsers.base_dataparser")
+
+    class DataParser:
+        def get_dataparser_outputs(self, split="train", **kwargs):
+            return {"split": split, **kwargs}
+
+    parser_module.DataParser = DataParser
+    monkeypatch.setitem(
+        sys.modules, "nerfstudio.data.dataparsers.base_dataparser", parser_module
+    )
     monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace(load=load))
     monkeypatch.setitem(
         sys.modules, "nerfstudio.data.datamanagers.full_images_datamanager", manager_module
@@ -87,6 +97,8 @@ def cache(tmp_path, monkeypatch):
         config=types.SimpleNamespace(cache_images_type="uint8"),
         train_dataset=_Dataset(["a.jpg", "b.jpg"]),
         eval_dataset=None,
+        module=module,
+        destination=tmp_path,
     )
     return manager_module.FullImageDatamanager, manager
 
@@ -111,3 +123,35 @@ def test_cache_load_reports_hash_read_and_pin_time_apart(cache, capsys):
     for key in ("setup_seconds_before_load", "hash_seconds", "read_seconds", "pin_seconds"):
         assert record[key] >= 0
     assert record["total_seconds"] >= record["hash_seconds"] + record["read_seconds"]
+
+
+def test_cache_load_reports_the_parser_time_before_it(cache, capsys):
+    """A guarded run can tell the parser time apart from the rest of the setup."""
+    loader_class, manager = cache
+    parser = sys.modules["nerfstudio.data.dataparsers.base_dataparser"].DataParser()
+
+    assert parser.get_dataparser_outputs("train") == {"split": "train"}
+    assert parser.get_dataparser_outputs(split="test", scale=2) == {
+        "split": "test",
+        "scale": 2,
+    }
+    loader_class._load_images(manager, "train", "cpu")
+
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines() if "{" in line]
+    [record] = [line["native_cache_load"] for line in lines if "native_cache_load" in line]
+    assert record["parser_calls"] == 2
+    assert 0 <= record["parser_seconds"] <= record["setup_seconds_before_load"]
+
+
+def test_a_second_install_times_each_parser_call_once(cache, capsys):
+    """Wrap the original parser method, not an earlier wrapper, when the loader runs again."""
+    loader_class, manager = cache
+    manager.module.install_native_cache_loader(manager.destination, {"model": "m"})
+    parser = sys.modules["nerfstudio.data.dataparsers.base_dataparser"].DataParser()
+
+    parser.get_dataparser_outputs("train")
+    loader_class._load_images(manager, "train", "cpu")
+
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines() if "{" in line]
+    [record] = [line["native_cache_load"] for line in lines if "native_cache_load" in line]
+    assert record["parser_calls"] == 1

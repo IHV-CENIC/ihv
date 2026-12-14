@@ -887,9 +887,13 @@ done.
           `local_scratch_staging` record now has `free_bytes_before` and `free_bytes_after` for
           each target. It ships with the next guarded runtime build.
           [Record](../tmp/tasks/splat/startup-io-1213/README.md#scratch-headroom)
-    - [ ] Write parser-output reuse in the native cache owner. No runtime code reuses the
-          parser output yet, so a run cannot qualify it. Run b spent 21.5 to 24.6 seconds of
-          setup before each cache load.
+    - [x] Time the parser calls before each cache load. Done December 14. Each
+          `native_cache_load` record now has `parser_calls` and `parser_seconds`. It ships with
+          the next guarded runtime build.
+          [Record](../tmp/tasks/splat/startup-io-1213/README.md#parser-time)
+    - [WAIT] Decide on parser-output reuse from `parser_seconds`. Run b spent 21.5 to 24.6
+      seconds of setup before each cache load, and no runtime code reuses the parser output
+      yet. Wait: the next guarded runtime build and one guarded run with it.
 
 - [x] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
       changing evaluation or export phase boundaries. Use local scratch and existing

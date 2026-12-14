@@ -78,11 +78,33 @@ def install_native_cache_loader(destination, expected_binding, *, pin_memory=Tru
     shard files, ``read_seconds`` deserializes them, usually from the page cache, and
     ``pin_seconds`` page-locks the images. ``setup_seconds_before_load`` runs from this call
     to the load, so for the first split it covers the parser and the dataset setup.
+    ``parser_calls`` and ``parser_seconds`` count the Nerfstudio parser calls since this call,
+    so a run can tell the parser time apart from the rest of that setup.
     """
     installed_at = time.monotonic()
     from nerfstudio.data.datamanagers.full_images_datamanager import (  # type: ignore[import-not-found]
         FullImageDatamanager,
     )
+    from nerfstudio.data.dataparsers.base_dataparser import (  # type: ignore[import-not-found]
+        DataParser,
+    )
+
+    parser = {"parser_calls": 0, "parser_seconds": 0.0}
+    # Wrap the original method, so a second install does not time each call twice.
+    outputs = getattr(
+        DataParser.get_dataparser_outputs, "__wrapped__", DataParser.get_dataparser_outputs
+    )
+
+    def timed_outputs(self, *args, **kwargs):
+        mark = time.monotonic()
+        try:
+            return outputs(self, *args, **kwargs)
+        finally:
+            parser["parser_calls"] += 1
+            parser["parser_seconds"] += time.monotonic() - mark
+
+    timed_outputs.__wrapped__ = outputs
+    DataParser.get_dataparser_outputs = timed_outputs
 
     destination = Path(destination)
     receipt = json.loads((destination / "ready.json").read_text())
@@ -130,6 +152,7 @@ def install_native_cache_loader(destination, expected_binding, *, pin_memory=Tru
             "bytes": sum(shard["bytes"] for shard in saved["shards"]),
             "pinned": pin_memory,
             "setup_seconds_before_load": started - installed_at,
+            **parser,
             **seconds,
             "total_seconds": time.monotonic() - started,
         }

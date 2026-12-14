@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- The Splat trainer's `native_cache_load` record now has `parser_calls` and `parser_seconds`.
+  Run b spent 21.5 to 24.6 seconds of setup before each cache load, and the next guarded run
+  shows how much of it the Nerfstudio parser takes. It ships with the next guarded runtime
+  build. ([Record](tmp/tasks/splat/startup-io-1213/README.md#parser-time))
 - The Splat trainer's staging step now records the free bytes of each local scratch target
   before and after the copy, in the `scratch` list of its `local_scratch_staging` record. The
   script now has `stage()` and `main()`, and new tests run it on temporary trees. It ships with
