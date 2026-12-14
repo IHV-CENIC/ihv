@@ -596,9 +596,10 @@ confirmation.
 The audit records intended-file groups, bytes, age, and whether a complete canonical
 counterpart exists. It never opens files for write, moves, or deletes. A full audit scan is
 also deferred while the nightly uploader or the separate external-to-NVMe bisync wrapper is
-active. A stale `running` record from a forcibly stopped uploader does not defer the audit
-forever. The watchdog verifies the recorded wrapper PID and reports the interrupted run
-separately.
+active, and the check then repeats the verdict of the last audit. A folder that the audit
+cannot list fails the audit. A stale `running` record from a forcibly stopped uploader does not
+defer the audit forever. The watchdog verifies the recorded wrapper PID and reports the
+interrupted run separately.
 
 The processed-unsorted path keeps report interpretation separate from local mutation. The
 `preupload_reconcile_unsorted_report.py` module filters completed operations and validates

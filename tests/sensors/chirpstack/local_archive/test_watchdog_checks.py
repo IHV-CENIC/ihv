@@ -152,6 +152,89 @@ def test_nextcloud_temp_audit_is_cached_and_alerts_on_aged_chunks(
     assert "1 orphaned Nextcloud chunk" in confirmed.summary
 
 
+@pytest.mark.parametrize("deferral", ["nightly-upload-active", "upload-bisync-active"])
+def test_deferred_nextcloud_audit_keeps_the_last_orphan_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, deferral: str
+) -> None:
+    """Report the last audit while the tree is busy, so a deferral is not a recovery."""
+
+    config = watchdog_config(tmp_path)
+    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    config.nextcloud_unsorted_root.mkdir()
+    now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
+    chunk = config.nextcloud_unsorted_root / "video.MP4-chunking-123-2-0"
+    chunk.write_bytes(b"chunk")
+    old_epoch = datetime(2026, 8, 26, 12, 0, tzinfo=timezone.utc).timestamp()
+    __import__("os").utime(chunk, (old_epoch, old_epoch))
+    watchdog_checks._nextcloud_temp_file_check(config, now=now)
+    confirmed = watchdog_checks._nextcloud_temp_file_check(
+        config, now=now + timedelta(hours=6, seconds=1)
+    )
+    saved_state = config.nextcloud_temp_audit_state_file.read_text(encoding="utf-8")
+    if deferral == "nightly-upload-active":
+        monkeypatch.setattr(watchdog_state_checks, "pid_is_alive", lambda _pid: True)
+        config.nightly_upload_state_file.write_text(
+            json.dumps({"status": "running", "stage": "upload", "pid": 1234}),
+            encoding="utf-8",
+        )
+    else:
+        monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: True)
+
+    deferred = watchdog_checks._nextcloud_temp_file_check(
+        config, now=now + timedelta(hours=13)
+    )
+
+    assert not confirmed.ok
+    assert not deferred.ok
+    assert deferred.summary.startswith(confirmed.summary)
+    assert deferred.details["deferred"] is True
+    assert deferred.details["reason"] == deferral
+    assert deferred.details["cached"] is True
+    assert deferred.details["orphan_file_count"] == 1
+    assert config.nextcloud_temp_audit_state_file.read_text(encoding="utf-8") == saved_state
+
+
+def test_deferred_nextcloud_audit_keeps_the_last_clean_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Stay healthy through a deferral when the last audit found no orphaned chunks."""
+
+    config = watchdog_config(tmp_path)
+    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    config.nextcloud_unsorted_root.mkdir()
+    now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
+    clean = watchdog_checks._nextcloud_temp_file_check(config, now=now)
+    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: True)
+
+    deferred = watchdog_checks._nextcloud_temp_file_check(config, now=now + timedelta(hours=7))
+
+    assert clean.ok and deferred.ok
+    assert deferred.summary.startswith(clean.summary)
+    assert deferred.details["deferred"] is True
+    assert deferred.details["reason"] == "upload-bisync-active"
+    assert deferred.details["orphan_file_count"] == 0
+
+
+def test_unreadable_nextcloud_folder_fails_the_audit_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Fail when a folder cannot be listed, rather than report it as empty."""
+
+    config = watchdog_config(tmp_path)
+    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    blocked = config.nextcloud_unsorted_root / "M3M"
+    blocked.mkdir(parents=True)
+    blocked.chmod(0)
+    try:
+        result = watchdog_checks._nextcloud_temp_file_check(config)
+    finally:
+        blocked.chmod(0o755)
+
+    assert not result.ok
+    assert result.summary.startswith("Nextcloud temporary-file audit failed:")
+    assert result.details["error_type"] == "PermissionError"
+
+
 def test_nextcloud_temp_audit_defers_while_nightly_upload_uses_tree(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

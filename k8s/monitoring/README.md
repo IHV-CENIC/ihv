@@ -587,8 +587,10 @@ unchanged. The two scans must be at least six hours apart. Sorting reports exclu
 and do not contain this anomaly inventory.
 
 The audit defers while either the nightly S3 upload or local external-to-NVMe bisync wrapper is
-active. The audit rejects stale `running` state from a stopped upload when its recorded PID no
-longer exists.
+active. During a deferral the check repeats the verdict of the last audit, so a busy tree does
+not read as a recovery. The audit rejects stale `running` state from a stopped upload when its
+recorded PID no longer exists. A folder that the audit cannot list fails the audit, because a
+skipped folder would read as empty.
 
 Healthy steady state is an unsuspended minute schedule, a recent successful Job, annotation
 state `ok`, and `ageSeconds <= 180`. An endpoint/API/database failure intentionally produces

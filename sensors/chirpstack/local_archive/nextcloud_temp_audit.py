@@ -208,14 +208,34 @@ def _temporary_files(root: Path) -> Iterator[tuple[Path, Mapping[str, Any]]]:
     Yields:
         Each temporary chunk path with the transfer identity parsed from its name.
         A file whose name is not a temporary chunk is skipped.
+
+    Raises:
+        OSError: If a folder cannot be listed. A folder that disappears during the walk
+            is skipped, because a concurrent move removed it.
     """
 
-    for directory, _, file_names in os.walk(root):
+    # os.walk drops listing errors by default, so a folder that launchd cannot read would
+    # count as empty and the audit would pass without seeing its chunks.
+    for directory, _, file_names in os.walk(root, onerror=_raise_unless_vanished):
         parent = Path(directory)
         for file_name in file_names:
             identity = nextcloud_temporary_file_parts(file_name)
             if identity is not None:
                 yield parent / file_name, identity
+
+
+def _raise_unless_vanished(error: OSError) -> None:
+    """Stop the walk on a listing error, except for a folder that no longer exists.
+
+    Args:
+        error: Listing error that ``os.walk`` reports for one folder.
+
+    Raises:
+        OSError: The listing error, unless it reports a missing folder.
+    """
+
+    if not isinstance(error, FileNotFoundError):
+        raise error
 
 
 def _candidate_record(

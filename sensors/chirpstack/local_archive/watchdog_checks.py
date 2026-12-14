@@ -189,6 +189,39 @@ def _disk_check(
     )
 
 
+_NEXTCLOUD_DEFERRAL_CAUSES = {
+    "nightly-upload-active": "nightly upload is active",
+    "upload-bisync-active": "local bisync is active",
+}
+
+
+def _nextcloud_audit_deferral(
+    config: watchdog_contracts.WatchdogConfig,
+) -> dict[str, Any] | None:
+    """Return why a fresh Nextcloud tree scan must wait, or ``None`` when it can run.
+
+    Args:
+        config: Location of the nightly-upload state file.
+
+    Returns:
+        Deferral details with the reason, or ``None`` when no live upload or bisync
+        process uses the tree. A stale upload state with a dead process does not defer.
+    """
+
+    upload_state = watchdog_state_checks.load_state(config.nightly_upload_state_file)
+    if str(
+        upload_state.get("status", "")
+    ).lower() == "running" and watchdog_state_checks.pid_is_alive(upload_state.get("pid")):
+        return {
+            "deferred": True,
+            "reason": "nightly-upload-active",
+            "upload_stage": str(upload_state.get("stage", "unknown")),
+        }
+    if _upload_bisync_is_running():
+        return {"deferred": True, "reason": "upload-bisync-active"}
+    return None
+
+
 def _nextcloud_temp_file_check(
     config: watchdog_contracts.WatchdogConfig,
     *,
@@ -196,57 +229,54 @@ def _nextcloud_temp_file_check(
 ) -> monitor_checks.CheckResult:
     """Return a cached Nextcloud audit or scan and record a fresh observation.
 
-    Live nightly-upload and bisync processes defer the tree scan. Missing or corrupt
-    audit state acts as an empty cache. A fresh scan records owner-only state.
+    Live nightly-upload and bisync processes defer the tree scan. A deferral repeats the
+    verdict of the last audit, so a busy tree never reads as a recovery. Missing or
+    corrupt audit state acts as an empty cache. A fresh scan records owner-only state.
 
     Args:
         config: Upload state, Nextcloud tree, cache path, and audit thresholds.
         now: Observation time. Defaults to the current UTC time.
 
     Returns:
-        A named result with audit counts and cache status, or a deferral reason.
-        A scan failure returns a failed result. Confirmed orphaned chunks fail.
+        A named result with audit counts and cache status. A deferral adds its reason,
+        and without a previous audit it passes. A scan failure returns a failed
+        result. Confirmed orphaned chunks fail.
 
     Raises:
         OSError: If the fresh audit state cannot be written atomically.
     """
 
     observed_at = now or datetime.now(timezone.utc)
-    upload_state = watchdog_state_checks.load_state(config.nightly_upload_state_file)
-    if str(
-        upload_state.get("status", "")
-    ).lower() == "running" and watchdog_state_checks.pid_is_alive(upload_state.get("pid")):
-        return monitor_checks.CheckResult(
-            name="nextcloud-temp-files",
-            ok=True,
-            summary="Nextcloud temporary-file audit deferred while nightly upload is active",
-            details={
-                "deferred": True,
-                "reason": "nightly-upload-active",
-                "upload_stage": str(upload_state.get("stage", "unknown")),
-            },
-        )
-    if _upload_bisync_is_running():
-        return monitor_checks.CheckResult(
-            name="nextcloud-temp-files",
-            ok=True,
-            summary="Nextcloud temporary-file audit deferred while local bisync is active",
-            details={"deferred": True, "reason": "upload-bisync-active"},
-        )
     state_path = config.nextcloud_temp_audit_state_file
     payload = watchdog_state_checks.load_state(state_path)
-    cached = False
-    checked_at = str(payload.get("checked_at", ""))
     try:
-        last_checked = _parse_aware_rfc3339_utc(checked_at)
+        last_checked = _parse_aware_rfc3339_utc(str(payload.get("checked_at", "")))
     except (TypeError, ValueError):
         last_checked = None
-    if last_checked is not None:
-        cached = (
-            max(0.0, (observed_at - last_checked).total_seconds())
-            < config.nextcloud_temp_audit_interval_seconds
+
+    deferral = _nextcloud_audit_deferral(config)
+    if deferral is not None:
+        wait = f"audit deferred while {_NEXTCLOUD_DEFERRAL_CAUSES[deferral['reason']]}"
+        if last_checked is None:
+            return monitor_checks.CheckResult(
+                name="nextcloud-temp-files",
+                ok=True,
+                summary=f"Nextcloud temporary-file {wait}",
+                details=deferral,
+            )
+        last = _nextcloud_audit_result(payload, cached=True)
+        return monitor_checks.CheckResult(
+            name=last.name,
+            ok=last.ok,
+            summary=f"{last.summary}; fresh {wait}",
+            details={**last.details, **deferral},
         )
 
+    cached = (
+        last_checked is not None
+        and max(0.0, (observed_at - last_checked).total_seconds())
+        < config.nextcloud_temp_audit_interval_seconds
+    )
     if not cached:
         try:
             payload = _audit_nextcloud_temp_files(
@@ -272,6 +302,22 @@ def _nextcloud_temp_file_check(
             parent_mode=0o700,
             file_mode=0o600,
         )
+    return _nextcloud_audit_result(payload, cached=cached)
+
+
+def _nextcloud_audit_result(
+    payload: Mapping[str, Any], *, cached: bool
+) -> monitor_checks.CheckResult:
+    """Turn one stored audit payload into the check verdict.
+
+    Args:
+        payload: Audit counts as written to the audit state file.
+        cached: Whether the payload comes from an earlier audit.
+
+    Returns:
+        A failed result when the audit confirmed orphaned chunks, else a passed result
+        that names any aged candidates still awaiting confirmation.
+    """
 
     orphan_count = int(payload.get("orphan_file_count") or 0)
     group_count = int(payload.get("orphan_group_count") or 0)

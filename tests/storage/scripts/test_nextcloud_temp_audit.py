@@ -6,6 +6,8 @@ from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 
+import pytest
+
 from sensors.chirpstack.local_archive.nextcloud_temp_audit import (
     audit_nextcloud_temp_files,
 )
@@ -85,3 +87,39 @@ def test_audit_separates_active_chunks_and_orphans_with_counterpart_evidence(
         "M3M/set/complete.MP4",
         "M3M/set/missing.MP4",
     }
+
+
+def test_audit_raises_when_a_folder_cannot_be_listed(tmp_path: Path) -> None:
+    """An unreadable folder is an audit failure, not an empty folder."""
+
+    blocked = tmp_path / "M3M"
+    blocked.mkdir()
+    (blocked / "video.MP4-chunking-123-2-0").write_bytes(b"chunk")
+    blocked.chmod(0)
+    try:
+        with pytest.raises(PermissionError):
+            audit_nextcloud_temp_files(tmp_path, now=datetime.now(timezone.utc))
+    finally:
+        blocked.chmod(0o755)
+
+
+def test_audit_skips_a_folder_that_disappears_during_the_walk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A folder that a concurrent move removes is gone, not unreadable."""
+
+    real_walk = os.walk
+
+    def walk_with_vanished_folder(root, onerror=None):
+        if onerror is not None:
+            onerror(FileNotFoundError(2, "No such file or directory", str(tmp_path / "gone")))
+        yield from real_walk(root, onerror=onerror)
+
+    monkeypatch.setattr(
+        "sensors.chirpstack.local_archive.nextcloud_temp_audit.os.walk",
+        walk_with_vanished_folder,
+    )
+
+    audit = audit_nextcloud_temp_files(tmp_path, now=datetime.now(timezone.utc))
+
+    assert audit.to_payload()["temporary_file_count"] == 0
