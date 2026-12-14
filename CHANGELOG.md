@@ -2,6 +2,14 @@
 
 ## 2026-12-13
 
+- Build the guarded Splat runtime with crane instead of Kaniko. Kaniko 1.24 unpacks the 10 GB
+  runtime base for every COPY. For `Dockerfile.runtime`, the build now stages the COPY files as
+  one layer tar with `splat/images/stage_runtime_layer.sh`, and `crane mutate` appends it to
+  the pinned base in the registry and sets the entrypoint. The first build from `97989d8a` ran
+  in 56 seconds instead of 5.7 minutes and pushed one 35,685-byte layer. The CPU smoke Job
+  passed on `splat-trainer@sha256:0a61db6e…`. The build from `0c5c4a51` failed first, because
+  the stager tried to remove its mounted output folder.
+  [Record](tmp/tasks/splat/crane-append-1214/README.md)
 - Run the sensor API and the alert audit API on sensor image `4912bc02`. The sensor API now
   exports watchdog metrics, and the alert audit CLI works again.
 - Accept OCI manifests in the registry digest lookup. Since Kaniko pushes builds directly, an
