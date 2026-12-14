@@ -498,11 +498,12 @@ def _gpu_job() -> dict:
     return {"kind": "Job", "spec": {"template": {"spec": {"containers": [container]}}}}
 
 
-@pytest.mark.parametrize(
-    ("phase", "required"), [("train", True), ("evaluation", True), ("colmap", False)]
-)
-def test_gsplat_phases_require_architectures_in_the_wheel(phase, required):
-    """The pinned gsplat wheel has sm_70 to sm_90 code only, so its phases avoid other GPUs."""
+@pytest.mark.parametrize("phase", ["train", "evaluation", "colmap"])
+def test_gpu_phases_require_architectures_in_their_builds(phase):
+    """The gsplat wheel and the COLMAP GPU build have sm_70 to sm_90 code only.
+
+    COLMAP SIFT on a GTX 1080 Ti (6.1) failed every image with no kernel image.
+    """
     from k8s.nodes.cluster_node_exclusions import matches_capabilities
 
     job = constrain_job_nodes(
@@ -513,9 +514,6 @@ def test_gsplat_phases_require_architectures_in_the_wheel(phase, required):
     ]["nodeSelectorTerms"][0]["matchExpressions"]
     selectors = [item for item in expressions if item["key"] != "kubernetes.io/hostname"]
     major = "nvidia.com/gpu.compute.major"
-    if not required:
-        assert selectors == []
-        return
     assert selectors == [{"key": major, "operator": "In", "values": ["7", "8", "9"]}]
     for value, accepted in [
         ("5", False),

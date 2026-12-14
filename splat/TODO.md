@@ -1102,11 +1102,10 @@ The process and capability scope enhancement belongs to the
 - [WAIT] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained
   dataset and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact
   image digests, and an approved West workspace under the regional storage policy. Preserve
-  existing claims and inputs. Wait: run `20261213-native-v5` in the folder
-  `splat-scene-p-20261213/20261213-native-v5`, whose submission started at 01:26 UTC on
-  December 14, with `colmap-runner-caspar@sha256:d50f357b…` from pipeline #366, the fixed P
-  profile, and the preflight deadline fix.
-  [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#fifth-run)
+  existing claims and inputs. Wait: run `20261213-native-v6` with the COLMAP architecture rule,
+  `colmap-runner-caspar@sha256:d50f357b…` from pipeline #366, the fixed P profile, and the
+  preflight deadline fix.
+  [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#colmap-architecture-fix)
   - Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
     Preserve logs for COLMAP version, matching method, and measured GPU activity.
   - Keep the original missing-frame failure open until the same dataset reaches training with
@@ -1134,6 +1133,11 @@ The process and capability scope enhancement belongs to the
         has `GPU_PREFLIGHT_DEADLINE_SECONDS`, 900 by default, and a failed attempt prints its
         Pod events.
         [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#preflight-deadline-fix)
+  - [x] Keep COLMAP on GPUs that its build supports. Done December 14. Run v5 reached COLMAP on
+        `k8s-gpu-2.ucsc.edu`, and SIFT failed all 202 images with no kernel image for the
+        device. The caspar build has code for compute capability 7.0 to 9.0 only. The node
+        registry now requires compute capability 7, 8, or 9 in the `colmap` phase too.
+        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#result-of-the-fifth-run)
   - [WAIT] Pin `colmap-runner-caspar@sha256:d50f357b…` in `scene.yaml` and the three real
     profiles, because each one turns on GPU mapping and the pinned plain runner cannot map on
-    the GPU. Wait: run `20261213-native-v5` passes.
+    the GPU. Wait: run `20261213-native-v6` passes.

@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Splat COLMAP Jobs now run only on GPUs of compute capability 7, 8, or 9. The caspar COLMAP
+  build has code for those GPUs only. Native run `20261213-native-v5` reached a UCSC GPU
+  outside that range, where SIFT failed all 202 images with no kernel image for the device. The
+  node registry rule for the `colmap` phase matches the rule for training.
+  [Record](tmp/tasks/splat/fresh-native-run-1213/README.md#colmap-architecture-fix)
 - Pinned and applied collectors image `3daeeb39` on the PurpleAir Deployment and the
   weather.gov CronJob. Both took it at 02:31 UTC on December 14. The first PurpleAir cycle
   succeeded. [Record](tmp/tasks/dev/pass6-followups-1213/README.md#3-environmental-collectors)

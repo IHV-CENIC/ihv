@@ -19,6 +19,19 @@
           "evidence": ["tmp/tasks/splat/gsplat-runtime-1213/README.md"],
           "last_reviewed": "2026-12-13",
           "review_due": "2027-01-12"
+        },
+        {
+          "capability": "colmap-cuda-architectures",
+          "phases": ["colmap"],
+          "selector": {
+            "key": "nvidia.com/gpu.compute.major",
+            "operator": "In",
+            "values": ["7", "8", "9"]
+          },
+          "reason": "The COLMAP GPU build has CUDA_ARCHITECTURES 70, 75, 80, 86, 89 and 90. In run 20261213-native-v5 on k8s-gpu-2.ucsc.edu, SIFT feature extraction failed all 202 images with no kernel image for the device, and the mapper found no matches. The Ceres solver probe had passed on a GTX 1080 Ti (6.1), because it runs no SIFT kernel.",
+          "evidence": ["tmp/tasks/splat/fresh-native-run-1213/README.md"],
+          "last_reviewed": "2026-12-14",
+          "review_due": "2027-01-13"
         }
       ],
       "exclusions": [

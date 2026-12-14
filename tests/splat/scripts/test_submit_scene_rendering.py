@@ -276,7 +276,14 @@ def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
         )
         assert _host_pool(expressions) == pool
         capability = [item for item in expressions if item["key"] != "kubernetes.io/hostname"]
-        assert bool(capability) is (text is train_text)
+        # Both GPU builds carry code for compute capability 7 to 9 only.
+        assert capability == [
+            {
+                "key": "nvidia.com/gpu.compute.major",
+                "operator": "In",
+                "values": ["7", "8", "9"],
+            }
+        ]
     assert (
         pod_spec_of(yaml.safe_load(train_text))["nodeSelector"][
             "topology.kubernetes.io/region"
