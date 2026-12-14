@@ -179,7 +179,6 @@ def prepare(root: Path, image: Image, archive: Path) -> PreparedImage:
         "KANIKO_IMAGE",
         "KANIKO_REGISTRY_MIRROR",
         "KANIKO_IMAGE_DOWNLOAD_RETRY",
-        "IMAGE_ARCHIVE_PUBLISHER_IMAGE",
         "K8S_GIT_CLONE_IMAGE",
     )
     template_source = (root / template).read_text()
@@ -193,7 +192,7 @@ def prepare(root: Path, image: Image, archive: Path) -> PreparedImage:
         sorted(set(re.findall(r"__(K8S_(?:AWS_CLI|BUILD_TOOLS)_IMAGE)__", template_source)))
     )
     if image.builder == _COLMAP_BUILDER:
-        override_keys += ("BUILD_ELIGIBLE_NODES", "BUILD_AVOID_NODES", "IMAGE_TAR_PVC_NAME")
+        override_keys += ("BUILD_ELIGIBLE_NODES", "BUILD_AVOID_NODES")
     inputs = {
         "version": 1,
         "context": context_digest(archive),

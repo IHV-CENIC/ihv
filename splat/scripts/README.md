@@ -43,9 +43,10 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 
 - `../../k8s/images/push_image_from_pod.sh`: shared relay helper for a stalled push step. It
   recovers a finished `/workspace/image.tar` from a source pod into a dedicated in-cluster
-  skopeo push job. It waits through `../../k8s/jobs/wait_job.sh` with the existing four-hour
-  bound. It retries failed push jobs with bounded backoff, so a transient registry disconnect
-  can recover without a rebuild
+  skopeo push job. The checked-in builds push from Kaniko and write no such file. It waits
+  through `../../k8s/jobs/wait_job.sh` with the existing four-hour bound. It retries failed
+  push jobs with bounded backoff, so a transient registry disconnect can recover without a
+  rebuild
 
 ## Imagery and Nerfstudio
 
@@ -129,8 +130,7 @@ Image build helpers live under `splat/images/`, not here:
 - `../images/build_images_in_k8s.sh`: canonical in-cluster Kaniko build flow. It defaults to
   the repo-clone build context when clone auth is configured. It switches to S3 tarballs when
   clone auth is unavailable or when we set `BUILD_CONTEXT_SOURCE=s3`. It builds the trainer
-  base image first, then the thin trainer image. Set `IMAGE_TAR_PVC_NAME=<pvc>` when we need
-  the generated `/workspace/image.tar` staged on a PVC instead of the pod-local `emptyDir`
+  base image first, then the thin trainer image. Kaniko pushes each image itself
 
 - `../images/splat_image_build_context.sh`: Git/S3 source selection plus SSH/HTTPS
   authentication block ownership
@@ -167,16 +167,14 @@ Set them in the same profile or export them directly. Each quantity applies to b
 and limits. The shared [resource defaults](../../k8s/images/k8s_image_build_resources.sh)
 retain these values:
 
-| Role                | CPU    | Memory  |
-| ------------------- | ------ | ------- |
-| `FETCH_CONTEXT`     | `200m` | `2Gi`   |
-| `EXTRACT_CONTEXT`   | `200m` | `4Gi`   |
-| `GIT_CLONE`         | `200m` | `4Gi`   |
-| `STAGE_CONTEXT`     | `200m` | `4Gi`   |
-| `PREPARE_IMAGE_TAR` | `100m` | `128Mi` |
-| `COLMAP_KANIKO`     | `2`    | `4Gi`   |
-| `TRAIN_KANIKO`      | `4`    | `48Gi`  |
-| `PUBLISH`           | `2`    | `4Gi`   |
+| Role              | CPU    | Memory |
+| ----------------- | ------ | ------ |
+| `FETCH_CONTEXT`   | `200m` | `2Gi`  |
+| `EXTRACT_CONTEXT` | `200m` | `4Gi`  |
+| `GIT_CLONE`       | `200m` | `4Gi`  |
+| `STAGE_CONTEXT`   | `200m` | `4Gi`  |
+| `COLMAP_KANIKO`   | `2`    | `4Gi`  |
+| `TRAIN_KANIKO`    | `4`    | `48Gi` |
 
 A partial tenant profile can select larger trainer memory:
 

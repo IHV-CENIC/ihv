@@ -44,8 +44,8 @@ render_placeholder_template() {
 	sed "${sed_args[@]}" "$src"
 }
 
-# render_kaniko_job_template renders one Kaniko+publisher Job template using environment-provided
-# block replacements for the optional Git/S3/image-tar sections.
+# render_kaniko_job_template renders one Kaniko Job template, which pushes its own image, using
+# environment-provided block replacements for the optional Git and S3 sections.
 # Args:
 #   $1: template file path
 #   $2: job name
@@ -91,10 +91,7 @@ repls = {
     "__KANIKO_IMAGE__": os.environ.get("KANIKO_IMAGE", ""),
     "__KANIKO_REGISTRY_MIRROR__": os.environ.get("KANIKO_REGISTRY_MIRROR", ""),
     "__KANIKO_IMAGE_DOWNLOAD_RETRY__": os.environ.get("KANIKO_IMAGE_DOWNLOAD_RETRY", ""),
-    "__IMAGE_ARCHIVE_PUBLISHER_IMAGE__": os.environ.get("IMAGE_ARCHIVE_PUBLISHER_IMAGE", ""),
-    "__IMAGE_PUBLISH_PARALLEL_COPIES__": os.environ.get("IMAGE_PUBLISH_PARALLEL_COPIES", "1"),
     "__DOCKERFILE__": dockerfile,
-    "__IMAGE_TAR_PATH__": os.environ.get("IMAGE_TAR_PATH", ""),
 }
 repls.update(
     {f"__{key}__": value for key, value in os.environ.items()
@@ -115,10 +112,6 @@ text = text.replace(
 text = text.replace(
     "            # __KANIKO_BUILD_ARGS_BLOCK__",
     os.environ.get("KANIKO_BUILD_ARGS_BLOCK", "").rstrip("\n"),
-)
-text = text.replace(
-    "        # __IMAGE_TAR_VOLUME_BLOCK__",
-    os.environ.get("IMAGE_TAR_VOLUME_BLOCK", "").rstrip("\n"),
 )
 text = text.replace(
     "        # __GIT_SSH_VOLUME_BLOCK__",

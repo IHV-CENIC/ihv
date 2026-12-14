@@ -19,7 +19,7 @@ set -euo pipefail
 #                           (default: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv).
 #   IMAGE_NAME              Image name under REGISTRY_REPO (default: ihv-map-i360-media-sdk).
 #   TAG                     Published image tag (default: yyyymmdd-hhmmss).
-#   REGISTRY_SECRET_NAME    Docker config Secret for Kaniko + publisher auth.
+#   REGISTRY_SECRET_NAME    Docker config Secret for Kaniko auth.
 #   S3_SECRET_NAME          Secret used by the build-context upload path.
 #   S3_CONTEXT_BUCKET       Bucket for temporary build-context tarballs.
 #   S3_CONTEXT_KEY_PREFIX   S3 key prefix for uploaded build-context tarballs.
@@ -51,8 +51,6 @@ source "${manifest_rendering_sh}"
 source "${root}/k8s/images/k8s_runtime_images.sh"
 # shellcheck source=../../k8s/images/k8s_image_build_common.sh
 source "${image_build_common_sh}"
-
-: "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
 
 k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3

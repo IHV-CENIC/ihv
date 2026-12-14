@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- In-cluster image builds push directly from Kaniko. The train, COLMAP, and support templates
+  no longer write an image tarball or run a separate publisher. The Kaniko container reads the
+  registry secret through `DOCKER_CONFIG`, keeps compressed layers out of memory, and uploads
+  over HTTP/1.1. The templates also drop `--reproducible`, which rewrote the 10 GB trainer base
+  on each build. The tar route took 50.5 minutes for a trainer build. The last direct build
+  pushed its image 35 seconds after its final step, and the registry kept every base layer. We
+  deleted the two probe tags. [Record](tmp/tasks/k8s/kaniko-direct-push-1213/README.md)
 - ThingsBoard stored no LoRaWAN reading newer than 11:17 UTC on December 12. A faulty
   rule-engine Pod rejected part of the messages, and the failed rows blocked all later replay
   rows. We saved an extra Mac archive backup, restarted the Pod at 03:40 UTC on December 14,

@@ -49,7 +49,6 @@ def test_splat_images_have_no_alternate_github_publisher() -> None:
         encoding="utf-8"
     )
     assert "render_splat_image_build_job" in source
-    assert "IMAGE_ARCHIVE_PUBLISHER_IMAGE" in source
     assert '"${wait_job_helper}"' in source
 
 

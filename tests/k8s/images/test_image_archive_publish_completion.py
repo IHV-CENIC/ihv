@@ -1,4 +1,4 @@
-"""Regression coverage for the shared in-cluster image-publisher boundary."""
+"""Regression coverage for direct Kaniko pushes and the shared image-publisher relay."""
 
 from __future__ import annotations
 
@@ -7,43 +7,54 @@ from pathlib import Path
 import subprocess
 
 
-PUBLISH_TEMPLATES = (
-    (Path("splat/k8s/jobs/build-train-image.job.yaml"), "/workspace/image.tar", "2h"),
-    (Path("splat/k8s/jobs/build-colmap-image.job.yaml"), "/workspace/image.tar", "2h"),
-    (
-        Path("splat/k8s/jobs/push-image-from-pod.job.yaml"),
-        "/workspace/image.tar",
-        "30m",
-    ),
-    (Path("k8s/jobs/build-support-image.job.yaml"), "/image-tar/image.tar", "2h"),
+BUILD_TEMPLATES = (
+    Path("splat/k8s/jobs/build-train-image.job.yaml"),
+    Path("splat/k8s/jobs/build-colmap-image.job.yaml"),
+    Path("k8s/jobs/build-support-image.job.yaml"),
 )
 
 
-def test_publish_templates_delegate_to_the_shared_publisher() -> None:
-    """Keep every archive push on the immutable repo-owned publisher contract."""
+def test_build_templates_push_directly_from_kaniko() -> None:
+    """Keep each build a single Kaniko container that pushes with the registry secret.
 
-    for template_path, archive_path, attempt_timeout in PUBLISH_TEMPLATES:
+    A December 13 probe needed all three settings: the Docker config path for the slim
+    executor, no compressed layer cache in memory, and HTTP/1.1 for the large uploads.
+    Without ``--reproducible``, Kaniko pushes the base layers as the registry already
+    holds them. With it, Kaniko pulled the 10 GB base again and pushed it as new blobs.
+    """
+
+    for template_path in BUILD_TEMPLATES:
         template = template_path.read_text(encoding="utf-8")
+        builder = template.split("      containers:\n", maxsplit=1)[1].split(
+            "      volumes:", maxsplit=1
+        )[0]
 
-        if template_path.name == "build-train-image.job.yaml":
-            assert "--reproducible" in template
-        assert "name: image-publish" in template
-        assert (
-            "__IMAGE_ARCHIVE_PUBLISHER_IMAGE__" in template
-            or "ihv-image-archive-publisher@sha256:" in template
-        )
-        assert 'command: ["/usr/local/bin/publish-image-archive"]' in template
-        assert f"value: {archive_path}" in template
-        assert "name: DESTINATION_IMAGE" in template
-        assert "name: REGISTRY_AUTH_FILE" in template
-        timeout_template = (
-            _render_build_template(template_path)
-            if "__IMAGE_BUILD_PUBLISH_TIMEOUT__" in template
-            else template
-        )
-        assert f"value: {attempt_timeout}" in timeout_template
-        assert "name: IMAGE_PUBLISH_PARALLEL_COPIES" in template
-        assert "skopeo copy" not in template
+        assert "- name: kaniko-build" in builder
+        assert "image-publish" not in template
+        assert "--no-push" not in template
+        assert "--tarPath" not in template
+        assert "--reproducible" not in template
+        assert "- name: DOCKER_CONFIG\n              value: /kaniko/.docker" in builder
+        assert "- name: GODEBUG\n              value: http2client=0" in builder
+        assert "- --compressed-caching=false" in builder
+        assert "- --push-retry=3" in builder
+        assert "- name: docker-config\n              mountPath: /kaniko/.docker" in builder
+
+
+def test_relay_template_delegates_to_the_shared_publisher() -> None:
+    """Keep the pod-to-registry relay on the immutable repo-owned publisher contract."""
+
+    template = Path("splat/k8s/jobs/push-image-from-pod.job.yaml").read_text(encoding="utf-8")
+
+    assert "name: image-publish" in template
+    assert "__IMAGE_ARCHIVE_PUBLISHER_IMAGE__" in template
+    assert 'command: ["/usr/local/bin/publish-image-archive"]' in template
+    assert "value: /workspace/image.tar" in template
+    assert "name: DESTINATION_IMAGE" in template
+    assert "name: REGISTRY_AUTH_FILE" in template
+    assert "value: 30m" in template
+    assert "name: IMAGE_PUBLISH_PARALLEL_COPIES" in template
+    assert "skopeo copy" not in template
 
 
 def test_publisher_owns_bounded_direct_and_chunked_completion() -> None:
@@ -121,27 +132,12 @@ def _render_build_template(path: Path) -> str:
     )
 
 
-def test_cuda_image_publishers_have_cpu_for_layer_recompression() -> None:
-    """Keep large CUDA archive publishers off the obsolete 200m CPU profile."""
-
-    for template_path in (
-        Path("splat/k8s/jobs/build-train-image.job.yaml"),
-        Path("splat/k8s/jobs/build-colmap-image.job.yaml"),
-    ):
-        publisher = _render_build_template(template_path).split(
-            "- name: image-publish", maxsplit=1
-        )[1]
-
-        assert 'cpu: "2"' in publisher
-        assert 'cpu: "200m"' not in publisher
-
-
 def test_splat_train_builder_has_memory_for_cuda_layer_snapshots() -> None:
     """Keep Kaniko above the observed OOM boundary for the CUDA trainer base."""
 
     template = _render_build_template(Path("splat/k8s/jobs/build-train-image.job.yaml"))
     builder = template.split("- name: kaniko-build", maxsplit=1)[1].split(
-        "      containers:", maxsplit=1
+        "      volumes:", maxsplit=1
     )[0]
 
     assert builder.count('memory: "48Gi"') == 2
@@ -156,9 +152,8 @@ def test_mcp_builder_uses_kaniko_without_rootless_user_namespaces() -> None:
 
     assert "name: kaniko-build" in template
     assert "__KANIKO_IMAGE__" in template
-    assert "--no-push" in template
-    assert "--tarPath=/image-tar/image.tar" in template
-    assert "--reproducible" in template
+    assert "--no-push" not in template
+    assert "--reproducible" not in template
     assert "build" + "kit" not in template.lower()
     assert "moby/" + "build" + "kit" not in build_script
     assert 'source "${root}/k8s/images/k8s_runtime_images.sh"' in build_script

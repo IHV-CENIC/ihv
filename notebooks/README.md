@@ -225,9 +225,8 @@ FIELD_CAPTURE_COMPONENT=nerfstudio-notebook TAG=<release-tag> \
 The Nerfstudio build turns off the newer Kaniko RUN snapshotter. That snapshotter drops the
 removals that replace base-image package metadata, so stale `dist-info` would reach the image.
 
-The shared archive-publisher stage retries transient GitLab registry upload failures with
-bounded attempts and reusable digests. Brief EOF or 5xx errors should therefore self-heal
-without manual restarts. The builder exits with an error when the Job or the push fails.
+Kaniko pushes the image itself and retries a failed push three times. The builder exits with an
+error when the Job or the push fails.
 
 Build and publish the YOLO wrapper image the same way:
 

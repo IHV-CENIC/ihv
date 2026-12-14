@@ -408,18 +408,18 @@ manifest is changed.
 
 ### Immutable builds and rollout
 
-The build helpers create minimal contexts, use in-cluster Kaniko to produce an image tarball,
+The build helpers create minimal contexts, use in-cluster Kaniko to build and push the image,
 smoke-test packaged modules through the runtime-owned `/workspace` Python path without writing
-bytecode into the staged source tree, push through the namespace registry secret with a Skopeo
-sidecar, and resolve an immutable manifest digest. Keeping that smoke import side-effect-free
-also prevents Kaniko's new-run snapshotter from emitting a final `/workspace` whiteout layer.
-`deploy_map_stack.sh` rejects mutable image tags. Build and deploy the frontend, Better Auth,
-field-capture API/worker, and STT service together so dormant workers already reference current
-code when Dagster scales them from zero. After all rollouts retain their requested digests, the
-deployer asks the live Better Auth broker for its CILogon authorization URL and verifies that
-CILogon accepts the exact callback. This upstream check intentionally recognizes CILogon's
-HTTP-200 invalid-redirect page as a deployment failure. The existing JupyterHub callback must
-remain registered when the map callback is added.
+bytecode into the staged source tree, push through the namespace registry secret, and resolve
+an immutable manifest digest. Keeping that smoke import side-effect-free also prevents Kaniko's
+new-run snapshotter from emitting a final `/workspace` whiteout layer. `deploy_map_stack.sh`
+rejects mutable image tags. Build and deploy the frontend, Better Auth, field-capture
+API/worker, and STT service together so dormant workers already reference current code when
+Dagster scales them from zero. After all rollouts retain their requested digests, the deployer
+asks the live Better Auth broker for its CILogon authorization URL and verifies that CILogon
+accepts the exact callback. This upstream check intentionally recognizes CILogon's HTTP-200
+invalid-redirect page as a deployment failure. The existing JupyterHub callback must remain
+registered when the map callback is added.
 
 Image-build, rollout, and local-development commands live in
 [the Map operational guide](README.md#architecture-operations). I360 processing commands live

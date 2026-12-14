@@ -19,7 +19,6 @@ HELPERS = {
     "fetch-context": "K8S_AWS_CLI_IMAGE",
     "extract-context": "K8S_BUILD_TOOLS_IMAGE",
     "stage-context": "K8S_BUILD_TOOLS_IMAGE",
-    "prepare-image-tar": "K8S_BUILD_TOOLS_IMAGE",
 }
 
 
@@ -30,8 +29,7 @@ def test_build_helper_defaults_and_tenant_choices(kind, tenant):
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("IMAGE_BUILD_RESOURCE_", "K8S_"))
-        and k not in {"KANIKO_IMAGE", "IMAGE_ARCHIVE_PUBLISHER_IMAGE"}
+        if not k.startswith(("IMAGE_BUILD_RESOURCE_", "K8S_")) and k != "KANIKO_IMAGE"
     }
     overrides = (
         {
@@ -51,7 +49,6 @@ def test_build_helper_defaults_and_tenant_choices(kind, tenant):
             "-c",
             'set -euo pipefail\nsource "$1/k8s/images/k8s_runtime_images.sh"\n'
             'source "$1/k8s/jobs/manifest_rendering.sh"\n'
-            'export IMAGE_ARCHIVE_PUBLISHER_IMAGE="$(image_archive_publisher_default_image)"\n'
             'render_kaniko_job_template "$1/splat/k8s/jobs/build-$2-image.job.yaml" '
             "helper-proof result:tag Dockerfile\n",
             "render",

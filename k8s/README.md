@@ -144,16 +144,16 @@ path.
 
 `k8s/images/publish_image_archive.sh`, `k8s/images/publish_image_directory_chunks.sh`, and
 `k8s/images/Dockerfile.image-archive-publisher` own the retrying Docker-archive publication
-contract used by MCP, map, Splat, CVAT, and notebook image builds. Archives below 2 GiB retain
-the direct Skopeo path. The publisher converts larger archives once to the Skopeo directory
-transport. It uploads them through ordered 64 MiB Distribution API chunks, so a large layer
-cannot exceed the registry request-duration ceiling. Each unfinished blob keeps its upload
-location in the image directory. An attempt starts no chunk that can end after its time limit,
-because the registry discards a session in which a chunk breaks off. The next attempt reads the
-offset that the registry reports and continues the blob from that offset. A blob whose session
-the registry discards or does not finalize starts again. The
-`image_archive_publisher_default_image` function in `k8s/images/k8s_runtime_images.sh` owns the
-immutable default image pin.
+contract of the `push_image_from_pod.sh` relay. The checked-in image builds no longer use it,
+because Kaniko pushes each image itself. Archives below 2 GiB retain the direct Skopeo path.
+The publisher converts larger archives once to the Skopeo directory transport. It uploads them
+through ordered 64 MiB Distribution API chunks, so a large layer cannot exceed the registry
+request-duration ceiling. Each unfinished blob keeps its upload location in the image
+directory. An attempt starts no chunk that can end after its time limit, because the registry
+discards a session in which a chunk breaks off. The next attempt reads the offset that the
+registry reports and continues the blob from that offset. A blob whose session the registry
+discards or does not finalize starts again. The `image_archive_publisher_default_image`
+function in `k8s/images/k8s_runtime_images.sh` owns the immutable default image pin.
 
 ## Python failure helpers
 

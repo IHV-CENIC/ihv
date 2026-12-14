@@ -537,19 +537,18 @@ automatic-annotation menu without restarting CVAT or the gateway. The SAM3 inter
 own [start and stop procedure](#start-and-stop-sam3-for-cvat).
 
 Native Nuclio is not part of the operational annotation path. Its optional controller and
-function-build assets were retired because that third-party builder publishes directly instead
-of using the repository Kaniko-to-archive-to-Skopeo contract. Build the maintained server,
-SAM3, YOLO26, gateway, semantic frontend, and semantic launcher images with
-`scripts/build_cvat_runtime_image_in_k8s.sh`. The `sources` column of
-`../k8s/images/native-image-catalog.tsv` names each component's source list, for example
-`vision/k8s/sam3-shim-sources.list`. That list names the files and folders the build context
-holds. Each path in a list is relative to the repository root. To add a module to a CVAT image,
-add its path to the list. Then add a `COPY` line to the Dockerfile. The semantic frontend
-context holds the CVAT source and is too large for the ConfigMap upload fallback. Install the
-`aws` CLI before that build. Pin the emitted semantic frontend digest in `k8s/cvat-values.yaml`
-and the launcher digest in both image fields of `k8s/cvat-semantic-launcher.yaml`, then run
-`scripts/deploy_cvat.sh`. The deploy also adds the CVAT menu entry. The direct gateway serves
-the Nuclio-compatible API that CVAT uses.
+function-build assets were retired because that third-party builder bypasses the repository
+Kaniko build contract. Build the maintained server, SAM3, YOLO26, gateway, semantic frontend,
+and semantic launcher images with `scripts/build_cvat_runtime_image_in_k8s.sh`. The `sources`
+column of `../k8s/images/native-image-catalog.tsv` names each component's source list, for
+example `vision/k8s/sam3-shim-sources.list`. That list names the files and folders the build
+context holds. Each path in a list is relative to the repository root. To add a module to a
+CVAT image, add its path to the list. Then add a `COPY` line to the Dockerfile. The semantic
+frontend context holds the CVAT source and is too large for the ConfigMap upload fallback.
+Install the `aws` CLI before that build. Pin the emitted semantic frontend digest in
+`k8s/cvat-values.yaml` and the launcher digest in both image fields of
+`k8s/cvat-semantic-launcher.yaml`, then run `scripts/deploy_cvat.sh`. The deploy also adds the
+CVAT menu entry. The direct gateway serves the Nuclio-compatible API that CVAT uses.
 
 The deploy uses the pinned launcher image with a profile that holds only prompts and labels.
 ConfigMaps carry parameters, and the worker code ships in the launcher image. Each run records

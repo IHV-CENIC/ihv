@@ -9,9 +9,7 @@ import shlex
 import sys
 
 import pytest
-import yaml
 
-from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
 
@@ -116,22 +114,16 @@ def test_publisher_fails_before_upload_when_required_inputs_are_missing() -> Non
 
 
 @pytest.mark.parametrize(("chunk_count", "exit_code"), [(1, 0), (2, 0), (4, 124)])
-def test_mcp_budget_fits_two_healthy_chunks_but_not_four(tmp_path, chunk_count, exit_code):
-    """Check the configured attempt budget against healthy chunks through the real publisher.
+def test_two_hour_budget_fits_two_healthy_chunks_but_not_four(
+    tmp_path, chunk_count, exit_code
+):
+    """Check an attempt budget against healthy chunks through the real publisher.
 
     Each healthy chunk takes 40 logical minutes. The fake chunk publisher writes those minutes
     to a ledger, and the fake ``timeout`` ends with 124 when the ledger passes the duration
     that the publisher gave it. Logical minutes keep the check free of wall-clock load.
     """
-    template = yaml.safe_load(
-        (REPOSITORY_ROOT / "k8s/jobs/build-support-image.job.yaml").read_text()
-    )
-    container = next(
-        c for c in pod_spec_of(template)["containers"] if c["name"] == "image-publish"
-    )
-    budget = next(
-        v["value"] for v in container["env"] if v["name"] == "IMAGE_PUBLISH_ATTEMPT_TIMEOUT"
-    )
+    budget = "2h"
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     chunked = fake_bin / "publish-chunks"

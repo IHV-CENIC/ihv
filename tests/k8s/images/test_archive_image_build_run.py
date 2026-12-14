@@ -22,7 +22,6 @@ S3_SECRET_NAME=context-credentials
 S3_CONTEXT_BUCKET=build-contexts
 KANIKO_REGISTRY_MIRROR=mirror.invalid
 KANIKO_IMAGE_DOWNLOAD_RETRY=4
-IMAGE_ARCHIVE_PUBLISHER_IMAGE=registry.invalid/archive-publisher:fixture
 """
 
 
@@ -84,7 +83,7 @@ def _run(
         "set -euo pipefail\n"
         f'export PATH={shlex.quote(str(tmp_path / "bin"))}:"$PATH"\n'
         f"export CALLS={shlex.quote(str(calls))} MANIFEST={shlex.quote(str(manifest))}\n"
-        "unset IMAGE_PUBLISH_PARALLEL_COPIES WAIT_TIMEOUT\n"
+        "unset WAIT_TIMEOUT\n"
         f"source {shlex.quote(str(ROOT / 'k8s/images/k8s_runtime_images.sh'))}\n"
         f"source {shlex.quote(str(ROOT / 'k8s/jobs/manifest_rendering.sh'))}\n"
         f"source {shlex.quote(str(ROOT / 'k8s/images/k8s_image_build_common.sh'))}\n"
@@ -122,11 +121,8 @@ def test_run_uploads_applies_the_rendered_job_and_waits(tmp_path: Path) -> None:
     assert {item["name"]: item["value"] for item in fetch["env"] if "value" in item}[
         "S3_CONTEXT_KEY"
     ] == "archives/app.tgz"
-    publisher = {item["name"]: item for item in spec["containers"]}["image-publish"]
-    assert {item["name"]: item.get("value") for item in publisher["env"]}[
-        "IMAGE_PUBLISH_PARALLEL_COPIES"
-    ] == "1"
-    assert "registry.invalid/app:fixture" in applied
+    assert [item["name"] for item in spec["containers"]] == ["kaniko-build"]
+    assert "--destination=registry.invalid/app:fixture" in spec["containers"][0]["args"]
     assert "/workspace/app/Dockerfile" in applied
 
 
@@ -154,23 +150,6 @@ def test_failed_render_applies_nothing(tmp_path: Path) -> None:
     assert [line.split()[0] for line in calls] == ["upload", "returned", "after"]
     assert calls[1] != "returned 0"
     assert applied == ""
-
-
-def test_caller_copy_count_reaches_the_publisher(tmp_path: Path) -> None:
-    """Pass a caller's parallel copy count into the rendered publisher."""
-
-    root = _checkout(tmp_path)
-
-    status, _calls, applied = _run(
-        tmp_path, root, setup="export IMAGE_PUBLISH_PARALLEL_COPIES=4\n"
-    )
-
-    assert status == 0
-    spec = pod_spec_of(yaml.safe_load(applied))
-    publisher = {item["name"]: item for item in spec["containers"]}["image-publish"]
-    assert {item["name"]: item.get("value") for item in publisher["env"]}[
-        "IMAGE_PUBLISH_PARALLEL_COPIES"
-    ] == "4"
 
 
 def test_failed_apply_skips_the_wait(tmp_path: Path) -> None:
@@ -222,6 +201,6 @@ def test_builder_size_sets_the_kaniko_memory(
 
     assert status == 0
     spec = pod_spec_of(yaml.safe_load(applied))
-    kaniko = {item["name"]: item for item in spec["initContainers"]}["kaniko-build"]
+    kaniko = {item["name"]: item for item in spec["containers"]}["kaniko-build"]
     assert kaniko["resources"]["requests"]["memory"] == expected
     assert kaniko["resources"]["limits"]["memory"] == expected

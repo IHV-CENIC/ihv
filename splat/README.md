@@ -55,11 +55,6 @@ path whenever `GIT_CLONE_SSH_SECRET_NAME` or `GIT_CLONE_SECRET_NAME` is configur
 to S3 build-context mode when clone auth is unavailable. To force S3 build-context mode, set
 `BUILD_CONTEXT_SOURCE=s3` together with `S3_CONTEXT_BUCKET` and `S3_CONTEXT_KEY`.
 
-Large image tarballs can hit `unexpected EOF` on the local `emptyDir` of the build pod. Set
-`IMAGE_TAR_PVC_NAME=<pvc>` in that case, for example `splat-work`. The jobs still use
-`/workspace/image.tar`, but the PVC now backs that path. Kaniko, skopeo, and the relay helper
-keep the same interface while the tarball lives off the build-context volume.
-
 The public builder owns configuration and Job sequencing. The `splat_image_build_context.sh`
 file directly owns Git/S3 and authentication policy. The `splat_image_build_manifest.sh` file
 owns Kaniko manifest rendering.
@@ -283,7 +278,7 @@ Recommended: build in Kubernetes (no local Docker builds)
 
 This is the recommended flow on Nautilus/NRP if we do not want to build locally.
 
-1. Create a registry secret in our namespace for base-image pulls and Skopeo publication
+1. Create a registry secret in our namespace for base-image pulls and Kaniko pushes
 
 ```bash
 kubectl -n <namespace> create secret docker-registry gitlab-registry-push \
@@ -297,7 +292,7 @@ If we already have a `kubernetes.io/dockerconfigjson` secret (for example
 `gitlab-registry-push`), we can use that as `REGISTRY_SECRET_NAME`.
 
 Use our GitLab username and a PAT as the `--docker-username` and `--docker-password` values.
-The build and publisher containers use that config to complete the GitLab JWT exchange at
+The Kaniko build container uses that config to complete the GitLab JWT exchange at
 `https://gitlab.nrp-nautilus.io/jwt/auth` and then pull/push via `/v2/`. Keep the generated
 Secret untracked. The `.gitignore` file already excludes
 `splat/k8s/secrets/gitlab-registry-from-gitlab-credentials.secret.yaml`.
@@ -332,23 +327,26 @@ curl --header "PRIVATE-TOKEN: <token>" \
   https://gitlab.nrp-nautilus.io/api/v4/personal_access_tokens/self
 ```
 
-The checked-in in-cluster jobs build a tarball with Kaniko and publish it with the immutable
-repo-owned archive-publisher image. That image wraps the Skopeo serialized, precomputed-digest
-upload in bounded retries. It avoids the Kaniko push path that stalled against GitLab. Both
-CUDA image publishers reserve two CPUs and allow each bounded upload attempt 60 minutes. The
-old 200m limit throttled compression of previously unseen multi-gigabyte layers.
+The checked-in in-cluster Jobs build and push each image with one Kaniko container. Three
+settings make the push work against the NRP GitLab registry:
 
-If a build fails near the end of the push step, retry the Job. Publication runs in a separate
-`image-publish` container, so the old Kaniko push-retry advice no longer applies.
+- `DOCKER_CONFIG=/kaniko/.docker` lets the slim executor read the mounted registry secret.
+  Without it, Kaniko pushes anonymously and the registry refuses the push.
+- `--compressed-caching=false` keeps compressed layers out of memory. A 4 GB layer otherwise
+  passed an 8 GiB memory limit.
+- `GODEBUG=http2client=0` uploads over HTTP/1.1, which sent a 4 GB layer at 10.6 MB/s. HTTP/2
+  sent it at 6.3 MB/s.
 
-Kaniko may finish and write `/workspace/image.tar` while the final `image-publish` container
-stalls. Use [../k8s/images/push_image_from_pod.sh](../k8s/images/push_image_from_pod.sh) to
-keep the recovery path in-cluster. It launches a separate relay Job that streams the tarball
-from the source pod over `kubectl exec`. That Job then runs only the registry push step.
+Kaniko retries a failed push three times (`--push-retry=3`). If the push still fails, rerun the
+Job. The templates do not use `--reproducible`. That flag rewrites every layer with fixed
+timestamps, base layers included. On December 13 it made Kaniko download the 10 GB trainer base
+a second time and push all of it as new blobs, which took 28.5 of the 33.8 minutes of the
+build. Without the flag, the push of the next trainer build took 35 seconds. The registry kept
+the 29 base layers that it already held, and Kaniko sent only the 14 new layers.
 
-The same `/workspace/image.tar` path stays valid inside the source pod when the original build
-set `IMAGE_TAR_PVC_NAME`. The relay flow therefore needs no different fetch path. Completion
-uses the canonical `k8s/jobs/wait_job.sh` diagnostics with the relay four-hour timeout.
+[../k8s/images/push_image_from_pod.sh](../k8s/images/push_image_from_pod.sh) still relays a
+`/workspace/image.tar` from a source pod into a separate push Job. The checked-in builds no
+longer write that file.
 
 Note for the NRP GitLab registry: a GitLab project owns each registry path. A push to a project
 that does not exist yet can fail with `UNAUTHORIZED`, for example
@@ -357,8 +355,8 @@ in-cluster build, set `GIT_CLONE_URL` to the SSH clone URL of a GitLab repo that
 secret can reach. Kaniko then clones the build context from it.
 
 NRP GitLab registry auth uses a Bearer challenge at `https://gitlab.nrp-nautilus.io/jwt/auth`
-with `service=container_registry`. Kaniko and the publisher exchange the configured credentials
-there to get a registry token, then use that token for the `/v2/` push/pull flow.
+with `service=container_registry`. Kaniko exchanges the configured credentials there to get a
+registry token, then uses that token for the `/v2/` push/pull flow.
 
 If a `/v2` request returns `401`, check the `WWW-Authenticate` header before concluding the
 registry secret is wrong. A Bearer challenge from `https://gitlab.nrp-nautilus.io/jwt/auth`
@@ -368,7 +366,7 @@ helper
 checks GitLab API v4 metadata first and then classifies the registry challenge.
 
 If we see a push log like `POST https://gitlab-registry.nrp-nautilus.io/v2/...`, that is the
-Docker Registry HTTP API endpoint used by skopeo and GitLab container registry pushes. It is
+Docker Registry HTTP API endpoint used by Kaniko and GitLab container registry pushes. It is
 not controlled by GitLab REST API versioning, so there is no `/api/v4` equivalent for the image
 push itself.
 
@@ -377,7 +375,7 @@ Current checked-in scene defaults use `gitlab-registry.nrp-nautilus.io/ihv-cenic
 that SSH key is not authorized for the repo, use `gitlab-git-credentials` for the HTTPS clone
 path instead (GitLab REST v4).
 
-1. Submit in-cluster builds (Kaniko + shared publisher)
+1. Submit in-cluster builds (Kaniko build and push)
 
 ```bash
 export K8S_NAMESPACE=<namespace>
@@ -408,31 +406,11 @@ primary path. It switches to S3 build-context mode when no clone secret is confi
 S3 build-context mode, set `BUILD_CONTEXT_SOURCE=s3`, `S3_CONTEXT_BUCKET`, and `S3_CONTEXT_KEY`
 before we invoke the script.
 
-For large trainer rebuilds, we can also set `IMAGE_TAR_PVC_NAME=<pvc>`. It stores the rendered
-`/workspace/image.tar` on a PVC instead of the build pod `emptyDir`. The path stays the same
-for later publication and any relay-based recovery.
-
 If `kubectl apply` times out while fetching OpenAPI validation, rerun with
 `KUBECTL_VALIDATE=false`.
 
 The script prints `export COLMAP_IMAGE=...`, `export TRAIN_BASE_IMAGE=...`, and
 `export TRAIN_IMAGE=...` we can paste into our scene env.
-
-The final push step can stall while the build pod already holds `/workspace/image.tar`. Relay
-that tarball into a fresh in-cluster push job instead of routing it through our laptop:
-
-```bash
-export K8S_NAMESPACE=<namespace>
-export SOURCE_POD=<build-pod-name>
-export SOURCE_CONTAINER=image-publish
-export DESTINATION_IMAGE=<registry>/<namespace>/<image>:<tag>
-
-./k8s/images/push_image_from_pod.sh
-```
-
-The relay helper retries the full push job on failure by default, which helps recover from
-transient registry disconnects and dropped uploads. Tune the outer retry with
-`PUSH_JOB_RETRIES` (default `3`) and `PUSH_JOB_RETRY_DELAY_SECONDS` (default `15`).
 
 The trainer build now publishes a cached dependency layer as
 `<registry>/<namespace>/splat-trainer-base:<tag>` first, then builds the thin runtime image
@@ -849,7 +827,7 @@ These templates are kept for manual runs and are **not** required for the main p
 
 - `splat/k8s/jobs/push-image-from-pod.job.yaml`
   - Purpose: recover a completed `/workspace/image.tar` from a source pod into a separate
-    in-cluster archive-publisher Job.
+    in-cluster archive-publisher Job. The checked-in builds write no such file.
   - Required placeholders: `__JOB_NAME__`, `__KUBECTL_IMAGE__`,
     `__IMAGE_ARCHIVE_PUBLISHER_IMAGE__`, `__REGISTRY_SECRET_NAME__`, `__SOURCE_NAMESPACE__`,
     `__SOURCE_POD__`, `__SOURCE_CONTAINER__`, `__SOURCE_IMAGE_TAR_PATH__`,
@@ -1268,8 +1246,8 @@ training job to `UPLOAD_S3=0` and runs `upload-<scene>-<run>` after training.
 ## Build and publish images
 
 Use `./splat/images/build_images_in_k8s.sh` for Splat image releases. It is the maintained
-cluster-only path: Kaniko writes image archives and the shared Skopeo publisher uploads them
-with the namespace registry Secret. No GitHub image workflow may be added.
+cluster-only path: Kaniko builds each image and pushes it with the namespace registry Secret.
+No GitHub image workflow may be added.
 
 ---
 
@@ -1470,10 +1448,9 @@ native preparation use `scripts/stage_colmap_context.sh`. The archive includes t
 extractor's Python helpers.
 
 Native builds accept `COLMAP_CONTEXT_SUBPATH`, `COLMAP_DOCKERFILE`,
-`IMAGE_BUILD_BACKOFF_LIMIT`, `IMAGE_BUILD_DEADLINE_SECONDS`, `IMAGE_BUILD_PULL_POLICY`, and
-`IMAGE_BUILD_PUBLISH_TIMEOUT`. An explicit Git ref must resolve. When both trainer stages run,
-the base build must complete before the final layer starts. `WAIT_FOR_COMPLETION=0` skips the
-final completion wait.
+`IMAGE_BUILD_BACKOFF_LIMIT`, `IMAGE_BUILD_DEADLINE_SECONDS`, and `IMAGE_BUILD_PULL_POLICY`. An
+explicit Git ref must resolve. When both trainer stages run, the base build must complete
+before the final layer starts. `WAIT_FOR_COMPLETION=0` skips the final completion wait.
 
 Local and server scene submission use the same child Job templates. The server runner receives
 encoded manifests and honors `RUN_COLMAP` and `RUN_TRAIN`. Local submission waits for COLMAP

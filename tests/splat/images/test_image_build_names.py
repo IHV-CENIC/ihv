@@ -65,7 +65,6 @@ def _submit(tmp_path, profile_values, overrides, *, run_id="20261017-123456"):
         "S3_CONTEXT_BUCKET",
         "S3_CONTEXT_KEY",
         "COLMAP_S3_CONTEXT_KEY",
-        "IMAGE_TAR_PVC_NAME",
     }:
         env.pop(key, None)
     env.update(
@@ -121,16 +120,11 @@ def test_splat_image_names_follow_profile_and_exported_overrides(
         destination = f"registry.example/tenant/{values[stage + '_IMAGE_NAME']}:release"
         destinations.append(destination)
         spec = pod_spec_of(manifest)
-        builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
+        (builder,) = spec["containers"]
+        assert builder["name"] == "kaniko-build"
         assert f"--destination={destination}" in builder["args"]
         if stage == "TRAIN":
             assert f"--build-arg=BASE_TRAIN_IMAGE={destinations[1]}" in builder["args"]
-        publisher = next(c for c in spec["containers"] if c["name"] == "image-publish")
-        publisher_env = {v["name"]: v.get("value") for v in publisher["env"]}
-        prepare = next(c for c in spec["initContainers"] if c["name"] == "prepare-image-tar")
-        assert f"/image-tar/{name}/image.tar" in prepare["args"][0]
-        assert publisher_env["IMAGE_ARCHIVE_REFERENCE"] == destination
-        assert publisher_env["DESTINATION_IMAGE"] == destination
         assert f"export {stage}_IMAGE={destination}" in proc.stdout
 
 

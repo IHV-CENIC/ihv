@@ -156,16 +156,14 @@ k8s_image_export_build_context() {
     printf 'Build context: %s\n' "${output}"
 }
 
-# Render the shared archive-backed Kaniko and publisher contract.
+# Render the shared archive-backed Kaniko Job, which pushes the image itself.
 # Requires: render_kaniko_job_template is loaded by the calling builder.
 # Args: $1 is the template, $2 the Job name, $3 the image, and $4 the Dockerfile.
-# Environment: Registry, S3 context, mirror, retry, and publisher settings select the build.
+# Environment: Registry, S3 context, mirror, and retry settings select the build.
 # Outputs: Writes the manifest to stdout. No upload or Kubernetes mutation occurs.
 k8s_image_render_archive_job() {
     local template_path="$1" job_name="$2" destination_image="$3" dockerfile="$4"
     KANIKO_CONTEXT="/workspace" \
-    IMAGE_TAR_PATH="/image-tar/${job_name}/image.tar" \
-    IMAGE_TAR_VOLUME_BLOCK=$'        - name: image-tar\n          emptyDir: {}' \
     REGISTRY_SECRET_NAME="${REGISTRY_SECRET_NAME}" \
     GIT_CLONE_URL="" \
     GIT_CLONE_REF="" \
@@ -175,7 +173,6 @@ k8s_image_render_archive_job() {
     S3_CONTEXT_KEY="${S3_CONTEXT_KEY}" \
     KANIKO_REGISTRY_MIRROR="${KANIKO_REGISTRY_MIRROR}" \
     KANIKO_IMAGE_DOWNLOAD_RETRY="${KANIKO_IMAGE_DOWNLOAD_RETRY}" \
-    IMAGE_ARCHIVE_PUBLISHER_IMAGE="${IMAGE_ARCHIVE_PUBLISHER_IMAGE}" \
     GIT_SSH_ENV_BLOCK="" \
     GIT_SSH_VOLUME_BLOCK="" \
     GIT_SSH_VOLUME_MOUNT_BLOCK="" \
@@ -191,7 +188,7 @@ k8s_image_render_archive_job() {
 #   Kaniko memory for this image. An exported IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY wins
 #   over $7, and without either the Job keeps the default of k8s_image_build_resources.sh.
 # Environment: K8S_NAMESPACE, S3_SECRET_NAME, S3_CONTEXT_BUCKET, the render settings, and
-#   WAIT_TIMEOUT, which only the Job wait reads. IMAGE_PUBLISH_PARALLEL_COPIES defaults to 1.
+#   WAIT_TIMEOUT, which only the Job wait reads.
 # Outputs: Upload, apply, and wait progress. The caller reads the pushed digest after this.
 k8s_image_run_archive_build() {
     local root="$1" archive="$2" context_key="$3" job_name="$4" destination_image="$5"
@@ -211,7 +208,6 @@ k8s_image_run_archive_build() {
             export IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY="${kaniko_memory}"
         fi
         S3_CONTEXT_KEY="${context_key}" \
-        IMAGE_PUBLISH_PARALLEL_COPIES="${IMAGE_PUBLISH_PARALLEL_COPIES:-1}" \
             k8s_image_render_archive_job "${root}/splat/k8s/jobs/build-train-image.job.yaml" \
             "${job_name}" "${destination_image}" "/workspace/${dockerfile}"
     )"

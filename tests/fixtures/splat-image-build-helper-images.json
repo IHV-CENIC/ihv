@@ -4,16 +4,12 @@
     "extract-context": "alpine:3.24",
     "git-clone": "alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42",
     "stage-context": "alpine:3.24",
-    "prepare-image-tar": "alpine:3.24",
-    "kaniko-build": "gcr.io/kaniko-project/executor:v1.24.0-slim",
-    "image-publish": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:b15d229a7f13056506a912adb6654e7be8b885b234c4d134efe3eb975121534a"
+    "kaniko-build": "gcr.io/kaniko-project/executor:v1.24.0-slim"
   },
   "train": {
     "fetch-context": "public.ecr.aws/aws-cli/aws-cli:2.36.25",
     "extract-context": "alpine:3.24",
     "git-clone": "alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42",
-    "prepare-image-tar": "alpine:3.24",
-    "kaniko-build": "gcr.io/kaniko-project/executor:v1.24.0-slim",
-    "image-publish": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:b15d229a7f13056506a912adb6654e7be8b885b234c4d134efe3eb975121534a"
+    "kaniko-build": "gcr.io/kaniko-project/executor:v1.24.0-slim"
   }
 }

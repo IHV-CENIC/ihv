@@ -123,7 +123,8 @@ def test_colmap_builder_uploads_the_ci_archive_and_uses_the_review_job_name(
     assert context["S3_CONTEXT_KEY"] == context_key
     clone = {item["name"]: item.get("value") for item in init["git-clone"]["env"]}
     assert clone["GIT_CLONE_URL"] == ""
-    args = init["kaniko-build"]["args"]
+    (kaniko,) = pod["containers"]
+    args = kaniko["args"]
     assert "--dockerfile=Dockerfile" in args
     assert f"--destination={environment['REGISTRY_REPO']}/{key}:{tag}" in args
     assert [arg for arg in args if arg.startswith("--build-arg=COLMAP_BASE_IMAGE=")] == (

@@ -53,9 +53,8 @@ def test_splat_image_profile_controls_public_submission(
         "IMAGE_BUILD_BACKOFF_LIMIT": "2",
         "IMAGE_BUILD_DEADLINE_SECONDS": "9000",
         "IMAGE_BUILD_PULL_POLICY": "Always",
-        "IMAGE_BUILD_PUBLISH_TIMEOUT": "45m",
         "IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY": "3Gi",
-        "IMAGE_BUILD_RESOURCE_PUBLISH_CPU": "700m",
+        "IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_CPU": "700m",
     }
     profile = tmp_path / "profile.yaml"
     profile.write_text(yaml.safe_dump({"env": values}))
@@ -80,7 +79,6 @@ def test_splat_image_profile_controls_public_submission(
         "BUILD_TRAIN_FINAL",
         "GIT_CLONE_SSH_SECRET_NAME",
         "BUILD_CONTEXT_OUTPUT",
-        "IMAGE_TAR_PVC_NAME",
         "SPLAT_IMAGE_BUILD_CONFIG_PATH",
         "COLMAP_IMAGE_NAME",
         "TRAIN_BASE_IMAGE_NAME",
@@ -112,7 +110,7 @@ def test_splat_image_profile_controls_public_submission(
             "K8S_BUILD_TOOLS_IMAGE": f"registry.example/override-{tenant}/build-tools:custom",
             "COLMAP_S3_CONTEXT_KEY": f"override-{tenant}/colmap.tgz",
             "IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY": "5Gi",
-            "IMAGE_BUILD_RESOURCE_PUBLISH_CPU": "900m",
+            "IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_CPU": "900m",
         }
         env.update(overrides)
         expected.update(overrides)
@@ -130,7 +128,7 @@ def test_splat_image_profile_controls_public_submission(
     assert job["spec"]["backoffLimit"] == 2
     assert job["spec"]["activeDeadlineSeconds"] == 9000
     spec = pod_spec_of(job)
-    stages = {c["name"]: c for c in spec["initContainers"]}
+    stages = {c["name"]: c for c in spec["initContainers"] + spec["containers"]}
     assert stages["kaniko-build"]["image"] == expected["KANIKO_IMAGE"]
     assert (
         f"--build-arg=COLMAP_BASE_IMAGE={expected['COLMAP_BASE_IMAGE']}"
@@ -141,7 +139,7 @@ def test_splat_image_profile_controls_public_submission(
         in stages["kaniko-build"]["args"]
     )
     assert stages["fetch-context"]["image"] == expected["K8S_AWS_CLI_IMAGE"]
-    for stage in ["extract-context", "stage-context", "prepare-image-tar"]:
+    for stage in ["extract-context", "stage-context"]:
         assert stages[stage]["image"] == expected["K8S_BUILD_TOOLS_IMAGE"]
     for section in ["requests", "limits"]:
         assert (
@@ -149,16 +147,20 @@ def test_splat_image_profile_controls_public_submission(
             == (expected["IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY"])
         )
         assert (
-            spec["containers"][0]["resources"][section]["cpu"]
-            == (expected["IMAGE_BUILD_RESOURCE_PUBLISH_CPU"])
+            stages["kaniko-build"]["resources"][section]["cpu"]
+            == (expected["IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_CPU"])
         )
     assert all(
         c["imagePullPolicy"] == "Always" for c in spec["initContainers"] + spec["containers"]
     )
     assert f"/workspace/{tenant}-context" in stages["stage-context"]["args"][0]
     assert f"--context=/workspace/{tenant}-context" in stages["kaniko-build"]["args"]
-    publisher_env = {v["name"]: v.get("value") for v in spec["containers"][0]["env"]}
-    assert publisher_env["IMAGE_PUBLISH_ATTEMPT_TIMEOUT"] == "45m"
+    # Kaniko pushes the image itself, with the registry secret as its Docker config.
+    assert [c["name"] for c in spec["containers"]] == ["kaniko-build"]
+    kaniko_env = {v["name"]: v.get("value") for v in stages["kaniko-build"]["env"]}
+    assert kaniko_env["DOCKER_CONFIG"] == "/kaniko/.docker"
+    assert "--compressed-caching=false" in stages["kaniko-build"]["args"]
+    assert "--no-push" not in stages["kaniko-build"]["args"]
     destination = f"{expected['REGISTRY_REPO']}/colmap-runner:{expected['TAG']}"
     assert f"--destination={destination}" in stages["kaniko-build"]["args"]
     assert (
@@ -199,7 +201,10 @@ def test_splat_image_profile_controls_public_submission(
     assert trainer.returncode == 0, trainer.stderr
     assert len(list(capture.glob("*.yaml"))) == 2
     trainer_job = yaml.safe_load((capture / "1.yaml").read_text())
-    trainer_stages = {c["name"]: c for c in pod_spec_of(trainer_job)["initContainers"]}
+    trainer_spec = pod_spec_of(trainer_job)
+    trainer_stages = {
+        c["name"]: c for c in trainer_spec["initContainers"] + trainer_spec["containers"]
+    }
     assert (
         f"--build-arg=BASE_TRAIN_IMAGE={expected['BASE_TRAIN_IMAGE']}"
         in trainer_stages["kaniko-build"]["args"]

@@ -42,7 +42,8 @@ def test_splat_build_templates_select_configured_executor(template, custom_image
     )
     assert proc.returncode == 0, proc.stderr
     spec = pod_spec_of(yaml.safe_load(proc.stdout))
-    builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
+    (builder,) = spec["containers"]
+    assert builder["name"] == "kaniko-build"
     assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
 
 
@@ -116,7 +117,8 @@ def test_public_builders_propagate_executor_before_cluster_apply(
         TAG="qualification",
         IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_MEMORY="3Gi",
         IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_MEMORY="40Gi",
-        IMAGE_BUILD_RESOURCE_PUBLISH_CPU="700m",
+        IMAGE_BUILD_RESOURCE_COLMAP_KANIKO_CPU="700m",
+        IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_CPU="700m",
         K8S_AWS_CLI_IMAGE="registry.example/test/aws-cli:custom",
         K8S_BUILD_TOOLS_IMAGE="registry.example/test/build-tools:custom",
     )
@@ -131,7 +133,8 @@ def test_public_builders_propagate_executor_before_cluster_apply(
     )
     assert proc.returncode == 73, proc.stderr
     spec = pod_spec_of(yaml.safe_load(manifest.read_text()))
-    builder = next(c for c in spec["initContainers"] if c["name"] == "kaniko-build")
+    (builder,) = spec["containers"]
+    assert builder["name"] == "kaniko-build"
     assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
     stages = {c["name"]: c for c in spec["initContainers"]}
     legacy = entrypoint == "k8s/images/build_support_image_in_k8s.sh"
@@ -140,15 +143,12 @@ def test_public_builders_propagate_executor_before_cluster_apply(
         if legacy
         else "registry.example/test/aws-cli:custom"
     )
-    for name in ["extract-context"] if legacy else ["extract-context", "prepare-image-tar"]:
-        assert stages[name]["image"] == (
-            "alpine:3.24" if legacy else "registry.example/test/build-tools:custom"
-        )
+    assert stages["extract-context"]["image"] == (
+        "alpine:3.24" if legacy else "registry.example/test/build-tools:custom"
+    )
     for section in ["requests", "limits"]:
-        assert spec["containers"][0]["resources"][section]["cpu"] == (
-            "2" if entrypoint == "k8s/images/build_support_image_in_k8s.sh" else "700m"
-        )
-        if entrypoint != "k8s/images/build_support_image_in_k8s.sh":
+        assert builder["resources"][section]["cpu"] == ("4" if legacy else "700m")
+        if not legacy:
             assert builder["resources"][section]["memory"] == (
                 "3Gi" if entrypoint.startswith("splat/") else "40Gi"
             )

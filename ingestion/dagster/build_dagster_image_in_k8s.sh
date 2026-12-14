@@ -9,7 +9,7 @@ set -euo pipefail
 # This is the canonical image-build path for the live map Dagster webserver, daemon, and
 # K8sRunLauncher run pods. It avoids relying on a local Docker daemon or laptop registry
 # credentials: the local shell prepares a tiny Docker context, uploads that archive to the
-# cluster-visible S3 bucket, then renders and runs the shared Kaniko + publisher build Job.
+# cluster-visible S3 bucket, then renders and runs the shared Kaniko build Job.
 #
 # What this script builds:
 #   - Image: ${REGISTRY_REPO}/${IMAGE_NAME}:${TAG}
@@ -27,9 +27,8 @@ set -euo pipefail
 #      with k8s/images/upload_buildctx_from_archive.sh. The upload helper defaults to
 #      BUILD_CONTEXT_UPLOAD_MODE=auto, which first tries local aws CLI credentials loaded from
 #      the Kubernetes S3 Secret, then streams the archive to the upload-buildctx Job.
-#   5. Render splat/k8s/jobs/build-train-image.job.yaml as a Kaniko build plus archive-publisher
-#      Job. Kaniko writes an image tarball to an emptyDir, and the shared publisher pushes it to
-#      GitLab using the registry dockerconfig Secret.
+#   5. Render splat/k8s/jobs/build-train-image.job.yaml as a Kaniko build Job. Kaniko pushes
+#      the image to GitLab using the registry dockerconfig Secret.
 #   6. Apply the build Job, wait for completion, resolve the registry digest, and print shell
 #      exports for the immutable image, mutable audit tag, and build Job name.
 #
@@ -37,7 +36,7 @@ set -euo pipefail
 #   - kubectl points at a context with access to K8S_NAMESPACE.
 #   - REGISTRY_SECRET_NAME exists in K8S_NAMESPACE and can push to REGISTRY_REPO.
 #   - S3_SECRET_NAME exists in K8S_NAMESPACE and can write to S3_CONTEXT_BUCKET.
-#   - The namespace can run the shared Kaniko/skopeo build Job template.
+#   - The namespace can run the shared Kaniko build Job template.
 #
 # Required local commands:
 #   - kubectl
@@ -64,7 +63,7 @@ set -euo pipefail
 #                             (default: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv).
 #   IMAGE_NAME               Image name under REGISTRY_REPO (default: ihv-map-dagster).
 #   TAG                      Published image tag (default: yyyymmdd-hhmmss).
-#   REGISTRY_SECRET_NAME     Docker config Secret for Kaniko + publisher auth
+#   REGISTRY_SECRET_NAME     Docker config Secret for Kaniko auth
 #                             (default: gitlab-registry-push).
 #   S3_SECRET_NAME           Secret used by the build-context upload path
 #                             (default: s3-credentials).
@@ -79,8 +78,6 @@ set -euo pipefail
 #   KANIKO_REGISTRY_MIRROR   Registry mirror passed to Kaniko (default: mirror.gcr.io).
 #   KANIKO_IMAGE_DOWNLOAD_RETRY
 #                             Kaniko base-image download retry count (default: 3).
-#   IMAGE_ARCHIVE_PUBLISHER_IMAGE
-#                             Immutable repo-owned image used by the push step.
 # Outputs:
 #   - Writes build progress to stderr through kubectl/helper output.
 #   - Prints `export MAP_DAGSTER_IMAGE=...` and `export MAP_DAGSTER_BUILD_JOB=...` to stdout.
@@ -120,8 +117,6 @@ source "${manifest_rendering_sh}"
 source "${root}/k8s/images/k8s_runtime_images.sh"
 # shellcheck source=../../k8s/images/k8s_image_build_common.sh
 source "${image_build_common_sh}"
-
-: "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
 
 k8s_image_require_cmd kubectl
 k8s_image_require_cmd python3

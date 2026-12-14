@@ -21,8 +21,6 @@ ROLES = {
     "extract-context": "EXTRACT_CONTEXT",
     "git-clone": "GIT_CLONE",
     "stage-context": "STAGE_CONTEXT",
-    "prepare-image-tar": "PREPARE_IMAGE_TAR",
-    "image-publish": "PUBLISH",
 }
 
 
@@ -81,20 +79,20 @@ def test_renderer_resource_defaults_do_not_leak_between_calls(tmp_path):
     """Keep lazy defaults local to each render, including calls after a directory change."""
     template = ROOT / "splat/k8s/jobs/build-train-image.job.yaml"
     after = (
-        'test -z "${IMAGE_BUILD_RESOURCE_PUBLISH_CPU+x}"\n'
-        "export IMAGE_BUILD_RESOURCE_PUBLISH_CPU=700m\n"
+        'test -z "${IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_CPU+x}"\n'
+        "export IMAGE_BUILD_RESOURCE_TRAIN_KANIKO_CPU=700m\n"
         'cd /\nprintf "\\n---\\n"\n'
         'render_kaniko_job_template "$2" resource-proof result:tag Dockerfile\n'
     )
     result = _render(template, after=after)
     assert result.returncode == 0, result.stderr
     documents = list(yaml.safe_load_all(result.stdout))
-    publishers = [
+    builders = [
         pod_spec_of(doc)["containers"][0]["resources"]["requests"]["cpu"]
         for doc in documents
         if doc and "spec" in doc
     ]
-    assert publishers == ["2", "700m"]
+    assert builders == ["4", "700m"]
 
 
 @pytest.mark.parametrize("uses_resources", [False, True])
@@ -104,7 +102,7 @@ def test_renderer_requires_policy_only_for_resource_templates(tmp_path, uses_res
     renderer.parent.mkdir(parents=True)
     shutil.copyfile(RENDERER, renderer)
     template = tmp_path / "template.yaml"
-    token = "__IMAGE_BUILD_RESOURCE_PUBLISH_CPU__" if uses_resources else "100m"
+    token = "__IMAGE_BUILD_RESOURCE_GIT_CLONE_CPU__" if uses_resources else "100m"
     template.write_text(f'cpu: "{token}"\n')
     result = _render(template, renderer=renderer)
     if uses_resources:

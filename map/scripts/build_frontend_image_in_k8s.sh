@@ -7,8 +7,7 @@ set -euo pipefail
 # Build, push, and resolve the immutable MapLibre frontend image inside Kubernetes.
 #
 # The build context contains only the checked-in frontend sources, dependency lockfile, and
-# Dockerfile. Kaniko builds an image tarball and the skopeo sidecar pushes it through the
-# namespace's registry Secret. The resulting digest, rather than the mutable tag, is printed
+# Dockerfile. Kaniko builds the image and pushes it through the namespace's registry Secret. The resulting digest, rather than the mutable tag, is printed
 # for map/scripts/deploy_map_stack.sh.
 #
 # Usage:
@@ -26,7 +25,6 @@ set -euo pipefail
 #   S3_CONTEXT_KEY_PREFIX    S3 key prefix for temporary build-context tarballs.
 #   KANIKO_REGISTRY_MIRROR   Kaniko registry mirror override (default: mirror.gcr.io).
 #   KANIKO_IMAGE_DOWNLOAD_RETRY  Base-image download retry count (default: 3).
-#   IMAGE_ARCHIVE_PUBLISHER_IMAGE  Immutable repo-owned image used by the push step.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
@@ -48,7 +46,6 @@ source "${root}/k8s/images/k8s_image_build_common.sh"
 : "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
 : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
 : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
-: "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.frontend"
 template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"

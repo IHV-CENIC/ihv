@@ -83,8 +83,8 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert "openapi_url=None" in stt_server
 
 
-def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
-    """Keep native builds on the established Kaniko-to-tar publisher path."""
+def test_field_capture_images_use_the_shared_kaniko_push() -> None:
+    """Keep native builds on the shared template, where Kaniko pushes the image itself."""
 
     builder = Path("k8s/images/build_runtime_image_in_k8s.sh").read_text(encoding="utf-8")
     sources = Path("map/k8s/field-capture-sources.list").read_text(encoding="utf-8")
@@ -103,9 +103,7 @@ def test_field_capture_images_use_kaniko_tar_and_shared_publisher() -> None:
     assert "KANIKO_OUTPUT_ARGS_BLOCK" not in renderer
     assert "PUSH_CONTAINER_BLOCK" not in renderer
     assert '"${tmpdir}/context/map/better_auth/node_modules"' in builder
-    assert "- --tarPath=/workspace/image.tar" in template
-    assert "- --no-push" in template
-    assert "name: image-publish" in template
-    assert 'command: ["/usr/local/bin/publish-image-archive"]' in template
-    assert "value: /workspace/image.tar" in template
-    assert "skopeo copy" not in template
+    assert "--tarPath" not in template
+    assert "--no-push" not in template
+    assert "image-publish" not in template
+    assert "- --destination=__DESTINATION_IMAGE__" in template

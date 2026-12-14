@@ -438,10 +438,10 @@ following build commands return image exports for a new release. Before applying
 Capture manifest, complete the explicit schema Job procedure in the full stack release
 instructions below. Direct manifest application requires the same completed migration.
 
-Build and push only through the checked-in in-cluster workflow: Kaniko writes an image tarball
-without pushing. The Job Skopeo sidecar pushes that tarball to the private registry. The
-package-owned `k8s.images.gitlab_registry` command resolves its immutable digest. Do not use a
-local Docker build or the Kaniko direct registry push path.
+Build and push only through the checked-in in-cluster workflow: Kaniko builds the image and
+pushes it to the private registry with the namespace registry Secret. The package-owned
+`k8s.images.gitlab_registry` command resolves its immutable digest. Do not use a local Docker
+build or a hand-written Kaniko Job.
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
@@ -752,14 +752,15 @@ the deployment after an observation timeout. For a first install without a senso
 `MAP_SENSOR_MIGRATION_BOOTSTRAP=true`. See [migration safeguards](../ingestion/README.md).
 
 The image-build helper creates a minimal context from the checked-in frontend sources and
-lockfile. It runs `npm ci` and the Vite build in Kaniko. It publishes the resulting archive
-through Skopeo with the namespace registry secret, then resolves the registry manifest digest.
+lockfile. It runs `npm ci` and the Vite build in Kaniko. Kaniko pushes the image with the
+namespace registry secret, and the helper then resolves the registry manifest digest.
 
 The deployment helper rejects mutable image tags and applies only that digest. Thus, the
 bundle, Nginx proxy configuration, and rollout are atomic and reproducible. HTML responses
-disable ETag and modification-time validation because reproducible images use fixed timestamps.
-The image serves React, shadcn/ui, MapLibre 6.4.1, and all app assets. Thus, the map has no
-runtime dependency on a third-party JavaScript CDN.
+disable ETag and modification-time validation. Nginx derives both from the file size and time,
+so a cached copy could otherwise validate HTML that names an old bundle. The image serves
+React, shadcn/ui, MapLibre 6.4.1, and all app assets. Thus, the map has no runtime dependency
+on a third-party JavaScript CDN.
 
 Vite resolves the MapLibre application code from the installed package source so Rolldown can
 split it at module boundaries. The matching upstream worker modules remain explicit same-origin
@@ -2239,10 +2240,9 @@ The build script performs these steps:
 2. Uploads it to `s3://ihv-cenic/buildctx/ihv-map-dagster-<tag>.tgz`.
 3. Renders
    [../splat/k8s/jobs/build-train-image.job.yaml](../splat/k8s/jobs/build-train-image.job.yaml)
-   as a one-off Kaniko + archive-publisher Job named `build-ihv-map-dagster-<tag>-<time>`.
-4. Kaniko builds an image tarball from `/workspace/ingestion/dagster/k8s/Dockerfile.dagster`.
-   Skopeo pushes that tarball to
-   `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:<tag>`.
+   as a one-off Kaniko Job named `build-ihv-map-dagster-<tag>-<time>`.
+4. Kaniko builds the image from `/workspace/ingestion/dagster/k8s/Dockerfile.dagster` and
+   pushes it to `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:<tag>`.
 5. [../k8s/jobs/wait_job.sh](../k8s/jobs/wait_job.sh) waits for the build Job to complete.
 6. The script verifies the pushed manifest and runs the published image in an isolated Job.
    After its sorting imports pass, the script prints immutable `MAP_DAGSTER_IMAGE`, audit-tag
@@ -2731,7 +2731,7 @@ the repository root. Local-development steps change directories explicitly.
 
 ### Service image builds
 
-Use the checked-in helpers rather than a local Docker build or a direct Kaniko registry push:
+Use the checked-in helpers rather than a local Docker build or a hand-written Kaniko Job:
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \

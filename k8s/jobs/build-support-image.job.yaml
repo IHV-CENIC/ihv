@@ -1,4 +1,4 @@
-# In-cluster Kaniko Job for building a support image archive, then pushing it with Skopeo.
+# In-cluster Kaniko Job that builds a support image and pushes it to the registry.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -87,24 +87,35 @@ spec:
             limits:
               cpu: "200m"
               memory: "4Gi"
+      containers:
         - name: kaniko-build
           image: __KANIKO_IMAGE__
           imagePullPolicy: IfNotPresent
+          env:
+            # The slim executor sets no DOCKER_CONFIG. Without it Kaniko never reads the
+            # registry secret and pushes anonymously, which the registry refuses.
+            - name: DOCKER_CONFIG
+              value: /kaniko/.docker
+            # Each layer goes up in one PATCH, and HTTP/1.1 sent a 4 GB layer at 10.6 MB/s
+            # where HTTP/2 sent 6.3 MB/s.
+            - name: GODEBUG
+              value: http2client=0
           args:
             - --dockerfile=/workspace/__DOCKERFILE__
             - --context=dir:///workspace
             - --destination=__DESTINATION_IMAGE__
-            - --no-push
-            - --tarPath=/image-tar/image.tar
+            # Kaniko otherwise keeps each compressed layer in memory, and a 4 GB layer
+            # passed the 8 GiB limit of a probe.
+            - --compressed-caching=false
+            - --push-retry=3
             - --snapshot-mode=redo
             - --use-new-run
-            - --reproducible
             - --verbosity=info
           volumeMounts:
+            - name: docker-config
+              mountPath: /kaniko/.docker
             - name: src
               mountPath: /workspace
-            - name: image-tar
-              mountPath: /image-tar
           resources:
             requests:
               cpu: "4"
@@ -112,37 +123,6 @@ spec:
             limits:
               cpu: "4"
               memory: "32Gi"
-      containers:
-        - name: image-publish
-          image: __IMAGE_ARCHIVE_PUBLISHER_IMAGE__
-          imagePullPolicy: IfNotPresent
-          command: ["/usr/local/bin/publish-image-archive"]
-          env:
-            - name: IMAGE_ARCHIVE_PATH
-              value: /image-tar/image.tar
-            - name: IMAGE_ARCHIVE_REFERENCE
-              value: __DESTINATION_IMAGE__
-            - name: DESTINATION_IMAGE
-              value: __DESTINATION_IMAGE__
-            - name: REGISTRY_AUTH_FILE
-              value: /docker-config/config.json
-            - name: IMAGE_PUBLISH_ATTEMPT_TIMEOUT
-              # CUDA archives can still make steady upload progress after one hour.
-              value: 2h
-            - name: IMAGE_PUBLISH_PARALLEL_COPIES
-              value: "1"
-          volumeMounts:
-            - name: docker-config
-              mountPath: /docker-config
-            - name: image-tar
-              mountPath: /image-tar
-          resources:
-            requests:
-              cpu: "2"
-              memory: "4Gi"
-            limits:
-              cpu: "2"
-              memory: "4Gi"
       volumes:
         - name: docker-config
           secret:
@@ -151,6 +131,4 @@ spec:
               - key: .dockerconfigjson
                 path: config.json
         - name: src
-          emptyDir: {}
-        - name: image-tar
           emptyDir: {}

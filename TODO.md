@@ -268,19 +268,28 @@ done.
       GiB. The next review pipeline rebuilds every image once.
       [Record](tmp/tasks/dev/kaniko-sizing-1213/README.md)
 
-<!-- working-on: Push in-cluster image builds directly from Kaniko -->
+<!-- working-on: Move the RUN steps of the guarded trainer runtime into a pinned runtime base -->
 
-- [/] Push in-cluster image builds directly from Kaniko, and remove the tar and publisher step.
-  With `--tarPath`, Kaniko downloads every base layer again, which took 21.7 of the 31 minutes
-  of the gsplat build on December 13. On December 13 a probe pushed a 4 GB layer of random data
-  directly in 6 minutes 16 seconds. The largest runtime layer is 3.75 GB. Three changes made it
-  work. `DOCKER_CONFIG=/kaniko/.docker` lets the slim executor read our registry secret.
-  `--compressed-caching=false` stops the OOM kill at 8 GiB. `GODEBUG=http2client=0` uses
-  HTTP/1.1, which sent at 10.6 MB/s, and HTTP/2 sent at 6.3 MB/s. The change goes into
-  `splat/k8s/jobs/build-train-image.job.yaml`, `splat/k8s/jobs/build-colmap-image.job.yaml`,
-  and `k8s/jobs/build-support-image.job.yaml`. Wait: our OK to reverse the rule that direct
-  Kaniko pushes stay unsupported, and to delete the probe tags `kaniko-push-probe:a3-1213` and
-  `b3-1213` (about 4 GB each). [Record](tmp/tasks/k8s/kaniko-direct-push-1213/README.md)
+- [/] Move the RUN steps of the guarded trainer runtime into a pinned runtime base, so that
+  Kaniko skips the base unpack for a code-only build. Now each trainer build unpacks the 10 GB
+  base because `Dockerfile.runtime` has RUN steps. Static tests replace the build checks. Next:
+  build `Dockerfile.runtime-base` once on `splat-trainer@sha256:1bb2b7a7…`, then build the
+  runtime on that digest and check that Kaniko logs "Skipping unpacking as no commands require
+  it". [Record](tmp/tasks/k8s/kaniko-direct-push-1213/README.md)
+
+- [x] Push in-cluster image builds directly from Kaniko, and remove the tar and publisher step.
+      On December 13 a probe pushed a 4 GB layer of random data directly in 6 minutes 16
+      seconds. Three changes made it work. `DOCKER_CONFIG=/kaniko/.docker` lets the slim
+      executor read our registry secret. `--compressed-caching=false` stops the OOM kill at 8
+      GiB. `GODEBUG=http2client=0` uses HTTP/1.1, which sent at 10.6 MB/s, and HTTP/2 sent at
+      6.3 MB/s. Done December 14. `splat/k8s/jobs/build-train-image.job.yaml`,
+      `splat/k8s/jobs/build-colmap-image.job.yaml`, and `k8s/jobs/build-support-image.job.yaml`
+      now build and push in one Kaniko container. The first direct trainer build took 33.8
+      minutes, and the tar route took 50.5. In that build, `--reproducible` took 28.5 minutes
+      to download the 10 GB base again and push it as new blobs. The templates now omit it. The
+      next build pushed in 35 seconds and sent only its 14 new layers. We deleted the probe
+      tags `kaniko-push-probe:a3-1213` and `b3-1213`.
+      [Record](tmp/tasks/k8s/kaniko-direct-push-1213/README.md)
 
 - [x] Give the ThingsBoard Kafka readiness-probe test more time to start its client. In the
       full suite with `-n 8`, `test_kafka_readiness_probe_owns_the_client_process` failed once

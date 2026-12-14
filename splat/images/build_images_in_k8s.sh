@@ -4,7 +4,7 @@ set -euo pipefail
 # Purpose: Configure and sequence COLMAP plus trainer image builds inside Kubernetes with Kaniko.
 # Usage: Set K8S_NAMESPACE and REGISTRY_REPO, configure one build-context credential, then run
 #   ./splat/images/build_images_in_k8s.sh.
-# Environment: Build selection, Git/S3 context, registry, Kaniko, publishing, image-tar, and wait
+# Environment: Build selection, Git/S3 context, registry, Kaniko, and wait
 #   settings are documented below.
 # Inputs/outputs: Reads checked-in Job templates and prints reusable image export statements.
 # Side effects: Applies up to three Kubernetes build Jobs and optionally waits for completion.
@@ -16,7 +16,7 @@ set -euo pipefail
 # Required env vars or explicit profile values:
 #   K8S_NAMESPACE
 #   REGISTRY_REPO              e.g. registry.example.com/myteam
-#   REGISTRY_SECRET_NAME       registry secret with .dockerconfigjson for Kaniko build auth and image publishing
+#   REGISTRY_SECRET_NAME       registry secret with .dockerconfigjson for Kaniko pulls and pushes
 #                              (GitLab registry auth exchanges these creds at /jwt/auth)
 #                              (default: gitlab-registry-push)
 # Optional env vars:
@@ -56,13 +56,9 @@ set -euo pipefail
 #   COLMAP_S3_CONTEXT_KEY      optional S3 override for the COLMAP tarball when using s3 mode
 #   Trainer repo-clone builds use `splat/images/splat-trainer`; S3 trainer tarballs are
 #   extracted at the archive root. Colmap keeps using `splat/`.
-#   IMAGE_TAR_PVC_NAME         optional PVC name used to store `/workspace/image.tar` off the
-#                              build context volume while preserving the same in-pod path for
-#                              publishing and relay recovery
 #   KANIKO_IMAGE               executor image from the shared Kubernetes runtime-image configuration
 #   KANIKO_REGISTRY_MIRROR     registry mirror for Docker Hub pulls (default: mirror.gcr.io)
 #   KANIKO_IMAGE_DOWNLOAD_RETRY retry count for base image pulls and layer extraction (default: 3)
-#   IMAGE_ARCHIVE_PUBLISHER_IMAGE  immutable repo-owned image used for the registry push step
 #   KUBECTL_VALIDATE           set to false to skip kubectl OpenAPI validation on apply
 #   NERFSTUDIO_GIT_REF         forwarded to trainer base image build
 #   TORCH_CUDA_INDEX_URL       forwarded to trainer base image build
@@ -128,11 +124,9 @@ GIT_CLONE_SSH_SECRET_NAME="${GIT_CLONE_SSH_SECRET_NAME:-}"
 S3_CONTEXT_BUCKET="${S3_CONTEXT_BUCKET:-}"
 S3_CONTEXT_KEY="${S3_CONTEXT_KEY:-}"
 COLMAP_S3_CONTEXT_KEY="${COLMAP_S3_CONTEXT_KEY:-}"
-IMAGE_ARCHIVE_PUBLISHER_IMAGE="${IMAGE_ARCHIVE_PUBLISHER_IMAGE:-$(image_archive_publisher_default_image)}"
 TAG="${TAG:-$(date +%Y%m%d-%H%M%S)}"
 BUILD_TRAIN_BASE="${BUILD_TRAIN_BASE:-${BUILD_TRAIN}}"
 BUILD_TRAIN_FINAL="${BUILD_TRAIN_FINAL:-${BUILD_TRAIN}}"
-IMAGE_TAR_PVC_NAME="${IMAGE_TAR_PVC_NAME:-}"
 
 if [[ -n "${BUILD_CONTEXT_INPUT:-}${BUILD_CONTEXT_OUTPUT:-}" ]]; then
 	if [[ "${BUILD_COLMAP}" != 1 || "${BUILD_TRAIN_BASE}" != 0 || "${BUILD_TRAIN_FINAL}" != 0 ]]; then
@@ -172,10 +166,6 @@ if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
 	GIT_CLONE_SSH_SECRET_NAME=""
 fi
 configure_splat_image_build_context
-
-if [[ -n "${IMAGE_TAR_PVC_NAME}" ]]; then
-	echo "Using PVC-backed image tar staging: ${IMAGE_TAR_PVC_NAME}" >&2
-fi
 
 run_id="$(date +%Y%m%d-%H%M%S)"
 

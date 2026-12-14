@@ -31,9 +31,8 @@ set -euo pipefail
 #   S3_SECRET_NAME           Secret used for S3 build-context upload
 #   S3_CONTEXT_BUCKET        Bucket for the temporary build-context tarball
 #   S3_CONTEXT_KEY_PREFIX    S3 key prefix for the uploaded build-context tarball
-#   REGISTRY_SECRET_NAME     Registry Secret for image publication auth
+#   REGISTRY_SECRET_NAME     Registry Secret for the Kaniko push
 #   KANIKO_IMAGE             Kaniko executor image
-#   IMAGE_ARCHIVE_PUBLISHER_IMAGE  Canonical image-archive publisher image
 #   SKIP_CONTEXT_UPLOAD      Set to 1 to reuse an existing S3 context object
 #   WAIT_FOR_COMPLETION      Set to 0 to submit the build and return immediately
 
@@ -56,7 +55,6 @@ source "${root}/k8s/images/k8s_image_build_common.sh"
 : "${S3_CONTEXT_BUCKET:=ihv-cenic}"
 : "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
 : "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
-: "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
 : "${SKIP_CONTEXT_UPLOAD:=0}"
 : "${WAIT_FOR_COMPLETION:=1}"
 
@@ -145,8 +143,7 @@ render_placeholder_template \
 	S3_SECRET_NAME "${S3_SECRET_NAME}" \
 	S3_CONTEXT_BUCKET "${S3_CONTEXT_BUCKET}" \
 	S3_CONTEXT_KEY "${s3_context_key}" \
-	KANIKO_IMAGE "${KANIKO_IMAGE}" \
-	IMAGE_ARCHIVE_PUBLISHER_IMAGE "${IMAGE_ARCHIVE_PUBLISHER_IMAGE}" >"${job_yaml}"
+	KANIKO_IMAGE "${KANIKO_IMAGE}" >"${job_yaml}"
 
 kubectl -n "${K8S_NAMESPACE}" apply -f "${job_yaml}"
 

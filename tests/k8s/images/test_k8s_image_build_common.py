@@ -188,10 +188,9 @@ def test_splat_build_context_configures_s3_archive_roots() -> None:
 
 
 def test_splat_build_manifest_passes_context_contract_to_template_owner() -> None:
-    """The manifest owner should materialize workspace, tar, S3, and template inputs."""
+    """The manifest owner should materialize workspace, S3, and template inputs."""
 
     proc = run_shell(
-        "IMAGE_TAR_PVC_NAME=\n"
         "REGISTRY_SECRET_NAME=registry-auth\n"
         "GIT_CLONE_URL=\n"
         "GIT_CLONE_REF=\n"
@@ -200,14 +199,13 @@ def test_splat_build_manifest_passes_context_contract_to_template_owner() -> Non
         "active_s3_context_bucket=context-bucket\n"
         "KANIKO_REGISTRY_MIRROR=mirror.example\n"
         "KANIKO_IMAGE_DOWNLOAD_RETRY=3\n"
-        "IMAGE_ARCHIVE_PUBLISHER_IMAGE=publisher:stable\n"
         "K8S_GIT_CLONE_IMAGE=git-clone:stable\n"
         "git_ssh_env_block=\n"
         "git_ssh_volume_block=\n"
         "git_ssh_volume_mount_block=\n"
         "constrain_scene_job_nodes() { cat; }\n"
         "render_kaniko_job_template() {\n"
-        '  printf \'%s\\n\' "$KANIKO_CONTEXT" "$IMAGE_TAR_PATH" '
+        "  printf '%s\\n' \"$KANIKO_CONTEXT\" "
         '"$S3_CONTEXT_BUCKET" "$S3_CONTEXT_KEY" "$*"\n'
         "}\n"
         "render_splat_image_build_job template.yaml build-job image:tag Dockerfile "
@@ -218,7 +216,6 @@ def test_splat_build_manifest_passes_context_contract_to_template_owner() -> Non
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.splitlines() == [
         "/workspace/trainer",
-        "/image-tar/build-job/image.tar",
         "context-bucket",
         "context.tgz",
         "template.yaml build-job image:tag Dockerfile",

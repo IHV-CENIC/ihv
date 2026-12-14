@@ -84,8 +84,6 @@ source "${root}/k8s/images/k8s_runtime_images.sh"
 # shellcheck disable=SC1091
 source "${root}/k8s/images/k8s_image_build_common.sh"
 
-: "${IMAGE_ARCHIVE_PUBLISHER_IMAGE:=$(image_archive_publisher_default_image)}"
-
 k8s_image_require_cmd kubectl
 k8s_image_require_cmd git
 k8s_image_require_cmd python3
