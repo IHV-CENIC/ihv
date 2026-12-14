@@ -2,6 +2,10 @@
 
 ## 2026-12-13
 
+- ThingsBoard stored no LoRaWAN reading newer than 11:17 UTC on December 12. A faulty
+  rule-engine Pod rejected part of the messages, and the failed rows blocked all later replay
+  rows. We saved an extra Mac archive backup, restarted the Pod at 03:40 UTC on December 14,
+  and the replay now drains the backlog.
 - The Mac external cluster monitor and the ChirpStack archive watchdog run in the project venv
   `upload-venv`, not the macOS Python 3.9.6. That venv runs Homebrew Python 3.14.7, and the
   storage installer creates it from Homebrew `python@3.14`.

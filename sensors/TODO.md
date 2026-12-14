@@ -24,14 +24,18 @@ in a fresh checkout.
 - [WAIT] Clear the Mac archive delivery backlog. From 09:22:59 UTC on December 10, each
   `chirpstack-archive` heartbeat fails `delivery-backlog`, and the cluster dead-man fails each
   minute. The backlog cleared at 14:11 UTC on December 11 and returned at 09:23:58 UTC on
-  December 12. The sensor API, InfluxDB, and ThingsBoard still get current data from all 25
-  devices, so the cluster loses no reading. Only the ThingsBoard replay is behind. At 03:06 UTC
-  on December 14, 13,300 ThingsBoard deliveries had no attempt, and 145 had failed up to 494
-  times. Each replay cycle claims 100 rows, and the 62 failed rows that are due again are older
-  than every untried row. So the failed rows fill each cycle, and the untried rows never get a
-  claim. [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md) Wait: our choice
-  between two fixes. One marks the 145 failed rows `blocked`, which changes archive data. The
-  other claims untried rows first, which needs a new replay image on the Mac.
+  December 12. The sensor API and InfluxDB still got current data from all 25 devices. But
+  ThingsBoard stored no LoRaWAN reading newer than 11:17 UTC on December 12. A faulty
+  rule-engine Pod rejected part of the LoRaWAN messages, and the failed rows then blocked every
+  later ThingsBoard row. We saved an extra archive backup and restarted the Pod at 03:40 UTC on
+  December 14. All 145 failed rows then succeeded.
+  [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md) Wait: the replay sends the
+  13,254 remaining rows, near 09:30 UTC on December 14. Then confirm that the heartbeat passes.
+- [ ] Keep failed ThingsBoard rows from blocking the later rows. The replay claims the oldest
+      due row of a sink first, so on December 12 the 145 failed rows took every ThingsBoard
+      claim for about 40 hours. Claim untried rows first, or limit the retried rows in each
+      cycle. This needs a new replay image on the Mac and a restart of the replay service.
+      [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md#cause)
 - [WAIT] Send the summary and exit code of each failed check in the Mac watchdog heartbeat, so
   the cluster keeps the reason for a Mac backup failure. On December 8 the heartbeat named only
   `service-state-backup`, and on December 10 only `delivery-backlog`. Both times the reason

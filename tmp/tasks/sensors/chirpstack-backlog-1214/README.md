@@ -4,6 +4,13 @@ The Mac reinstall approval on December 13 let us read the Mac watchdog log and t
 delivery ledger over SSH. All reads were read-only. Earlier evidence for this backlog is in
 `tmp/tasks/sensors/chirpstack-deadman-1210/` in the main checkout (not tracked).
 
+## Result
+
+ThingsBoard stored no LoRaWAN reading newer than 11:17 UTC on December 12 until 03:46 UTC on
+December 14. The sensor API and InfluxDB got every reading, and the Mac archive kept every
+uplink. A faulty ThingsBoard rule-engine Pod caused the gap. We saved an extra archive backup
+and restarted the Pod at 03:40 UTC on December 14. All 145 failed deliveries then succeeded.
+
 ## Watchdog log
 
 At 03:00:54 UTC on December 14, only `delivery-backlog` failed: 13,416 pending, 1 in
@@ -49,18 +56,38 @@ ThingsBoard deliveries that are not delivered, by retry state:
 
 ## Cause
 
-The replay worker claims one row at a time, up to 100 rows each cycle
-(`sensors/chirpstack/local_archive/replay.py`). The claims rotate among the three sinks, and
-within a sink the oldest due event comes first
-(`sensors/chirpstack/local_archive/delivery_repository.py`). The new InfluxDB and Postgres HTTP
-rows take about 38 claims. The other claims go to ThingsBoard. The 62 failed ThingsBoard rows
-that are due again are older than every untried row, so they take the remaining claims and fail
-again. The 13,300 untried ThingsBoard rows never get a claim, and the backlog grows by about 20
-rows each minute.
+1. Rule-engine Pod `thingsboard-native-rule-engine-76c664f5dc-pxz9d` started at 09:19:15 UTC
+   on December 12 on `k8s-gen4-05.calit2.optiputer.net`. Its tenant actor rejected the LoRaWAN
+   messages of its queue partitions with `RECEIVED INVALID MESSAGE`. It logged 518 in the 15
+   minutes before the restart, and the other Pod, `h52n8`, logged none.
+   [Log excerpt](rule-engine-invalid-sample.log) Kafka lag stayed near 0, so ThingsBoard read
+   each message and then dropped it. The replay post succeeded, but the read-back found no
+   stored value, or the post got HTTP 500.
+2. Within a sink, the replay claims the oldest due row first
+   (`sensors/chirpstack/local_archive/delivery_repository.py`). The 145 failed rows were the
+   oldest ThingsBoard rows, and at least 62 of them were due again at each cycle. So they took
+   every ThingsBoard claim, and the 13,300 later rows got no attempt. This stopped ThingsBoard
+   delivery for every LoRaWAN device, also for the devices of the healthy Pod.
 
-## Fix options
+The PurpleAir devices (profile `air-quality`) kept their ThingsBoard data, because they do not
+use the Mac replay.
 
-1. Mark the 145 failed rows `blocked`. This changes archive data on the Mac, so it needs our
-   explicit approval for each change.
-2. Claim untried rows before retried rows, or limit the retried rows in each cycle. This needs a
-   code change, a new replay image on the Mac, and a restart of the replay service.
+## Fix on December 14
+
+1. At 03:40:43 UTC we started an extra run of the Mac archive backup. It finished at 03:56:35
+   UTC with `chirpstack_integration-20261214T034043Z.dump.age` (903,047,321 bytes), and the
+   runner verified the remote SHA-256. The file holds every uplink through 03:40 UTC and the
+   delivery ledger.
+2. At 03:40:52 UTC we deleted Pod `pxz9d`. Its replacement, `zjglj`, was ready at 03:46:36 UTC.
+   It logged no invalid message, and its timeouts stopped after the startup minute 03:47.
+3. By 03:56 UTC all 145 failed rows were delivered. 13,254 rows waited, the oldest from 11:16
+   UTC on December 12. The replay delivers about 40 rows each minute: 1.2 seconds for each
+   row, and a 30-second pause after each 100-row batch. So it should finish near 09:30 UTC on
+   December 14.
+
+## Follow-ups
+
+- The claim order still lets failed rows block all later rows of a sink. The fix claims untried
+  rows first, or limits the retried rows in each cycle. It needs a new replay image on the Mac.
+- The `delivery-backlog` alert named only counts. The ThingsBoard error stayed in the replay
+  log on the Mac.
