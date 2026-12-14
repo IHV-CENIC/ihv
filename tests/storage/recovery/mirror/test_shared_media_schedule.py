@@ -13,10 +13,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from storage.recovery.mirror import shared_media_writer as writer
 from storage.recovery.mirror import shared_media_mirror as mirror
 from storage.recovery.mirror import shared_media_rounds as rounds
 from storage.recovery.mirror import shared_media_schedule as schedule
+from storage.recovery.mirror import shared_media_writer as writer
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 

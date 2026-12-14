@@ -6,56 +6,20 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 
 import pytest
 
 from storage.recovery.mirror import shared_media_destination as dest
-from storage.recovery.mirror import shared_media_writer as writer
 from storage.recovery.mirror import shared_media_mirror as mirror
 from storage.recovery.mirror import shared_media_proofs as proof_store
-
-ALL_FILES = {
-    "IHV/SORTED/image.dat",
-    "IHV_UPLOAD/# retained.txt",
-    "IHV_UPLOAD/; retained.txt",
-    "IHV_UPLOAD/ leading and trailing ",
-    "IHV_UPLOAD/zero",
-}
-
-
-@pytest.fixture
-def source(tmp_path: Path) -> Path:
-    root = tmp_path / "source"
-    (root / "IHV/SORTED/empty").mkdir(parents=True)
-    (root / "IHV_UPLOAD").mkdir()
-    for name, content in {
-        "IHV/SORTED/image.dat": b"image original",
-        "IHV_UPLOAD/# retained.txt": b"hash name",
-        "IHV_UPLOAD/; retained.txt": b"semicolon name",
-        "IHV_UPLOAD/ leading and trailing ": b"spaces",
-        "IHV_UPLOAD/zero": b"",
-    }.items():
-        (root / name).write_bytes(content)
-    return root
-
-
-@pytest.fixture(autouse=True)
-def real_rclone() -> None:
-    assert shutil.which("rclone"), "The native file-copy tests require rclone."
-
-
-def copy(source: Path, destination: Path, **options) -> dict:
-    return writer.copy_media(
-        source,
-        destination,
-        minimum_files=1,
-        minimum_bytes=1,
-        reserve_bytes=0,
-        bwlimit="off",
-        **options,
-    )
+from storage.recovery.mirror import shared_media_writer as writer
+from tests.support.shared_media_test_support import (
+    SOURCE_FILES,
+    copy as copy,
+    real_rclone as real_rclone,
+    source as source,
+)
 
 
 def record_reads(monkeypatch: pytest.MonkeyPatch, *, fail_hashsum: int = 0) -> list:
@@ -76,6 +40,9 @@ def record_reads(monkeypatch: pytest.MonkeyPatch, *, fail_hashsum: int = 0) -> l
 
     monkeypatch.setattr(dest, "run_rclone", record)
     return calls
+
+
+ALL_FILES = set(SOURCE_FILES)
 
 
 def hashed(calls: list) -> set[str]:

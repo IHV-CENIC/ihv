@@ -15,6 +15,7 @@ from threading import Barrier, Event
 import pytest
 
 from storage.recovery.mirror import shared_media_writer as writer
+from tests.support.shared_media_test_support import copy
 from storage.recovery.mirror import shared_media_mirror as mirror
 from storage.recovery.mirror import shared_media_verification as proof
 
@@ -104,15 +105,14 @@ def test_missing_remote_proof_preserves_previous_success(tmp_path: Path) -> None
     (source / "IHV_UPLOAD").mkdir()
     (source / "IHV" / "capture.dat").write_bytes(b"payload")
     destination = tmp_path / "east"
-    kwargs = dict(minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off")
-    writer.copy_media(source, destination, **kwargs)
+    copy(source, destination)
     pointer = destination / mirror.CONTROL / "latest-success.json"
     original = pointer.read_bytes()
     # A changed file has no stored proof, so the run must wait for remote reports.
     (source / "IHV" / "capture.dat").write_bytes(b"replacement")
     session = proof.RelayConfig(SESSION, "west-uid", "east-uid", 1, 1, timeout=0.1)
     with pytest.raises(TimeoutError, match="checksum reports"):
-        writer.copy_media(source, destination, verification_relay=session, **kwargs)
+        copy(source, destination, verification_relay=session)
     assert pointer.read_bytes() == original
 
 
@@ -213,9 +213,7 @@ def test_parallel_copy_rechecks_only_changed_paths(
     changed.write_bytes(b"older version")
     stable = source / "IHV" / "stable.dat"
     stable.write_bytes(b"verified once")
-    first = writer.copy_media(
-        source, destination, minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off"
-    )
+    first = copy(source, destination)
     # A rewrite makes each stored proof invalid, so round one must check both paths.
     for path in (changed, stable):
         path.write_bytes(path.read_bytes())
@@ -322,8 +320,7 @@ def test_wrong_east_mount_cannot_qualify_copy(tmp_path: Path) -> None:
     original = source / "IHV" / "capture"
     original.write_bytes(b"good")
     (wrong / "IHV" / "capture").write_bytes(b"good")
-    params = dict(minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off")
-    writer.copy_media(source, destination, **params)
+    copy(source, destination)
     pointer = destination / mirror.CONTROL / "latest-success.json"
     old_pointer = pointer.read_bytes()
     corrupt = destination / "IHV" / "capture"
@@ -340,7 +337,7 @@ def test_wrong_east_mount_cannot_qualify_copy(tmp_path: Path) -> None:
             proof.read_shards, source, relay, SESSION, "west", "west-uid", 0, timeout=3
         )
         with pytest.raises(TimeoutError, match="checksum reports"):
-            writer.copy_media(source, destination, verification_relay=config, **params)
+            copy(source, destination, verification_relay=config)
         with pytest.raises(ValueError, match="writer's destination"):
             bad_reader.result(timeout=4)
         with pytest.raises(RuntimeError, match="closed without completing"):

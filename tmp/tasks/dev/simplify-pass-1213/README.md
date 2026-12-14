@@ -96,7 +96,8 @@ the decision it needs.
         decoding. The `jobs.py` split stays open: the module has 478 lines and one role.
 19. [ ] Fold three single-use sensor inventory helpers into their commands.
 20. [ ] Split `sensors/thingsboard/gdd/block_plan.py` into plan and report.
-21. [ ] Shared fixtures for the three shared-media mirror test files.
+21. [x] Shared fixtures for the three shared-media mirror test files (slice 11). The tests
+    also split by production owner after slice 10.
 22. [x] `rotate_operator_read_token._write_probe_status` posts its write probe without the
         context's TLS settings, while every other call of the rotation uses them (slice 7).
         `post_bytes`, `post_payload`, and `post_line_protocol` take an optional TLS context, and
@@ -201,6 +202,13 @@ the decision it needs.
   copy the two new files. The tests patch `dest.run_rclone` and call `writer.copy_media`. 680
   storage recovery tests passed before and after. A copy and readback from only the staged
   files passed in flat-script mode. 2,794 storage, dev, and k8s tests and the Mypy gate passed.
+
+- Slice 11: three shared-media test files each wrote the same source tree, checked for rclone,
+  and called `copy_media` with the same defaults. `tests/support/shared_media_test_support.py`
+  now owns them. `test_shared_media_mirror.py` (887 lines) split by the owners of slice 10:
+  writer, destination, readback, and manifest tests. The same 215 test IDs passed before and
+  after. By AST, only the shard fixture and three relay tests changed, and each one now calls
+  the shared `copy`.
 
 ## Images and Mac bundles with changed code
 

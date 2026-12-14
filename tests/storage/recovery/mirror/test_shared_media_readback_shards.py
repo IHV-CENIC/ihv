@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
@@ -13,16 +12,14 @@ import pytest
 import yaml
 
 from storage.recovery.mirror import shared_media_destination as dest
-from storage.recovery.mirror import shared_media_writer as writer
 from storage.recovery.mirror import shared_media_mirror as mirror
+from tests.support.shared_media_test_support import (
+    copy as copy,
+    real_rclone as real_rclone,
+)
 
 SHARDS = 4
 READER = Path("storage/k8s/ihv-data-cephfs-east-readback.job.yaml")
-
-
-@pytest.fixture(autouse=True)
-def real_rclone() -> None:
-    assert shutil.which("rclone"), "The native file-copy tests require rclone."
 
 
 @pytest.fixture
@@ -35,9 +32,7 @@ def copied(tmp_path: Path) -> tuple[Path, dict]:
     (source / "IHV/empty").mkdir()
     (source / "IHV_UPLOAD").mkdir()
     destination = tmp_path / "east"
-    result = writer.copy_media(
-        source, destination, minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off"
-    )
+    result = copy(source, destination)
     return destination, result
 
 

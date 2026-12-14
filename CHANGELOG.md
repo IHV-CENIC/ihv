@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- The shared-media mirror tests share one source tree, rclone check, and copy helper in
+  `tests/support/shared_media_test_support.py`. The mirror test file split into writer,
+  destination, readback, and manifest tests.
 - The shared-media mirror code is now three modules. `shared_media_writer.py` copies and proves
   the files, `shared_media_mirror.py` keeps the readback and the command, and
   `shared_media_destination.py` holds the lock and the checksum comparison that both use. The
