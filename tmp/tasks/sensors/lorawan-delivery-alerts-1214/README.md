@@ -207,7 +207,7 @@ needs more than 10 in 5 minutes. Both Pods showed 0 retries, 0 failed messages, 
 scripts. The commit message rounds the timeout rate to 0.2 a minute, and the counts here are
 exact.
 
-### Deploy
+### Rule-engine deploy
 
 We applied `rule-engine-monitoring.yaml` at 07:59:59 UTC. A probe Pod read both Prometheus
 replicas at 08:00 UTC:
