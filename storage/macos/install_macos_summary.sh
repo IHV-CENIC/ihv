@@ -111,6 +111,24 @@ Watch logs:
     tail -f ${MACOS_INSTALL_LOGS_DIR}/ihv-upload-bisync.log
 EOF
             ;;
+        media-landing)
+            cat <<EOF
+
+Installation complete.
+
+Agent installed:
+    com.ihv.media-landing - copies new IHV-UPLOAD files to s3://${S3_BUCKET}/${s3_prefix}/
+                            every 5 minutes, once they stop changing
+
+The first walk of each tree seeds its ledger from the last successful nightly run.
+
+State for the Mac archive watchdog:
+    \${HOME}/Library/Application Support/IHV/media-landing-state.json
+
+Watch logs:
+    tail -f ${MACOS_INSTALL_LOGS_DIR}/media-landing.log
+EOF
+            ;;
         all)
             cat <<EOF
 

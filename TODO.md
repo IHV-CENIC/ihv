@@ -32,7 +32,8 @@ done.
   within 15 minutes, check every Mac Studio tree, and stop every sync and cleanup tool from
   deleting or replacing media. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
   - [/] Land new media from both `IHV-UPLOAD` trees in S3 within 15 minutes, with a ledger, a
-    state file, and a watchdog check. Next: build the launchd job.
+    state file, and a watchdog check. Next: deploy the landing agent to the Mac, then add the
+    watchdog check.
   - [ ] Check every Mac Studio tree: Nextcloud chunks on the NVMe and external drives, sidecars
         without media, media in a Trash, and new files in the holding folders. The audit now
         scans only the external `_unsorted` tree, so it sees 6 of the 12 chunk files.

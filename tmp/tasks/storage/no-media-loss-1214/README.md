@@ -57,14 +57,22 @@ The S3 bucket keeps every version (no lifecycle rule), and the East mirror only 
   A ledger finds a folder moved in from the same volume, which a change-time window misses.
 - It copies the selected files to `IHV_UPLOAD/<path>` with rclone, then records each file in
   the ledger. The ledger is on the internal disk.
-- The first run seeds the ledger with each file whose inode change time is before the start of
-  the last successful nightly run. The nightly owns those files.
-- It holds the local media-tree lock while it selects and copies. When the lock is busy, it
-  skips the run and records the holder.
+- The first walk of the external tree seeds the ledger with each file whose inode change time
+  is before the start of the last successful nightly run. The nightly uploads that tree, so it
+  owns those files. A folder that the seed walk cannot read stops the seed.
+- The NVMe tree never seeds, because the nightly does not read it. It waits for the external
+  seed, and then it lands each file version that the ledger does not have.
+- It holds the local media-tree lock only while it walks and selects. When the lock is busy, it
+  skips the run and records the holder. It copies after it releases the lock, so a long upload
+  does not block bisync or the nightly.
 - It does not take the S3 inventory lock. It only adds objects and versions, like the copy-only
   nightly, and the Dagster reports hold that lock from 03:00 UTC each night.
-- It writes a state file. A watchdog check fails when the last success is more than 60 minutes
-  old, or when a settled file has waited more than 60 minutes.
+- It writes a state file with the status, the counts, the last success, and the last complete
+  walk of each tree. A settled file lands in the run that finds it, so the age of the last
+  success limits how long new media waits.
+- A watchdog check fails when the last success is more than 60 minutes old or the external
+  tree's last walk is too old. That slice also decides how a skip counts while bisync or the
+  nightly holds the lock for a long time.
 
 ### 2. Check every Mac Studio tree
 

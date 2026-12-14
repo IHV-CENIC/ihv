@@ -57,10 +57,12 @@ macos_install_warn_missing_prerequisites() {
     local install_cephfs_agent="$2"
     local install_nightly_agent="$3"
     local install_upload_bisync_agent="$4"
+    local install_media_landing_agent="$5"
     local missing=()
 
     if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 || \
-        "${install_nightly_agent}" -eq 1 || "${install_upload_bisync_agent}" -eq 1 ]] && \
+        "${install_nightly_agent}" -eq 1 || "${install_upload_bisync_agent}" -eq 1 || \
+        "${install_media_landing_agent}" -eq 1 ]] && \
         ! command -v rclone >/dev/null 2>&1; then
         missing+=("rclone  (rerun with --install-rclone or install from rclone.org)")
     fi
@@ -272,6 +274,29 @@ macos_install_upload_bisync_payload() {
         return 1
     fi
     macos_install_plist "com.ihv.ihv-upload-bisync.plist.tpl"
+}
+
+macos_install_media_landing_payload() {
+    local venv_python="${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv/bin/python3"
+    local landing_module="${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/landing/media_landing.py"
+
+    # The landing agent runs with the nightly payload's venv and upload credentials.
+    if [[ ! -x "${venv_python}" ]]; then
+        echo "ERROR: media landing uses ${venv_python}. Install the nightly payload first." >&2
+        return 1
+    fi
+    macos_install_copy_wrapper_script "run-media-landing.sh"
+    macos_install_local_operation_lock_runtime
+    mkdir -p "$(dirname "${landing_module}")"
+    cp "${MACOS_INSTALL_REPO_ROOT}/common/io/json_helpers.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/landing/media_landing.py" "${landing_module}"
+    if [[ ! -f "${landing_module}" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py" ]]; then
+        echo "ERROR: media-landing payload was not installed completely." >&2
+        return 1
+    fi
+    macos_install_plist "com.ihv.media-landing.plist.tpl"
 }
 
 macos_install_load_agent() {

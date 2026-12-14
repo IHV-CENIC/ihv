@@ -2,6 +2,11 @@
 
 ## 2026-12-14
 
+- Added the Mac Studio media-landing agent. Every 5 minutes it copies each new `IHV-UPLOAD`
+  file to S3 once the file stops changing, so new media no longer waits a day for the nightly.
+  Only the external tree, which the nightly uploads, seeds its ledger, and the NVMe tree waits
+  for that seed. It never moves or deletes a file.
+  [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
 - Add the held-out stage `ingestion/workflows/splat_holdout_audit.py`, the first i360
   ground-patch step that takes its rules and view roles as parameters. It scores held-out views
   against training-only tracks and gates the patch by view direction. On the persisted B North

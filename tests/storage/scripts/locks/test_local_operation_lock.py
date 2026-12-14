@@ -104,3 +104,63 @@ def test_local_operation_lock_serializes_execed_commands(tmp_path: Path) -> None
         cwd=REPO_ROOT,
     )
     assert acquired.returncode == 0
+
+
+def test_hold_lock_excludes_other_operations_inside_one_process(tmp_path: Path) -> None:
+    """Hold the lock for a ``with`` block, name the holder, and release it on exit."""
+
+    from storage.scripts.locks.local_operation_lock import hold_lock
+
+    lock_file = tmp_path / "media-tree-operation.lock"
+    with hold_lock(lock_file, operation="media-landing", wait_seconds=1, poll_seconds=0.02):
+        assert (
+            json.loads(lock_file.read_text(encoding="utf-8"))["operation"] == "media-landing"
+        )
+        blocked = subprocess.run(
+            [
+                *LOCK_COMMAND,
+                "--lock-file",
+                str(lock_file),
+                "--operation",
+                "nightly-upload",
+                "--wait-seconds",
+                "0.1",
+                "--poll-seconds",
+                "0.02",
+                "--",
+                sys.executable,
+                "-c",
+                "raise SystemExit(0)",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=REPO_ROOT,
+        )
+        assert blocked.returncode == 1
+        assert "media-landing" in blocked.stderr
+
+    with hold_lock(lock_file, operation="nightly-upload", wait_seconds=1, poll_seconds=0.02):
+        assert (
+            json.loads(lock_file.read_text(encoding="utf-8"))["operation"] == "nightly-upload"
+        )
+
+
+def test_hold_lock_reports_the_holder_when_the_wait_ends(tmp_path: Path) -> None:
+    """Raise ``TimeoutError`` with the holder summary, so a caller can record the holder."""
+
+    from storage.scripts.locks.local_operation_lock import hold_lock
+
+    lock_file = tmp_path / "media-tree-operation.lock"
+    with hold_lock(
+        lock_file, operation="ihv-upload-bisync", wait_seconds=1, poll_seconds=0.02
+    ):
+        try:
+            with hold_lock(
+                lock_file, operation="media-landing", wait_seconds=0.05, poll_seconds=0.01
+            ):
+                raise AssertionError("a second holder entered the locked block")
+        except TimeoutError as exc:
+            assert "ihv-upload-bisync" in str(exc)
+        else:
+            raise AssertionError("the busy lock did not raise TimeoutError")

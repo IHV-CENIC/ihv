@@ -766,21 +766,24 @@ local-volume S3 backup agent.
 | `com.ihv.s3-mount.plist.tpl`       | Mounts `s3://ihv-cenic` at `/Volumes/ihv-s3` on login                                                          |
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                                            |
 | `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly                          |
+| `com.ihv.media-landing.plist.tpl`  | Copies each new `IHV-UPLOAD` file to `s3://ihv-cenic/IHV_UPLOAD/` every 5 minutes                              |
 | `ensure-s3-mountpoint.sh`          | Creates the mountpoint and restarts the user agent when the mount is absent or unhealthy                       |
 | `s3_mount_health.sh`               | Bounded local `df` probe for stale, zero-capacity, or `Device not configured` FUSE mounts                      |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                                             |
 | `run-cephfs-mount.sh`              | Called by the cephfs-mount LaunchAgent                                                                         |
 | `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent. Runs pre-upload reconcile, then `upload_ihv_data.sh`                 |
 | `run-ihv-upload-bisync.sh`         | Backup-Mac-only two-way `IHV-UPLOAD` sync between the external staging volume and NVMe                         |
+| `run-media-landing.sh`             | Called by the media-landing LaunchAgent. Runs `storage.scripts.landing.media_landing`                          |
 | `volume_guards.sh`                 | Shared `diskutil` identity check both destructive volume workflows source before touching a disk               |
 
 The `run-*.sh` wrappers document their `launchctl` entrypoints, env-file contract, and failure
 modes inline. We can therefore debug LaunchAgent issues from the script headers without chasing
 the installed plist templates first.
 
-The nightly uploader and `IHV-UPLOAD` bisync agent share one installed
-`storage.scripts.locks.local_operation_lock` runtime. Both wrappers expose the installed
-payload root through `PYTHONPATH` and invoke that package owner directly. The installer stages
+The nightly uploader, the `IHV-UPLOAD` bisync agent, and the media-landing agent share one
+installed `storage.scripts.locks.local_operation_lock` runtime. The nightly and bisync wrappers
+expose the installed payload root through `PYTHONPATH` and invoke that package owner directly.
+The landing job holds the same lock in its own process with `hold_lock`. The installer stages
 its `common.values.time_helpers` dependency so lock metadata retains explicit `+00:00`
 timestamps even when only the bisync agent is installed.
 
@@ -845,6 +848,51 @@ them. It then refreshes their adjacent helpers and package files under `~/Librar
 They do not fall back to a repository checkout. For a manual S3 mount or upload from a
 checkout, use `storage/scripts/s3_mount/mount_s3_local.sh` or
 `storage/scripts/nightly_upload/upload_ihv_data.sh` directly.
+
+### Land new media in S3 within minutes
+
+The nightly upload copies `IHV-UPLOAD` once a day. On the backup Mac, a separate agent copies
+each new file to the same S3 key within minutes. A new capture then never depends on a two-way
+sync folder for a day. Install the nightly payload first, because the agent uses its venv and
+credentials:
+
+```bash
+storage/macos/install.sh --only-nightly
+storage/macos/install.sh --only-media-landing
+```
+
+`com.ihv.media-landing` runs `storage.scripts.landing.media_landing` every 5 minutes. New media
+reaches the NVMe `IHV-UPLOAD` tree first, and bisync copies it to the external tree later. The
+job walks the NVMe tree on each run and the external tree once an hour. It applies the nightly
+raw filters, and a test keeps the two filter lists equal.
+
+A file lands when two conditions are true. Its path, size, and modification time are not in the
+ledger at `~/Library/Application Support/IHV/media-landing.sqlite`. Its inode change time is at
+least 5 minutes old. A card copy keeps the camera's modification and birth times, so only the
+change time shows when a file arrived. The ledger also finds a folder moved in from the same
+volume, because its files keep their old change times.
+
+The first walk of the external tree seeds the ledger. The nightly uploads that tree, so the
+walk records, without a copy, each file whose change time is before the start of the last
+successful nightly run. That walk fails when the nightly state is not `ok` or a folder cannot
+be read. The NVMe tree never seeds, because the nightly does not read it. It waits for the
+external seed, and then it lands each file version that the ledger does not have. A copy that
+bisync made to the other tree has the same path, size, and modification time, so it lands only
+once.
+
+The job copies with `rclone copy --files-from-raw --no-traverse` and the nightly's S3 settings.
+The nightly then finds each landed object current and does not send it again. The job never
+moves or deletes a file or an S3 object. It holds the local media-tree lock only while it walks
+and selects, so a long upload does not block bisync or the nightly. When one of them holds the
+lock for more than 60 seconds, the run skips and records the holder. It does not take the S3
+inventory lock, because it only adds objects and versions.
+
+Each run writes `~/Library/Application Support/IHV/media-landing-state.json`. The file has the
+status (`ok`, `skipped`, or `failing`), the reason, the counts, the start of the last
+successful run, and the time of the last complete walk of each tree. A settled file lands in
+the run that finds it, so the age of the last success limits how long new media waits. A
+missing volume or an unreadable folder fails the run, and the files that the job could read
+still land.
 
 ### Install only the local S3 mount
 
