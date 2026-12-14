@@ -2,6 +2,11 @@
 
 ## 2026-12-14
 
+- Close the ChirpStack East deadline item without a cause, because the stop did not recur. The
+  09:30 UTC run passed in 8 minutes 9 seconds with steady 8 MiB/s rate lines. The daily
+  data-protection check found three East copies that failed after an extra integration dump on
+  a new UTC day, and we added a follow-up to accept the newest complete day.
+  [Check](tmp/tasks/dev/data-protection-check-1214/README.md)
 - Move the three ChirpStack readback tools to `storage/scripts/chirpstack_readback/`, so the
   `storage/scripts` root keeps only `common.sh` and three single tools. The alert-audit-backup
   image and the East readback Job template name the new path. This commit builds that image.

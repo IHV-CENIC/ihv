@@ -424,7 +424,9 @@ done.
   December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes
   deleted the Pods, so no log stayed, and each failure paged.
   [Time limit](tmp/tasks/dev/wal-receipt-time-limit-1210/README.md) The time limit is live from
-  15:45 UTC on December 11. Wait: the coordinated restart in the last subtask.
+  15:45 UTC on December 11. On December 14 at 06:10 UTC a run met two S3 TLS handshake timeouts
+  and stopped at 240 seconds with its result line, and the check saved its log. Wait: the
+  coordinated restart in the last subtask.
   - [x] Stop the run after 240 seconds with a result line, and limit each S3 request to 2
         attempts of at most 35 seconds. The live Job deadline is 600 seconds from 09:25 UTC on
         December 10, so a slow Pod start still leaves time for the run.
@@ -1025,25 +1027,36 @@ done.
         `03d0fcfb` ran on `exp-19-09` from 21:20 to 21:23 UTC on December 10 and passed.
         [First run](tmp/tasks/dev/simplify-rebuild-1210/README.md#8-dagster)
 
-- [WAIT] Find why the first ChirpStack East copy after the Mac delivery stops at its deadline.
-  On December 3, 11, and 13 the 09:30 UTC run stopped at 30 minutes. On December 13 it stopped
-  in its reads of the 1.38 GB Mosquitto backup, which take less than 6 minutes at the 8 MiB/s
-  limit. [Finding](tmp/tasks/sensors/chirpstack-east-deadline-1213/README.md) Wait: the 09:30
-  UTC run on December 14, the first with the rate lines below.
+- [x] Find why the first ChirpStack East copy after the Mac delivery stops at its deadline. On
+      December 3, 11, and 13 the 09:30 UTC run stopped at 30 minutes. On December 13 it stopped
+      in its reads of the 1.38 GB Mosquitto backup, which take less than 6 minutes at the 8
+      MiB/s limit. [Finding](tmp/tasks/sensors/chirpstack-east-deadline-1213/README.md) Closed
+      December 14 without a cause, because the stop did not recur. The 09:30 UTC run passed in
+      8 minutes 9 seconds, and its 15 rate lines show 8 MiB/s through the Mosquitto copy and
+      re-read. The rate lines stay live, and the daily data-protection check reports a later
+      stop with its log.
   - [x] Print one dated `rclone` rate line each minute for each read. The wrapper saves them
         with a stopped run. Live from 11:11:57 UTC on December 13, and the 11:30 UTC run
         passed.
+
+- [ ] Let the ChirpStack East copy use the newest UTC day that has all three dumps. An extra
+      Mac archive backup at 03:40 UTC on December 14 wrote a December 14 integration dump while
+      the other two were from December 13. The copy requires one day for the newest dump of
+      each, so the 04:30 to 08:30 UTC runs failed and alerted until the 09:00 UTC set. Keep the
+      2-day freshness limit that guards East retention, and copy every new file as now.
+      [Check](tmp/tasks/dev/data-protection-check-1214/README.md)
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. Earlier checks:
   [December 10](tmp/tasks/dev/data-protection-check-1210/README.md),
   [December 10 afternoon](tmp/tasks/dev/failed-jobs-1210-pm/README.md),
-  [December 11](tmp/tasks/dev/data-protection-check-1211/README.md) and
-  [December 12](tmp/tasks/dev/data-protection-check-1212/README.md). The December 13 check at
-  09:35 UTC found 5 failed Jobs and no late Job. One was new: an East alert-audit backup whose
-  pull of runtime `322a63b4` stalled until its deadline at 21:46 UTC on December 12. The
-  failed-Job archive kept its events, and the later hourly runs passed.
-  [Check](tmp/tasks/dev/data-protection-check-1213/README.md) Wait: the December 14 run, after
+  [December 11](tmp/tasks/dev/data-protection-check-1211/README.md),
+  [December 12](tmp/tasks/dev/data-protection-check-1212/README.md) and
+  [December 13](tmp/tasks/dev/data-protection-check-1213/README.md). The December 14 check at
+  09:36 UTC found 8 failed Jobs and no late Job. Three ChirpStack East copies failed because an
+  extra integration dump had a new UTC day, and one WAL receipt run stopped at its 240-second
+  limit after S3 TLS timeouts. Later runs of both passed.
+  [Check](tmp/tasks/dev/data-protection-check-1214/README.md) Wait: the December 15 run, after
   the Mac Studio backup at 09:20 UTC.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
