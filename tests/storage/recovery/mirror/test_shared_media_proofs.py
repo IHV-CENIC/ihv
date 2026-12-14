@@ -11,6 +11,8 @@ import subprocess
 
 import pytest
 
+from storage.recovery.mirror import shared_media_destination as dest
+from storage.recovery.mirror import shared_media_writer as writer
 from storage.recovery.mirror import shared_media_mirror as mirror
 from storage.recovery.mirror import shared_media_proofs as proof_store
 
@@ -45,7 +47,7 @@ def real_rclone() -> None:
 
 
 def copy(source: Path, destination: Path, **options) -> dict:
-    return mirror.copy_media(
+    return writer.copy_media(
         source,
         destination,
         minimum_files=1,
@@ -59,7 +61,7 @@ def copy(source: Path, destination: Path, **options) -> dict:
 def record_reads(monkeypatch: pytest.MonkeyPatch, *, fail_hashsum: int = 0) -> list:
     """Record the files that each hash and comparison command reads."""
     calls: list[tuple[str, set[str]]] = []
-    real = mirror.run_rclone
+    real = dest.run_rclone
 
     def record(command: list[str], *, lock_fd: int) -> None:
         if command[0] == "hashsum":
@@ -72,7 +74,7 @@ def record_reads(monkeypatch: pytest.MonkeyPatch, *, fail_hashsum: int = 0) -> l
             calls.append(("checksum", {line[66:] for line in listed}))
         real(command, lock_fd=lock_fd)
 
-    monkeypatch.setattr(mirror, "run_rclone", record)
+    monkeypatch.setattr(dest, "run_rclone", record)
     return calls
 
 
@@ -187,8 +189,8 @@ def test_a_batch_ends_before_a_file_that_would_pass_the_read_time_limit(
     In path order the source files hold 14, 6, 9, 14, and 0 bytes. A file whose estimate
     alone passes the limit is a batch by itself.
     """
-    monkeypatch.setattr(mirror, "_SECONDS_PER_FILE", seconds_per_file)
-    monkeypatch.setattr(mirror, "_BYTES_PER_SECOND", bytes_per_second)
+    monkeypatch.setattr(writer, "_SECONDS_PER_FILE", seconds_per_file)
+    monkeypatch.setattr(writer, "_BYTES_PER_SECOND", bytes_per_second)
     calls = record_reads(monkeypatch)
     result = copy(source, tmp_path / "east", proof_batch_seconds=limit)
     batches = [names for kind, names in calls if kind == "hashsum"]
@@ -223,14 +225,14 @@ def test_a_pass_without_a_relay_reads_the_full_source_inventory_once(
 ):
     """A batch reads only the identities of its own files, so a small batch stays cheap."""
     scans = []
-    real = mirror.scan_source
+    real = writer.scan_source
 
     def record(root: Path, **options) -> tuple:
         if root == source.resolve():
             scans.append(root)
         return real(root, **options)
 
-    monkeypatch.setattr(mirror, "scan_source", record)
+    monkeypatch.setattr(writer, "scan_source", record)
     result = copy(source, tmp_path / "east", proof_batch_files=1)
     # One scan before the seed copy, one after it, and one at the end of the only pass.
     assert len(scans) == 3
@@ -244,7 +246,7 @@ def test_a_file_changed_after_its_check_keeps_only_the_proof_of_its_new_version(
     """A batch records a proof only for a version unchanged from its hash to its comparison."""
     destination = tmp_path / "east"
     changed = "IHV/SORTED/image.dat"
-    original = mirror.run_rclone
+    original = dest.run_rclone
     moved = False
 
     def change(command, **kwargs):
@@ -255,7 +257,7 @@ def test_a_file_changed_after_its_check_keeps_only_the_proof_of_its_new_version(
             (source / changed).write_bytes(b"refreshed overnight")
         return out
 
-    monkeypatch.setattr(mirror, "run_rclone", change)
+    monkeypatch.setattr(dest, "run_rclone", change)
     result = copy(source, destination)
     hashes = [row[1] for row in proof_rows(destination) if row[0] == changed]
     assert hashes == [hashlib.sha256(b"refreshed overnight").hexdigest()]
@@ -268,7 +270,7 @@ def test_a_mismatch_with_an_unchanged_source_fails_without_a_proof(
     """A copy that differs from its unchanged source fails the run and records no proof."""
     destination = tmp_path / "east"
     damaged = "IHV/SORTED/image.dat"
-    original = mirror.run_rclone
+    original = dest.run_rclone
 
     def damage(command, **kwargs):
         out = original(command, **kwargs)
@@ -276,7 +278,7 @@ def test_a_mismatch_with_an_unchanged_source_fails_without_a_proof(
             (destination / damaged).write_bytes(b"damaged destination")
         return out
 
-    monkeypatch.setattr(mirror, "run_rclone", damage)
+    monkeypatch.setattr(dest, "run_rclone", damage)
     with pytest.raises(RuntimeError, match="destination comparison failed"):
         copy(source, destination)
     assert damaged not in {row[0] for row in proof_rows(destination)}
@@ -330,7 +332,7 @@ def test_a_destination_size_change_records_no_proof(source, tmp_path):
     """A destination file whose size no longer matches the source gets no proof."""
     destination = tmp_path / "east"
     copy(source, destination)
-    files, _ = mirror.scan_source(source)
+    files, _ = writer.scan_source(source)
     assert set(proof_store.load_proofs(destination, files)) == ALL_FILES
     (destination / "IHV/SORTED/image.dat").write_bytes(b"longer than the source file")
     proof = {"IHV/SORTED/image.dat": {"size": 14, "sha256": "0" * 64}}
@@ -345,7 +347,7 @@ def test_failed_load_leaves_no_temporary_file(source, tmp_path):
     store = destination / proof_store.STORE
     store.unlink()
     store.mkdir()
-    files, _ = mirror.scan_source(source)
+    files, _ = writer.scan_source(source)
     with pytest.raises(OSError):
         proof_store.load_proofs(destination, files)
     assert not list(store.parent.glob("*.incoming"))

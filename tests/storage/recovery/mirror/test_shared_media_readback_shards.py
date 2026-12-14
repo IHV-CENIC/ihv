@@ -12,6 +12,8 @@ import sys
 import pytest
 import yaml
 
+from storage.recovery.mirror import shared_media_destination as dest
+from storage.recovery.mirror import shared_media_writer as writer
 from storage.recovery.mirror import shared_media_mirror as mirror
 
 SHARDS = 4
@@ -33,7 +35,7 @@ def copied(tmp_path: Path) -> tuple[Path, dict]:
     (source / "IHV/empty").mkdir()
     (source / "IHV_UPLOAD").mkdir()
     destination = tmp_path / "east"
-    result = mirror.copy_media(
+    result = writer.copy_media(
         source, destination, minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off"
     )
     return destination, result
@@ -55,13 +57,13 @@ def test_shards_read_every_receipt_file_exactly_once(copied, monkeypatch):
     destination, result = copied
     receipt = json.loads((destination / result["receipt"]).read_text())
     read_names: list[str] = []
-    run_rclone = mirror.run_rclone
+    run_rclone = dest.run_rclone
 
     def record(command, *, lock_fd):
         read_names.extend(line[66:] for line in Path(command[2]).read_text().splitlines())
         run_rclone(command, lock_fd=lock_fd)
 
-    monkeypatch.setattr(mirror, "run_rclone", record)
+    monkeypatch.setattr(dest, "run_rclone", record)
     reads = _read_shards(destination, result["receipt_sha256"])
 
     assert sorted(read_names) == sorted(receipt["files"])

@@ -14,6 +14,8 @@ from threading import Barrier
 import pytest
 import yaml
 
+from storage.recovery.mirror import shared_media_destination as dest
+from storage.recovery.mirror import shared_media_writer as writer
 from storage.recovery.mirror import shared_media_mirror as mirror
 from tests.support.k8s_manifest_support import (
     manifest_documents,
@@ -44,7 +46,7 @@ def real_rclone() -> None:
 
 
 def copy(source: Path, destination: Path) -> dict:
-    return mirror.copy_media(
+    return writer.copy_media(
         source, destination, minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off"
     )
 
@@ -96,14 +98,14 @@ def test_copy_failure_preserves_previous_success(source, tmp_path, monkeypatch):
     destination = tmp_path / "east"
     copy(source, destination)
     pointer = (destination / ".ihv-mirror/latest-success.json").read_bytes()
-    original = mirror.run_rclone
+    original = dest.run_rclone
 
     def fail(command, **kwargs):
         if command[0] == "copy":
             raise subprocess.CalledProcessError(7, command)
         return original(command, **kwargs)
 
-    monkeypatch.setattr(mirror, "run_rclone", fail)
+    monkeypatch.setattr(dest, "run_rclone", fail)
     with pytest.raises(subprocess.CalledProcessError):
         copy(source, destination)
     assert (destination / ".ihv-mirror/latest-success.json").read_bytes() == pointer
@@ -112,7 +114,7 @@ def test_copy_failure_preserves_previous_success(source, tmp_path, monkeypatch):
 def test_changed_source_never_publishes_success(source, tmp_path, monkeypatch):
     """Publish no success pointer while the source changes on every attempt."""
     destination = tmp_path / "east"
-    original = mirror.run_rclone
+    original = dest.run_rclone
 
     def mutate(command, **kwargs):
         out = original(command, **kwargs)
@@ -120,7 +122,7 @@ def test_changed_source_never_publishes_success(source, tmp_path, monkeypatch):
             (source / "IHV/SORTED/image.dat").write_bytes(b"changed during receipt")
         return out
 
-    monkeypatch.setattr(mirror, "run_rclone", mutate)
+    monkeypatch.setattr(dest, "run_rclone", mutate)
     with pytest.raises(RuntimeError, match="Source changed"):
         copy(source, destination)
     assert not (destination / ".ihv-mirror/latest-success.json").exists()
@@ -142,7 +144,7 @@ def test_finite_source_changes_reverify_only_changed_files(
     }
     checked = []
     changed_source = False
-    original = mirror.run_rclone
+    original = dest.run_rclone
 
     def move_source():
         nonlocal changed_source
@@ -163,7 +165,7 @@ def test_finite_source_changes_reverify_only_changed_files(
             move_source()
         return out
 
-    monkeypatch.setattr(mirror, "run_rclone", refresh)
+    monkeypatch.setattr(dest, "run_rclone", refresh)
     result = copy(source, destination)
 
     assert checked == [originals, {changed, added}]
@@ -187,7 +189,7 @@ def test_source_deletion_during_inventory_restarts_the_scan(source, tmp_path, mo
     destination = tmp_path / "east"
     removed = source / "IHV_UPLOAD/# retained.txt"
     lstat = Path.lstat
-    rclone = mirror.run_rclone
+    rclone = dest.run_rclone
     copied = False
     removed_once = False
 
@@ -205,7 +207,7 @@ def test_source_deletion_during_inventory_restarts_the_scan(source, tmp_path, mo
             removed.unlink()
         return lstat(path, *args, **kwargs)
 
-    monkeypatch.setattr(mirror, "run_rclone", copy_then_enable_deletion)
+    monkeypatch.setattr(dest, "run_rclone", copy_then_enable_deletion)
     monkeypatch.setattr(Path, "lstat", delete_before_inspection)
     result = copy(source, destination)
 
@@ -218,7 +220,7 @@ def test_source_change_during_repair_rechecks_new_bytes(source, tmp_path, monkey
     """Check the new source bytes when the source changes during a repair copy."""
     destination = tmp_path / "east"
     media = "IHV/SORTED/image.dat"
-    original = mirror.run_rclone
+    original = dest.run_rclone
     repairs = []
 
     def refresh(command, **kwargs):
@@ -230,7 +232,7 @@ def test_source_change_during_repair_rechecks_new_bytes(source, tmp_path, monkey
             (destination / media).write_bytes(b"damaged destination")
         return out
 
-    monkeypatch.setattr(mirror, "run_rclone", refresh)
+    monkeypatch.setattr(dest, "run_rclone", refresh)
     result = copy(source, destination)
 
     assert len(repairs) == 1
@@ -251,7 +253,7 @@ def test_failed_comparison_does_not_reuse_previous_round_report(source, tmp_path
     destination = tmp_path / "east"
     first = "IHV/SORTED/image.dat"
     second = "IHV_UPLOAD/# retained.txt"
-    original = mirror.run_rclone
+    original = dest.run_rclone
     comparisons = 0
 
     def change_then_fail(command, **kwargs):
@@ -272,7 +274,7 @@ def test_failed_comparison_does_not_reuse_previous_round_report(source, tmp_path
             (destination / second).write_bytes(b"incorrect second file")
         return result
 
-    monkeypatch.setattr(mirror, "run_rclone", change_then_fail)
+    monkeypatch.setattr(dest, "run_rclone", change_then_fail)
     with pytest.raises(RuntimeError, match="destination comparison is incomplete"):
         copy(source, destination)
     assert comparisons == 3
@@ -285,7 +287,7 @@ def test_hash_failure_reuses_only_fresh_output_with_explained_gaps(
 ):
     """Reuse failed hash output only on a nonfatal exit, when fresh, with deleted-file gaps."""
     destination = tmp_path / "east"
-    original = mirror.run_rclone
+    original = dest.run_rclone
     missing = "IHV_UPLOAD/# retained.txt"
     removed = source / missing
     interrupted = False
@@ -310,7 +312,7 @@ def test_hash_failure_reuses_only_fresh_output_with_explained_gaps(
             )
         raise subprocess.CalledProcessError(7 if mode == "fatal" else 1, command)
 
-    monkeypatch.setattr(mirror, "run_rclone", disappear)
+    monkeypatch.setattr(dest, "run_rclone", disappear)
     if mode != "removed":
         with pytest.raises(subprocess.CalledProcessError):
             copy(source, destination)
@@ -336,7 +338,7 @@ def test_missing_checksum_result_never_publishes_success(
 ):
     """Publish no success when a hash or comparison report is missing a line."""
     destination = tmp_path / "east"
-    original = mirror.run_rclone
+    original = dest.run_rclone
 
     def omit(command, **kwargs):
         out = original(command, **kwargs)
@@ -345,7 +347,7 @@ def test_missing_checksum_result_never_publishes_success(
             report.write_text("".join(report.read_text().splitlines(keepends=True)[:-1]))
         return out
 
-    monkeypatch.setattr(mirror, "run_rclone", omit)
+    monkeypatch.setattr(dest, "run_rclone", omit)
     with pytest.raises(RuntimeError, match=match):
         copy(source, destination)
     assert not (destination / ".ihv-mirror/latest-success.json").exists()
@@ -385,9 +387,9 @@ def test_the_destination_walk_rejects_unsafe_paths(source, tmp_path, monkeypatch
     def unexpected_transfer(*_args, **_kwargs):
         pytest.fail("Transfer started before destination validation completed.")
 
-    monkeypatch.setattr(mirror, "run_rclone", unexpected_transfer)
+    monkeypatch.setattr(dest, "run_rclone", unexpected_transfer)
     with pytest.raises(ValueError, match="unsafe|link or special file"):
-        mirror.copy_media(
+        writer.copy_media(
             source,
             destination,
             minimum_files=1,
@@ -451,13 +453,13 @@ def test_the_destination_walk_reads_entry_types_without_a_stat_for_each_entry(
     """
     destination = tmp_path.resolve() / "east"
     copy(source, destination)
-    real_scandir, real_scan = os.scandir, mirror.scan_source
+    real_scandir, real_scan = os.scandir, writer.scan_source
 
     def scan_source(root: Path) -> tuple[dict, list[str]]:
         assert root != destination, "The destination must not use the sequential scan."
         return real_scan(root)
 
-    monkeypatch.setattr(mirror, "scan_source", scan_source)
+    monkeypatch.setattr(writer, "scan_source", scan_source)
     monkeypatch.setattr(os, "scandir", lambda *args: _NoStatListing(real_scandir(*args)))
     receipt = copy(source, destination)
     assert (
@@ -484,14 +486,14 @@ def test_the_destination_walk_reads_under_writer_lock(source, tmp_path, monkeypa
         ):
             with (
                 pytest.raises(BlockingIOError),
-                mirror.destination_lock(destination, shared=False),
+                dest.destination_lock(destination, shared=False),
             ):
                 pytest.fail("Destination validation must hold the writer lock.")
             barrier.wait()
         return open_dir(path, flags, *args, **kwargs)
 
     monkeypatch.setattr(os, "open", inspect_open)
-    receipt = mirror.copy_media(
+    receipt = writer.copy_media(
         source,
         destination,
         minimum_files=1,
@@ -511,7 +513,7 @@ def test_source_floor_and_reserve_fail_before_copy(source, tmp_path):
     """Fail before the copy when the source is below its floor or space is below reserve."""
     destination = tmp_path / "east"
     with pytest.raises(ValueError, match="floor"):
-        mirror.copy_media(
+        writer.copy_media(
             source,
             destination,
             minimum_files=100,
@@ -520,7 +522,7 @@ def test_source_floor_and_reserve_fail_before_copy(source, tmp_path):
             bwlimit="off",
         )
     with pytest.raises(RuntimeError, match="space"):
-        mirror.copy_media(
+        writer.copy_media(
             source,
             destination,
             minimum_files=1,
@@ -534,20 +536,20 @@ def test_source_floor_and_reserve_fail_before_copy(source, tmp_path):
 def test_lock_rejects_second_writer_and_survives_inherited_child(tmp_path):
     """Refuse a second writer while the lock or a child that inherited it is alive."""
     destination = tmp_path / "east"
-    with mirror.destination_lock(destination, shared=False) as lock:
+    with dest.destination_lock(destination, shared=False) as lock:
         with pytest.raises(BlockingIOError):
-            with mirror.destination_lock(destination, shared=False):
+            with dest.destination_lock(destination, shared=False):
                 pass
         child = subprocess.Popen(
             [sys.executable, "-c", "import time;time.sleep(1)"], pass_fds=(lock.fileno(),)
         )
     try:
         with pytest.raises(BlockingIOError):
-            with mirror.destination_lock(destination, shared=False):
+            with dest.destination_lock(destination, shared=False):
                 pass
     finally:
         child.wait(timeout=5)
-    with mirror.destination_lock(destination, shared=False):
+    with dest.destination_lock(destination, shared=False):
         pass
 
 
@@ -573,7 +575,7 @@ def test_batch_comparison_opens_only_batch_directories(source, tmp_path, monkeyp
     retained = destination / "IHV/retained-only"
     retained.mkdir(parents=True)
     (retained / "old.txt").write_bytes(b"retained")
-    original = mirror.run_rclone
+    original = dest.run_rclone
     comparisons = 0
 
     def compare_while_blocked(command, *, lock_fd):
@@ -589,7 +591,7 @@ def test_batch_comparison_opens_only_batch_directories(source, tmp_path, monkeyp
         finally:
             retained.chmod(0o755)
 
-    monkeypatch.setattr(mirror, "run_rclone", compare_while_blocked)
+    monkeypatch.setattr(dest, "run_rclone", compare_while_blocked)
     assert copy(source, destination)["files"] == 5
     assert comparisons == 1
     assert (retained / "old.txt").read_bytes() == b"retained"
@@ -603,7 +605,7 @@ def test_writer_comparison_reads_more_files_at_once_than_the_readback(
     On December 5, 32 checkers read East from the writer node 1.4 to 2 times faster than 8.
     """
     destination = tmp_path / "east"
-    original = mirror.run_rclone
+    original = dest.run_rclone
     checkers = []
 
     def record(command, *, lock_fd):
@@ -611,7 +613,7 @@ def test_writer_comparison_reads_more_files_at_once_than_the_readback(
             checkers.append(command[command.index("--checkers") + 1])
         return original(command, lock_fd=lock_fd)
 
-    monkeypatch.setattr(mirror, "run_rclone", record)
+    monkeypatch.setattr(dest, "run_rclone", record)
     copy(source, destination)
     mirror.verify_media(destination)
     assert checkers == ["32", "8"]
@@ -652,7 +654,7 @@ def test_readback_rejects_fifo_before_checksum(source, tmp_path, monkeypatch):
     def unexpected_checksum(*args, **kwargs):
         pytest.fail("The readback must reject the FIFO before starting rclone.")
 
-    monkeypatch.setattr(mirror, "run_rclone", unexpected_checksum)
+    monkeypatch.setattr(dest, "run_rclone", unexpected_checksum)
     with pytest.raises(ValueError, match="The destination file identity differs"):
         mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
 
@@ -674,7 +676,7 @@ def test_readback_rejects_changed_staged_paths(source, tmp_path, monkeypatch):
         report = Path(command[command.index("--combined") + 1])
         report.write_text("".join("= " + line[66:] + "\n" for line in lines))
 
-    monkeypatch.setattr(mirror, "run_rclone", change_staged_paths)
+    monkeypatch.setattr(dest, "run_rclone", change_staged_paths)
     with pytest.raises(RuntimeError, match="The destination comparison is incomplete"):
         mirror.verify_media(destination, expected_receipt_sha256=result["receipt_sha256"])
 

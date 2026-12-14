@@ -42,8 +42,10 @@ the decision it needs.
        User-Agents, warning policies, and the WAL retries. The diagnostics query stays apart,
        because it does not ask for a complete answer. Failure-runtime, s3-mirror, and
        alert-audit-backup images and the Mac bundle.
-4. [ ] One owner for the media suffix sets: named base sets and one `media_kind()`. Each
-       caller keeps its exact set. Sorter list and Dagster image.
+4. [SKIP] One owner for the media suffix sets: named base sets and one `media_kind()`. Each
+       caller keeps its exact set. Sorter list and Dagster image. Blocker: the sets differ by
+       role on purpose. The intake classifier keeps i360 suffixes apart from video, and the GPS
+       evidence set adds containers with embedded tracks. Base sets would share few members.
 5. [ ] One owner for the sorter inventory, and `set_reuse.py` keeps only the reuse decision.
        Keep the strict and the ETag-tolerant comparison. Sorter list.
 6. [x] The sorter entry module owns the steps of one run (slice 2). Five single-caller
@@ -80,7 +82,9 @@ the decision it needs.
     update modules form a tree under `apply_review_actions`, not a cycle. A fold undoes an
     earlier pass.
 14. [ ] One Field Capture Scout-event repository in place of three.
-15. [ ] Fold the GitLab registry access check and v4 client into `gitlab_registry_diagnose`.
+15. [SKIP] Fold the GitLab registry access check and v4 client into `gitlab_registry_diagnose`.
+    Blocker: the dev tools already use `k8s/images/gitlab_registry.py`. Only the 98-line access
+    check could use the v4 URL builders, a small change in dev-only code.
 16. [ ] The last private kubectl wrappers use `common/io/kubectl.py` (ThingsBoard upgrade
         backup and Kafka, weather.gov diagnostics, cluster audit, admin access audit,
         sensor migrations).
@@ -104,17 +108,10 @@ the decision it needs.
     `copy_media` held 238 lines, three closures, and two relay branches in one batch loop.
     `_WriterRun` now holds the run state, the relay and local batch checks, the shared repair
     and recheck, and the receipt publication.
-25. [ ] Split `shared_media_mirror.py` (1,015 lines) into writer, readback, and CLI modules.
-    The writer and the readback share `run_rclone`, `destination_lock`, and `_compare`, so a
-    lower module must own them to avoid a cycle. Tests patch `mirror.run_rclone` 17 times,
-    and the s3-mirror Dockerfile and source list add one file for each new module.
-
-### Deletion candidates (need our approval)
-
-- `install_urllib3_service_account_ssl_context` and its marker in
-  `k8s/runtime/k8s_service_account.py`. Its only caller, the Dagster `sitecustomize.py`, went
-  away in `5ad622ad` on November 29. The mcp repository uses only
-  `build_service_account_ssl_context`.
+25. [x] Split `shared_media_mirror.py` (1,015 lines) into writer, readback, and CLI modules
+    (slice 10). `shared_media_destination.py` owns the lock, `run_rclone`, the checksum lists,
+    and `compare_checksums`. `shared_media_writer.py` owns the copy, and
+    `shared_media_mirror.py` keeps the readback and the command line.
 
 ## Progress
 
@@ -196,6 +193,15 @@ the decision it needs.
   mutation probes failed 1 and 3 tests: repairs without `--ignore-times`, and a relay check
   that drops its repairs.
 
+- Slice 10: `shared_media_mirror.py` had 1,015 lines and three owners: the writer, the
+  readback, and the command line. Both roles used the lock, `run_rclone`, and the checksum
+  comparison, so those moved down into `shared_media_destination.py` to avoid an import
+  cycle. The writer moved to `shared_media_writer.py` (613 lines, one owner). The command and
+  the readback keep the path that the manifests run. The s3-mirror Dockerfile and source list
+  copy the two new files. The tests patch `dest.run_rclone` and call `writer.copy_media`. 680
+  storage recovery tests passed before and after. A copy and readback from only the staged
+  files passed in flat-script mode. 2,794 storage, dev, and k8s tests and the Mypy gate passed.
+
 ## Images and Mac bundles with changed code
 
 - Dagster: slice 1 (`ingestion/odm/direct/`), slice 2 (`ingestion/sorter/`). The Splat
@@ -213,6 +219,7 @@ the decision it needs.
   (`common/io/prometheus.py`, `k8s/monitoring/prometheus_alert_query.py`,
   `k8s/monitoring/external_cluster_monitor.py`,
   `storage/recovery/protection/wal_archive_receipt_check.py`). The s3-mirror image also
-  has slice 9 (`storage/recovery/mirror/shared_media_mirror.py`).
+  has slice 9 (`storage/recovery/mirror/shared_media_mirror.py`) and slice 10 (the new
+  `shared_media_destination.py` and `shared_media_writer.py`).
 - ChirpStack watchdog Mac bundle: slice 6 (`sensors/chirpstack/local_archive/watchdog*.py`).
 - CVAT semantic launcher: slice 8 (`vision/semantic_launcher/controller.py`, `app.py`).

@@ -14,6 +14,7 @@ from threading import Barrier, Event
 
 import pytest
 
+from storage.recovery.mirror import shared_media_writer as writer
 from storage.recovery.mirror import shared_media_mirror as mirror
 from storage.recovery.mirror import shared_media_verification as proof
 
@@ -104,14 +105,14 @@ def test_missing_remote_proof_preserves_previous_success(tmp_path: Path) -> None
     (source / "IHV" / "capture.dat").write_bytes(b"payload")
     destination = tmp_path / "east"
     kwargs = dict(minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off")
-    mirror.copy_media(source, destination, **kwargs)
+    writer.copy_media(source, destination, **kwargs)
     pointer = destination / mirror.CONTROL / "latest-success.json"
     original = pointer.read_bytes()
     # A changed file has no stored proof, so the run must wait for remote reports.
     (source / "IHV" / "capture.dat").write_bytes(b"replacement")
     session = proof.RelayConfig(SESSION, "west-uid", "east-uid", 1, 1, timeout=0.1)
     with pytest.raises(TimeoutError, match="checksum reports"):
-        mirror.copy_media(source, destination, verification_relay=session, **kwargs)
+        writer.copy_media(source, destination, verification_relay=session, **kwargs)
     assert pointer.read_bytes() == original
 
 
@@ -212,7 +213,7 @@ def test_parallel_copy_rechecks_only_changed_paths(
     changed.write_bytes(b"older version")
     stable = source / "IHV" / "stable.dat"
     stable.write_bytes(b"verified once")
-    first = mirror.copy_media(
+    first = writer.copy_media(
         source, destination, minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off"
     )
     # A rewrite makes each stored proof invalid, so round one must check both paths.
@@ -260,8 +261,8 @@ def test_parallel_copy_rechecks_only_changed_paths(
             ]
 
         readers = start_readers(proof_round=1) if one_round else start_readers()
-        writer = workers.submit(
-            mirror.copy_media,
+        copy_future = workers.submit(
+            writer.copy_media,
             source,
             destination,
             minimum_files=1,
@@ -274,7 +275,7 @@ def test_parallel_copy_rechecks_only_changed_paths(
             for reader in readers:
                 reader.result(timeout=8)
             assert consumed_first.wait(8)
-            assert not writer.done()
+            assert not copy_future.done()
             assert not (relay / session / "2" / "ready.json").exists()
             old_report = relay / session / "1" / "west-0.report"
             saved_report = old_report.read_bytes()
@@ -288,7 +289,7 @@ def test_parallel_copy_rechecks_only_changed_paths(
                 old_report.write_bytes(saved_report)
             released.set()
             readers = start_readers(proof_round=2)
-        receipt = writer.result(timeout=15)
+        receipt = copy_future.result(timeout=15)
         for reader in readers:
             reader.result(timeout=15)
 
@@ -322,7 +323,7 @@ def test_wrong_east_mount_cannot_qualify_copy(tmp_path: Path) -> None:
     original.write_bytes(b"good")
     (wrong / "IHV" / "capture").write_bytes(b"good")
     params = dict(minimum_files=1, minimum_bytes=1, reserve_bytes=0, bwlimit="off")
-    mirror.copy_media(source, destination, **params)
+    writer.copy_media(source, destination, **params)
     pointer = destination / mirror.CONTROL / "latest-success.json"
     old_pointer = pointer.read_bytes()
     corrupt = destination / "IHV" / "capture"
@@ -339,7 +340,7 @@ def test_wrong_east_mount_cannot_qualify_copy(tmp_path: Path) -> None:
             proof.read_shards, source, relay, SESSION, "west", "west-uid", 0, timeout=3
         )
         with pytest.raises(TimeoutError, match="checksum reports"):
-            mirror.copy_media(source, destination, verification_relay=config, **params)
+            writer.copy_media(source, destination, verification_relay=config, **params)
         with pytest.raises(ValueError, match="writer's destination"):
             bad_reader.result(timeout=4)
         with pytest.raises(RuntimeError, match="closed without completing"):

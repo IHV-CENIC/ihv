@@ -17,10 +17,16 @@ exact selected file set for recovery. Extra retained files are outside that set.
 
 ## Copy and verification
 
-The [worker](recovery/mirror/shared_media_mirror.py) rejects links, special files and paths
-that its checksum format cannot represent. It requires the `IHV` and `IHV_UPLOAD` directories.
-The production source must contain at least seven TiB of regular files. An incomplete or
-unreadable inventory fails the run before transfer.
+The [command](recovery/mirror/shared_media_mirror.py) runs one of three roles. The copy is in
+[`shared_media_writer.py`](recovery/mirror/shared_media_writer.py), and the proof readers are
+in [`shared_media_verification.py`](recovery/mirror/shared_media_verification.py). The command
+runs the independent readback itself. The copy and the readback use the lock and the checksum
+comparison in [`shared_media_destination.py`](recovery/mirror/shared_media_destination.py).
+
+The worker rejects links, special files and paths that its checksum format cannot represent. It
+requires the `IHV` and `IHV_UPLOAD` directories. The production source must contain at least
+seven TiB of regular files. An incomplete or unreadable inventory fails the run before
+transfer.
 
 Before transfer, the writer checks every destination directory under the exclusive lock with 16
 workers. Each directory listing gives the type of its entries, so a file needs no separate stat
@@ -190,9 +196,9 @@ destination-only readback still qualify the mirror.
 
 Use the matching [East](k8s/ihv-data-cephfs-east-readback.job.yaml) or
 [Pacific](k8s/ihv-data-cephfs-pacific-readback.job.yaml) reader template. Use the producer's
-mirror image digest. For an existing producer with a code mount, compare the worker file
-checksum with the file in the reader image. Set `--expected-receipt-sha256` to the digest from
-the completed producer. Give each diagnostic Job a unique name.
+mirror image digest. For an existing producer with a code mount, compare the checksums of the
+worker files with the files in the reader image. Set `--expected-receipt-sha256` to the digest
+from the completed producer. Give each diagnostic Job a unique name.
 
 The reader mounts only its destination, read-only. It has no West mount, storage credential or
 API token. It verifies the pinned receipt, every selected file's size and complete SHA-256

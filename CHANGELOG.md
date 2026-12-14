@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The shared-media mirror code is now three modules. `shared_media_writer.py` copies and proves
+  the files, `shared_media_mirror.py` keeps the readback and the command, and
+  `shared_media_destination.py` holds the lock and the checksum comparison that both use. The
+  s3-mirror image copies the two new files.
+  ([Guide](storage/shared-media-mirrors.md#copy-and-verification))
 - The Splat trainer's `native_cache_load` record now has `parser_calls` and `parser_seconds`.
   Run b spent 21.5 to 24.6 seconds of setup before each cache load, and the next guarded run
   shows how much of it the Nerfstudio parser takes. It ships with the next guarded runtime

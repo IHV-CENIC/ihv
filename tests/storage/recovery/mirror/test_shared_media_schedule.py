@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from storage.recovery.mirror import shared_media_writer as writer
 from storage.recovery.mirror import shared_media_mirror as mirror
 from storage.recovery.mirror import shared_media_rounds as rounds
 from storage.recovery.mirror import shared_media_schedule as schedule
@@ -376,7 +377,7 @@ def test_scheduled_worker_joins_same_session_from_distinct_job_names(
     def read_shards(_source, _relay, run, _role, _claim, slot, **_options):
         observed["reader"] = run, slot
 
-    monkeypatch.setattr(mirror, "copy_media", copy_media)
+    monkeypatch.setattr(writer, "copy_media", copy_media)
     monkeypatch.setattr(mirror.verification, "read_shards", read_shards)
     monkeypatch.setattr(mirror.os, "statvfs", lambda _: SimpleNamespace(f_flag=os.ST_RDONLY))
     monkeypatch.setenv("IHV_MIRROR_NAMESPACE", "ihv-cenic")
