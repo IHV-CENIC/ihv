@@ -91,7 +91,8 @@ outside this directory.
   `failure_alert_asset_paths` package and `install_launchagent.sh`. It then runs that installer
   on the Mac and sends the environment file on SSH standard input.
   `deploy_external_cluster_monitor.sh`, `deploy_local_archive_watchdog.sh`, and
-  `deploy_local_archive.sh` use it.
+  `deploy_local_archive.sh` use it. The monitor and watchdog runners use the `upload-venv`
+  Python that `storage/macos/install_macos_support.sh` creates, not the macOS Python 3.9.
 
 - `install_launchagent.sh`: runs on the Mac from the synced bundle. It writes the environment
   file with mode 0600 in a 0700 directory and installs the runner and plist. It can run the

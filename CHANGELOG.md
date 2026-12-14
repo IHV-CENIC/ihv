@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- The Mac external cluster monitor and the ChirpStack archive watchdog run in the project venv
+  `upload-venv`, not the macOS Python 3.9.6. That venv runs Homebrew Python 3.14.7, and the
+  storage installer creates it from Homebrew `python@3.14`.
 - Pinned failure runtime `5774be45` on all 41 references, and MCP `96b98af` pins its two
   restart senders. The rclone, Python, and digest probes passed with every alert channel off.
   The 34 live consumers move after 09:11 UTC on December 14. We also reinstalled the Mac

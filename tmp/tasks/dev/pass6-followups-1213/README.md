@@ -76,7 +76,8 @@ The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed 
   staged both bundles in a preflight folder on the Mac. All 34 and 44 files compiled, and both
   entry modules imported. Two synced modules need Python 3.10 or later
   (`prometheus_alert_digest` and `prometheus_alert_query`), but neither entry module loads them.
-  [Preflight](mac/preflight-py39.txt)
+  [Preflight](mac/preflight-py39.txt). After the reinstall, we moved both runners to the
+  project venv `upload-venv`, which runs Homebrew Python 3.14.7, and redeployed both bundles.
 - The new environment files match the installed files for each key and value. We compared
   value hashes, so no secret left the Mac or the cluster.
 - The watchdog deployer read its default QoS cutoff from a `tmp/` record that we deleted on

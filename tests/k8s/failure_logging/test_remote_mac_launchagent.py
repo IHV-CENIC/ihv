@@ -7,6 +7,7 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -52,6 +53,33 @@ def _run_library(
         text=True,
         check=False,
     )
+
+
+MAC_RUNNERS = (
+    "k8s/monitoring/run_external_cluster_monitor.sh",
+    "sensors/chirpstack/local_archive/run_watchdog.sh",
+)
+
+
+@pytest.mark.parametrize("runner", MAC_RUNNERS)
+def test_mac_runners_use_the_project_venv(runner: str) -> None:
+    """Run the Mac agents on the project venv, never on the macOS python3, which is 3.9."""
+
+    text = (ROOT / runner).read_text(encoding="utf-8")
+
+    assert "python=/Users/ihv/Library/Scripts/ihv/upload-venv/bin/python3\n" in text
+    assert 'exec "$python" -m ' in text
+    assert "/usr/bin/python3" not in text
+
+
+def test_project_venv_uses_the_repository_python() -> None:
+    """Create the shared Mac venv from Homebrew's Python of the suite's version."""
+
+    version = f"{sys.version_info.major}.{sys.version_info.minor}"
+    interpreter = f"/opt/homebrew/opt/python@{version}/bin/python{version}"
+    installer = (ROOT / "storage/macos/install_macos_support.sh").read_text(encoding="utf-8")
+
+    assert f'"${{IHV_MAC_PYTHON:-{interpreter}}}" -m venv' in installer
 
 
 def test_install_writes_private_env_installs_files_and_restarts_agent(tmp_path: Path) -> None:

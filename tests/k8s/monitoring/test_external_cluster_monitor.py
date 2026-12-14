@@ -5,10 +5,8 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import replace
 from pathlib import Path
-import socket
 from urllib.error import URLError
 
-import pytest
 
 from k8s.alerting.state import (
     STATUS_FAILING,
@@ -181,19 +179,10 @@ def _seed_status(config: monitor.ClusterMonitorConfig, name: str, status: str) -
     write_state(config.state_file, state)
 
 
-@pytest.mark.parametrize("legacy_socket_timeout", [False, True])
-def test_main_groups_query_timeouts_and_keeps_independent_failure(
-    tmp_path, monkeypatch, legacy_socket_timeout
-):
+def test_main_groups_query_timeouts_and_keeps_independent_failure(tmp_path, monkeypatch):
     """Report one transport failure and the unhealthy value from a readable query."""
 
-    class LegacySocketTimeout(OSError):
-        """Represent the distinct socket exception in Studio's Python 3.9."""
-
-    error: type[OSError] = TimeoutError
-    if legacy_socket_timeout:
-        monkeypatch.setattr(socket, "timeout", LegacySocketTimeout)
-        error = LegacySocketTimeout
+    error = TimeoutError
     config = _config(tmp_path)
     monkeypatch.setattr(monitor.ClusterMonitorConfig, "from_environment", lambda: config)
     monkeypatch.setattr(monitor, "_request_text", lambda *_args, **_kwargs: "OK")

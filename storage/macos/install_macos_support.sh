@@ -3,6 +3,7 @@
 # Purpose: Install macOS launchd assets and prerequisites for IHV storage agents.
 # Usage: Source from storage/macos/install.sh after defining the MACOS_INSTALL_* path settings.
 # Environment: Reads the coordinator's paths and user/group settings; functions receive mode inputs.
+#   IHV_MAC_PYTHON overrides the Homebrew Python 3.14 that creates the project venv.
 # Notes: This owner performs filesystem, sudo, launchctl, and rclone-install side effects.
 
 macos_install_ensure_mount_point() {
@@ -188,8 +189,11 @@ macos_install_local_operation_lock_runtime() {
 macos_install_nightly_payload() {
     local package_file
 
-    # Keep SDK dependencies isolated from Homebrew's managed Python installation.
-    python3 -m venv "${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv"
+    # Keep SDK dependencies isolated from Homebrew's managed Python installation. The Mac
+    # monitor and watchdog runners also use this venv, so it must not fall back to the
+    # macOS python3, which is 3.9.
+    "${IHV_MAC_PYTHON:-/opt/homebrew/opt/python@3.14/bin/python3.14}" -m venv \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv"
     "${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv/bin/python3" -m pip install 'boto3>=1.43.74,<2'
     macos_install_copy_wrapper_script "run-nightly-upload.sh"
     macos_install_copy_wrapper_script "run-checksum-audit.sh"

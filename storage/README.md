@@ -390,8 +390,11 @@ upload. It then runs `rclone copy --no-check-dest --retries 1` for the selected 
 Transfers retain normal integrity checks, use eight workers, and report progress each minute.
 `UPLOAD_CHECKERS` and `UPLOAD_TRANSFERS` override the worker counts. `UPLOAD_PLAN_ONLY=1`
 reports the proposed file count and bytes without transfers. `UPLOAD_METADATA_CACHE_DIR` sets
-the cache location. The installer creates an isolated `upload-venv` with boto3. `UPLOAD_PYTHON`
-can select another Python interpreter with boto3 installed.
+the cache location. The installer creates an isolated `upload-venv` with boto3 from Homebrew
+Python 3.14. `IHV_MAC_PYTHON` selects another base interpreter. `UPLOAD_PYTHON` can select
+another Python interpreter with boto3 installed. The external cluster monitor and the
+ChirpStack archive watchdog also run in this venv, and their runners stop with exit code 2 when
+it is missing.
 
 The nightly upload runs at 02:00 and releases its inventory lock after both copies finish. The
 separate `com.ihv.checksum-audit` LaunchAgent runs on Sunday at 04:00 local time. It uses

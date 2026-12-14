@@ -3,9 +3,14 @@
 # Usage: launchd runs this every minute from com.ihv.chirpstack-archive-watchdog.plist.
 # Environment: IHV_ARCHIVE_WATCHDOG_ENV and IHV_ARCHIVE_WATCHDOG_REPO locate the environment
 #   file and the staged repository bundle.
-# Exit: 2 when the watchdog environment file is missing or unreadable.
+# Exit: 2 when the watchdog environment file is missing or unreadable, or when
+#   the project venv is missing.
 
 set -euo pipefail
+
+# The project venv runs Homebrew Python 3.14, the repository version. The macOS python3 is
+# 3.9. storage/macos/install_macos_support.sh creates the venv.
+python=/Users/ihv/Library/Scripts/ihv/upload-venv/bin/python3
 
 watchdog_env=${IHV_ARCHIVE_WATCHDOG_ENV:-/Users/ihv/.config/ihv/chirpstack-watchdog.env}
 watchdog_repo=${IHV_ARCHIVE_WATCHDOG_REPO:-/Users/ihv/chirpstack-docker/local-archive/repo}
@@ -24,4 +29,9 @@ export PATH=/opt/homebrew/bin:/usr/local/bin:/Applications/Docker.app/Contents/R
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH="$watchdog_repo"
 
-exec /usr/bin/python3 -m sensors.chirpstack.local_archive.watchdog "$@"
+if [[ ! -x "$python" ]]; then
+  echo "Missing the project venv Python: $python" >&2
+  exit 2
+fi
+
+exec "$python" -m sensors.chirpstack.local_archive.watchdog "$@"

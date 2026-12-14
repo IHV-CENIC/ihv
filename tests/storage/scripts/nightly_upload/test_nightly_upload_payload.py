@@ -122,7 +122,6 @@ MACOS_INSTALL_SCRIPTS_DIR="$2/scripts"
 MACOS_INSTALL_AGENT_DIR="$2/agents"
 MACOS_INSTALL_LOGS_DIR="$2/logs"
 mkdir -p "$MACOS_INSTALL_SCRIPTS_DIR" "$MACOS_INSTALL_AGENT_DIR" "$MACOS_INSTALL_LOGS_DIR"
-python3() { "$IHV_TEST_PYTHON" "$@"; }
 source "$1/storage/macos/install_macos_support.sh"
 macos_install_nightly_payload
 """
@@ -134,7 +133,7 @@ macos_install_nightly_payload
     }
     env.update(
         {
-            "IHV_TEST_PYTHON": sys.executable,
+            "IHV_MAC_PYTHON": sys.executable,
             "PYTHONNOUSERSITE": "1",
             "PIP_CONFIG_FILE": os.devnull,
             "PIP_NO_INDEX": "1",
