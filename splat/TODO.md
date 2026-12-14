@@ -55,12 +55,12 @@ done.
       skyline and leaves more sky opacity.
       [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
 
-- [WAIT] Restore or replace the 43 absent Splat evidence folders that open items link.
-  `tmp/tasks/splat/` was absent on December 12. No Git, backup, or worktree copy exists. Wait:
-  our decision on whether the removal was on purpose or a copy exists in a different location.
-  17 items wait on this decision. The West scratch claim keeps 209 Splat work folders, and the
-  pinned images keep the worker scripts.
-  [Search record](../tmp/tasks/splat/evidence-missing-1212/README.md)
+- [x] Restore or replace the 43 absent Splat evidence folders that open items link. Done
+      December 14. We copied the folders back from a MacBook copy whose newest file is from
+      December 6 at 22:24 UTC. All 43 targets exist again, and the 26 records written since
+      December 12 stay unchanged. Notes written in the restored folders between December 7 and
+      12 are not in the copy.
+      [Search record](../tmp/tasks/splat/evidence-missing-1212/README.md)
 
 - [WAIT] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
   panorama, and calibration checks qualify reuse of 548 score maps per model. Run the pinned
@@ -152,14 +152,12 @@ done.
       of 6 independent right-facing views pass.
       [Native evidence](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
 
-- [WAIT] Improve geometric matching on the compact B North i360 right side before retraining.
-  Keep the source frames, poses and reserved captures fixed for the first comparison. Local
-  calibrated pair counts are 139 of 300 on the right and 203 of 300 on the left. Of the 161
-  right-facing pairs that fail verification, 150 have tentative matches. Require the
-  directional coverage screen and independent checks on both sides.
-  [Match audit](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/evidence/match-pair-verification-audit.json)
-  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
-  `tmp/tasks/splat/`.
+- [ ] Improve geometric matching on the compact B North i360 right side before retraining. Keep
+      the source frames, poses and reserved captures fixed for the first comparison. Local
+      calibrated pair counts are 139 of 300 on the right and 203 of 300 on the left. Of the 161
+      right-facing pairs that fail verification, 150 have tentative matches. Require the
+      directional coverage screen and independent checks on both sides.
+      [Match audit](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/evidence/match-pair-verification-audit.json)
 
 - [x] Add generation details, persistent public comments, block and source filters, and
       browser-local visibility to the standalone viewer. Serve published and experimental PLYs
@@ -169,89 +167,91 @@ done.
 - [WAIT] Promote verified drone and Insta360 settings into the shared ingestion workflow.
   Preserve source identity, effective parameters, artifact metadata, and checkpoint recovery.
   Qualify automatic execution on an independent capture for each source.
-  [Reproduction recipes](RECIPES.md) Wait: the capture items below. They wait on our decision
-  on the absent Splat evidence, our viewer reviews, and our approval of one public viewer
-  variant.
+  [Reproduction recipes](RECIPES.md) Wait: the capture items below, our viewer reviews, and our
+  approval of one public viewer variant.
 
-- [WAIT] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
-  produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
-  terminal frame. All batches have masks and feature checkpoints. The first 480-view batch has
-  a saved match database. Its fully registered 48-capture window failed the GPS path check with
-  8.92 m held-out RMS error. Two shorter windows registered 24 of 24 captures but also failed
-  the path check. The calibrated match filter reduced coverage. The single-facing control and
-  GPS-prior test each registered two images. At 4 fps, all four opening windows registered 48
-  of 48 captures each. All failed the GPS and walking speed checks. The first cross-batch
-  window has saved features. The inventory gives 71 windows with at least 16 shared captures.
-  The fixed-anchor extension reaches five more captures with 0.32 m held-out GPS RMS. The
-  strict run registers 29 of 56 captures. The looser run registers 50 but fails GPS and walking
-  speed checks. A new 4 fps extraction adds 48 captures from 834 to 846 seconds. Both free
-  48-position solves fail path checks. Freezing accepted overlap poses gives 0.26 m held-out
-  GPS RMS with all eight independent overlap positions recovered. The last two new poses jump.
-  The preceding 46 new positions pass the path check. Align the models on the shared poses and
-  retain separate observation indices. The 190-position stitch keeps all 144 original poses
-  unchanged and gives 0.94 m held-out GPS RMS. Native geometry admits 170 training and 20
-  evaluation positions. Train the extended section and map the neighboring full-video batches.
-  Batch 14 GPU matching resumed from saved features. Batch 13 native CPU matching ran out of
-  memory, including in 80-pair shards. Bounded mutual SIFT matching on the saved descriptors,
-  followed by native COLMAP geometric verification, retains 1,232 pairs across all 120
-  captures. Free mapping registers only five captures per surviving component. Decoded-pixel
-  and rig checks identify ten shared positions. A retry freezes seven positions and reserves
-  three, but registers only the anchors. Batch 14 GPU matching completed. Its 48-position
-  window registers all captures but gives 3.41 m held-out GPS RMS and a 13.84 m/s peak. A
-  16-position component has 0.34 m GPS RMS and insufficient coverage. The denser batch 13 seed
-  fixes 74 time-interpolated poses and seven exact poses. It still registers none of the 36
-  earlier captures or the three withheld shared captures. Extract the preceding 786–798 s
-  interval at 4 fps and reuse the first 24 accepted captures as overlap. The 48 new panoramas
-  produce 192 views. The combined 288 views have prepared masks and a native feature
-  checkpoint. Bind the feature input to the new prepared hash after the first reuse attempt
-  checks an earlier cohort hash. Keep the matching checkpoints. GPU matching completes against
-  the verified feature checkpoint. The fixed-pose worker places all 72 captures and recovers
-  all eight withheld overlaps. A pose at 790.86 s jumps far from the path, and even the suffix
-  exceeds the walking speed limit. Keep the stitch at 190 positions. Reuse the saved match
-  database for a CPU registration trial based on the triangulated structure and fixed overlap.
-  The direct resection returns 12 of 48 new positions and keeps the 24 overlaps. All 12 new
-  poses and eight withheld overlaps fail the native unit-quaternion check. On a copy of the
-  pose data, normalization recovers the eight overlap controls at 0.03 m RMS and 1.33 degrees
-  maximum rotation error. The 12 new poses still include a 2.30 s gap and a 10.49 m/s speed
-  estimate. Keep this candidate held. The first earlier-side anchor-track retry finds an
-  ambiguous keypoint slot. Dropping slots that bind to different points leaves too few exact
-  tracks. Use the same verified source image bytes and admit unambiguous keypoint pairs within
-  0.75 px. The mapper starts with 5,792 anchor tracks and recovers 47 new poses. Drop three
-  poses that cause speed jumps. The remaining 44 pass the unchanged speed and gap limits. Five
-  independent fixes give 2.20 m RMS in the accepted frame. The native stitch preserves all 190
-  existing camera positions and contains 234 positions total. The merged trajectory gives 1.34
-  m RMS across 26 fixes. Native geometry admits 212 positions with enough seed support for a
-  training cache. This includes 191 training positions and 21 evaluation positions. The preview
-  finishes 2,000 steps, renders 76 evaluation views and is public. It covers part of Clip 001.
-  [Expanded 212-position preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360earliermotion2342k)
-  Bind the next 48 earlier positions to 24 accepted overlap positions. Reuse the saved
-  panoramas and person masks, and check their exact frame IDs against the extraction manifest.
-  All 72 positions have verified feature matches. The fixed-anchor mapper registers none of the
-  new or withheld positions. Reverse optical flow gives two rig fits for frame 23556 that agree
-  within 0.8 mm. It is 3.9 cm from the closest accepted camera. The flow checks recover no
-  independent withheld camera poses. Keep this frame out of the stitch. Queue a 12 fps
-  extraction from 783 to 789 seconds on a CPU worker to shorten the gaps between optical-flow
-  inputs. Keep the same independent controls.
-  [Earlier seam check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-older-bridge-agreement.json)
-  [Expanded native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-union-training-geometry.json)
-  [Normalized pose diagnostic](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-normalized-resection-audit.json)
-  [Earlier motion check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-carried-anchor-tracks-v3/motion-qualified-path.json)
-  [234-position native stitch](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-track-union-v1/trajectory-result.json)
-  Run a second CPU mapper using only verified near-time edges from a copy of the saved match
-  database. Limit same-face edges to 12 capture intervals and adjacent-face edges to six.
-  Discard opposing-face edges. Verify the extension against the stable stitch. The filter
-  retains 2,627 of 3,559 verified edges. The mapper recovers all 48 new poses and lowers their
-  local leave-one-out GPS RMS from 2.77 m to 0.53 m. The short trajectory still implies 36 m/s.
-  A path check anchored to the stable stitch retains 42 positions with a 5.71 m/s peak, but
-  misses five independent GPS fixes by 3.75 m RMS. Keep the extension held. The 846–858 s
-  MediaSDK extraction completes at 4 fps. Prepare masks and features with the last 24 accepted
-  poses as overlap, then apply the same 16-anchor and eight-holdout registration check. Broad
-  matching and near-time filtering alone both admit implausible camera jumps. Disable COLMAP's
-  structure-less fallback on the same near-time pairs. It registers 45 of 48 new positions and
-  all eight withheld overlap poses. Local held-out GPS RMS is 0.35 m, with a 1.57 m/s peak
-  speed. The same extension misses five independent GPS fixes by 3.35 m RMS in the accepted
-  reference frame. Hold the join. The equivalent earlier trial registers only 13 of 48 new
-  positions.
+- [ ] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
+      produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
+      terminal frame. All batches have masks and feature checkpoints. The first 480-view batch
+      has a saved match database. Its fully registered 48-capture window failed the GPS path
+      check with 8.92 m held-out RMS error. Two shorter windows registered 24 of 24 captures
+      but also failed the path check. The calibrated match filter reduced coverage. The
+      single-facing control and GPS-prior test each registered two images. At 4 fps, all four
+      opening windows registered 48 of 48 captures each. All failed the GPS and walking speed
+      checks. The first cross-batch window has saved features. The inventory gives 71 windows
+      with at least 16 shared captures. The fixed-anchor extension reaches five more captures
+      with 0.32 m held-out GPS RMS. The strict run registers 29 of 56 captures. The looser run
+      registers 50 but fails GPS and walking speed checks. A new 4 fps extraction adds 48
+      captures from 834 to 846 seconds. Both free 48-position solves fail path checks. Freezing
+      accepted overlap poses gives 0.26 m held-out GPS RMS with all eight independent overlap
+      positions recovered. The last two new poses jump. The preceding 46 new positions pass the
+      path check. Align the models on the shared poses and retain separate observation indices.
+      The 190-position stitch keeps all 144 original poses unchanged and gives 0.94 m held-out
+      GPS RMS. Native geometry admits 170 training and 20 evaluation positions. Train the
+      extended section and map the neighboring full-video batches. Batch 14 GPU matching
+      resumed from saved features. Batch 13 native CPU matching ran out of memory, including in
+      80-pair shards. Bounded mutual SIFT matching on the saved descriptors, followed by native
+      COLMAP geometric verification, retains 1,232 pairs across all 120 captures. Free mapping
+      registers only five captures per surviving component. Decoded-pixel and rig checks
+      identify ten shared positions. A retry freezes seven positions and reserves three, but
+      registers only the anchors. Batch 14 GPU matching completed. Its 48-position window
+      registers all captures but gives 3.41 m held-out GPS RMS and a 13.84 m/s peak. A
+      16-position component has 0.34 m GPS RMS and insufficient coverage. The denser batch 13
+      seed fixes 74 time-interpolated poses and seven exact poses. It still registers none of
+      the 36 earlier captures or the three withheld shared captures. Extract the preceding
+      786–798 s interval at 4 fps and reuse the first 24 accepted captures as overlap. The 48
+      new panoramas produce 192 views. The combined 288 views have prepared masks and a native
+      feature checkpoint. Bind the feature input to the new prepared hash after the first reuse
+      attempt checks an earlier cohort hash. Keep the matching checkpoints. GPU matching
+      completes against the verified feature checkpoint. The fixed-pose worker places all 72
+      captures and recovers all eight withheld overlaps. A pose at 790.86 s jumps far from the
+      path, and even the suffix exceeds the walking speed limit. Keep the stitch at 190
+      positions. Reuse the saved match database for a CPU registration trial based on the
+      triangulated structure and fixed overlap. The direct resection returns 12 of 48 new
+      positions and keeps the 24 overlaps. All 12 new poses and eight withheld overlaps fail
+      the native unit-quaternion check. On a copy of the pose data, normalization recovers the
+      eight overlap controls at 0.03 m RMS and 1.33 degrees maximum rotation error. The 12 new
+      poses still include a 2.30 s gap and a 10.49 m/s speed estimate. Keep this candidate
+      held. The first earlier-side anchor-track retry finds an ambiguous keypoint slot.
+      Dropping slots that bind to different points leaves too few exact tracks. Use the same
+      verified source image bytes and admit unambiguous keypoint pairs within 0.75 px. The
+      mapper starts with 5,792 anchor tracks and recovers 47 new poses. Drop three poses that
+      cause speed jumps. The remaining 44 pass the unchanged speed and gap limits. Five
+      independent fixes give 2.20 m RMS in the accepted frame. The native stitch preserves all
+      190 existing camera positions and contains 234 positions total. The merged trajectory
+      gives 1.34 m RMS across 26 fixes. Native geometry admits 212 positions with enough seed
+      support for a training cache. This includes 191 training positions and 21 evaluation
+      positions. The preview finishes 2,000 steps, renders 76 evaluation views and is public.
+      It covers part of Clip 001.
+      [Expanded 212-position preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360earliermotion2342k)
+      Bind the next 48 earlier positions to 24 accepted overlap positions. Reuse the saved
+      panoramas and person masks, and check their exact frame IDs against the extraction
+      manifest. All 72 positions have verified feature matches. The fixed-anchor mapper
+      registers none of the new or withheld positions. Reverse optical flow gives two rig fits
+      for frame 23556 that agree within 0.8 mm. It is 3.9 cm from the closest accepted camera.
+      The flow checks recover no independent withheld camera poses. Keep this frame out of the
+      stitch. Queue a 12 fps extraction from 783 to 789 seconds on a CPU worker to shorten the
+      gaps between optical-flow inputs. Keep the same independent controls.
+      [Earlier seam check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-older-bridge-agreement.json)
+      [Expanded native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-union-training-geometry.json)
+      [Normalized pose diagnostic](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-normalized-resection-audit.json)
+      [Earlier motion check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-carried-anchor-tracks-v3/motion-qualified-path.json)
+      [234-position native stitch](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-track-union-v1/trajectory-result.json)
+      Run a second CPU mapper using only verified near-time edges from a copy of the saved
+      match database. Limit same-face edges to 12 capture intervals and adjacent-face edges to
+      six. Discard opposing-face edges. Verify the extension against the stable stitch. The
+      filter retains 2,627 of 3,559 verified edges. The mapper recovers all 48 new poses and
+      lowers their local leave-one-out GPS RMS from 2.77 m to 0.53 m. The short trajectory
+      still implies 36 m/s. A path check anchored to the stable stitch retains 42 positions
+      with a 5.71 m/s peak, but misses five independent GPS fixes by 3.75 m RMS. Keep the
+      extension held. The 846–858 s MediaSDK extraction completes at 4 fps. Prepare masks and
+      features with the last 24 accepted poses as overlap, then apply the same 16-anchor and
+      eight-holdout registration check. Broad matching and near-time filtering alone both admit
+      implausible camera jumps. Disable COLMAP's structure-less fallback on the same near-time
+      pairs. It registers 45 of 48 new positions and all eight withheld overlap poses. Local
+      held-out GPS RMS is 0.35 m, with a 1.57 m/s peak speed. The same extension misses five
+      independent GPS fixes by 3.35 m RMS in the accepted reference frame. Hold the join. The
+      equivalent earlier trial registers only 13 of 48 new positions.
 
   The six 4 fps batches across 750–786 s and 858–894 s have masks and native features. CPU
   matching reuses the 2 fps features in batches 6 and 12 and verifies 1,145 and 1,368 pairs.
@@ -387,8 +387,6 @@ done.
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
-  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
-  `tmp/tasks/splat/`.
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
@@ -444,122 +442,124 @@ done.
   [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
   Wait: our viewer review of the visible sky in the DA3 canopy version.
 
-- [WAIT] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
-  reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and published
-  1,366-frame reference. Qualify the clip 0006 and 0007 trajectories before extending beyond
-  the clip 0008 matched patch. The clip 0008 transform leaves 6.64 m RMS on 454 time-bracketed
-  cameras in clip 0006 and 4.32 m on 494 in clip 0007. Local fits still leave large residuals
-  in several held-out intervals. Only two of 8,301 verified pairs exceed 45 m separation in
-  recorded camera position. The fixed-anchor reconstruction uses 116 verified RGB frames and
-  reserves 36 other exact frames for independent checks. Undo COLMAP's coordinate normalization
-  before comparing positions. The 316-camera snapshot has under 0.53 m RMS on nine independent
-  frames. The full anchor run registers 1,610 frames. It fails the independent camera check
-  with RMS errors of 32.21 m, 23.55 m, and 4.29 m across clips 0006, 0007, and 0008. On the
-  original grid it supports 52 of the 100 published cores. Timestamp interpolation from the
-  published camera track gives 0.26–0.39 m RMS on 34 withheld frames, with worse angular
-  agreement. Triangulate from the timestamp priors, restore the per-image calibration, and
-  register the 36 reserved frames against those tracks. All 36 register. Horizontal RMS is 0.18
-  m, 0.089 m, and 0.015 m by clip. The checked 1,615-camera model supports 84 of the published
-  cores and six additional cores. Register 38 more gap candidates and retain 15 after the
-  trajectory check. The additional cameras leave the eligible footprint unchanged. Train and
-  publish the checked central core at 4,000 steps using 64 training views and four held-out
-  views. Publish a second checked 4,000-step patch at core x004-y013. Run native geometry
-  checks on the eight cores around the first patch. The footprint audit finds insufficient
-  evaluation views in 15 of the 16 remaining published cores. Reserve eight additional cameras
-  globally and keep all previously held-out cameras. The planner recovers 13 published cores.
-  Wider contexts on the last three edge cores bring the plan to 99 of 100 published cores, plus
-  seven new cores. Six recovered cores pass native admission and have trainer caches. The eight
-  cores surrounding the central patch pass native admission and have caches. The bounded CPU
-  queue finishes ten shards and admits 75 cores total on the revised split. Widening the
-  context at x008-y009 to 36% leaves that core unsupported. The first queued trainer rejects
-  the batched cache because its recorded absolute image paths use a different scratch root. Two
-  4k retries render in the viewer. The first rebuilds its cache at the canonical path. The
-  second reuses the original cache at its bound scratch path after a CPU check of 59 training
-  and four evaluation paths and the model hashes. Its footprint covers all 219 one-metre cells
-  occupied by the original patch. Held-out PSNR is 8.79 dB versus 8.88 dB on different
-  evaluation sets. Start a bounded trainer queue for admitted cores. An in-cluster image
-  packages the maintained batched view-support diagnostics. Wider contexts and batched
-  replacements admit 28 more cores. Resuming saved replacements also admits x006-y007. The
-  inventory now includes 99 of 100 published cores plus five additional cores on the original
-  split. The last published core has 99 support-qualified points against a floor of 100. An
-  alternate reserve raises that count to 101 and passes native checks using 60 training views
-  and four evaluation views. All 17 cells touched by the swap pass native admission. Bind the
-  complete 105-core grid to one 44-frame held-out split, covering all 100 published cores and
-  five additional cores. Four trained outputs match the final split and geometry. The bounded
-  queue adopts two already submitted jobs and uses the verified geometry and cache for the
-  remaining cores. A CPU SplatTransform probe checks a real trained PLY, transform and
-  half-open ownership. The composition controller waits for every verified core export. The
-  first new trainer, x003-y017, completes and its 202,606 Gaussians render in the public
-  viewer. The full-comparison publisher waits for composition and verifies the final grid hash,
-  105-core inventory and declared footprint area before uploading. Refresh the two
-  never-scheduled x002-y016 and x003-y015 trainers from 10 to 41 qualified prewarmed hosts and
-  resume monitoring the exact same training split. All 105 cores have verified exports. The
-  public P stitch contains 3,029,560 Gaussians across 22,680 m². It uses 1,670 RGB frames at 2
-  fps with the clip cap removed. The composer excludes 55 cells that did not pass geometry
-  admission. A cluster CPU worker verifies the complete 751 MB public PLY and its SHA-256.
-  [Uncapped P stitch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedfull1054k)
-  [Composition and coverage proof](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-composition-result.json)
-  Core x007-y012 completes, but Kubernetes cannot return its container log. A CPU worker reads
-  the saved result and verifies the PLY hash, the final training step and all four evaluation
-  renders before reuse. The composition queue resumes from verified exports.
-  [Recovered tile receipt](../tmp/tasks/splat/four-viewable-20261204/evidence/p-checked-balanced-x007-y012-trainer-result.json)
-  Core x004-y016 renders all 198,290 Gaussians in the public viewer. The 105 ownership bounds
-  and 55 held cells form a disjoint partition. The checked output cores cover 22,680 m². The
-  first four-core batch finishes on one GPU in 789 seconds. Staging takes 218 seconds in total.
-  No idle warning fires. The CPU composer checks an actual batch export and retains 14,330
-  Gaussians in the x001-y018 output core. The dispatcher keeps at most three batch Jobs in
-  flight. Existing model settings, holdout splits and idle guards stay fixed. A second batch
-  exports three cores in 1,581 seconds from its first core start. The first batch takes 770
-  seconds on the same measure for four different cores. Record the batch timings separately
-  from queue and container startup. When a scheduled Pod cannot find its pinned image, prewarm
-  the exact digest with a CPU worker. The batch monitor can release the allocation before the
-  15-minute idle limit if the container has never started. It releases the stalled `8ea72fce16`
-  batch before the limit and returns four cores to the queue. The dispatcher now prefers GPUs
-  with compute capability major above 7 and keeps the older qualified nodes eligible. The CPU
-  composer checks 16 large verified inputs. It stages 866 MB in 41 seconds and composes 1.03
-  million Gaussians in 11 seconds. Peak child memory is 1.09 GiB. The release worker verifies
-  the complete public object and samples its bounds in one cluster-side read. A 49 MB public
-  patch reproduces the previous bounds and SHA-256 in 4.44 seconds. Viewer review finds low
-  detail in the small x003-y004 and x003-y005 patches. The x003-y005 patch looks slightly
-  sharper. Each final-grid cell spans about 17 m by 13 m. The median render-to-source texture
-  ratio across four held-out views is 0.11 at x003-y004 and 0.23 at x003-y005. The x004-y013
-  and central patches score 0.24 and 0.27. Each score uses the source images for its own tile.
-  Finish the fixed-setting coverage comparison before raising training resolution.
-  [Held-out texture measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/p-reviewed-render-detail-audit.json)
-  [Completed batch profile](../tmp/tasks/splat/four-viewable-20261204/evidence/p-first-complete-four-core-batch-profile.json)
-  [Batch export composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe-x001-y018.json)
-  [16-core composition proof](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-load-proof.json)
-  [Cluster-side public verification](../tmp/tasks/splat/four-viewable-20261204/evidence/video-splat-puncappedbalancedx004y0164k-verify-probe-mapping-v1-proof.json)
-  [Composition domain check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-domain-audit.json)
-  [Uncapped x004-y016](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx004y0164k)
-  [Uncapped x003-y017](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0174k)
-  [Final grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-training-grid.json)
-  [Composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe.json)
-  [Uncapped x003-y004](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0044k)
-  [Uncapped x003-y005](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0054k)
-  [x003-y005 footprint audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-balanced-x003-y005-footprint-comparison.json)
-  [Last-core reserve audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-outer-eval-reserve-screen.json)
-  [Native admission queue](../tmp/tasks/splat/four-viewable-20261204/evidence/p-balanced-inventory-native-admission-plan.json)
-  [Balanced grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-balanced-edge-grid-summary.json)
-  [Native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/p-qualified-grid-geometry-5eafa2f4.json)
-  [Checked central patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedcheckedcentral4k)
-  [Checked x004-y013 patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedcheckedx004y0134k)
-  [Gap pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-coverage-gap-pose-audit.json),
-  [Independent registration](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-independent-registered-holdouts.json),
-  [Checked grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-checked-grid-summary.json),
-  [Time-bracketed pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-time-bracketed-pose-audit.json),
-  [Full anchored model audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-anchored-cadence-final-audit.json),
-  [Interpolation audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-interpolated-pose-preflight.json),
-  [Uncapped checkpoints](../tmp/tasks/splat/p-uncapped-2fps-20261119/) and
-  [matched patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k). Wait:
-  our decision on the absent Splat evidence. This step continues state recorded only in
-  `tmp/tasks/splat/`.
+- [ ] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
+      reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and
+      published 1,366-frame reference. Qualify the clip 0006 and 0007 trajectories before
+      extending beyond the clip 0008 matched patch. The clip 0008 transform leaves 6.64 m RMS
+      on 454 time-bracketed cameras in clip 0006 and 4.32 m on 494 in clip 0007. Local fits
+      still leave large residuals in several held-out intervals. Only two of 8,301 verified
+      pairs exceed 45 m separation in recorded camera position. The fixed-anchor reconstruction
+      uses 116 verified RGB frames and reserves 36 other exact frames for independent checks.
+      Undo COLMAP's coordinate normalization before comparing positions. The 316-camera
+      snapshot has under 0.53 m RMS on nine independent frames. The full anchor run registers
+      1,610 frames. It fails the independent camera check with RMS errors of 32.21 m, 23.55 m,
+      and 4.29 m across clips 0006, 0007, and 0008. On the original grid it supports 52 of the
+      100 published cores. Timestamp interpolation from the published camera track gives
+      0.26–0.39 m RMS on 34 withheld frames, with worse angular agreement. Triangulate from the
+      timestamp priors, restore the per-image calibration, and register the 36 reserved frames
+      against those tracks. All 36 register. Horizontal RMS is 0.18 m, 0.089 m, and 0.015 m by
+      clip. The checked 1,615-camera model supports 84 of the published cores and six
+      additional cores. Register 38 more gap candidates and retain 15 after the trajectory
+      check. The additional cameras leave the eligible footprint unchanged. Train and publish
+      the checked central core at 4,000 steps using 64 training views and four held-out views.
+      Publish a second checked 4,000-step patch at core x004-y013. Run native geometry checks
+      on the eight cores around the first patch. The footprint audit finds insufficient
+      evaluation views in 15 of the 16 remaining published cores. Reserve eight additional
+      cameras globally and keep all previously held-out cameras. The planner recovers 13
+      published cores. Wider contexts on the last three edge cores bring the plan to 99 of 100
+      published cores, plus seven new cores. Six recovered cores pass native admission and have
+      trainer caches. The eight cores surrounding the central patch pass native admission and
+      have caches. The bounded CPU queue finishes ten shards and admits 75 cores total on the
+      revised split. Widening the context at x008-y009 to 36% leaves that core unsupported. The
+      first queued trainer rejects the batched cache because its recorded absolute image paths
+      use a different scratch root. Two 4k retries render in the viewer. The first rebuilds its
+      cache at the canonical path. The second reuses the original cache at its bound scratch
+      path after a CPU check of 59 training and four evaluation paths and the model hashes. Its
+      footprint covers all 219 one-metre cells occupied by the original patch. Held-out PSNR is
+      8.79 dB versus 8.88 dB on different evaluation sets. Start a bounded trainer queue for
+      admitted cores. An in-cluster image packages the maintained batched view-support
+      diagnostics. Wider contexts and batched replacements admit 28 more cores. Resuming saved
+      replacements also admits x006-y007. The inventory now includes 99 of 100 published cores
+      plus five additional cores on the original split. The last published core has 99
+      support-qualified points against a floor of 100. An alternate reserve raises that count
+      to 101 and passes native checks using 60 training views and four evaluation views. All 17
+      cells touched by the swap pass native admission. Bind the complete 105-core grid to one
+      44-frame held-out split, covering all 100 published cores and five additional cores. Four
+      trained outputs match the final split and geometry. The bounded queue adopts two already
+      submitted jobs and uses the verified geometry and cache for the remaining cores. A CPU
+      SplatTransform probe checks a real trained PLY, transform and half-open ownership. The
+      composition controller waits for every verified core export. The first new trainer,
+      x003-y017, completes and its 202,606 Gaussians render in the public viewer. The
+      full-comparison publisher waits for composition and verifies the final grid hash,
+      105-core inventory and declared footprint area before uploading. Refresh the two
+      never-scheduled x002-y016 and x003-y015 trainers from 10 to 41 qualified prewarmed hosts
+      and resume monitoring the exact same training split. All 105 cores have verified exports.
+      The public P stitch contains 3,029,560 Gaussians across 22,680 m². It uses 1,670 RGB
+      frames at 2 fps with the clip cap removed. The composer excludes 55 cells that did not
+      pass geometry admission. A cluster CPU worker verifies the complete 751 MB public PLY and
+      its SHA-256.
+      [Uncapped P stitch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedfull1054k)
+      [Composition and coverage proof](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-composition-result.json)
+      Core x007-y012 completes, but Kubernetes cannot return its container log. A CPU worker
+      reads the saved result and verifies the PLY hash, the final training step and all four
+      evaluation renders before reuse. The composition queue resumes from verified exports.
+      [Recovered tile receipt](../tmp/tasks/splat/four-viewable-20261204/evidence/p-checked-balanced-x007-y012-trainer-result.json)
+      Core x004-y016 renders all 198,290 Gaussians in the public viewer. The 105 ownership
+      bounds and 55 held cells form a disjoint partition. The checked output cores cover 22,680
+      m². The first four-core batch finishes on one GPU in 789 seconds. Staging takes 218
+      seconds in total. No idle warning fires. The CPU composer checks an actual batch export
+      and retains 14,330 Gaussians in the x001-y018 output core. The dispatcher keeps at most
+      three batch Jobs in flight. Existing model settings, holdout splits and idle guards stay
+      fixed. A second batch exports three cores in 1,581 seconds from its first core start. The
+      first batch takes 770 seconds on the same measure for four different cores. Record the
+      batch timings separately from queue and container startup. When a scheduled Pod cannot
+      find its pinned image, prewarm the exact digest with a CPU worker. The batch monitor can
+      release the allocation before the 15-minute idle limit if the container has never
+      started. It releases the stalled `8ea72fce16` batch before the limit and returns four
+      cores to the queue. The dispatcher now prefers GPUs with compute capability major above 7
+      and keeps the older qualified nodes eligible. The CPU composer checks 16 large verified
+      inputs. It stages 866 MB in 41 seconds and composes 1.03 million Gaussians in 11 seconds.
+      Peak child memory is 1.09 GiB. The release worker verifies the complete public object and
+      samples its bounds in one cluster-side read. A 49 MB public patch reproduces the previous
+      bounds and SHA-256 in 4.44 seconds. Viewer review finds low detail in the small x003-y004
+      and x003-y005 patches. The x003-y005 patch looks slightly sharper. Each final-grid cell
+      spans about 17 m by 13 m. The median render-to-source texture ratio across four held-out
+      views is 0.11 at x003-y004 and 0.23 at x003-y005. The x004-y013 and central patches score
+      0.24 and 0.27. Each score uses the source images for its own tile. Finish the
+      fixed-setting coverage comparison before raising training resolution.
+      [Held-out texture measurements](../tmp/tasks/splat/four-viewable-20261204/evidence/p-reviewed-render-detail-audit.json)
+      [Completed batch profile](../tmp/tasks/splat/four-viewable-20261204/evidence/p-first-complete-four-core-batch-profile.json)
+      [Batch export composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe-x001-y018.json)
+      [16-core composition proof](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-load-proof.json)
+      [Cluster-side public verification](../tmp/tasks/splat/four-viewable-20261204/evidence/video-splat-puncappedbalancedx004y0164k-verify-probe-mapping-v1-proof.json)
+      [Composition domain check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-domain-audit.json)
+      [Uncapped x004-y016](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx004y0164k)
+      [Uncapped x003-y017](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0174k)
+      [Final grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-training-grid.json)
+      [Composition probe](../tmp/tasks/splat/four-viewable-20261204/evidence/p-final-grid-compositor-probe.json)
+      [Uncapped x003-y004](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0044k)
+      [Uncapped x003-y005](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx003y0054k)
+      [x003-y005 footprint audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-balanced-x003-y005-footprint-comparison.json)
+      [Last-core reserve audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-outer-eval-reserve-screen.json)
+      [Native admission queue](../tmp/tasks/splat/four-viewable-20261204/evidence/p-balanced-inventory-native-admission-plan.json)
+      [Balanced grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-balanced-edge-grid-summary.json)
+      [Native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/p-qualified-grid-geometry-5eafa2f4.json)
+      [Checked central patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedcheckedcentral4k)
+      [Checked x004-y013 patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedcheckedx004y0134k)
+      [Gap pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-coverage-gap-pose-audit.json),
+      [Independent registration](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-independent-registered-holdouts.json),
+      [Checked grid](../tmp/tasks/splat/four-viewable-20261204/evidence/p-prior-checked-grid-summary.json),
+      [Time-bracketed pose audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-time-bracketed-pose-audit.json),
+      [Full anchored model audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-anchored-cadence-final-audit.json),
+      [Interpolation audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-interpolated-pose-preflight.json),
+      [Uncapped checkpoints](../tmp/tasks/splat/p-uncapped-2fps-20261119/) and
+      [matched patch](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedmatch4k).
 
-- [WAIT] Generate matching i360 splats for P July 24 and B North July 13. Verify native objects
-  and same-day overlap. Keep both B North clips and their 115.5-second recording break. Reuse
-  stabilized panoramas, person masks, physical-capture splits, calibrated rigs, and separate
-  COLMAP workers. Require native trajectory continuity and distinct physical captures before
-  seed and mask admission. Clip 002 still lacks evaluation coverage.
+- [ ] Generate matching i360 splats for P July 24 and B North July 13. Verify native objects
+      and same-day overlap. Keep both B North clips and their 115.5-second recording break.
+      Reuse stabilized panoramas, person masks, physical-capture splits, calibrated rigs, and
+      separate COLMAP workers. Require native trajectory continuity and distinct physical
+      captures before seed and mask admission. Clip 002 still lacks evaluation coverage.
   - Use the verified 99-capture variant as a short-window visual control. Compare the accepted
     120-capture variants on the same views before wider training.
     [99-capture preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360stitched2k)
@@ -589,8 +589,6 @@ done.
     the P dirt-lane crossing near 310.7 seconds. Use July 27 imagery for P's repaired cores.
     Verify transforms before any joint training or publication.
     [Ortho and terrain controls](../tmp/tasks/splat/ground-matching-20261120/ortho-fit/README.md)
-    Wait: our decision on the absent Splat evidence. This step continues state recorded only in
-    `tmp/tasks/splat/`.
 
 - [x] Move the remaining Splat CPU workers and Dagster execution from code ConfigMaps to
       digest-pinned images. The Splat workflow modules ship in the Dagster image, and scene
@@ -599,125 +597,125 @@ done.
       the approved December 4 deletion. On December 12 we archived and deleted four missed
       build-context maps. [Check](../tmp/tasks/splat/configmap-item-check-1212/README.md)
 
-- [WAIT] Repair the central distorted rows in the accepted full stitched capture. Review the
-  targeted 71-view replacement in the full composition from the same camera. Check neighboring
-  seams and seed support. Preserve the accepted artifact and qualify the general selector
-  before adoption. [Central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/)
-  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
-  `tmp/tasks/splat/`.
+- [ ] Repair the central distorted rows in the accepted full stitched capture. Review the
+      targeted 71-view replacement in the full composition from the same camera. Check
+      neighboring seams and seed support. Preserve the accepted artifact and qualify the
+      general selector before adoption.
+      [Central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/)
 
-- [WAIT] Validate the same workflow end to end on B North July 13 with its own source frames,
-  poses, and geometry. Qualify full-capture reconstruction and coverage on the 527-frame input
-  before clearing the hold. Compare the fixed-calibration patch. Verify preparation, training,
-  stitching, publication, and viewer review. Preserve phase receipts and checkpoints. Fix
-  manual interventions in the existing owners and repeat the affected qualification.
-  [Registration recovery](../tmp/tasks/splat/cross-capture-validation-20261119/recovery-20261119/)
-  and
-  [fixed-calibration preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthfixed4k).
-  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
-  `tmp/tasks/splat/`.
+- [ ] Validate the same workflow end to end on B North July 13 with its own source frames,
+      poses, and geometry. Qualify full-capture reconstruction and coverage on the 527-frame
+      input before clearing the hold. Compare the fixed-calibration patch. Verify preparation,
+      training, stitching, publication, and viewer review. Preserve phase receipts and
+      checkpoints. Fix manual interventions in the existing owners and repeat the affected
+      qualification.
+      [Registration recovery](../tmp/tasks/splat/cross-capture-validation-20261119/recovery-20261119/)
+      and
+      [fixed-calibration preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthfixed4k).
 
-- [WAIT] Integrate accepted patch training and verified stitching into the existing Dagster
-  pipeline. Qualify GPU matching and adoption on the deployed image. Connect incoming frame
-  preparation and the remaining geometry and training gates before automatic execution. Record
-  training completion before evaluation. Resume only the failed phase, retry transient API
-  reads, and preserve old attempts and immutable products. Preserve shared poses, source
-  hashes, scratch, placement, and coverage holds.
-  [Full-set qualification](../tmp/tasks/splat/full-set-20261118/) and
-  [Dagster handoff](../tmp/tasks/splat/dagster-stitched-replay-20261118/). Wait: our decision
-  on the absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
+- [ ] Integrate accepted patch training and verified stitching into the existing Dagster
+      pipeline. Qualify GPU matching and adoption on the deployed image. Connect incoming frame
+      preparation and the remaining geometry and training gates before automatic execution.
+      Record training completion before evaluation. Resume only the failed phase, retry
+      transient API reads, and preserve old attempts and immutable products. Preserve shared
+      poses, source hashes, scratch, placement, and coverage holds.
+      [Full-set qualification](../tmp/tasks/splat/full-set-20261118/) and
+      [Dagster handoff](../tmp/tasks/splat/dagster-stitched-replay-20261118/).
 
-- [WAIT] Improve perimeter depth in the first B North July 13 drone patch. Select added views
-  by footprint and verify registration links and coverage. The verified 4k southbound control
-  shows a single row strip with perimeter wisps. Both straight legs now have separate 4k
-  exports. The composed preview uses a terrain-derived 2.33 m lift on the northbound pass. The
-  median trained surface gap falls from 2.55 m to 0.34 m across 428 shared cells. Verify the
-  local seam before applying the method to the remaining passes in the full capture. Fixed
-  calibration registers 473 of 527 distinct frames across eight components. The largest
-  component fails the global GPS check. Leg-specific fits give provisional support for 366
-  frames. The 3DEP terrain check confirms height agreement within 0.60 m median on eight of 11
-  leg/component candidates. The footprint match worker adds 19 verified pairs and retains all
-  1,003 earlier pairs. The new solve registers 474 of 527 distinct frames across seven
-  components. The largest component still has 8.23 m held-out horizontal GPS RMS. Twenty-five
-  shorter segments cover 438 frames across all eight legs in two telemetry folds. Two tested
-  cross-leg seams have independent horizontal p90 error of 2.01 and 1.48 m before translation,
-  and 0.20 and 0.22 m after translation. Bind the saved match database to the native feature
-  indices and confirm 13 of 20 segment links. Two more links pass after fitting height shifts
-  on alternating spatial groups. Six connected groups pass the terrain check. The largest
-  130-camera group has 0.54 m horizontal disagreement around its loop. Removing its weakest
-  link still leaves 0.82 m terrain offset. Separate direct fits on legs 3, 5, and 7 give
-  0.41–0.42 m held-out horizontal RMS across 150 cameras. Native admission retains 147 cameras
-  after removing one unsupported training view and replacing two unsupported evaluation views
-  in leg 7. Those three caches are ready. Independent telemetry folds also pass on legs 1, 2,
-  4, and 8. Leg 1 passes native admission with 31 more cameras. Replacing weak evaluation views
-  admits 24 cameras in leg 2 and 45 in leg 4, for 247 cameras across six legs. Their caches are
-  ready. A shorter leg 6 interval uses 31 cameras with at most 0.83 m held-out horizontal GPS
-  RMS. Native COLMAP track filtering at 3 px admits 30 cameras and reduces the retained
-  reprojection RMS from 2.49 to 0.91 px. This brings the total to 277 across seven legs, and
-  the leg 6 cache is ready. Leg 8's two isolated intervals pass five pose folds but still fail
-  the image-support check. Add nearby training views from the same native model only when every
-  fold places their cameras within 1 m horizontally, 0.8 m vertically and 8 degrees of
-  telemetry. The two scoped models now pass native admission at 0.90 and 1.04 px reprojection
-  RMS with 33 and 29 cameras, including context views. Both caches pass and their trainers are
-  submitted. The exact admitted seeds give held-out median height errors of 0.16–0.56 m against
-  independent 3DEP terrain across the nine sections. The leg 5 to leg 6 overlap has 0.20 m
-  median and 0.52 m p90 seed-height disagreement after the height correction. The public leg 6
-  preview renders 223,235 Gaussians. The two-leg trained stitch retains 1,832 m² of 4,620 m²
-  with seed support. At the shared boundaries its height difference is 0.29 m median and 0.80 m
-  p90. All 697 held cells contain enough trained splat centers, but their surface heights fail
-  the comparison to bare-earth terrain. Lowering the center-opacity cutoff from 0.50 to 0.05 at
-  the same 0.75 m height tolerance retains 770 of 1,155 cells, with 0.86 m p90 height
-  disagreement. The viewer renders the strict 40% stitch with visible gaps. Keep it as a seam
-  test. Use the exact trained outputs to check further seam settings before selecting a
-  full-flight composition. The coverage comparison ranks each cell's sources by terrain
-  agreement without discarding its best source for exceeding a fixed height tolerance. With a
-  0.15 center-opacity threshold, it retains all 1,155 seed-supported cells and one source per
-  cell. Trained seam height disagreement is 0.44 m median and 0.97 m p90. All nine trainers
-  finish. The eight-leg comparison composes 1,848,407 Gaussians and covers all 14,804 m² with
-  admitted seed support. All nine sections contribute. This output still has trained height
-  disagreement, including a 1.43 m p90 at the leg 3–4 joins. Preserve the pose-checked coverage
-  and assess the seams in the viewer. A bounded queue advances the remaining admitted legs. Leg
-  5 exports a 4k PLY and four evaluation renders with 13.85 dB PSNR. The public viewer renders
-  all 462,918 Gaussians. The full-leg preview looks blurry across most of its area, with
-  sharper local sections. Its four held-out 1920 × 1080 renders retain 2.8–8.2% of the source
-  images' fine texture in the center crop. The images still contain visible texture. Check view
-  support and pose consistency before changing the trainer settings.
-  [Leg 5 held-out texture](../tmp/tasks/splat/four-viewable-20261204/evidence/drone-render-detail-audit.json)
-  A 2 m occupancy audit finds that one connected area contains 3,688 of 3,701 visible cells in
-  the eight-leg stitch. The coverage stitch for legs 5 and 6 has two large components. The
-  strict seam test intentionally excludes 2,788 of 4,620 m² of seed-supported area. Leg 6
-  trains on nearly consecutive capture frames 329–360. Its three large regions already separate
-  in the sparse seeds. The early leg 8 island also exists in the seeds. More of its seeds use
-  only context frames than have observations from two primary frames. The late leg 8 section
-  has one connected region on this occupancy check. Test co-visible views for the leg 6 gaps
-  and constrain leg 8 context by target support before increasing resolution. Adding six
-  telemetry-checked views raises the upper gap's three-view seed count from 2,936 to 5,963. The
-  lower gap stays at 593. Both gaps still fail the minimum training and evaluation view counts.
-  Keep them out of training and look for other crossing views.
-  [Drone gap audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-review-gap-audit.json)
-  [Leg 8 early native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-449-467-ctx.json)
-  [Leg 8 later native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-493-510-ctx.json)
-  [Direct-section 3DEP check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-terrain-audit.json)
-  [Seed overlap height comparison](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-terrain-overlap.json)
-  [Leg 6 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg64k)
-  [Legs 5–6 public seam test](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdirectleg56terrain4k)
-  [Legs 5–6 coverage comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdirectleg56coverage4k)
-  [Eight-leg composition result](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-nine-sections-coverage-result.json)
-  [Eight-leg coverage preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdroneeightlegs4k)
-  [Legs 5–6 composition result](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-leg5-leg6-result.json)
-  [Trained terrain sensitivity](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-leg5-leg6-audit.json)
-  [Leg 5 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg54k)
-  [Direct leg fits](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-single-model-leg-plan.json)
-  [Linked groups and terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-linked-components.json)
-  [Short-segment audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-short-subleg-geometry-candidates.json),
-  [Independent horizontal seam checks](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-subleg-corrected-seams.json),
-  [Held-out terrain audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-leg-terrain-audit.json),
-  [Footprint match reconstruction audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-footprint-components-audit.json),
-  [Terrain-aligned passes](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronecorrectedpair4k),
-  [Southbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronesouth4k),
-  [northbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronenorth4k),
-  and [perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/). Wait: our decision
-  on the absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
+- [ ] Improve perimeter depth in the first B North July 13 drone patch. Select added views by
+      footprint and verify registration links and coverage. The verified 4k southbound control
+      shows a single row strip with perimeter wisps. Both straight legs now have separate 4k
+      exports. The composed preview uses a terrain-derived 2.33 m lift on the northbound pass.
+      The median trained surface gap falls from 2.55 m to 0.34 m across 428 shared cells.
+      Verify the local seam before applying the method to the remaining passes in the full
+      capture. Fixed calibration registers 473 of 527 distinct frames across eight components.
+      The largest component fails the global GPS check. Leg-specific fits give provisional
+      support for 366 frames. The 3DEP terrain check confirms height agreement within 0.60 m
+      median on eight of 11 leg/component candidates. The footprint match worker adds 19
+      verified pairs and retains all 1,003 earlier pairs. The new solve registers 474 of 527
+      distinct frames across seven components. The largest component still has 8.23 m held-out
+      horizontal GPS RMS. Twenty-five shorter segments cover 438 frames across all eight legs
+      in two telemetry folds. Two tested cross-leg seams have independent horizontal p90 error
+      of 2.01 and 1.48 m before translation, and 0.20 and 0.22 m after translation. Bind the
+      saved match database to the native feature indices and confirm 13 of 20 segment links.
+      Two more links pass after fitting height shifts on alternating spatial groups. Six
+      connected groups pass the terrain check. The largest 130-camera group has 0.54 m
+      horizontal disagreement around its loop. Removing its weakest link still leaves 0.82 m
+      terrain offset. Separate direct fits on legs 3, 5, and 7 give 0.41–0.42 m held-out
+      horizontal RMS across 150 cameras. Native admission retains 147 cameras after removing
+      one unsupported training view and replacing two unsupported evaluation views in leg 7.
+      Those three caches are ready. Independent telemetry folds also pass on legs 1, 2, 4,
+      and 8. Leg 1 passes native admission with 31 more cameras. Replacing weak evaluation
+      views admits 24 cameras in leg 2 and 45 in leg 4, for 247 cameras across six legs. Their
+      caches are ready. A shorter leg 6 interval uses 31 cameras with at most 0.83 m held-out
+      horizontal GPS RMS. Native COLMAP track filtering at 3 px admits 30 cameras and reduces
+      the retained reprojection RMS from 2.49 to 0.91 px. This brings the total to 277 across
+      seven legs, and the leg 6 cache is ready. Leg 8's two isolated intervals pass five pose
+      folds but still fail the image-support check. Add nearby training views from the same
+      native model only when every fold places their cameras within 1 m horizontally, 0.8 m
+      vertically and 8 degrees of telemetry. The two scoped models now pass native admission at
+      0.90 and 1.04 px reprojection RMS with 33 and 29 cameras, including context views. Both
+      caches pass and their trainers are submitted. The exact admitted seeds give held-out
+      median height errors of 0.16–0.56 m against independent 3DEP terrain across the nine
+      sections. The leg 5 to leg 6 overlap has 0.20 m median and 0.52 m p90 seed-height
+      disagreement after the height correction. The public leg 6 preview renders 223,235
+      Gaussians. The two-leg trained stitch retains 1,832 m² of 4,620 m² with seed support. At
+      the shared boundaries its height difference is 0.29 m median and 0.80 m p90. All 697 held
+      cells contain enough trained splat centers, but their surface heights fail the comparison
+      to bare-earth terrain. Lowering the center-opacity cutoff from 0.50 to 0.05 at the same
+      0.75 m height tolerance retains 770 of 1,155 cells, with 0.86 m p90 height disagreement.
+      The viewer renders the strict 40% stitch with visible gaps. Keep it as a seam test. Use
+      the exact trained outputs to check further seam settings before selecting a full-flight
+      composition. The coverage comparison ranks each cell's sources by terrain agreement
+      without discarding its best source for exceeding a fixed height tolerance. With a 0.15
+      center-opacity threshold, it retains all 1,155 seed-supported cells and one source per
+      cell. Trained seam height disagreement is 0.44 m median and 0.97 m p90. All nine trainers
+      finish. The eight-leg comparison composes 1,848,407 Gaussians and covers all 14,804 m²
+      with admitted seed support. All nine sections contribute. This output still has trained
+      height disagreement, including a 1.43 m p90 at the leg 3–4 joins. Preserve the
+      pose-checked coverage and assess the seams in the viewer. A bounded queue advances the
+      remaining admitted legs. Leg 5 exports a 4k PLY and four evaluation renders with 13.85 dB
+      PSNR. The public viewer renders all 462,918 Gaussians. The full-leg preview looks blurry
+      across most of its area, with sharper local sections. Its four held-out 1920 × 1080
+      renders retain 2.8–8.2% of the source images' fine texture in the center crop. The images
+      still contain visible texture. Check view support and pose consistency before changing
+      the trainer settings.
+      [Leg 5 held-out texture](../tmp/tasks/splat/four-viewable-20261204/evidence/drone-render-detail-audit.json)
+      A 2 m occupancy audit finds that one connected area contains 3,688 of 3,701 visible cells
+      in the eight-leg stitch. The coverage stitch for legs 5 and 6 has two large components.
+      The strict seam test intentionally excludes 2,788 of 4,620 m² of seed-supported area. Leg
+      6 trains on nearly consecutive capture frames 329–360. Its three large regions already
+      separate in the sparse seeds. The early leg 8 island also exists in the seeds. More of
+      its seeds use only context frames than have observations from two primary frames. The
+      late leg 8 section has one connected region on this occupancy check. Test co-visible
+      views for the leg 6 gaps and constrain leg 8 context by target support before increasing
+      resolution. Adding six telemetry-checked views raises the upper gap's three-view seed
+      count from 2,936 to 5,963. The lower gap stays at 593. Both gaps still fail the minimum
+      training and evaluation view counts. Keep them out of training and look for other
+      crossing views.
+      [Drone gap audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-review-gap-audit.json)
+      [Leg 8 early native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-449-467-ctx.json)
+      [Leg 8 later native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-leg8-direct-geometry-493-510-ctx.json)
+      [Direct-section 3DEP check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-terrain-audit.json)
+      [Seed overlap height comparison](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-terrain-overlap.json)
+      [Leg 6 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg64k)
+      [Legs 5–6 public seam test](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdirectleg56terrain4k)
+      [Legs 5–6 coverage comparison](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdirectleg56coverage4k)
+      [Eight-leg composition result](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-nine-sections-coverage-result.json)
+      [Eight-leg coverage preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdroneeightlegs4k)
+      [Legs 5–6 composition result](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-leg5-leg6-result.json)
+      [Trained terrain sensitivity](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-direct-compose-leg5-leg6-audit.json)
+      [Leg 5 preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronedirectleg54k)
+      [Direct leg fits](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-single-model-leg-plan.json)
+      [Linked groups and terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-linked-components.json)
+      [Short-segment audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-short-subleg-geometry-candidates.json),
+      [Independent horizontal seam checks](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-drone-subleg-corrected-seams.json),
+      [Held-out terrain audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-leg-terrain-audit.json),
+      [Footprint match reconstruction audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-footprint-components-audit.json),
+      [Terrain-aligned passes](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronecorrectedpair4k),
+      [Southbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronesouth4k),
+      [northbound control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthdronenorth4k),
+      and [perimeter experiment](../tmp/tasks/splat/bnorth-perimeter-20261120/).
 
 - [x] Diagnose the outer wisps visible in the 33-patch and full-set previews. Trace affected
       output rows back to their source tile, checkpoint and retained seed support. Compare
@@ -773,16 +771,14 @@ done.
         `insufficient_core_support` when its selected views support fewer than 100 points in
         its core. On H4 the hold stops 31 of 242 trainable cells.
         [Record](../tmp/tasks/splat/core-support-1213/README.md)
-  - [WAIT] Profile shared per-frame RGB caches across overlapping patches. On H4, 211 trainable
-    patches select 14,347 views of 1,408 distinct frames, so a shared cache could avoid 90% of
-    the decodes. A CPU allocation builds the cache, so the saving is CPU time and space. Wait:
-    our decision on the absent Splat evidence, because the per-patch cache builder was only in
-    those records. [Record](../tmp/tasks/splat/rgb-cache-reuse-1213/README.md)
+  - [ ] Profile shared per-frame RGB caches across overlapping patches. On H4, 211 trainable
+        patches select 14,347 views of 1,408 distinct frames, so a shared cache could avoid 90%
+        of the decodes. A CPU allocation builds the cache, so the saving is CPU time and space.
+        [Record](../tmp/tasks/splat/rgb-cache-reuse-1213/README.md)
 
-- [WAIT] Count distinct physical captures when applying training-seed admission to i360 cube
-  faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker on
-  both first B North pilot maps. Wait: our decision on the absent Splat evidence. This step
-  continues state recorded only in `tmp/tasks/splat/`.
+- [ ] Count distinct physical captures when applying training-seed admission to i360 cube
+      faces. Preserve the three-capture minimum and split isolation. Qualify the pinned worker
+      on both first B North pilot maps.
 
 - [WAIT] Extend standard batch monitoring to Jobs rejected before Pod creation. Cover
   `FailedCreate`, quota admission, bounded no-Pod waits, and intentional suspension. Preserve
@@ -817,31 +813,26 @@ done.
         from 15:45 UTC on December 13. The live menu lists the P splat of July 24, and its
         viewer link answers HTTP 200.
 
-- [WAIT] Use the accepted small training extent while completing the stitched-capture pipeline.
-  Use overlapping patches and a complete-set stitched output. Validate seams as separate layers
-  before Gaussian fusion. Keep the existing ingestion, placement, checkpoint and monitoring
-  owners. Wait: our decision on the absent Splat evidence. This step continues state recorded
-  only in `tmp/tasks/splat/`.
+- [ ] Use the accepted small training extent while completing the stitched-capture pipeline.
+      Use overlapping patches and a complete-set stitched output. Validate seams as separate
+      layers before Gaussian fusion. Keep the existing ingestion, placement, checkpoint and
+      monitoring owners.
 
-- [WAIT] Compare repaired and inherited geometry on the same fast patch. Verify matching pixels
-  and camera normalization for the two prepared 36-view subsets. Keep fixed cameras, no scale
-  regularization, held-out views, and the 2k profile. Review free-view blobs before changing
-  patch size or view mix. The West scratch claim keeps the two prepared subsets, but their
-  trainer scripts and Job manifests were in the absent records. Wait: our decision on the
-  absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
+- [ ] Compare repaired and inherited geometry on the same fast patch. Verify matching pixels
+      and camera normalization for the two prepared 36-view subsets. Keep fixed cameras, no
+      scale regularization, held-out views, and the 2k profile. Review free-view blobs before
+      changing patch size or view mix. The West scratch claim keeps the two prepared subsets,
+      but their trainer scripts and Job manifests were in the absent records.
 
-- [WAIT] Isolate why the fast patch looks better than the large captures. Review the nested
-  twice-area trial in free view. Vary view mix separately and record seed support and parser
-  normalization. Preserve common pixels and training visits per view. Wait: our decision on the
-  absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
+- [ ] Isolate why the fast patch looks better than the large captures. Review the nested
+      twice-area trial in free view. Vary view mix separately and record seed support and
+      parser normalization. Preserve common pixels and training visits per view.
 
-- [WAIT] Diagnose the central blobs before baseline adoption. Finish the guided-matching
-  0.80/0.75 comparison on unchanged features, matches, pairs, and cameras. Check the affected
-  region and broader stray geometry before adopting either rebuild. Keep inherited-geometry
-  reruns held and preserve all sources and trained references.
-  [Next tests](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md)
-  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
-  `tmp/tasks/splat/`.
+- [ ] Diagnose the central blobs before baseline adoption. Finish the guided-matching 0.80/0.75
+      comparison on unchanged features, matches, pairs, and cameras. Check the affected region
+      and broader stray geometry before adopting either rebuild. Keep inherited-geometry reruns
+      held and preserve all sources and trained references.
+      [Next tests](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md)
 
 - [x] Promote qualified automatic GPU selection and efficient phase profiles through the
       existing placement and ingestion owners. Keep effective init requests, compatibility
@@ -964,39 +955,34 @@ done.
       started at scheduling. The executor and COLMAP changes ship in the Dagster image
       `71bb0c0b…`. [Record](../tmp/tasks/splat/gpu-worker-clock-1212/README.md)
 
-- [WAIT] Recover all four comparisons independently. Keep both verified perpendicular
-  checkpoints, the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel
-  checkpoint. Keep later Adaptive checkpoints held. Resume the scoped ODM GPU refinement and
-  speed up full validation without dropping checks. Diagnose the shared-workspace write error
-  before reuse. Preserve accepted checkpoints and all source databases.
-  [Recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/) Wait: our decision on the
-  absent Splat evidence. This step continues state recorded only in `tmp/tasks/splat/`.
+- [ ] Recover all four comparisons independently. Keep both verified perpendicular checkpoints,
+      the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel checkpoint.
+      Keep later Adaptive checkpoints held. Resume the scoped ODM GPU refinement and speed up
+      full validation without dropping checks. Diagnose the shared-workspace write error before
+      reuse. Preserve accepted checkpoints and all source databases.
+      [Recovery evidence](../tmp/tasks/splat/comparison-resume-20261117/)
 
-- [WAIT] Qualify faster reconstruction and realistic phase deadlines without reducing quality.
-  Verify build, command, thread controls, accelerator support, and observed use for each phase.
-  Recheck after tool, command, resource, or data-scale changes. Separate GPU work from CPU
-  preparation. Adopt the shared nested timeout budget. Keep the default local multithreading
-  threshold and GPS gate. Qualify adjustment cadence, validation speed, and CPU fallback thread
-  control before adopting a new build.
-  [Performance qualification](../tmp/tasks/splat/execution-performance-20261117/) Wait: our
-  decision on the absent Splat evidence. This step continues state recorded only in
-  `tmp/tasks/splat/`.
+- [ ] Qualify faster reconstruction and realistic phase deadlines without reducing quality.
+      Verify build, command, thread controls, accelerator support, and observed use for each
+      phase. Recheck after tool, command, resource, or data-scale changes. Separate GPU work
+      from CPU preparation. Adopt the shared nested timeout budget. Keep the default local
+      multithreading threshold and GPS gate. Qualify adjustment cadence, validation speed, and
+      CPU fallback thread control before adopting a new build.
+      [Performance qualification](../tmp/tasks/splat/execution-performance-20261117/)
 
-- [WAIT] Resume one parallel comparison through training, export, and preview. Qualify repeated
-  bounded cycles and full cohort coverage from the accepted 1,270-camera ODM checkpoint.
-  Integrate overlap selection and proven stages through existing ingestion request identities
-  and owners. Reuse verified checkpoints, preserve the other three cohorts, and keep the
-  rejected Adaptive checkpoint held. Record actual worker adoption. Keep the guided-ratio
-  diagnosis separate and enforce the 300-second soft and 900-second hard GPU idle limits.
-  [Baseline](BASELINE.md) and
-  [recovery state](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/run-recovery.md).
-  Wait: our decision on the absent Splat evidence. This step continues state recorded only in
-  `tmp/tasks/splat/`.
+- [ ] Resume one parallel comparison through training, export, and preview. Qualify repeated
+      bounded cycles and full cohort coverage from the accepted 1,270-camera ODM checkpoint.
+      Integrate overlap selection and proven stages through existing ingestion request
+      identities and owners. Reuse verified checkpoints, preserve the other three cohorts, and
+      keep the rejected Adaptive checkpoint held. Record actual worker adoption. Keep the
+      guided-ratio diagnosis separate and enforce the 300-second soft and 900-second hard GPU
+      idle limits. [Baseline](BASELINE.md) and
+      [recovery state](../tmp/tasks/splat/distance-frame-sampling-2026-11-14/run-recovery.md).
 
-- [WAIT] Run the same-day video 3DGS comparison for P July 24 and B North July 13 and July 24.
-  Reuse existing Dagster, stitching, COLMAP, trainer, and storage owners. Parameterize source
-  and phase settings. Verify source identities, full reconstruction, renders, exports, and
-  independent readback before enabling automatic execution.
+- [ ] Run the same-day video 3DGS comparison for P July 24 and B North July 13 and July 24.
+      Reuse existing Dagster, stitching, COLMAP, trainer, and storage owners. Parameterize
+      source and phase settings. Verify source identities, full reconstruction, renders,
+      exports, and independent readback before enabling automatic execution.
   - Treat P clips 0006–0008 as one RGB cross-grid flight. Exclude concurrent multispectral
     recordings and preserve distinct mission variants. Diagnose the held full-flight splat's
     camera, point, and training quality before expanding its cohort.
@@ -1032,17 +1018,14 @@ done.
     changing defaults or training. Preserve all source clouds, matched features, and trained
     references. Check outliers, track support, and camera coverage. Keep canopy height
     filtering diagnostic.
-    [Floater investigation](../tmp/tasks/splat/floater-cause-2026-11-15/README.md) Wait: our
-    decision on the absent Splat evidence. This step continues state recorded only in
-    `tmp/tasks/splat/`.
+    [Floater investigation](../tmp/tasks/splat/floater-cause-2026-11-15/README.md)
 
 - [WAIT] Make hierarchical reconstruction resumable across Kubernetes Jobs. Reuse native scene
   clustering, retain image identities and overlap, checkpoint completed leaf models, and merge
   verified leaves. Parameterize workers, leaf size, overlap, limits and deadlines. Reuse shared
   node health and local scratch. The current native command retains leaf models in memory until
   all workers finish. Avoid losing those results to a job deadline. Wait: a representative
-  capture for qualification. The B North full-video item, which needs this mode, waits on our
-  decision on the absent Splat evidence.
+  capture for qualification, such as the B North full-video item above, which needs this mode.
 
 - [WAIT] Qualify native Dagster video 3DGS workers and activate the scaffold. Build and verify
   the code-location image. Measure planning memory before enabling the sensors. Select one
@@ -1052,7 +1035,7 @@ done.
   nightly run on Dagster image `5de23696` passed on December 14. Its planning step took 217
   seconds, and the run Pod peaked at 1.97 GiB. The two capture sensors are plan-only, and the
   worker requests stay `scaffold_only`. Wait: the verified drone and Insta360 settings of the
-  promotion item above, which wait on our decision on the absent Splat evidence.
+  promotion item above.
   [Nightly run](../tmp/tasks/dev/splat-discovery-eviction-1213/README.md#nightly-run-of-december-14)
 
 - [x] Qualify frame selection for partial-field drone routes before 3DGS training. GPS points
@@ -1084,8 +1067,7 @@ done.
   Verify each input contract, runtime, weights and export quality. Record InfiniSplat project
   registration before organizational activation. Keep larger capture-date differences disabled
   until same-day visual trials pass. See the [backend notes](DAGSTER_VIDEO_WORKFLOW.md). Wait:
-  a qualified 3DGS baseline. Baseline adoption waits on the central-blob item, which waits on
-  our decision on the absent Splat evidence.
+  a qualified 3DGS baseline. Baseline adoption waits on the central-blob item.
 
 The process and capability scope enhancement belongs to the
 [shared node-policy queue](../TODO.md#priority).

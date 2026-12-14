@@ -2,6 +2,11 @@
 
 ## 2026-12-14
 
+- Restore the 43 absent Splat evidence folders from a MacBook copy. The newest restored file is
+  from December 6, and the 26 records written since December 12 stay unchanged. In
+  `splat/TODO.md`, 18 items that waited only on this restore are open again, and four keep
+  their other blockers.
+  [Record](tmp/tasks/splat/evidence-missing-1212/README.md#restore-december-14)
 - Give each Splat scene profile a GPU memory need for training. `TRAIN_GPU_MEMORY_MIB` defaults
   to 12000 in `splat/configs/scene_defaults.yaml`, from the v7 peak of 8,941 MiB with headroom.
   The scene node policy passes it for the train stage, and the placement owner adds the
