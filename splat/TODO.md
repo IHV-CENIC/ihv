@@ -1108,17 +1108,21 @@ The process and capability scope enhancement belongs to the
     train and evaluation phases on those GPUs.
     [Record](../tmp/tasks/splat/gsplat-runtime-1213/README.md)
 
-- [WAIT] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained
-  dataset and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact
-  image digests, and an approved West workspace under the regional storage policy. Preserve
-  existing claims and inputs. Wait: run `20261213-native-v7` with the GPU family rule,
-  `colmap-runner-caspar@sha256:d50f357b…` from pipeline #366, the fixed P profile, and the
-  preflight deadline fix.
-  [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#gpu-family-rule)
-  - Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
-    Preserve logs for COLMAP version, matching method, and measured GPU activity.
-  - Keep the original missing-frame failure open until the same dataset reaches training with
-    every referenced cached image, including `images_4/frame_00006.JPG`.
+- [/] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained dataset
+  and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact image
+  digests, and an approved West workspace under the regional storage policy. Preserve existing
+  claims and inputs. Run `20261213-native-v7` passed on December 14. Next: run
+  `20261214-cancel-v8` checks cancellation.
+  [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#seventh-run)
+  - [/] Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
+    Preserve logs for COLMAP version, matching method, and measured GPU activity. Run v7
+    verified all but cancellation. COLMAP 4.2.1 with exhaustive matching posed 193 of 202
+    images. A Tesla V100 trained 30,000 steps at 83.7% mean GPU use. The S3 `splat.ply` holds
+    3,383,258 Gaussians. Run v8 cancels a run while its COLMAP Pod runs.
+  - [x] Keep the original missing-frame failure open until the same dataset reaches training
+        with every referenced cached image, including `images_4/frame_00006.JPG`. Done
+        December 14. Run v7 cached every image at downscale factor 4, and its sparse model
+        registers the source of `frame_00006`.
   - [x] Recheck the retained run and keep a run in an isolated claim folder. Run
         `20260403-230752` keeps only its COLMAP database, sparse model, and logs in S3. The
         input has 202 JPG images. `PVC_SUB_PATH` now mounts one claim folder in the COLMAP,
@@ -1153,6 +1157,8 @@ The process and capability scope enhancement belongs to the
         name the preflight node. A passing attempt now prints its node and its check output,
         with the GPU name from `nvidia-smi`.
         [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#preflight-node-report)
-  - [WAIT] Pin `colmap-runner-caspar@sha256:d50f357b…` in `scene.yaml` and the three real
-    profiles, because each one turns on GPU mapping and the pinned plain runner cannot map on
-    the GPU. Wait: run `20261213-native-v7` passes.
+  - [x] Pin `colmap-runner-caspar@sha256:d50f357b…` in `scene.yaml` and the three real
+        profiles, because each one turns on GPU mapping and the pinned plain runner cannot map
+        on the GPU. Done December 14, after run v7 passed. The caspar runner comes from the
+        same Dockerfile, so it keeps the projection helper. A test now requires the caspar
+        runner in each profile that maps on the GPU.

@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- A fresh native Splat run passed on the P scene from the S3 download to the S3 upload. COLMAP
+  4.2.1 posed 193 of 202 images on an RTX 2080 Ti. A Tesla V100 trained 30,000 steps, and the
+  exported `splat.ply` in S3 holds 3,383,258 Gaussians. `scene.yaml` and the three real scene
+  profiles now pin `colmap-runner-caspar@sha256:d50f357b…`, because they map on the GPU.
+  [Record](tmp/tasks/splat/fresh-native-run-1213/README.md#seventh-run)
 - Alert when ThingsBoard stores no LoRaWAN reading for 30 minutes. A CloudNativePG exporter
   query reports the newest stored `f_cnt` time, and two critical rules fire on a stale or
   missing series. The restore grants the exporter role read access to the two tables. The alert
