@@ -1,0 +1,46 @@
+import dashboard.thingsboard.weather_gov_observation_sync ModuleNotFoundError No module named 'dashboard'
+import sensors.thingsboard.weather_gov_observation_sync ModuleNotFoundError No module named 'sensors.thingsboard.weather_gov_observation_sync'
+== weather_via_harness 0
+usage: python -m sensors.thingsboard.weather_gov.observation_sync
+       [-h] [--station STATION] [--start START] [--end END]
+       [--lookback-days LOOKBACK_DAYS] [--write-batch-size WRITE_BATCH_SIZE]
+       [--write-batch-delay-seconds WRITE_BATCH_DELAY_SECONDS]
+       [--thingsboard-url THINGSBOARD_URL] [--access-token ACCESS_TOKEN]
+       [--dry-run]
+
+Archive a rolling Weather.gov station window in a ThingsBoard reference
+device. This package command composes the direct Weather.gov observation
+source with the device-scoped ThingsBoard telemetry sink. It retains only
+argument parsing, window selection, reporting, and process exit ownership.
+
+options:
+  -h, --help            show this help message and exit
+  --station STATION
+  --start START
+  --end END
+  --lookback-days LOOKBACK_DAYS
+  --write-batch-size WRITE_BATCH_SIZE
+  --write-batch-delay-seconds WRITE_BATCH_DELAY_SECONDS
+  --thingsboard-url THINGSBOARD_URL
+  --access-token ACCESS_TOKEN
+                        ThingsBoard device token; prefer
+                        THINGSBOARD_DEVICE_TOKEN
+  --dry-run
+ 
+== purpleair_service 0
+usage: python -m sensors.purpleair.service [-h]
+                                           [--interval-seconds INTERVAL_SECONDS]
+                                           [--timeout-seconds TIMEOUT_SECONDS]
+                                           [--term-grace-seconds TERM_GRACE_SECONDS]
+                                           [--port PORT]
+
+Run the one-shot PurpleAir sync on a fixed interval as a long-running service.
+
+options:
+  -h, --help            show this help message and exit
+  --interval-seconds INTERVAL_SECONDS
+  --timeout-seconds TIMEOUT_SECONDS
+  --term-grace-seconds TERM_GRACE_SECONDS
+  --port PORT
+ 
+{"cli_help_exit": {"purpleair_service": 0, "weather_via_harness": 0}, "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:3daeeb39ed6966196c2f4a63122f6ee09593b583c0579821039baabe0e3f5ef4", "module_imports": {"dashboard.thingsboard.weather_gov_observation_sync": false, "sensors.purpleair.service": true, "sensors.purpleair.sync": true, "sensors.thingsboard.weather_gov.observation_sync": true, "sensors.thingsboard.weather_gov_observation_sync": false}}

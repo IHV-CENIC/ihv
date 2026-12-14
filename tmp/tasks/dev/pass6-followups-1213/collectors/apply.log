@@ -1,0 +1,2 @@
+deployment.apps/ihv-purpleair-sync configured
+cronjob.batch/ihv-weather-gov-observation-sync configured

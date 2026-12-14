@@ -1,0 +1,130 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ihv-image-smoke-collectors-3daeeb39
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-image-smoke
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-image-smoke
+    spec:
+      restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - us-west
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                - nautilus-ext-gpu01.fullerton.edu
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+      - name: install-failure-archive
+        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:498566ebfe28de288073530722d6a876c8048e9a7c77dbdaefe317b9afceec88
+        imagePullPolicy: IfNotPresent
+        command:
+        - cp
+        - /opt/ihv-runtime/failure-logging.pyz
+        - /failure-code/failure-logging.pyz
+        securityContext:
+          runAsUser: 65532
+          runAsGroup: 65532
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 50m
+            memory: 64Mi
+        volumeMounts:
+        - name: failure-code
+          mountPath: /failure-code
+      containers:
+      - name: smoke
+        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:3daeeb39ed6966196c2f4a63122f6ee09593b583c0579821039baabe0e3f5ef4
+        imagePullPolicy: IfNotPresent
+        workingDir: /app
+        command:
+        - python
+        - -c
+        - "\nimport importlib, json, subprocess, sys\nresult = {\"image\": sys.argv[1],\
+          \ \"module_imports\": {}, \"cli_help_exit\": {}}\nfor name in (\n    \"\
+          dashboard.thingsboard.weather_gov_observation_sync\",\n    \"sensors.thingsboard.weather_gov.observation_sync\"\
+          ,\n    \"sensors.thingsboard.weather_gov_observation_sync\",\n    \"sensors.purpleair.service\"\
+          ,\n    \"sensors.purpleair.sync\",\n):\n    try:\n        importlib.import_module(name)\n\
+          \        result[\"module_imports\"][name] = True\n    except ImportError\
+          \ as error:\n        result[\"module_imports\"][name] = False\n        print(\"\
+          import\", name, type(error).__name__, error, file=sys.stderr)\nharness =\
+          \ [\"python\", \"/failure-code/failure-logging.pyz\", \"--\"]\nfor label,\
+          \ command in (\n    (\"weather_via_harness\", harness + [\"python\", \"\
+          -m\", \"sensors.thingsboard.weather_gov.observation_sync\", \"--help\"]),\n\
+          \    (\"purpleair_service\", [\"python\", \"-m\", \"sensors.purpleair.service\"\
+          , \"--help\"]),\n):\n    run = subprocess.run(command, capture_output=True,\
+          \ text=True, timeout=120)\n    result[\"cli_help_exit\"][label] = run.returncode\n\
+          \    print(\"==\", label, run.returncode, file=sys.stderr)\n    print(run.stdout[-1500:],\
+          \ run.stderr[-1500:], file=sys.stderr)\nprint(json.dumps(result, sort_keys=True))\n"
+        - gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:3daeeb39ed6966196c2f4a63122f6ee09593b583c0579821039baabe0e3f5ef4
+        env:
+        - name: PERSIST_FAILURE_LOGS
+          value: '0'
+        - name: PERSIST_COMMAND_LOGS_ONLY
+          value: '0'
+        - name: SEND_FAILURE_ALERTS
+          value: '0'
+        - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+          value: '0'
+        - name: SLACK_WEBHOOK_URL
+          value: ''
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 200m
+            memory: 256Mi
+        volumeMounts:
+        - name: failure-code
+          mountPath: /failure-code
+          readOnly: true
+        - name: failure-temporary
+          mountPath: /tmp
+      volumes:
+      - name: failure-code
+        emptyDir:
+          sizeLimit: 2Mi
+      - name: failure-temporary
+        emptyDir:
+          sizeLimit: 8Mi
+      automountServiceAccountToken: false

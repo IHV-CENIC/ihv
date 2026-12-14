@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- Pinned and applied collectors image `3daeeb39` on the PurpleAir Deployment and the
+  weather.gov CronJob. Both took it at 02:31 UTC on December 14. The first PurpleAir cycle
+  succeeded. [Record](tmp/tasks/dev/pass6-followups-1213/README.md#3-environmental-collectors)
 - The CronJob manifests now record the live suspend state. The East mirror and the CVAT East
   backup said `suspend: true` while both ran, and the suspended Pacific ODM backup had no
   suspend field. `k8s/jobs/apply_keeping_suspend.sh` keeps the live state of an existing

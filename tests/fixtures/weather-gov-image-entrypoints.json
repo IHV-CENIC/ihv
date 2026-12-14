@@ -32,6 +32,17 @@
         "sensors.thingsboard.weather_gov.observation_sync": true,
         "sensors.thingsboard.weather_gov_observation_sync": false
       }
+    },
+    {
+      "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:3daeeb39ed6966196c2f4a63122f6ee09593b583c0579821039baabe0e3f5ef4",
+      "platform": "Linux/x86_64",
+      "entrypoint": "sensors.thingsboard.weather_gov.observation_sync",
+      "cli_help_exit": 0,
+      "module_imports": {
+        "dashboard.thingsboard.weather_gov_observation_sync": false,
+        "sensors.thingsboard.weather_gov.observation_sync": true,
+        "sensors.thingsboard.weather_gov_observation_sync": false
+      }
     }
   ]
 }

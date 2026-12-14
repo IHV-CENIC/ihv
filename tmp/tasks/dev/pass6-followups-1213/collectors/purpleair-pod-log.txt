@@ -1,0 +1,30 @@
+    "startedAt": "2026-12-14T02:32:06.447824+00:00",
+    "durationSeconds": 2.257955
+  },
+  "source": {
+    "status": "fetched",
+    "startedAt": "2026-12-14T02:32:06.447845+00:00",
+    "timestamp": 1797215392000,
+    "sha256": "5e67dd8405c9868b5aed5388cd74c950f0a4fe5c60b6ad7d40ac63873561fc37",
+    "hashScope": "normalized-api-telemetry-record",
+    "durationSeconds": 0.931726,
+    "completedAt": "2026-12-14T02:32:07.379588+00:00"
+  },
+  "sinks": {
+    "thingsboard": {
+      "status": "accepted",
+      "acceptedRecords": 1,
+      "startedAt": "2026-12-14T02:32:07.379609+00:00",
+      "durationSeconds": 1.045484,
+      "completedAt": "2026-12-14T02:32:08.425113+00:00"
+    },
+    "influxdb": {
+      "status": "accepted",
+      "acceptedRecords": 1,
+      "startedAt": "2026-12-14T02:32:08.425134+00:00",
+      "durationSeconds": 0.280573,
+      "completedAt": "2026-12-14T02:32:08.705728+00:00"
+    }
+  }
+}
+{"event":"cycle","result":"success","exitCode":0,"scheduledAt":1797215524.7889533,"startedAt":1797215524.788955,"durationSeconds":4.008}

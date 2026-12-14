@@ -94,3 +94,21 @@ both end.
   was active. The next run is at 01:00 Pacific, 09:00 UTC. [Before](sorter/cronjob-before.json)
   and [apply](sorter/apply.log)
 
+### 3. Environmental collectors
+
+- Pipeline 97703 built `ihv-environmental-collectors@sha256:3daeeb39…` from `98193ab0`.
+  [Image record](collectors/collectors.json)
+- A smoke Job used the weather CronJob's Pod settings, with no credential and no
+  service-account token. `sensors.thingsboard.weather_gov.observation_sync` and both PurpleAir
+  modules import, and the older flat and `dashboard.*` paths do not. The weather `--help` exits
+  0 through the failure harness, and the PurpleAir service `--help` exits 0. The result is a new
+  entry in `tests/fixtures/weather-gov-image-entrypoints.json`. [Log](collectors/smoke.log) and
+  [Job](collectors/smoke.yaml)
+- Two pins changed: the PurpleAir Deployment (from `e9980625`) and the weather CronJob (from
+  `0e4640e1`). `kubectl diff` showed only the two image lines. The 1,841 `tests/sensors` tests
+  pass. [Diff](collectors/kubectl-diff.txt)
+- The apply ran at 02:31 UTC on December 14. The new PurpleAir Pod started at once, and its first
+  cycle succeeded in 4.0 seconds. [Before](collectors/deploy-before.json),
+  [CronJob before](collectors/cronjob-before.json), [apply](collectors/apply.log), and
+  [Pod log](collectors/purpleair-pod-log.txt)
+
