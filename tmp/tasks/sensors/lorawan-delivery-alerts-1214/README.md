@@ -15,9 +15,10 @@ alert sender. Each Mac watchdog check gets its own Prometheus alert through sens
    and `delivery-postgres-http`. A check fails when rows stay undelivered 15 minutes after
    their first attempt. It also fails when due rows wait 15 minutes with no success. Done on
    December 14.
-3. The heartbeat sends `failures`: the name, summary, and exit code of each failed check.
+3. The heartbeat sends `failures`: the name, summary, and exit code of each failed check. Done
+   on December 14.
 4. The sensor API exports watchdog metrics, and Prometheus alerts on each failed check. The
-   deploy order is watchdog, then API, then rules.
+   deploy order is watchdog, then API, then rules. Done on December 14.
 5. ThingsBoard rule-engine metrics and alerts. This needs a rolling restart, so it waits for a
    planned window.
 
@@ -131,3 +132,36 @@ The code review changed three points before the commit:
 A follow-up for the tests: `replay_alert_rule()` replays one rule, so
 `test_mac_watchdog_alerts.py` runs promtool itself. A list of rules in the shared helper would
 remove that copy.
+
+### Deploy
+
+Commit `282283e8` holds slices 3 and 4. We deployed them in this order on December 14:
+
+1. The watchdog, from a clean worktree at `282283e8`, at 07:07 UTC. The live API accepted both
+   heartbeats with HTTP 204, and only `delivery-backlog` failed, with 7,826 rows pending.
+2. Sensor image `4912bc02` on `map-sensor-ingestion`, at 07:19 UTC. The rollout also applied
+   the `ry-gpu-06` exclusion from `c220de37`. `/metrics` in a new Pod returned both heartbeat
+   ages and `delivery-backlog` as failing.
+3. `mac-watchdog-alerts.yaml` and `ihv-cronjob-alerts.yaml`, at 07:20 UTC. The second file also
+   applied the `thingsboard-mirror-refresh` names from `8b398df6`. That CronJob does not exist
+   yet, so the names have no effect.
+4. The same image on `ihv-alert-audit`, at 07:21 UTC. The schema files changed only their
+   imports since `dfad047d`, so the schema Job did not run. `query_alert_delivery_audit.sh`
+   works again.
+
+The first image pipeline (97733) pushed `4912bc02` and then failed. Since `84613d01` Kaniko
+pushes an OCI manifest, and the digest lookup asked only for Docker v2 manifests, so the
+registry answered 404. Commit `a0dd4dda` accepts both types, and pipeline 97734 published the
+image.
+
+A probe Pod read both Prometheus replicas at 07:24 UTC:
+
+```text
+alerts [('IHVLoRaWANDeliveryFailing', 'delivery-backlog', 'firing')]
+rules [('IHVLoRaWANDeliveryFailing', 'firing', 'ok', None), ('IHVMacWatchdogCheckFailing', 'inactive', 'ok', None), ('IHVMacWatchdogMetricsMissing', 'inactive', 'ok', None), ('IHVChirpStackArchiveDeadmanStale', 'inactive', 'ok', None), ('IHVChirpStackArchiveBackupStale', 'inactive', 'ok', None)]
+```
+
+Both replicas returned the same alerts and rules. The bridge sent
+`IHVLoRaWANDeliveryFailing[check=delivery-backlog]` at 07:24:06 UTC (audit row
+`bf94eb34-036e-48db-91f6-4b3ed54f7666`). The alert clears when the drain ends and the check
+passes. Until then, the digest every 4 hours lists it.
