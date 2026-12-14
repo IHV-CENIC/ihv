@@ -520,13 +520,12 @@ done.
         only when it streams. Run from the repository with a kubectl client, the module
         refreshed South-East in 172 seconds and hibernated it again.
         [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md)
-  - [WAIT] Apply the CronJob `thingsboard-mirror-refresh` with the next failure runtime move,
-    which ships `sensors/thingsboard/mirror_refresh.py`. Then check its first run. The CronJob
-    alert rules that name it are live from 07:20 UTC on December 14, when the sensors session
-    applied `k8s/monitoring/ihv-cronjob-alerts.yaml`. They have no effect before the CronJob
-    exists. Wait: each runtime consumer uses one digest, and the first-run checks of the
-    `498566eb` move end on December 15. The WAL archive keeps all WAL, so a later first run
-    only takes longer to catch up.
+  - [WAIT] Check the first run of the CronJob `thingsboard-mirror-refresh`. We applied it at
+    09:21 UTC on December 14, after the move to runtime `5774be45`, which ships
+    `sensors/thingsboard/mirror_refresh.py`. The CronJob alert rules that name it are live from
+    07:20 UTC on December 14.
+    [Apply](tmp/tasks/dev/pass6-followups-1213/README.md#7-failure-runtime) Wait: its first run
+    at 04:40 UTC on December 15.
 
 - [x] Stop the running ThingsBoard Pacific replica and keep its claims as a data mirror. Done
       December 13. We decided that Pacific needs a data mirror for failover and backup, not a
@@ -837,7 +836,9 @@ done.
         modules moved to `sensors/influxdb/notebook_generation/`. The runtime modules stay,
         because saved notebooks in JupyterHub homes import them by path.
   - [ ] Build, smoke-test, pin, and apply each image. Send the Splat session the live Dagster
-        digest. Build alert-audit-backup last, after the December 14 backup check.
+        digest. Build alert-audit-backup last, after the December 14 backup check. Seven of the
+        eight images are live. All 34 failure runtime consumers moved to `5774be45` at 09:19
+        UTC on December 14.
   - [x] Reinstall the Mac monitor and ChirpStack watchdog bundles. Both run the pushed code
         from 03:12 UTC on December 14.
         [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)

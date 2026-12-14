@@ -125,6 +125,8 @@ The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed 
 - At 02:25 UTC on December 14 the installer updated `ihv-sort-unsorted-nightly`. No sorter Job
   was active. The next run is at 01:00 Pacific, 09:00 UTC. [Before](sorter/cronjob-before.json)
   and [apply](sorter/apply.log)
+- The first nightly run on `8e7d7062` passed from 09:00:18 to 09:06:28 UTC on December 14. It
+  uploaded the sorted report and the progress files. [Log](sorter/first-run-1214-log.txt)
 
 ### 3. Environmental collectors
 
@@ -213,4 +215,22 @@ The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed 
 - All 41 references in this repository and the two MCP restart senders pin `5774be45`. The 34
   live consumers move with guarded patches after the December 14 first runs and the
   alert-audit-backup check end at 09:11 UTC.
-
+- From 09:18:06 to 09:19:22 UTC on December 14, guarded JSON patches moved all 34 live
+  consumers from `498566eb` to `5774be45`. The groups are the same as in the
+  [`498566eb` move](../failure-runtime-move-498566eb-1213/README.md#groups). Group 3 also holds
+  the S3-to-CephFS and CephFS free-space CronJobs. Each patch tests the old image at each runtime
+  path before it replaces it. The server dry run of all 34 passed first.
+  [Script](failure-runtime/move/patch_runtime.py), [groups](failure-runtime/move/groups.txt),
+  [dry run](failure-runtime/move/dryrun.txt), and [apply](failure-runtime/move/apply.log)
+- At 09:20 UTC all 34 consumers used `5774be45`, and each suspend state matched the saved
+  object. [Read-back](failure-runtime/move/readback.txt)
+- The new PurpleAir Pod started at 09:18:16. Its init container ran `5774be45` and exited 0, and
+  its first cycle succeeded in 2.4 seconds. [Pod log](failure-runtime/move/purpleair-pod-log.txt)
+- The saved live objects for a rollback stay on the workstation in `failure-runtime/move/group*/`,
+  outside Git. Group 6 in `groups.txt` names only the mirror-refresh CronJob for the first-run
+  watch, so `patch_runtime.py` must not run it.
+- The move ships `sensors/thingsboard/mirror_refresh.py`, so at 09:21:04 UTC we applied the
+  CronJob `thingsboard-mirror-refresh` with its service account, Role, and RoleBinding. A
+  `kubectl diff` after the apply is empty. The service account can patch the two mirror Clusters
+  and not the primary. Its first run is at 04:40 UTC on December 15.
+  [Apply](failure-runtime/move/mirror-refresh-apply.log)
