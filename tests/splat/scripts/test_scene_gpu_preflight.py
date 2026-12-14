@@ -162,12 +162,15 @@ RUN_ID=run
 make_k8s_job_name() {{ echo "job-$2"; }}
 apply_staged_k8s_manifest() {{ :; }}
 wait_for_gpu_preflight_job_completion() {{ echo "$3" > "$tmpdir/waited"; }}
+train() {{
+  GPU_PREFLIGHT_DEADLINE_SECONDS="$1" run_gpu_driver_preflight train demo/image 1 '' demo
+}}
 for case in default:'' set:1200; do
   mkdir -p "{tmp_path}/${{case%%:*}}"
   tmpdir="{tmp_path}/${{case%%:*}}"
-  GPU_PREFLIGHT_DEADLINE_SECONDS="${{case#*:}}" run_gpu_driver_preflight train demo/image 1 '' demo
+  train "${{case#*:}}"
 done
-GPU_PREFLIGHT_DEADLINE_SECONDS=soon run_gpu_driver_preflight train demo/image 1 '' demo || echo "rc=$?"
+train soon || echo "rc=$?"
 """
     proc = run_shell(script)
     assert proc.returncode == 0, proc.stderr
@@ -177,7 +180,9 @@ GPU_PREFLIGHT_DEADLINE_SECONDS=soon run_gpu_driver_preflight train demo/image 1 
         assert job["spec"]["activeDeadlineSeconds"] == seconds
         assert (tmp_path / case / "waited").read_text().strip() == str(seconds)
     assert "rc=2" in proc.stdout
-    assert "GPU_PREFLIGHT_DEADLINE_SECONDS must be a positive integer (got: soon)" in proc.stderr
+    assert (
+        "GPU_PREFLIGHT_DEADLINE_SECONDS must be a positive integer (got: soon)" in proc.stderr
+    )
 
 
 def test_wait_for_gpu_preflight_job_completion_waits_out_the_deadline(tmp_path: Path) -> None:
