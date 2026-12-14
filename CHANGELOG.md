@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Deleted `install_urllib3_service_account_ssl_context`, its patch marker, and its test from
+  `k8s/runtime/k8s_service_account.py`. Its only caller, the Dagster `sitecustomize.py`, went
+  away on November 29, and no module in this repository or the mcp repository uses it. We
+  approved the deletion after the sixth simplify pass.
+  [Plan](tmp/tasks/dev/pass6-followups-1213/README.md)
 - The guarded Splat trainer now logs its peak GPU memory. The `gpu_allocation` record has
   `gpu_memory` with the peak used MiB of the worker's `nvidia-smi` trace, which it also reads
   after the worker ends. Each `phase_profile` record has the device and the peak bytes that the

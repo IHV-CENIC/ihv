@@ -785,16 +785,21 @@ done.
       suite at the end. [Plan](tmp/tasks/dev/simplify-pass-1213/README.md)
   - [x] Land 11 slices and one repair, then stop when the candidates ran out. The full gate at
         `ce01398b` passed: 8,598 main tests, 309 Dagster tests, `make lint`, and the Mypy gate.
-  - [WAIT] Build and pin the images that carry this pass's code, and reinstall its Mac bundles.
-    Images: Dagster (with the Splat request `22aacc6b`), sorter, the sensor collectors and
-    reconciliation, failure-runtime, s3-mirror, alert-audit-backup, and the CVAT semantic
-    launcher. Mac bundles: the monitor and the ChirpStack watchdog. Wait: our approval for each
-    build, pin, and reinstall.
-    [Images](tmp/tasks/dev/simplify-pass-1213/README.md#images-and-mac-bundles-with-changed-code)
-  - [WAIT] Decide whether to split `storage/scripts` and the `sensors/influxdb` notebook
-    modules into subfolders. Wait: our decision, because the moves need a Mac reinstall, image
-    builds, or regenerated notebooks.
-    [Candidates](tmp/tasks/dev/simplify-pass-1213/README.md#folder-candidates-for-us-to-decide)
+  - [x] Decide on the images, the Mac bundles, the folder splits, and the deletion candidate.
+        We approved all of them on December 13. The follow-up item below owns the work.
+
+<!-- working-on: Do the work we approved after the sixth simplify pass -->
+
+- [/] Do the work we approved after the sixth simplify pass: delete the unused urllib3 adapter,
+  split `storage/scripts` and the `sensors/influxdb` notebook modules into subfolders, build,
+  pin, and apply the images with changed code, and reinstall the Mac bundles.
+  [Plan](tmp/tasks/dev/pass6-followups-1213/README.md)
+  - [x] Delete `install_urllib3_service_account_ssl_context`, its marker, and its test.
+  - [ ] Split `storage/scripts` into subfolders by role.
+  - [ ] Split the sensor-notebook modules out of the `sensors/influxdb` root.
+  - [ ] Build, smoke-test, pin, and apply each image. Send the Splat session the live Dagster
+        digest. Build alert-audit-backup last, after the December 14 backup check.
+  - [ ] Reinstall the Mac monitor, ChirpStack watchdog, and nightly upload bundles.
 
 - [WAIT] Finish the reorganization items that waited on our decisions. We chose to rename
   `GIS/` to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live

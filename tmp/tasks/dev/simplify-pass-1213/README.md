@@ -135,7 +135,8 @@ the decision it needs.
 - `install_urllib3_service_account_ssl_context` and its marker in
   `k8s/runtime/k8s_service_account.py`. Its only caller, the Dagster `sitecustomize.py`, went
   away in `5ad622ad` on November 29. The mcp repository uses only
-  `build_service_account_ssl_context`.
+  `build_service_account_ssl_context`. Done: we approved the deletion on December 13, and
+  the [follow-up plan](../pass6-followups-1213/README.md) owns it and the other approved work.
 
 ### Folder candidates for us to decide
 
