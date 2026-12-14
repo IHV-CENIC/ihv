@@ -847,7 +847,8 @@ done.
   - [x] Log the peak GPU memory of each guarded allocation and each Nerfstudio command, since a
         selection by GPU memory needs it. Done December 14. The `gpu_allocation` record keeps
         the peak used memory of the `nvidia-smi` trace, and each `phase_profile` record keeps
-        the allocator peaks. It ships with the next guarded runtime build.
+        the allocator peaks. The two-scene run on the runtime from `b413243d` logged a train
+        peak of 130 and 206 MB reserved.
         [Record](../tmp/tasks/splat/gpu-memory-peak-1214/README.md)
 
 - [x] Record Splat node exclusions with the failure reason, phase, runtime and memory needs.
@@ -884,21 +885,27 @@ done.
         About 203 seconds are per-file cost. One archive would take about 92 seconds. The hash
         and the local tar steps take under 2 seconds each.
         [Record](../tmp/tasks/splat/startup-io-1213/README.md#staging-copy-on-cpu)
-  - [ ] Qualify exact parser-output reuse, local staging headroom and concurrent reads in a
-        guarded run. Run b on December 13 trained one scene alone and did not measure them. The
-        next run needs two scenes that read at the same time and a record of the free local
-        scratch before and after staging.
+  - [x] Qualify exact parser-output reuse, local staging headroom and concurrent reads in a
+        guarded run. Done December 14. Two guarded Jobs on the runtime from `b413243d` logged
+        the headroom: each scene used under 0.7 GiB, and the smallest free space was 39 GiB.
+        The GPU Jobs did not overlap, so two CPU Jobs ran the image's own `stage()` together
+        and alone. On each node the concurrent copy differed from the solo copy by 6% or less.
+        [Record](../tmp/tasks/splat/startup-io-1213/README.md#concurrent-staging-on-cpu)
     - [x] Record the free local scratch before and after staging. Done December 14. The
           `local_scratch_staging` record now has `free_bytes_before` and `free_bytes_after` for
-          each target. It ships with the next guarded runtime build.
-          [Record](../tmp/tasks/splat/startup-io-1213/README.md#scratch-headroom)
+          each target. [Record](../tmp/tasks/splat/startup-io-1213/README.md#scratch-headroom)
     - [x] Time the parser calls before each cache load. Done December 14. Each
-          `native_cache_load` record now has `parser_calls` and `parser_seconds`. It ships with
-          the next guarded runtime build.
+          `native_cache_load` record now has `parser_calls` and `parser_seconds`.
           [Record](../tmp/tasks/splat/startup-io-1213/README.md#parser-time)
-    - [WAIT] Decide on parser-output reuse from `parser_seconds`. Run b spent 21.5 to 24.6
-      seconds of setup before each cache load, and no runtime code reuses the parser output
-      yet. Wait: the next guarded runtime build and one guarded run with it.
+    - [x] Decide on parser-output reuse from `parser_seconds`. Done December 14. We write no
+          reuse. The parser took 3.6 to 6.8 seconds of each command, 16 to 19% of the setup
+          before the train cache load.
+          [Record](../tmp/tasks/splat/startup-io-1213/README.md#parser-output-reuse-decision)
+  - [ ] Cut the per-file cost of staging large input trees. The B North dense-union tree spent
+        about 203 of its 287 seconds on 3,629 file opens. Compare an archive that a CPU worker
+        prepares with a staging step that skips the `input` frames that the native cache
+        already holds. Preserve the hash checks and the comparison-scene order.
+        [Record](../tmp/tasks/splat/startup-io-1213/README.md#staging-copy-on-cpu)
 
 - [x] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
       changing evaluation or export phase boundaries. Use local scratch and existing

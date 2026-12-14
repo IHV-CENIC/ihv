@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Qualified the startup records of the guarded Splat runtime. Two guarded scenes logged their
+  local scratch headroom: each used under 0.7 GiB, with at least 39 GiB free. Two CPU Jobs ran
+  the image's staging code at the same time and alone, and the times differed by 6% or less. We
+  write no parser-output reuse, because the parser took only 16 to 19% of the setup. A new item
+  targets the per-file cost of staging large trees.
+  [Record](tmp/tasks/splat/startup-io-1213/README.md#parser-output-reuse-decision)
 - In-cluster image builds push directly from Kaniko. The train, COLMAP, and support templates
   no longer write an image tarball or run a separate publisher. The Kaniko container reads the
   registry secret through `DOCKER_CONFIG`, keeps compressed layers out of memory, and uploads
