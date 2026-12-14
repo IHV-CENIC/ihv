@@ -1,0 +1,8 @@
+	probabilistic guard malloc policy = {
+		activation rate = 1/1000
+		sample rate = 1/0
+	}
+
+	properties = runatload | inferred program
+}
+External Prometheus and Alertmanager monitor deployed on the Mac Studio.

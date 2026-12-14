@@ -13,8 +13,8 @@ We approved the four decisions that the sixth pass left open. The pass plan is
    that generated notebooks use working, or regenerate the notebooks in the repository.
 4. [ ] Build, smoke-test, pin, and apply each image with changed code, one image for each
    push. Send the Splat session the live Dagster digest.
-5. [ ] Reinstall the Mac bundles: the monitor, the ChirpStack watchdog, and the nightly
-   upload bundle if `storage/scripts` moves.
+5. [x] Reinstall the Mac bundles: the monitor and the ChirpStack watchdog. The nightly upload
+   bundle waits for our decision. See [Mac bundles](#mac-bundles).
 
 The alert-audit-backup image waits for the December 14 backup check, so it builds last.
 
@@ -64,6 +64,37 @@ both end.
   device notebooks import `sensor_notebook` and `sensor_notebook_sources`, and four runtime
   images stage those two. 2,619 sensor, dev, notebook, and image tests passed, and
   `make lint` passed.
+
+## Mac bundles
+
+The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed code.
+
+- Both installed bundles were older than the move of alert delivery to `k8s/alerting/`, so each
+  reinstall ships about two months of changes. [Monitor sync](mac/monitor-dryrun.txt) and
+  [watchdog sync](mac/watchdog-dryrun.txt), both dry runs
+- The Mac runs `/usr/bin/python3` 3.9.6, and no test keeps the Mac code compatible with 3.9. We
+  staged both bundles in a preflight folder on the Mac. All 34 and 44 files compiled, and both
+  entry modules imported. Two synced modules need Python 3.10 or later
+  (`prometheus_alert_digest` and `prometheus_alert_query`), but neither entry module loads them.
+  [Preflight](mac/preflight-py39.txt)
+- The new environment files match the installed files for each key and value. We compared
+  value hashes, so no secret left the Mac or the cluster.
+- The watchdog deployer read its default QoS cutoff from a `tmp/` record that we deleted on
+  October 17, so a deploy without the setting stopped. `b08d3587` reads the watchdog's own
+  `DEFAULT_QOS_CUTOFF`, the installed value.
+- Before each deploy, we saved the bundle, environment file, runner, and plist in
+  `/Users/ihv/.local/share/ihv/backups/reinstall-20261214/` on the Mac.
+- The monitor deployed at 03:10:36 UTC on December 14. Its scheduled runs report healthy, and
+  the agent exits 0. [Deploy](mac/monitor-deploy.txt)
+- The watchdog deployed at 03:12:32 UTC. The new code runs the same 19 checks in the same order.
+  Only `delivery-backlog` fails, as before, and both cluster heartbeats return HTTP 204. The
+  watchdog log also showed the cause of that backlog.
+  [Deploy](mac/watchdog-deploy.txt) and
+  [backlog record](../../sensors/chirpstack-backlog-1214/README.md)
+- We did not reinstall the nightly-upload bundle. Its installed copy is complete in itself, so
+  the `storage/scripts` split does not affect it. Of its 45 files, 12 match the repository, 18
+  changed, and 15 no longer exist. A reinstall ships months of upload changes, so it needs our
+  decision.
 
 ### 1. Dagster
 
@@ -157,4 +188,28 @@ both end.
   the schedule stays active. The first run on the new image starts at 10:13 UTC.
   [Before](s3-mirror/cronjob-before.json), [patch](s3-mirror/patch.json), and
   [apply](s3-mirror/apply.log)
+
+### 7. Failure runtime
+
+- Pipeline 97712 built `ihv-failure-runtime@sha256:5774be45…` from `94005c36`.
+  [Image record](failure-runtime/failure-runtime.json)
+- Since `498566eb`, 28 files of the runtime closure changed. Alert delivery moved to
+  `k8s/alerting/`, the bundle upload got one owner for its completion marker, and
+  `sensors/thingsboard/mirror_refresh.py` joined the image. No live consumer names an alert
+  module, and each of the 12 modules that live consumers run exists in the new source. So an
+  image-only patch stays safe. [Consumers](failure-runtime/live-consumers.txt) and
+  [entry points](failure-runtime/live-entrypoints.txt)
+- The probes of the [`498566eb` qualification](../failure-runtime-qualify-1212/README.md) passed
+  on December 14 with every alert channel off. The rclone and Python wrapper commands lacked both
+  keys and got `TERM`, and each bundle held the same files with the same sizes as on December 12.
+  The digest probe rendered 29 rows, and its normal run returned 0. No message went out.
+  [rclone log](failure-runtime/rclone-probe-log.txt),
+  [rclone readback](failure-runtime/rclone-probe-readback.txt),
+  [Python log](failure-runtime/python-probe-log.txt),
+  [Python readback](failure-runtime/python-probe-readback.txt),
+  [digest Job](failure-runtime/digest-probe-job.yaml.txt), and
+  [digest log](failure-runtime/digest-probe.log)
+- All 41 references in this repository and the two MCP restart senders pin `5774be45`. The 34
+  live consumers move with guarded patches after the December 14 first runs and the
+  alert-audit-backup check end at 09:11 UTC.
 

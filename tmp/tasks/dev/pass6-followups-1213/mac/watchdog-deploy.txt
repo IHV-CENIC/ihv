@@ -1,0 +1,58 @@
+Failure alert suppressed; chirpstack-archive-watchdog/delivery-backlog is already failing.
+{"checks": [{"details": {"running": true, "service": "mosquitto", "status": "running"}, "name": "primary-broker-process", "ok": true, "summary": "mosquitto is running"}, {"details": {"running": true, "service": "mosquitto-archive", "status": "running"}, "name": "private-broker-process", "ok": true, "summary": "mosquitto-archive is running"}, {"details": {"running": true, "service": "chirpstack-local-archive", "status": "running"}, "name": "archive-consumer-process", "ok": true, "summary": "chirpstack-local-archive is running"}, {"details": {"running": true, "service": "chirpstack-local-replay", "status": "running"}, "name": "replay-worker-process", "ok": true, "summary": "chirpstack-local-replay is running"}, {"details": {"state": "1", "topic": "$SYS/broker/connection/ihv-archive-bridge/state"}, "name": "mqtt-bridge", "ok": true, "summary": "primary-to-private bridge state is 1"}, {"details": {"age_seconds": 3.8839, "maximum_age_seconds": 180.0}, "name": "application-receipt-freshness", "ok": true, "summary": "latest application receipt is 3.9s old (limit 180s)"}, {"details": {"age_seconds": 4.092514, "maximum_age_seconds": 180.0}, "name": "gateway-receipt-freshness", "ok": true, "summary": "latest gateway receipt is 4.1s old (limit 180s)"}, {"details": {"application_qos0": 0, "cutoff": "2026-08-21T05:12:20Z", "gateway_qos0": 0}, "name": "post-rollout-qos", "ok": true, "summary": "QoS-0 receipts since 2026-08-21T05:12:20Z: application=0, gateway=0"}, {"details": {"blocked": 0, "in_progress": 1, "maximum_age_seconds": 300.0, "maximum_count": 300, "oldest_age_seconds": 150807.992866, "outstanding": 13478, "pending": 13477}, "name": "delivery-backlog", "ok": false, "summary": "deliveries pending=13477, in_progress=1, blocked=0, outstanding=13478, oldest=150808.0s"}, {"details": {"baseline": false, "current": {"chirpstack-local-archive": 0, "chirpstack-local-replay": 0, "mosquitto": 0, "mosquitto-archive": 0, "postgres": 0}, "increases": {}, "replacements": {}}, "name": "container-restarts", "ok": true, "summary": "no container restarts or replacements"}, {"details": {"percentages": {"host": 43, "mosquitto": 3, "mosquitto-archive": 3, "postgres": 3}, "threshold_percent": 85}, "name": "disk-utilization", "ok": true, "summary": "disk utilization {\"host\": 43, \"mosquitto\": 3, \"mosquitto-archive\": 3, \"postgres\": 3}; alert threshold 85%"}, {"details": {"active_file_count": 0, "aged_candidate_file_count": 0, "aged_candidate_group_count": 0, "cached": true, "candidate_observations": [], "checked_at": "2026-12-14T01:53:14.595670+00:00", "complete_counterpart_group_count": 0, "confirmation_seconds": 21600.0, "missing_counterpart_group_count": 0, "orphan_age_seconds": 86400.0, "orphan_bytes": 0, "orphan_file_count": 0, "orphan_group_count": 0, "orphan_samples": [], "root": "/Volumes/ihv-studio-ext/IHV-UPLOAD/_unsorted", "temporary_file_count": 0, "unconfirmed_aged_file_count": 0, "version": 2}, "name": "nextcloud-temp-files", "ok": true, "summary": "no orphaned Nextcloud chunks; active temporary files=0"}, {"details": {"age_seconds": 60513.268063, "maximum_age_seconds": 129600.0, "process_alive": true, "reason": "nightly upload completed successfully", "stage": "complete", "stage_started_at": "2026-12-13T10:23:47Z", "status": "ok"}, "name": "nightly-upload", "ok": true, "summary": "nightly upload status=ok, stage=complete, age=60513.3s, limit=129600s"}, {"details": {"age_seconds": 64579.127124, "backup_file": "chirpstack_integration-20261213T090005Z.dump.age", "bytes": 896956225, "completed_at": "2026-12-13T09:16:01.141425+00:00", "maximum_age_seconds": 129600.0, "sha256": "b954d18f0a9dfd257f137c8ab6cc40886ed11ee4ce388b538c8403cac34dd7ea", "status": "ok"}, "name": "archive-backup", "ok": true, "summary": "encrypted archive backup verified 64579.1s ago"}, {"details": {"age_seconds": 64930.907356, "completed_at": "2026-12-13T09:10:09.361529+00:00", "maximum_age_seconds": 129600.0, "receipt_complete": true, "status": "ok"}, "name": "core-backup", "ok": true, "summary": "core-backup backup verified 64930.9s ago"}, {"details": {"age_seconds": 63548.720142, "completed_at": "2026-12-13T09:33:11.549137+00:00", "maximum_age_seconds": 129600.0, "receipt_complete": true, "status": "ok"}, "name": "service-state-backup", "ok": true, "summary": "service-state-backup backup verified 63548.7s ago"}, {"details": {"age_seconds": 54735.269756, "maximum_age_seconds": 259200.0, "process_alive": true, "reason": "Comparing local and S3 contents without repairs or writer locks.", "run_started_at": "2026-12-13T12:00:05Z", "status": "running"}, "name": "checksum-audit", "ok": true, "summary": "checksum audit status=running, age=54735.3s"}, {"details": {"observed_at": "2026-12-14T03:12:20.279913Z", "status_code": 204}, "name": "archive-backup-heartbeat", "ok": true, "summary": "cluster heartbeat accepted with HTTP 204"}, {"details": {"observed_at": "2026-12-14T03:12:20.402751Z", "status_code": 204}, "name": "external-heartbeat", "ok": true, "summary": "cluster heartbeat accepted with HTTP 204"}], "healthy": false, "observed_at": "2026-12-14T03:12:20.552813+00:00"}
+gui/503/com.ihv.chirpstack-archive-watchdog = {
+	active count = 1
+	path = /Users/ihv/Library/LaunchAgents/com.ihv.chirpstack-archive-watchdog.plist
+	type = LaunchAgent
+	state = running
+
+	program = /Users/ihv/Library/Scripts/ihv/run-chirpstack-archive-watchdog.sh
+	arguments = {
+		/Users/ihv/Library/Scripts/ihv/run-chirpstack-archive-watchdog.sh
+	}
+
+	stdout path = /Users/ihv/Library/Logs/ihv/chirpstack-archive-watchdog.log
+	stderr path = /Users/ihv/Library/Logs/ihv/chirpstack-archive-watchdog.log
+	inherited environment = {
+		SSH_AUTH_SOCK => /private/tmp/com.apple.launchd.YzKp7U5TQl/Listeners
+	}
+
+	default environment = {
+		PATH => /usr/bin:/bin:/usr/sbin:/sbin
+	}
+
+	environment = {
+		XPC_SERVICE_NAME => com.ihv.chirpstack-archive-watchdog
+	}
+
+	domain = gui/503 [100014]
+	asid = 100014
+	minimum runtime = 10
+	exit timeout = 5
+	runs = 2
+	pid = 77669
+	immediate reason = non-ipc demand
+	forks = 8
+	execs = 5
+	initialized = 1
+	trampolined = 1
+	started suspended = 0
+	proxy started suspended = 0
+	last terminating signal = Terminated: 15
+
+	spawn type = background (5)
+	jetsam priority = 40
+	jetsam memory limit (active) = (unlimited)
+	jetsam memory limit (inactive) = (unlimited)
+	jetsamproperties category = daemon
+	jetsam thread limit = 32
+	cpumon = default
+	run interval = 60 seconds
+	probabilistic guard malloc policy = {
+		activation rate = 1/1000
+		sample rate = 1/0
+	}
+
+	properties = runatload | low priority i/o | inferred program
+}
+Mac Studio archive watchdog deployed without restarting ChirpStack or either broker.

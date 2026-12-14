@@ -814,7 +814,12 @@ done.
         because saved notebooks in JupyterHub homes import them by path.
   - [ ] Build, smoke-test, pin, and apply each image. Send the Splat session the live Dagster
         digest. Build alert-audit-backup last, after the December 14 backup check.
-  - [ ] Reinstall the Mac monitor, ChirpStack watchdog, and nightly upload bundles.
+  - [x] Reinstall the Mac monitor and ChirpStack watchdog bundles. Both run the pushed code
+        from 03:12 UTC on December 14.
+        [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)
+  - [WAIT] Reinstall the Mac nightly-upload bundle. Its installed copy is older than the
+    `storage/scripts` split and still runs. Of its 45 files, 18 changed and 15 no longer exist
+    in the repository. Wait: our decision, because a reinstall ships months of upload changes.
 
 - [WAIT] Finish the reorganization items that waited on our decisions. We chose to rename
   `GIS/` to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live

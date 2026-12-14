@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Pinned failure runtime `5774be45` on all 41 references, and MCP `96b98af` pins its two
+  restart senders. The rclone, Python, and digest probes passed with every alert channel off.
+  The 34 live consumers move after 09:11 UTC on December 14. We also reinstalled the Mac
+  monitor and ChirpStack watchdog bundles.
+  [Record](tmp/tasks/dev/pass6-followups-1213/README.md#7-failure-runtime)
 - Fixed the default QoS cutoff in the Mac watchdog deployer. It read a deleted `tmp/` rollout
   record and stopped, so it now reads the watchdog's own `DEFAULT_QOS_CUTOFF`. A new test runs
   the deployer without the setting. The Mac archive backlog item now records its cause: 62

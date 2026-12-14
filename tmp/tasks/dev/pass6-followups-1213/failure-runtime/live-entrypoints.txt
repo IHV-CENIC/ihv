@@ -1,0 +1,14 @@
+OK  mod:ingestion.sorter.sort_unsorted_media_by_block 1
+OK  mod:k8s.failure_logging.archive_failed_jobs 1
+OK  mod:k8s.failure_logging.run_with_python_failure_logging 5
+OK  mod:k8s.monitoring.prometheus_alert_digest 1
+OK  mod:k8s.monitoring.prometheus_alert_email_bridge 1
+OK  mod:k8s.runtime.lease_lock 1
+OK  mod:map.postgres.postgres_tls_probe 1
+OK  mod:sensors.chirpstack.chirpstack_archive_deadman 2
+OK  mod:sensors.purpleair.service 1
+OK  mod:sensors.purpleair.sync 1
+OK  mod:sensors.thingsboard.weather_gov.observation_sync 1
+OK  mod:storage.recovery.protection.cvat_backend_backup 3
+??  path:. 20
+??  path:failure-logging.pyz 11

@@ -1,0 +1,238 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ihv-digest-probe-5774-0313
+  namespace: nrp-thingsboard
+  labels:
+    ihv-probe: alert-digest
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-prometheus-alert-digest
+        app.kubernetes.io/part-of: ihv-observability
+        ihv-probe: alert-digest
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - us-west
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                - k8s-chase-ci-05.calit2.optiputer.net
+                - gpn-fiona-mizzou-7.rnet.missouri.edu
+                - pas.hart2.net.internet2.edu
+                - hcc-chase-shor-c4705.unl.edu
+                - nautilus02.hsrn.nyu.edu
+                - bak-hpc1.csub.edu
+                - bak-hpc2.csub.edu
+                - ry-gpu-15.sdsc.optiputer.net
+                - ry-gpu-16.sdsc.optiputer.net
+                - nautilus-ext-gpu01.fullerton.edu
+                - hcc-prp-c5038.unl.edu
+                - hcc-chase-shor-c4709.unl.edu
+                - starlightdtn108.scidmz.northwestern.edu
+                - gdc-mren-dtn.scidmz.northwestern.edu
+                - ucm-fiona01.ucmerced.edu
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                - nrp-01.laccd.edu
+                - k8s-haosu-21.sdsc.optiputer.net
+                - k8s-chase-ci-07.calit2.optiputer.net
+                - k8s-haosu-07.sdsc.optiputer.net
+                - k8s-haosu-03.sdsc.optiputer.net
+                - prp-gpu-2.t2.ucsd.edu
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+      - name: install-runtime-scripts
+        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:5774be45b628f307eb4b55f9689cfc448ecc8fa8fb93de02bc568f41c7d18628
+        imagePullPolicy: IfNotPresent
+        command:
+        - /bin/sh
+        - -ec
+        args:
+        - cp -R /opt/ihv-runtime/. /runtime/
+        securityContext:
+          runAsUser: 0
+          runAsGroup: 0
+          runAsNonRoot: false
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 50m
+            memory: 64Mi
+        volumeMounts:
+        - name: scripts
+          mountPath: /runtime
+      containers:
+      - name: alert-digest
+        image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+        imagePullPolicy: IfNotPresent
+        workingDir: /app
+        command:
+        - python3
+        - /app/scripts/failure-logging.pyz
+        - --
+        - python3
+        - -c
+        - "\nfrom datetime import UTC, datetime, timedelta\nfrom k8s.monitoring import\
+          \ prometheus_alert_digest as d\nfrom k8s.monitoring import prometheus_alert_history\
+          \ as h\nfrom k8s.monitoring.prometheus_alert_scope import AlertScope\n\n\
+          now = datetime.now(UTC)\nend = d.slot_time(now)\nwindow = d.DigestWindow(start=end\
+          \ - timedelta(hours=24), end=end, capped=True)\nscope = AlertScope.from_environment()\n\
+          scope.require_namespaces()\nselector = d.digest_query(scope)\nhistory =\
+          \ h.fetch_alert_history(\n    f\"max_over_time({selector}[{d.STEP_SECONDS}s])\"\
+          ,\n    start=int(window.start.timestamp()) + d.STEP_SECONDS,\n    end=int(window.end.timestamp()),\n\
+          \    step_seconds=d.STEP_SECONDS,\n    scope=scope,\n)\nrows = d.summarize_history(history,\
+          \ window=window, summaries=d._rule_summaries(scope))\ntitle, text = d.render_digest(rows,\
+          \ window=window, critical_now=d._critical_now(scope, now))\nprint(\"PROBE-RENDER-BEGIN\"\
+          )\nprint(title)\nprint(text)\nprint(\"PROBE-RENDER-END\", len(rows), \"\
+          rows\")\nprint(\"PROBE-RUN rc\", d.run_digest())\n"
+        env:
+        - name: PYTHONPATH
+          value: /app/scripts/failure-logging.pyz:/app/scripts
+        - name: PYTHONDONTWRITEBYTECODE
+          value: '1'
+        - name: PROMETHEUS_ALERT_QUERY_URL
+          value: https://prometheus.nrp-nautilus.io/api/v1/query
+        - name: PROMETHEUS_ALERT_RULES_URL
+          value: https://prometheus.nrp-nautilus.io/api/v1/rules
+        - name: PROMETHEUS_ALERT_QUERY_URLS
+          value: http://prometheus-k8s-0.prometheus-operated.monitoring.svc:9090/api/v1/query,http://prometheus-k8s-1.prometheus-operated.monitoring.svc:9090/api/v1/query
+        - name: PROMETHEUS_ALERT_RULES_URLS
+          value: http://prometheus-k8s-0.prometheus-operated.monitoring.svc:9090/api/v1/rules,http://prometheus-k8s-1.prometheus-operated.monitoring.svc:9090/api/v1/rules
+        - name: PROMETHEUS_ALERT_NAMESPACE
+          value: nrp-thingsboard
+        - name: PROMETHEUS_ALERT_NAMESPACES
+          value: nrp-thingsboard,ihv-cenic
+        - name: PROMETHEUS_ALERT_TEAM
+          value: ihv
+        - name: PROMETHEUS_ALERT_TIMEOUT_SECONDS
+          value: '10'
+        - name: PROMETHEUS_ALERT_FETCH_ATTEMPTS
+          value: '3'
+        - name: PROMETHEUS_ALERT_RETRY_DELAY_SECONDS
+          value: '2'
+        - name: PROMETHEUS_ALERT_DIGEST_QUERY
+          value: ALERTS{alertstate="firing",namespace=~"(nrp\\-thingsboard|ihv\\-cenic)",team="ihv",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email",severity!="critical"}
+        - name: FAILURE_ALERT_AUDIT_REQUIRED
+          value: '1'
+        - name: FAILURE_ALERT_AUDIT_URL
+          value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery
+        - name: FAILURE_ALERT_AUDIT_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: ihv-chirpstack-archive-deadman-token
+              key: SENSOR_INGESTION_TOKEN
+        - name: FAILURE_ALERT_AUDIT_TIMEOUT_SECONDS
+          value: '5'
+        - name: FAILURE_ALERT_AUDIT_ATTEMPTS
+          value: '2'
+        - name: FAILURE_ALERT_AUDIT_RETRY_DELAY_SECONDS
+          value: '1'
+        - name: ALERT_EMAIL_SUBJECT_PREFIX
+          value: '[IHV Prometheus]'
+        - name: SMTP_TIMEOUT_SECONDS
+          value: '30'
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: PERSIST_COMMAND_LOGS_ONLY
+          value: '1'
+        - name: PERSIST_FAILURE_LOGS
+          value: '1'
+        - name: SEND_FAILURE_ALERTS
+          value: '0'
+        - name: PERSIST_LOG_MAX_BYTES
+          value: '1048576'
+        - name: PERSIST_LOG_REDACT_ENV
+          value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,CVAT_REDIS_INMEM_PASSWORD,THINGSBOARD_DEVICE_TOKEN,SENSOR_INGESTION_TOKEN,FAILURE_ALERT_AUDIT_TOKEN,SMTP_USERNAME,SMTP_PASSWORD,SLACK_WEBHOOK_URL,FAILURE_ALERT_WEBHOOK_URL,FAILURE_ALERT_WEBHOOK_TOKEN
+        - name: PERSIST_HELPER_TIMEOUT_SECONDS
+          value: '30'
+        - name: LOG_S3_BUCKET
+          value: ihv-cenic
+        - name: LOG_S3_PREFIX
+          value: _logs
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: ihv-monitoring-log-s3
+              key: AWS_ACCESS_KEY_ID
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: ihv-monitoring-log-s3
+              key: AWS_SECRET_ACCESS_KEY
+        - name: LOG_S3_ENDPOINT_URL
+          valueFrom:
+            secretKeyRef:
+              name: ihv-monitoring-log-s3
+              key: S3_ENDPOINT_URL
+        - name: FAILURE_ALERT_STATE_BACKEND
+          value: file
+        - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+          value: '0'
+        - name: SLACK_WEBHOOK_URL
+          value: ''
+        - name: FAILURE_ALERT_WEBHOOK_URL
+          value: ''
+        - name: PROMETHEUS_ALERT_DIGEST_STATE_OWNER
+          value: ihv-digest-probe-5774-0313
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: '1'
+            memory: 256Mi
+          limits:
+            cpu: '1'
+            memory: 256Mi
+        volumeMounts:
+        - name: scripts
+          mountPath: /app/scripts
+          readOnly: true
+        - name: temporary
+          mountPath: /tmp
+      volumes:
+      - name: scripts
+        emptyDir: {}
+      - name: temporary
+        emptyDir:
+          sizeLimit: 16Mi
