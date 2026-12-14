@@ -69,7 +69,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: check
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:a3bd0770a37bcba9a1083e9ec7a76ae16dfdc65e283484c25b17962c6bb42850
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:60da34398b3d5b3364a6bd9bd6fbebd2f8f3044147ed50212d0f3833448cf719
               imagePullPolicy: IfNotPresent
               command:
                 - python3

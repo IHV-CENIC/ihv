@@ -108,7 +108,7 @@ def test_readback_uses_only_the_east_claim() -> None:
     assert container["volumeMounts"][0]["readOnly"] is True
     assert job["spec"]["activeDeadlineSeconds"] == 900
     assert container["image"].endswith(
-        "@sha256:d60ea71cfafcfc21c2bc0381f2c585ff707bbd77a98d8cf6a3e03015c860d05f"
+        "@sha256:60da34398b3d5b3364a6bd9bd6fbebd2f8f3044147ed50212d0f3833448cf719"
     )
     assert container["command"] == [
         "python3",

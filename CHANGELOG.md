@@ -2,6 +2,10 @@
 
 ## 2026-12-14
 
+- Pin alert-audit-backup `60da3439` from pipeline 97745 on the 11 backup CronJobs and the East
+  readback Job template. Guarded image patches moved the live CronJobs at 09:35 UTC on December
+  14, and all eight images of the sixth simplify pass now run live.
+  [Record](tmp/tasks/dev/pass6-followups-1213/README.md#8-alert-audit-backup)
 - Close the ChirpStack East deadline item without a cause, because the stop did not recur. The
   09:30 UTC run passed in 8 minutes 9 seconds with steady 8 MiB/s rate lines. The daily
   data-protection check found three East copies that failed after an extra integration dump on

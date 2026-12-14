@@ -11,8 +11,9 @@ We approved the four decisions that the sixth pass left open. The pass plan is
    the image source lists, the manifests, the docs, and the tests.
 3. [x] Split the sensor-notebook modules out of the `sensors/influxdb` root. Keep the imports
    that generated notebooks use working, or regenerate the notebooks in the repository.
-4. [ ] Build, smoke-test, pin, and apply each image with changed code, one image for each
-   push. Send the Splat session the live Dagster digest.
+4. [x] Build, smoke-test, pin, and apply each image with changed code, one image for each
+   push. Send the Splat session the live Dagster digest. All eight images are live from 09:35
+   UTC on December 14.
 5. [x] Reinstall the Mac bundles: the monitor and the ChirpStack watchdog. The nightly upload
    bundle waits for our decision. See [Mac bundles](#mac-bundles).
 
@@ -234,3 +235,29 @@ The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed 
   `kubectl diff` after the apply is empty. The service account can patch the two mirror Clusters
   and not the primary. Its first run is at 04:40 UTC on December 15.
   [Apply](failure-runtime/move/mirror-refresh-apply.log)
+
+### 8. Alert-audit-backup
+
+- Commit `522e1fed` moved the three ChirpStack readback tools to
+  `storage/scripts/chirpstack_readback/`, and its push built
+  `ihv-alert-audit-backup@sha256:60da3439…` in pipeline 97745.
+  [Image record](alert-audit-backup/alert-audit-backup.json)
+- A smoke Job ran as the image's user 70 with no credentials. `archive_readback.py` printed its
+  usage from the new path, and the old path does not exist. Its SHA-256 matches the repository
+  file, which the readback runner passes as the expected code hash. The CVAT backend and ODM
+  modules printed their usage. The coordinated backup and the WAL receipt check have no
+  `--help`, so they imported and stopped at their required settings. The alert-audit entry
+  point loads, and age 1.3.2, `pg_dump` 18.6, boto3, and psycopg2 work.
+  [Log](alert-audit-backup/smoke.log) and [Job](alert-audit-backup/smoke-job.yaml.txt)
+- The 11 backup CronJobs and the East readback Job template pin `60da3439`. The regional S3
+  report readback template keeps `d60ea71c`, because its module did not change.
+- From 09:35:25 to 09:35:43 UTC on December 14, guarded JSON patches moved the 11 CronJobs
+  from `a3bd0770` to `60da3439`. No backup Job was active, and the server dry run passed first.
+  Each suspend state stayed the same: only `direct-odm-state-backup-pacific` is suspended.
+  [Script](alert-audit-backup/patch_image.py), [dry run](alert-audit-backup/dryrun.txt),
+  [apply](alert-audit-backup/apply.log), and [read-back](alert-audit-backup/readback.txt)
+- After the patches, `kubectl diff` of the five pinned manifests is empty. The CVAT backend
+  manifest and the coordinated backup, rendered with `--enable`, are among them.
+  [Drift](alert-audit-backup/drift-after.txt)
+- The first runs on `60da3439` are the hourly alert-audit backups and the WAL receipt check,
+  then the daily ODM and CVAT backups from 04:31 to 09:11 UTC on December 15.

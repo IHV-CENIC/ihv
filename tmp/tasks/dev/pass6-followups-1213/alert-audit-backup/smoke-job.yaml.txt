@@ -1,0 +1,75 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ihv-image-smoke-alert-audit-backup-60da3439
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-image-smoke
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-image-smoke
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+      containers:
+        - name: smoke
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:60da34398b3d5b3364a6bd9bd6fbebd2f8f3044147ed50212d0f3833448cf719
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              cd /workspace
+              id
+              python3 --version
+              age --version
+              pg_dump --version
+              python3 storage/scripts/chirpstack_readback/archive_readback.py --help | head -3
+              test ! -e storage/scripts/archive_readback.py && echo "old readback path absent"
+              echo "archive_readback sha256 $(sha256sum storage/scripts/chirpstack_readback/archive_readback.py | cut -c1-64)"
+              for m in cvat_backend_backup cvat_coordinated_backup odm_state_backup wal_archive_receipt_check; do
+                python3 -m storage.recovery.protection.$m --help | head -2
+                echo "help ok $m"
+              done
+              python3 -c "import runpy; runpy.run_path('/workspace/storage/recovery/protection/alert_audit_backup.py', run_name='image_check'); print('alert_audit_backup loads')"
+              python3 -c "import boto3, psycopg2; from storage.recovery.mirror import report_readback; from k8s.failure_logging import run_with_python_failure_logging; print('imports ok', boto3.__version__)"
+              python3 -m pip check 2>/dev/null || echo "pip not installed"
+              echo "smoke ok"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
