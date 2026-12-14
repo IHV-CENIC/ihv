@@ -2,22 +2,30 @@
 
 Dockerfile.runtime only copies repository code onto the pinned runtime base, so it has no RUN
 step. These tests replace the import, compile, and syntax checks that a RUN step used to make.
+The build stages the COPY files as one layer tar for crane, and the last tests check that tar.
 """
 
 from __future__ import annotations
 
 import ast
+import json
+import os
 import re
 import shlex
+import shutil
 import subprocess
+import tarfile
 from pathlib import Path, PurePosixPath
 
+import pytest
 import yaml
 
 from dev.tools.python_source_facts import imported_names
+from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[3]
 TRAINER = ROOT / "splat/images/splat-trainer"
+STAGER = ROOT / "splat/images/stage_runtime_layer.sh"
 RUNTIME_ROOT = PurePosixPath("/opt/splat/runtime")
 # The runtime base has the cp310 gsplat wheel, so its Python is 3.10.
 IMAGE_PYTHON = (3, 10)
@@ -145,3 +153,136 @@ def test_build_config_pins_the_runtime_base_by_digest():
         r"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/splat-trainer@sha256:[0-9a-f]{64}",
         env["env"]["TRAIN_RUNTIME_BASE_IMAGE"],
     )
+
+
+def _stage_layer(
+    tmp_path: Path, context: Path, dockerfile: str
+) -> tuple[subprocess.CompletedProcess, Path, Path]:
+    """Run the layer stager with a recording ``chown``, which needs root in the build Pod."""
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    chown_log = tmp_path / "chown.log"
+    write_executable(fake_bin / "chown", f'#!/bin/sh\necho "$@" >> "{chown_log}"\n')
+    output = tmp_path / "layer"
+    proc = subprocess.run(
+        ["sh", str(STAGER), str(context), dockerfile, str(output)],
+        env={**os.environ, "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    return proc, output, chown_log
+
+
+def _layer_files(layer: Path) -> dict[PurePosixPath, tuple[bytes, int]]:
+    """Map each regular file in a layer tar to its content and permission bits."""
+    with tarfile.open(layer) as archive:
+        return {
+            PurePosixPath("/", member.name): (
+                archive.extractfile(member).read(),
+                member.mode & 0o777,
+            )
+            for member in archive.getmembers()
+            if member.isfile()
+        }
+
+
+def test_runtime_layer_holds_the_files_that_kaniko_would_copy(tmp_path):
+    """crane appends this tar in place of the COPY steps, so it must hold the same files.
+
+    The clone gets a ``__pycache__`` folder, which the repository ``.dockerignore`` keeps out
+    of a Kaniko build. The entrypoint file gives crane the exec-form ENTRYPOINT.
+    """
+    dockerfile = "splat/images/splat-trainer/Dockerfile.runtime"
+    files = _image_files(ROOT / dockerfile)
+    clone = tmp_path / "clone"
+    for source in [*files.values(), ROOT / dockerfile]:
+        target = clone / source.relative_to(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    cache = clone / "splat/images/splat-trainer/runtime/__pycache__/guarded_training.pyc"
+    cache.parent.mkdir()
+    cache.write_bytes(b"cache")
+
+    proc, output, chown_log = _stage_layer(tmp_path, clone, dockerfile)
+
+    assert proc.returncode == 0, proc.stderr
+    assert _layer_files(output / "layer.tar") == {
+        path: (source.read_bytes(), source.stat().st_mode & 0o777)
+        for path, source in files.items()
+    }
+    [entrypoint] = re.findall(
+        r"^ENTRYPOINT (\[.*\])$", (ROOT / dockerfile).read_text(encoding="utf-8"), re.M
+    )
+    assert (output / "entrypoint").read_text() == ",".join(json.loads(entrypoint)) + "\n"
+    assert chown_log.read_text() == f"-R 0:0 {output}/rootfs\n"
+
+
+def _clone_with_package(tmp_path: Path, steps: str) -> Path:
+    """Write a small clone with one package, one script, and a Dockerfile of ``steps``."""
+    clone = tmp_path / "clone"
+    (clone / "pkg/sub").mkdir(parents=True)
+    for name in ["pkg/main.py", "pkg/sub/mod.py"]:
+        (clone / name).write_text(f"# {name}\n")
+        (clone / name).chmod(0o644)
+    write_executable(clone / "tool.sh", "#!/bin/sh\n")
+    (clone / "tool.sh").chmod(0o755)
+    (clone / "Dockerfile").write_text(
+        f"ARG BASE_TRAIN_IMAGE\nFROM ${{BASE_TRAIN_IMAGE}}\n{steps}"
+    )
+    return clone
+
+
+def test_runtime_layer_follows_copy_semantics(tmp_path):
+    """A folder source copies its contents, and a destination that ends in / is a folder."""
+    clone = _clone_with_package(
+        tmp_path,
+        "# COPY in a comment is not a step\n\n"
+        "COPY pkg/ /opt/a/\n"
+        "COPY pkg /opt/b\n"
+        "COPY tool.sh /opt/bin/\n"
+        "COPY tool.sh /opt/c/renamed.sh\n"
+        'ENTRYPOINT ["python3", "/opt/a/main.py"]\n',
+    )
+
+    proc, output, _ = _stage_layer(tmp_path, clone, "Dockerfile")
+
+    assert proc.returncode == 0, proc.stderr
+    modes = {path: mode for path, (_, mode) in _layer_files(output / "layer.tar").items()}
+    assert modes == {
+        PurePosixPath("/opt/a/main.py"): 0o644,
+        PurePosixPath("/opt/a/sub/mod.py"): 0o644,
+        PurePosixPath("/opt/b/main.py"): 0o644,
+        PurePosixPath("/opt/b/sub/mod.py"): 0o644,
+        PurePosixPath("/opt/bin/tool.sh"): 0o755,
+        PurePosixPath("/opt/c/renamed.sh"): 0o755,
+    }
+    assert (output / "entrypoint").read_text() == "python3,/opt/a/main.py\n"
+
+
+@pytest.mark.parametrize(
+    "steps,message",
+    [
+        ("RUN pip install gsplat\n", "Unsupported instruction"),
+        ("COPY --chown=1000:1000 pkg/ /opt/a/\n", "Only COPY <source> <destination>"),
+        ("COPY pkg/ opt/a/\n", "must be absolute"),
+        ("COPY ../pkg/ /opt/a/\n", "inside the context"),
+        ("COPY pkg/ /opt/../etc/\n", "must not contain .."),
+        ("ENTRYPOINT python3 /opt/a/main.py\n", "exec form"),
+        ('ENTRYPOINT ["python3", "/opt/a/main.py,x"]\n', "exec form"),
+        ("", "must set an exec-form ENTRYPOINT"),
+    ],
+)
+def test_runtime_layer_refuses_steps_that_crane_cannot_reproduce(tmp_path, steps, message):
+    """A step outside plain COPY and exec-form ENTRYPOINT would change the image unseen.
+
+    crane splits ``--entrypoint`` at commas, so an argument with a comma is refused.
+    """
+    entrypoint = 'ENTRYPOINT ["python3", "/opt/a/main.py"]\n' if steps else ""
+    clone = _clone_with_package(tmp_path, f"COPY pkg/ /opt/a/\n{entrypoint}{steps}")
+
+    proc, output, _ = _stage_layer(tmp_path, clone, "Dockerfile")
+
+    assert proc.returncode == 2
+    assert message in proc.stderr
+    assert not (output / "layer.tar").exists()

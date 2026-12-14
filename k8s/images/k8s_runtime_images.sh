@@ -7,7 +7,9 @@
 : "${K8S_AWS_CLI_IMAGE:=public.ecr.aws/aws-cli/aws-cli:2.36.25}"
 : "${K8S_BUILD_TOOLS_IMAGE:=alpine:3.24}"
 : "${KANIKO_IMAGE:=gcr.io/kaniko-project/executor:v1.24.0-slim}"
-export K8S_CURL_IMAGE K8S_GIT_CLONE_IMAGE KANIKO_IMAGE
+# The debug variant has the busybox shell that the runtime build Job uses around crane.
+: "${CRANE_IMAGE:=gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b}"
+export K8S_CURL_IMAGE K8S_GIT_CLONE_IMAGE KANIKO_IMAGE CRANE_IMAGE
 export K8S_AWS_CLI_IMAGE K8S_BUILD_TOOLS_IMAGE
 
 # image_archive_publisher_default_image returns the immutable repo-owned image used to publish

@@ -1,0 +1,218 @@
+# In-cluster crane Job template for the guarded Splat trainer runtime.
+#
+# Dockerfile.runtime only copies code onto TRAIN_RUNTIME_BASE_IMAGE, and Kaniko 1.24 unpacks
+# the 10 GB base for any COPY. This Job stages the COPY files as one layer tar and appends it
+# to the base in the registry with crane, so no step downloads a base layer.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: __JOB_NAME__
+spec:
+  backoffLimit: __IMAGE_BUILD_BACKOFF_LIMIT__
+  activeDeadlineSeconds: __IMAGE_BUILD_DEADLINE_SECONDS__
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        topology.kubernetes.io/region: us-west
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: nvidia.com/gpu.present
+                    operator: DoesNotExist
+      initContainers:
+        - name: fetch-context
+          image: __K8S_AWS_CLI_IMAGE__
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
+          env:
+            - name: S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: __S3_SECRET_NAME__
+                  key: S3_ENDPOINT_URL
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: __S3_SECRET_NAME__
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: __S3_SECRET_NAME__
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: S3_CONTEXT_BUCKET
+              value: "__S3_CONTEXT_BUCKET__"
+            - name: S3_CONTEXT_KEY
+              value: "__S3_CONTEXT_KEY__"
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ -z "${S3_CONTEXT_BUCKET}" ] || [ -z "${S3_CONTEXT_KEY}" ]; then
+                echo "No S3 build context configured; skipping"
+                exit 0
+              fi
+              endpoint_args=""
+              if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+              fi
+              aws ${endpoint_args} s3 cp "s3://${S3_CONTEXT_BUCKET}/${S3_CONTEXT_KEY}" /src/context.tgz
+          volumeMounts:
+            - name: src
+              mountPath: /src
+          resources:
+            requests:
+              cpu: "__IMAGE_BUILD_RESOURCE_FETCH_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_FETCH_CONTEXT_MEMORY__"
+            limits:
+              cpu: "__IMAGE_BUILD_RESOURCE_FETCH_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_FETCH_CONTEXT_MEMORY__"
+
+        - name: extract-context
+          image: __K8S_BUILD_TOOLS_IMAGE__
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ ! -f /src/context.tgz ]; then
+                echo "No S3 build context tarball present; skipping"
+                exit 0
+              fi
+              tar -xzf /src/context.tgz -C /src
+          volumeMounts:
+            - name: src
+              mountPath: /src
+          resources:
+            requests:
+              cpu: "__IMAGE_BUILD_RESOURCE_EXTRACT_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_EXTRACT_CONTEXT_MEMORY__"
+            limits:
+              cpu: "__IMAGE_BUILD_RESOURCE_EXTRACT_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_EXTRACT_CONTEXT_MEMORY__"
+
+        - name: git-clone
+          image: __K8S_GIT_CLONE_IMAGE__
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
+          env:
+            # __GIT_AUTH_ENV_BLOCK__
+            - name: GIT_CLONE_URL
+              value: "__GIT_CLONE_URL__"
+            - name: GIT_CLONE_REF
+              value: "__GIT_CLONE_REF__"
+            # __GIT_SSH_ENV_BLOCK__
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ -z "${GIT_CLONE_URL}" ]; then
+                echo "No git clone URL configured; skipping"
+                exit 0
+              fi
+              if [ -n "${GIT_PASSWORD:-}" ] || [ -n "${GIT_USERNAME:-}" ]; then
+                askpass="/tmp/git-askpass.sh"
+                printf '%s\n' '#!/bin/sh' 'case "$1" in' '  Username*) echo "${GIT_USERNAME:-oauth2}" ;;' '  Password*) echo "${GIT_PASSWORD:-}" ;;' '  *) echo "" ;;' 'esac' > "${askpass}"
+                chmod 700 "${askpass}"
+                GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="${askpass}" git -c credential.helper= -c core.askpass="${askpass}" clone --depth 1 "${GIT_CLONE_URL}" /src
+                rm -f "${askpass}"
+              else
+                git clone --depth 1 "${GIT_CLONE_URL}" /src
+              fi
+              if [ -n "${GIT_CLONE_REF:-}" ]; then
+                cd /src
+                git fetch --depth 1 origin "${GIT_CLONE_REF}"
+                git checkout --detach FETCH_HEAD
+              fi
+          volumeMounts:
+            - name: src
+              mountPath: /src
+            # __GIT_SSH_VOLUME_MOUNT_BLOCK__
+          resources:
+            requests:
+              cpu: "__IMAGE_BUILD_RESOURCE_GIT_CLONE_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_GIT_CLONE_MEMORY__"
+            limits:
+              cpu: "__IMAGE_BUILD_RESOURCE_GIT_CLONE_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_GIT_CLONE_MEMORY__"
+
+        - name: stage-context
+          image: __K8S_BUILD_TOOLS_IMAGE__
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: none
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              context_path="__CONTEXT__"
+              context="/src${context_path#/workspace}"
+              sh "${context}/splat/images/stage_runtime_layer.sh" "${context}" "__DOCKERFILE__" /layer
+          volumeMounts:
+            - name: src
+              mountPath: /src
+            - name: layer
+              mountPath: /layer
+          resources:
+            requests:
+              cpu: "__IMAGE_BUILD_RESOURCE_STAGE_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_STAGE_CONTEXT_MEMORY__"
+            limits:
+              cpu: "__IMAGE_BUILD_RESOURCE_STAGE_CONTEXT_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_STAGE_CONTEXT_MEMORY__"
+      containers:
+        - name: crane-append
+          image: __CRANE_IMAGE__
+          imagePullPolicy: __IMAGE_BUILD_PULL_POLICY__
+          env:
+            # crane reads the registry secret from $DOCKER_CONFIG/config.json.
+            - name: DOCKER_CONFIG
+              value: /docker-config
+          command: ["/busybox/sh", "-c"]
+          args:
+            - |
+              set -eu
+              # The base layers stay in the registry. crane uploads the layer tar and the new
+              # config and manifest.
+              crane mutate "__BUILD_PARENT_IMAGE__" \
+                --append /layer/layer.tar \
+                --entrypoint "$(cat /layer/entrypoint)" \
+                --tag "__DESTINATION_IMAGE__"
+              echo "Pushed __DESTINATION_IMAGE__@$(crane digest "__DESTINATION_IMAGE__")"
+          volumeMounts:
+            - name: docker-config
+              mountPath: /docker-config
+              readOnly: true
+            - name: layer
+              mountPath: /layer
+              readOnly: true
+          resources:
+            requests:
+              cpu: "__IMAGE_BUILD_RESOURCE_RUNTIME_CRANE_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_RUNTIME_CRANE_MEMORY__"
+            limits:
+              cpu: "__IMAGE_BUILD_RESOURCE_RUNTIME_CRANE_CPU__"
+              memory: "__IMAGE_BUILD_RESOURCE_RUNTIME_CRANE_MEMORY__"
+      volumes:
+        - name: docker-config
+          secret:
+            secretName: __REGISTRY_SECRET_NAME__
+            items:
+              - key: .dockerconfigjson
+                path: config.json
+        - name: src
+          emptyDir: {}
+        - name: layer
+          emptyDir: {}
+        # __GIT_SSH_VOLUME_BLOCK__

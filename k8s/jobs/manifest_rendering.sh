@@ -89,6 +89,8 @@ repls = {
     "__S3_CONTEXT_BUCKET__": os.environ.get("S3_CONTEXT_BUCKET", ""),
     "__S3_CONTEXT_KEY__": os.environ.get("S3_CONTEXT_KEY", ""),
     "__KANIKO_IMAGE__": os.environ.get("KANIKO_IMAGE", ""),
+    "__CRANE_IMAGE__": os.environ.get("CRANE_IMAGE", ""),
+    "__BUILD_PARENT_IMAGE__": os.environ.get("BUILD_PARENT_IMAGE", ""),
     "__KANIKO_REGISTRY_MIRROR__": os.environ.get("KANIKO_REGISTRY_MIRROR", ""),
     "__KANIKO_IMAGE_DOWNLOAD_RETRY__": os.environ.get("KANIKO_IMAGE_DOWNLOAD_RETRY", ""),
     "__DOCKERFILE__": dockerfile,

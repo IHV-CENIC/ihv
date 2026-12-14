@@ -89,7 +89,11 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
         ),
         (
             "k8s/images/k8s_runtime_images.sh",
-            ("gcr.io/kaniko-project/executor:v1.24.0-slim",),
+            (
+                "gcr.io/kaniko-project/executor:v1.24.0-slim",
+                "gcr.io/go-containerregistry/crane/debug:v0.22.1@"
+                "sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b",
+            ),
         ),
         (
             "k8s/images/build_support_image_in_k8s.sh",
@@ -102,6 +106,10 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
         (
             "splat/k8s/jobs/build-train-image.job.yaml",
             ("__K8S_GIT_CLONE_IMAGE__", "__KANIKO_IMAGE__"),
+        ),
+        (
+            "splat/k8s/jobs/build-runtime-image.job.yaml",
+            ("__K8S_GIT_CLONE_IMAGE__", "__K8S_BUILD_TOOLS_IMAGE__", "__CRANE_IMAGE__"),
         ),
         (
             "splat/k8s/jobs/debug/debug-pvc.pod.yaml",

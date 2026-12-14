@@ -100,5 +100,61 @@
         }
       }
     }
+  },
+  "runtime": {
+    "initContainers": {
+      "fetch-context": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "2Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "2Gi"
+        }
+      },
+      "extract-context": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        }
+      },
+      "git-clone": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        }
+      },
+      "stage-context": {
+        "requests": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        },
+        "limits": {
+          "cpu": "200m",
+          "memory": "4Gi"
+        }
+      }
+    },
+    "containers": {
+      "crane-append": {
+        "requests": {
+          "cpu": "500m",
+          "memory": "1Gi"
+        },
+        "limits": {
+          "cpu": "500m",
+          "memory": "1Gi"
+        }
+      }
+    }
   }
 }

@@ -135,10 +135,12 @@ Image build helpers live under `splat/images/`, not here:
 - `../images/splat-trainer/Dockerfile.runtime-base` and `Dockerfile.runtime`: the guarded
   trainer runtime in two images. The runtime base adds the pinned gsplat wheel and the patches
   to the trainer image. `TRAIN_RUNTIME_BASE_IMAGE` in `configs/image_build.yaml` pins its
-  digest. `Dockerfile.runtime` only copies code onto that digest, so a build installs nothing
-  and pushes only the code layers. Kaniko 1.24 still unpacks the base for a COPY. The build
-  script refuses any other parent for it. Rebuild the runtime base only when the gsplat pin or
-  a patch script changes.
+  digest. `Dockerfile.runtime` only copies code onto that digest, and the build script refuses
+  any other parent for it. Kaniko 1.24 unpacks the 10 GB base for a COPY, so the build does not
+  use Kaniko for this file. The Job `../k8s/jobs/build-runtime-image.job.yaml` runs
+  `../images/stage_runtime_layer.sh`, which copies the files that the COPY lines name into one
+  layer tar. Then crane appends that tar to the base in the registry and sets the `ENTRYPOINT`.
+  Rebuild the runtime base only when the gsplat pin or a patch script changes.
 
 - `../images/splat_image_build_context.sh`: Git/S3 source selection plus SSH/HTTPS
   authentication block ownership
@@ -152,10 +154,10 @@ Image build helpers live under `splat/images/`, not here:
 profile. Exported environment values take precedence, then the profile, then
 `configs/image_build.yaml`. A profile can supply the required namespace and registry repo.
 Without a profile, missing required values retain the existing errors. The profile can select
-`KANIKO_IMAGE`, `K8S_AWS_CLI_IMAGE`, and `K8S_BUILD_TOOLS_IMAGE`. The canonical runtime-image
-owner supplies their defaults. Git/S3 context selection and stage order stay the same. Use
-quoted `"true"` or `"false"` for `KUBECTL_VALIDATE` in YAML profiles. Other toggles use `0` or
-`1`.
+`KANIKO_IMAGE`, `CRANE_IMAGE`, `K8S_AWS_CLI_IMAGE`, and `K8S_BUILD_TOOLS_IMAGE`. The canonical
+runtime-image owner supplies their defaults. Git/S3 context selection and stage order stay the
+same. Use quoted `"true"` or `"false"` for `KUBECTL_VALIDATE` in YAML profiles. Other toggles
+use `0` or `1`.
 
 The AWS CLI default stays `public.ecr.aws/aws-cli/aws-cli:2.36.25`. The build-tools default
 stays `alpine:3.24`. Fetch stages use `sh`, `mkdir`, and `aws`. Other helper stages use `sh`,

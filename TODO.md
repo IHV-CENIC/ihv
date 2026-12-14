@@ -268,13 +268,18 @@ done.
       GiB. The next review pipeline rebuilds every image once.
       [Record](tmp/tasks/dev/kaniko-sizing-1213/README.md)
 
-- [WAIT] Append the code layers of the guarded Splat runtime without unpacking the base. Kaniko
+<!-- working-on: Append the code layers of the guarded Splat runtime without unpacking the base -->
+
+- [/] Append the code layers of the guarded Splat runtime without unpacking the base. Kaniko
   1.24 unpacks the 10 GB base for every COPY, because `CopyCommand.RequiresUnpackedFS` returns
   true. The unpack took 4.7 of the 5.7 minutes of the December 14 runtime build. `crane append`
   from go-containerregistry adds a layer tar to the remote base and uploads only that layer.
-  The static checks of `tests/splat/images/test_runtime_image.py` already cover the code. Wait:
-  our choice to add `crane` as a pinned build image.
-  [Record](tmp/tasks/splat/runtime-base-1214/README.md#kaniko-still-unpacks-for-a-copy)
+  The static checks of `tests/splat/images/test_runtime_image.py` already cover the code. We
+  approved `crane` as a pinned build image on December 14. For `Dockerfile.runtime`,
+  `build_images_in_k8s.sh` now renders `splat/k8s/jobs/build-runtime-image.job.yaml`. Its
+  `stage_runtime_layer.sh` step writes the COPY files as one layer tar, and `crane mutate`
+  appends it to the pinned base. Next: build the runtime from main, compare its layers with the
+  base, and run the CPU smoke Job on it. [Record](tmp/tasks/splat/crane-append-1214/README.md)
 
 - [x] Move the RUN steps of the guarded trainer runtime into a pinned runtime base. Done
       December 14. `Dockerfile.runtime-base` holds the gsplat wheel and the patches, and

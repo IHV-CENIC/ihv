@@ -2,6 +2,7 @@
 set -euo pipefail
 
 # Purpose: Configure and sequence COLMAP plus trainer image builds inside Kubernetes with Kaniko.
+#   crane builds the guarded runtime from Dockerfile.runtime, which only copies code.
 # Usage: Set K8S_NAMESPACE and REGISTRY_REPO, configure one build-context credential, then run
 #   ./splat/images/build_images_in_k8s.sh.
 # Environment: Build selection, Git/S3 context, registry, Kaniko, and wait
@@ -29,6 +30,7 @@ set -euo pipefail
 #   TRAIN_IMAGE_NAME           image name under REGISTRY_REPO (default: splat-trainer)
 #   BASE_TRAIN_IMAGE           optional existing base for the thin trainer build
 #   TRAIN_RUNTIME_BASE_IMAGE   the only parent of Dockerfile.runtime (default from configs/image_build.yaml)
+#   CRANE_IMAGE                crane image that appends the Dockerfile.runtime layer to that parent
 #   COLMAP_JOB_PREFIX          prefix before the unique run ID (default: build-colmap)
 #   TRAIN_BASE_JOB_PREFIX      prefix before the unique run ID (default: build-train-base)
 #   TRAIN_JOB_PREFIX           prefix before the unique run ID (default: build-train)
@@ -206,6 +208,7 @@ if [[ -n "${TORCH_CUDA_INDEX_URL:-}" ]]; then
 fi
 
 train_parent_image="${BASE_TRAIN_IMAGE:-${train_base_image}}"
+train_template="${root}/k8s/jobs/build-train-image.job.yaml"
 # Dockerfile.runtime only copies code. Another parent would lack the gsplat wheel and patches.
 if [[ "${BUILD_TRAIN_FINAL}" == "1" && "${TRAIN_DOCKERFILE##*/}" == "Dockerfile.runtime" ]]; then
 	if [[ "${BUILD_TRAIN_BASE}" == "1" ]]; then
@@ -218,6 +221,8 @@ if [[ "${BUILD_TRAIN_FINAL}" == "1" && "${TRAIN_DOCKERFILE##*/}" == "Dockerfile.
 		exit 2
 	fi
 	train_parent_image="${TRAIN_RUNTIME_BASE_IMAGE}"
+	# Kaniko unpacks the 10 GB base for a COPY. crane appends the COPY files as one layer.
+	train_template="${root}/k8s/jobs/build-runtime-image.job.yaml"
 fi
 train_build_args_block=$'            - --build-arg=BASE_TRAIN_IMAGE='"${train_parent_image}"$'\n'
 
@@ -226,7 +231,8 @@ trap 'rm -rf "$tmpdir"' EXIT
 
 render_splat_image_build_job "${root}/k8s/jobs/build-colmap-image.job.yaml" "$colmap_job" "$colmap_image" "${COLMAP_DOCKERFILE}" "${COLMAP_CONTEXT_SUBPATH}" "${colmap_build_args_block}" "${active_colmap_s3_context_key}" >"${tmpdir}/build-colmap.yaml"
 render_splat_image_build_job "${root}/k8s/jobs/build-train-image.job.yaml" "$train_base_job" "$train_base_image" "${TRAIN_BASE_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_base_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train-base.yaml"
-render_splat_image_build_job "${root}/k8s/jobs/build-train-image.job.yaml" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train.yaml"
+BUILD_PARENT_IMAGE="${train_parent_image}" \
+	render_splat_image_build_job "${train_template}" "$train_job" "$train_image" "${TRAIN_DOCKERFILE}" "${TRAIN_CONTEXT_SUBPATH}" "${train_build_args_block}" "${active_train_s3_context_key}" >"${tmpdir}/build-train.yaml"
 
 kubectl_apply_validate_args=()
 if [[ "${KUBECTL_VALIDATE}" == "false" ]]; then

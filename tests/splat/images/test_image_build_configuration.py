@@ -316,16 +316,51 @@ def _configured_runtime_base() -> str:
     ],
 )
 def test_runtime_dockerfile_builds_on_the_pinned_runtime_base(tmp_path, overrides, parent):
-    """Dockerfile.runtime only copies code, so its parent is the pinned runtime base.
+    """Dockerfile.runtime only copies code, so crane appends it to the pinned runtime base.
 
-    A profile without the pin gets it from ``splat/configs/image_build.yaml``.
+    Kaniko unpacks the 10 GB base for a COPY. The crane Job stages the COPY files as one layer
+    tar and appends it in the registry. A profile without the pin gets it from
+    ``splat/configs/image_build.yaml``.
     """
     proc, jobs = _build_runtime_image(tmp_path, **overrides)
 
     assert proc.returncode == 0, proc.stderr
     [job] = jobs
-    builder = {c["name"]: c for c in pod_spec_of(job)["containers"]}["kaniko-build"]
-    assert f"--build-arg=BASE_TRAIN_IMAGE={parent}" in builder["args"]
+    spec = pod_spec_of(job)
+    [appender] = spec["containers"]
+    assert appender["name"] == "crane-append"
+    assert appender["image"].startswith(
+        "gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:"
+    )
+    script = appender["args"][0]
+    assert f'crane mutate "{parent}"' in script
+    assert "--append /layer/layer.tar" in script
+    assert '--entrypoint "$(cat /layer/entrypoint)"' in script
+    assert '--tag "registry.example/team/splat-trainer:runtime-test"' in script
+    stage = {c["name"]: c for c in spec["initContainers"]}["stage-context"]
+    assert (
+        'sh "${context}/splat/images/stage_runtime_layer.sh" "${context}" '
+        '"splat/images/splat-trainer/Dockerfile.runtime" /layer'
+    ) in stage["args"][0]
+    assert 'context_path="/workspace/."' in stage["args"][0]
+
+
+def test_runtime_job_fetches_its_context_like_the_kaniko_trainer_build(tmp_path):
+    """The crane Job keeps the context steps of the Kaniko trainer Job, which builds work."""
+    (tmp_path / "runtime").mkdir()
+    (tmp_path / "kaniko").mkdir()
+    _, [runtime] = _build_runtime_image(tmp_path / "runtime")
+    _, [kaniko] = _build_runtime_image(
+        tmp_path / "kaniko",
+        TRAIN_DOCKERFILE="splat/images/splat-trainer/Dockerfile.patch",
+        BASE_TRAIN_IMAGE=RUNTIME_BASE,
+    )
+
+    assert [c["name"] for c in pod_spec_of(kaniko)["containers"]] == ["kaniko-build"]
+    context_steps = ["fetch-context", "extract-context", "git-clone"]
+    assert [
+        c for c in pod_spec_of(runtime)["initContainers"] if c["name"] in context_steps
+    ] == pod_spec_of(kaniko)["initContainers"]
 
 
 @pytest.mark.parametrize(

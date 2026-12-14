@@ -1,10 +1,12 @@
 # Guarded Splat trainer runtime: repository code over the pinned runtime base.
-# Build from the repository root or its allowlisted root-shaped archive. build_images_in_k8s.sh
-# sets BASE_TRAIN_IMAGE to TRAIN_RUNTIME_BASE_IMAGE from splat/configs/image_build.yaml, the
-# Dockerfile.runtime-base digest. Every step is a COPY, so a build installs nothing and pushes
-# only the code layers. Kaniko 1.24 still unpacks the base for a COPY. Packages and patches
-# belong in Dockerfile.runtime-base. The static checks in
-# tests/splat/images/test_runtime_image.py replace the import checks of a build step.
+# Build from the repository root or its allowlisted root-shaped archive. The parent is always
+# TRAIN_RUNTIME_BASE_IMAGE from splat/configs/image_build.yaml, the Dockerfile.runtime-base
+# digest. build_images_in_k8s.sh does not run this file with Kaniko, which unpacks the 10 GB
+# base for a COPY. splat/images/stage_runtime_layer.sh copies the files that the COPY lines name
+# into one layer tar, and crane appends it to the base in the registry. That script accepts only
+# ARG, FROM, two-argument COPY, and exec-form ENTRYPOINT. Packages and patches belong in
+# Dockerfile.runtime-base. The static checks in tests/splat/images/test_runtime_image.py replace
+# the import checks of a build step.
 ARG BASE_TRAIN_IMAGE
 FROM ${BASE_TRAIN_IMAGE}
 

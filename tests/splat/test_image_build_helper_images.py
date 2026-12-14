@@ -22,14 +22,15 @@ HELPERS = {
 }
 
 
-@pytest.mark.parametrize("kind", ["colmap", "train"])
+@pytest.mark.parametrize("kind", ["colmap", "train", "runtime"])
 @pytest.mark.parametrize("tenant", [None, "alpha", "beta"])
 def test_build_helper_defaults_and_tenant_choices(kind, tenant):
     """Keep all images at their original defaults and bind independent tenant selections."""
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("IMAGE_BUILD_RESOURCE_", "K8S_")) and k != "KANIKO_IMAGE"
+        if not k.startswith(("IMAGE_BUILD_RESOURCE_", "K8S_"))
+        and k not in {"KANIKO_IMAGE", "CRANE_IMAGE"}
     }
     overrides = (
         {

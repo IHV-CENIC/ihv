@@ -21,6 +21,7 @@ ROLES = {
     "extract-context": "EXTRACT_CONTEXT",
     "git-clone": "GIT_CLONE",
     "stage-context": "STAGE_CONTEXT",
+    "crane-append": "RUNTIME_CRANE",
 }
 
 
@@ -44,7 +45,7 @@ def _render(template, overrides=None, renderer=RENDERER, after=""):
     )
 
 
-@pytest.mark.parametrize("kind", ["colmap", "train"])
+@pytest.mark.parametrize("kind", ["colmap", "train", "runtime"])
 @pytest.mark.parametrize("tenant", [None, "alpha", "beta"])
 def test_native_resource_defaults_and_tenant_choices(tmp_path, kind, tenant):
     """Preserve every default and keep all role bindings independent across two tenants."""
