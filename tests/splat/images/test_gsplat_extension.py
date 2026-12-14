@@ -132,7 +132,7 @@ def test_worker_and_build_share_one_extension_pin(extension):
 def test_runtime_base_installs_the_qualified_wheel_and_checks_it_at_build():
     """Install the pinned gsplat wheel after a hash check, then load it during the build.
 
-    The runtime base owns the wheel, so a code-only runtime build does not unpack the base.
+    The runtime base owns the wheel, so a code-only runtime build does not reinstall it.
     """
     dockerfile = (ROOT / "splat/images/splat-trainer/Dockerfile.runtime-base").read_text(
         encoding="utf-8"

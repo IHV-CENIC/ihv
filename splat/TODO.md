@@ -904,11 +904,14 @@ done.
           reuse. The parser took 3.6 to 6.8 seconds of each command, 16 to 19% of the setup
           before the train cache load.
           [Record](../tmp/tasks/splat/startup-io-1213/README.md#parser-output-reuse-decision)
-  - [ ] Cut the per-file cost of staging large input trees. The B North dense-union tree spent
-        about 203 of its 287 seconds on 3,629 file opens. Compare an archive that a CPU worker
-        prepares with a staging step that skips the `input` frames that the native cache
-        already holds. Preserve the hash checks and the comparison-scene order.
-        [Record](../tmp/tasks/splat/startup-io-1213/README.md#staging-copy-on-cpu)
+  - [WAIT] Cut the per-file cost of staging large input trees. The B North dense-union tree
+    spent about 203 of its 287 seconds on 3,629 file opens. Compare an archive that a CPU
+    worker prepares with a staging step that skips the `input` frames that the native cache
+    already holds. Preserve the hash checks and the comparison-scene order. The current
+    prepared scenes have 157 files each, so an archive would save about 9 of their 42 to 61
+    seconds. Wait: a guarded run that stages a large tree. The B North DA3 and PaGeR comparison
+    waits on our viewer review.
+    [Record](../tmp/tasks/splat/startup-io-1213/README.md#staging-copy-on-cpu)
 
 - [x] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
       changing evaluation or export phase boundaries. Use local scratch and existing

@@ -268,15 +268,23 @@ done.
       GiB. The next review pipeline rebuilds every image once.
       [Record](tmp/tasks/dev/kaniko-sizing-1213/README.md)
 
-<!-- working-on: Move the RUN steps of the guarded trainer runtime into a pinned runtime base -->
+- [WAIT] Append the code layers of the guarded Splat runtime without unpacking the base. Kaniko
+  1.24 unpacks the 10 GB base for every COPY, because `CopyCommand.RequiresUnpackedFS` returns
+  true. The unpack took 4.7 of the 5.7 minutes of the December 14 runtime build. `crane append`
+  from go-containerregistry adds a layer tar to the remote base and uploads only that layer.
+  The static checks of `tests/splat/images/test_runtime_image.py` already cover the code. Wait:
+  our choice to add `crane` as a pinned build image.
+  [Record](tmp/tasks/splat/runtime-base-1214/README.md#kaniko-still-unpacks-for-a-copy)
 
-- [/] Move the RUN steps of the guarded trainer runtime into a pinned runtime base, so that
-  Kaniko skips the base unpack for a code-only build. Now each trainer build unpacks the 10 GB
-  base because `Dockerfile.runtime` has RUN steps. Static tests replace the build checks. The
-  runtime base `splat-trainer@sha256:103d0e97…` built from `8d64ca0a` on December 14, and
-  `splat/configs/image_build.yaml` pins it. Next: build the COPY-only runtime on it and check
-  that Kaniko logs "Skipping unpacking as no commands require it".
-  [Record](tmp/tasks/splat/runtime-base-1214/README.md)
+- [x] Move the RUN steps of the guarded trainer runtime into a pinned runtime base. Done
+      December 14. `Dockerfile.runtime-base` holds the gsplat wheel and the patches, and
+      `splat/configs/image_build.yaml` pins it as `splat-trainer@sha256:103d0e97…`.
+      `Dockerfile.runtime` only copies code, and the build script refuses any other parent for
+      it. Static tests replace the build checks. The first runtime on it,
+      `splat-trainer@sha256:c6804e6d…`, pushed 43 KB of code layers and passed a CPU smoke
+      check. We expected Kaniko to skip the base unpack for a COPY-only build, but Kaniko 1.24
+      unpacks for every COPY. The follow-up above removes the unpack.
+      [Record](tmp/tasks/splat/runtime-base-1214/README.md)
 
 - [x] Push in-cluster image builds directly from Kaniko, and remove the tar and publisher step.
       On December 13 a probe pushed a 4 GB layer of random data directly in 6 minutes 16

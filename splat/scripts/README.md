@@ -135,9 +135,10 @@ Image build helpers live under `splat/images/`, not here:
 - `../images/splat-trainer/Dockerfile.runtime-base` and `Dockerfile.runtime`: the guarded
   trainer runtime in two images. The runtime base adds the pinned gsplat wheel and the patches
   to the trainer image. `TRAIN_RUNTIME_BASE_IMAGE` in `configs/image_build.yaml` pins its
-  digest. `Dockerfile.runtime` only copies code onto that digest, so Kaniko skips the 10 GB
-  base unpack. The build script refuses any other parent for it. Rebuild the runtime base only
-  when the gsplat pin or a patch script changes.
+  digest. `Dockerfile.runtime` only copies code onto that digest, so a build installs nothing
+  and pushes only the code layers. Kaniko 1.24 still unpacks the base for a COPY. The build
+  script refuses any other parent for it. Rebuild the runtime base only when the gsplat pin or
+  a patch script changes.
 
 - `../images/splat_image_build_context.sh`: Git/S3 source selection plus SSH/HTTPS
   authentication block ownership

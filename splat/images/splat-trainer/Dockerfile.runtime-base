@@ -1,8 +1,8 @@
 # Runtime base of the guarded Splat trainer: the qualified trainer image plus the steps that
 # change its Python packages. Build it from the repository root when the gsplat pin or a patch
 # script changes, and pin its digest as TRAIN_RUNTIME_BASE_IMAGE in splat/configs/image_build.yaml.
-# Dockerfile.runtime only copies repository code onto it, so Kaniko does not unpack this 10 GB
-# base for a code change.
+# Dockerfile.runtime only copies repository code onto it, so a code change does not reinstall
+# the wheel or repeat the patches.
 ARG BASE_TRAIN_IMAGE
 FROM ${BASE_TRAIN_IMAGE}
 

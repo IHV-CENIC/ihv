@@ -1,7 +1,7 @@
 """Static checks of the guarded trainer runtime image, which has no build step to run them.
 
-Dockerfile.runtime only copies repository code, so Kaniko skips the unpack of the 10 GB base.
-These tests replace the import, compile, and syntax checks that a RUN step used to make.
+Dockerfile.runtime only copies repository code onto the pinned runtime base, so it has no RUN
+step. These tests replace the import, compile, and syntax checks that a RUN step used to make.
 """
 
 from __future__ import annotations
@@ -62,8 +62,11 @@ def _runtime_modules(files: dict[PurePosixPath, Path]) -> dict[PurePosixPath, Pa
     }
 
 
-def test_runtime_image_only_copies_code_so_kaniko_skips_the_unpack():
-    """A RUN step, or a COPY that names an owner, makes Kaniko unpack the whole base."""
+def test_runtime_image_only_copies_repository_code():
+    """Packages and patches belong in the runtime base, so the runtime has no RUN step.
+
+    A COPY flag such as ``--from`` would hide its source from these checks.
+    """
     instructions = _instructions(TRAINER / "Dockerfile.runtime")
     assert {keyword for keyword, _ in instructions} <= {"ARG", "FROM", "COPY", "ENTRYPOINT"}
     assert all(

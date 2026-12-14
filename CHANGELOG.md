@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- The guarded Splat trainer runtime now builds on a pinned runtime base,
+  `splat-trainer@sha256:103d0e97…`, which holds the gsplat wheel and the patches.
+  `Dockerfile.runtime` only copies code, and the build script refuses any other parent for it.
+  The first runtime on it, `splat-trainer@sha256:c6804e6d…`, pushed 43 KB of code layers where
+  the last one pushed 18 MB. Kaniko 1.24 still unpacks the 10 GB base for a COPY, so a runtime
+  build still takes about 5 minutes. A new item proposes `crane append` to remove the unpack.
+  [Record](tmp/tasks/splat/runtime-base-1214/README.md)
 - Check each LoRaWAN delivery sink in the Mac archive watchdog. `delivery-thingsboard`,
   `delivery-influxdb`, and `delivery-postgres-http` fail when a row stays undelivered 15
   minutes after its first attempt. They also fail when rows have been due for 15 minutes and
