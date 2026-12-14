@@ -81,21 +81,27 @@ the decision it needs.
     `test_review_actions.py` pins the split of the update owners on purpose, and the three
     update modules form a tree under `apply_review_actions`, not a cycle. A fold undoes an
     earlier pass.
-14. [ ] One Field Capture Scout-event repository in place of three.
+14. [SKIP] One Field Capture Scout-event repository in place of three. Blocker:
+    `test_media_workflows` pins the source text of each repository module, and the visibility
+    change is one owner-scoped update.
 15. [SKIP] Fold the GitLab registry access check and v4 client into `gitlab_registry_diagnose`.
     Blocker: the dev tools already use `k8s/images/gitlab_registry.py`. Only the 98-line access
     check could use the v4 URL builders, a small change in dev-only code.
-16. [ ] The last private kubectl wrappers use `common/io/kubectl.py` (ThingsBoard upgrade
+16. [SKIP] The last private kubectl wrappers use `common/io/kubectl.py` (ThingsBoard upgrade
         backup and Kafka, weather.gov diagnostics, cluster audit, admin access audit,
-        sensor migrations).
+        sensor migrations). Blocker: each swap is a small local change that also changes the
+        error type that its caller sees when kubectl fails.
 17. [SKIP] Shared HTTP test fakes: a recording `urlopen` and a path-routing session fake.
     Blocker: the 33 test files that patch `urlopen` each serve different answers, faults, and
     header checks. A shared fake would hide those differences behind options.
 18. [x] Give the semantic launcher run records one reader (slice 8). `controller.py` owns
         the `semantic-run-` ConfigMap name, the label selector, and the `spec` and `controls`
         decoding. The `jobs.py` split stays open: the module has 478 lines and one role.
-19. [ ] Fold three single-use sensor inventory helpers into their commands.
-20. [ ] Split `sensors/thingsboard/gdd/block_plan.py` into plan and report.
+19. [SKIP] Fold three single-use sensor inventory helpers into their commands. Blocker: the
+    helpers keep testable policy apart from thin commands, and the tests import the policy.
+20. [SKIP] Split `sensors/thingsboard/gdd/block_plan.py` into plan and report. Blocker: the
+    module has 460 lines and one public entry, `prepare_block_gdd`. A split adds an interface
+    between two halves that have one caller.
 21. [x] Shared fixtures for the three shared-media mirror test files (slice 11). The tests
     also split by production owner after slice 10.
 22. [x] `rotate_operator_read_token._write_probe_status` posts its write probe without the
@@ -113,8 +119,43 @@ the decision it needs.
     (slice 10). `shared_media_destination.py` owns the lock, `run_rclone`, the checksum lists,
     and `compare_checksums`. `shared_media_writer.py` owns the copy, and
     `shared_media_mirror.py` keeps the readback and the command line.
+26. [SKIP] `S3Uploader.from_settings` for the three failure-log entry points that copy five
+    settings fields. Blocker: `test_persistence_coordinator_builds_sigv4_transport_from_settings`
+    keeps the transport free of the settings module on purpose.
+27. [SKIP] The 40 hand-parsed `int(os.environ...)` and `float(os.environ...)` reads use
+    `common/config/environment.py`. Blocker: most are in image runtimes or kept trial scripts.
+    The shared helpers change the error text for a bad value, and each image must stage one more
+    file.
+28. [SKIP] One file-identity type (size, mtime, ctime, inode) for seven modules. Blocker: each
+    module checks a different field set, some keep the device number, and the stored key names
+    differ (`bytes` and `size`).
+
+### Deletion candidates (need our approval)
+
+- `install_urllib3_service_account_ssl_context` and its marker in
+  `k8s/runtime/k8s_service_account.py`. Its only caller, the Dagster `sitecustomize.py`, went
+  away in `5ad622ad` on November 29. The mcp repository uses only
+  `build_service_account_ssl_context`.
+
+### Folder candidates for us to decide
+
+- `storage/scripts` (42 files): pre-upload reconcile (10), nightly upload and baseline (7),
+  local S3 mount (6), bucket and public-access admin (6), regional report copy (3), locks (3),
+  and single tools. The lock, mount, and upload modules run on the backup Mac from an installed
+  copy of the repository layout, and the Dagster and operations images stage some of them. A
+  split needs a Mac reinstall and two image builds.
+- `sensors/influxdb` (42 files at the root): about 26 sensor-notebook modules for analysis,
+  export, and notebook generation. Generated notebooks in JupyterHub homes import them by
+  module path, so a move must keep those imports working or regenerate the notebooks.
 
 ## Progress
+
+- Close: after slice 11, the open candidates were small local changes, choices that a test
+  pins on purpose, error-behavior changes, or moves that need a deploy or a Mac reinstall. We
+  stopped there. The slice 10 plan edit had dropped the deletion-candidates section, and the
+  close restores it.
+- Full gate at `ce01398b`: 8,598 main tests passed and 9 were skipped, 309 Dagster tests
+  passed, and `make lint` and the Mypy gate (1,312 files) passed.
 
 - Repair `d1e65b2f`: the image publish budget test counts logical minutes. Its 1.33 s
   wall-clock margin failed under 8 workers.

@@ -779,12 +779,22 @@ done.
       plan lists the items that wait on our decisions and the images whose code moved.
       [Plan](tmp/tasks/dev/simplify-pass-1212/README.md)
 
-<!-- working-on: Run a sixth simplify/docs pass of up to 25 slices. -->
-
-- [/] Run a sixth simplify/docs pass of up to 25 slices. Prefer refactors at module scale: one
-  owner for each concept that several modules implement on their own, and deep modules in place
-  of parallel copies. Commit each slice after its focused tests pass. Run the full suite at the
-  end. [Plan](tmp/tasks/dev/simplify-pass-1213/README.md)
+- [x] Run a sixth simplify/docs pass of up to 25 slices. Prefer refactors at module scale: one
+      owner for each concept that several modules implement on their own, and deep modules in
+      place of parallel copies. Commit each slice after its focused tests pass. Run the full
+      suite at the end. [Plan](tmp/tasks/dev/simplify-pass-1213/README.md)
+  - [x] Land 11 slices and one repair, then stop when the candidates ran out. The full gate at
+        `ce01398b` passed: 8,598 main tests, 309 Dagster tests, `make lint`, and the Mypy gate.
+  - [WAIT] Build and pin the images that carry this pass's code, and reinstall its Mac bundles.
+    Images: Dagster (with the Splat request `22aacc6b`), sorter, the sensor collectors and
+    reconciliation, failure-runtime, s3-mirror, alert-audit-backup, and the CVAT semantic
+    launcher. Mac bundles: the monitor and the ChirpStack watchdog. Wait: our approval for each
+    build, pin, and reinstall.
+    [Images](tmp/tasks/dev/simplify-pass-1213/README.md#images-and-mac-bundles-with-changed-code)
+  - [WAIT] Decide whether to split `storage/scripts` and the `sensors/influxdb` notebook
+    modules into subfolders. Wait: our decision, because the moves need a Mac reinstall, image
+    builds, or regenerated notebooks.
+    [Candidates](tmp/tasks/dev/simplify-pass-1213/README.md#folder-candidates-for-us-to-decide)
 
 - [WAIT] Finish the reorganization items that waited on our decisions. We chose to rename
   `GIS/` to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live
