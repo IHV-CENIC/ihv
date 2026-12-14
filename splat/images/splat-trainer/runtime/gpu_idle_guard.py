@@ -21,6 +21,55 @@ from k8s.runtime.k8s_service_account import (
 )
 
 
+class DeviceTrace:
+    """Read the rows that the worker's ``nvidia-smi`` appends to its CSV trace.
+
+    Each row holds the time, the GPU UUID, the utilization and the used memory. The reader
+    keeps the highest used memory it has read and the number of rows that gave one.
+
+    Args:
+        path: Trace file, which may not exist yet.
+    """
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self._position = 0
+        self._buffer = ""
+        self.peak_used_mib = None
+        self.samples = 0
+
+    def read(self):
+        """Read the rows added since the last call, and return True when one shows GPU use."""
+        if not self.path.exists():
+            return False
+        with self.path.open() as source:
+            source.seek(self._position)
+            self._buffer += source.read()
+            self._position = source.tell()
+        lines = self._buffer.split("\n")
+        self._buffer = lines.pop()
+        active = False
+        for row in csv.reader(lines):
+            if len(row) != 4:
+                continue
+            try:
+                active = active or float(row[2].strip().split()[0]) > 0
+            except (ValueError, IndexError):
+                continue
+            try:
+                used = float(row[3].strip().split()[0])
+            except (ValueError, IndexError):
+                continue
+            self.samples += 1
+            if self.peak_used_mib is None or used > self.peak_used_mib:
+                self.peak_used_mib = used
+        return active
+
+    def record(self):
+        """Return the peak used memory in MiB and the number of memory samples."""
+        return {"peak_used_mib": self.peak_used_mib, "samples": self.samples}
+
+
 def read_own_pod(
     *, client_factory=KubernetesServiceAccountClient.from_environment, environ=os.environ
 ):
@@ -90,12 +139,14 @@ def run_guarded(
 
     When the worker ends for any reason, the guard logs one ``gpu_allocation`` record and
     writes it to ``receipt``. The record keeps the outcome, the idle spans from scheduling,
-    and the CPU and memory figures of the container.
+    the CPU and memory figures of the container, and the peak used GPU memory of the trace.
+    The trace samples every two seconds and includes the CUDA context, so it can miss a short
+    peak that the allocator figures of the command's ``phase_profile`` record keep.
 
     Args:
         command: Worker command and arguments.
         log: Stream for the worker's combined output.
-        trace: CSV file of GPU utilization samples that the worker appends.
+        trace: CSV file of GPU utilization and memory samples that the worker appends.
         policy: ``soft_seconds`` and ``hard_seconds`` of the idle budget.
         timeout: Compute seconds allowed after this process starts.
         poll_seconds: Seconds between idle checks.
@@ -111,7 +162,7 @@ def run_guarded(
     """
     if not (math.isfinite(startup_idle_seconds) and startup_idle_seconds >= 0):
         raise ValueError("The startup idle time must be finite and not negative")
-    trace = Path(trace)
+    device = DeviceTrace(trace)
     started = time.monotonic()
     clock = GpuIdleBudget(
         started_at=started - startup_idle_seconds,
@@ -120,8 +171,6 @@ def run_guarded(
     )
     meter = StageMeter()
     outcome = "guard_error"
-    position = 0
-    buffer = ""
     warned = False
     process = subprocess.Popen(
         command, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
@@ -138,22 +187,7 @@ def run_guarded(
             except subprocess.TimeoutExpired:
                 pass
             now = time.monotonic()
-            active = False
-            if trace.exists():
-                with trace.open() as source:
-                    source.seek(position)
-                    buffer += source.read()
-                    position = source.tell()
-                lines = buffer.split("\n")
-                buffer = lines.pop()
-                for row in csv.reader(lines):
-                    if len(row) != 4:
-                        continue
-                    try:
-                        observed_active = float(row[2].strip().split()[0]) > 0
-                    except ValueError:
-                        continue
-                    active = active or observed_active
+            active = device.read()
             state = clock.observe(now=now, gpu_active=active)
             if active:
                 warned = False
@@ -178,6 +212,11 @@ def run_guarded(
             except subprocess.TimeoutExpired:
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
+        # The worker can append rows after the last poll, and they can hold the peak.
+        try:
+            device.read()
+        except OSError as error:
+            print(json.dumps({"warning": "gpu_trace_unread", "error": str(error)}), flush=True)
         record = {
             "outcome": outcome,
             "exit_code": process.returncode,
@@ -187,6 +226,7 @@ def run_guarded(
                 "spans": clock.idle_spans(now=time.monotonic()),
             },
             "resources": meter.receipt(),
+            "gpu_memory": device.record(),
         }
         print(json.dumps({"gpu_allocation": record}), flush=True)
         if receipt is not None:

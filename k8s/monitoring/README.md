@@ -151,9 +151,11 @@ trainer logs a `gpu_startup` record with the wait and the mount delay. If the re
 clock starts with Python, and the release above still limits the time before the start. When
 the worker ends for any reason, the trainer logs a `gpu_allocation` record and writes it to
 `gpu-allocation.json` in its work folder. The record keeps the outcome, each idle span of 60
-seconds or more from scheduling, and the CPU and memory figures of the container. The COLMAP
-recovery records the wait of an attempt that starts after 300 seconds in its receipt. The
-executor adds the GPU wait to the log line of a Pod that the mount retry replaces.
+seconds or more from scheduling, the CPU and memory figures of the container, and the peak used
+GPU memory of the worker's two-second `nvidia-smi` trace. The `phase_profile` record of each
+Nerfstudio command also keeps the peak bytes that the CUDA allocator held and reserved. The
+COLMAP recovery records the wait of an attempt that starts after 300 seconds in its receipt.
+The executor adds the GPU wait to the log line of a Pod that the mount retry replaces.
 
 Run the real Prometheus replay with `promtool` on `PATH`:
 

@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The guarded Splat trainer now logs its peak GPU memory. The `gpu_allocation` record has
+  `gpu_memory` with the peak used MiB of the worker's `nvidia-smi` trace, which it also reads
+  after the worker ends. Each `phase_profile` record has the device and the peak bytes that the
+  CUDA allocator held and reserved in that command. It ships with the next guarded runtime
+  build. ([Record](tmp/tasks/splat/gpu-memory-peak-1214/README.md))
 - Each Splat GPU preflight attempt now has `GPU_PREFLIGHT_DEADLINE_SECONDS`, 900 by default,
   for scheduling, the image pull, and the checks. The fixed 300 seconds were shorter than the
   445-second cold pull of the 9.8 GB trainer image, so run `20261213-native-v4` stopped at the

@@ -844,6 +844,11 @@ done.
       existing placement and ingestion owners. Keep effective init requests, compatibility
       checks, fault exclusions, and saved checkpoints. Reservation tolerations require
       approval. The phase profile and GPU idle-limit items below are done.
+  - [x] Log the peak GPU memory of each guarded allocation and each Nerfstudio command, since a
+        selection by GPU memory needs it. Done December 14. The `gpu_allocation` record keeps
+        the peak used memory of the `nvidia-smi` trace, and each `phase_profile` record keeps
+        the allocator peaks. It ships with the next guarded runtime build.
+        [Record](../tmp/tasks/splat/gpu-memory-peak-1214/README.md)
 
 - [x] Record Splat node exclusions with the failure reason, phase, runtime and memory needs.
       Process policies list their phases, and a rule with `phases` applies only to those

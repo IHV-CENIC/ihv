@@ -7,6 +7,10 @@ also keep their bytes. ``checkpoint_read`` is the read and the parse of a ``.ckp
 ``checkpoint_restore`` adds the state load into the pipeline. ``render`` and ``metrics``
 synchronize CUDA when they end, so GPU work counts in the phase that queued it. An owner that
 the pinned Nerfstudio no longer has is listed as unavailable, and the command still runs.
+``gpu_memory`` keeps the device and the peak bytes that the CUDA allocator held for tensors and
+reserved, which a GPU selection by memory needs. It is ``None`` when the command never started
+CUDA. The allocator peaks leave out the CUDA context, and the ``gpu_allocation`` record of the
+guard keeps the peak of the whole device.
 """
 
 import atexit
@@ -30,11 +34,13 @@ class PhaseProfile:
     Args:
         command: Python module path of the Nerfstudio command.
         emit: Callable that receives the JSON record text, or ``None``.
+        gpu_memory: Callable that returns the GPU memory peaks, or ``None``.
     """
 
-    def __init__(self, command, emit):
+    def __init__(self, command, emit, gpu_memory=None):
         self.command = command
         self._emit = emit
+        self._gpu_memory = gpu_memory
         self.phases = {}
         self.unavailable = []
 
@@ -75,11 +81,12 @@ class PhaseProfile:
         setattr(owner, attribute, staticmethod(timed) if is_static else timed)
 
     def record(self):
-        """Return the command, the phases and the unavailable owners."""
+        """Return the command, the phases, the unavailable owners and the GPU memory peaks."""
         return {
             "command": self.command,
             "phases": self.phases,
             "unavailable": self.unavailable,
+            "gpu_memory": self._gpu_memory() if self._gpu_memory is not None else None,
         }
 
     def emit(self):
@@ -91,6 +98,30 @@ class PhaseProfile:
 def _print_line(text):
     """Print one record line at once, before the process exits."""
     print(text, flush=True)
+
+
+def _allocator_peaks(cuda):
+    """Return a reader of the CUDA allocator peaks of this process.
+
+    The reader returns ``None`` before CUDA starts, so the record never starts it at exit. A
+    CUDA error becomes an ``error`` entry, so the record of a failed command is still logged.
+    """
+
+    def read():
+        if not (cuda.is_available() and cuda.is_initialized()):
+            return None
+        try:
+            device = cuda.current_device()
+            return {
+                "device": cuda.get_device_name(device),
+                "total_bytes": cuda.get_device_properties(device).total_memory,
+                "peak_allocated_bytes": cuda.max_memory_allocated(device),
+                "peak_reserved_bytes": cuda.max_memory_reserved(device),
+            }
+        except RuntimeError as error:
+            return {"error": str(error)}
+
+    return read
 
 
 def install(
@@ -111,8 +142,8 @@ def install(
     Returns:
         The installed profile.
     """
-    profile = PhaseProfile(command, emit)
     torch = import_module("torch")
+    profile = PhaseProfile(command, emit, _allocator_peaks(torch.cuda))
     sync = torch.cuda.synchronize if torch.cuda.is_available() else None
 
     def checkpoint(position, keyword):

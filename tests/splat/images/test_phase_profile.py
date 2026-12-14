@@ -49,7 +49,16 @@ def modules(tmp_path):
         load=lambda path, map_location=None: {"path": str(path)},
         save=save,
         cuda=types.SimpleNamespace(
-            is_available=lambda: True, synchronize=lambda: synced.append(1)
+            is_available=lambda: True,
+            is_initialized=lambda: True,
+            synchronize=lambda: synced.append(1),
+            current_device=lambda: 0,
+            get_device_name=lambda device: "Tesla V100-SXM2-32GB",
+            get_device_properties=lambda device: types.SimpleNamespace(
+                total_memory=34 * 10**9
+            ),
+            max_memory_allocated=lambda device: 5 * 10**9,
+            max_memory_reserved=lambda device: 6 * 10**9,
         ),
     )
     eval_utils = types.SimpleNamespace(
@@ -110,6 +119,32 @@ def test_profile_times_each_phase_and_skips_other_tensor_files(modules, tmp_path
     assert saved == ["step-000000010.ckpt", "cache.pt"]
     assert _Exporter.calls[-2:] == ["out.ply", "instance.ply"]
     assert record["unavailable"] == []
+
+
+def test_profile_records_the_peak_gpu_memory_of_the_command(modules):
+    """Each command logs its allocator peaks, and nothing before CUDA starts."""
+    table, import_module, _, _ = modules
+    profile = _load_module().install(
+        "nerfstudio.scripts.train",
+        import_module=import_module,
+        emit=None,
+        register=lambda handler: None,
+    )
+    assert profile.record()["gpu_memory"] == {
+        "device": "Tesla V100-SXM2-32GB",
+        "total_bytes": 34 * 10**9,
+        "peak_allocated_bytes": 5 * 10**9,
+        "peak_reserved_bytes": 6 * 10**9,
+    }
+    table["torch"].cuda.is_initialized = lambda: False
+    assert profile.record()["gpu_memory"] is None
+
+    def lost_device(device):
+        raise RuntimeError("CUDA error: device lost")
+
+    table["torch"].cuda.is_initialized = lambda: True
+    table["torch"].cuda.max_memory_allocated = lost_device
+    assert profile.record()["gpu_memory"] == {"error": "CUDA error: device lost"}
 
 
 def test_missing_owner_is_reported_and_the_rest_is_still_timed(modules, capsys):

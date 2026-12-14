@@ -202,6 +202,35 @@ def test_guard_writes_the_allocation_receipt_with_idle_spans(guard, tmp_path):
     assert span["seconds"] >= 120
     assert span["open"] is True
     assert {"cpu_budget", "cpu_seconds", "memory"} <= set(record["resources"])
+    assert record["gpu_memory"] == {"peak_used_mib": None, "samples": 0}
+
+
+def test_guard_records_the_peak_gpu_memory_of_the_trace(guard, tmp_path):
+    """The receipt keeps the highest used GPU memory, including the rows of the last poll."""
+    trace = tmp_path / "trace.csv"
+    trace.write_text(
+        "timestamp, uuid, utilization.gpu [%], memory.used [MiB]\n"
+        "2026/12/14 01:00:00.000, GPU-1, 0 %, 300 MiB\n"
+        "2026/12/14 01:00:02.000, GPU-1, 40 %, [N/A]\n"
+    )
+    last_row = "2026/12/14 01:00:04.000, GPU-1, 95 %, 7123 MiB\n"
+    receipt = tmp_path / "gpu-allocation.json"
+    with (tmp_path / "log").open("w") as log:
+        guard.run_guarded(
+            [
+                sys.executable,
+                "-c",
+                f"open({str(trace)!r}, 'a').write({last_row!r})",
+            ],
+            log=log,
+            trace=trace,
+            policy={"soft_seconds": 300, "hard_seconds": 900},
+            timeout=60,
+            poll_seconds=30,
+            receipt=receipt,
+        )
+    record = json.loads(receipt.read_text())
+    assert record["gpu_memory"] == {"peak_used_mib": 7123.0, "samples": 2}
 
 
 @pytest.mark.parametrize(
