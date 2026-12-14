@@ -7,6 +7,9 @@
   Only the external tree, which the nightly uploads, seeds its ledger, and the NVMe tree waits
   for that seed. It never moves or deletes a file.
   [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
+- Deployed the media-landing agent on the Mac Studio at 19:30 UTC. Its first run seeded the
+  ledger from 507,794 external files and copied none, because every NVMe file version was
+  already there. [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/landing-deploy.log)
 - Add the held-out stage `ingestion/workflows/splat_holdout_audit.py`, the first i360
   ground-patch step that takes its rules and view roles as parameters. It scores held-out views
   against training-only tracks and gates the patch by view direction. On the persisted B North

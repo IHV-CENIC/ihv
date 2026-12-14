@@ -112,3 +112,7 @@ moves the old file into a holding folder on the same volume.
 - December 14, 18:43 UTC: the reconciler and bisync holds run on the Mac from `46fa44ec`. A
   bisync run exited 0, and a reconciler dry run planned the same 2 moves as before.
   [Deploy](mac/holds-deploy.log)
+- December 14, 19:30 UTC: the landing agent runs on the Mac from `b28f70f1`. Its first run
+  seeded 507,794 external files in 7 minutes and copied none, because each NVMe file version
+  matched an external one. The next run walked only the NVMe tree in 14 seconds.
+  [Deploy](mac/landing-deploy.log)
