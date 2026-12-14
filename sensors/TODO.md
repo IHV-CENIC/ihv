@@ -52,8 +52,8 @@ in a fresh checkout.
         Prometheus. Sensor image `4912bc02` went live at 07:19 UTC on December 14, and the
         rules at 07:20 UTC. The first `IHVLoRaWANDeliveryFailing` email went out at 07:24 UTC.
         `ihv-alert-audit` runs the same image, and the audit CLI works again.
-  - [ ] Enable ThingsBoard rule-engine metrics and alert on rule failures. This needs a rolling
-        restart in a planned window.
+  - [/] Enable ThingsBoard rule-engine metrics and alert on rule failures. We approved the
+    rolling restart on December 13.
 
 - [x] Decode matric frames with a CR and a legacy checksum. SDI-12-LS-US915-1 (P) and -2 (Cc)
       send `0.0 9.5\rv6` below 10 °C, and the parser rejected that shape. The public API,

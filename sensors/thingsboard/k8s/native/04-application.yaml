@@ -237,6 +237,12 @@ spec:
             # Kafka recovery must not leave script rules disabled after ten attempts.
             - name: ACTORS_SYSTEM_MAX_ACTOR_INIT_ATTEMPTS
               value: "0"
+            # Export the queue statistics at /actuator/prometheus on port 8080, so Prometheus
+            # sees messages that the rule engine fails or drops after a timeout.
+            - name: METRICS_ENABLED
+              value: "true"
+            - name: METRICS_ENDPOINTS_EXPOSE
+              value: prometheus
             - name: JAVA_HEAP_OPTS
               value: -Xms2g -Xmx3g
           readinessProbe:
