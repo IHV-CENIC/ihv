@@ -976,7 +976,7 @@ done.
   10, and `b078e4d8` narrowed the Dagster and sorter lists. Build one image for each push, and
   pin each image's consumers before the next build. Restart Dagster only outside its writer
   runs. [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md) Wait: the first runs on
-  `498566eb` below and the node review at 16:00 UTC on December 14.
+  `498566eb` below.
   - [x] Pin the CVAT semantic launcher `e16af528` from pipeline 97094, and remove its
         `SEMANTIC_WORKER_SOURCE` setting. Live from 17:25 UTC on December 10, and `/healthz`
         answers 200.
@@ -999,8 +999,9 @@ done.
   - [x] Pin the operations image `e6df87c7` from pipeline 97104 on the consumers whose files
         changed: the three regional S3 report Jobs, the standalone Nerfstudio Job, and the
         `ihv-cluster-node-review` CronJob, live from 18:25 UTC on December 10.
-  - [WAIT] Record the first node review run on `e6df87c7`. Wait: the 16:00 UTC run on
-    December 14.
+  - [x] Record the first node review run on `e6df87c7`. The 16:00 UTC run on December 14 passed
+        from 16:00:22 to 16:00:56 UTC on `rci-tide-cpu-05.sdsu.edu`, and it found no due node
+        or process review. [Run](tmp/tasks/dev/node-review-e6df87c7-1214/README.md)
   - [x] Pin the next operations build on `map-dagster-run-pod-health`. A failed GraphQL request
         now names its error class, for example `TimeoutError`, and still hides the host.
         Pipeline 97458 built `cf84a471` from `99ed7814`. A guarded patch moved only the

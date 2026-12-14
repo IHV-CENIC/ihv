@@ -2,6 +2,9 @@
 
 ## 2026-12-14
 
+- Record the first node review run on operations image `e6df87c7`. The weekly 16:00 UTC run on
+  December 14 passed in 34 seconds and found no due node or process review.
+  [Run](tmp/tasks/dev/node-review-e6df87c7-1214/README.md)
 - Reinstall the Mac nightly-upload bundle on the `storage/scripts` subfolders. A plan-only
   upload selected 0 files, and a dry run of the pre-upload reconciler planned the same moves as
   the last nightly run. The new watchdog runner exposed six orphaned Nextcloud chunks that the
