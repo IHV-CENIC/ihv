@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Moved the 12 sensor notebook generator modules into `sensors/influxdb/notebook_generation/`.
+  The command is now
+  `python -m sensors.influxdb.notebook_generation.generate_sensor_notebooks`. The modules that
+  notebooks import when they run stay in `sensors/influxdb/`, because saved notebooks in
+  JupyterHub homes import them by path. No image stages the moved modules.
+  [Plan](tmp/tasks/dev/pass6-followups-1213/README.md)
 - Split `storage/scripts` into six subfolders by role: `nightly_upload/`, `preupload/`,
   `locks/`, `s3_mount/`, `s3_admin/`, and `regional_reports/`. The new paths are now in the Mac
   installer and runners, the Dagster and operations image lists, the Makefile, the docs, and

@@ -8,13 +8,13 @@ from pathlib import Path
 import pytest
 
 from sensors.influxdb import sensor_notebook, sensor_notebook_sources
-from sensors.influxdb.generate_sensor_notebooks import DEFINITIONS
-from sensors.influxdb.sensor_export_notebook import (
+from sensors.influxdb.notebook_generation.generate_sensor_notebooks import DEFINITIONS
+from sensors.influxdb.notebook_generation.sensor_export_notebook import (
     EXPORT_FILENAME,
     PRIVATE_EXPORT_FILENAME,
     render_export_notebook,
 )
-from sensors.influxdb.sensor_notebook_documents import (
+from sensors.influxdb.notebook_generation.sensor_notebook_documents import (
     render_notebook,
 )
 from sensors.influxdb.sensor_notebook import (

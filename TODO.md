@@ -799,7 +799,9 @@ done.
         `locks/`, `s3_mount/`, `s3_admin/`, and `regional_reports/`. The three ChirpStack
         readback tools move with the alert-audit-backup rebuild, because the readback Job runs
         `archive_readback.py` by path from the pinned image.
-  - [ ] Split the sensor-notebook modules out of the `sensors/influxdb` root.
+  - [x] Split the sensor-notebook modules out of the `sensors/influxdb` root. The 12 generator
+        modules moved to `sensors/influxdb/notebook_generation/`. The runtime modules stay,
+        because saved notebooks in JupyterHub homes import them by path.
   - [ ] Build, smoke-test, pin, and apply each image. Send the Splat session the live Dagster
         digest. Build alert-audit-backup last, after the December 14 backup check.
   - [ ] Reinstall the Mac monitor, ChirpStack watchdog, and nightly upload bundles.

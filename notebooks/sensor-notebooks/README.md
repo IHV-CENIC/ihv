@@ -148,8 +148,12 @@ catalog.
 After changing a source contract, run from the repository root:
 
 ```bash
-.venv/bin/python -m sensors.influxdb.generate_sensor_notebooks
+.venv/bin/python -m sensors.influxdb.notebook_generation.generate_sensor_notebooks
 ```
+
+The generator and its cell modules are in `sensors/influxdb/notebook_generation/`. The modules
+that a notebook imports when it runs stay in `sensors/influxdb/`. Saved notebooks in JupyterHub
+homes import them by that path, and the Hub never replaces a saved analysis notebook.
 
 The generator writes both public and authenticated workflows with cleared outputs and execution
 counts. It rejects unexpected notebook files before writing. Hub startup refreshes the default
@@ -157,5 +161,5 @@ export notebook on every launch; save personal edits under another filename. Sav
 notebooks remain intact.
 
 The CSV analysis and export notebooks show the same matric response split guide. Its text is in
-`sensors/influxdb/sensor_notebook_matric_split.py`. Each notebook adds only its own heading and
-its own example that reads response records.
+`sensors/influxdb/notebook_generation/sensor_notebook_matric_split.py`. Each notebook adds only
+its own heading and its own example that reads response records.

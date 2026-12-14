@@ -15,7 +15,7 @@ import pytest
 
 from sensors.influxdb import sensor_csv_analysis as analysis
 from sensors.influxdb import sensor_csv_decoding as decoding
-from sensors.influxdb import sensor_csv_analysis_notebook as documents
+from sensors.influxdb.notebook_generation import sensor_csv_analysis_notebook as documents
 from sensors.influxdb.matric_response import decode_response
 from tests.support.sensor_csv_analysis_test_support import load
 from tests.support.sensor_csv_analysis_test_support import sensor_csv as sensor_csv

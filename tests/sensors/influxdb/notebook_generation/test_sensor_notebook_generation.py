@@ -8,10 +8,10 @@ import sys
 
 import pytest
 
-from sensors.influxdb import generate_sensor_notebooks as generator
-from sensors.influxdb import sensor_notebook_documents as documents
-from sensors.influxdb import sensor_export_notebook as exports
-from sensors.influxdb import sensor_csv_analysis_notebook as analysis
+from sensors.influxdb.notebook_generation import generate_sensor_notebooks as generator
+from sensors.influxdb.notebook_generation import sensor_notebook_documents as documents
+from sensors.influxdb.notebook_generation import sensor_export_notebook as exports
+from sensors.influxdb.notebook_generation import sensor_csv_analysis_notebook as analysis
 
 
 @pytest.fixture
@@ -75,7 +75,7 @@ def test_later_write_failure_keeps_earlier_write(notebook_dir, monkeypatch):
 @pytest.mark.parametrize("entrypoint", ["module", "filename"])
 def test_generator_command_uses_isolated_payload(tmp_path, entrypoint):
     """Generate the exact checked-in suite through either entrypoint outside the repo."""
-    directory = tmp_path / "sensors/influxdb"
+    directory = tmp_path / "sensors/influxdb/notebook_generation"
     directory.mkdir(parents=True)
     for name in (
         "generate_sensor_notebooks.py",
@@ -91,9 +91,11 @@ def test_generator_command_uses_isolated_payload(tmp_path, entrypoint):
         "sensor_analysis_reference_cells.py",
         "sensor_notebook_matric_split.py",
     ):
-        (directory / name).write_bytes(Path("sensors/influxdb", name).read_bytes())
+        (directory / name).write_bytes(
+            Path("sensors/influxdb/notebook_generation", name).read_bytes()
+        )
     command = (
-        ["-m", "sensors.influxdb.generate_sensor_notebooks"]
+        ["-m", "sensors.influxdb.notebook_generation.generate_sensor_notebooks"]
         if entrypoint == "module"
         else [str(directory / "generate_sensor_notebooks.py")]
     )

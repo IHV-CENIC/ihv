@@ -9,7 +9,7 @@ We approved the four decisions that the sixth pass left open. The pass plan is
    caller remains in this repository or in the mcp repository.
 2. [x] Split `storage/scripts` into subfolders by role. Update the Mac installer and runner,
    the image source lists, the manifests, the docs, and the tests.
-3. [ ] Split the sensor-notebook modules out of the `sensors/influxdb` root. Keep the imports
+3. [x] Split the sensor-notebook modules out of the `sensors/influxdb` root. Keep the imports
    that generated notebooks use working, or regenerate the notebooks in the repository.
 4. [ ] Build, smoke-test, pin, and apply each image with changed code, one image for each
    push. Send the Splat session the live Dagster digest.
@@ -45,3 +45,11 @@ The alert-audit-backup image waits for the December 14 backup check, so it build
 - The Mac reinstall in step 5 leaves the old flat copies under
   `~/Library/Scripts/ihv/storage/scripts/`. A stale copy can hide a missed path, so the
   reinstall moves them aside after we approve that.
+- Step 3: the 12 notebook generator modules moved to `sensors/influxdb/notebook_generation/`.
+  Only they and the tests import them, and no image stages them, so the move needs no build.
+  The 10 runtime modules and `sensor_notebook_home.py` stay at the root. The Hub refreshes the
+  export notebook on each launch, but it seeds `sensor-data-analysis.ipynb` only once. Saved
+  copies import `sensor_csv_analysis` and `sensor_csv_analysis_cache` by path. The generated
+  device notebooks import `sensor_notebook` and `sensor_notebook_sources`, and four runtime
+  images stage those two. 2,619 sensor, dev, notebook, and image tests passed, and
+  `make lint` passed.

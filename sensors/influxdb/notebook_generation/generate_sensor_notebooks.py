@@ -32,7 +32,7 @@ else:
     )
 
 
-NOTEBOOK_DIR = Path(__file__).resolve().parents[2] / "notebooks/sensor-notebooks"
+NOTEBOOK_DIR = Path(__file__).resolve().parents[3] / "notebooks/sensor-notebooks"
 
 
 DEFINITIONS = (

@@ -10,11 +10,13 @@ import sys
 import pytest
 import yaml
 
-from sensors.influxdb.sensor_export_notebook import (
+from sensors.influxdb.notebook_generation.sensor_export_notebook import (
     render_export_notebook,
     render_private_export_notebook,
 )
-from sensors.influxdb.sensor_notebook_documents import render_repo_root_lookup
+from sensors.influxdb.notebook_generation.sensor_notebook_documents import (
+    render_repo_root_lookup,
+)
 
 
 def _copy_image_sources(root: Path) -> Path:
