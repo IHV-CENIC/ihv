@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- The shared-media writer runs each proof batch through `_WriterRun.check`, which picks the
+  relay readers or the local `rclone hashsum`. Both checks then repair and recheck through
+  `_WriterRun.prove`, and `copy_media` has 100 lines.
 - The Splat COLMAP GPU preflight now runs `gpu_solver_capabilities` when
   `COLMAP_MAPPER_USE_GPU` is 1. Run `20261213-native-v2` lost 26 minutes before its mapper
   found no GPU solver in the plain `colmap-runner`. The scene defaults turn on GPU mapping, and

@@ -420,6 +420,254 @@ def _atomic_json(path: Path, value: dict[str, Any]) -> str:
     return digest
 
 
+def _source_inventory(
+    source: Path, minimum_files: int, minimum_bytes: int
+) -> tuple[dict[str, dict[str, int]], list[str]]:
+    """Scan the source and check its roots, its reserved path, and its floor."""
+    try:
+        files, directories = scan_source(source)
+    except FileNotFoundError:
+        # A file or directory can disappear between listing and inspection.
+        files, directories = scan_source(source)
+    if CONTROL in files or CONTROL in directories:
+        raise ValueError("The source uses the reserved mirror control path.")
+    if not {"IHV", "IHV_UPLOAD"}.issubset(directories):
+        raise ValueError("The shared-media source roots are missing.")
+    _floor(files, minimum_files, minimum_bytes)
+    return files, directories
+
+
+class _BatchCheck(NamedTuple):
+    """What one batch check learned about its source files and their destination copies.
+
+    Attributes:
+        checked: Proof rows for the source versions that stayed the same during the check.
+        repairs: Paths whose destination bytes differ from their proof rows.
+        identities: Source identities read after the checksums.
+    """
+
+    checked: dict[str, dict[str, Any]]
+    repairs: list[str]
+    identities: dict[str, dict[str, int]]
+
+
+@dataclass(frozen=True)
+class _WriterRun:
+    """The state that the steps of one copy share while the writer holds the lock.
+
+    A batch check has two adapters. With a relay, East and West readers hash their shards
+    and the relay compares them. Without one, this writer hashes the source and compares
+    the destination itself. Both adapters give a `_BatchCheck`, and `prove` repairs and
+    rechecks the same way for each.
+
+    Attributes:
+        lock_fd: Descriptor of the exclusive writer lock that each rclone child inherits.
+        workspace: Temporary folder for file lists, checksums, and comparison reports.
+        relay: Verification relay of this run, or `None` for a local check.
+        destination_directories: Destination directories that exist. The run adds each one
+            that it creates.
+    """
+
+    source: Path
+    destination: Path
+    run_id: str
+    lock_fd: int
+    workspace: Path
+    relay: verification.VerificationRelay | None
+    bwlimit: str
+    reserve_bytes: int
+    minimum_files: int
+    minimum_bytes: int
+    destination_directories: set[str]
+
+    @property
+    def selection(self) -> Path:
+        """File list that the next rclone command reads."""
+        return self.workspace / "files.txt"
+
+    @property
+    def hashes(self) -> Path:
+        """Checksum list that the next comparison reads."""
+        return self.workspace / "files.sha256"
+
+    def space(self) -> int:
+        """Return the bytes that a copy can write and still keep the reserve."""
+        return _space(self.destination, self.reserve_bytes)
+
+    def inventory(self) -> tuple[dict[str, dict[str, int]], list[str]]:
+        """Read the full source inventory again."""
+        return _source_inventory(self.source, self.minimum_files, self.minimum_bytes)
+
+    def transfer(self, files: dict[str, Any], suffix: str, *, force: bool) -> None:
+        """Copy the named files and keep each replaced file under this run's suffix."""
+        _file_list(self.selection, files)
+        budget = self.space()
+        _stage(
+            suffix,
+            files=len(files),
+            bytes=sum(f["size"] for f in files.values()),
+            run_id=self.run_id,
+        )
+        command = [
+            "copy",
+            str(self.source),
+            str(self.destination),
+            "--files-from-raw",
+            str(self.selection),
+            "--backup-dir",
+            str(self.destination / CONTROL / "versions" / (self.run_id + suffix)),
+            "--transfers",
+            "4",
+            "--checkers",
+            "8",
+            "--bwlimit",
+            self.bwlimit,
+            "--max-transfer",
+            str(budget),
+            "--cutoff-mode",
+            "cautious",
+        ]
+        if force:
+            command.append("--ignore-times")
+        run_rclone(command, lock_fd=self.lock_fd)
+
+    def create_directories(self, names: list[str]) -> None:
+        """Create the source directories that the destination does not have yet."""
+        # A cold East lookup costs one metadata round trip for each directory.
+        for directory in names:
+            if directory not in self.destination_directories:
+                (self.destination / directory).mkdir(parents=True, exist_ok=True)
+                self.destination_directories.add(directory)
+
+    def check(
+        self, files: dict[str, dict[str, int]], batch: list[str], attempt: int
+    ) -> _BatchCheck:
+        """Hash one batch of source files and find the destination copies that differ."""
+        # Each adapter owns the only reference to its batch rows, so it can free them before
+        # the comparison.
+        relay = self.relay
+        if relay is None:
+            return self._local_check({name: files[name] for name in batch})
+        return self._relay_check(relay, {name: files[name] for name in batch}, attempt)
+
+    def _relay_check(
+        self,
+        relay: verification.VerificationRelay,
+        pending: dict[str, dict[str, int]],
+        attempt: int,
+    ) -> _BatchCheck:
+        _stage("distributed-checksums", run_id=self.run_id, files=len(pending))
+        plan = relay.collect(pending, attempt, self.space())
+        identities, _ = self.inventory()
+        checked, repairs = verification.reconcile(
+            relay, plan, attempt, identities, self.workspace
+        )
+        return _BatchCheck(checked, repairs, identities)
+
+    def _local_check(self, pending: dict[str, dict[str, int]]) -> _BatchCheck:
+        _file_list(self.selection, pending)
+        # The bytes and the stage times give the read rates for the estimate.
+        _stage(
+            "source-checksums",
+            run_id=self.run_id,
+            files=len(pending),
+            bytes=sum(row["size"] for row in pending.values()),
+        )
+        failure = _capture_source_hashes(
+            self.source, self.selection, self.hashes, self.lock_fd
+        )
+        observed = _hashes(self.hashes, pending)
+        identities = _identities(self.source, pending)
+        missing = pending.keys() - observed.keys()
+        unexplained = any(identities.get(name) == pending[name] for name in missing)
+        if failure is not None and (not missing or unexplained):
+            raise failure
+        if unexplained:
+            raise RuntimeError("The source checksum receipt is incomplete.")
+        # Keep proofs only for the same source file versions.
+        checked = _unchanged(observed, pending, identities)
+        rewrite_hashes = len(checked) != len(observed)
+        del observed, missing, pending
+        repairs: list[str] = []
+        if checked:
+            if rewrite_hashes:
+                _write_hashes(self.hashes, checked)
+            _stage("destination-checksums", run_id=self.run_id, files=len(checked))
+            repairs = _compare(
+                self.destination,
+                self.hashes,
+                checked,
+                self.workspace,
+                self.lock_fd,
+                allow_repair=True,
+            )
+        return _BatchCheck(checked, repairs, identities)
+
+    def prove(
+        self, check: _BatchCheck, files: dict[str, dict[str, int]], attempt: int
+    ) -> dict[str, dict[str, Any]]:
+        """Repair the differing copies, then return the proofs whose source stayed the same.
+
+        Raises:
+            RuntimeError: If a repaired copy still differs while its source stayed the same.
+        """
+        mismatches: list[str] = []
+        if check.checked and check.repairs:
+            self.transfer(
+                {name: files[name] for name in check.repairs},
+                f"reconcile-{attempt}",
+                force=True,
+            )
+            subset = {name: check.checked[name] for name in check.repairs}
+            _write_hashes(self.hashes, subset)
+            mismatches = _compare(
+                self.destination,
+                self.hashes,
+                subset,
+                self.workspace,
+                self.lock_fd,
+                allow_repair=True,
+            )
+        latest = _identities(self.source, check.checked)
+        if any(check.identities[name] == latest.get(name) for name in mismatches):
+            raise RuntimeError("The destination comparison failed.")
+        return _unchanged(check.checked, check.identities, latest)
+
+    def publish(
+        self,
+        contents: dict[str, dict[str, Any]],
+        directories: list[str],
+        source_files: int,
+        source_bytes: int,
+    ) -> dict[str, Any]:
+        """Write the receipt, then point the success record at it."""
+        receipt = {
+            "schema": 1,
+            "run_id": self.run_id,
+            "completed_at": datetime.now(UTC).isoformat(),
+            "files": contents,
+            "directories": directories,
+            "source_files": source_files,
+            "source_bytes": source_bytes,
+            "source_deletions_propagated": False,
+            "replaced_files_retained": True,
+        }
+        relative = f"{CONTROL}/receipts/{self.run_id}.json"
+        digest = _atomic_json(self.destination / relative, receipt)
+        result = {
+            "schema": 1,
+            "run_id": self.run_id,
+            "receipt": relative,
+            "receipt_sha256": digest,
+            "files": source_files,
+            "bytes": source_bytes,
+            "completed_at": receipt["completed_at"],
+        }
+        _atomic_json(self.destination / CONTROL / "latest-success.json", result)
+        print(json.dumps(result, sort_keys=True), flush=True)
+        return result
+
+
 def copy_media(
     source: Path,
     destination: Path,
@@ -444,20 +692,7 @@ def copy_media(
     if not proof_batch_seconds > 0 or proof_batch_files < 1:
         raise ValueError("The proof batch must allow some read time and at least one file.")
 
-    def inventory() -> tuple[dict[str, dict[str, int]], list[str]]:
-        try:
-            files, directories = scan_source(source)
-        except FileNotFoundError:
-            # A file or directory can disappear between listing and inspection.
-            files, directories = scan_source(source)
-        if CONTROL in files or CONTROL in directories:
-            raise ValueError("The source uses the reserved mirror control path.")
-        if not {"IHV", "IHV_UPLOAD"}.issubset(directories):
-            raise ValueError("The shared-media source roots are missing.")
-        _floor(files, minimum_files, minimum_bytes)
-        return files, directories
-
-    files, _ = inventory()
+    files, _ = _source_inventory(source, minimum_files, minimum_bytes)
     run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex
     with (
         destination_lock(destination, shared=False) as lock,
@@ -468,58 +703,28 @@ def copy_media(
             if path.is_symlink():
                 raise ValueError("Mirror directories must not be symbolic links.")
             path.mkdir(exist_ok=True)
-        current = destination
         # List the destination directories once. Only this writer changes them under the lock.
-        destination_directories = _validate_destination_inventory(current)
+        destination_directories = _validate_destination_inventory(destination)
         _space(destination, reserve_bytes)
         with tempfile.TemporaryDirectory(prefix="ihv-media-mirror-") as temporary:
-            workspace = Path(temporary)
-            selection, hashes = workspace / "files.txt", workspace / "files.sha256"
-
-            def transfer(inventory: dict[str, Any], suffix: str, force: bool) -> None:
-                _file_list(selection, inventory)
-                budget = _space(destination, reserve_bytes)
-                _stage(
-                    suffix,
-                    files=len(inventory),
-                    bytes=sum(f["size"] for f in inventory.values()),
-                    run_id=run_id,
-                )
-                command = [
-                    "copy",
-                    str(source),
-                    str(current),
-                    "--files-from-raw",
-                    str(selection),
-                    "--backup-dir",
-                    str(destination / CONTROL / "versions" / (run_id + suffix)),
-                    "--transfers",
-                    "4",
-                    "--checkers",
-                    "8",
-                    "--bwlimit",
-                    bwlimit,
-                    "--max-transfer",
-                    str(budget),
-                    "--cutoff-mode",
-                    "cautious",
-                ]
-                if force:
-                    command.append("--ignore-times")
-                run_rclone(command, lock_fd=lock.fileno())
-
-            def create_directories(names: list[str]) -> None:
-                # A cold East lookup costs one metadata round trip for each directory.
-                for directory in names:
-                    if directory not in destination_directories:
-                        (current / directory).mkdir(parents=True, exist_ok=True)
-                        destination_directories.add(directory)
-
-            transfer(files, "initial", False)
+            run = _WriterRun(
+                source=source,
+                destination=destination,
+                run_id=run_id,
+                lock_fd=lock.fileno(),
+                workspace=Path(temporary),
+                relay=relay,
+                bwlimit=bwlimit,
+                reserve_bytes=reserve_bytes,
+                minimum_files=minimum_files,
+                minimum_bytes=minimum_bytes,
+                destination_directories=destination_directories,
+            )
+            run.transfer(files, "initial", force=False)
             # Capture the complete current cohort after the potentially long seed. New
             # arrivals during seeding join this receipt rather than being silently omitted.
-            files, directories = inventory()
-            create_directories(directories)
+            files, directories = run.inventory()
+            run.create_directories(directories)
             # Load proofs after the seed, because the seed can replace destination files.
             contents = proof_store.load_proofs(destination, files)
             _stage(
@@ -536,126 +741,30 @@ def copy_media(
                 # Without a relay, a batch reads the identities of its own files only. One full
                 # inventory at the end of the pass finds the new, changed, and removed files.
                 for batch in _batches(files, contents, max_seconds, max_files):
-                    pending = {name: files[name] for name in batch}
-                    repairs: list[str] = []
-                    checked: dict[str, dict[str, Any]]
-                    rewrite_hashes = False
-                    if relay is not None:
-                        _stage("distributed-checksums", run_id=run_id, files=len(pending))
-                        plan = relay.collect(
-                            pending, attempt, _space(destination, reserve_bytes)
-                        )
-                        identities, _ = inventory()
-                        checked, repairs = verification.reconcile(
-                            relay, plan, attempt, identities, workspace
-                        )
-                    else:
-                        _file_list(selection, pending)
-                        # The bytes and the stage times give the read rates for the estimate.
-                        _stage(
-                            "source-checksums",
-                            run_id=run_id,
-                            files=len(pending),
-                            bytes=sum(row["size"] for row in pending.values()),
-                        )
-                        failure = _capture_source_hashes(
-                            source, selection, hashes, lock.fileno()
-                        )
-                        observed = _hashes(hashes, pending)
-                        identities = _identities(source, pending)
-                        missing = pending.keys() - observed.keys()
-                        unexplained = any(
-                            identities.get(name) == pending[name] for name in missing
-                        )
-                        if failure is not None and (not missing or unexplained):
-                            raise failure
-                        if unexplained:
-                            raise RuntimeError("The source checksum receipt is incomplete.")
-                        # Keep proofs only for the same source file versions.
-                        checked = _unchanged(observed, pending, identities)
-                        rewrite_hashes = len(checked) != len(observed)
-                        del observed, missing
-                    del pending
-                    mismatches = []
-                    if checked:
-                        if relay is None:
-                            if rewrite_hashes:
-                                _write_hashes(hashes, checked)
-                            _stage("destination-checksums", run_id=run_id, files=len(checked))
-                            repairs = _compare(
-                                current,
-                                hashes,
-                                checked,
-                                workspace,
-                                lock.fileno(),
-                                allow_repair=True,
-                            )
-                        if repairs:
-                            transfer(
-                                {name: files[name] for name in repairs},
-                                f"reconcile-{attempt}",
-                                True,
-                            )
-                            subset = {name: checked[name] for name in repairs}
-                            _write_hashes(hashes, subset)
-                            mismatches = _compare(
-                                current,
-                                hashes,
-                                subset,
-                                workspace,
-                                lock.fileno(),
-                                allow_repair=True,
-                            )
-                    latest = _identities(source, checked)
-                    if any(identities[name] == latest.get(name) for name in mismatches):
-                        raise RuntimeError("The destination comparison failed.")
-                    proven = _unchanged(checked, identities, latest)
+                    check = run.check(files, batch, attempt)
+                    proven = run.prove(check, files, attempt)
                     # A relay proof can cover a newer version than the pass started with.
-                    files.update({name: identities[name] for name in proven})
+                    files.update({name: check.identities[name] for name in proven})
                     contents.update(proven)
                     # Keep each finished batch if the run stops at its deadline.
                     proof_store.record_proofs(destination, proven, files)
-                    del identities, latest, checked, proven
-                latest_files, directories = inventory()
+                    del check, proven
+                latest_files, directories = run.inventory()
                 contents = _unchanged(contents, files, latest_files)
                 files = latest_files
                 del latest_files
-                create_directories(directories)
+                run.create_directories(directories)
                 if len(contents) == len(files):
                     break
             else:
                 raise RuntimeError("Source changed during checksum verification.")
-            _space(destination, reserve_bytes)
+            run.space()
             source_files = len(files)
             source_bytes = sum(f["size"] for f in files.values())
             del files
             if relay is not None:
                 relay.finish()
-            receipt = {
-                "schema": 1,
-                "run_id": run_id,
-                "completed_at": datetime.now(UTC).isoformat(),
-                "files": contents,
-                "directories": directories,
-                "source_files": source_files,
-                "source_bytes": source_bytes,
-                "source_deletions_propagated": False,
-                "replaced_files_retained": True,
-            }
-            relative = f"{CONTROL}/receipts/{run_id}.json"
-            digest = _atomic_json(destination / relative, receipt)
-            result = {
-                "schema": 1,
-                "run_id": run_id,
-                "receipt": relative,
-                "receipt_sha256": digest,
-                "files": source_files,
-                "bytes": source_bytes,
-                "completed_at": receipt["completed_at"],
-            }
-            _atomic_json(destination / CONTROL / "latest-success.json", result)
-            print(json.dumps(result, sort_keys=True), flush=True)
-            return result
+            return run.publish(contents, directories, source_files, source_bytes)
 
 
 def _verified_receipt_bytes(path: Path, digest: str, expected: str | None) -> bytes:

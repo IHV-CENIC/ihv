@@ -49,8 +49,10 @@ the decision it needs.
 6. [x] The sorter entry module owns the steps of one run (slice 2). Five single-caller
        `orchestration_*` modules folded into `sort_unsorted_media_by_block.py`, and
        `orchestration_set_processing.py` became `set_processing.py`. Sorter list.
-7. [ ] Sensor tests use the shared DB-API fake in `tests/support/postgres_test_support.py`
-       in place of about nine local cursor and connection fakes.
+7. [SKIP] Sensor tests use the shared DB-API fake in `tests/support/postgres_test_support.py`
+       in place of about nine local cursor and connection fakes. Blocker: the local fakes
+       answer by query text (`DISTINCT ON`, `LIKE 'data_%%'`), and `RecordingConnection`
+       returns staged results in order, so each test would stage its query routing again.
 8. [SKIP] One owner for GPU Pod startup checks (`k8s_executor.py` and
    `splat_colmap_recovery.py`). Blocker: the wait policy already has one owner,
    `splat_execution_budget.gpu_startup_wait`. The two `_requests_gpu` copies read different
@@ -98,6 +100,14 @@ the decision it needs.
 23. [SKIP] One owner for the sorter inventory. Blocker: `scan_inventory` and
     `scan_inventory_reports` were split by role on purpose, and their two normalizations
     differ in key stripping. A merge removes about 60 lines and undoes that split.
+24. [x] The shared-media writer run (slice 9, the `copy_media` half of 1209b candidate 24).
+    `copy_media` held 238 lines, three closures, and two relay branches in one batch loop.
+    `_WriterRun` now holds the run state, the relay and local batch checks, the shared repair
+    and recheck, and the receipt publication.
+25. [ ] Split `shared_media_mirror.py` (1,015 lines) into writer, readback, and CLI modules.
+    The writer and the readback share `run_rclone`, `destination_lock`, and `_compare`, so a
+    lower module must own them to avoid a cycle. Tests patch `mirror.run_rclone` 17 times,
+    and the s3-mirror Dockerfile and source list add one file for each new module.
 
 ### Deletion candidates (need our approval)
 
@@ -172,6 +182,20 @@ the decision it needs.
   reconciler use `run_identifiers`. A new test checks that the list keeps only run maps. 253
   vision tests and the Mypy gate passed.
 
+- Repair `d6444f2d`: the mid-pass full suite at `57b0e6e5` failed one test. The shared-parser
+  contract still read `watchdog.py`, but slice 6 had moved the QoS cutoff parse into
+  `watchdog_contracts.py`. 8,590 other main tests and 309 Dagster tests passed. Each slice now
+  searches `tests/` for the paths that it moves code out of.
+
+- Slice 9: `copy_media` ran each proof batch through one of two checks in one loop body: the
+  relay readers or a local `rclone hashsum`. `_WriterRun` now holds the lock, the workspace,
+  and the limits, and `check` picks the relay or the local adapter. Both give a
+  `_BatchCheck`, and `prove` repairs and rechecks the same way for each. Each adapter builds
+  its own batch rows, so it frees them before the comparison, as the old `del` lines did.
+  `copy_media` has 100 lines. 680 storage recovery tests passed before and after. Two
+  mutation probes failed 1 and 3 tests: repairs without `--ignore-times`, and a relay check
+  that drops its repairs.
+
 ## Images and Mac bundles with changed code
 
 - Dagster: slice 1 (`ingestion/odm/direct/`), slice 2 (`ingestion/sorter/`). The Splat
@@ -188,6 +212,7 @@ the decision it needs.
   `k8s/monitoring/prometheus_failure_archive.py`) and slice 4
   (`common/io/prometheus.py`, `k8s/monitoring/prometheus_alert_query.py`,
   `k8s/monitoring/external_cluster_monitor.py`,
-  `storage/recovery/protection/wal_archive_receipt_check.py`).
+  `storage/recovery/protection/wal_archive_receipt_check.py`). The s3-mirror image also
+  has slice 9 (`storage/recovery/mirror/shared_media_mirror.py`).
 - ChirpStack watchdog Mac bundle: slice 6 (`sensors/chirpstack/local_archive/watchdog*.py`).
 - CVAT semantic launcher: slice 8 (`vision/semantic_launcher/controller.py`, `app.py`).
