@@ -266,14 +266,16 @@ def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
         "operator": "In",
         "values": ["turing", "ampere", "ada-lovelace", "hopper"],
     }
-    for text, pool, extra, capability in [
+    # The default scene need of 12,000 MiB applies to the train stage only.
+    train_memory = {"key": "nvidia.com/gpu.memory", "operator": "Gt", "values": ["11999"]}
+    for text, pool, extra, selectors in [
         (
             train_text,
             ["another-trainer", "new-trainer"],
             {"temporary-failure"},
-            train_capability,
+            [train_capability, train_memory],
         ),
-        (colmap_text, ["mapping-host"], set(), colmap_capability),
+        (colmap_text, ["mapping-host"], set(), [colmap_capability]),
     ]:
         pod = pod_spec_of(yaml.safe_load(text))
         expressions = pod["affinity"]["nodeAffinity"][
@@ -292,9 +294,9 @@ def test_scene_stage_pools_keep_shared_exclusions(tmp_path: Path) -> None:
             | extra
         )
         assert _host_pool(expressions) == pool
-        assert [item for item in expressions if item["key"] != "kubernetes.io/hostname"] == [
-            capability
-        ]
+        assert [
+            item for item in expressions if item["key"] != "kubernetes.io/hostname"
+        ] == selectors
     assert (
         pod_spec_of(yaml.safe_load(train_text))["nodeSelector"][
             "topology.kubernetes.io/region"

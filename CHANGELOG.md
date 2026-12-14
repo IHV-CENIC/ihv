@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-14
+
+- Give each Splat scene profile a GPU memory need for training. `TRAIN_GPU_MEMORY_MIB` defaults
+  to 12000 in `splat/configs/scene_defaults.yaml`, from the v7 peak of 8,941 MiB with headroom.
+  The scene node policy passes it for the train stage, and the placement owner adds the
+  selector `nvidia.com/gpu.memory Gt <need - 1>` to the trainer and its GPU preflight. A need
+  of 0 removes the selector. The v7 profile rendered both GPU rules on its train Job, the API
+  accepted it in a server dry run, and a CPU probe with the same affinity ran on an RTX 3090.
+  [Record](tmp/tasks/splat/gpu-memory-selection-1214/README.md)
+
 ## 2026-12-13
 
 - Alert when a ThingsBoard rule-engine Pod keeps failing messages or rule scripts, and when

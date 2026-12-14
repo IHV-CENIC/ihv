@@ -843,15 +843,17 @@ done.
   Wait: our decision on the absent Splat evidence. This step continues state recorded only in
   `tmp/tasks/splat/`.
 
-- [WAIT] Promote qualified automatic GPU selection and efficient phase profiles through the
-  existing placement and ingestion owners. Keep effective init requests, compatibility checks,
-  fault exclusions, and saved checkpoints. Reservation tolerations require approval. The phase
-  profile and GPU idle-limit items below are done. NRP nodes carry `nvidia.com/gpu.memory` in
-  MiB, and the placement owner takes a train-phase requirement with a `Gt` selector. Training
-  peaks range from 0.2 GB on small guarded scenes to 8.9 GB on v7 and past 11 GB on the
-  full-resolution trainers. Wait: our choice between a static train rule above 11 GB, a need
-  for each scene profile, and manual selection.
-  [Record](../tmp/tasks/splat/gpu-memory-selection-1214/README.md)
+- [x] Promote qualified automatic GPU selection and efficient phase profiles through the
+      existing placement and ingestion owners. Keep effective init requests, compatibility
+      checks, fault exclusions, and saved checkpoints. Reservation tolerations require
+      approval. The phase profile and GPU idle-limit items below are done. NRP nodes carry
+      `nvidia.com/gpu.memory` in MiB, and the placement owner takes a train-phase requirement
+      with a `Gt` selector. Training peaks range from 0.2 GB on small guarded scenes to 8.9 GB
+      on v7 and past 11 GB on the full-resolution trainers. Done December 14. Each scene
+      profile sets or inherits `TRAIN_GPU_MEMORY_MIB`, 12000 by default from the v7 peak. The
+      scene node policy turns it into the train-stage selector
+      `nvidia.com/gpu.memory Gt <need - 1>`. A CPU probe with the rendered v7 train affinity
+      ran on an RTX 3090. [Record](../tmp/tasks/splat/gpu-memory-selection-1214/README.md)
   - [x] Log the peak GPU memory of each guarded allocation and each Nerfstudio command, since a
         selection by GPU memory needs it. Done December 14. The `gpu_allocation` record keeps
         the peak used memory of the `nvidia-smi` trace, and each `phase_profile` record keeps

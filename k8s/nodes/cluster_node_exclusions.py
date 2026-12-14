@@ -33,6 +33,8 @@ _HOST = re.compile(r"[a-z0-9][a-z0-9.-]*")
 _LABEL_NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?")
 _DNS_PART = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 _EXCLUSION_KINDS = {"fault", "compatibility", "capacity"}
+# GPU feature discovery label with the memory of each node's GPU model in MiB.
+_GPU_MEMORY_LABEL = "nvidia.com/gpu.memory"
 _NEEDS = {"gpu_memory_gib", "host_memory_gib", "runtime_minutes"}
 
 
@@ -304,6 +306,7 @@ def constrain_job_nodes(
     process: str | None = None,
     gpu_process: str | None = None,
     phase: str | None = None,
+    gpu_memory_mib: int | None = None,
 ) -> dict[str, Any]:
     """AND registry exclusions and optional host pools with existing Job placement.
 
@@ -311,17 +314,28 @@ def constrain_job_nodes(
     Keep workload scopes explicit; registry review deadlines never release nodes.
     Apply gpu_process only to Jobs that reserve a GPU, independent of caller environment.
     The phase selects that process's phase-scoped rules and is checked even when a
-    zero-GPU Job leaves the GPU process unused.
+    zero-GPU Job leaves the GPU process unused. A positive gpu_memory_mib, the memory need
+    of the submitted scene, requires a GPU feature label of at least that many MiB under
+    the same GPU scope. Zero or None adds no memory selector.
     """
+    if gpu_memory_mib is not None and (
+        isinstance(gpu_memory_mib, bool) or gpu_memory_mib < 0 or gpu_process is None
+    ):
+        raise ValueError("A GPU memory need must be a non-negative MiB count with gpu_process")
     registry = load_manifest(registry_path)
     if gpu_process is not None:
         if process is not None:
             raise ValueError("Select either process or gpu_process")
         process_constraints(registry, profiles, gpu_process, phase)
         if not _job_requests_gpu(job):
-            gpu_process = phase = None
+            gpu_process = phase = gpu_memory_mib = None
         process = gpu_process
     excluded, requirements = _constraints(registry, profiles, process, phase)
+    if gpu_memory_mib:
+        # Kubernetes Gt is strict, so a need of N MiB admits labels of N and above.
+        requirements.append(
+            {"key": _GPU_MEMORY_LABEL, "operator": "Gt", "values": [str(gpu_memory_mib - 1)]}
+        )
     excluded.update(avoid_nodes or [])
     pool = sorted(set(eligible_nodes or []) - excluded)
     if eligible_nodes and not pool:
@@ -562,12 +576,17 @@ def main() -> int:
         "--gpu-process", help="Named policy for constrain Jobs that reserve NVIDIA GPUs"
     )
     parser.add_argument("--phase", help="Phase of the selected process policy")
+    parser.add_argument(
+        "--gpu-memory-mib", type=int, help="GPU memory need of the scene, for --gpu-process"
+    )
     parser.add_argument("--node", help="Exact hostname for read-only preflight")
     args = parser.parse_args()
     if args.gpu_process and args.command != "constrain":
         parser.error("gpu-process requires constrain")
     if args.phase and not (args.process or args.gpu_process):
         parser.error("phase requires process or gpu-process")
+    if args.gpu_memory_mib is not None and not args.gpu_process:
+        parser.error("a GPU memory need requires gpu-process")
     if args.command in {"discover", "preflight"}:
         inventory = json.load(sys.stdin)
         eligible = discover_nodes(
@@ -600,6 +619,7 @@ def main() -> int:
                 registry_path=args.manifest,
                 process=args.process,
                 gpu_process=args.gpu_process,
+                gpu_memory_mib=args.gpu_memory_mib,
                 phase=args.phase,
             )
             for job in yaml.safe_load_all(sys.stdin)

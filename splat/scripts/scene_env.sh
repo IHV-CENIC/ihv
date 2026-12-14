@@ -192,6 +192,9 @@ export VIDEO_FRAME_QUALITY="${VIDEO_FRAME_QUALITY:-}" # JPEG quality (1-100)
 
 # GPU count for trainer job
 export TRAIN_GPU_COUNT="${TRAIN_GPU_COUNT:-}"
+# GPU memory need of the trainer job in MiB. The scene node policy requires a GPU with at least
+# this much memory through the nvidia.com/gpu.memory node label. 0 removes the requirement.
+export TRAIN_GPU_MEMORY_MIB="${TRAIN_GPU_MEMORY_MIB:-}"
 # Nerfstudio checkpoint saving
 # Set SAVE_CHECKPOINT_INTERVAL to enable periodic checkpoint saving (in iterations)
 # Example: 5000 = save every 5000 steps

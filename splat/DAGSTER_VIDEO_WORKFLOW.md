@@ -279,6 +279,12 @@ and `BUILD_AVOID_NODES` through the same policy owner. Changing pools requires n
 rebuild. Warm and qualify a runtime on candidate hosts without a GPU allocation before adding
 those hosts to a GPU training pool.
 
+`TRAIN_GPU_MEMORY_MIB` sets the GPU memory need of the train stage in MiB. The policy owner
+adds the selector `nvidia.com/gpu.memory Gt <need - 1>` to the trainer and to its GPU
+preflight, so both run only on GPUs with at least that much memory. `scene_defaults.yaml` sets
+12000, from the v7 peak of 8,941 MiB with headroom. A scene profile sets its own measured need,
+and 0 removes the selector.
+
 ## Performance and Kubernetes execution contract
 
 Prefer verified GPU implementations and useful parallel work. Resource requests must follow

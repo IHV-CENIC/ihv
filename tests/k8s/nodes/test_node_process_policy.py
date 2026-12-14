@@ -2,10 +2,11 @@
 
 from copy import deepcopy
 import json
-from pathlib import Path
 import subprocess
+import sys
 
 import pytest
+import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, constrain_job_nodes, load_manifest
 from tests.support.k8s_manifest_support import pod_spec_of
@@ -118,7 +119,7 @@ def cli(registry, *args, payload):
     """Run the maintained shared CLI with explicit inventory or manifest input."""
     return subprocess.run(
         [
-            str(Path(".venv/bin/python").resolve()),
+            sys.executable,
             "-m",
             "k8s.nodes.cluster_node_exclusions",
             *args,
@@ -539,3 +540,105 @@ def test_gpu_phases_require_architectures_in_their_builds(phase, lowest):
         accepted = lowest <= (int(major), int(minor)) and int(major) <= 9
         assert matches_capabilities(labels, selectors) is accepted, (phase, family)
     assert not matches_capabilities({}, selectors)
+
+
+def _selectors(job: dict) -> list[dict]:
+    """Return the non-hostname selectors of the first required node term."""
+    expressions = pod_spec_of(job)["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"][0]["matchExpressions"]
+    return [item for item in expressions if item["key"] != "kubernetes.io/hostname"]
+
+
+@pytest.mark.parametrize(
+    ("card_mib", "accepted"), [(11264, False), (11999, False), (12000, True), (16384, True)]
+)
+def test_gpu_memory_need_admits_cards_at_or_above_the_need(card_mib, accepted):
+    """A scene memory need of 12,000 MiB admits a 12,000 MiB card and refuses 11 GB cards.
+
+    Kubernetes `Gt` is strict, so the selector names one MiB less than the need.
+    """
+    from k8s.nodes.cluster_node_exclusions import matches_capabilities
+
+    job = constrain_job_nodes(
+        _gpu_job(),
+        profiles=["dagster-runs"],
+        gpu_process="video-splat-gpu",
+        phase="train",
+        gpu_memory_mib=12000,
+    )
+    selectors = _selectors(job)
+    assert {"key": "nvidia.com/gpu.memory", "operator": "Gt", "values": ["11999"]} in selectors
+    labels = {"nvidia.com/gpu.compute.major": "7", "nvidia.com/gpu.memory": str(card_mib)}
+    assert matches_capabilities(labels, selectors) is accepted
+
+
+@pytest.mark.parametrize("need", [None, 0])
+def test_no_gpu_memory_need_adds_no_memory_selector(need):
+    """A profile without a need, or with a need of 0, keeps the current placement."""
+    job = constrain_job_nodes(
+        _gpu_job(),
+        profiles=["dagster-runs"],
+        gpu_process="video-splat-gpu",
+        phase="train",
+        gpu_memory_mib=need,
+    )
+    assert all(item["key"] != "nvidia.com/gpu.memory" for item in _selectors(job))
+
+
+def test_gpu_free_job_ignores_the_gpu_memory_need(registry):
+    """A Job without a GPU reservation takes no memory selector, like its process rules."""
+    result = constrain_job_nodes(
+        job(),
+        profiles=["dagster-runs"],
+        gpu_process="cuda-worker",
+        registry_path=registry,
+        gpu_memory_mib=12000,
+    )
+    assert "nvidia.com/gpu.memory" not in json.dumps(result)
+
+
+@pytest.mark.parametrize(
+    ("need", "scope"),
+    [
+        (-1, {"gpu_process": "video-splat-gpu"}),
+        (12000, {}),
+        (True, {"gpu_process": "video-splat-gpu"}),
+    ],
+)
+def test_invalid_gpu_memory_need_fails_closed(need, scope):
+    """A negative or boolean need, or a need without a GPU process, is refused."""
+    with pytest.raises(ValueError, match="GPU memory need"):
+        constrain_job_nodes(
+            _gpu_job(), profiles=["dagster-runs"], gpu_memory_mib=need, **scope
+        )
+
+
+def test_cli_passes_the_gpu_memory_need(registry):
+    """The constrain command takes the need as --gpu-memory-mib for GPU Jobs."""
+    payload = _gpu_job()
+    result = cli(
+        registry,
+        "constrain",
+        "--profiles",
+        "dagster-runs",
+        "--gpu-process",
+        "cuda-worker",
+        "--gpu-memory-mib",
+        "12000",
+        payload=payload,
+    )
+    assert result.returncode == 0, result.stderr
+    memory = {"key": "nvidia.com/gpu.memory", "operator": "Gt", "values": ["11999"]}
+    assert memory in _selectors(yaml.safe_load(result.stdout))
+    refused = cli(
+        registry,
+        "constrain",
+        "--profiles",
+        "dagster-runs",
+        "--gpu-memory-mib",
+        "12000",
+        payload=payload,
+    )
+    assert refused.returncode != 0
+    assert "GPU memory need" in refused.stderr

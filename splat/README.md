@@ -1284,6 +1284,12 @@ Common node selector labels in Nautilus:
 
 Leave these empty (default) to let Kubernetes schedule pods anywhere.
 
+The trainer also has a GPU memory need. `TRAIN_GPU_MEMORY_MIB` in the scene profile sets it in
+MiB, and the scene node policy turns it into the train-stage selector
+`nvidia.com/gpu.memory Gt <need - 1>`. The default of 12000 in
+[scene defaults](configs/scene_defaults.yaml) comes from the v7 peak of 8,941 MiB with
+headroom. Set 0 to remove the selector.
+
 **Note:** On Nautilus with CephFS storage, node locality typically does not improve I/O
 performance since CephFS is accessible cluster-wide. Node selectors are most useful for
 targeting specific hardware (GPU types, high-memory nodes).
@@ -1367,6 +1373,8 @@ Training job stuck Pending (no GPU)
 
 - Confirm our Job requests a GPU (`nvidia.com/gpu: 1`) and our namespace can schedule GPUs.
 - Use `TRAIN_NODE_SELECTOR` to target a specific GPU type if needed.
+- A `TRAIN_GPU_MEMORY_MIB` need above every free GPU keeps the Job Pending. Lower the need in
+  the scene profile, or set 0 to remove it.
 
 Bad matches / poor reconstruction
 

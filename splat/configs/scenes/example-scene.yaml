@@ -31,6 +31,8 @@ env:
   COLMAP_S3_CHECKPOINT_EVERY_SECONDS: 0
 
   TRAIN_GPU_COUNT: 1
+  # GPU memory need in MiB. Omit it to inherit 12000 from scene_defaults.yaml.
+  TRAIN_GPU_MEMORY_MIB: 12000
   TRAIN_S3_CHECKPOINT_EVERY_SECONDS: 0
 
   EXPORT_ARTIFACTS: 1
