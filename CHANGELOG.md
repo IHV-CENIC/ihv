@@ -16,11 +16,12 @@
 - Pinned sensor reconciliation image `0e955295` in `sensors/config/runtime-images.env`. The
   reconciliation and history-backfill Jobs read it when we start them.
   [Record](tmp/tasks/dev/pass6-followups-1213/README.md#4-sensor-store-reconciliation)
-- Splat COLMAP Jobs now run only on GPUs of compute capability 7, 8, or 9. The caspar COLMAP
-  build has code for those GPUs only. Native run `20261213-native-v5` reached a UCSC GPU
-  outside that range, where SIFT failed all 202 images with no kernel image for the device. The
-  node registry rule for the `colmap` phase matches the rule for training.
-  [Record](tmp/tasks/splat/fresh-native-run-1213/README.md#colmap-architecture-fix)
+- Splat COLMAP Jobs now run only on GPUs of compute capability 7.5 to 9.0. The pinned caspar
+  COLMAP binary has code for those GPUs only. SIFT failed all 202 images with no kernel image
+  on a GTX 1080 Ti (6.1) in native run `20261213-native-v5` and on a Tesla V100 (7.0) in run
+  `20261213-native-v6`. The node registry rule for the `colmap` phase selects the GPU families
+  `turing`, `ampere`, `ada-lovelace` and `hopper`. Training keeps compute capability 7 to 9.
+  [Record](tmp/tasks/splat/fresh-native-run-1213/README.md#gpu-family-rule)
 - Pinned and applied collectors image `3daeeb39` on the PurpleAir Deployment and the
   weather.gov CronJob. Both took it at 02:31 UTC on December 14. The first PurpleAir cycle
   succeeded. [Record](tmp/tasks/dev/pass6-followups-1213/README.md#3-environmental-collectors)

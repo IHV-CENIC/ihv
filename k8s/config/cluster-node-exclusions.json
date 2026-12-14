@@ -24,11 +24,11 @@
           "capability": "colmap-cuda-architectures",
           "phases": ["colmap"],
           "selector": {
-            "key": "nvidia.com/gpu.compute.major",
+            "key": "nvidia.com/gpu.family",
             "operator": "In",
-            "values": ["7", "8", "9"]
+            "values": ["turing", "ampere", "ada-lovelace", "hopper"]
           },
-          "reason": "The COLMAP GPU build has CUDA_ARCHITECTURES 70, 75, 80, 86, 89 and 90. In run 20261213-native-v5 on k8s-gpu-2.ucsc.edu, SIFT feature extraction failed all 202 images with no kernel image for the device, and the mapper found no matches. The Ceres solver probe had passed on a GTX 1080 Ti (6.1), because it runs no SIFT kernel.",
+          "reason": "The pinned COLMAP binary has machine code and PTX for sm_75, sm_80, sm_86, sm_89 and sm_90 only: its build provenance says CUDA_ARCHITECTURES 75;80;86;89;90. SIFT feature extraction failed all 202 images with no kernel image on a GTX 1080 Ti (6.1) in run 20261213-native-v5 and on a Tesla V100 (7.0) in run 20261213-native-v6. These four families are exactly compute capability 7.5 to 9.0 in the node inventory. The Ceres solver probe runs no SIFT kernel, so it passed on the GTX 1080 Ti.",
           "evidence": ["tmp/tasks/splat/fresh-native-run-1213/README.md"],
           "last_reviewed": "2026-12-14",
           "review_due": "2027-01-13"

@@ -1102,10 +1102,10 @@ The process and capability scope enhancement belongs to the
 - [WAIT] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained
   dataset and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact
   image digests, and an approved West workspace under the regional storage policy. Preserve
-  existing claims and inputs. Wait: run `20261213-native-v6` with the COLMAP architecture rule,
+  existing claims and inputs. Wait: run `20261213-native-v7` with the GPU family rule,
   `colmap-runner-caspar@sha256:d50f357b…` from pipeline #366, the fixed P profile, and the
   preflight deadline fix.
-  [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#colmap-architecture-fix)
+  [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#gpu-family-rule)
   - Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
     Preserve logs for COLMAP version, matching method, and measured GPU activity.
   - Keep the original missing-frame failure open until the same dataset reaches training with
@@ -1133,11 +1133,12 @@ The process and capability scope enhancement belongs to the
         has `GPU_PREFLIGHT_DEADLINE_SECONDS`, 900 by default, and a failed attempt prints its
         Pod events.
         [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#preflight-deadline-fix)
-  - [x] Keep COLMAP on GPUs that its build supports. Done December 14. Run v5 reached COLMAP on
-        `k8s-gpu-2.ucsc.edu`, and SIFT failed all 202 images with no kernel image for the
-        device. The caspar build has code for compute capability 7.0 to 9.0 only. The node
-        registry now requires compute capability 7, 8, or 9 in the `colmap` phase too.
-        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#result-of-the-fifth-run)
+  - [x] Keep COLMAP on GPUs that its build supports. Done December 14. SIFT failed all 202
+        images with no kernel image on a GTX 1080 Ti (6.1) in run v5 and on a Tesla V100 (7.0)
+        in run v6. The pinned COLMAP binary has code for compute capability 7.5 to 9.0 only.
+        The node registry now requires the GPU family `turing`, `ampere`, `ada-lovelace` or
+        `hopper` in the `colmap` phase.
+        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#architecture-check)
   - [WAIT] Pin `colmap-runner-caspar@sha256:d50f357b…` in `scene.yaml` and the three real
     profiles, because each one turns on GPU mapping and the pinned plain runner cannot map on
-    the GPU. Wait: run `20261213-native-v6` passes.
+    the GPU. Wait: run `20261213-native-v7` passes.

@@ -498,11 +498,28 @@ def _gpu_job() -> dict:
     return {"kind": "Job", "spec": {"template": {"spec": {"containers": [container]}}}}
 
 
-@pytest.mark.parametrize("phase", ["train", "evaluation", "colmap"])
-def test_gpu_phases_require_architectures_in_their_builds(phase):
-    """The gsplat wheel and the COLMAP GPU build have sm_70 to sm_90 code only.
+# Each GPU family, compute major and compute minor in the December 2 node inventory.
+_FLEET_GPUS = [
+    ("maxwell", "5", "2"),
+    ("pascal", "6", "1"),
+    ("volta", "7", "0"),
+    ("turing", "7", "5"),
+    ("ampere", "8", "0"),
+    ("ampere", "8", "6"),
+    ("ada-lovelace", "8", "9"),
+    ("hopper", "9", "0"),
+    ("blackwell", "12", "0"),
+]
 
-    COLMAP SIFT on a GTX 1080 Ti (6.1) failed every image with no kernel image.
+
+@pytest.mark.parametrize(
+    ("phase", "lowest"), [("train", (7, 0)), ("evaluation", (7, 0)), ("colmap", (7, 5))]
+)
+def test_gpu_phases_require_architectures_in_their_builds(phase, lowest):
+    """Each GPU phase admits only the compute capabilities that its build has code for.
+
+    The gsplat wheel has sm_70 to sm_90 code. The COLMAP binary has sm_75 to sm_90
+    code: SIFT failed every image on a GTX 1080 Ti (6.1) and on a Tesla V100 (7.0).
     """
     from k8s.nodes.cluster_node_exclusions import matches_capabilities
 
@@ -513,16 +530,12 @@ def test_gpu_phases_require_architectures_in_their_builds(phase):
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"]
     selectors = [item for item in expressions if item["key"] != "kubernetes.io/hostname"]
-    major = "nvidia.com/gpu.compute.major"
-    assert selectors == [{"key": major, "operator": "In", "values": ["7", "8", "9"]}]
-    for value, accepted in [
-        ("5", False),
-        ("6", False),
-        ("7", True),
-        ("8", True),
-        ("9", True),
-        ("12", False),
-        (None, False),
-    ]:
-        labels = {} if value is None else {major: value}
-        assert matches_capabilities(labels, selectors) is accepted
+    for family, major, minor in _FLEET_GPUS:
+        labels = {
+            "nvidia.com/gpu.family": family,
+            "nvidia.com/gpu.compute.major": major,
+            "nvidia.com/gpu.compute.minor": minor,
+        }
+        accepted = lowest <= (int(major), int(minor)) and int(major) <= 9
+        assert matches_capabilities(labels, selectors) is accepted, (phase, family)
+    assert not matches_capabilities({}, selectors)
