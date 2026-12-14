@@ -36,6 +36,9 @@ def render_backup_jobs(tmp_path, monkeypatch, script: str, *arguments: str):
         f"#!{sys.executable}\n"
         "import os,sys\nfrom pathlib import Path\n"
         "record=Path(os.environ['APPLY_RECORD'])\n"
+        # apply_keeping_suspend.sh looks up the live CronJob first. Report none, as on a
+        # first install.
+        "if sys.argv[1]=='-n' and sys.argv[3:5]==['get','cronjob']: sys.exit(0)\n"
         "assert sys.argv[1:]==['apply','-f','-']\n"
         "record.write_text(sys.stdin.read())\n",
     )
