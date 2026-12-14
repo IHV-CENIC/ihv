@@ -133,7 +133,8 @@
       "ren-gp-argo-01.madren.org",
       "ry-gpu-15.sdsc.optiputer.net",
       "k8s-haosu-09.sdsc.optiputer.net",
-      "ry-gpu-06.sdsc.optiputer.net"
+      "ry-gpu-06.sdsc.optiputer.net",
+      "ry-gpu-08.sdsc.optiputer.net"
     ],
     "dagster-steps": [
       "k8s-a100-01.suncorridor.org",
@@ -1146,14 +1147,16 @@
       "review_due": "2026-12-18"
     },
     "ry-gpu-08.sdsc.optiputer.net": {
-      "reason": "Retain after December 11 review. The node had 136 not-Ready minutes and 33 boots in seven days, the last not-Ready minute at 04:09 UTC on December 11.",
+      "reason": "Retain after December 11 review. The node had 136 not-Ready minutes and 33 boots in seven days, the last not-Ready minute at 04:09 UTC on December 11. Added to dagster-services December 13. Three Dagster image pulls failed there that day, and at 18:58 UTC a fresh 140 MB pull made no progress for 5 minutes before the kubelet canceled it.",
       "evidence": [
         "tmp/tasks/dev/unstable-node-move-1204/README.md",
         "tmp/tasks/dev/unstable-node-move-1204/boots-7d.json",
         "tmp/tasks/dev/dagster-odm-batch-fail-1210/README.md",
-        "tmp/tasks/dev/node-review-1211/README.md"
+        "tmp/tasks/dev/node-review-1211/README.md",
+        "tmp/tasks/dev/followups-1212/dagster-deploy-1213.log",
+        "tmp/tasks/dev/ry-gpu-08-pull-1213/README.md"
       ],
-      "last_reviewed": "2026-12-11",
+      "last_reviewed": "2026-12-13",
       "review_due": "2026-12-18"
     },
     "k8s-haosu-09.sdsc.optiputer.net": {

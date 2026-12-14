@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The `dagster-services` node profile now excludes `ry-gpu-08`. Three Dagster image pulls
+  failed there on December 13, and at 18:58 UTC a fresh 140 MB pull made no progress for 5
+  minutes before the kubelet canceled it. The node was already in `core-services` and
+  `dagster-runs`. The Dagster webserver and daemon take the exclusion at their next apply.
+  ([Probes](tmp/tasks/dev/ry-gpu-08-pull-1213/README.md))
 - The CVAT semantic launcher reads its run ConfigMaps in one place. The run list route and the
   reconciler use `controller.run_identifiers`.
 - The InfluxDB operator read-token rotation sends its write probe with the TLS context of the

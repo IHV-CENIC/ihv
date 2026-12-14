@@ -336,6 +336,7 @@ spec:
                       - ry-gpu-15.sdsc.optiputer.net
                       - k8s-haosu-09.sdsc.optiputer.net
                       - ry-gpu-06.sdsc.optiputer.net
+                      - ry-gpu-08.sdsc.optiputer.net
       initContainers:
         - name: install-queue-reader
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:deec137fc1488bf530b361d99f0dc6bf9f95e30534fff1adc8d1476f700e2ed1
@@ -562,6 +563,7 @@ spec:
                       - ry-gpu-15.sdsc.optiputer.net
                       - k8s-haosu-09.sdsc.optiputer.net
                       - ry-gpu-06.sdsc.optiputer.net
+                      - ry-gpu-08.sdsc.optiputer.net
       initContainers:
         - name: install-queue-reader
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:deec137fc1488bf530b361d99f0dc6bf9f95e30534fff1adc8d1476f700e2ed1

@@ -831,10 +831,15 @@ done.
         December 13. The commands without the touch run live with image `75f0a426`. Commit
         `766efb31` allows this, because no Dagster module imports `map.postgres`.
 
-- [ ] Check whether `ry-gpu-08` still fails image pulls. On December 13 it failed three Dagster
+- [x] Check whether `ry-gpu-08` still fails image pulls. On December 13 it failed three Dagster
       image pulls, while the other SDSC West nodes recovered. If it still fails, add it to the
       core-services and dagster-services exclusion profiles with a review date, as `c220de37`
       did for `ry-gpu-06`. [Deploy log](tmp/tasks/dev/followups-1212/dagster-deploy-1213.log)
+      Done December 13. It still stalls on some pulls. A fresh 140 MB pull made no progress for
+      5 minutes before the kubelet canceled it, and the retry took 4.9 seconds. The node was
+      already in `core-services` and `dagster-runs`. We added it to `dagster-services`, and the
+      sync added it to the Dagster webserver and daemon. Each takes the exclusion at its next
+      apply. [Probes](tmp/tasks/dev/ry-gpu-08-pull-1213/README.md)
 
 - [x] Strip macOS metadata from the build contexts of three builders.
       `k8s/images/build_support_image_in_k8s.sh`,
