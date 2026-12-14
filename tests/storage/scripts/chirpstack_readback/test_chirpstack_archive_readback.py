@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from storage.scripts.archive_readback import (
+from storage.scripts.chirpstack_readback.archive_readback import (
     capture_inventory,
     plan_batches,
     qualify_readback,
@@ -182,7 +182,9 @@ def test_cli_round_trip_qualifies_every_batch(tmp_path: Path) -> None:
     root = tmp_path / "archive"
     root.mkdir()
     _archive(root)
-    script = Path(__file__).parents[3] / "storage/scripts/archive_readback.py"
+    script = (
+        Path(__file__).parents[4] / "storage/scripts/chirpstack_readback/archive_readback.py"
+    )
 
     def run(*args: str) -> dict:
         result = subprocess.run(
@@ -220,7 +222,7 @@ def test_cli_round_trip_qualifies_every_batch(tmp_path: Path) -> None:
 
 def test_runner_preserves_an_existing_evidence_directory(tmp_path: Path) -> None:
     """Refuse to reuse an existing evidence directory and leave its files intact."""
-    from storage.scripts.readback_chirpstack_east import run_readback
+    from storage.scripts.chirpstack_readback.readback_chirpstack_east import run_readback
 
     sentinel = tmp_path / "original.log"
     sentinel.write_text("keep")
@@ -231,7 +233,7 @@ def test_runner_preserves_an_existing_evidence_directory(tmp_path: Path) -> None
 
 def test_reader_checks_packaged_source_before_accessing_archive(tmp_path, capsys) -> None:
     """Reject an unexpected code checksum before reading the archive directory."""
-    from storage.scripts.archive_readback import main
+    from storage.scripts.chirpstack_readback.archive_readback import main
 
     with pytest.raises(SystemExit, match="2"):
         main(["--expected-code-sha256", "0" * 64, "inventory", "--root", str(tmp_path)])
@@ -240,7 +242,7 @@ def test_reader_checks_packaged_source_before_accessing_archive(tmp_path, capsys
 
 def test_runner_rejects_unbounded_parallelism_before_cluster_access(tmp_path: Path) -> None:
     """Reject parallelism above two before creating evidence or accessing the cluster."""
-    from storage.scripts.readback_chirpstack_east import run_readback
+    from storage.scripts.chirpstack_readback.readback_chirpstack_east import run_readback
 
     output = tmp_path / "new-evidence"
     with pytest.raises(ValueError):
@@ -263,7 +265,7 @@ def test_runner_stops_submitting_jobs_when_a_native_job_fails(
     """Fill the two starting slots, then start no further batch Job once it sees a failure."""
     from concurrent.futures import Future
 
-    from storage.scripts import readback_chirpstack_east as runner
+    from storage.scripts.chirpstack_readback import readback_chirpstack_east as runner
 
     root = tmp_path / "archive"
     root.mkdir()

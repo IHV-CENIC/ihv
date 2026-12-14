@@ -20,4 +20,4 @@ storage/recovery/protection/odm_state_backup.py
 storage/recovery/protection/wal_archive_receipt_check.py
 storage/recovery/s3_exact_version.py
 storage/recovery/s3_version_copy.py
-storage/scripts/archive_readback.py
+storage/scripts/chirpstack_readback/archive_readback.py

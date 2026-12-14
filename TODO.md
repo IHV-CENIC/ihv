@@ -830,7 +830,8 @@ done.
   - [x] Delete `install_urllib3_service_account_ssl_context`, its marker, and its test.
   - [x] Split `storage/scripts` into subfolders by role: `nightly_upload/`, `preupload/`,
         `locks/`, `s3_mount/`, `s3_admin/`, and `regional_reports/`. The three ChirpStack
-        readback tools move with the alert-audit-backup rebuild, because the readback Job runs
+        readback tools moved to `chirpstack_readback/` on December 14, in the commit that
+        builds the alert-audit-backup image, because the readback Job runs
         `archive_readback.py` by path from the pinned image.
   - [x] Split the sensor-notebook modules out of the `sensors/influxdb` root. The 12 generator
         modules moved to `sensors/influxdb/notebook_generation/`. The runtime modules stay,

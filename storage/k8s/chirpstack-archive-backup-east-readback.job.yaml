@@ -1,4 +1,4 @@
-# Render this template with storage.scripts.readback_chirpstack_east.
+# Render this template with storage.scripts.chirpstack_readback.readback_chirpstack_east.
 # Each Job checks one fixed batch. Full qualification requires all batch receipts.
 apiVersion: batch/v1
 kind: Job
@@ -33,7 +33,7 @@ spec:
           command:
             - python3
             - -B
-            - /workspace/storage/scripts/archive_readback.py
+            - /workspace/storage/scripts/chirpstack_readback/archive_readback.py
             - verify
             - --root
             - /archive

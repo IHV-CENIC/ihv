@@ -2,6 +2,9 @@
 
 ## 2026-12-14
 
+- Move the three ChirpStack readback tools to `storage/scripts/chirpstack_readback/`, so the
+  `storage/scripts` root keeps only `common.sh` and three single tools. The alert-audit-backup
+  image and the East readback Job template name the new path. This commit builds that image.
 - Close the reorganization item. All six CVAT and ODM backup runs on alert-audit-backup
   `a3bd0770` succeeded on December 14, from 04:31 to 09:11 UTC.
   [Runs](tmp/tasks/dev/followups-1212/backup-runs-1214/)

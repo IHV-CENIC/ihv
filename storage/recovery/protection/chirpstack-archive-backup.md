@@ -232,10 +232,11 @@ West outage or restore the core ChirpStack database and broker state.
 
 ## Bounded East archive readback
 
-The [readback runner](../../scripts/readback_chirpstack_east.py) freezes the complete East
-ciphertext inventory before hashing. It assigns every ciphertext to one batch of at most 2 GiB
-by default. Each batch reads its ciphertext once and compares full SHA-256 values with the
-frozen checksum sidecars. File identities, sizes and modification times must stay unchanged.
+The [readback runner](../../scripts/chirpstack_readback/readback_chirpstack_east.py) freezes
+the complete East ciphertext inventory before hashing. It assigns every ciphertext to one batch
+of at most 2 GiB by default. Each batch reads its ciphertext once and compares full SHA-256
+values with the frozen checksum sidecars. File identities, sizes and modification times must
+stay unchanged.
 
 Every database directory must have at least one complete ciphertext/checksum pair.
 
@@ -259,7 +260,7 @@ at the original deadline.
 Run the readback from the repository root with the existing Kubernetes context:
 
 ```bash
-.venv/bin/python -m storage.scripts.readback_chirpstack_east \
+.venv/bin/python -m storage.scripts.chirpstack_readback.readback_chirpstack_east \
   --context nautilus \
   --output "tmp/chirpstack-east-readback-$(date -u +%Y%m%dT%H%M%SZ)"
 ```

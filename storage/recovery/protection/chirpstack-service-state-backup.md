@@ -84,12 +84,12 @@ recovery workstation. Their complete ciphertext hashes matched the table above. 
 `kubectl exec -- cat` of the 514,991,082-byte primary broker file exited zero after only
 262,733,824 bytes. We instead read that file in bounded chunks and verified its full byte count
 and SHA-256 before decryption. The maintained
-[`stream_k8s_file_verified.py`](../../scripts/stream_k8s_file_verified.py) helper now performs
-that check for a named Pod file. Supply the expected size and hash from a trusted backup
-receipt:
+[`stream_k8s_file_verified.py`](../../scripts/chirpstack_readback/stream_k8s_file_verified.py)
+helper now performs that check for a named Pod file. Supply the expected size and hash from a
+trusted backup receipt:
 
 ```sh
-.venv/bin/python storage/scripts/stream_k8s_file_verified.py \
+.venv/bin/python storage/scripts/chirpstack_readback/stream_k8s_file_verified.py \
   --namespace ihv-cenic --pod EAST_READ_ONLY_POD \
   --source /archive/chirpstack_state/FILE.age \
   --output /private/recovery/FILE.age \

@@ -212,18 +212,20 @@ workloads.
 
 Each subfolder holds the scripts of one role:
 
-| Folder              | Role                                                                                         |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| `nightly_upload/`   | The Mac nightly upload: the uploader, its metadata selection, baselines, policy, and state   |
-| `preupload/`        | The pre-upload reconcile command and its sorted and unsorted move planners                   |
-| `locks/`            | The S3 operation lock, its store adapters, and the local operation lock                      |
-| `s3_mount/`         | The local rclone S3 mount and unmount scripts                                                |
-| `s3_admin/`         | Bucket creation and copy, the public-read policy, access Secrets, and public-boundary checks |
-| `regional_reports/` | The regional S3 report copy, batch, and resume scripts that the operations image runs        |
+| Folder                 | Role                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `nightly_upload/`      | The Mac nightly upload: the uploader, its metadata selection, baselines, policy, and state   |
+| `preupload/`           | The pre-upload reconcile command and its sorted and unsorted move planners                   |
+| `locks/`               | The S3 operation lock, its store adapters, and the local operation lock                      |
+| `s3_mount/`            | The local rclone S3 mount and unmount scripts                                                |
+| `s3_admin/`            | Bucket creation and copy, the public-read policy, access Secrets, and public-boundary checks |
+| `regional_reports/`    | The regional S3 report copy, batch, and resume scripts that the operations image runs        |
+| `chirpstack_readback/` | The ChirpStack East archive readback, its runner, and the verified Pod file copy             |
 
 The root keeps `common.sh`, the shell library that many scripts and images source. It also
-keeps the single tools: `nextcloud_temp_files.py`, `publish_cog.sh`,
-`trigger_s3_to_cephfs_now.sh`, and the ChirpStack archive readback tools.
+keeps the single tools: `nextcloud_temp_files.py`, `publish_cog.sh`, and
+`trigger_s3_to_cephfs_now.sh`. The alert-audit-backup image runs
+`chirpstack_readback/archive_readback.py` by path.
 
 ### S3 local mount
 

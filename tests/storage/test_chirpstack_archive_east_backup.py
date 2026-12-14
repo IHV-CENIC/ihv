@@ -113,7 +113,7 @@ def test_readback_uses_only_the_east_claim() -> None:
     assert container["command"] == [
         "python3",
         "-B",
-        "/workspace/storage/scripts/archive_readback.py",
+        "/workspace/storage/scripts/chirpstack_readback/archive_readback.py",
         "verify",
         "--root",
         "/archive",

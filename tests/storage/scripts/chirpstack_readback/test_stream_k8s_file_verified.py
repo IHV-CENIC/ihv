@@ -6,7 +6,10 @@ import subprocess
 
 import pytest
 
-from storage.scripts.stream_k8s_file_verified import BLOCK_BYTES, copy_verified
+from storage.scripts.chirpstack_readback.stream_k8s_file_verified import (
+    BLOCK_BYTES,
+    copy_verified,
+)
 
 
 def test_retries_short_success_and_publishes_only_verified_file(tmp_path):

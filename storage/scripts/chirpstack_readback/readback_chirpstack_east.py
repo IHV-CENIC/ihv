@@ -17,9 +17,9 @@ from uuid import uuid4
 import yaml
 
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
-from storage.scripts.archive_readback import plan_batches, qualify_readback
+from storage.scripts.chirpstack_readback.archive_readback import plan_batches, qualify_readback
 
-_ROOT = Path(__file__).resolve().parents[2]
+_ROOT = Path(__file__).resolve().parents[3]
 _TEMPLATE = _ROOT / "storage/k8s/chirpstack-archive-backup-east-readback.job.yaml"
 _CODE = Path(__file__).with_name("archive_readback.py")
 _CLAIM = "chirpstack-archive-backup-east"
