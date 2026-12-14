@@ -25,19 +25,25 @@ done.
     [Originals](tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.md) Wait: our
     decision.
 
-- [ ] Point the Mac watchdog's Nextcloud audit at the folder that the Nextcloud client syncs,
-      `/Volumes/ihv-cenic-nvme/IHV-UPLOAD`. The audit scans
-      `/Volumes/ihv-studio-ext/IHV-UPLOAD/_unsorted`, and bisync skips chunk files, so a new
-      chunk never reaches it. The NVMe holds 12 chunk files, and the audit sees 6. The newest
-      is from August 20, and its original `.mov` is on no Mac Studio volume and in no S3
-      version. [Originals](tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.md)
-  - [ ] Scan the whole NVMe `IHV-UPLOAD` tree, so that `_quarantine` counts too. Check that the
-        first audit reports the 12 known chunks.
-  - [ ] When the audit finds a new chunk, look for its original in the Trash of that volume and
-        name it in the alert. The client moves a removed original to the Trash, so we can copy
-        it back before someone empties the Trash.
+<!-- working-on: Stop media loss on the Mac Studio -->
+
+- [/] Stop media loss on the Mac Studio. Each lost original existed only in a two-way sync
+  folder, and S3 never held it. We approved phases 1 and 2 on December 14: land new media in S3
+  within 15 minutes, check every Mac Studio tree, and stop every sync and cleanup tool from
+  deleting or replacing media. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
+  - [ ] Land new media from both `IHV-UPLOAD` trees in S3 within 15 minutes, with a ledger, a
+        state file, and a watchdog check.
+  - [ ] Check every Mac Studio tree: Nextcloud chunks on the NVMe and external drives, sidecars
+        without media, media in a Trash, and new files in the holding folders. The audit now
+        scans only the external `_unsorted` tree, so it sees 6 of the 12 chunk files.
+  - [ ] Make the pre-upload reconciler move verified duplicates into a holding folder.
+  - [ ] Make bisync move deleted and replaced files into holding folders.
+  - [ ] Replace the two-way Nextcloud client with a one-way rclone push from the Mac Studio.
+        The push holds removed server files in a dated folder, and a server-only file raises an
+        alert. The cutover needs a Nextcloud app password in a Mac environment file.
   - [ ] Find why the server lists chunk-named pieces in place of a finished upload. It happened
-        with client 4.0.8 in March and July, and with client 34.0.2 in August.
+        with client 4.0.8 in March and July, and with client 34.0.2 in August. The rclone push
+        makes this less urgent.
   - [x] Keep the last audit result while an audit is deferred, so a deferral does not read as a
         recovery. The check now repeats the last verdict and adds the deferral reason.
   - [x] Fail the audit when a folder cannot be read. The walk now raises each listing error,
