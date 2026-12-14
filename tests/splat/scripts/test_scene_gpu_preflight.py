@@ -358,3 +358,37 @@ printf '%s' "$TRAIN_AVOID_NODES" > '{tmp_path}/avoided'
         "failed-one",
         "failed-two",
     }
+
+
+def test_passed_preflight_reports_its_node_and_checks(tmp_path: Path) -> None:
+    """A passing attempt leaves its node and GPU name in the submit log.
+
+    Runs v5 and v6 passed the COLMAP preflight and then failed SIFT. The submit log did not
+    say which GPU the preflight had checked.
+    """
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    write_executable(
+        fake_bin / "kubectl",
+        '#!/bin/bash\ncase "$*" in\n'
+        '  *" get pods "*) echo gpu-node-7;;\n'
+        '  *" logs "*) printf "== colmap nvidia-smi ==\\nTesla V100-SXM2-32GB\\nOK\\n";;\n'
+        "esac\n",
+    )
+    script = f"""set -euo pipefail
+source '{GPU_PREFLIGHT_MANIFEST_SH}'
+source '{GPU_PREFLIGHT_EXECUTION_SH}'
+SCENE_ID=scene
+RUN_ID=run
+tmpdir='{tmp_path}'
+make_k8s_job_name() {{ echo "attempt-${{3##*-}}"; }}
+apply_staged_k8s_manifest() {{ :; }}
+wait_for_gpu_preflight_job_completion() {{ :; }}
+run_gpu_driver_preflight colmap example/image 1 '' demo
+"""
+    env = os.environ.copy()
+    env["PATH"] = f"{fake_bin}:" + env["PATH"]
+    proc = run_shell(script, env)
+    assert proc.returncode == 0, proc.stderr
+    assert "GPU preflight passed for colmap on attempt 1 on gpu-node-7" in proc.stderr
+    assert "Tesla V100-SXM2-32GB" in proc.stderr

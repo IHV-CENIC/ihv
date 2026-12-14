@@ -21,6 +21,10 @@
 - Pinned sensor reconciliation image `0e955295` in `sensors/config/runtime-images.env`. The
   reconciliation and history-backfill Jobs read it when we start them.
   [Record](tmp/tasks/dev/pass6-followups-1213/README.md#4-sensor-store-reconciliation)
+- A passing Splat GPU preflight now prints its node and its check output, with the GPU name
+  from `nvidia-smi`. Runs `20261213-native-v5` and `-v6` passed the COLMAP preflight and then
+  failed SIFT, and the submit log did not say which GPU the preflight had checked.
+  [Record](tmp/tasks/splat/fresh-native-run-1213/README.md#preflight-node-report)
 - Splat COLMAP Jobs now run only on GPUs of compute capability 7.5 to 9.0. The pinned caspar
   COLMAP binary has code for those GPUs only. SIFT failed all 202 images with no kernel image
   on a GTX 1080 Ti (6.1) in native run `20261213-native-v5` and on a Tesla V100 (7.0) in run

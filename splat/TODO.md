@@ -1139,6 +1139,11 @@ The process and capability scope enhancement belongs to the
         The node registry now requires the GPU family `turing`, `ampere`, `ada-lovelace` or
         `hopper` in the `colmap` phase.
         [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#architecture-check)
+  - [x] Name the GPU node of each passing preflight in the submit log. Done December 14. Runs
+        v5 and v6 passed the COLMAP preflight and then failed SIFT, and the submit log did not
+        name the preflight node. A passing attempt now prints its node and its check output,
+        with the GPU name from `nvidia-smi`.
+        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#preflight-node-report)
   - [WAIT] Pin `colmap-runner-caspar@sha256:d50f357b…` in `scene.yaml` and the three real
     profiles, because each one turns on GPU mapping and the pinned plain runner cannot map on
     the GPU. Wait: run `20261213-native-v7` passes.

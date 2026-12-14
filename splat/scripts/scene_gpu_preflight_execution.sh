@@ -96,6 +96,8 @@ wait_for_gpu_preflight_job_completion() {
 # The colmap stage also runs the GPU solver probe when COLMAP_MAPPER_USE_GPU is 1. Each attempt
 # has GPU_PREFLIGHT_DEADLINE_SECONDS (default: 900) for scheduling, the image pull and the checks.
 # A cold pull of the 9.8 GB trainer image took 445 seconds, longer than the earlier fixed 300.
+# Each attempt prints its node. A passing attempt also prints its check output, so the submit log
+# names the GPU that a later stage failure ran beside.
 #
 # Returns:
 #   0: Preflight is disabled, no GPU is requested, or one attempt succeeded.
@@ -148,7 +150,7 @@ run_gpu_driver_preflight() {
 	fi
 
 	while [[ "$attempt" -le "$max_attempts" ]]; do
-		local job_name manifest_path node_selector_block avoid_node_block failed_node
+		local job_name manifest_path node_selector_block avoid_node_block node passed
 		job_name="$(make_k8s_job_name "gpu-preflight" "${SCENE_ID}-${stage_name}" "${RUN_ID}-${stage_name}-${attempt}")"
 		manifest_path="${tmpdir}/gpu-preflight-${stage_name}-${attempt}.yaml"
 		node_selector_block="$(build_node_selector_block "$selector")"
@@ -168,21 +170,24 @@ run_gpu_driver_preflight() {
 			expand -t 2 | constrain_scene_job_nodes "$stage_name" "$avoid_node" >"$manifest_path"
 		apply_staged_k8s_manifest "$manifest_path" "$namespace"
 
-		if wait_for_gpu_preflight_job_completion "$job_name" "$namespace" "$deadline_seconds"; then
+		passed=0
+		wait_for_gpu_preflight_job_completion "$job_name" "$namespace" "$deadline_seconds" && passed=1
+		node="$(kubectl -n "$namespace" get pods -l job-name="$job_name" -o jsonpath='{.items[0].spec.nodeName}' 2>/dev/null || true)"
+		if [[ "$passed" == "1" ]]; then
 			case "$stage_name" in
 			colmap) COLMAP_AVOID_NODES="${COLMAP_AVOID_NODES:-},${avoid_node}" ;;
 			train) TRAIN_AVOID_NODES="${TRAIN_AVOID_NODES:-},${avoid_node}" ;;
 			esac
-			echo "GPU preflight passed for ${stage_name} on attempt ${attempt}" >&2
+			echo "GPU preflight passed for ${stage_name} on attempt ${attempt} on ${node:-an unknown node}" >&2
+			kubectl -n "$namespace" logs -l job-name="$job_name" --tail=40 >&2 || true
 			return 0
 		fi
 
-		failed_node="$(kubectl -n "$namespace" get pods -l job-name="$job_name" -o jsonpath='{.items[0].spec.nodeName}' 2>/dev/null || true)"
 		kubectl -n "$namespace" delete job "$job_name" --ignore-not-found=true --wait=false >/dev/null 2>&1 || true
-		if [[ -n "$failed_node" ]]; then
+		if [[ -n "$node" ]]; then
 			# Avoid immediately rescheduling onto the same node after a worker-local driver failure.
-			echo "Retrying ${stage_name} GPU preflight on a different node after failure on ${failed_node}" >&2
-			avoid_node="${avoid_node:+${avoid_node},}${failed_node}"
+			echo "Retrying ${stage_name} GPU preflight on a different node after failure on ${node}" >&2
+			avoid_node="${avoid_node:+${avoid_node},}${node}"
 		else
 			echo "Retrying ${stage_name} GPU preflight" >&2
 		fi
