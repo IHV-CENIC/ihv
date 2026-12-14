@@ -2,6 +2,10 @@
 
 ## 2026-12-14
 
+- The Mac archive replay claims rows without an attempt before retried rows within each sink.
+  On December 12 the 145 oldest ThingsBoard rows failed at each attempt and took every claim
+  for about 40 hours. The new image tag is `untried-first-20261214`, and the Mac Studio deploy
+  waits for our approval.
 - Separate the scheduling wait from the run deadline of Splat COLMAP phase Jobs and GPU
   preflight Jobs. The shared Job builder takes an optional `scheduling_wait_seconds`. The Pod
   deadline then bounds the run from the Pod start, and the Job deadline adds the wait as an

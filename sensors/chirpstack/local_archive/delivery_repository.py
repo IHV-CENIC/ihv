@@ -37,7 +37,12 @@ class ArchiveDeliveryRepository:
         *,
         sinks: tuple[str, ...] = SINKS,
     ) -> list[_ReplayItem]:
-        """Lease ready rows with rotating sink preference and transactional attempt records."""
+        """Lease ready rows with rotating sink preference and transactional attempt records.
+
+        Within a sink, rows without an attempt go first, then retried rows, each in event
+        order. On December 12 the 145 oldest ThingsBoard rows failed at each attempt and took
+        every claim for about 40 hours, so no later row reached ThingsBoard.
+        """
 
         if limit < 1:
             raise ValueError("delivery limit must be positive")
@@ -95,7 +100,10 @@ class ArchiveDeliveryRepository:
                         and delivery.lease_until < now()
                     )
                   )
-                order by array_position(%s::text[], delivery.sink), event.time
+                order by
+                    array_position(%s::text[], delivery.sink),
+                    delivery.attempt_count > 0,
+                    event.time
                 for update of delivery skip locked
                 limit %s
                 """,

@@ -33,11 +33,19 @@ in a fresh checkout.
       after 11:29:30 UTC and `delivery-backlog` after 11:34:30 UTC. The `chirpstack-archive`
       heartbeat at 11:49 UTC had no failed check.
       [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md#drain-end)
-- [ ] Keep failed ThingsBoard rows from blocking the later rows. The replay claims the oldest
-      due row of a sink first, so on December 12 the 145 failed rows took every ThingsBoard
-      claim for about 40 hours. Claim untried rows first, or limit the retried rows in each
-      cycle. This needs a new replay image on the Mac and a restart of the replay service.
-      [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md#cause)
+- [WAIT] Keep failed ThingsBoard rows from blocking the later rows. The replay claims the
+  oldest due row of a sink first, so on December 12 the 145 failed rows took every ThingsBoard
+  claim for about 40 hours. Wait: our approval to build the replay image on the Mac Studio and
+  restart the replay service.
+  [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md#cause)
+  - [x] Claim rows without an attempt before retried rows within each sink, each group in event
+        order. A test on a real PostgreSQL 18 ledger shows that later untried rows get the
+        claim and that retried rows fill a claim the untried rows leave open. The compose file
+        names the new image tag `untried-first-20261214`.
+  - [WAIT] On the Mac Studio, build `ihv/chirpstack-local-archive:untried-first-20261214` from
+    the runtime bundle, install the overlay with the new tag, and recreate only
+    `chirpstack-local-replay`. Then check that the replay claims new ThingsBoard rows while a
+    retried row is due. Wait: our approval for this Mac Studio deploy.
 - [x] Alert when LoRaWAN data stops reaching a sink, and on each failed Mac watchdog check. On
       December 12 a rule-engine Pod dropped LoRaWAN messages for 40 hours. Only the first
       deadman failure sent an alert, and we found the fault by chance. Prometheus stays the

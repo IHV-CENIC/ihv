@@ -339,7 +339,10 @@ def _selection_repository(
     def execute(statement: str, parameters: Any = None) -> None:
         if "for update of delivery skip locked" not in statement:
             return
-        assert "order by array_position(%s::text[], delivery.sink), event.time" in statement
+        assert (
+            "order by array_position(%s::text[], delivery.sink), "
+            "delivery.attempt_count > 0, event.time"
+        ) in " ".join(statement.split())
         selected, preferred, limit = parameters
         assert limit == 1
         assert set(selected) == set(preferred)
