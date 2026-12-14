@@ -2,6 +2,11 @@
 
 ## 2026-12-14
 
+- Keep the last Nextcloud audit verdict while the Mac watchdog defers the scan, and fail the
+  audit when a folder cannot be listed. A deferral during bisync reported `ok`, so six orphaned
+  chunks sent a new failure about every 20 minutes. The fixed watchdog runs on the Mac from
+  17:02 UTC on December 14, and the check now stays failing until we decide on the chunks.
+  [Finding](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-1214.txt)
 - Let the ChirpStack East copy use the newest UTC day that has both database dumps and all
   three service-state files. An extra dump on a new UTC day no longer stops the hourly copy,
   and the 2-day freshness limit for East retention reads the chosen day. Live from 16:54 UTC on

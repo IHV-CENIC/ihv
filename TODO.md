@@ -8,14 +8,16 @@ done.
 
 ### Urgent
 
-- [/] Stop the Mac watchdog's Nextcloud check from alerting about every 20 minutes. From 13:56
-  UTC on December 14, the check `nextcloud-temp-files` fails on six orphaned Nextcloud chunks
-  (6 GiB) in `IHV-UPLOAD/_unsorted`. They are from four DJI video uploads in March and June
-  that never completed. The old runner on `/usr/bin/python3` read zero files with the same
+- [WAIT] Stop the Mac watchdog's Nextcloud check from alerting about every 20 minutes. From
+  13:56 UTC on December 14, the check `nextcloud-temp-files` fails on six orphaned Nextcloud
+  chunks (6 GiB) in `IHV-UPLOAD/_unsorted`. They are from four DJI video uploads in March and
+  June that never completed. The old runner on `/usr/bin/python3` read zero files with the same
   code, and the audit walk drops read errors, so the chunks stayed hidden until the runner
   moved to `upload-venv` on December 14. Each bisync run defers the audit and reports `ok`, so
   each later audit sends a new failure, and the cluster dead-man repeats it.
-  [Finding](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-1214.txt)
+  [Finding](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-1214.txt) The fixed
+  watchdog runs from 17:02 UTC, so the check now fails once and stays failing. Wait: our
+  decision on the six chunks.
   - [WAIT] Decide what to do with the six chunks. Neither the local trees nor the sorter
     reports hold a complete copy of the four videos. Only the subtitle tracks of two of them
     were sorted. S3 holds the same chunks under `IHV_UPLOAD/_unsorted`. Wait: our decision.
@@ -23,9 +25,11 @@ done.
         recovery. The check now repeats the last verdict and adds the deferral reason.
   - [x] Fail the audit when a folder cannot be read. The walk now raises each listing error,
         except for a folder that a concurrent move removed.
-  - [ ] Deploy the fixed watchdog to the Mac with
+  - [x] Deploy the fixed watchdog to the Mac with
         `sensors/chirpstack/deploy_local_archive_watchdog.sh`, and check that the next deferral
-        keeps the failure.
+        keeps the failure. Deployed from `c943bc00` at 17:02 UTC on December 14. The bisync
+        deferral at 17:15:22 UTC kept the failure, and no new failure alert went out.
+        [Deploy](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-deploy.txt)
 
 - [x] Stop the nightly Splat discovery step from copying the whole reports prefix. Each
       `map_splat_workflow_job` run since November 27 failed in `map_splat_01_discovery`. The
