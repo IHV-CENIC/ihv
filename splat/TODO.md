@@ -883,6 +883,13 @@ done.
         guarded run. Run b on December 13 trained one scene alone and did not measure them. The
         next run needs two scenes that read at the same time and a record of the free local
         scratch before and after staging.
+    - [x] Record the free local scratch before and after staging. Done December 14. The
+          `local_scratch_staging` record now has `free_bytes_before` and `free_bytes_after` for
+          each target. It ships with the next guarded runtime build.
+          [Record](../tmp/tasks/splat/startup-io-1213/README.md#scratch-headroom)
+    - [ ] Write parser-output reuse in the native cache owner. No runtime code reuses the
+          parser output yet, so a run cannot qualify it. Run b spent 21.5 to 24.6 seconds of
+          setup before each cache load.
 
 - [x] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
       changing evaluation or export phase boundaries. Use local scratch and existing

@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- The Splat trainer's staging step now records the free bytes of each local scratch target
+  before and after the copy, in the `scratch` list of its `local_scratch_staging` record. The
+  script now has `stage()` and `main()`, and new tests run it on temporary trees. It ships with
+  the next guarded runtime build.
+  ([Record](tmp/tasks/splat/startup-io-1213/README.md#scratch-headroom))
 - The shared-media writer runs each proof batch through `_WriterRun.check`, which picks the
   relay readers or the local `rclone hashsum`. Both checks then repair and recheck through
   `_WriterRun.prove`, and `copy_media` has 100 lines.
