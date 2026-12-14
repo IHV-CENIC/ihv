@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Closed two Splat items after the first passing nightly run on Dagster image `5de23696`. Route
+  frame selection gave `route_intervals` for 118 drone sources. `map_splat_04_publication` ran
+  and reported `no_approvals`, so approved splat promotion is in the workflow. The native
+  worker item now waits on our decision on the absent Splat evidence, not on the nightly run.
+  [Record](tmp/tasks/dev/splat-discovery-eviction-1213/README.md#nightly-run-of-december-14)
 - A fresh native Splat run passed on the P scene from the S3 download to the S3 upload. COLMAP
   4.2.1 posed 193 of 202 images on an RTX 2080 Ti. A Tesla V100 trained 30,000 steps, and the
   exported `splat.ply` in S3 holds 3,383,258 Gaussians. `scene.yaml` and the three real scene

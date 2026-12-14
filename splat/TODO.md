@@ -797,13 +797,16 @@ done.
   naturally rejected Splat Job and a real delegated Splat run.
   [Check](../tmp/tasks/dev/waits-check-1212/README.md#splat-pre-pod-monitoring)
 
-- [WAIT] Connect approved splat promotion to the existing ingestion workflow. Use the existing
-  approved splat publisher and list new splats after it verifies the public receipt. Keep
-  experiments under `IHV/EXPERIMENTS/SPLATS/PUBLIC/`. The Dagster asset
-  `map_splat_04_publication` publishes each record of `ingestion/config/approved_splats.json`
-  and lists it after its public receipt verifies. A read-only run against the published P July
-  24 splat listed its receipt. Wait: the next Dagster image build and pin.
-  [Record](../tmp/tasks/splat/splat-publication-asset-1213/README.md)
+- [x] Connect approved splat promotion to the existing ingestion workflow. Use the existing
+      approved splat publisher and list new splats after it verifies the public receipt. Keep
+      experiments under `IHV/EXPERIMENTS/SPLATS/PUBLIC/`. The Dagster asset
+      `map_splat_04_publication` publishes each record of
+      `ingestion/config/approved_splats.json` and lists it after its public receipt verifies. A
+      read-only run against the published P July 24 splat listed its receipt. Done December 14.
+      The nightly run on Dagster image `5de23696` ran `map_splat_04_publication`, and its
+      `publication.json` in S3 says `no_approvals`. A promotion starts when we add a record to
+      `approved_splats.json`.
+      [Record](../tmp/tasks/splat/splat-publication-asset-1213/README.md)
 
 - [x] Add published splat visualization to the Map web app after the standalone viewer is
       established. Reuse the published catalog and immutable object references. Done
@@ -1035,18 +1038,18 @@ done.
   the code-location image. Measure planning memory before enabling the sensors. Select one
   same-day sensor area. Qualify source readback, Insta360 stitching, frame preparation, exact
   GPU images, baseline and joint outputs, alignment, export readback and cancellation. Preserve
-  source videos and splats. Keep publication withheld until the required evidence passes. Wait:
-  the nightly `map_splat_workflow_job` run near 03:35 UTC on December 14, the first with the
-  discovery fix. It runs on the Dagster image `5de23696`, applied at 02:16 UTC. It gives the
-  planning memory. Every run since November 27 failed before it planned, as the urgent
-  discovery item in the root TODO records.
+  source videos and splats. Keep publication withheld until the required evidence passes. The
+  nightly run on Dagster image `5de23696` passed on December 14. Its planning step took 217
+  seconds, and the run Pod peaked at 1.97 GiB. The two capture sensors are plan-only, and the
+  worker requests stay `scaffold_only`. Wait: the verified drone and Insta360 settings of the
+  promotion item above, which wait on our decision on the absent Splat evidence.
+  [Nightly run](../tmp/tasks/dev/splat-discovery-eviction-1213/README.md#nightly-run-of-december-14)
 
-- [WAIT] Qualify frame selection for partial-field drone routes before 3DGS training. GPS
-  points inside a field can be transit footage. Select clip intervals and camera views that
-  actually cover the sensor rows. Keep the full source lineage and compare recording breaks.
-  The `ingestion/dagster/` split landed on December 13.
-  [Record](../tmp/tasks/splat/route-frames-1213/README.md) Wait: the next Dagster image and its
-  first planning run.
+- [x] Qualify frame selection for partial-field drone routes before 3DGS training. GPS points
+      inside a field can be transit footage. Select clip intervals and camera views that
+      actually cover the sensor rows. Keep the full source lineage and compare recording
+      breaks. Done December 14, with the first planning run on Dagster image `5de23696`.
+      [Record](../tmp/tasks/splat/route-frames-1213/README.md)
   - [x] Select the sensor-covering intervals of a route from its DJI SRT records. Done
         December 13. `splat_route_frames.py` treats a level camera as transit, joins covering
         frames into padded clip intervals with their source keys and hashes, and tells file
