@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+- Pinned and applied CVAT semantic launcher image `5c4073b0`. The new Pod started at 02:48 UTC
+  on December 14. It has 0 restarts, and `/healthz` answers 200.
+  [Record](tmp/tasks/dev/pass6-followups-1213/README.md#5-cvat-semantic-launcher)
 - Pinned sensor reconciliation image `0e955295` in `sensors/config/runtime-images.env`. The
   reconciliation and history-backfill Jobs read it when we start them.
   [Record](tmp/tasks/dev/pass6-followups-1213/README.md#4-sensor-store-reconciliation)

@@ -127,3 +127,14 @@ both end.
   contract reads every tracked YAML file, and the collector smoke Job's `hostname NotIn` list
   has no `# node-exclusions:` marker.
 
+### 5. CVAT semantic launcher
+
+- Pipeline 97708 built `cvat-semantic-launcher@sha256:5c4073b0…` from `f35aaffa`.
+  [Image record](launcher/cvat-semantic-launcher.json)
+- The manifest pins the digest twice: the Deployment image and `SEMANTIC_LAUNCHER_IMAGE` for the
+  worker Jobs. `kubectl diff` showed only those two lines, and the 253 `tests/vision` tests
+  pass. No semantic worker Job was active. [Diff](launcher/kubectl-diff.txt)
+- The apply ran at 02:48 UTC on December 14 and replaced the Pod. The new Pod is ready with 0
+  restarts, and `/healthz` answers 200. [Before](launcher/deploy-before.json),
+  [apply](launcher/apply.log), and [log](launcher/pod-log.txt)
+
