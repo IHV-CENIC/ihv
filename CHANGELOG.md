@@ -2,6 +2,10 @@
 
 ## 2026-12-14
 
+- Let the ChirpStack East copy use the newest UTC day that has both database dumps and all
+  three service-state files. An extra dump on a new UTC day no longer stops the hourly copy,
+  and the 2-day freshness limit for East retention reads the chosen day. Live from 16:54 UTC on
+  December 14. [Change](tmp/tasks/sensors/chirpstack-east-complete-day-1214/README.md)
 - Record the first node review run on operations image `e6df87c7`. The weekly 16:00 UTC run on
   December 14 passed in 34 seconds and found no due node or process review.
   [Run](tmp/tasks/dev/node-review-e6df87c7-1214/README.md)

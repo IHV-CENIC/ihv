@@ -1073,12 +1073,13 @@ done.
         with a stopped run. Live from 11:11:57 UTC on December 13, and the 11:30 UTC run
         passed.
 
-- [ ] Let the ChirpStack East copy use the newest UTC day that has all three dumps. An extra
-      Mac archive backup at 03:40 UTC on December 14 wrote a December 14 integration dump while
-      the other two were from December 13. The copy requires one day for the newest dump of
-      each, so the 04:30 to 08:30 UTC runs failed and alerted until the 09:00 UTC set. Keep the
-      2-day freshness limit that guards East retention, and copy every new file as now.
-      [Check](tmp/tasks/dev/data-protection-check-1214/README.md)
+- [WAIT] Let the ChirpStack East copy use the newest UTC day that has all three dumps. An extra
+  Mac archive backup at 03:40 UTC on December 14 wrote a December 14 integration dump while the
+  other two were from December 13, so the 04:30 to 08:30 UTC runs failed and alerted. The copy
+  now verifies the newest UTC day that has both dumps and all three service-state files, and
+  the 2-day freshness limit for East retention reads that day. Live from 16:54 UTC on
+  December 14. [Change](tmp/tasks/sensors/chirpstack-east-complete-day-1214/README.md) Wait:
+  the first run at 17:30 UTC on December 14.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. Earlier checks:

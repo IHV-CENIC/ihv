@@ -576,9 +576,12 @@ and the age that the sensor API exports at `/metrics` uses it too. A failed back
 post also fails the aggregate Mac heartbeat.
 
 The `ihv-cenic/chirpstack-archive-backup-east` CronJob copies encrypted files from West S3 to
-East CephFS each hour. `IHVChirpStackArchiveEastCopyStale` alerts when that Job has no
-successful run for three hours. Its own critical alert can fire while the Studio backup and its
-deadman remain healthy. The East readback Job mounts the claim without the West S3 Secret.
+East CephFS each hour. It then picks the newest UTC day that has both database dumps and all
+three service-state files, and verifies those files. It runs the 30-day East retention only
+when that day is at most two days old. The Mac Studio deadman checks report a missing backup on
+a newer day. `IHVChirpStackArchiveEastCopyStale` alerts when that Job has no successful run for
+three hours. Its own critical alert can fire while the Studio backup and its deadman remain
+healthy. The East readback Job mounts the claim without the West S3 Secret.
 
 The `nextcloud-temp-files` check is a standalone cached audit. It scans the local unsorted tree
 at most every six hours. It treats exact transfer chunks older than 24 hours as candidates. The

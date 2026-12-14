@@ -37,16 +37,13 @@ def test_east_copy_keeps_completed_files_and_verifies_new_bytes() -> None:
     assert "--immutable" in script
     assert "source_sha" in script and "target_sha" in script
     assert "sha256sum" in script
-    assert '[ -n "${latest_redis}" ] &&' in script
-    assert '[ -n "${latest_mosquitto}" ] &&' in script
-    assert '[ -n "${latest_mosquitto_archive}" ] ||' in script
-    assert '[ "${redis_day}" = "${mosquitto_day}" ] &&' in script
-    assert '[ "${redis_day}" = "${archive_day}" ] ||' in script
+    assert 'backup_set_day="$(newest_complete_day < "${backup_index}")"' in script
     assert (
-        'set -- "${latest_redis}" "${latest_mosquitto}" "${latest_mosquitto_archive}"'
+        'newest_files_of_day "${backup_set_day}" < "${backup_index}" > "${verified_files}"'
         in script
     )
-    assert "for verified_file do" in script
+    assert "while read -r database verified_file; do" in script
+    assert "The latest East encrypted backup failed checksum verification." in script
     assert "rclone sync" not in script
     assert "rclone delete" not in script
 
@@ -129,29 +126,99 @@ def test_readback_uses_only_the_east_claim() -> None:
     }
 
 
-def test_east_copy_rejects_a_mixed_day_recovery_set() -> None:
-    """Exercise the deployed shell guard with matching and mismatched backup days."""
+def _day_functions() -> str:
+    _claim, cronjob = manifest_documents(COPY_MANIFEST)
+    script = pod_spec_of(cronjob)["containers"][0]["args"][0]
+    functions = [
+        re.search(rf"(?ms)^{name}\(\) \{{.*?^\}}", script)
+        for name in ("newest_complete_day", "newest_files_of_day")
+    ]
+    assert all(functions), "the copy script defines both day functions"
+    return "\n".join(match.group() for match in functions if match)
+
+
+def _run_day_functions(index: str, call: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["/bin/sh", "-c", _day_functions() + "\n" + call],
+        input=index,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def _index(*files: tuple[str, str]) -> str:
+    """Return copy index lines: kind, UTC day, database, and filename."""
+
+    lines = []
+    for database, filename in files:
+        kind = filename.split("-")[0] if database == "chirpstack_state" else database
+        lines.append(f"{kind} {filename.split('-')[1][:8]} {database} {filename}\n")
+    return "".join(lines)
+
+
+DECEMBER_14_INDEX = _index(
+    ("chirpstack_integration", "chirpstack_integration-20261213T090012Z.dump.age"),
+    ("chirpstack_integration", "chirpstack_integration-20261214T034043Z.dump.age"),
+    ("chirpstack", "chirpstack-20261213T091004Z.dump.age"),
+    ("chirpstack_state", "mosquitto-20261213T092001Z.db.age"),
+    ("chirpstack_state", "mosquitto_archive-20261213T092002Z.db.age"),
+    ("chirpstack_state", "redis-20261213T092003Z.rdb.age"),
+)
+
+
+def test_east_copy_uses_the_newest_complete_backup_day() -> None:
+    """Pick the newest UTC day that has every backup kind, not the newest file of each.
+
+    On December 14 an extra archive backup at 03:40 UTC wrote a December 14 integration dump
+    while the other dumps were from December 13, and five hourly copies failed until the 09:00
+    UTC set arrived.
+    """
+
+    day = _run_day_functions(DECEMBER_14_INDEX, "newest_complete_day")
+    assert day.returncode == 0, day.stderr
+    assert day.stdout == "20261213\n"
+
+    files = _run_day_functions(DECEMBER_14_INDEX, "newest_files_of_day 20261213 | sort")
+    assert files.returncode == 0, files.stderr
+    assert files.stdout.splitlines() == [
+        "chirpstack chirpstack-20261213T091004Z.dump.age",
+        "chirpstack_integration chirpstack_integration-20261213T090012Z.dump.age",
+        "chirpstack_state mosquitto-20261213T092001Z.db.age",
+        "chirpstack_state mosquitto_archive-20261213T092002Z.db.age",
+        "chirpstack_state redis-20261213T092003Z.rdb.age",
+    ]
+
+    next_day = DECEMBER_14_INDEX + _index(
+        ("chirpstack_integration", "chirpstack_integration-20261214T090011Z.dump.age"),
+        ("chirpstack", "chirpstack-20261214T091003Z.dump.age"),
+        ("chirpstack_state", "mosquitto-20261214T092001Z.db.age"),
+        ("chirpstack_state", "mosquitto_archive-20261214T092002Z.db.age"),
+        ("chirpstack_state", "redis-20261214T092003Z.rdb.age"),
+    )
+    assert _run_day_functions(next_day, "newest_complete_day").stdout == "20261214\n"
+    newest = _run_day_functions(next_day, "newest_files_of_day 20261214").stdout
+    assert "chirpstack_integration chirpstack_integration-20261214T090011Z.dump.age" in newest
+    assert "034043Z" not in newest
+
+
+def test_east_copy_reports_no_complete_backup_day() -> None:
+    """Return no day when a backup kind is missing, so the copy stops before retention."""
+
+    without_state_archive = (
+        "\n".join(
+            line
+            for line in DECEMBER_14_INDEX.splitlines()
+            if not line.startswith("mosquitto_archive")
+        )
+        + "\n"
+    )
+    day = _run_day_functions(without_state_archive, "newest_complete_day")
+    assert day.returncode == 0, day.stderr
+    assert day.stdout == ""
 
     _claim, cronjob = manifest_documents(COPY_MANIFEST)
     script = pod_spec_of(cronjob)["containers"][0]["args"][0]
-    match = re.search(r"(?ms)^check_set_day\(\) \{.*?^\}", script)
-    assert match is not None
-    assert 'check_set_day "${backup_day}"' in script
-    assert 'backup_day="${latest#"${database}"-}"' in script
-    assert 'backup_day="${redis_day}"' in script
-
-    same_day = subprocess.run(
-        ["/bin/sh", "-c", match.group() + "\ncheck_set_day 20260929\ncheck_set_day 20260929"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert same_day.returncode == 0, same_day.stderr
-    mixed_day = subprocess.run(
-        ["/bin/sh", "-c", match.group() + "\ncheck_set_day 20260929\ncheck_set_day 20260930"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert mixed_day.returncode == 1
-    assert "different UTC days" in mixed_day.stderr
+    assert "West S3 has no UTC day with every ChirpStack backup." in script
+    assert script.index("newest_complete_day <") < script.index("latest_allowed_day=")
+    assert script.index("latest_allowed_day=") < script.index("rm -- ")
