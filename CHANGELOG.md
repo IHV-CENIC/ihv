@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- The `storage/README.md` table now names all 32 `storage/macos` files, up from 19.
+  [Pass 7](tmp/tasks/dev/simplify-pass-1215/README.md)
 - Installed the Mac payloads from lists in `storage/macos/payloads/`.
   `macos_install_source_list` copies each list and names any missing file.
   `dev/tools/source_closure.py` now owns the import-closure helpers. One test keeps the image

@@ -37,20 +37,29 @@ the decision it needs.
        each payload, and `dev/tools/source_closure.py` takes the import-closure helpers from
        the image list test, so one test keeps the image lists and the Mac lists closed under
        imports.
-2. [ ] The watchdog and external monitor deploy lists use the same list form and check.
+2. [SKIP] The watchdog and external monitor deploy lists use the same list form and check.
+   Blocker: each deploy script names its files once, and
+   `test_declared_deployment_bundle_imports_without_repository_sources` already imports the
+   shipped watchdog bundle. A list file would only move the names.
 3. [ ] One sourced library for the Mac agent runners: the env file load, the Python 3.11 lookup
        (four copies), and the rclone S3 settings (two copies).
-4. [ ] Node-exclusion placement built outside its owner: `retry_jobs._exclude_node` and the
-       Dagster run config build their own hostname `NotIn` rule. Dagster image.
+4. [SKIP] Node-exclusion placement built outside its owner: `retry_jobs._exclude_node` and the
+   Dagster run config build their own hostname `NotIn` rule. Blocker: the retry adds one host
+   to a Job that `constrain_job_nodes` already shaped, so a second owner call would add a
+   second registry rule and change the Job. The Dagster run config uses another key format.
 5. [ ] One image reference owner for the digest-pin checks (about 20 copies with different
        patterns).
-6. [ ] One build flow for the six in-cluster image builders. Each builder repeats its settings,
-       name, Job, context, digest, and export steps. The image input hash covers these scripts,
-       so the next build pipeline rebuilds each image once.
+6. [WAIT] One build flow for the six in-cluster image builders. Each builder repeats its
+   settings, name, Job, context, digest, and export steps. The image input hash covers these
+   scripts, so the next build pipeline rebuilds each image once. Wait: our decision on that
+   rebuild.
 7. [ ] Split `storage/recovery/mirror/shared_media_verification.py` (694 lines) into proof
        merging and the checksum relay. s3-mirror image.
 8. [ ] Split `k8s/nodes/cluster_node_exclusions.py` (653 lines) by role. The operations image
        runs the file alone, so its Dockerfile and the review CronJob must change too.
+9. [x] The `storage/macos` file table in `storage/README.md` named 19 of 32 files (slice 2). It
+       now names the ChirpStack backup agents and scripts, the checksum audit, the bisync
+       template, and the two mirror scripts.
 
 ### Deletion candidates (need our approval)
 
@@ -71,6 +80,10 @@ the decision it needs.
   landing installer test still passed. 483 Mac, storage script, image list, and dev tool tests
   and the Mypy gate passed. Review: we read the diff ourselves. The three installer tests that
   install and import real payloads cover the changed function.
+
+- Slice 2: a docs slice. We read the header, schedule, and arguments of each of the 13 missing
+  files before we wrote its row. `tests/README.md` also looked incomplete, but its coverage
+  table is a chosen subset of 344 of 1,007 test files, not an index.
 
 ## Images and Mac bundles with changed code
 
