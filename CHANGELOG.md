@@ -27,6 +27,12 @@
 - Stopped the whole-video work on the B North i360 clip. We expand the P lane-crossing splat
   `pi360crossinggroundda3502k` instead, first with two 12,000-step schedules on the same views.
   [Record](tmp/tasks/splat/p-crossing-expand-1215/README.md)
+- Added two 12,000-step lane-crossing splats to the viewer, on the same views as
+  `pi360crossinggroundda3502k`. With splitting until step 2,000, `pi360crossinggroundda35012k`
+  keeps 231,121 Gaussians, and its held-out LPIPS falls from 0.656 to 0.542. With splitting
+  until step 6,000, `pi360crossinggroundda350split6k12k` has 627,563 Gaussians and LPIPS 0.489.
+  PSNR moves by less than 0.1. In the viewer, both are sharper than the 2,000-step splat.
+  [Release](tmp/tasks/splat/viewer-release-1215-crossing/README.md)
 - The `storage/README.md` table now names all 32 `storage/macos` files, up from 19.
   [Pass 7](tmp/tasks/dev/simplify-pass-1215/README.md)
 - Installed the Mac payloads from lists in `storage/macos/payloads/`.

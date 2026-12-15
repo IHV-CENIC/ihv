@@ -273,7 +273,7 @@ done.
   [Reproduction recipes](RECIPES.md) Wait: the capture items below, our viewer reviews, and our
   approval of one public viewer variant.
 
-<!-- working-on: Build a full-video splat for B North July 13 i360 clip 001 -->
+<!-- working-on: Expand the P July 24 lane-crossing i360 splat -->
 
 - [/] Expand the P July 24 lane-crossing i360 splat `pi360crossinggroundda3502k`, the best i360
   splat so far and the best at sky removal. It trains 2,000 steps at 640 px on 36 positions
@@ -281,8 +281,15 @@ done.
   schedules on the same views: 12,000 steps with splitting until step 2,000, and 12,000 steps
   with splitting until step 6,000. Review both in the viewer next to the 2,000-step splat. Then
   run the same recipe on the neighboring spans of the same walk, 592 to 608 seconds and 624 to
-  640 seconds at 4 fps, and join the sections.
-  [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md)
+  640 seconds at 4 fps, and join the sections. With splitting until step 2,000, 12,000 steps
+  keep 231,121 Gaussians and lower held-out LPIPS from 0.656 to 0.542,
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda35012k)
+  for review. With splitting until step 6,000, the splat has 627,563 Gaussians and LPIPS 0.489,
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda350split6k12k)
+  for review. PSNR moves by less than 0.1. One extraction of 592 to 640 seconds gives 192
+  captures and 768 views, and its mask, feature, match and mapping steps run in a chain. A 1280
+  px arm waits for our review, because the sky module of the flagged trainer image reads only
+  `input/images_2`. [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md)
 
 - [SKIP] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
   produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
