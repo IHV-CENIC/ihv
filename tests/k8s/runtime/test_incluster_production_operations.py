@@ -34,12 +34,12 @@ def test_heavy_reconciliation_modules_have_no_standalone_cli() -> None:
     """Keep every heavy reconciliation module free of a CLI entry point and localhost."""
 
     for relative_path in (
-        "sensors/reconciliation/sensor_store_parity.py",
+        "sensors/reconciliation/sensor_store/parity.py",
         "sensors/reconciliation/reconcile_sensor_store_parity.py",
         "sensors/reconciliation/reconcile_postgres_payload_fields.py",
         "sensors/reconciliation/reconcile_thingsboard_payload_fields.py",
         "sensors/reconciliation/reconcile_thingsboard_only_frames.py",
-        "sensors/reconciliation/sensor_store_connections.py",
+        "sensors/reconciliation/sensor_store/connections.py",
     ):
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert 'if __name__ == "__main__":' not in source

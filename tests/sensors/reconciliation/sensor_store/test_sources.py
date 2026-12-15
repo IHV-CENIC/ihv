@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from sensors.reconciliation import sensor_store_sources
-from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store import sources
+from sensors.reconciliation.sensor_store.sources import ThingsBoardSourceIndex
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 
 RECONCILERS = (
     "sensors/reconciliation/classify_sensor_store_payload_mismatches.py",
-    "sensors/reconciliation/sensor_store_parity.py",
+    "sensors/reconciliation/sensor_store/parity.py",
     "sensors/reconciliation/reconcile_postgres_payload_fields.py",
     "sensors/reconciliation/reconcile_sensor_store_parity.py",
     "sensors/reconciliation/reconcile_thingsboard_only_frames.py",
@@ -24,7 +24,7 @@ RECONCILERS = (
 
 def _index(monkeypatch: pytest.MonkeyPatch, devices: list[dict[str, str]]):
     """Build one source index over a fixed device inventory."""
-    monkeypatch.setattr(sensor_store_sources, "read_thingsboard_devices", lambda _c: devices)
+    monkeypatch.setattr(sources, "read_thingsboard_devices", lambda _c: devices)
     return ThingsBoardSourceIndex.from_connection(object())
 
 

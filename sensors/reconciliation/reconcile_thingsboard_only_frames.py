@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
-from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store.sources import ThingsBoardSourceIndex
 from sensors.replay.fleet.influx import write_points
 from sensors.replay.fleet.packets import ChirpStackTarget, SourcePacket, port_value
 from sensors.replay.fleet.planning import plan_missing_points

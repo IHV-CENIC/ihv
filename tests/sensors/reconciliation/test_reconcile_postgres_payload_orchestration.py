@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 from sensors.reconciliation import reconcile_postgres_payload_fields as reconciler
-from sensors.reconciliation import sensor_store_sources
-from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation.sensor_store import sources
+from sensors.reconciliation.sensor_store.frame_identity import FrameIdentity
 from sensors.thingsboard import thingsboard_telemetry_writes as telemetry_writes
 
 
@@ -94,9 +94,7 @@ def seams(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         "failure": None,
         "writes": [],
     }
-    monkeypatch.setattr(
-        sensor_store_sources, "read_thingsboard_devices", lambda _c: state["devices"]
-    )
+    monkeypatch.setattr(sources, "read_thingsboard_devices", lambda _c: state["devices"])
     monkeypatch.setattr(
         reconciler,
         "read_thingsboard_frames",

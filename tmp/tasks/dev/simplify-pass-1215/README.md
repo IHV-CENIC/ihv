@@ -151,6 +151,10 @@ the decision it needs.
         boundary-fit modules, and `capture/` the 4 capture-scope and set-relation modules. The
         KML loader, point normalization, boundary labels, and the standalone tools stay at the
         top.
+30. [x] Split `sensors/reconciliation/` (20 flat files) by role (slice 13). `sensor_store/`
+        holds the 8 sensor-store read and parity modules, and `thingsboard_repair/` holds the 3
+        ThingsBoard repair modules. The image entry point, the four reconcile actions, and the
+        PostgreSQL repair plan stay at the top.
 
 ### Deletion candidates (need our approval)
 
@@ -250,6 +254,12 @@ the decision it needs.
   lines needed the new names. No Splat or workflow file changed, because the modules that
   `ingestion/workflows/` imports stay at the top of `spatial/`.
 
+- Slice 13: `dev.tools.move_paths` moved the 11 modules and 6 tests and rewrote 40 files with
+  no `check` line. The reconciliation image list names each package `__init__.py`, and the list
+  closure test failed until we added the two new ones. The image `ENTRYPOINT` names
+  `sensor_store_reconciliation_job`, which stays in place, so the CronJobs keep their
+  arguments.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -281,4 +291,7 @@ the decision it needs.
   reference modules, and the Dagster build check imports
   `ingestion.spatial.footprints.boundary_fit`. The results stay the same, so neither image
   needs a rebuild before its next routine one.
+- Sensor reconciliation (slice 13): the image list names the moved modules and the two new
+  package files. The run stays the same, so the image needs no rebuild before its next routine
+  one.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

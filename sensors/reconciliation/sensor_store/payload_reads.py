@@ -6,7 +6,7 @@ from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from sensors.reconciliation import sensor_store_payload_queries as queries
+from sensors.reconciliation.sensor_store import payload_queries as queries
 from sensors.thingsboard import ts_kv
 
 

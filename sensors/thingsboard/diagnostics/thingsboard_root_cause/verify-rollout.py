@@ -1,20 +1,20 @@
 """Verify shared live payload readback, then report and check rollout frame coverage."""
 
 from datetime import datetime, timezone
-from sensors.reconciliation.sensor_store_frame_identity import (
+from sensors.reconciliation.sensor_store.frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
-from sensors.reconciliation.sensor_store_frame_reads import read_thingsboard_frames
+from sensors.reconciliation.sensor_store.frame_reads import read_thingsboard_frames
 
 import json
 import time
 from psycopg2.extras import register_uuid
-from sensors.reconciliation.sensor_store_connections import (
+from sensors.reconciliation.sensor_store.connections import (
     connect_map_postgres,
     connect_thingsboard,
 )
-from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store.sources import ThingsBoardSourceIndex
 from sensors.thingsboard.ts_kv import frame_counter_key_id
 from sensors.thingsboard.diagnostics.live_payload_readback import read_latest_payload_values
 

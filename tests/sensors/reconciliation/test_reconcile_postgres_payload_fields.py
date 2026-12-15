@@ -8,8 +8,8 @@ from sensors.reconciliation.postgres_payload_repair_plan import missing_thingsbo
 from sensors.reconciliation.reconcile_postgres_payload_fields import (
     _read_scalar_postgres_rows,
 )
-from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
-from sensors.reconciliation.sensor_store_frame_reads import read_thingsboard_frames
+from sensors.reconciliation.sensor_store.frame_identity import FrameIdentity
+from sensors.reconciliation.sensor_store.frame_reads import read_thingsboard_frames
 
 
 class _Cursor:

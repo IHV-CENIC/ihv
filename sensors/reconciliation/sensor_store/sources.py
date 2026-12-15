@@ -4,7 +4,7 @@ Every sensor-store reconciler starts from a parity report that names devices by
 name and DevEUI, and must resolve each one to a ThingsBoard device record before it
 can read frames or telemetry. This module owns that resolution and the
 frame-counter key the frame reads need. Frame reads themselves belong to
-:mod:`sensors.reconciliation.sensor_store_frame_reads`.
+:mod:`sensors.reconciliation.sensor_store.frame_reads`.
 """
 
 from __future__ import annotations

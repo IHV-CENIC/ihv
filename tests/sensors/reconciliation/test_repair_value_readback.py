@@ -9,10 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from sensors.reconciliation import (
-    reconcile_sensor_store_parity,
-    sensor_store_connections,
-)
+from sensors.reconciliation import reconcile_sensor_store_parity
+from sensors.reconciliation.sensor_store import connections
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -84,8 +82,8 @@ def _run_diagnostic(monkeypatch, name, case):
         return original_read(path, *args, **kwargs)
 
     monkeypatch.setattr(Path, "read_text", read)
-    monkeypatch.setattr(sensor_store_connections, "connect_thingsboard", lambda: tb)
-    monkeypatch.setattr(sensor_store_connections, "connect_map_postgres", connect_pg)
+    monkeypatch.setattr(connections, "connect_thingsboard", lambda: tb)
+    monkeypatch.setattr(connections, "connect_map_postgres", connect_pg)
     monkeypatch.setattr(reconcile_sensor_store_parity, "plan_thingsboard_repairs", plan)
     output = StringIO()
     error = None

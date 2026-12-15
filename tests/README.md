@@ -884,12 +884,14 @@ authorization before body parsing, declared and actual body limits, and the watc
 Point-assignment review branches bind their common evidence once to the payload builder.
 Spatial regressions preserve method labels, reasons, suggestions, and complete report evidence.
 
-Sensor-store frame reads live in `sensor_store_frame_reads.py`. Parity and payload-repair
-consumers import the readers directly; parity auditing does not export those functions.
+Sensor-store frame reads live in `sensors/reconciliation/sensor_store/frame_reads.py`. Parity
+and payload-repair consumers import the readers directly; parity auditing does not export those
+functions.
 
-PostgreSQL payload-repair writes live in `thingsboard_payload_repair_writes.py`. The reconciler
-owns approval and post-write verification. Writer tests cover one transaction across batches,
-exact packet guards, and failure propagation when a later batch does not update every row.
+PostgreSQL payload-repair writes live in `sensors/reconciliation/thingsboard_repair/writes.py`.
+The reconciler owns approval and post-write verification. Writer tests cover one transaction
+across batches, exact packet guards, and failure propagation when a later batch does not update
+every row.
 
 Paper indexing tests keep child and parent metadata aligned while checking independent token
 windows and chunk ID namespaces. Mocked upserts verify parent-before-child ordering and shared

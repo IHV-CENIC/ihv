@@ -2,8 +2,8 @@
 
 import pytest
 
-from sensors.reconciliation import sensor_store_parity
-from sensors.reconciliation.sensor_store_frame_identity import (
+from sensors.reconciliation.sensor_store import parity
+from sensors.reconciliation.sensor_store.frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
@@ -51,13 +51,13 @@ def test_frame_parity_does_not_reuse_one_candidate_or_cross_boundary() -> None:
     assert postgres_only == [FrameIdentity(2_000, 3)]
     with pytest.raises(ValueError, match="non-negative"):
         match_frame_identities([], [], tolerance_ms=-1)
-    assert not hasattr(sensor_store_parity, "FrameIdentity")
-    assert not hasattr(sensor_store_parity, "match_frame_identities")
-    assert not hasattr(sensor_store_parity, "_read_thingsboard_payload_digests")
-    assert not hasattr(sensor_store_parity, "_read_postgres_payload_digests")
-    assert not hasattr(sensor_store_parity, "parse_timestamp")
-    assert not hasattr(sensor_store_parity, "read_thingsboard_frames")
-    assert not hasattr(sensor_store_parity, "read_postgres_frames")
+    assert not hasattr(parity, "FrameIdentity")
+    assert not hasattr(parity, "match_frame_identities")
+    assert not hasattr(parity, "_read_thingsboard_payload_digests")
+    assert not hasattr(parity, "_read_postgres_payload_digests")
+    assert not hasattr(parity, "parse_timestamp")
+    assert not hasattr(parity, "read_thingsboard_frames")
+    assert not hasattr(parity, "read_postgres_frames")
 
 
 def test_frame_parity_prefers_the_earlier_frame_on_an_equal_distance_tie() -> None:

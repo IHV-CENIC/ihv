@@ -3,11 +3,11 @@ import json
 import os
 from pathlib import Path
 from psycopg2.extras import register_uuid
-from sensors.reconciliation.sensor_store_connections import (
+from sensors.reconciliation.sensor_store.connections import (
     connect_map_postgres,
     connect_thingsboard,
 )
-from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store.sources import ThingsBoardSourceIndex
 from sensors.chirpstack.local_archive.payloads import _best_rx_value
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_telemetry_batches import iter_telemetry_batches

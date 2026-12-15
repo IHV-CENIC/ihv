@@ -8,8 +8,8 @@ from dataclasses import dataclass, field
 import hashlib
 from typing import Any
 
-from sensors.reconciliation import sensor_store_payload_reads as payload_reads
-from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation.sensor_store import payload_reads
+from sensors.reconciliation.sensor_store.frame_identity import FrameIdentity
 
 
 _SAMPLE_LIMIT = 5

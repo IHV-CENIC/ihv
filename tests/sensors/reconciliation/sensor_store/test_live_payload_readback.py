@@ -8,13 +8,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from sensors.reconciliation import sensor_store_connections, sensor_store_frame_reads
-from sensors.reconciliation import sensor_store_sources
+from sensors.reconciliation.sensor_store import connections, frame_reads
+from sensors.reconciliation.sensor_store import sources
 from sensors.thingsboard import ts_kv
-from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation.sensor_store.frame_identity import FrameIdentity
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 SCRIPTS = {
     "fleet": "sensors/thingsboard/diagnostics/thingsboard_fleet_recovery/live-values.py",
     "rollout": "sensors/thingsboard/diagnostics/thingsboard_root_cause/verify-rollout.py",
@@ -100,15 +100,13 @@ def _run_diagnostic(monkeypatch, name, defect):
         trace.append(("clock",))
         return stamp / 1000 + 180
 
-    monkeypatch.setattr(sensor_store_connections, "connect_thingsboard", connect_tb)
-    monkeypatch.setattr(sensor_store_connections, "connect_map_postgres", connect_pg)
-    monkeypatch.setattr(
-        sensor_store_sources.ThingsBoardSourceIndex, "from_connection", source_index
-    )
+    monkeypatch.setattr(connections, "connect_thingsboard", connect_tb)
+    monkeypatch.setattr(connections, "connect_map_postgres", connect_pg)
+    monkeypatch.setattr(sources.ThingsBoardSourceIndex, "from_connection", source_index)
     monkeypatch.setattr(ts_kv, "frame_counter_key_id", frame_key)
     monkeypatch.setattr("time.time", now)
     monkeypatch.setattr(
-        sensor_store_frame_reads,
+        frame_reads,
         "read_thingsboard_frames",
         lambda *_args, **_kwargs: [] if defect == "window" else [FrameIdentity(stamp, 42)],
     )

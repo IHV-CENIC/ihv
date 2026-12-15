@@ -26,12 +26,12 @@ from sensors.reconciliation.reconcile_thingsboard_only_frames import (
 from sensors.reconciliation.reconcile_thingsboard_payload_fields import (
     reconcile_thingsboard_payload_fields,
 )
-from sensors.reconciliation.sensor_store_connections import (
+from sensors.reconciliation.sensor_store.connections import (
     connect_map_postgres,
     connect_thingsboard,
     secret_value,
 )
-from sensors.reconciliation.sensor_store_parity import audit_sensor_store_parity
+from sensors.reconciliation.sensor_store.parity import audit_sensor_store_parity
 from sensors.influxdb.sensor_notebook import DEFAULT_BUCKET, DEFAULT_ORG
 from ingestion.sensors.repository import SensorRepository
 from common.io.file_hashes import sha256_file

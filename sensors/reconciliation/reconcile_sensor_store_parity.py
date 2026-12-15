@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from sensors.reconciliation.payload_scalars import is_scalar_value
-from sensors.reconciliation.sensor_store_sources import ThingsBoardSourceIndex
+from sensors.reconciliation.sensor_store.sources import ThingsBoardSourceIndex
 from sensors.thingsboard.thingsboard_auth import (
     load_authenticated_session,
 )

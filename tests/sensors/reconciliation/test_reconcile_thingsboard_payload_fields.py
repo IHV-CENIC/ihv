@@ -7,14 +7,14 @@ from typing import Any
 import pytest
 
 import sensors.reconciliation.reconcile_thingsboard_payload_fields as repair
-import sensors.reconciliation.thingsboard_payload_repair_plan as repair_plan
-import sensors.reconciliation.thingsboard_payload_repair_writes as repair_writes
-from sensors.reconciliation.thingsboard_payload_repair_plan import (
+import sensors.reconciliation.thingsboard_repair.plan as repair_plan
+import sensors.reconciliation.thingsboard_repair.writes as repair_writes
+from sensors.reconciliation.thingsboard_repair.plan import (
     PostgresPayloadRepairCandidate,
     PostgresPayloadRow,
     plan_postgres_payload_repairs,
 )
-from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation.sensor_store.frame_identity import FrameIdentity
 
 
 def test_plan_adds_only_missing_postgres_scalar_on_exact_packet() -> None:

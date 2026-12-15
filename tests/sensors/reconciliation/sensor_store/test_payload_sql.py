@@ -4,7 +4,7 @@ import json
 
 import psycopg2
 
-from sensors.reconciliation import sensor_store_payload_reads as reads
+from sensors.reconciliation.sensor_store import payload_reads as reads
 from tests.support.postgres_runtime_test_support import postgres_socket as postgres_socket
 
 

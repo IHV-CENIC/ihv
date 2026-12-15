@@ -10,8 +10,8 @@ import math
 from typing import Any
 
 from sensors.reconciliation.payload_scalars import ScalarValue, is_scalar_value
-from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
-from sensors.reconciliation import thingsboard_payload_repair_plan as repair_plan
+from sensors.reconciliation.sensor_store.frame_identity import FrameIdentity
+from sensors.reconciliation.thingsboard_repair import plan as repair_plan
 from sensors.thingsboard import ts_kv
 
 

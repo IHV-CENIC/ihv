@@ -11,7 +11,7 @@ from typing import Any
 
 from psycopg2.extras import execute_values
 
-from sensors.reconciliation import thingsboard_payload_repair_plan as repair_plan
+from sensors.reconciliation.thingsboard_repair import plan as repair_plan
 from common.postgres.json_adapter import json_adapter
 
 

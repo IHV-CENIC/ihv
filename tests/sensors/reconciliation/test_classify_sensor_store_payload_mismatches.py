@@ -3,15 +3,15 @@
 import pytest
 
 from sensors.reconciliation import classify_sensor_store_payload_mismatches as classifier
-from sensors.reconciliation import sensor_store_sources
+from sensors.reconciliation.sensor_store import sources
 
 from sensors.reconciliation.classify_sensor_store_payload_mismatches import (
     classify_sensor_store_payload_mismatches,
 )
-from sensors.reconciliation.sensor_store_payload_classification import (
+from sensors.reconciliation.sensor_store.payload_classification import (
     classify_matched_payload_values,
 )
-from sensors.reconciliation.sensor_store_frame_identity import FrameIdentity
+from sensors.reconciliation.sensor_store.frame_identity import FrameIdentity
 
 
 def _pair() -> list[tuple[FrameIdentity, FrameIdentity]]:
@@ -284,9 +284,7 @@ def classify_seams(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
         "tb_values": {},
         "pg_values": {"data_temperature": {(1_000, 0): ["n:21.5"]}},
     }
-    monkeypatch.setattr(
-        sensor_store_sources, "read_thingsboard_devices", lambda _c: state["devices"]
-    )
+    monkeypatch.setattr(sources, "read_thingsboard_devices", lambda _c: state["devices"])
     monkeypatch.setattr(
         classifier, "read_thingsboard_frames", lambda _c, **_k: state["tb_frames"]
     )

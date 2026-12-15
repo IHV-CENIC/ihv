@@ -1232,8 +1232,9 @@ Fleet recovery splits across direct owners:
 - `sensors/replay/fleet/planning.py` owns safe frame-counter correlation and missing-point
   selection.
 - `common.values.time_helpers` owns direct shared RFC 3339 and Unix-millisecond rendering.
-- `sensor_store_payload_reads.py` shares frame conversion and payload grouping across both
-  stores. Readers retain their key mappings; only ThingsBoard skips null encoded values.
+- `sensors/reconciliation/sensor_store/payload_reads.py` shares frame conversion and payload
+  grouping across both stores. Readers retain their key mappings; only ThingsBoard skips null
+  encoded values.
 - `payload_scalars.py` owns shared repair-safe scalar semantics, including scalar admission for
   sensor-store parity projection. The projection retains null skipping and key-conflict checks.
 - `sensors/replay/fleet/execution.py` owns matched-source composition inside its
@@ -1280,30 +1281,33 @@ modules are import-only libraries and cannot be launched as workstation CLIs. Th
 cluster DNS, non-root/read-only filesystem controls, and read-only database transactions. An
 apply also requires an approved report SHA-256. ThingsBoard writes require the separately
 mounted API Secret. PostgreSQL payload additions instead require an explicit device and key
-plus the exact live candidate-plan SHA-256 and value count. The `sensor_store_sources` module
-owns the ThingsBoard source lookup every reconciler starts from. Its `ThingsBoardSourceIndex`
-resolves a parity device by DevEUI first and by name second. The `f_cnt` key that the frame
-reads join on comes from `sensors.thingsboard.ts_kv.frame_counter_key_id`. No reconciler builds
-its own device index. `sensor_store_frame_identity` owns ordered frame records,
+plus the exact live candidate-plan SHA-256 and value count. The
+`sensors.reconciliation.sensor_store.sources` module owns the ThingsBoard source lookup every
+reconciler starts from. Its `ThingsBoardSourceIndex` resolves a parity device by DevEUI first
+and by name second. The `f_cnt` key that the frame reads join on comes from
+`sensors.thingsboard.ts_kv.frame_counter_key_id`. No reconciler builds its own device index.
+`sensors.reconciliation.sensor_store.frame_identity` owns ordered frame records,
 counter-reset-aware nearest matching, timestamp tolerance, and frame report projection for
-parity, classification, and both repair directions. `sensor_store_payload_reads` owns
-ThingsBoard/PostgreSQL payload reads and cross-store key aliases.
-`sensor_store_payload_queries` owns shared canonical-value expressions, multiset digest SQL,
-and source-specific query filters. `sensor_store_parity` retains frame reads and audit
-assembly. `sensor_store_payload_classification` owns packet-pair value classification, redacted
-samples, and repair decisions. `classify_sensor_store_payload_mismatches` retains live source
-discovery, reads, parity-drift rejection, and report assembly.
-`thingsboard_payload_repair_plan` owns pure repair records, selected report scope,
-missing/equal/conflict classification, value-bound hashing, and redacted samples.
-`thingsboard_payload_repair_reads` owns bounded SQL, exact packet readback, cursor lifetime,
-and scalar validation. `thingsboard_payload_repair_writes` owns transactional no-overwrite
-writes. `reconcile_thingsboard_payload_fields` coordinates readers, planning, approval checks,
-writes, and post-write re-planning. `postgres_payload_repair_plan` owns count-based
-authoritative-key selection and matched scalar additions in the reverse direction for frames
-already selected as missing the target key. Existing keys are excluded by the frame query. Each
-query carries one selected scalar directly to the planner, which adds the telemetry key when it
-builds output records. `reconcile_postgres_payload_fields` retains source reads, batched
-ThingsBoard writes, and retry policy. Neither reconciler re-exports its planning surface.
+parity, classification, and both repair directions.
+`sensors.reconciliation.sensor_store.payload_reads` owns ThingsBoard/PostgreSQL payload reads
+and cross-store key aliases. `sensors.reconciliation.sensor_store.payload_queries` owns shared
+canonical-value expressions, multiset digest SQL, and source-specific query filters.
+`sensors.reconciliation.sensor_store.parity` retains frame reads and audit assembly.
+`sensors.reconciliation.sensor_store.payload_classification` owns packet-pair value
+classification, redacted samples, and repair decisions.
+`classify_sensor_store_payload_mismatches` retains live source discovery, reads, parity-drift
+rejection, and report assembly. `sensors.reconciliation.thingsboard_repair.plan` owns pure
+repair records, selected report scope, missing/equal/conflict classification, value-bound
+hashing, and redacted samples. `sensors.reconciliation.thingsboard_repair.reads` owns bounded
+SQL, exact packet readback, cursor lifetime, and scalar validation.
+`sensors.reconciliation.thingsboard_repair.writes` owns transactional no-overwrite writes.
+`reconcile_thingsboard_payload_fields` coordinates readers, planning, approval checks, writes,
+and post-write re-planning. `postgres_payload_repair_plan` owns count-based authoritative-key
+selection and matched scalar additions in the reverse direction for frames already selected as
+missing the target key. Existing keys are excluded by the frame query. Each query carries one
+selected scalar directly to the planner, which adds the telemetry key when it builds output
+records. `reconcile_postgres_payload_fields` retains source reads, batched ThingsBoard writes,
+and retry policy. Neither reconciler re-exports its planning surface.
 `reconcile_thingsboard_only_frames` keeps its two drift guards named and separately tested:
 `reported_frame_identities` rejects malformed or duplicate parity entries, and
 `recovered_packets` refuses to plan when the recovered identities no longer match the frozen

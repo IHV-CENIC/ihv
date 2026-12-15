@@ -7,14 +7,14 @@ import os
 from datetime import datetime, timezone
 from typing import Any
 
-from sensors.reconciliation.sensor_store_frame_identity import (
+from sensors.reconciliation.sensor_store.frame_identity import (
     FrameIdentity,
     match_frame_identities,
 )
-from sensors.reconciliation.sensor_store_frame_reads import read_thingsboard_frames
+from sensors.reconciliation.sensor_store.frame_reads import read_thingsboard_frames
 from common.values.time_helpers import rfc3339_timestamp_ms as parse_timestamp
 
-from sensors.reconciliation.sensor_store_connections import (
+from sensors.reconciliation.sensor_store.connections import (
     connect_map_postgres,
     connect_thingsboard,
 )

@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 from psycopg2.extras import register_uuid
-from sensors.reconciliation.sensor_store_connections import (
+from sensors.reconciliation.sensor_store.connections import (
     connect_map_postgres,
     connect_thingsboard,
 )
