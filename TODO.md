@@ -558,7 +558,11 @@ done.
   Two West CephFS volumes stalled on other nodes near 05:30 UTC. Central Ceph still reports
   slow operations. Namespace access cannot read the CSI node plugin or Ceph logs. The note for
   the admins now has the end time. Wait for us to report the answer from the admins. If the
-  stall returns, add its window to the note.
+  stall returns, add its window to the note. It returned on West CephFS from about 02:00 UTC on
+  December 15, after 32 of 318 West OSDs went down at 00:07 UTC with `PG_AVAILABILITY`. New
+  Pods on four West CephFS volumes wait on six nodes, and `ihv-mcp` has had no ready replica
+  since 02:01 UTC. The note has this window. Add its end time.
+  [December 15 record](tmp/tasks/dev/west-ceph-osd-outage-1215/README.md)
   [Stall record](tmp/tasks/dev/influx-central-mount-1203/README.md#end-of-the-stall) and
   [note for the admins](tmp/tasks/dev/influx-central-mount-1203/nrp-admin-note.md) Blocker:
   only the NRP admins can read the CSI node plugin and Ceph logs. We must report the answer
