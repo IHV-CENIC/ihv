@@ -79,8 +79,11 @@ RUN case "$(dpkg --print-architecture)" in \
     && aws --version \
     && rm -rf /tmp/aws /tmp/awscliv2.zip /tmp/awscliv2.sha256
 
+# The guided matching and held-out audit stages use NumPy. The planned admission stage uses Pillow.
 RUN PIP_ROOT_USER_ACTION=ignore python3 -m pip install --break-system-packages --no-cache-dir \
-    pyyaml==6.0.3
+    pyyaml==6.0.3 \
+    numpy==2.5.5 \
+    pillow==13.0.0
 
 # Build context is `splat/` (the checked-in in-cluster image-build workflow stages it there).
 COPY configs/colmap.yaml /opt/splat/configs/colmap.yaml
@@ -105,6 +108,10 @@ RUN python3 -m splat.scripts.extract_video_frames --help >/dev/null \
     && python3 -m splat.scripts.colmap_model_delta --help >/dev/null \
     && python3 -m ingestion.workflows.splat_camera_registration --help >/dev/null \
     && python3 -m ingestion.workflows.splat_geometry --help >/dev/null \
+    && python3 -m ingestion.workflows.splat_guided_matching --help >/dev/null \
+    && python3 -m ingestion.workflows.splat_fixed_pose --help >/dev/null \
+    && python3 -m ingestion.workflows.splat_holdout_audit --help >/dev/null \
+    && python3 -c "import PIL.Image" \
     && python3 -c "import ctypes, os; assert ctypes.CDLL(os.environ['SPLAT_PROJECTION_LIBRARY']).splat_projection_abi() == 1"
 
 RUN chmod +x /opt/splat/bin/run_colmap.sh /opt/splat/scripts/extract_video_frames.py

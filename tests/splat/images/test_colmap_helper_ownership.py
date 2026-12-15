@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tarfile
 
+import numpy
+
 
 ROOT = Path(__file__).parents[3]
 RUNNER_ROOT = ROOT / "splat/images/colmap-runner"
@@ -191,6 +193,29 @@ def test_colmap_archive_restages_and_runs_without_mcp(tmp_path: Path) -> None:
     )
     assert geometry_cli.returncode == 0, geometry_cli.stderr
     assert "model output" in geometry_cli.stdout
+
+    # The image installs NumPy. -S drops site packages, so add back the folder with NumPy.
+    # It holds no checkout module, so each stage import must come from the staged context.
+    numpy_site = Path(numpy.__file__).parents[1]
+    stage_env = {
+        "PATH": os.environ["PATH"],
+        "PYTHONPATH": f"{staged / 'python'}{os.pathsep}{numpy_site}",
+    }
+    for module, flag in (
+        ("splat_guided_matching", "--direction"),
+        ("splat_fixed_pose", "--max-rotation-deg"),
+        ("splat_holdout_audit", "--name-pattern"),
+    ):
+        stage_cli = subprocess.run(
+            [sys.executable, "-S", "-m", f"ingestion.workflows.{module}", "--help"],
+            cwd=staged.parent,
+            env=stage_env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        assert stage_cli.returncode == 0, stage_cli.stderr
+        assert flag in stage_cli.stdout
 
 
 def test_colmap_runner_bakes_the_strict_projection_helper(tmp_path: Path) -> None:

@@ -41,7 +41,11 @@ cp "$source_root/common/config/__init__.py" "$destination/python/common/config/_
 cp "$source_root/common/io/subprocess_helpers.py" "$destination/python/common/io/subprocess_helpers.py"
 mkdir -p "$destination/python/ingestion/workflows"
 cp "$source_root/ingestion/workflows/splat_camera_registration.py" \
+    "$source_root/ingestion/workflows/splat_colmap_inputs.py" \
+    "$source_root/ingestion/workflows/splat_fixed_pose.py" \
     "$source_root/ingestion/workflows/splat_geometry.py" \
+    "$source_root/ingestion/workflows/splat_guided_matching.py" \
+    "$source_root/ingestion/workflows/splat_holdout_audit.py" \
     "$source_root/ingestion/workflows/splat_projection.c" \
     "$destination/python/ingestion/workflows/"
 cp "$destination/images/colmap-runner/Dockerfile" "$destination/Dockerfile"

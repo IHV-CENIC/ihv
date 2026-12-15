@@ -22,6 +22,8 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
                 "AWS_CLI_X86_64_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8",
                 "AWS_CLI_AARCH64_SHA256=f2eb71f9a9412d51670cd7f2f383691262c5c5f0646be60369499e6a9aaa7168",
                 "pyyaml==6.0.3",
+                "numpy==2.5.5",
+                "pillow==13.0.0",
             ),
         ),
         (

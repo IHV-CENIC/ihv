@@ -195,8 +195,11 @@ done.
         `ingestion/workflows/splat_guided_matching.py`, and the fixed-pose check in
         `splat_fixed_pose.py`. On the persisted B North database the matching stage adds the
         same 128 pairs and 39,748 matches as the December 14 run, with identical rows.
+  - [/] NumPy 2.5.5 and Pillow 13.0.0 in `colmap-runner`, with the guided matching, fixed-pose
+    and held-out audit modules in the image. The image build runs each stage CLI. Build the
+    image and record its digest.
   - [ ] Add `guided`, `triangulate`, `admit` and `screen` phases to the Dagster COLMAP phase
-        chain, with NumPy in the phase runner image. The Dagster projection names images
+        chain, on the new `colmap-runner` image. The Dagster projection names images
         `view-NN/frame_NNNNNN.jpg`, but the screen reads the split and the capture from the
         name. So this needs the role names of the projection subtask and the admission module
         first.

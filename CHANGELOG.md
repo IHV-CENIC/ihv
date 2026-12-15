@@ -2,6 +2,9 @@
 
 ## 2026-12-15
 
+- The `colmap-runner` image installs NumPy 2.5.5 and Pillow 13.0.0 and carries the guided
+  matching, fixed-pose and held-out audit stages. The image build runs each stage CLI, and a
+  test runs them from the staged context with only NumPy added.
 - The i360 projection takes a pitch for each face, and the COLMAP rig follows each face's yaw
   and pitch. `splat_video_frames` takes `--yaws` and `--pitches`. A plan with the default faces
   keeps its earlier binding, so published batches still resume. Native FFmpeg tests check the
