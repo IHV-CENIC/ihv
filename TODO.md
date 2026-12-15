@@ -55,13 +55,16 @@ done.
   - [x] Make bisync move deleted and replaced files into holding folders. The runner passes
         `--backup-dir1` and `--backup-dir2` for `IHV-UPLOAD-HOLD/bisync/<run stamp>/` on each
         volume. On the Mac since 18:43 UTC on December 14, and the first run exited 0.
-  - [/] Replace the two-way Nextcloud client with a one-way rclone push from the Mac Studio.
-    The push holds removed server files in a dated folder, and a server-only file raises an
-    alert. The app password is in `~/.config/ihv/nextcloud-push.env` on the Mac since
-    December 15. The push agent and its `nextcloud-push` watchdog check are in the code. The
-    client is quit with both folders paused since 05:49 UTC on December 15.
-    [Review](tmp/tasks/storage/no-media-loss-1214/mac/nextcloud-push-review.md) Next: check the
-    first sync, install the agent, and deploy the watchdog.
+  - [x] Replace the two-way Nextcloud client with a one-way rclone push from the Mac Studio.
+        The push holds removed server files in a dated folder, and a server-only file raises an
+        alert. The client is quit with both folders paused since 05:49 UTC on December 15. The
+        second sync found both shares equal to the Mac, and `com.ihv.nextcloud-push` and the
+        `nextcloud-push` watchdog check run since 06:49 UTC.
+        [Review](tmp/tasks/storage/no-media-loss-1214/mac/nextcloud-push-review.md) and
+        [deploy](tmp/tasks/storage/no-media-loss-1214/mac/nextcloud-push-deploy.log)
+  - [ ] Find why Nextcloud answers 403 when it finishes a 3.5 GiB chunked upload. On December
+        15 the first sync counted that error, but the file was whole on the server. A share sync
+        that fails waits one day for its next attempt, and the watchdog check fails until then.
   - [ ] Alert when a daily sync replaces a server file version that the Mac never had. Today
         the sync holds the old server version of a changed file without an alert. The known
         paths need each version's size and modification time for this check.

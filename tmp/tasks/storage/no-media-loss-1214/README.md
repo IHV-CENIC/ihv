@@ -135,3 +135,9 @@ moves the old file into a holding folder on the same volume.
   on the Mac. A size check and a dry run of the push found each share equal to the Mac trees,
   apart from 4 files with a different modification time. No file is only on the server.
   [Review](mac/nextcloud-push-review.md)
+- December 15, 06:49 UTC: the Nextcloud client is quit with both folders paused, and
+  `com.ihv.nextcloud-push` runs every 10 minutes. The first sync held the 4 older server
+  versions in `IHV-PUSH-HOLD/`. Nextcloud answered 403 when one 3.5 GiB upload finished, but a
+  download check found the server copy equal to the Mac. The second sync found every file
+  equal, and the `nextcloud-push` watchdog check passes.
+  [Deploy](mac/nextcloud-push-deploy.log)

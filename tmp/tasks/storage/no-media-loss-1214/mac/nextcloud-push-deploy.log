@@ -1,0 +1,96 @@
+# Nextcloud one-way push cutover on the Mac Studio, December 15 (times UTC)
+
+## Client cutover
+
+05:49:47 the Nextcloud desktop client quit. Both folders paused (0\Folders\1\paused=true,
+0\Folders\2\paused=true) and launchOnSystemStartup=false. Config backup:
+~/.local/share/ihv/backups/nextcloud-cutover-20261215/nextcloud.cfg.before
+
+## First sync: --sync-now from payload 1f6ee77c, 05:49:57 to 06:32:39
+
+nextcloud push failing pushed=0
+IHV-UPLOAD[unchanged=507792 uploaded=0 replaced=2 held=0 errors=0 server_only=0]
+IHV[unchanged=370515 uploaded=0 replaced=2 held=0 errors=1 server_only=0]
+
+IHV-UPLOAD replaced (old server versions held):
+* _reference/sensor-reference/SE0X-LS soil sensor quad/Photos/DR-SE-6P.jpg
+* _reference/sensor-reference/SE0X-LS soil sensor quad/Firmware/SE0X-LB v1.0/in865.bin
+IHV replaced (old server versions held, same size, July 3 times on the server):
+* SORTED/UGCS/Ca-Cc/2026-07-03/m3m/DJI_202607031423_008/DJI_20260703144056_0003_F_point519.MP4
+* SORTED/UGCS/Ca-Cc/2026-07-03/m3m/DJI_202607031452_009/DJI_20260703145643_0001_D_point2.MP4
+! SORTED/UGCS/Ca-Cc/2026-07-03/m3m/DJI_202607031452_009/DJI_20260703145643_0001_D_point2.MP4
+  ERROR: finalize chunked upload failed ... Sabre\DAV\Exception\Forbidden: 403 Forbidden
+  ERROR: webdav root 'IHV': not deleting files as there were IO errors
+
+## Server state after the 403
+
+Server IHV/.../point2.MP4: 3761242641 bytes, 2026-09-19 14:45:00, same as the Mac.
+Server IHV/.../point519.MP4: 3236004091 bytes, 2026-09-19 14:37:35, same as the Mac.
+IHV-PUSH-HOLD/IHV-UPLOAD/20261215T054958Z/: DR-SE-6P.jpg 869277, in865.bin 79200
+IHV-PUSH-HOLD/IHV/20261215T054958Z/: point2.MP4 3761242641 (2026-07-03 14:03:45),
+  point519.MP4 3236004091 (2026-07-03 13:47:59)
+SHA-1 server = Mac: point2 a506134e81716f7cca141cdb9675cea63e5cf9db,
+  point519 bf33052661a75c2780922d7542d663be39fd4518
+rclone check --download of point2, 06:34:28 to 06:34:55: 0 differences, 1 matching file.
+So Nextcloud finished the point2 upload and then answered 403.
+
+## Second sync: --sync-now from payload 1f6ee77c, 06:35:12 to 06:48:40
+
+nextcloud push ok pushed=0
+IHV[unchanged=370517 uploaded=0 replaced=0 held=0 errors=0 server_only=0]
+IHV-UPLOAD[unchanged=507794 uploaded=0 replaced=0 held=0 errors=0 server_only=0]
+state: status=ok, both shares last_sync_at=2026-12-15T06:35:12.991604+00:00
+
+## Agent install
+
+checkout: 429a1ac84 Add the guided B North retrain to the viewer and close its item
+backup: /Users/ihv/.local/share/ihv/backups/reinstall-20261215-nextcloud-push (96 payload files, 11 plists)
+agents idle at 2026-12-15T06:48:53Z: bisync=running nightly=not
+Existing env file found: /Users/ihv/.config/ihv/upload.env (not modified)
+Installed plist: /Users/ihv/Library/LaunchAgents/com.ihv.nextcloud-push.plist
+Loaded agent: com.ihv.nextcloud-push
+
+Installation complete.
+
+Existing configuration retained:
+    /Users/ihv/.config/ihv/upload.env
+
+The selected agents were reinstalled with that configuration. No fresh-setup steps are needed.
+nextcloud-push install exit 0 at 2026-12-15T06:48:54Z
+--- payload files changed, added, or removed
+Only in new: run-nextcloud-push.sh
+Only in new/storage/scripts/landing: nextcloud_push.py
+--- other plists unchanged?
+com.ihv.cephfs-mount.plist same
+com.ihv.checksum-audit.plist same
+com.ihv.chirpstack-archive-backup.plist same
+com.ihv.chirpstack-archive-watchdog.plist same
+com.ihv.chirpstack-core-backup.plist same
+com.ihv.chirpstack-service-state-backup.plist same
+com.ihv.external-cluster-monitor.plist same
+com.ihv.ihv-upload-bisync.plist same
+com.ihv.media-landing.plist same
+com.ihv.nightly-upload.plist same
+com.ihv.s3-mount.plist same
+--- agent
+	state = not running
+	program = /Users/ihv/Library/Scripts/ihv/run-nextcloud-push.sh
+	last exit code = (never exited)
+	run interval = 600 seconds
+kickstarted at 2026-12-15T06:48:54Z
+
+First agent run, 06:48:54 to 06:49:03: runs=1, last exit code=0
+nextcloud push ok pushed=0 IHV[... unchanged=370517 ...] IHV-UPLOAD[... unchanged=507794 ...]
+No sync ran: both shares keep last_sync_at 06:35:12, so the next sync is due near 06:05 UTC on
+December 16. Database: landing_mark_ns=1797276644994103809, pushed rows=0,
+known IHV=370517, IHV-UPLOAD=507794.
+
+## Watchdog deploy from ec6ac339 (holds 3d2d3028)
+
+deploy exit 0, no credential in the log.
+Preflight: nextcloud-push ok "nextcloud push status=ok, last success 28s ago, last share
+syncs IHV 849s, IHV-UPLOAD 849s ago". media-landing ok, media-holds ok, media-trash ok,
+media-sidecars ok (not audited yet). nextcloud-temp-files failing: 6 orphaned chunks, which
+wait on our decision.
+launchd run 06:49:36: nextcloud-push ok, last success 41s ago. Only nextcloud-temp-files
+fails.

@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- Cut the Mac Studio over from the two-way Nextcloud client to the one-way push. The client is
+  quit with both folders paused. The first sync held the 4 older server versions in
+  `IHV-PUSH-HOLD/`. Nextcloud answered 403 when one 3.5 GiB upload finished, but a download
+  check found the server copy equal to the Mac. The second sync found every file equal.
+  `com.ihv.nextcloud-push` and the `nextcloud-push` watchdog check run since 06:49 UTC.
 - Pinned and applied Dagster image `295d3fad`, built from `4f2fd2cd`. The review-action stage
   now writes the align script that holds byte-identical duplicates. A smoke Job loaded the
   definitions and ran a generated script with `DRY_RUN=0`, and the webserver and the daemon
