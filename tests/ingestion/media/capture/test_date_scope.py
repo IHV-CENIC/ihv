@@ -3,8 +3,8 @@
 from ingestion.media.capture.date_scope import same_date_capture_files
 from ingestion.media.capture.gallery import publish_report_gallery
 from ingestion.media.media_set_record_options import MediaInspectionReaders
-from ingestion.intake.unsorted_intake import build_unsorted_media_intake_report
-from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
+from ingestion.intake.unsorted.report import build_unsorted_media_intake_report
+from ingestion.intake.unsorted.options import UnsortedIntakeOptions
 from tests.support.capture_gallery_support import gallery_publisher as gallery_publisher
 from tests.support.map_ingestion_unsorted_report_support import object_lister, s3_object
 

@@ -44,7 +44,7 @@ def test_map_intake_uses_the_sorter_owner_without_a_compatibility_module() -> No
     """Keep map intake on the direct sorter owner without restoring a map shim."""
 
     assert not (REPO_ROOT / "ingestion/dji_capture_keys.py").exists()
-    map_source = (REPO_ROOT / "ingestion/intake/unsorted_intake_grouping.py").read_text(
+    map_source = (REPO_ROOT / "ingestion/intake/unsorted/grouping.py").read_text(
         encoding="utf-8"
     )
     sorter_source = (REPO_ROOT / "ingestion/sorter/scan_discovery_policy.py").read_text(

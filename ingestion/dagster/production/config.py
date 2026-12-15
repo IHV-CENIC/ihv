@@ -26,7 +26,7 @@ from ingestion.dagster.config.run_config_helpers import (
 from ingestion.dagster.production.stage_fields import (
     PRODUCTION_STAGE_CONFIG_FIELD_GROUPS as _PRODUCTION_STAGE_CONFIG_FIELD_GROUPS,
 )
-from ingestion.intake.unsorted_intake_options import (
+from ingestion.intake.unsorted.options import (
     DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
 )
 

@@ -11,10 +11,10 @@ from ingestion.media.media_inspection_options import (
     MediaInspectionOptions as _MediaInspectionOptions,
     add_media_inspection_arguments as _add_media_inspection_arguments,
 )
-from ingestion.intake.unsorted_intake import (
+from ingestion.intake.unsorted.report import (
     build_unsorted_media_intake_report as _build_unsorted_media_intake_report,
 )
-from ingestion.intake.unsorted_intake_options import (
+from ingestion.intake.unsorted.options import (
     DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
     DEFAULT_UNSORTED_MEDIA_URI as _DEFAULT_UNSORTED_MEDIA_URI,
     UnsortedIntakeOptions as _UnsortedIntakeOptions,

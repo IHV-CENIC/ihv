@@ -21,8 +21,8 @@ from ingestion.spatial.spatial_capture_geometry import (
     build_capture_geometry,
     points_from_capture_geometry,
 )
-from ingestion.intake.unsorted_intake_extracted_metadata import build_extracted_metadata
-from ingestion.intake.unsorted_intake_paths import (
+from ingestion.intake.unsorted.extracted_metadata import build_extracted_metadata
+from ingestion.intake.unsorted.paths import (
     sorting_destination_prefix,
 )
 from common.io.json_helpers import mapping_or_empty as _mapping

@@ -360,10 +360,10 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/spatial/test_spatial_assignment_owners.py`                            | direct assignment API and record-owner boundaries                                 |
 | `ingestion/catalog/live/test_spatial_boundary_source.py`                         | direct typed PostGIS runtime and KMZ exclusion                                    |
 | `ingestion/spatial/test_spatial_kml.py`                                          | shared KML/KMZ parsing and boundary-loading contracts                             |
-| `ingestion/intake/test_split_candidate_analysis.py`                              | private split-point matching, policy analysis, and complete candidate owner       |
+| `ingestion/intake/split_candidates/test_analysis.py`                             | private split-point matching, policy analysis, and complete candidate owner       |
 | `ingestion/contracts/test_split_candidate_policy.py`                             | split threshold and context filtering policy                                      |
-| `ingestion/intake/test_split_candidates.py`                                      | split sections, overlap, and containment policy                                   |
-| `ingestion/intake/test_split_candidate_routes.py`                                | split route eligibility and field precedence                                      |
+| `ingestion/intake/split_candidates/test_report.py`                               | split sections, overlap, and containment policy                                   |
+| `ingestion/intake/split_candidates/test_routes.py`                               | split route eligibility and field precedence                                      |
 | `ingestion/sorting/test_sorted_split_candidate_plan.py`                          | complete split plans with private media assignment and ordered route-safety gates |
 | `ingestion/catalog/test_sorted_datasets.py`                                      | sorted-media metadata and registration flows                                      |
 | `ingestion/odm/sorted/`                                                          | direct planning, products, physical sources, and RTK evidence                     |
@@ -382,13 +382,13 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/sorting/mismatch/test_preflight.py`                                   | backup order, dry runs, and failure evidence                                      |
 | `ingestion/sorting/mismatch/test_planning.py`                                    | destination, split, and lineage-marker planning                                   |
 | `ingestion/sorting/approval/test_approval.py`                                    | approval selection, planning, workflow, and owners                                |
-| `ingestion/intake/test_unsorted_intake.py`                                       | direct options, orchestration, and CLI boundaries                                 |
-| `ingestion/intake/test_unsorted_intake_cache.py`                                 | optional local and S3 per-set report caching                                      |
-| `ingestion/intake/test_unsorted_intake_metadata.py`                              | file contracts, roles, and source classification                                  |
-| `ingestion/intake/test_unsorted_intake_grouping.py`                              | source grouping and relative-parent ownership                                     |
+| `ingestion/intake/unsorted/test_intake.py`                                       | direct options, orchestration, and CLI boundaries                                 |
+| `ingestion/intake/unsorted/test_cache.py`                                        | optional local and S3 per-set report caching                                      |
+| `ingestion/intake/unsorted/test_metadata.py`                                     | file contracts, roles, and source classification                                  |
+| `ingestion/intake/unsorted/test_grouping.py`                                     | source grouping and relative-parent ownership                                     |
 | `ingestion/intake/test_source_grouping_policy.py`                                | typed sorted/unsorted group-identity ownership                                    |
-| `ingestion/intake/test_unsorted_intake_paths.py`                                 | source identity and set-listing path contracts                                    |
-| `ingestion/intake/test_unsorted_intake_set_record_owners.py`                     | direct set-record owner surfaces                                                  |
+| `ingestion/intake/unsorted/test_paths.py`                                        | source identity and set-listing path contracts                                    |
+| `ingestion/intake/unsorted/test_set_record_owners.py`                            | direct set-record owner surfaces                                                  |
 | `ingestion/dagster/upload_watcher/test_upload_watcher.py`                        | watcher settings, shared text, state, and scaling                                 |
 | `storage/scripts/preupload/test_preupload_reconcile_sorted_plan.py`              | sorted-prefix report input, inventory, planning, and plan audit                   |
 | `storage/scripts/preupload/test_preupload_reconcile_reports.py`                  | report retrieval, URI normalization, and owners                                   |
@@ -420,9 +420,9 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/gps/test_altitude_metadata.py`                                        | shared file/set GPS and altitude summary ownership                                |
 | `ingestion/media/gps_evidence/test_sidecar.py`                                   | GPS sidecar points and metadata summaries                                         |
 | `ingestion/media/gps_evidence/test_sidecar_altitude.py`                          | sidecar altitude format parsing                                                   |
-| `ingestion/intake/test_unsorted_embedded_gps.py`                                 | extraction coordination and record projection                                     |
-| `ingestion/intake/test_unsorted_embedded_gps_cache.py`                           | cache identity and direct S3 transport                                            |
-| `ingestion/intake/test_unsorted_intake_report.py`                                | unsorted-intake reports and review routing                                        |
+| `ingestion/intake/unsorted/test_embedded_gps.py`                                 | extraction coordination and record projection                                     |
+| `ingestion/intake/unsorted/test_embedded_gps_cache.py`                           | cache identity and direct S3 transport                                            |
+| `ingestion/intake/unsorted/test_report.py`                                       | unsorted-intake reports and review routing                                        |
 | `ingestion/review/test_review_table_boundaries.py`                               | review-table row summaries and owner boundaries                                   |
 | `ingestion/review/test_review_table_rendering.py`                                | complete artifact Markdown, route summaries, and compact previews                 |
 | `ingestion/review/test_review_table_split_policy.py`                             | split-row expansion and suppression policy                                        |

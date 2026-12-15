@@ -47,10 +47,10 @@ from ingestion.sorting.set_validation.metadata_coordinates import (
 from ingestion.catalog.live.spatial_boundary_source import (
     SpatialBoundarySnapshot as _SpatialBoundarySnapshot,
 )
-from ingestion.intake.unsorted_embedded_gps_cache import (
+from ingestion.intake.unsorted.embedded_gps_cache import (
     cached_unsorted_embedded_gps_metadata as _cached_unsorted_embedded_gps_metadata,
 )
-from ingestion.intake.unsorted_intake_sets import build_set_records as _build_set_records
+from ingestion.intake.unsorted.sets import build_set_records as _build_set_records
 
 if TYPE_CHECKING:
     from ingestion.sorting.metadata_report.options import MetadataReportOptions

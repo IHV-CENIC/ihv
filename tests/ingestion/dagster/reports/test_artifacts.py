@@ -53,7 +53,7 @@ def test_asset_payload_report_helpers_write_json(
         fake_sorted_report,
     )
     monkeypatch.setattr(
-        "ingestion.intake.unsorted_intake.build_unsorted_media_intake_report",
+        "ingestion.intake.unsorted.report.build_unsorted_media_intake_report",
         fake_unsorted_report,
     )
 

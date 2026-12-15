@@ -19,8 +19,8 @@ from ingestion.intake import (
     asset_organizer,
     single_block_source_grouping_policy,
     spatial_classifier,
-    unsorted_intake_paths,
 )
+from ingestion.intake.unsorted import paths
 from ingestion.kubernetes import kubernetes_job_identity
 from ingestion.media import i360_embedded_metadata, i360_stitch_job_support
 from ingestion.media.gps_evidence import sidecar as sidecar_gps
@@ -364,7 +364,7 @@ def test_map_identity_consumers_use_the_repository_text_owner() -> None:
         sorted_contracts,
         sorted_paths,
         stac_registrar,
-        unsorted_intake_paths,
+        paths,
     ):
         assert consumer._identifier_slug is text_values.identifier_slug
     assert kubernetes_job_identity.kubernetes_slug is text_values.identifier_slug

@@ -15,7 +15,7 @@ from ingestion.storage.sorted_paths import (
     parse_sorted_set_path,
 )
 from ingestion.sorting.approval.manifests import build_sorting_approval_plan
-from ingestion.intake.unsorted_sorting_candidate import build_sorting_candidate
+from ingestion.intake.unsorted.sorting_candidate import build_sorting_candidate
 from storage.scripts.preupload.preupload_reconcile_unsorted_report import (
     load_processed_unsorted_plans,
 )

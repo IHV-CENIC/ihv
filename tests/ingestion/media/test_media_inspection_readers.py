@@ -2,7 +2,7 @@
 
 import pytest
 from ingestion.media import media_set_record_options as owner
-from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
+from ingestion.intake.unsorted.options import UnsortedIntakeOptions
 
 
 @pytest.mark.parametrize("single_selected", [False, True])

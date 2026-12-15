@@ -26,7 +26,7 @@ from ingestion.intake.spatial_classifier import (
 from ingestion.storage.storage_locations import (
     build_storage_location_report as _build_storage_location_report,
 )
-from ingestion.intake.unsorted_intake_options import (
+from ingestion.intake.unsorted.options import (
     DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
 )
 

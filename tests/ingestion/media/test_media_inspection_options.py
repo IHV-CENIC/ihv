@@ -5,7 +5,7 @@ from __future__ import annotations
 from argparse import ArgumentParser
 from pathlib import Path
 
-from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
+from ingestion.intake.unsorted.options import UnsortedIntakeOptions
 from ingestion.media.media_inspection_options import (
     MediaInspectionOptions,
     add_media_inspection_arguments,

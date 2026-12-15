@@ -53,13 +53,13 @@ from ingestion.dagster.review.operator_schemas import (
 from ingestion.dagster.review.operator_schemas import (
     UNSORTED_REVIEW_TABLE_PARALLEL_DEFAULTS as _UNSORTED_DEFAULTS,
 )
-from ingestion.intake.unsorted_intake import (
+from ingestion.intake.unsorted.report import (
     build_unsorted_media_intake_report_for_set as _build_unsorted_report_for_set,
 )
-from ingestion.intake.unsorted_intake import (
+from ingestion.intake.unsorted.report import (
     discover_unsorted_media_intake_sets as _discover_unsorted_sets,
 )
-from ingestion.intake.unsorted_intake import (
+from ingestion.intake.unsorted.report import (
     merge_unsorted_media_intake_reports as _merge_unsorted_reports,
 )
 from ingestion.media.capture.coverage_review import (

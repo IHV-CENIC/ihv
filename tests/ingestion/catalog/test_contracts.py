@@ -66,10 +66,10 @@ def test_i360_source_alias_stays_absent_from_map_policy_owners() -> None:
         "ingestion/catalog/dataset_contracts.py",
         "ingestion/media/i360_embedded_metadata.py",
         "ingestion/spatial/spatial_capture_boundary_policy.py",
-        "ingestion/intake/unsorted_intake_extracted_metadata.py",
-        "ingestion/intake/unsorted_intake_set_record_analysis.py",
+        "ingestion/intake/unsorted/extracted_metadata.py",
+        "ingestion/intake/unsorted/set_record_analysis.py",
         "ingestion/review/review_table_rows.py",
-        "ingestion/intake/split_candidates.py",
+        "ingestion/intake/split_candidates/report.py",
     )
     for source_path in source_paths:
         assert "insta360" not in Path(source_path).read_text(encoding="utf-8")

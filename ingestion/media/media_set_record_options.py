@@ -131,7 +131,7 @@ def build_media_set_record_options(
 
     Returns:
         A :class:`SetRecordOptions` payload ready for
-        :func:`ingestion.intake.unsorted_intake_sets.build_set_records`.
+        :func:`ingestion.intake.unsorted.sets.build_set_records`.
     """
 
     readers = readers or MediaInspectionReaders()

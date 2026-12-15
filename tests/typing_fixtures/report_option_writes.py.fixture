@@ -1,10 +1,10 @@
 from collections.abc import Mapping
 from typing import Any, NamedTuple
 from ingestion.sorting.metadata_report.options import MetadataReportOptions
-from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
+from ingestion.intake.unsorted.options import UnsortedIntakeOptions
 from ingestion.sorting.metadata_report.inventory import SortedMetadataReportInventoryOptions
 from ingestion.sorting.metadata_report.set_cache import SortedSetReportCache
-from ingestion.intake.unsorted_set_report_cache import UnsortedSetReportCacheOptions
+from ingestion.intake.unsorted.set_report_cache import UnsortedSetReportCacheOptions
 from ingestion.media.media_set_record_options import MediaSetRecordOptionsConfig
 from ingestion.media.gps_evidence.embedded import EmbeddedGpsBatchLoader
 from ingestion.media.gps_evidence.embedded_s3 import load_s3_embedded_gps_metadata_batch

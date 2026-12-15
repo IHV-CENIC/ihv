@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- `ingestion/intake/` has two role folders. `intake/unsorted/` holds the 18 unsorted intake
+  modules, with `unsorted/report.py` as the entry point, and `intake/split_candidates/` holds
+  the 4 split-candidate modules. The set classifiers and source grouping stay at the top of
+  `intake/`. The tests moved with their modules, and the ingestion guide describes the folders.
 - The `.replace("Z", "+00:00")` step before `datetime.fromisoformat` is gone from 21 modules,
   because Python 3.11 and later read a final `Z` themselves. Ruff rule FURB162 now stops new
   copies. The Splat trainer runs Python 3.10, so `splat_execution_budget.py` keeps the step,

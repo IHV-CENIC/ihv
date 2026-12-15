@@ -40,13 +40,13 @@ cases carry review reasons forward for routing into the review queue.
 
 ## How unsorted intake uses the classifier
 
-- `ingestion.intake.unsorted_intake_grouping.group_path` groups objects into logical upload
-  sets. I360 captures use their video capture token. Mini files require a supported DJI
-  timestamp/index filename and use its capture token under the parent folder. M3M/DCIM
-  fallbacks still use the camera folder when no explicit DJI set folder is present.
-- `ingestion.intake.unsorted_intake_sets.build_set_records` owns grouped iteration and bounded
-  embedded-GPS budgets. Its direct `unsorted_intake_set_records` owner constructs each
-  reviewable set record, inferring capture dates from folders, filename metadata, embedded
+- `ingestion.intake.unsorted.grouping.group_path` groups objects into logical upload sets. I360
+  captures use their video capture token. Mini files require a supported DJI timestamp/index
+  filename and use its capture token under the parent folder. M3M/DCIM fallbacks still use the
+  camera folder when no explicit DJI set folder is present.
+- `ingestion.intake.unsorted.sets.build_set_records` owns grouped iteration and bounded
+  embedded-GPS budgets. Its direct `ingestion.intake.unsorted.set_records` owner constructs
+  each reviewable set record, inferring capture dates from folders, filename metadata, embedded
   camera metadata, or S3 last-modified time.
 - `ingestion.catalog.live.spatial_boundary_source` loads typed current geometry directly from
   PostGIS, and `ingestion.spatial.spatial_assignment` intersects parsed sidecar or embedded GPS
@@ -56,9 +56,9 @@ cases carry review reasons forward for routing into the review queue.
   `LineString` capture geometry, bounds, and derived footprints.
 - `ingestion.spatial.spatial_record_candidates` projects that geometry and assignment evidence
   into stable dataset-facing spatial records.
-- `ingestion.intake.unsorted_sorting_candidate.build_sorting_candidate` constructs the proposed
+- `ingestion.intake.unsorted.sorting_candidate.build_sorting_candidate` constructs the proposed
   sorted destination prefix and marks sets as `ready` or `needs_review`.
-- `ingestion.intake.unsorted_intake.build_unsorted_media_intake_report` returns those
+- `ingestion.intake.unsorted.report.build_unsorted_media_intake_report` returns those
   candidates in the unsorted intake report.
 
 The intake report helps us decide what to copy into the canonical sorted layout before any
@@ -133,8 +133,8 @@ The current queue categories are:
 ## Related implementation files
 
 - [ingestion/intake/classifier.py](../ingestion/intake/classifier.py)
-- [ingestion/intake/unsorted_intake_sets.py](../ingestion/intake/unsorted_intake_sets.py)
-- [ingestion/intake/unsorted_sorting_candidate.py](../ingestion/intake/unsorted_sorting_candidate.py)
+- [ingestion/intake/unsorted/sets.py](../ingestion/intake/unsorted/sets.py)
+- [ingestion/intake/unsorted/sorting_candidate.py](../ingestion/intake/unsorted/sorting_candidate.py)
 - [ingestion/spatial/spatial_capture_geometry.py](../ingestion/spatial/spatial_capture_geometry.py)
 - [ingestion/spatial/spatial_record_candidates.py](../ingestion/spatial/spatial_record_candidates.py)
 - [ingestion/sorting/approval/manifests.py](../ingestion/sorting/approval/manifests.py)

@@ -114,7 +114,8 @@ invent one block destination before the mission layout is supported.
 
 ### 2. Group objects into logical capture sets
 
-`unsorted_intake_grouping.group_path` determines the set key from the relative object path:
+`ingestion.intake.unsorted.grouping.group_path` determines the set key from the relative object
+path:
 
 - `i360` objects are grouped by the `VID_YYYYMMDD_HHMMSS_XX_NNN` capture token or canonical
   `LRV_YYYYMMDD_HHMMSS_01_NNN.lrv` proxy name. The two-digit video camera token is not part of
@@ -546,25 +547,28 @@ These focused owners implement the behavior in this document:
 - `metadata_report/fanout.py` - per-set discovery, cache routing, construction, and merge
   entrypoints for parallel and selected-set workflows.
 - `ingestion/dagster/production/assets.py` - ordered production stages.
-- `unsorted_intake_options.py` - unsorted source defaults and immutable discovery, extraction,
-  cache, and report settings shared without importing S3 orchestration.
-- `unsorted_intake.py` - S3 discovery, set assembly, per-set caching, and report merging.
-- `unsorted_intake_paths.py` - grouping, source, date, and placeholder destination fields.
-- `unsorted_intake_metadata.py` and `classifier.py` - file evidence and classification.
+- `ingestion/intake/unsorted/options.py` - unsorted source defaults and immutable discovery,
+  extraction, cache, and report settings shared without importing S3 orchestration.
+- `ingestion/intake/unsorted/report.py` - S3 discovery, set assembly, per-set caching, and
+  report merging.
+- `ingestion/intake/unsorted/paths.py` - grouping, source, date, and placeholder destination
+  fields.
+- `ingestion/intake/unsorted/metadata.py` and `classifier.py` - file evidence and
+  classification.
 - `single_block_source_grouping_policy.py` and `single_block_source_grouping.py` - canonical
   readiness, typed sorted/unsorted identity projection, lineage, and assignment policy plus
   source/day/block record projection for I360, iPhone, phone, and glasses.
-- `unsorted_intake_sets.py` - shared media set assembly.
+- `ingestion/intake/unsorted/sets.py` - shared media set assembly.
 - `metadata_report/set_cache.py` - one bound per-set cache scope for source, inventory, content
   options, and boundary revision; identity is recomputed at lookup and publication.
 - `metadata_report/assembly.py` - complete sorted inspection and adaptation, cache annotations,
   validation, and complete report assembly.
-- `unsorted_embedded_gps_records.py` - eligible unsorted file selection plus extracted,
-  oversized, and sidecar-satisfied record metadata.
-- `unsorted_embedded_gps.py` - typed extraction limits, cache coordination, and single/batch
-  loader dispatch without record-policy exports.
-- `unsorted_embedded_gps_cache.py` - shared cache identity, metadata envelopes, local JSON
-  persistence, and local/S3 dispatch for sorted and unsorted extraction.
+- `ingestion/intake/unsorted/embedded_gps_records.py` - eligible unsorted file selection plus
+  extracted, oversized, and sidecar-satisfied record metadata.
+- `ingestion/intake/unsorted/embedded_gps.py` - typed extraction limits, cache coordination,
+  and single/batch loader dispatch without record-policy exports.
+- `ingestion/intake/unsorted/embedded_gps_cache.py` - shared cache identity, metadata
+  envelopes, local JSON persistence, and local/S3 dispatch for sorted and unsorted extraction.
 - `gps_evidence/embedded_cache_s3.py` - reusable bounded boto3 client, cache-URI validation,
   streaming GET cleanup, PUT serialization, and direct-S3 error translation.
 - `set_validation/records.py` and `set_validation/findings.py` - sorted-set grouping and
@@ -598,17 +602,19 @@ These focused owners implement the behavior in this document:
 - `sorted_combination_lineage.py` and `set_validation/duplicate_lineage.py` - reciprocal marker
   indexing, per-record combination state, and duplicate classification over the shared report
   filename contract.
-- `unsorted_sorting_candidate.py` and `sorting_candidates.py` - ready/review status and
-  payload, including the single owner of the needs-review transition that continuation, mixed
-  split, and tiny-capture detection all use to withhold automatic sorting.
+- `ingestion/intake/unsorted/sorting_candidate.py` and `sorting_candidates.py` - ready/review
+  status and payload, including the single owner of the needs-review transition that
+  continuation, mixed split, and tiny-capture detection all use to withhold automatic sorting.
 - `sorted_split_candidate_plan.py` - complete reviewed split plans with private media inventory
   and section assignment, ordered safety gates, sidecar duplication, and lineage.
-- `split_candidate_evidence.py` - shared ordered GPS and capture-group evidence.
-- `split_candidates.py` - complete report eligibility, private point matching and context
-  analysis, section admission, and payload assembly.
-- `split_candidate_sections.py`, `split_candidate_routes.py`, and `split_candidate_policy.py` -
-  shared contiguous sections, independent route-footprint and disconnected-boundary evidence,
-  and tunable thresholds.
+- `ingestion/intake/split_candidates/evidence.py` - shared ordered GPS and capture-group
+  evidence.
+- `ingestion/intake/split_candidates/report.py` - complete report eligibility, private point
+  matching and context analysis, section admission, and payload assembly.
+- `ingestion/intake/split_candidates/sections.py`,
+  `ingestion/intake/split_candidates/routes.py`, and `split_candidate_policy.py` - shared
+  contiguous sections, independent route-footprint and disconnected-boundary evidence, and
+  tunable thresholds.
 - `filename_metadata.py` - capture-token parsing, date/timestamp rendering, and stable
   report-file ordering shared by sorted and unsorted scans, review tables, and split planning.
 - `common.values.text_values` - present optional-value stripping, lowercase ASCII alphanumeric

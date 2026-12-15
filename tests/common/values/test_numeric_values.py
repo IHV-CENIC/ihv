@@ -12,7 +12,10 @@ from ingestion.dagster.production import payloads as production_payloads
 from ingestion.dagster.reports import asset_payloads, writers
 from ingestion.dagster.sorted import registration
 from ingestion.gps import altitude_summaries
-from ingestion.intake import split_candidate_sections, split_candidates
+from ingestion.intake.split_candidates import (
+    sections as split_candidate_sections,
+    report as split_candidates_report,
+)
 from ingestion.media import i360_embedded_metadata
 from ingestion.odm.direct import batch_profiles
 from ingestion.review import review_table_rows
@@ -281,10 +284,10 @@ def test_map_count_consumers_use_repository_numeric_owners() -> None:
         spatial_best_fit,
         split_candidate_policy,
         split_candidate_sections,
-        split_candidates,
+        split_candidates_report,
     ):
         assert consumer._positive_int is numeric_values.positive_int_or_zero
-    for consumer in (spatial_best_fit, split_candidate_sections, split_candidates):
+    for consumer in (spatial_best_fit, split_candidate_sections, split_candidates_report):
         assert consumer._percent is numeric_values.percentage_or_zero
     assert (
         sorted_media_tag_mismatch_values._percentage_or_zero

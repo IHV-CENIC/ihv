@@ -99,7 +99,7 @@ def test_current_gis_runtime_has_no_kmz_reference_adapter() -> None:
         "ingestion/catalog/live/spatial_boundary_source.py",
         "ingestion/sorting/metadata_report/report.py",
         "ingestion/sorting/metadata_report/fanout.py",
-        "ingestion/intake/unsorted_intake.py",
+        "ingestion/intake/unsorted/report.py",
         "ingestion/intake/spatial_classifier.py",
         "ingestion/dagster/config/media_environment.py",
         "ingestion/dagster/sorted/media_defaults.py",

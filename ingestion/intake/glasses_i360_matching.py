@@ -16,7 +16,7 @@ from common.values.geographic_distance import haversine_distance
 from ingestion.media.gps_evidence.summary import gps_file_summary
 from ingestion.gps.gps_coordinates import coerce_nonzero_gps_point
 from ingestion.storage.s3_media_objects import S3MediaObject
-from ingestion.intake.unsorted_intake_set_record_analysis import analyze_set_record
+from ingestion.intake.unsorted.set_record_analysis import analyze_set_record
 from ingestion.media.media_set_record_options import SetRecordOptions
 
 PACIFIC = ZoneInfo("America/Los_Angeles")

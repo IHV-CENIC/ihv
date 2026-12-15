@@ -372,6 +372,13 @@ that skips sources a review action already copied, and `contracts/split_candidat
 holds the split thresholds that review also reads. Sorting builds on intake, so `intake/` never
 imports `sorting/`. `tests/ingestion/test_package_direction.py` guards these directions.
 
+Inside `intake/`, `unsorted/` builds the unsorted intake report: the inventory, capture
+grouping, set records, embedded GPS, the per-set report cache, and the filter for sources that
+a review action already copied. `report.py` is its entry point. `split_candidates/` finds sets
+whose GPS crosses blocks and builds their review sections. The set classifiers, the quality
+flags, the glasses and I360 time matching, and single-block source grouping stay at the top of
+`intake/`.
+
 `sorting/` groups its modules by concept. `mismatch/` builds the sorted-media tag-mismatch
 reports and runs the approved corrections. `metadata_report/` builds the full sorted-media
 metadata report and keeps its per-set cache. `set_validation/` groups sorted sets and builds

@@ -22,8 +22,8 @@ from ingestion.spatial.spatial_record_candidates import (
 )
 from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons
 from common.values.summary_values import sorted_string_counts
-from ingestion.intake.unsorted_intake_options import DEFAULT_SORTED_PREFIX
-from ingestion.intake.unsorted_sorting_candidate import build_sorting_candidate
+from ingestion.intake.unsorted.options import DEFAULT_SORTED_PREFIX
+from ingestion.intake.unsorted.sorting_candidate import build_sorting_candidate
 from common.values.text_values import optional_stripped_text
 from common.io.json_helpers import load_json_object
 

@@ -22,10 +22,10 @@ from ingestion.dagster.config.media_environment import (
 from ingestion.dagster.config.media_environment import (
     embedded_gps_defaults as _embedded_gps_defaults,
 )
-from ingestion.intake.unsorted_intake_options import (
+from ingestion.intake.unsorted.options import (
     DEFAULT_SORTED_PREFIX as _DEFAULT_SORTED_PREFIX,
 )
-from ingestion.intake.unsorted_intake_options import (
+from ingestion.intake.unsorted.options import (
     DEFAULT_UNSORTED_MEDIA_URI as _DEFAULT_UNSORTED_MEDIA_URI,
 )
 

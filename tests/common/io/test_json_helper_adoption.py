@@ -66,9 +66,9 @@ REPOSITORY_TOLERANT_MAPPING_CONSUMERS = (
     "ingestion/sorting/sorted_split_candidate_plan.py",
     "ingestion/contracts/sorting_candidates.py",
     "ingestion/spatial/spatial_set_relations.py",
-    "ingestion/intake/split_candidate_evidence.py",
-    "ingestion/intake/split_candidate_routes.py",
-    "ingestion/intake/split_candidates.py",
+    "ingestion/intake/split_candidates/evidence.py",
+    "ingestion/intake/split_candidates/routes.py",
+    "ingestion/intake/split_candidates/report.py",
     "ingestion/sensors/event_records.py",
 )
 
@@ -81,7 +81,7 @@ MAP_OBJECT_REPORT_READERS = (
     "ingestion/workflows/derivative_planning.py",
     "ingestion/media/i360_stitch_runner.py",
     "ingestion/workflows/pipeline.py",
-    "ingestion/intake/processed_unsorted_sources.py",
+    "ingestion/intake/unsorted/processed_sources.py",
     "ingestion/workflows/publish_service.py",
     "ingestion/review/review_action_alignment.py",
     "ingestion/review/review_actions.py",

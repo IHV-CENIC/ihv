@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from ingestion.media.media_set_record_options import MediaInspectionReaders
 from ingestion.gps.gps_exiftool_parsing import parse_insta360_timed_gps_text
-from ingestion.intake.unsorted_intake import build_unsorted_media_intake_report
-from ingestion.intake.unsorted_intake_options import UnsortedIntakeOptions
+from ingestion.intake.unsorted.report import build_unsorted_media_intake_report
+from ingestion.intake.unsorted.options import UnsortedIntakeOptions
 from tests.support.block_polygon_test_support import h4_block_polygons
 from tests.support.map_ingestion_unsorted_report_support import object_lister, s3_object
 
@@ -169,7 +169,7 @@ def test_real_i360_dump_preserves_utc_sample_endpoints():
 
 def test_parallel_merge_matches_across_partial_reports():
     """The merge sees I360 evidence that the glasses extraction pod cannot see."""
-    from ingestion.intake.unsorted_intake import merge_unsorted_media_intake_reports
+    from ingestion.intake.unsorted.report import merge_unsorted_media_intake_reports
 
     stem = "IHV_UPLOAD/_unsorted/glasses/photo"
     i360 = "IHV_UPLOAD/_unsorted/I360/VID_20260724_123500_00_001.insv"
@@ -280,7 +280,7 @@ def test_native_gps_far_from_the_matched_i360_sample_needs_review(
 
 def test_merge_flags_a_native_gps_conflict_once():
     """A repeated merge keeps one conflict reason for the I360 sample it found."""
-    from ingestion.intake.unsorted_intake import merge_unsorted_media_intake_reports
+    from ingestion.intake.unsorted.report import merge_unsorted_media_intake_reports
 
     stem = "IHV_UPLOAD/_unsorted/glasses/photo"
     i360 = "IHV_UPLOAD/_unsorted/I360/VID_20260723_092316_00_001.insv"

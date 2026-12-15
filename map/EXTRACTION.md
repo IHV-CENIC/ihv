@@ -47,20 +47,19 @@ is requirement/report-first, not a full external-tool execution over every objec
   sorted cache, unsorted cache, and unsorted record option views. Each view retains its
   additional fields; cache signatures and extraction behavior remain with their existing
   owners.
-- `ingestion.intake.unsorted_intake_options` owns the unsorted source defaults and immutable
+- `ingestion.intake.unsorted.options` owns the unsorted source defaults and immutable
   discovery, extraction, cache, and report settings without importing the S3 workflow.
-- `ingestion.intake.unsorted_intake.build_unsorted_media_intake_report` scans
+- `ingestion.intake.unsorted.report.build_unsorted_media_intake_report` scans
   `IHV_UPLOAD/_unsorted/`, groups candidate upload sets, and records per-file metadata.
-- `ingestion.intake.unsorted_intake_metadata.file_record` captures object key, URI, size, ETag,
+- `ingestion.intake.unsorted.metadata.file_record` captures object key, URI, size, ETag,
   last-modified time, filename-derived hints, media role, and extraction requirements.
-- `ingestion.intake.unsorted_intake_set_record_files` owns per-set file construction plus
-  deferred extractor and I360 enrichment, then selects sidecar-first or bounded embedded-GPS
-  handling.
-- `ingestion.intake.unsorted_embedded_gps_records` owns eligible file selection and canonical
+- `ingestion.intake.unsorted.set_record_files` owns per-set file construction plus deferred
+  extractor and I360 enrichment, then selects sidecar-first or bounded embedded-GPS handling.
+- `ingestion.intake.unsorted.embedded_gps_records` owns eligible file selection and canonical
   extracted, oversized, and sidecar-satisfied metadata.
-  `ingestion.intake.unsorted_embedded_gps` owns typed extraction limits, cache coordination,
+  `ingestion.intake.unsorted.embedded_gps` owns typed extraction limits, cache coordination,
   and single/batch loader dispatch without forwarding that record policy.
-- `ingestion.intake.unsorted_intake_set_record_analysis` owns derived capture, classification,
+- `ingestion.intake.unsorted.set_record_analysis` owns derived capture, classification,
   altitude, spatial, split, and sorting evidence. `..._set_records` assembles those direct
   payloads into the stable report envelope.
 - `ingestion.media.extractor.requirements.extraction_requirements` enumerates the planned
@@ -123,9 +122,9 @@ is requirement/report-first, not a full external-tool execution over every objec
   stable fit report, and `ingestion.spatial.spatial_capture_geometry` retains the raw capture
   path and derived footprint. `ingestion.spatial.spatial_record_candidates` separately projects
   that evidence into local dataset-facing records.
-- `ingestion.intake.split_candidates` derives ordered route sections and independently checks
-  each section footprint. `ingestion.sorted_split_media_assignment` inventories media and
-  sidecars, groups capture points, resolves direct and paired section evidence, and reports
+- `ingestion.intake.split_candidates.report` derives ordered route sections and independently
+  checks each section footprint. `ingestion.sorted_split_media_assignment` inventories media
+  and sidecars, groups capture points, resolves direct and paired section evidence, and reports
   unassigned, ambiguous, or empty destinations. `ingestion.sorting.sorted_split_candidate_plan`
   applies route and combination safety gates, duplicates complete sidecars, and emits plaintext
   split-lineage marker plans.
@@ -306,17 +305,17 @@ is requirement/report-first, not a full external-tool execution over every objec
 
 ## Related implementation files
 
-- [ingestion/intake/unsorted_intake_options.py](../ingestion/intake/unsorted_intake_options.py)
-- [ingestion/intake/unsorted_intake.py](../ingestion/intake/unsorted_intake.py)
-- [ingestion/intake/unsorted_intake_set_records.py](../ingestion/intake/unsorted_intake_set_records.py)
-- [ingestion/intake/unsorted_intake_set_record_files.py](../ingestion/intake/unsorted_intake_set_record_files.py)
-- [ingestion/intake/unsorted_intake_set_record_analysis.py](../ingestion/intake/unsorted_intake_set_record_analysis.py)
+- [ingestion/intake/unsorted/options.py](../ingestion/intake/unsorted/options.py)
+- [ingestion/intake/unsorted/report.py](../ingestion/intake/unsorted/report.py)
+- [ingestion/intake/unsorted/set_records.py](../ingestion/intake/unsorted/set_records.py)
+- [ingestion/intake/unsorted/set_record_files.py](../ingestion/intake/unsorted/set_record_files.py)
+- [ingestion/intake/unsorted/set_record_analysis.py](../ingestion/intake/unsorted/set_record_analysis.py)
 - [ingestion/media/extractor/requirements.py](../ingestion/media/extractor/requirements.py)
 - [ingestion/media/extractor/recording_config.py](../ingestion/media/extractor/recording_config.py)
 - [ingestion/media/extractor/object_recording.py](../ingestion/media/extractor/object_recording.py)
 - [ingestion/media/extractor/recording.py](../ingestion/media/extractor/recording.py)
 - [ingestion/media/extractor/output_summary.py](../ingestion/media/extractor/output_summary.py)
-- [ingestion/intake/unsorted_intake_metadata.py](../ingestion/intake/unsorted_intake_metadata.py)
+- [ingestion/intake/unsorted/metadata.py](../ingestion/intake/unsorted/metadata.py)
 - [ingestion/contracts/metadata_file_contracts.py](../ingestion/contracts/metadata_file_contracts.py)
 - [ingestion/media/metadata_report_files.py](../ingestion/media/metadata_report_files.py)
 - [ingestion/sorting/metadata_report/report.py](../ingestion/sorting/metadata_report/report.py)

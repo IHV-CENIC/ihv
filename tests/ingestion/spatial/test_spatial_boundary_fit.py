@@ -58,8 +58,8 @@ def test_spatial_geometry_owners_are_direct() -> None:
 
     direct_consumers = {
         "ingestion/intake/single_block_source_grouping.py": "spatial_capture_geometry",
-        "ingestion/intake/unsorted_intake_set_record_analysis.py": "spatial_capture_geometry",
-        "ingestion/intake/unsorted_intake_extracted_metadata.py": "spatial_record_candidates",
+        "ingestion/intake/unsorted/set_record_analysis.py": "spatial_capture_geometry",
+        "ingestion/intake/unsorted/extracted_metadata.py": "spatial_record_candidates",
     }
     for path, owner in direct_consumers.items():
         source = Path(path).read_text(encoding="utf-8")

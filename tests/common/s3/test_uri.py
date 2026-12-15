@@ -93,7 +93,7 @@ def test_operational_modules_reuse_shared_s3_uri_construction() -> None:
         "ingestion/storage/sorted_paths.py",
         "ingestion/sorting/approval/candidates.py",
         "ingestion/sorting/approval/rollback_operations.py",
-        "ingestion/intake/unsorted_sorting_candidate.py",
+        "ingestion/intake/unsorted/sorting_candidate.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
         assert "from common.s3.uri import" in source

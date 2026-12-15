@@ -18,7 +18,7 @@ from ingestion.spatial.spatial_assignment_contract import (
     block_assignment_payload as _block_assignment_payload,
 )
 from ingestion.spatial.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
-from ingestion.intake.unsorted_intake_paths import set_id_for_path as _set_id_for_path
+from ingestion.intake.unsorted.paths import set_id_for_path as _set_id_for_path
 from common.io.json_helpers import mapping_or_empty as _mapping
 from common.values.text_values import identifier_slug as _identifier_slug
 

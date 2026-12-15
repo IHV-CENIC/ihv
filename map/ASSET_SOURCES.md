@@ -74,8 +74,8 @@ Use existing I360 metadata and map-owned grouping rules for row-video captures:
   same canonical `VID_YYYYMMDD_HHMMSS_00_NNN` capture.
 - `metadata/I360_EMBEDDED.csv` is the starting table for embedded GPS, timestamps, and camera
   metadata.
-- `ingestion.intake.unsorted_intake_sets` contains the map-owned I360 video-set grouping rules:
-  each video is assigned from its own GPS evidence, then adjacent same-day videos with the same
+- `ingestion.intake.unsorted.sets` contains the map-owned I360 video-set grouping rules: each
+  video is assigned from its own GPS evidence, then adjacent same-day videos with the same
   canonical block become one review/approval/move set. The standalone sorter remains useful for
   operational comparisons while both paths run.
 
@@ -116,14 +116,13 @@ Treat existing drone data as distinct map asset classes:
 - Drone multispectral captures.
 - Derived rasters such as NDVI or other vegetation-index products.
 
-`ingestion.intake.unsorted_intake_paths` and `ingestion.intake.unsorted_intake_sets` own the
-map intake grouping for drone folder sets and video sets. Mini DCIM folders can contain
-multiple logical video sets, so DJI timestamp/index file tokens define the starting Mini set
-boundary before downstream GPS, split-candidate, and review routing logic runs. Intake rejects
-Mini media without that DJI contract rather than silently grouping it by folder. Use the
-standalone sorter output as an operational comparison source, then add catalog fields for
-raster products, footprints, flight paths, and derived vegetation-index outputs in the map
-pipeline.
+`ingestion.intake.unsorted.paths` and `ingestion.intake.unsorted.sets` own the map intake
+grouping for drone folder sets and video sets. Mini DCIM folders can contain multiple logical
+video sets, so DJI timestamp/index file tokens define the starting Mini set boundary before
+downstream GPS, split-candidate, and review routing logic runs. Intake rejects Mini media
+without that DJI contract rather than silently grouping it by folder. Use the standalone sorter
+output as an operational comparison source, then add catalog fields for raster products,
+footprints, flight paths, and derived vegetation-index outputs in the map pipeline.
 
 ## Raw and Derived Storage Rules
 
@@ -182,8 +181,8 @@ validating map outputs, not as the place for new map ingestion decisions.
 - `ingestion.spatial.spatial_assignment` builds bounds, maps GPS points to blocks, records
   nearest-block evidence for no-hit samples, and binds private containment and point-vote
   decisions to that same evidence.
-- `ingestion.intake.unsorted_intake_sets` groups I360 videos, drone videos, and drone
-  folder-based image sets before sorting-candidate generation.
+- `ingestion.intake.unsorted.sets` groups I360 videos, drone videos, and drone folder-based
+  image sets before sorting-candidate generation.
 - `ingestion.storage.prefixes` derives canonical map storage prefixes.
 - `ingestion/sorter` can still be used as an operational comparison source while it remains
   deployed, but new reusable behavior should be promoted to `ingestion`.

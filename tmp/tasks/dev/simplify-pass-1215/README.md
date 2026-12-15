@@ -102,6 +102,21 @@ the decision it needs.
         older Python, and `splat_execution_budget.py`, which the Splat trainer image runs with
         Python 3.10.
 
+18. [SKIP] One frame for the six watchdog state checks. Blocker: three checks pass on a missing
+    file and three fail, the timestamp fields differ, and the archive check reads its status
+    before its time. The shared part is about eight lines in each check.
+19. [x] Split `ingestion/intake/` (29 flat files) by role (slice 6). The 18 unsorted intake
+        modules are in `intake/unsorted/`, and the 4 split-candidate modules are in
+        `intake/split_candidates/`. Their tests moved with them.
+20. [WAIT] Move the backup Mac watchdog (9 `watchdog_*.py` modules, its runner, and its plist)
+    out of `sensors/chirpstack/local_archive/`, which also holds the MQTT archive service and
+    its installer. The watchdog now checks the media landing, the Nextcloud push, the nightly
+    upload, and the disk, not only ChirpStack. Wait: our decision, because the deploy installs
+    each file under its repository path, so the move needs a watchdog redeploy on the Mac.
+21. [SKIP] Split `ingestion/odm/direct/` (40 files) into batch, retry, and orthophoto folders.
+    Blocker: the December 12 split made this folder, and the operations image stages
+    `big_sets_tick.py` from it by path.
+
 ### Deletion candidates (need our approval)
 
 - The image-archive publisher path: `push_image_from_pod.sh`, `publish_image_archive.sh`,
@@ -150,6 +165,12 @@ the decision it needs.
   `cp310`), and its idle guard calls `api_time` on API server stamps. We kept that file and
   gave it a per-file ignore with the reason.
 
+- Slice 6: `dev.tools.move_paths` moved the 22 modules and 18 tests and rewrote 71 files. Two
+  references needed a hand edit: a test that reads the consumers' import lines, and one module
+  name in `map/SORTING.md`. No manifest or script runs an intake module by path, and the
+  Dagster image list names the whole `ingestion/intake/` folder. Dagster asset names stay the
+  same. 8,966 main tests, 309 Dagster tests, and the Mypy gate passed.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -160,4 +181,5 @@ the decision it needs.
   reconciliation, ChirpStack local archive, InfluxDB runtime, public API, and sensor JupyterHub
   images, and in the four Mac payloads that stage `common/values/time_helpers.py`. The results
   stay the same, so no image or Mac payload needs a rebuild before its next routine one.
+- Dagster (slice 6): the image copies the moved intake modules from their new paths.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

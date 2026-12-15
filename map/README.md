@@ -1256,9 +1256,9 @@ python -m ingestion.commands.cli unsorted-intake \
   --output tmp/unsorted-media-intake-report.json
 ```
 
-`ingestion.intake.unsorted_intake_options` owns the source URI, sorted-prefix defaults, and
-immutable extraction/cache settings shared by CLI, Dagster, spatial, and report consumers.
-`ingestion.intake.unsorted_intake` uses that contract to orchestrate S3 discovery, per-set
+`ingestion.intake.unsorted.options` owns the source URI, sorted-prefix defaults, and immutable
+extraction/cache settings shared by CLI, Dagster, spatial, and report consumers.
+`ingestion.intake.unsorted.report` uses that contract to orchestrate S3 discovery, per-set
 assembly, cache reads and writes, and report merging without re-exporting the options surface.
 
 `ingestion.media.media_inspection_options` owns the embedded-GPS, cache, and bounded-extractor
@@ -2052,10 +2052,11 @@ coverage must be proven by a time-adjacent combination candidate. Combination-on
 marker plans and exact relative-path/size duplicate classifications, rather than in
 `sorted-media-tag-mismatches.*`.
 
-`split_candidate_routes.py` owns those per-section footprint windows and the
+`ingestion/intake/split_candidates/routes.py` owns those per-section footprint windows and the
 disconnected-contained-boundary fallback.
 
-`split_candidates.py` retains report eligibility and payload composition.
+`ingestion/intake/split_candidates/report.py` retains report eligibility and payload
+composition.
 
 Time-adjacent UAV fragments with at least 75% point identity to the same UgCS route are
 reported as route-continuation candidates when the end-to-start capture gap is at most 30
@@ -2123,11 +2124,11 @@ including cross-set combination and mixed split evidence.
 `tests/ingestion/sorting/set_validation/test_findings.py` guards that direct policy separately
 from full report assembly and mismatch artifact coverage.
 
-`ingestion.intake.unsorted_intake_options` owns the corresponding unsorted source and
-extraction contract without importing S3 orchestration.
-`ingestion.sorting.metadata_report.assembly` configures shared set inspection directly from
-native sorted-report settings and preserves embedded-GPS cache status. It privately adds
-sorted-path, sidecar, and coordinate evidence before validation and complete report assembly.
+`ingestion.intake.unsorted.options` owns the corresponding unsorted source and extraction
+contract without importing S3 orchestration. `ingestion.sorting.metadata_report.assembly`
+configures shared set inspection directly from native sorted-report settings and preserves
+embedded-GPS cache status. It privately adds sorted-path, sidecar, and coordinate evidence
+before validation and complete report assembly.
 
 `ingestion.contracts.metadata_file_contracts` owns shared extensions, sidecar-loader typing,
 and file role/kind policy without importing extractor execution.
