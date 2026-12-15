@@ -72,6 +72,9 @@
   `DJI_20260325125705_0001_D_point0.rebuilt.MP4`, with a SHA-1 check of a full download. Two
   more chunk files in `IHV/SORTED` need no copy, because their complete originals are on the
   Mac and in S3.
+- Held the 11 chunk files from the three-tree audit in `IHV-UPLOAD-HOLD/chunks/` on their own
+  Mac Studio drives, under the media-tree lock. `IHV-UPLOAD` on both drives now holds no chunk
+  file, so the Nextcloud check passes at its next audit.
 - Held the six orphaned Nextcloud chunks in `IHV-UPLOAD-HOLD/chunks/` on both Mac Studio drives
   and copied them to `_recovery/` in S3. The first three-tree audit found 11 more chunk files.
   S3 had no copy of the chunk of the lost August 18 glasses video, so we copied it to

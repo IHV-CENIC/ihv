@@ -81,6 +81,15 @@ The first three-tree audit at 07:59 UTC found 11 more chunk files. Each is chunk
 complete file is next to it. The audit at 13:59 UTC confirmed all 11 (11 GiB), so
 `nextcloud-temp-files` fails again.
 
+On December 15 we chose to hold the 11 files like the six. From 17:21:20 to 17:22:02 UTC they
+moved into `IHV-UPLOAD-HOLD/chunks/20261215T172120Z/` on their own drives. The move waited for
+a bisync run and held the media-tree lock. Inode, size, modification time, and SHA-1 stayed the
+same. `IHV-UPLOAD` on both drives now holds no chunk file. [Move](move-20261215T172120Z.log)
+
+- The audit result stays cached for 6 hours, so the check passes at the first audit after 19:59
+  UTC. No audit starts during a bisync run.
+- The `media-holds` check reports the 11 newly held files once.
+
 | Original file                                       | Copies of the chunk                      | Complete original                                |
 | --------------------------------------------------- | ---------------------------------------- | ------------------------------------------------ |
 | 5 previews `_quarantine/I360/LRV_2026072[34]_*.lrv` | NVMe, external, and S3 `IHV_UPLOAD/`     | Each `.insv` original (about 42.5 GB) is in S3.  |

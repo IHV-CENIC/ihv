@@ -18,7 +18,8 @@ done.
   [Finding](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-1214.txt) The six chunks
   moved to a holding folder on December 15, and the audit at 07:59 UTC found no orphaned chunk.
   That audit found 11 more chunk files. The audit at 13:59 UTC confirmed them, so the check
-  fails again. Wait: our decision on the 11 chunk files.
+  fails again. The 11 files moved to the holding folder at 17:22 UTC. Wait: the first audit
+  after 19:59 UTC on December 15, which must find no orphaned chunk.
   [Chunks](tmp/tasks/storage/no-media-loss-1214/chunks/README.md)
   - [x] Decide what to do with the six chunks. On December 15 we chose to hold them, copy them
         to S3, and rebuild the March 25 video in the cluster. They are in
@@ -31,11 +32,13 @@ done.
         `IHV_UPLOAD/_unsorted/M3M/DJI_202603251254_002/DJI_20260325125705_0001_D_point0.rebuilt.MP4`.
         A full download matched the SHA-1 of the rebuild.
         [Placement](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#placement-of-the-rebuilt-video)
-  - [WAIT] Decide what to do with the 11 chunk files from the three-tree audit. Ten are chunk 0
-    of five `.lrv` previews, on both drives, and their `.insv` originals are in S3. One is the
-    first 1 GiB of the lost August 18 glasses video, and S3 holds a copy from 10:59 UTC on
-    December 15. Wait: our decision.
-    [Files](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#eleven-more-chunk-files)
+  - [x] Decide what to do with the 11 chunk files from the three-tree audit. Ten are chunk 0 of
+        five `.lrv` previews, on both drives, and their `.insv` originals are in S3. One is the
+        first 1 GiB of the lost August 18 glasses video, and S3 holds a copy from 10:59 UTC on
+        December 15. On December 15 we held all 11 in
+        `IHV-UPLOAD-HOLD/chunks/20261215T172120Z/` on their own drives, with no change to size
+        or SHA-1.
+        [Files](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#eleven-more-chunk-files)
   - [WAIT] Decide whether to rebuild the start of the three June videos from their chunk 0. The
     rebuild needs an intact June `F` video as the reference. Wait: our decision.
 
