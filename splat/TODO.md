@@ -508,9 +508,13 @@ done.
     guard fit each window back onto its OpenSfM poses. A GPU points Job with 8,192 features
     that waits 20 minutes for a node runs on CPU. In 5 held windows, 1 or 2 evaluation
     panoramas at a window end lose support. In 8 others, OpenSfM pose jumps remove 6 to 38
-    panoramas. Next, merge piece 3, and check three tests against the holds: an evaluation
-    margin of 3 panoramas, windows of 150 panoramas, and a tighter GPS prior on piece 0.
-    [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
+    panoramas. An evaluation margin of 3 panoramas cleared all five end holds. One window of
+    all 95 panoramas of piece 8 passed, where one of its two shorter windows was held. A 0.3 m
+    GPS prior on piece 0 gives fewer jumps but more pieces, and its windows are running. The P
+    crossing DA3 0.50 splat still removes sky best of our i360 splats, and the windows use
+    SegFormer. So the five piece-2 windows run again with DA3 0.50 masks at the same cameras
+    and steps, for a matched merge next to `bnorthi360mergedp2`. Next, merge piece 3 and the
+    DA3 piece 2. [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
 - [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
@@ -546,7 +550,10 @@ done.
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016mid12k)
   for review. The 435 MB dense tile failed to load in 2 of 3 tries in the browser. Next, find a
   smaller export of the denser arms, such as fewer spherical harmonic bands or a compressed
-  format that the viewer can read, so that detailed tiles fit a cohort.
+  format that the viewer can read, so that detailed tiles fit a cohort. No drone run has used
+  DA3 or SegFormer: the drone loss mask is the support of the retained geometry. With the
+  gimbal at -35 degrees, the frame tops show far terrain more than sky. A DA3 depth prior or a
+  far-field mask is a candidate for more detail, and it needs a depth loss in the trainer.
   [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
