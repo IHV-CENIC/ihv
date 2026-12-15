@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- The viewer catalog in the repo now equals the live catalog. Earlier releases built the viewer
+  from catalog copies in `tmp/`, so the repo file lacked 31 of the 102 live entries. The
+  far-camera variant `full100farhold-v1` is in the viewer as `stitchedfull100farhold4k`, next
+  to the full 100-patch composition, for our review.
 - The guarded trainer runtime can train opacity against verified sky masks. With
   `SPLAT_SKY_LOSS_JSON`, `ns-train` adds a term that pulls opacity to zero on sky pixels, a
   term for a band inside the sky edge, and a term that keeps safe foreground near the sky
