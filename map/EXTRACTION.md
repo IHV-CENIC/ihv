@@ -123,11 +123,11 @@ is requirement/report-first, not a full external-tool execution over every objec
   path and derived footprint. `ingestion.spatial.spatial_record_candidates` separately projects
   that evidence into local dataset-facing records.
 - `ingestion.intake.split_candidates.report` derives ordered route sections and independently
-  checks each section footprint. `ingestion.sorted_split_media_assignment` inventories media
-  and sidecars, groups capture points, resolves direct and paired section evidence, and reports
-  unassigned, ambiguous, or empty destinations. `ingestion.sorting.sorted_split_candidate_plan`
-  applies route and combination safety gates, duplicates complete sidecars, and emits plaintext
-  split-lineage marker plans.
+  checks each section footprint. `ingestion.sorting.sorted_split_candidate_plan` inventories
+  media and sidecars, groups capture points, resolves direct and paired section evidence, and
+  reports unassigned, ambiguous, or empty destinations. The same module applies route and
+  combination safety gates, duplicates complete sidecars, and emits plaintext split-lineage
+  marker plans.
 - `ingestion.intake.spatial_classifier` can re-run block and route assignment against an
   existing unsorted intake report when `capture_geometry` already exists.
 - `ingestion.intake.asset_organizer` rewrites ready sorting candidates from an intake report

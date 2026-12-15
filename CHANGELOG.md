@@ -2,6 +2,9 @@
 
 ## 2026-12-15
 
+- Seven module names in `map/README.md`, `map/EXTRACTION.md`, and `ingestion/README.md` now
+  match the code. They came from the December 12 sorting split and an October merge of the
+  split media assignment into `sorted_split_candidate_plan`.
 - `map/field_capture/` has three layer folders: `api/` for the FastAPI application and its
   route owners, `persistence/` for the schema, the repository, and the record owners, and
   `stt/` for the speech-to-text adapter. The entry points, settings, authentication, and the

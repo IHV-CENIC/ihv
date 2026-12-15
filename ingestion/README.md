@@ -675,7 +675,7 @@ common scanned-file records and one parent/stem/extension lookup primitive share
 explicit media-to-sidecar and sidecar-to-media relationships. `sorted_split_candidate_plan.py`
 owns the private typed media/sidecar inventory, capture-point grouping, section-path
 resolution, assignment-gap evidence, route and combination safety gates, status selection,
-lineage markers, and the stable review plan. `sorted_metadata_report_merge.py` owns partial
+lineage markers, and the stable review plan. `sorting/metadata_report/merge.py` owns partial
 file/set deduplication and the ordered cross-set spatial, combination, grouping, sibling-split,
 and duplicate-lineage reconciliation pipeline. It owns the final source envelope and private
 aggregate file/set summaries. Separate lazy views retain files and set records from one-shot

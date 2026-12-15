@@ -2035,17 +2035,18 @@ destination folders, including the sibling `OFFICE` and `CREEK` roots when selec
 complete sidecar files across each split destination, writes and verifies a plaintext split
 lineage marker in every child, verifies destination objects, and deletes only source objects
 that are not supposed to remain in the original block folder. The report coordinator delegates
-the immutable runtime/report envelope to `sorted_mismatch_execution_context.py`, destination
-inventory and conflict backups to `sorted_mismatch_destination_preflight.py`, and the later
-copy/verify/delete sequence to `sorted_mismatch_execution.py`. Operation-specific object
-mutation belongs to `sorted_mismatch_s3_transport.py`, while common AWS command construction,
-captured execution, object-response decoding, and paginated raw listing come from
-`common.s3.cli`. The correction transport passes its bounded connect/read timeout options and
-adds operation-specific failure context. Destination evidence belongs to
-`sorted_mismatch_s3_verification.py`. That sequence is one logical move: general-purpose S3 has
-no separate move operation, so both versioned and non-versioned buckets copy and verify before
-deleting the source. Versioning makes that deletion recoverable. It does not change the move
-mechanics.
+the immutable runtime/report envelope to `ingestion.sorting.mismatch.execution_context`,
+destination inventory and conflict backups to
+`ingestion.sorting.mismatch.destination_preflight`, and the later copy/verify/delete sequence
+to `ingestion.sorting.mismatch.execution`. Operation-specific object mutation belongs to
+`ingestion.sorting.mismatch.s3_transport`, while common AWS command construction, captured
+execution, object-response decoding, and paginated raw listing come from `common.s3.cli`. The
+correction transport passes its bounded connect/read timeout options and adds
+operation-specific failure context. Destination evidence belongs to
+`ingestion.sorting.mismatch.s3_verification`. That sequence is one logical move:
+general-purpose S3 has no separate move operation, so both versioned and non-versioned buckets
+copy and verify before deleting the source. Versioning makes that deletion recoverable. It does
+not change the move mechanics.
 
 Potential sections do not become executable solely from point percentages. Each section gets an
 independent route footprint. Its target boundary must be fully contained or its missing

@@ -134,6 +134,17 @@ the decision it needs.
         repository, and 10 record owners, and `stt/` holds the 3 speech-to-text modules. The
         entry points, settings, authentication, request contracts, S3 storage, and the media
         service stay at the top.
+26. [x] Fix module names that the docs kept after earlier moves (slice 11). A scan of
+        backticked `.py` names and dotted module names in tracked Markdown found 7 stale names:
+        five `sorted_mismatch_*.py` files and `sorted_metadata_report_merge.py` from the
+        December 12 sorting split, and `ingestion.sorted_split_media_assignment`, which merged
+        into `sorted_split_candidate_plan` in October.
+27. [SKIP] Gather the I360 stitch modules in `ingestion/media/i360/`. Blocker: the processor
+    script that Dagster renders runs `python3 -m ingestion.media.i360_metadata_attachment` and
+    `ingestion.media.i360_stitch_validation` inside the pinned Media SDK image, so a move
+    breaks stitching until that image is rebuilt and repinned.
+28. [SKIP] Split `k8s/nodes/cluster_node_exclusions.py` (653 lines). Blocker: the operations
+    image copies it flat and runs it as a script, and the Splat scene policy runs it by path.
 
 ### Deletion candidates (need our approval)
 
@@ -221,6 +232,11 @@ the decision it needs.
   leftovers are repository attribute names, such as `repository.media_jobs`, which keep their
   names. One test that reads the STT server's import lines needed the new names. The API,
   worker, and migration commands name `main`, `worker`, and `migrate`, which stay in place.
+
+- Slice 11: a docs slice. The scan also found names that stay: database tables such as
+  `gis.map_catalog_boundaries`, image paths, a file in an external team's repository, `tmp/`
+  scripts, and finished TODO items that name removed files. We read each merged module before
+  we moved its description.
 
 ## Images and Mac bundles with changed code
 
