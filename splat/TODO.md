@@ -490,10 +490,11 @@ done.
         it against the accepted 234-position stitch. Use the passing poses for the four
         calibrated views. The repo image `splat-slam-runner` builds pinned stella_vslam on
         Ubuntu 24.04. Its runner stages the 2,260 saved 4096 by 2048 panoramas in frame order.
-        On the stitch frames the best run has 5.30 m held-out GPS RMS per minute against 2.37 m
-        for the stitch, with jumps above 60 m/s and a new scale after each lost track. The
-        whole video kept 58 of 2,260 frames. Larger frames and more keypoints did not help.
-        Next, test OpenSfM, which has a spherical camera and GPS priors, on the same frames.
+        On the stitch frames the best run has 5.30 m held-out GPS RMS per minute. The
+        234-position stitch has 1.34 m over the same minute. SLAM showed jumps above 60 m/s and
+        a new scale after each lost track. The whole video kept 58 of 2,260 frames. Larger
+        frames and more keypoints did not help. Next, test OpenSfM, which has a spherical
+        camera and GPS priors, on the same frames.
         [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
 
 - [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
