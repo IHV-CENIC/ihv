@@ -94,3 +94,111 @@ def write_database(
                     np.ascontiguousarray(matches, np.uint32).tobytes(),
                 ),
             )
+
+
+def write_points(
+    root: Path, points: Iterable[tuple[int, Sequence[float], float, Sequence[tuple[int, int]]]]
+) -> None:
+    """Write points3D.bin from (point ID, xyz, error, track of (image, index)) rows."""
+    records = [
+        struct.pack("<QdddBBBdQ", ident, *xyz, 70, 80, 90, error, len(track))
+        + b"".join(struct.pack("<II", *element) for element in track)
+        for ident, xyz, error, track in points
+    ]
+    (root / "points3D.bin").write_bytes(struct.pack("<Q", len(records)) + b"".join(records))
+
+
+def _read_images(root: Path) -> dict[int, tuple[tuple, str, list[tuple[float, float, int]]]]:
+    """Return {image ID: (header without the ID, name, observations)} from images.bin."""
+    data = (root / "images.bin").read_bytes()
+    images, offset = {}, 8
+    for _ in range(struct.unpack_from("<Q", data)[0]):
+        ident, *header = struct.unpack_from("<IdddddddI", data, offset)
+        offset += struct.calcsize("<IdddddddI")
+        end = data.index(b"\0", offset)
+        name, offset = data[offset:end].decode(), end + 1
+        (count,) = struct.unpack_from("<Q", data, offset)
+        offset += 8
+        observations = [
+            struct.unpack_from("<ddQ", data, offset + 24 * i) for i in range(count)
+        ]
+        offset += 24 * count
+        images[ident] = (tuple(header), name, observations)
+    return images
+
+
+def _read_points(root: Path) -> dict[int, tuple[tuple, tuple, float, list[tuple[int, int]]]]:
+    """Return {point ID: (xyz, rgb, error, track)} from points3D.bin."""
+    data = (root / "points3D.bin").read_bytes()
+    points, offset = {}, 8
+    for _ in range(struct.unpack_from("<Q", data)[0]):
+        ident, x, y, z, r, g, b, error, length = struct.unpack_from("<QdddBBBdQ", data, offset)
+        offset += struct.calcsize("<QdddBBBdQ")
+        track = [struct.unpack_from("<II", data, offset + 8 * i) for i in range(length)]
+        offset += 8 * length
+        points[ident] = ((x, y, z), (r, g, b), error, track)
+    return points
+
+
+def colmap_stand_in(
+    command: Sequence[str], *, check: bool, timeout: float | None = None
+) -> None:
+    """Run ``model_converter`` to text or ``image_deleter`` on a small binary model.
+
+    Like COLMAP, the deleter keeps the IDs of the other images, removes the observations of the
+    deleted images from each track, and deletes a point whose track falls below two views.
+    """
+    assert check and command[0] == "colmap"
+
+    def option(name: str) -> Path:
+        return Path(command[command.index(name) + 1])
+
+    source, target = option("--input_path"), option("--output_path")
+    images, points = _read_images(source), _read_points(source)
+    if command[1] == "model_converter":
+        assert command[-2:] == ["--output_type", "TXT"]
+        params = struct.unpack_from("<QiiQQdddd", (source / "cameras.bin").read_bytes())
+        (target / "cameras.txt").write_text(
+            " ".join(map(str, (params[1], "PINHOLE", *params[3:]))) + "\n"
+        )
+        lines = []
+        for ident, (header, name, observations) in images.items():
+            lines.append(" ".join(map(str, (ident, *header, name))))
+            lines.append(
+                " ".join(f"{u} {v} {-1 if p == 2**64 - 1 else p}" for u, v, p in observations)
+            )
+        (target / "images.txt").write_text("\n".join(lines) + "\n")
+        (target / "points3D.txt").write_text(
+            "".join(
+                " ".join(map(str, (ident, *xyz, *rgb, error, *[v for e in track for v in e])))
+                + "\n"
+                for ident, (xyz, rgb, error, track) in points.items()
+            )
+        )
+        return
+    assert command[1] == "image_deleter"
+    dropped = set(option("--image_names_path").read_text().split())
+    removed = {ident for ident, (_, name, _) in images.items() if name in dropped}
+    kept_points = {}
+    for ident, (xyz, rgb, error, track) in points.items():
+        track = [element for element in track if element[0] not in removed]
+        if len(track) >= 2:
+            kept_points[ident] = (xyz, error, track)
+    records = []
+    for ident, (header, name, observations) in images.items():
+        if ident in removed:
+            continue
+        body = b"".join(
+            struct.pack("<ddQ", u, v, p if p in kept_points else 2**64 - 1)
+            for u, v, p in observations
+        )
+        records.append(
+            struct.pack("<IdddddddI", ident, *header)
+            + name.encode()
+            + b"\0"
+            + struct.pack("<Q", len(observations))
+            + body
+        )
+    (target / "images.bin").write_bytes(struct.pack("<Q", len(records)) + b"".join(records))
+    write_points(target, ((i, xyz, e, t) for i, (xyz, e, t) in kept_points.items()))
+    (target / "cameras.bin").write_bytes((source / "cameras.bin").read_bytes())

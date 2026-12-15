@@ -68,6 +68,19 @@ def test_models_must_register_the_same_images(tmp_path):
         pose_change(a, b)
 
 
+def test_a_pruned_model_compares_only_the_images_it_keeps(tmp_path):
+    """Accept a model that drops views of its source, but not one that adds a view."""
+    full = write_model(tmp_path / "full")
+    pruned = write_model(tmp_path / "pruned", names=NAMES[:-2])
+    assert pose_change(full, pruned, subset=True) == {
+        "images": 8,
+        "max_rotation_deg": 0.0,
+        "max_center_shift": 0.0,
+    }
+    with pytest.raises(ValueError, match="different images"):
+        pose_change(pruned, full, subset=True)
+
+
 def test_cli_holds_on_drift_or_changed_cameras(tmp_path, capsys):
     """Return 0 when poses and cameras hold, and 1 with the reason otherwise."""
     a = write_model(tmp_path / "a")

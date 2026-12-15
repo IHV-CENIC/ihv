@@ -200,8 +200,7 @@ done.
     image and record its digest.
   - [ ] Add `guided`, `triangulate`, `admit` and `screen` phases to the Dagster COLMAP phase
         chain, on the new `colmap-runner` image. Pass the held-out rule of the patch spec to
-        the projection, so the screen reads each split and capture from the image name. This
-        needs the admission module first.
+        the projection, so the screen reads each split and capture from the image name.
   - [x] A yaw and pitch for each face in `splat_video_projection`, with a matching rig, and
         `--yaws` and `--pitches` in the i360 preparation CLI. A plan with the default faces
         keeps its binding, so earlier batches still resume.
@@ -211,7 +210,13 @@ done.
         held-out list, and a plan without the rule keeps its binding.
   - [ ] Compare the 45 degree right face with the 90 degree face under the native
         `balanced_video` preset before changing the default faces.
-  - [ ] Native admission from `prepare_ground_geometry.py`.
+  - [x] Native admission from `prepare_ground_geometry.py` in
+        `ingestion/workflows/splat_ground_admission.py`. It screens the candidate, prunes
+        unsupported views with COLMAP's image deleter until the subset passes, and holds when a
+        split falls below the screen's capture fraction. It checks every kept pose and the
+        cameras, and writes the expected rows, the split lists and a status file.
+  - [ ] Bind the RGB images and the loss masks (person mask times support mask) of the admitted
+        views, with Pillow.
   - [ ] Training cache and sky masks, with the mask model and threshold as parameters.
   - [ ] The silhouette sky loss as a trainer option in the repo image, in place of the custom
         image `splat-trainer@ff0270d0`.

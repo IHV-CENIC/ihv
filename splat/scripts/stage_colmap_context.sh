@@ -44,8 +44,10 @@ cp "$source_root/ingestion/workflows/splat_camera_registration.py" \
     "$source_root/ingestion/workflows/splat_colmap_inputs.py" \
     "$source_root/ingestion/workflows/splat_fixed_pose.py" \
     "$source_root/ingestion/workflows/splat_geometry.py" \
+    "$source_root/ingestion/workflows/splat_ground_admission.py" \
     "$source_root/ingestion/workflows/splat_guided_matching.py" \
     "$source_root/ingestion/workflows/splat_holdout_audit.py" \
     "$source_root/ingestion/workflows/splat_projection.c" \
+    "$source_root/ingestion/workflows/splat_training_subset.py" \
     "$destination/python/ingestion/workflows/"
 cp "$destination/images/colmap-runner/Dockerfile" "$destination/Dockerfile"

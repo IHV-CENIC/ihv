@@ -51,23 +51,24 @@ def _center(pose: Pose) -> tuple[float, float, float]:
     )
 
 
-def pose_change(first: Path, second: Path) -> dict[str, float | int]:
+def pose_change(first: Path, second: Path, *, subset: bool = False) -> dict[str, float | int]:
     """Return the largest rotation angle in degrees and center shift between two models.
 
     The angle uses the quaternion chord, 4 asin(|q1 - q2| / 2) with the closer sign. Unlike
-    the arccos of a dot product, it stays exact near zero.
+    the arccos of a dot product, it stays exact near zero. With ``subset``, the second model
+    can drop images of the first, and only the images that it keeps are compared.
     """
     a, b = read_fixed_poses(first), read_fixed_poses(second)
-    if set(a) != set(b):
+    if not set(b) <= set(a) or (not subset and set(a) != set(b)):
         raise ValueError("the models register different images")
     angle = shift = 0.0
-    for image, pose in a.items():
-        other = b[image]
+    for image, other in b.items():
+        pose = a[image]
         sign = 1.0 if sum(x * y for x, y in zip(pose[0], other[0])) >= 0 else -1.0
         chord = math.sqrt(sum((x - sign * y) ** 2 for x, y in zip(pose[0], other[0])))
         angle = max(angle, math.degrees(4 * math.asin(min(chord / 2, 1.0))))
         shift = max(shift, math.dist(_center(pose), _center(other)))
-    return {"images": len(a), "max_rotation_deg": angle, "max_center_shift": shift}
+    return {"images": len(b), "max_rotation_deg": angle, "max_center_shift": shift}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

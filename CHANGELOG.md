@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- Added the ground-patch admission stage `splat_ground_admission`. It screens a fixed-pose
+  candidate, prunes views with too little support through COLMAP's image deleter, and holds the
+  patch when a split falls below the screen's capture fraction. It checks that each kept pose
+  and the cameras are unchanged before it writes the training geometry, the split lists and a
+  status file. `pose_change` can compare a pruned model with its source.
 - The i360 projection can name each view by its split and capture, for example
   `view-01/eval_capture_010378.jpg`, as the held-out audit reads it. `splat_video_frames` takes
   `--eval-every` and `--eval-offset` and keeps the global held-out list in the batch plan, so a
