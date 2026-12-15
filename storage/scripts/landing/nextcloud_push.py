@@ -1,0 +1,578 @@
+#!/usr/bin/env python3
+"""Push the Mac Studio trees one way to the Nextcloud shares, and hold what the Mac removes.
+
+The Nextcloud desktop client synced both shares in two directions, so a change on the server
+could delete or replace a Mac Studio file. This job replaces the client. It only reads the
+local trees, so no server change can reach a Mac Studio file.
+
+Each run sends the files that media landing put in S3 since the last push to the
+``IHV-UPLOAD`` share. Once a day it runs ``rclone sync`` for each share. The sync uploads each
+new or changed local file. It moves each server file that the Mac no longer has, and the old
+version of each file that it replaces, into a dated holding folder on the server. It never
+deletes a server file. ``--max-delete`` stops a sync that would hold more files than expected,
+such as after a drive goes missing.
+
+A held server file that no sync or push saw on the Mac is a server-only file. The state lists
+these, and the Mac archive watchdog alerts on them.
+
+The job refuses to run while the Nextcloud client runs. The client would see each held file
+as a server delete and remove the local copy.
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Callable, Sequence
+from contextlib import closing
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import tempfile
+from typing import Any
+
+from common.io.json_helpers import load_json_object, write_json_object_atomically
+from common.values.time_helpers import parse_aware_rfc3339_utc
+
+
+STATE_DIRECTORY = Path.home() / "Library/Application Support/IHV"
+# Client and macOS bookkeeping files, in rclone pattern syntax. These match the bisync
+# filters in storage/macos/run-ihv-upload-bisync.sh plus the client's own logs.
+EXCLUDES = (
+    ".DS_Store",
+    "**/.DS_Store",
+    "._*",
+    "**/._*",
+    ".ArchiveServiceTemp*",
+    ".sync_*.db*",
+    "**/.sync_*.db*",
+    "*-chunking-*-*-*",
+    "**/*-chunking-*-*-*",
+    ".nextcloudsync.log",
+    ".owncloudsync.log",
+)
+LANDED_SOURCE_PREFIX = "landed:"
+REPORT_SIGNS = {"=": "unchanged", "+": "uploaded", "*": "replaced", "-": "held", "!": "errors"}
+
+RunCommand = Callable[[Sequence[str]], None]
+ClientRunning = Callable[[], bool]
+
+
+@dataclass(frozen=True)
+class Share:
+    """One Nextcloud share and the local trees that feed it.
+
+    Attributes:
+        name: Folder under the remote root, such as ``IHV-UPLOAD``.
+        sources: Local trees. A path in more than one tree comes from the first one.
+    """
+
+    name: str
+    sources: tuple[Path, ...]
+
+
+@dataclass(frozen=True)
+class PushSettings:
+    """Shares, remote, and internal-disk files for one push run.
+
+    Attributes:
+        shares: Shares to sync once a day. The landing push sends to ``landing_share``.
+        remote: rclone remote root that holds the shares, such as ``nextcloud:``.
+        landing_share: Share that receives the files that media landing puts in S3.
+        hold_folder: Server folder outside every share for held files.
+        max_moves: Largest number of server files that one sync of one share can hold.
+        dry_run: Report what a sync would do, and change nothing on the server.
+        sync_interval_seconds: Shortest time between two syncs of a share.
+        landing_ledger: Media-landing ledger that lists each file landed in S3.
+        database: This job's record of known server paths and the landing push mark.
+        state_file: JSON state read by the Mac archive watchdog.
+        rclone: rclone executable. launchd grants removable-volume access to this binary.
+    """
+
+    shares: tuple[Share, ...]
+    remote: str
+    landing_share: str = "IHV-UPLOAD"
+    hold_folder: str = "IHV-PUSH-HOLD"
+    max_moves: int = 2000
+    dry_run: bool = False
+    sync_interval_seconds: float = 23.5 * 3600
+    landing_ledger: Path = STATE_DIRECTORY / "media-landing.sqlite"
+    database: Path = STATE_DIRECTORY / "nextcloud-push.sqlite"
+    state_file: Path = STATE_DIRECTORY / "nextcloud-push-state.json"
+    rclone: str = "rclone"
+
+
+def rclone_runner(command: Sequence[str]) -> None:
+    """Run one rclone command and raise when it fails."""
+
+    subprocess.run(list(command), check=True)
+
+
+def nextcloud_client_running() -> bool:
+    """Return whether the Nextcloud desktop client may be running.
+
+    An error from ``pgrep`` counts as running, so an unknown answer stops the push.
+    """
+
+    try:
+        result = subprocess.run(
+            ["pgrep", "-x", "Nextcloud"], check=False, capture_output=True, text=True
+        )
+    except OSError:
+        return True
+    return result.returncode != 1
+
+
+def run_push(
+    settings: PushSettings,
+    *,
+    now: datetime | None = None,
+    run: RunCommand = rclone_runner,
+    client_running: ClientRunning = nextcloud_client_running,
+    force_sync: bool = False,
+    report_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Run one push: send newly landed files, then sync each share that is due.
+
+    A share is due one sync interval after its last attempt, so a failed sync waits a day
+    before it tries again. A sync that reaches the move cap blocks its share until a run
+    with ``force_sync``. The state stays ``failing`` while a share's last attempt failed.
+
+    A dry run only reports. It skips the landing push, ignores the client, and writes no
+    state or database, so it can run before the cutover.
+
+    Args:
+        settings: Shares, remote, and internal-disk files.
+        now: Run start. Defaults to the current UTC time.
+        run: rclone command runner. Defaults to :func:`rclone_runner`.
+        client_running: Probe for the Nextcloud desktop client.
+        force_sync: Sync every share now, whatever its last attempt, even a blocked one.
+        report_dir: Folder that keeps each sync's rclone ``--combined`` report.
+
+    Returns:
+        The run's state. Its status is ``ok`` or ``failing``. Except in a dry run, the
+        state is also written to ``settings.state_file``.
+    """
+
+    started = now or datetime.now(timezone.utc)
+    previous = _load_state(settings.state_file)
+    shares = {name: dict(record) for name, record in (previous.get("shares") or {}).items()}
+    errors: list[str] = []
+    pushed = 0
+    client = "the Nextcloud client is running, so a held file would delete its local copy"
+    try:
+        if not settings.dry_run and client_running():
+            errors.append(client)
+        else:
+            with closing(_open_database(settings)) as database:
+                _ensure_schema(database)
+                if not settings.dry_run:
+                    pushed = _push_landed(settings, database, run, started, errors)
+                for share in settings.shares:
+                    record = shares.setdefault(share.name, {})
+                    if not (force_sync or _sync_due(settings, record, started)):
+                        continue
+                    if not settings.dry_run and client_running():
+                        errors.append(client)
+                        break
+                    _sync(settings, database, share, started, run, record, report_dir)
+    except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as exc:
+        errors.append(f"push stopped: {type(exc).__name__}: {exc}")
+    errors += [f"{name}: {r['error']}" for name, r in shares.items() if r.get("error")]
+    status = "failing" if errors else "ok"
+    state = {
+        "version": 1,
+        "status": status,
+        "reason": "; ".join(errors),
+        "dry_run": settings.dry_run,
+        "run_started_at": started.isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "last_success_at": (
+            started.isoformat() if status == "ok" else str(previous.get("last_success_at", ""))
+        ),
+        "pushed_files": pushed,
+        "shares": shares,
+    }
+    if not settings.dry_run:
+        write_json_object_atomically(
+            settings.state_file, state, parent_mode=0o700, file_mode=0o600
+        )
+    return state
+
+
+def _open_database(settings: PushSettings) -> sqlite3.Connection:
+    """Open this job's database. A dry run never creates it."""
+
+    if settings.dry_run and not settings.database.exists():
+        return sqlite3.connect(":memory:")
+    settings.database.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return sqlite3.connect(settings.database)
+
+
+def _push_landed(
+    settings: PushSettings,
+    database: sqlite3.Connection,
+    run: RunCommand,
+    started: datetime,
+    errors: list[str],
+) -> int:
+    """Send the file versions landed in S3 since the push mark, one batch for each tree.
+
+    Each landing run records its files with its own start time, and it commits one tree at
+    a time. So the query reads from the mark itself, and the ``pushed`` table skips the
+    versions that an earlier push already sent. The first run only sets the mark after the
+    newest landed version, because the first sync of the share covers the older ones. A
+    replaced server file goes to the holding folder, as in a sync.
+    """
+
+    if not settings.landing_ledger.exists():
+        if _meta(database, "landing_mark_ns") is None:
+            _set_meta(database, "landing_mark_ns", "0")
+            database.commit()
+        return 0
+    read_only = f"{settings.landing_ledger.resolve().as_uri()}?mode=ro"
+    with closing(sqlite3.connect(read_only, uri=True)) as ledger:
+        if _meta(database, "landing_mark_ns") is None:
+            (newest,) = ledger.execute("SELECT MAX(recorded_at_ns) FROM landed").fetchone()
+            _set_meta(database, "landing_mark_ns", str((newest or 0) + 1))
+            database.commit()
+            return 0
+        mark = int(_meta(database, "landing_mark_ns") or 0)
+        rows = ledger.execute(
+            "SELECT source, path, size, mtime_ns, recorded_at_ns FROM landed "
+            "WHERE source LIKE ? AND recorded_at_ns >= ? ORDER BY recorded_at_ns, path",
+            (f"{LANDED_SOURCE_PREFIX}%", mark),
+        ).fetchall()
+    batches: dict[str, list[tuple[str, int, int, int]]] = {}
+    for source, *version in rows:
+        if not _was_pushed(database, version[:3]):
+            batches.setdefault(source.removeprefix(LANDED_SOURCE_PREFIX), []).append(
+                tuple(version)
+            )
+    share = settings.landing_share
+    destination = f"{settings.remote}{share}"
+    hold = f"{settings.remote}{settings.hold_folder}/{share}/{started:%Y%m%dT%H%M%SZ}"
+    pushed = 0
+    for root, versions in batches.items():
+        paths = [version[0] for version in versions]
+        if not _tree_ready(Path(root)):
+            errors.append(f"{root}: tree missing or not mounted, so its landed files wait")
+            break
+        try:
+            _copy_files(settings, run, Path(root), paths, destination, hold)
+        except (subprocess.CalledProcessError, OSError) as exc:
+            errors.append(f"{root}: push to {destination} failed: {exc}")
+            break
+        database.executemany("INSERT OR IGNORE INTO pushed VALUES (?, ?, ?, ?)", versions)
+        _remember(database, share, paths)
+        pushed += len(paths)
+    else:
+        if rows:
+            new_mark = rows[-1][4]
+            _set_meta(database, "landing_mark_ns", str(new_mark))
+            database.execute("DELETE FROM pushed WHERE recorded_at_ns < ?", (new_mark,))
+    database.commit()
+    return pushed
+
+
+def _was_pushed(database: sqlite3.Connection, version: Sequence[object]) -> bool:
+    row = database.execute(
+        "SELECT 1 FROM pushed WHERE path = ? AND size = ? AND mtime_ns = ?", tuple(version)
+    ).fetchone()
+    return row is not None
+
+
+def _sync(
+    settings: PushSettings,
+    database: sqlite3.Connection,
+    share: Share,
+    started: datetime,
+    run: RunCommand,
+    record: dict[str, Any],
+    report_dir: Path | None,
+) -> None:
+    """Sync one share with holding, and update its state record.
+
+    The record keeps the counts and the server-only files of the last attempt that read a
+    report. After a failed attempt, the next report adds to the server-only list, because
+    the failed sync may already have held files that later reports cannot see. A
+    successful sync sets ``last_sync_at`` and replaces the share's known paths.
+    """
+
+    earlier_failed = bool(record.get("error"))
+    record.update(error="", last_attempt_at=started.isoformat())
+    record.pop("blocked", None)
+    missing = [str(root) for root in share.sources if not _tree_ready(root)]
+    if missing:
+        record["error"] = f"source tree missing or not mounted: {', '.join(missing)}"
+        return
+    stamp = started.strftime("%Y%m%dT%H%M%SZ")
+    with tempfile.TemporaryDirectory(prefix="ihv-nextcloud-push-") as temporary:
+        report = (report_dir or Path(temporary)) / f"{share.name}-{stamp}.combined"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        command = [
+            settings.rclone,
+            "sync",
+            source_path(share.sources),
+            f"{settings.remote}{share.name}",
+            "--backup-dir",
+            f"{settings.remote}{settings.hold_folder}/{share.name}/{stamp}",
+            "--max-delete",
+            str(settings.max_moves),
+            "--combined",
+            str(report),
+            *_transfer_flags(),
+            *(["--dry-run"] if settings.dry_run else []),
+        ]
+        try:
+            run(command)
+        except (subprocess.CalledProcessError, OSError) as exc:
+            record["error"] = f"rclone sync failed: {exc}"
+        if not report.exists():
+            record["error"] = record["error"] or "rclone wrote no report"
+            return
+        lines = report.read_text(encoding="utf-8").splitlines()
+    counts, server_only, on_mac = _read_report(lines, _known(database, share.name))
+    if earlier_failed or record["error"]:
+        carried = [path for path in record.get("server_only", []) if path not in server_only]
+        server_only = carried + server_only
+        count = int(record.get("server_only_count", 0)) + len(server_only) - len(carried)
+    else:
+        count = len(server_only)
+    record.update(
+        counts=counts,
+        server_only_count=count,
+        server_only=server_only[:20],
+        report_at=started.isoformat(),
+    )
+    if record["error"] and counts["held"] >= settings.max_moves:
+        record["blocked"] = True
+        record["error"] += (
+            f"; it held {counts['held']} files, the move cap, so it waits for us"
+        )
+    if not record["error"] and not settings.dry_run:
+        record["last_sync_at"] = started.isoformat()
+        database.execute("DELETE FROM known WHERE share = ?", (share.name,))
+        _remember(database, share.name, on_mac)
+        database.commit()
+
+
+def _read_report(
+    lines: Sequence[str], known: set[str]
+) -> tuple[dict[str, int], list[str], list[str]]:
+    """Count an rclone ``--combined`` report and sort its paths.
+
+    rclone marks a path only on the source with ``+`` and one only on the destination with
+    ``-``. A ``-`` path that no earlier sync or push saw on the Mac is server-only.
+
+    Returns:
+        The counts by outcome, the server-only paths, and every path that the Mac has.
+    """
+
+    counts = dict.fromkeys(REPORT_SIGNS.values(), 0)
+    server_only: list[str] = []
+    on_mac: list[str] = []
+    for line in lines:
+        sign, _, path = line.partition(" ")
+        if sign not in REPORT_SIGNS:
+            continue
+        counts[REPORT_SIGNS[sign]] += 1
+        if sign == "-" and path not in known:
+            server_only.append(path)
+        elif sign in "=+*":
+            on_mac.append(path)
+    return counts, server_only, on_mac
+
+
+def source_path(sources: Sequence[Path]) -> str:
+    """Return the rclone source for one share: a tree, or a read-only union of trees.
+
+    The union lists the files of every tree. For a path in more than one tree, it reads the
+    file from the first tree that has it.
+    """
+
+    if len(sources) == 1:
+        return str(sources[0])
+    upstreams = " ".join(f"{root}:ro" for root in sources)
+    return f":union,upstreams='{upstreams}',search_policy=ff:"
+
+
+def _copy_files(
+    settings: PushSettings,
+    run: RunCommand,
+    root: Path,
+    paths: Sequence[str],
+    destination: str,
+    hold: str,
+) -> None:
+    with tempfile.TemporaryDirectory(prefix="ihv-nextcloud-push-") as temporary:
+        listing = Path(temporary) / "files.txt"
+        listing.write_text("".join(f"{path}\n" for path in paths), encoding="utf-8")
+        run(
+            [
+                settings.rclone,
+                "copy",
+                str(root),
+                destination,
+                "--files-from-raw",
+                str(listing),
+                "--no-traverse",
+                "--backup-dir",
+                hold,
+                *_transfer_flags(),
+            ]
+        )
+
+
+def _transfer_flags() -> list[str]:
+    flags = ["--retries", "1", "--transfers", "4", "--checkers", "8"]
+    flags += ["--stats", "1m", "--stats-log-level", "NOTICE"]
+    for pattern in EXCLUDES:
+        flags += ["--exclude", pattern]
+    return flags
+
+
+def _tree_ready(root: Path) -> bool:
+    """Return whether a tree is a folder on a mounted volume, so a sync cannot see it empty."""
+
+    if not root.is_dir():
+        return False
+    parts = root.parts
+    if len(parts) > 2 and parts[1] == "Volumes":
+        return os.path.ismount(Path(*parts[:3]))
+    return True
+
+
+def _sync_due(settings: PushSettings, record: dict[str, Any], now: datetime) -> bool:
+    """Return whether a share is due: not blocked, and one interval after its last attempt."""
+
+    if record.get("blocked"):
+        return False
+    last = record.get("last_attempt_at") or record.get("last_sync_at")
+    try:
+        last_at = parse_aware_rfc3339_utc(str(last))
+    except ValueError:
+        return True
+    return (now - last_at).total_seconds() >= settings.sync_interval_seconds
+
+
+def _ensure_schema(database: sqlite3.Connection) -> None:
+    database.execute(
+        "CREATE TABLE IF NOT EXISTS known (share TEXT NOT NULL, path TEXT NOT NULL, "
+        "PRIMARY KEY (share, path)) WITHOUT ROWID"
+    )
+    database.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
+    database.execute(
+        "CREATE TABLE IF NOT EXISTS pushed (path TEXT NOT NULL, size INTEGER NOT NULL, "
+        "mtime_ns INTEGER NOT NULL, recorded_at_ns INTEGER NOT NULL, "
+        "PRIMARY KEY (path, size, mtime_ns)) WITHOUT ROWID"
+    )
+
+
+def _known(database: sqlite3.Connection, share: str) -> set[str]:
+    return {
+        path
+        for (path,) in database.execute("SELECT path FROM known WHERE share = ?", (share,))
+    }
+
+
+def _remember(database: sqlite3.Connection, share: str, paths: Sequence[str]) -> None:
+    database.executemany(
+        "INSERT OR IGNORE INTO known VALUES (?, ?)", ((share, path) for path in paths)
+    )
+
+
+def _meta(database: sqlite3.Connection, key: str) -> str | None:
+    row = database.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+    return None if row is None else str(row[0])
+
+
+def _set_meta(database: sqlite3.Connection, key: str, value: str) -> None:
+    database.execute(
+        "INSERT INTO meta VALUES (?, ?) "
+        "ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        (key, value),
+    )
+
+
+def _load_state(path: Path) -> dict[str, Any]:
+    try:
+        return load_json_object(path)
+    except (OSError, ValueError):
+        return {}
+
+
+def _moves(value: str) -> int:
+    moves = int(value)
+    if moves < 0:
+        raise argparse.ArgumentTypeError("--max-moves must be 0 or more")
+    return moves
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse the wrapper's arguments."""
+
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
+    parser.add_argument("--remote", required=True)
+    parser.add_argument(
+        "--share",
+        nargs="+",
+        action="append",
+        metavar="NAME_THEN_TREES",
+        required=True,
+        help="Share name, then its local trees. A path in two trees comes from the first.",
+    )
+    parser.add_argument("--max-moves", type=_moves, default=PushSettings.max_moves)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--sync-now", action="store_true")
+    parser.add_argument("--report-dir", type=Path)
+    parser.add_argument("--rclone", default="rclone")
+    args = parser.parse_args(argv)
+    for name, *trees in args.share:
+        if not trees:
+            parser.error(f"--share {name} needs at least one tree")
+    return args
+
+
+def settings_from(args: argparse.Namespace) -> PushSettings:
+    """Build push settings from parsed arguments."""
+
+    return PushSettings(
+        shares=tuple(
+            Share(name=name, sources=tuple(Path(tree) for tree in trees))
+            for name, *trees in args.share
+        ),
+        remote=args.remote,
+        max_moves=args.max_moves,
+        dry_run=args.dry_run,
+        rclone=args.rclone,
+    )
+
+
+def summary(state: dict[str, Any]) -> str:
+    """Return a one-line summary of a run's state."""
+
+    parts = [f"nextcloud push {state['status']}", f"pushed={state['pushed_files']}"]
+    if state["dry_run"]:
+        parts[0] += " (dry run)"
+    for name, record in state["shares"].items():
+        counts = " ".join(f"{key}={value}" for key, value in record.get("counts", {}).items())
+        parts.append(f"{name}[{counts} server_only={record.get('server_only_count', 0)}]")
+    if state["reason"]:
+        parts.append(state["reason"])
+    return " ".join(parts)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run one push. Return 1 when it fails, so launchd records the exit code."""
+
+    args = parse_args(argv)
+    state = run_push(settings_from(args), force_sync=args.sync_now, report_dir=args.report_dir)
+    print(summary(state))
+    return 1 if state["status"] == "failing" else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

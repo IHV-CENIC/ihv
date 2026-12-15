@@ -782,6 +782,7 @@ local-volume S3 backup agent.
 | `com.ihv.cephfs-mount.plist.tpl`   | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                                            |
 | `com.ihv.nightly-upload.plist.tpl` | Backs up `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly                          |
 | `com.ihv.media-landing.plist.tpl`  | Copies each new `IHV-UPLOAD` file to `s3://ihv-cenic/IHV_UPLOAD/` every 5 minutes                              |
+| `com.ihv.nextcloud-push.plist.tpl` | Pushes the trees one way to the Nextcloud shares every 10 minutes, and holds what the Mac removes              |
 | `ensure-s3-mountpoint.sh`          | Creates the mountpoint and restarts the user agent when the mount is absent or unhealthy                       |
 | `s3_mount_health.sh`               | Bounded local `df` probe for stale, zero-capacity, or `Device not configured` FUSE mounts                      |
 | `run-s3-mount.sh`                  | Called by the s3-mount LaunchAgent                                                                             |
@@ -789,6 +790,7 @@ local-volume S3 backup agent.
 | `run-nightly-upload.sh`            | Called by the nightly-upload LaunchAgent. Runs pre-upload reconcile, then `upload_ihv_data.sh`                 |
 | `run-ihv-upload-bisync.sh`         | Backup-Mac-only two-way `IHV-UPLOAD` sync between the external staging volume and NVMe                         |
 | `run-media-landing.sh`             | Called by the media-landing LaunchAgent. Runs `storage.scripts.landing.media_landing`                          |
+| `run-nextcloud-push.sh`            | Called by the nextcloud-push LaunchAgent. Runs `storage.scripts.landing.nextcloud_push`                        |
 | `volume_guards.sh`                 | Shared `diskutil` identity check both destructive volume workflows source before touching a disk               |
 
 The `run-*.sh` wrappers document their `launchctl` entrypoints, env-file contract, and failure
@@ -916,6 +918,52 @@ old. While the nightly upload holds the lock, both limits extend to the nightly'
 deadline, and the `nightly-upload` check covers a nightly that runs longer.
 `IHV_MEDIA_LANDING_MAX_AGE_SECONDS` and `IHV_MEDIA_LANDING_WALK_MAX_AGE_SECONDS` set the two
 limits.
+
+### Push the trees one way to Nextcloud
+
+The Nextcloud desktop client synced the external `IHV` tree and the NVMe `IHV-UPLOAD` tree in
+two directions. So a change on the server could delete or replace a Mac Studio file. The push
+agent replaces the client. It only reads the local trees, so no server change can reach a Mac
+Studio file. It needs the nightly payload and a Nextcloud app password:
+
+```bash
+# ~/.config/ihv/nextcloud-push.env, mode 600:
+#   NEXTCLOUD_URL=https://nextcloud.nrp-nautilus.io/remote.php/dav/files/<user>
+#   NEXTCLOUD_USER=<user>
+#   NEXTCLOUD_APP_PASSWORD=<app password>
+storage/macos/install.sh --only-nextcloud-push
+```
+
+`com.ihv.nextcloud-push` runs `storage.scripts.landing.nextcloud_push` every 10 minutes. Each
+run copies the file versions that media landing put in S3 since the last push to the
+`IHV-UPLOAD` share. The push reads them from the landing ledger, so new media reaches Nextcloud
+a few minutes after it reaches S3. A server file that the push replaces goes to the holding
+folder below. The first run only sets the push mark, because the first sync of the share covers
+the files that landed before it. A missing or unmounted tree keeps its landed files for a later
+run.
+
+Once a day, the job runs `rclone sync` for each share. The `IHV-UPLOAD` share gets a read-only
+union of the NVMe and external `IHV-UPLOAD` trees, so a file in either tree reaches the server.
+The `IHV` share gets the external `IHV` tree. The sync uses the bisync excludes. It moves each
+server file that the Mac no longer has, and the old version of each file that it replaces, into
+`IHV-PUSH-HOLD/<share>/<run stamp>/` on the server. It never deletes a server file. A missing
+or unmounted tree stops its share before rclone runs. A sync stops after it holds
+`NEXTCLOUD_PUSH_MAX_MOVES` files (default 2,000), and then its share waits until we run
+`run-nextcloud-push.sh --sync-now` by hand. So a lost or replaced drive cannot empty a share. A
+failed sync tries again one day later, and the state stays `failing` until then.
+
+A held file that no earlier sync or push saw on the Mac is a server-only file. The job records
+the paths that the Mac has after each sync in
+`~/Library/Application Support/IHV/nextcloud-push.sqlite`. The state file
+`~/Library/Application Support/IHV/nextcloud-push-state.json` lists the server-only files of
+the last sync of each share. After a failed sync, the next sync adds to that list, because the
+failed one may have held files that later syncs cannot see.
+
+The job refuses to run while the Nextcloud client runs, and it checks again before each sync.
+The client would see each held file as a server delete and remove its local copy. An error from
+the check counts as a running client. To review a sync before the cutover, run the wrapper with
+`--dry-run --sync-now --report-dir DIR`. A dry run ignores the client, changes nothing, writes
+no state or database, and keeps the rclone `--combined` report of each share in `DIR`.
 
 ### Install only the local S3 mount
 

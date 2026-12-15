@@ -58,11 +58,12 @@ macos_install_warn_missing_prerequisites() {
     local install_nightly_agent="$3"
     local install_upload_bisync_agent="$4"
     local install_media_landing_agent="$5"
+    local install_nextcloud_push_agent="${6:-0}"
     local missing=()
 
     if [[ "${install_s3_agent}" -eq 1 || "${install_cephfs_agent}" -eq 1 || \
         "${install_nightly_agent}" -eq 1 || "${install_upload_bisync_agent}" -eq 1 || \
-        "${install_media_landing_agent}" -eq 1 ]] && \
+        "${install_media_landing_agent}" -eq 1 || "${install_nextcloud_push_agent}" -eq 1 ]] && \
         ! command -v rclone >/dev/null 2>&1; then
         missing+=("rclone  (rerun with --install-rclone or install from rclone.org)")
     fi
@@ -297,6 +298,40 @@ macos_install_media_landing_payload() {
         return 1
     fi
     macos_install_plist "com.ihv.media-landing.plist.tpl"
+}
+
+macos_install_nextcloud_push_payload() {
+    local venv_python="${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv/bin/python3"
+    local push_module="${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/landing/nextcloud_push.py"
+    local push_env="${HOME}/.config/ihv/nextcloud-push.env"
+
+    # The push agent runs with the nightly payload's venv and its own Nextcloud settings.
+    if [[ ! -x "${venv_python}" ]]; then
+        echo "ERROR: the Nextcloud push uses ${venv_python}. Install the nightly payload first." >&2
+        return 1
+    fi
+    if [[ ! -f "${push_env}" ]]; then
+        echo "ERROR: put NEXTCLOUD_URL, NEXTCLOUD_USER, and NEXTCLOUD_APP_PASSWORD in ${push_env} first." >&2
+        return 1
+    fi
+    macos_install_copy_wrapper_script "run-nextcloud-push.sh"
+    mkdir -p "$(dirname "${push_module}")" "${MACOS_INSTALL_SCRIPTS_DIR}/common/io" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/common/values"
+    cp "${MACOS_INSTALL_REPO_ROOT}/common/io/json_helpers.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/common/values/time_helpers.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/common/values/time_helpers.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/__init__.py" \
+        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py"
+    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/landing/nextcloud_push.py" "${push_module}"
+    if [[ ! -f "${push_module}" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py" || \
+        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/values/time_helpers.py" ]]; then
+        echo "ERROR: the Nextcloud push payload was not installed completely." >&2
+        return 1
+    fi
+    macos_install_plist "com.ihv.nextcloud-push.plist.tpl"
 }
 
 macos_install_load_agent() {

@@ -131,3 +131,7 @@ moves the old file into a holding folder on the same volume.
   the Mac from `ea1b93dd`. The launchd runs list each Trash folder without a permission error.
   No Trash holds media, and the holding folders are empty. The sidecar check waits for the next
   fresh tree walk. [Deploy](mac/sidecars-deploy.log)
+- December 15, 05:12 UTC: the Nextcloud app password is in `~/.config/ihv/nextcloud-push.env`
+  on the Mac. A size check and a dry run of the push found each share equal to the Mac trees,
+  apart from 4 files with a different modification time. No file is only on the server.
+  [Review](mac/nextcloud-push-review.md)

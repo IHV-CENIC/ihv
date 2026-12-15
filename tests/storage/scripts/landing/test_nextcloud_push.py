@@ -1,0 +1,402 @@
+"""Contracts for the one-way push from the Mac Studio trees to the Nextcloud shares."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import sqlite3
+import subprocess
+
+import pytest
+
+from storage.scripts.landing import media_landing, nextcloud_push
+from storage.scripts.landing.media_landing import LocalFile
+
+
+NOW = datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
+REMOTE = "nextcloud:"
+
+
+class FakeRclone:
+    """Stand in for rclone: record each command and write the report that a test supplies."""
+
+    def __init__(self) -> None:
+        self.commands: list[list[str]] = []
+        self.reports: dict[str, list[str]] = {}
+        self.fail_sync: set[str] = set()
+        self.fail_copy = False
+        self.listings: list[tuple[str, list[str]]] = []
+
+    def __call__(self, command: Sequence[str]) -> None:
+        self.commands.append(list(command))
+        if command[1] == "copy":
+            listing = Path(command[command.index("--files-from-raw") + 1])
+            self.listings.append((command[2], listing.read_text().split()))
+            if self.fail_copy:
+                raise subprocess.CalledProcessError(1, list(command))
+        if command[1] != "sync":
+            return
+        share = command[3].removeprefix(REMOTE)
+        report = Path(command[command.index("--combined") + 1])
+        report.write_text("".join(f"{line}\n" for line in self.reports.get(share, [])))
+        if share in self.fail_sync:
+            raise subprocess.CalledProcessError(7, list(command))
+
+    def of(self, verb: str) -> list[list[str]]:
+        return [command for command in self.commands if command[1] == verb]
+
+
+def _settings(tmp_path: Path, **changes: object) -> nextcloud_push.PushSettings:
+    upload = tmp_path / "nvme/IHV-UPLOAD"
+    external = tmp_path / "ext/IHV-UPLOAD"
+    sorted_tree = tmp_path / "ext/IHV"
+    for tree in (upload, external, sorted_tree):
+        tree.mkdir(parents=True, exist_ok=True)
+    settings = nextcloud_push.PushSettings(
+        shares=(
+            nextcloud_push.Share("IHV-UPLOAD", (upload, external)),
+            nextcloud_push.Share("IHV", (sorted_tree,)),
+        ),
+        remote=REMOTE,
+        landing_ledger=tmp_path / "state/media-landing.sqlite",
+        database=tmp_path / "state/nextcloud-push.sqlite",
+        state_file=tmp_path / "state/nextcloud-push-state.json",
+    )
+    return nextcloud_push.PushSettings(**{**settings.__dict__, **changes})
+
+
+def _push(
+    settings: nextcloud_push.PushSettings,
+    rclone: FakeRclone,
+    *,
+    now: datetime = NOW,
+    client: bool = False,
+    **kwargs: object,
+) -> dict[str, object]:
+    return nextcloud_push.run_push(
+        settings, now=now, run=rclone, client_running=lambda: client, **kwargs
+    )
+
+
+def _land(ledger: Path, root: Path, paths: Sequence[str], at_ns: int) -> None:
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(ledger)) as connection:
+        media_landing._ensure_schema(connection)
+        media_landing._record(
+            connection,
+            [LocalFile(path, 5, 1, 1) for path in paths],
+            source=f"landed:{root}",
+            at_ns=at_ns,
+        )
+        connection.commit()
+
+
+def test_union_source_reads_both_upload_trees_read_only() -> None:
+    """List both IHV-UPLOAD trees as one source, and read a shared path from the first."""
+
+    assert nextcloud_push.source_path([Path("/a/IHV")]) == "/a/IHV"
+    assert (
+        nextcloud_push.source_path([Path("/n/IHV-UPLOAD"), Path("/e/IHV-UPLOAD")])
+        == ":union,upstreams='/n/IHV-UPLOAD:ro /e/IHV-UPLOAD:ro',search_policy=ff:"
+    )
+
+
+def test_sync_holds_removed_files_in_a_dated_folder_outside_the_share(tmp_path: Path) -> None:
+    """Sync each share with a dated holding folder, a move cap, and the bisync excludes."""
+
+    rclone = FakeRclone()
+    state = _push(_settings(tmp_path, max_moves=25), rclone)
+
+    assert state["status"] == "ok"
+    upload, sorted_share = rclone.of("sync")
+    assert upload[2].startswith(":union,")
+    assert upload[3] == "nextcloud:IHV-UPLOAD"
+    assert sorted_share[2:4] == [str(tmp_path / "ext/IHV"), "nextcloud:IHV"]
+    flags = dict(zip(upload[4::2], upload[5::2], strict=False))
+    assert flags["--backup-dir"] == "nextcloud:IHV-PUSH-HOLD/IHV-UPLOAD/20261215T120000Z"
+    assert flags["--max-delete"] == "25"
+    assert "*-chunking-*-*-*" in upload
+    assert "--dry-run" not in upload
+
+
+def test_server_only_files_are_the_held_files_that_the_mac_never_had(tmp_path: Path) -> None:
+    """Report a held path as server-only unless an earlier sync saw it on the Mac."""
+
+    settings = _settings(tmp_path)
+    rclone = FakeRclone()
+    rclone.reports["IHV-UPLOAD"] = ["= a.mp4", "+ new.mp4", "* changed.mp4", "- server.mov"]
+    first = _push(settings, rclone)
+    rclone.reports["IHV-UPLOAD"] = ["= new.mp4", "= changed.mp4", "- a.mp4", "- other.mov"]
+    second = _push(settings, rclone, now=NOW + timedelta(days=1))
+
+    upload = first["shares"]["IHV-UPLOAD"]
+    assert upload["counts"] == {
+        "unchanged": 1,
+        "uploaded": 1,
+        "replaced": 1,
+        "held": 1,
+        "errors": 0,
+    }
+    assert upload["server_only"] == ["server.mov"]
+    later = second["shares"]["IHV-UPLOAD"]
+    assert later["server_only"] == ["other.mov"]
+    assert later["counts"]["held"] == 2
+    assert later["last_sync_at"] == (NOW + timedelta(days=1)).isoformat()
+
+
+def test_a_failed_sync_waits_a_day_and_keeps_its_server_only_files(tmp_path: Path) -> None:
+    """Stay failing until the next attempt, merge server-only files, and keep known paths."""
+
+    settings = _settings(tmp_path)
+    rclone = FakeRclone()
+    rclone.reports["IHV-UPLOAD"] = ["= a.mp4"]
+    _push(settings, rclone)
+    rclone.reports["IHV-UPLOAD"] = ["- stray.mov"]
+    rclone.fail_sync.add("IHV-UPLOAD")
+    failed = _push(settings, rclone, now=NOW + timedelta(days=1))
+    rclone.fail_sync.clear()
+    waiting = _push(settings, rclone, now=NOW + timedelta(days=1, hours=1))
+    rclone.reports["IHV-UPLOAD"] = ["- a.mp4", "- other.mov"]
+    retried = _push(settings, rclone, now=NOW + timedelta(days=2))
+
+    assert "IHV-UPLOAD: rclone sync failed" in failed["reason"]
+    assert failed["shares"]["IHV-UPLOAD"]["server_only"] == ["stray.mov"]
+    assert waiting["status"] == "failing"
+    assert len(rclone.of("sync")) == 6
+    upload = retried["shares"]["IHV-UPLOAD"]
+    assert retried["status"] == "ok"
+    assert upload["server_only"] == ["stray.mov", "other.mov"]
+    assert upload["server_only_count"] == 2
+    assert upload["last_sync_at"] == (NOW + timedelta(days=2)).isoformat()
+
+
+def test_a_sync_that_reaches_the_move_cap_waits_for_a_forced_run(tmp_path: Path) -> None:
+    """Block a share whose sync held the cap, so a lost tree cannot empty it day by day."""
+
+    settings = _settings(tmp_path, max_moves=2)
+    rclone = FakeRclone()
+    rclone.reports["IHV"] = ["- a.mov", "- b.mov"]
+    rclone.fail_sync.add("IHV")
+    capped = _push(settings, rclone)
+    rclone.fail_sync.clear()
+    later = _push(settings, rclone, now=NOW + timedelta(days=3))
+    forced = _push(settings, rclone, now=NOW + timedelta(days=3, hours=1), force_sync=True)
+
+    assert capped["shares"]["IHV"]["blocked"] is True
+    assert "the move cap, so it waits for us" in capped["reason"]
+    assert later["status"] == "failing"
+    assert [command[3] for command in rclone.of("sync")].count("nextcloud:IHV") == 2
+    assert forced["status"] == "ok"
+    assert "blocked" not in forced["shares"]["IHV"]
+
+
+def test_the_push_refuses_to_run_while_the_nextcloud_client_runs(tmp_path: Path) -> None:
+    """Change nothing on the server while the two-way client could follow a held file."""
+
+    rclone = FakeRclone()
+    state = _push(_settings(tmp_path), rclone, client=True)
+
+    assert state["status"] == "failing"
+    assert "Nextcloud client is running" in state["reason"]
+    assert rclone.commands == []
+
+
+def test_a_dry_run_reports_without_state_and_ignores_the_client(tmp_path: Path) -> None:
+    """Pass --dry-run, keep the reports, skip the landing push, and write no state."""
+
+    settings = _settings(tmp_path, dry_run=True)
+    _land(settings.landing_ledger, tmp_path / "nvme/IHV-UPLOAD", ["x.mp4"], 1)
+    rclone = FakeRclone()
+    rclone.reports["IHV"] = ["- lost.mov"]
+    state = _push(settings, rclone, client=True, report_dir=tmp_path / "review")
+
+    assert state["status"] == "ok"
+    assert rclone.of("copy") == []
+    assert all("--dry-run" in command for command in rclone.of("sync"))
+    assert state["shares"]["IHV"]["server_only"] == ["lost.mov"]
+    assert "last_sync_at" not in state["shares"]["IHV"]
+    assert not settings.state_file.exists()
+    assert not settings.database.exists()
+    assert (tmp_path / "review/IHV-20261215T120000Z.combined").read_text() == "- lost.mov\n"
+
+
+def test_a_missing_or_unmounted_tree_stops_its_share_before_rclone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Never sync a share from an absent tree, which rclone would read as empty."""
+
+    settings = _settings(tmp_path)
+    (tmp_path / "ext/IHV").rmdir()
+    rclone = FakeRclone()
+    state = _push(settings, rclone)
+
+    assert state["status"] == "failing"
+    assert "IHV: source tree missing or not mounted" in state["reason"]
+    assert [command[3] for command in rclone.of("sync")] == ["nextcloud:IHV-UPLOAD"]
+    (tmp_path / "ext/IHV-UPLOAD").rmdir()
+    later = _push(settings, rclone, now=NOW + timedelta(days=1))
+    assert "IHV-UPLOAD: source tree missing or not mounted" in later["reason"]
+    assert len(rclone.of("sync")) == 1
+    monkeypatch.setattr(nextcloud_push.os.path, "ismount", lambda path: False)
+    monkeypatch.setattr(Path, "is_dir", lambda self: True)
+    assert not nextcloud_push._tree_ready(Path("/Volumes/ihv-studio-ext/IHV"))
+
+
+def test_each_share_syncs_once_a_day_unless_forced(tmp_path: Path) -> None:
+    """Skip a share whose last sync is newer than the interval, unless the run forces it."""
+
+    settings = _settings(tmp_path)
+    rclone = FakeRclone()
+    _push(settings, rclone)
+    _push(settings, rclone, now=NOW + timedelta(hours=1))
+    assert len(rclone.of("sync")) == 2
+    _push(settings, rclone, now=NOW + timedelta(hours=2), force_sync=True)
+    _push(settings, rclone, now=NOW + timedelta(hours=24))
+    assert len(rclone.of("sync")) == 4
+    _push(settings, rclone, now=NOW + timedelta(hours=26))
+    assert len(rclone.of("sync")) == 6
+
+
+def test_landed_files_go_to_the_upload_share_once_with_holding(tmp_path: Path) -> None:
+    """Copy each landed version from its tree, hold what it replaces, and send it once."""
+
+    settings = _settings(tmp_path)
+    nvme = tmp_path / "nvme/IHV-UPLOAD"
+    external = tmp_path / "ext/IHV-UPLOAD"
+    rclone = FakeRclone()
+    _push(settings, rclone)
+    _land(settings.landing_ledger, nvme, ["M3M/a.MP4", "M3M/a.SRT"], 100)
+    _land(settings.landing_ledger, external, ["I360/b.insv"], 100)
+    state = _push(settings, rclone, now=NOW + timedelta(minutes=10))
+    _push(settings, rclone, now=NOW + timedelta(minutes=20))
+
+    assert sorted(rclone.listings) == [
+        (str(external), ["I360/b.insv"]),
+        (str(nvme), ["M3M/a.MP4", "M3M/a.SRT"]),
+    ]
+    copy = rclone.of("copy")[0]
+    assert copy[3] == "nextcloud:IHV-UPLOAD"
+    assert copy[copy.index("--backup-dir") + 1] == (
+        "nextcloud:IHV-PUSH-HOLD/IHV-UPLOAD/20261215T121000Z"
+    )
+    assert state["pushed_files"] == 3
+
+
+def test_the_first_landing_push_only_marks_what_landed_before_it(tmp_path: Path) -> None:
+    """Leave earlier landed versions to the share's first sync, and send later ones."""
+
+    settings = _settings(tmp_path)
+    nvme = tmp_path / "nvme/IHV-UPLOAD"
+    _land(settings.landing_ledger, nvme, ["old.MP4"], 100)
+    rclone = FakeRclone()
+    first = _push(settings, rclone)
+    _land(settings.landing_ledger, nvme, ["new.MP4"], 200)
+    second = _push(settings, rclone, now=NOW + timedelta(minutes=10))
+
+    assert first["pushed_files"] == 0
+    assert second["pushed_files"] == 1
+    assert rclone.listings == [(str(nvme), ["new.MP4"])]
+
+
+def test_a_tree_committed_after_the_push_read_its_run_still_lands(tmp_path: Path) -> None:
+    """Push a version recorded at the push mark after the push read the ledger."""
+
+    settings = _settings(tmp_path)
+    rclone = FakeRclone()
+    _push(settings, rclone)
+    _land(settings.landing_ledger, tmp_path / "nvme/IHV-UPLOAD", ["first.MP4"], 100)
+    _push(settings, rclone, now=NOW + timedelta(minutes=10))
+    _land(settings.landing_ledger, tmp_path / "ext/IHV-UPLOAD", ["late.MP4"], 100)
+    state = _push(settings, rclone, now=NOW + timedelta(minutes=20))
+
+    assert state["pushed_files"] == 1
+    assert rclone.listings[-1] == (str(tmp_path / "ext/IHV-UPLOAD"), ["late.MP4"])
+
+
+def test_a_failed_or_unmounted_landing_push_retries_on_the_next_run(tmp_path: Path) -> None:
+    """Keep the push mark when a copy fails or its tree is gone, so a later run sends it."""
+
+    settings = _settings(tmp_path)
+    nvme = tmp_path / "nvme/IHV-UPLOAD"
+    rclone = FakeRclone()
+    _push(settings, rclone)
+    _land(settings.landing_ledger, nvme, ["a.MP4"], 100)
+    rclone.fail_copy = True
+    failed = _push(settings, rclone, now=NOW + timedelta(minutes=10))
+    rclone.fail_copy = False
+    nvme.rename(tmp_path / "nvme-away")
+    unmounted = _push(settings, rclone, now=NOW + timedelta(minutes=20))
+    (tmp_path / "nvme-away").rename(nvme)
+    retried = _push(settings, rclone, now=NOW + timedelta(minutes=30))
+
+    assert "push to nextcloud:IHV-UPLOAD failed" in failed["reason"]
+    assert "tree missing or not mounted, so its landed files wait" in unmounted["reason"]
+    assert len(rclone.of("copy")) == 2
+    assert retried["status"] == "ok"
+    assert retried["pushed_files"] == 1
+
+
+def test_the_state_file_is_private_json_for_the_watchdog(tmp_path: Path) -> None:
+    """Write the run state where the watchdog reads it, readable only by our user."""
+
+    settings = _settings(tmp_path)
+    _push(settings, FakeRclone())
+
+    state = json.loads(settings.state_file.read_text(encoding="utf-8"))
+    assert state["status"] == "ok"
+    assert set(state["shares"]) == {"IHV-UPLOAD", "IHV"}
+    assert settings.state_file.stat().st_mode & 0o777 == 0o600
+
+
+def test_the_command_line_takes_each_share_with_its_trees() -> None:
+    """Parse repeated --share options into shares, and reject a share without a tree."""
+
+    args = nextcloud_push.parse_args(
+        ["--remote", REMOTE, "--share", "IHV-UPLOAD", "/n", "/e", "--share", "IHV", "/x"]
+    )
+    settings = nextcloud_push.settings_from(args)
+    assert [(s.name, s.sources) for s in settings.shares] == [
+        ("IHV-UPLOAD", (Path("/n"), Path("/e"))),
+        ("IHV", (Path("/x"),)),
+    ]
+    with pytest.raises(SystemExit):
+        nextcloud_push.parse_args(["--remote", REMOTE, "--share", "IHV"])
+
+
+@pytest.mark.parametrize(("code", "running"), [(0, True), (1, False), (2, True), (3, True)])
+def test_the_client_probe_counts_a_pgrep_error_as_running(
+    monkeypatch: pytest.MonkeyPatch, code: int, running: bool
+) -> None:
+    """Stop the push unless pgrep reports that no Nextcloud process exists."""
+
+    def fake_run(command: Sequence[str], **_: object) -> subprocess.CompletedProcess[str]:
+        assert list(command) == ["pgrep", "-x", "Nextcloud"]
+        return subprocess.CompletedProcess(command, code, "", "")
+
+    monkeypatch.setattr(nextcloud_push.subprocess, "run", fake_run)
+    assert nextcloud_push.nextcloud_client_running() is running
+
+
+def test_the_client_check_runs_again_before_each_sync(tmp_path: Path) -> None:
+    """Stop before a share's sync when the client starts during the run."""
+
+    answers = iter([False, False, True])
+    rclone = FakeRclone()
+    state = nextcloud_push.run_push(
+        _settings(tmp_path), now=NOW, run=rclone, client_running=lambda: next(answers)
+    )
+
+    assert state["status"] == "failing"
+    assert [command[3] for command in rclone.of("sync")] == ["nextcloud:IHV-UPLOAD"]
+
+
+def test_the_move_cap_cannot_be_negative() -> None:
+    """Reject -1, which rclone reads as no cap."""
+
+    with pytest.raises(SystemExit):
+        nextcloud_push.parse_args(
+            ["--remote", REMOTE, "--share", "IHV", "/x", "--max-moves", "-1"]
+        )

@@ -129,6 +129,25 @@ Watch logs:
     tail -f ${MACOS_INSTALL_LOGS_DIR}/media-landing.log
 EOF
             ;;
+        nextcloud-push)
+            cat <<EOF
+
+Installation complete.
+
+Agent installed:
+    com.ihv.nextcloud-push - pushes new IHV-UPLOAD files to Nextcloud every 10 minutes, and
+                             syncs both shares once a day. It holds each server file that the
+                             Mac removed in IHV-PUSH-HOLD/ on the server.
+
+It refuses to run while the Nextcloud desktop client runs.
+
+State for the Mac archive watchdog:
+    \${HOME}/Library/Application Support/IHV/nextcloud-push-state.json
+
+Watch logs:
+    tail -f ${MACOS_INSTALL_LOGS_DIR}/nextcloud-push.log
+EOF
+            ;;
         all)
             cat <<EOF
 
