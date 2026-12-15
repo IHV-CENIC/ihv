@@ -2,7 +2,9 @@
 # The build follows the upstream Dockerfile.socket at the pinned core commit, without a
 # viewer, the socket client and protobuf. Apt OpenCV replaces the upstream source build.
 # g2oConfig.cmake asks for OpenGL even without its viewer, so libglew-dev stays as upstream.
-ARG UBUNTU_IMAGE=ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+# Upstream builds on Ubuntu 22.04, which the repository pin contract retires. 24.04 is the
+# nearest release for the pinned Eigen 3.3.7 and g2o sources.
+ARG UBUNTU_IMAGE=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 FROM ${UBUNTU_IMAGE}
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 

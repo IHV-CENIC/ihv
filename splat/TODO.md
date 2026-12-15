@@ -488,9 +488,12 @@ done.
         source. Track the whole stabilized equirectangular video with a 360-degree visual SLAM
         that has loop closure. Fit its trajectory to timed GPS with held-out fixes, and check
         it against the accepted 234-position stitch. Use the passing poses for the four
-        calibrated views. The repo image `splat-slam-runner` builds pinned stella_vslam. Its
-        runner stages the 2,260 saved 4096 by 2048 panoramas in frame order at 1920 by 960.
-        Qualify it first on the frames of the accepted stitch.
+        calibrated views. The repo image `splat-slam-runner` builds pinned stella_vslam on
+        Ubuntu 24.04. Its runner stages the 2,260 saved 4096 by 2048 panoramas in frame order.
+        On the stitch frames the best run has 5.30 m held-out GPS RMS per minute against 2.37 m
+        for the stitch, with jumps above 60 m/s and a new scale after each lost track. The
+        whole video kept 58 of 2,260 frames. Larger frames and more keypoints did not help.
+        Next, test OpenSfM, which has a spherical camera and GPS priors, on the same frames.
         [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
 
 - [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but

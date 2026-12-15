@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- Moved the SLAM runner image to Ubuntu 24.04, because the tests/dev pin contract retires
+  `ubuntu:22.04`. The 24.04 build passes its `run_image_slam` smoke step. On the frames of the
+  accepted B North stitch, stella_vslam keeps scale only within short runs: its best per-minute
+  GPS fit is 5.30 m against 2.37 m for the stitch, and the whole video kept 58 of 2,260 frames.
+  Larger frames and more keypoints did not help, so we stop tuning it.
 - Added the drone detail trial `pdetailx004y016dense12k` to the viewer. It trains P July 24
   core x004-y016 for 12,000 steps with the Splatfacto default densification threshold and
   splitting until step 9,000, on the same views as `puncappedbalancedx004y0164k`. It has
