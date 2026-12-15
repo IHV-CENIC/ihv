@@ -8,19 +8,19 @@ done.
 
 ### Urgent
 
-- [WAIT] Stop the Mac watchdog's Nextcloud check from alerting about every 20 minutes. From
-  13:56 UTC on December 14, the check `nextcloud-temp-files` fails on six orphaned Nextcloud
-  chunks (6 GiB) in `IHV-UPLOAD/_unsorted`. They are from four DJI video uploads in March and
-  June that never completed. The old runner on `/usr/bin/python3` read zero files with the same
-  code, and the audit walk drops read errors, so the chunks stayed hidden until the runner
-  moved to `upload-venv` on December 14. Each bisync run defers the audit and reports `ok`, so
-  each later audit sends a new failure, and the cluster dead-man repeats it.
-  [Finding](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-1214.txt) The six chunks
-  moved to a holding folder on December 15, and the audit at 07:59 UTC found no orphaned chunk.
-  That audit found 11 more chunk files. The audit at 13:59 UTC confirmed them, so the check
-  fails again. The 11 files moved to the holding folder at 17:22 UTC. Wait: the first audit
-  after 19:59 UTC on December 15, which must find no orphaned chunk.
-  [Chunks](tmp/tasks/storage/no-media-loss-1214/chunks/README.md)
+- [x] Stop the Mac watchdog's Nextcloud check from alerting about every 20 minutes. From 13:56
+      UTC on December 14, the check `nextcloud-temp-files` fails on six orphaned Nextcloud
+      chunks (6 GiB) in `IHV-UPLOAD/_unsorted`. They are from four DJI video uploads in March
+      and June that never completed. The old runner on `/usr/bin/python3` read zero files with
+      the same code, and the audit walk drops read errors, so the chunks stayed hidden until
+      the runner moved to `upload-venv` on December 14. Each bisync run defers the audit and
+      reports `ok`, so each later audit sends a new failure, and the cluster dead-man repeats
+      it. [Finding](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-1214.txt) The six
+      chunks moved to a holding folder on December 15, and the audit at 07:59 UTC found no
+      orphaned chunk. That audit found 11 more chunk files. The audit at 13:59 UTC confirmed
+      them, so the check fails again. The 11 files moved to the holding folder at 17:22 UTC.
+      Done December 15: the audit at 19:59 UTC found no orphaned chunk, and the check passes
+      from 20:01 UTC. [Chunks](tmp/tasks/storage/no-media-loss-1214/chunks/README.md)
   - [x] Decide what to do with the six chunks. On December 15 we chose to hold them, copy them
         to S3, and rebuild the March 25 video in the cluster. They are in
         `IHV-UPLOAD-HOLD/chunks/20261215T070137Z/` on both drives and in

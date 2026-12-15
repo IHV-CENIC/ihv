@@ -2,6 +2,9 @@
 
 ## 2026-12-15
 
+- Closed the Nextcloud watchdog alert. The audit at 19:59 UTC on December 15 found no orphaned
+  chunk. `nextcloud-temp-files` passes from 20:01 UTC.
+  [Chunks](tmp/tasks/storage/no-media-loss-1214/chunks/README.md)
 - Repaired the West TimescaleDB writer after a second invalid PGDATA mode stopped it. It served
   no SQL from about 09:06 to 18:10 UTC, because a kubelet `fsGroup` pass had left PGDATA at
   mode `2770`. We ran the two Spilo mode commands in the running container, without a restart.

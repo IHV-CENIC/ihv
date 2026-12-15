@@ -93,6 +93,10 @@ same. `IHV-UPLOAD` on both drives now holds no chunk file. [Move](move-20261215T
   UTC. No audit starts during a bisync run.
 - The `media-holds` check reports the 11 newly held files once.
 
+The audit at 19:59:49 UTC found no orphaned chunk in the three trees, and
+`nextcloud-temp-files` passes from 20:01 UTC. The `media-holds` check fails for 6 hours after
+it first sees a held file, so it passes again at about 23:22 UTC.
+
 | Original file                                       | Copies of the chunk                      | Complete original                                |
 | --------------------------------------------------- | ---------------------------------------- | ------------------------------------------------ |
 | 5 previews `_quarantine/I360/LRV_2026072[34]_*.lrv` | NVMe, external, and S3 `IHV_UPLOAD/`     | Each `.insv` original (about 42.5 GB) is in S3.  |
