@@ -498,7 +498,7 @@ done.
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
-  - [/] On December 15 a whole i360 video becomes the main Splat goal. Windows of 48 COLMAP
+  - [SKIP] On December 15 a whole i360 video becomes the main Splat goal. Windows of 48 COLMAP
     positions failed the GPS and walking-speed checks. stella_vslam kept scale only within
     short runs (5.30 m held-out GPS RMS per minute against 1.34 m for the 234-position stitch).
     OpenSfM with a spherical camera and a 1 m GPS prior registers all 400 panoramas from 700 to
