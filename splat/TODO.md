@@ -199,8 +199,14 @@ done.
     held-out audit and admission modules in the image. The image build runs each stage CLI.
     Pipeline 97900 built `colmap-runner@sha256:2d9dd74ff5c4…` without admission. Build the
     image with admission and binding and record its digest.
-  - [ ] Add `guided`, `triangulate`, `admit` and `screen` phases to the Dagster COLMAP phase
-        chain, on the new `colmap-runner` image. Pass the held-out rule of the patch spec to
+  - [x] A runner for the `guided`, `triangulate`, `admit` and `screen` phases in
+        `ingestion/workflows/splat_ground_phases.py`. Each phase publishes a folder with a
+        status file, and a rerun returns it. A hold or a failure keeps its work and reason in a
+        `<phase>-held-<time>` or `<phase>-failed-<time>` folder.
+  - [ ] Qualify the phase runner on B North with the new `colmap-runner` image, from the
+        persisted mapping model and database.
+  - [ ] Add the four phases to the Dagster COLMAP phase chain when the plan has a patch spec.
+        Dispatch them from `run_colmap_phase.sh`. Pass the held-out rule of the patch spec to
         the projection, so the screen reads each split and capture from the image name.
   - [x] A yaw and pitch for each face in `splat_video_projection`, with a matching rig, and
         `--yaws` and `--pitches` in the i360 preparation CLI. A plan with the default faces

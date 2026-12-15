@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- Added `splat_ground_phases`, which runs the `guided`, `triangulate`, `admit` and `screen`
+  phases after COLMAP mapping from one patch spec. Triangulation uses the qualified B North
+  options and checks that the cameras, the rig and every pose stay fixed. Each phase publishes
+  a status file, and a hold or a failure keeps its work and its reason for diagnosis.
 - The admission stage binds each admitted view and its loss mask, the person mask times the
   support mask, and writes the scene `manifest.json` for the trainer runtime. It checks each
   view and person mask against `masks.json`. The `colmap-runner` context now stages

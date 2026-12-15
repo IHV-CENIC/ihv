@@ -206,6 +206,7 @@ def test_colmap_archive_restages_and_runs_without_mcp(tmp_path: Path) -> None:
         ("splat_fixed_pose", "--max-rotation-deg"),
         ("splat_holdout_audit", "--name-pattern"),
         ("splat_ground_admission", "--policy"),
+        ("splat_ground_phases", "--prepared"),
     ):
         stage_cli = subprocess.run(
             [sys.executable, "-S", "-m", f"ingestion.workflows.{module}", "--help"],
