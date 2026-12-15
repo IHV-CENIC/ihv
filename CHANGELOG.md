@@ -2,6 +2,13 @@
 
 ## 2026-12-15
 
+- Added `bnorthi360mergedallgpsr8` to the viewer, the merge of all 24 trained windows of 11
+  pieces of the whole B North i360 video. It covers 589 of the 1,130 seconds, against 375 for
+  the seven-piece merge, along a strip of about 225 m. The merge now takes windows of several
+  OpenSfM runs: each window of another run moves by the shift between the two run origins
+  before the GPS bend, and the merge reports the height step at shared panoramas. Piece 0 comes
+  from the run with a 0.3 m GPS prior and sits 0.39 m lower than the first run.
+  [Release](tmp/tasks/splat/viewer-release-1215-allpieces/README.md)
 - Closed the Nextcloud watchdog alert. The audit at 19:59 UTC on December 15 found no orphaned
   chunk. `nextcloud-temp-files` passes from 20:01 UTC.
   [Chunks](tmp/tasks/storage/no-media-loss-1214/chunks/README.md)

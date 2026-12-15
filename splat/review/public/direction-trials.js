@@ -386,6 +386,39 @@ export const directionTrials = {
       Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
     },
   },
+  bnorthi360mergedallgpsr8: {
+    bytes: 22199489,
+    label:
+      "i360 \u00b7 all trained OpenSfM pieces \u00b7 589 s of the video \u00b7 GPS bend fit \u00b7 8 m reach \u00b7 SPZ",
+    steps: "2,000",
+    size: "21.2",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-15",
+    splatCreatedAt: "2026-12-15T20:53:50Z",
+    file: "data/experiments/bnorthi360mergedallgpsr8-6142af73d4a8fcaf05901eb36e19717ce057cb95497dab4f92a27d3840710bde.spz",
+    parameters:
+      "i360 \u00b7 24 windows of 11 pieces from two OpenSfM runs \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge within 8 m",
+    publication: "experiment",
+    description:
+      "Merge of every trained piece of the video: the seven pieces of the earlier merge, pieces 5, 7 and 9, and the start and end of piece 0. They cover 589 of the 1,130 seconds of the video, along a strip of about 225 m. Piece 0 comes from a second OpenSfM run with a 0.3 m GPS prior, because its windows in the first run did not pass. Its windows move by the 19.5 m between the origins of the two runs, and on the panoramas that both runs hold they sit 0.39 m lower than the first run. The 8 m reach removes 31,158 of 1,290,854 Gaussians, 2.4%. Check the new pieces, the height step at piece 0, and the gaps where no window trained.",
+    warning: "Merge for review. The whole video is still in progress.",
+    cameraFrame: "bnorthi360mergedp3",
+    overview: {
+      p: [-162, 0.6, 252],
+      target: [2.5, 0.6, 2.0],
+    },
+    source: "i360",
+    generation: {
+      Poses:
+        "OpenSfM 1 m GPS prior, and 0.3 m for piece 0 \u00b7 COLMAP rig bundle adjustment",
+      "Sky mask": "SegFormer",
+      Training: "2,000 steps at 640 px for each window, seed 42, fixed camera poses",
+      Merge:
+        "Similarity fit to the OpenSfM poses \u00b7 shift between the OpenSfM run origins \u00b7 cubic GPS bend fit per piece \u00b7 nearest owned camera position in XY within 8 m",
+      Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
+    },
+  },
   bnorthi360denseda3native2k: {
     bytes: 78393153,
     label: "i360 · 190-position stitch · Depth Anything 3 · 0.90 · 1280 px",

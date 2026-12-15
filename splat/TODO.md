@@ -533,10 +533,15 @@ done.
     [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedsevengpsr8)
     for review. 3 of the 5 windows with the 0.3 m prior hold for weak image support, and the
     other 2 trained. The DA3 sky step of the five piece-3 windows ran on CPU too, so pieces 2
-    and 3 can merge as two DA3 lanes. Next, compare the DA3 piece-2 merge with
-    `bnorthi360mergedp2`, and add pieces 5 and 7 to the whole merge when their windows train.
-    The 0.3 m prior windows use another OpenSfM run, so adding them to the whole merge needs
-    the shift between the two run frames.
+    and 3 can merge as two DA3 lanes. The 0.3 m prior windows use another OpenSfM run, so
+    adding them to the whole merge needed the shift between the two run frames. The merge now
+    takes windows of several runs and moves each by the shift between the run origins. All 24
+    trained windows of 11 pieces merge into one strip of about 225 m and 589 of the 1,130
+    seconds of the video, with piece 0 from the 0.3 m prior run,
+    [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedallgpsr8)
+    for review. Piece 0 sits 0.39 m lower than the first run where both runs hold the same
+    panoramas. Next, compare the DA3 piece-2 merge with `bnorthi360mergedp2`, and train the
+    windows that still hold in pieces 0, 4, 6, 9 and 12.
     [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
