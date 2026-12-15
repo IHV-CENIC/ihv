@@ -237,8 +237,10 @@ done.
     image `splat-trainer@ff0270d0`. The runtime module `sky_losses.py` adds the verified sky
     term and the two silhouette terms to `ns-train` when `SPLAT_SKY_LOSS_JSON` names the mask
     overlay. Each weight and band width is a parameter, and the defaults are the skyline
-    control values. Build the runtime image and check the losses on CPU in it. Then repeat the
-    `bnorthi360compactskysil2k` training with it when West CephFS mounts again.
+    control values. The runtime image `splat-trainer@sha256:1ed793e1…` passes the CPU check:
+    the sky alpha loss is 0.025, sky gradients are positive and foreground gradients are
+    negative. Repeat the `bnorthi360compactskysil2k` training with this image.
+    [Runtime record](../tmp/tasks/splat/sky-loss-runtime-1215/README.md)
   - [ ] A training profile under `splat/configs`, with the scene slug from the capture identity
         and the variant. Give its trainer Job a scheduling wait apart from the run deadline.
 

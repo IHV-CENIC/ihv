@@ -46,6 +46,7 @@ set -euo pipefail
 #   TRAIN_CONTEXT_SUBPATH       trainer build context subdir (default: splat/images/splat-trainer)
 #   TRAIN_BASE_DOCKERFILE       trainer base Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile)
 #   TRAIN_DOCKERFILE            thin trainer Dockerfile under TRAIN_CONTEXT_SUBPATH (default: Dockerfile.patch)
+#                               A bare Dockerfile.runtime builds from the repository root.
 #   GIT_CLONE_URL              repo URL to clone inside the cluster (default from configs/image_build.yaml)
 #   GIT_CLONE_REF              git ref (branch/tag/commit) to checkout (default: main)
 #   GIT_CLONE_SECRET_NAME      secret with keys: username, password for HTTPS clone auth
@@ -221,6 +222,12 @@ if [[ "${BUILD_TRAIN_FINAL}" == "1" && "${TRAIN_DOCKERFILE##*/}" == "Dockerfile.
 		exit 2
 	fi
 	train_parent_image="${TRAIN_RUNTIME_BASE_IMAGE}"
+	# Its COPY lines name repository paths, so it builds from the repository root. A bare name
+	# means the file in the trainer folder.
+	if [[ "${TRAIN_DOCKERFILE}" != */* && -n "${TRAIN_CONTEXT_SUBPATH}" && "${TRAIN_CONTEXT_SUBPATH}" != "." ]]; then
+		TRAIN_DOCKERFILE="${TRAIN_CONTEXT_SUBPATH}/${TRAIN_DOCKERFILE}"
+		TRAIN_CONTEXT_SUBPATH="."
+	fi
 	# Kaniko unpacks the 10 GB base for a COPY. crane appends the COPY files as one layer.
 	train_template="${root}/k8s/jobs/build-runtime-image.job.yaml"
 fi

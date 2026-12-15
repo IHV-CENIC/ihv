@@ -345,6 +345,28 @@ def test_runtime_dockerfile_builds_on_the_pinned_runtime_base(tmp_path, override
     assert 'context_path="/workspace/."' in stage["args"][0]
 
 
+def test_bare_runtime_dockerfile_builds_from_the_repo_root(tmp_path):
+    """The profile defaults name the trainer folder and a bare ``Dockerfile.runtime``.
+
+    Its COPY lines name repository paths, so the build uses the file in the trainer folder and
+    the repository root as the context. Before, these defaults failed in the stage step.
+    """
+    proc, jobs = _build_runtime_image(
+        tmp_path,
+        TRAIN_CONTEXT_SUBPATH="splat/images/splat-trainer",
+        TRAIN_DOCKERFILE="Dockerfile.runtime",
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    [job] = jobs
+    stage = {c["name"]: c for c in pod_spec_of(job)["initContainers"]}["stage-context"]
+    assert (
+        'sh "${context}/splat/images/stage_runtime_layer.sh" "${context}" '
+        '"splat/images/splat-trainer/Dockerfile.runtime" /layer'
+    ) in stage["args"][0]
+    assert 'context_path="/workspace/."' in stage["args"][0]
+
+
 def test_runtime_job_fetches_its_context_like_the_kaniko_trainer_build(tmp_path):
     """The crane Job keeps the context steps of the Kaniko trainer Job, which builds work."""
     (tmp_path / "runtime").mkdir()

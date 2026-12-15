@@ -23,6 +23,9 @@
   server-only files keeps the check failing until the next sync of that share. The
   media-landing check and this check now share one timestamp-age helper.
 
+- `build_images_in_k8s.sh` now builds a bare `TRAIN_DOCKERFILE=Dockerfile.runtime` from the
+  repository root, with the file in the trainer folder. Before, the profile defaults failed in
+  the stage step, because the COPY lines name repository paths.
 - Added the `splat-slam-runner` image. It builds pinned stella_vslam without a viewer. Its
   runner tracks stabilized equirectangular panoramas in source-frame order and writes TUM
   trajectories, the map and a table that binds each pose to its source frame.
