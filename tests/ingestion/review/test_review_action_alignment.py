@@ -207,3 +207,57 @@ def test_alignment_dry_run_keeps_backtick_filenames_literal(
     assert quoted in result.stdout
     assert source.read_text() == "original source"
     assert not (tmp_path / destination_key).exists()
+
+
+@pytest.mark.parametrize("run_from", ["IHV-UPLOAD", "IHV"])
+def test_applied_alignment_holds_a_byte_identical_source(
+    tmp_path: Path, run_from: str
+) -> None:
+    """Move a duplicate source into the hold folder next to its tree, and never delete it."""
+
+    upload = tmp_path / "IHV-UPLOAD"
+    duplicate = upload / "_unsorted" / "frame.JPG"
+    moved = upload / "_unsorted" / "other.JPG"
+    sorted_copy = tmp_path / "IHV/SORTED/BLOCKS/H4/2026-08-10/frame.JPG"
+    for path, text in ((duplicate, "same bytes"), (moved, "new"), (sorted_copy, "same bytes")):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    approval = tmp_path / "approval.json"
+    operations = [
+        {
+            "source_key": f"IHV_UPLOAD/_unsorted/{name}",
+            "destination_key": f"IHV/SORTED/BLOCKS/H4/2026-08-10/{name}",
+        }
+        for name in ("frame.JPG", "other.JPG")
+    ]
+    approval.write_text(
+        json.dumps(
+            {
+                "approval_candidates": [
+                    {
+                        "approval": {"status": "approved"},
+                        "set_id": "duplicate",
+                        "copy_operations": operations,
+                    }
+                ]
+            }
+        )
+    )
+    artifacts = alignment.write_review_action_alignment_artifacts(approval)
+
+    result = subprocess.run(
+        ["bash", artifacts["alignment_script_output"]],
+        cwd=tmp_path / run_from,
+        env={**os.environ, "DRY_RUN": "0"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    held = list((tmp_path / "IHV-UPLOAD-HOLD/align").glob("*/_unsorted/frame.JPG"))
+    assert result.returncode == 0, result.stderr
+    assert "hold duplicate: " in result.stdout
+    assert not duplicate.exists()
+    assert [path.read_text() for path in held] == ["same bytes"]
+    assert sorted_copy.read_text() == "same bytes"
+    assert (sorted_copy.parent / "other.JPG").read_text() == "new"

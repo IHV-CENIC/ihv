@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- Made the generated `align_local_sorted_to_s3` move script hold byte-identical duplicates. A
+  source that matches its sorted destination byte for byte now moves into
+  `IHV-UPLOAD-HOLD/align/<run stamp>/` next to its `IHV-UPLOAD` tree. Before, `DRY_RUN=0`
+  deleted it. The review-action stage writes the new script after the next Dagster image
+  rollout.
 - Added the `nextcloud-push` check to the Mac Studio archive watchdog. It reads the state of
   the one-way Nextcloud push. It fails on a failing run, such as one that found the desktop
   client running. It also fails when the last success is more than 60 minutes old, or when a

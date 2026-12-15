@@ -76,7 +76,7 @@ class WatchdogConfig:
         media_sidecar_state_file: Sidecar findings from the last tree audit.
         media_sidecar_findings_file: Tracked doc of the sidecar findings we know about.
         media_trash_roots: Trash folders of our user that must hold no media.
-        media_hold_roots: Hold folders that bisync and the reconciler move files into.
+        media_hold_roots: Hold folders that bisync, the reconciler, and the align script fill.
         media_hold_state_file: When the watchdog first saw each held file.
         media_hold_alert_seconds: How long a newly held file keeps the hold check failing.
         heartbeat_url: Authenticated external dead-man endpoint.

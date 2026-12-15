@@ -2,7 +2,8 @@
 
 Approval selection, deterministic Bash rendering, sequence naming, file writes,
 and executable permissions share this complete artifact operation. Scripts keep
-literal approved paths and retain dry-run, duplicate, and conflict behavior.
+literal approved paths, hold byte-identical duplicates, and retain dry-run and conflict
+behavior.
 """
 
 from __future__ import annotations
@@ -185,6 +186,9 @@ _ALIGNMENT_SHELL_PREFIX = (
             "set -euo pipefail",
             "",
             "# Purpose: Align approved local unsorted media with canonical sorted paths.",
+            "# A source that matches its destination byte for byte moves to",
+            "# IHV-UPLOAD-HOLD/align/<run stamp>/ next to the source tree.",
+            "# No media is deleted.",
             "# Usage: Run from IHV-UPLOAD, IHV, IHV/SORTED, or IHV/SORTED/BLOCKS.",
             "# Environment: DRY_RUN=0 applies moves; CONFLICTS selects the report path.",
             "# Exit: 0 without conflicts, 1 with conflicts, 2 from an unsupported directory.",
@@ -206,12 +210,27 @@ _ALIGNMENT_SHELL_PREFIX = (
             "    exit 2",
             "    ;;",
             "esac",
+            'HOLD_BASE="$SRC_BASE/../IHV-UPLOAD-HOLD/align/$(date -u +%Y%m%dT%H%M%SZ)"',
             "",
             'rm -f "$CONFLICTS"',
             (
                 "find . -print | sed -e 's;[^/]*/;|____;g;s;____|; |;g' "
                 "> folder_structure_before.txt"
             ),
+            "",
+            "hold_path() {",
+            '  local src="$1"',
+            '  local held="$HOLD_BASE/${src#"$SRC_BASE"/}"',
+            '  if [ -e "$held" ]; then',
+            '    echo "conflict: $src -> $held" | tee -a "$CONFLICTS" >&2',
+            "    return 0",
+            "  fi",
+            '  echo "hold duplicate: $src -> $held"',
+            '  if [ "$DRY_RUN" != "1" ]; then',
+            '    mkdir -p "$(dirname "$held")"',
+            '    mv "$src" "$held"',
+            "  fi",
+            "}",
             "",
             "move_path() {",
             '  local src="$1"',
@@ -223,8 +242,7 @@ _ALIGNMENT_SHELL_PREFIX = (
             '  if [ -e "$dst" ]; then',
             '    if [ -f "$src" ] && [ -f "$dst" ]; then',
             '      if cmp -s "$src" "$dst"; then',
-            '        echo "remove duplicate: $src"',
-            '        if [ "$DRY_RUN" != "1" ]; then rm "$src"; fi',
+            '        hold_path "$src"',
             "        return 0",
             "      fi",
             "    fi",

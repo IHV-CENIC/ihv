@@ -717,10 +717,12 @@ The shell script is a dry run by default. Apply the moves with:
 DRY_RUN=0 bash /path/to/align_local_sorted_to_s3_moves-20260624T153000Z-001.sh
 ```
 
-The script removes byte-identical duplicate sources, logs conflicts to
-`local-sorted-move-conflicts.txt`, and exits nonzero if any conflicts remain. Review-action
-runs write matched plan and script artifacts with UTC timestamps and numeric collision guards,
-for example `align_local_sorted_to_s3_plan-20260624T153000Z-001.json` and
+The script moves each source that matches its destination byte for byte into
+`IHV-UPLOAD-HOLD/align/<run stamp>/` next to the `IHV-UPLOAD` tree, and it deletes no media. On
+the Mac Studio, the `media-holds` watchdog check reports each held file once. The script logs
+conflicts to `local-sorted-move-conflicts.txt` and exits nonzero if any conflicts remain.
+Review-action runs write matched plan and script artifacts with UTC timestamps and numeric
+collision guards, for example `align_local_sorted_to_s3_plan-20260624T153000Z-001.json` and
 `align_local_sorted_to_s3_moves-20260624T153000Z-001.sh`.
 
 The pre-upload reconciler plans sorted-prefix moves in `preupload_reconcile_sorted_plan.py`. It
