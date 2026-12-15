@@ -195,11 +195,16 @@ done.
         `ingestion/workflows/splat_guided_matching.py`, and the fixed-pose check in
         `splat_fixed_pose.py`. On the persisted B North database the matching stage adds the
         same 128 pairs and 39,748 matches as the December 14 run, with identical rows.
-  - [ ] Add `guided`, `triangulate` and `screen` phases to the Dagster COLMAP phase chain, with
-        NumPy in the phase runner image.
-  - [ ] A yaw and pitch for each face in `splat_video_projection`, with a matching rig. Then
-        compare the 45 degree right face with the 90 degree face under the native
-        `balanced_video` preset before changing the defaults.
+  - [ ] Add `guided`, `triangulate`, `admit` and `screen` phases to the Dagster COLMAP phase
+        chain, with NumPy in the phase runner image. The Dagster projection names images
+        `view-NN/frame_NNNNNN.jpg`, but the screen reads the split and the capture from the
+        name. So this needs the role names of the projection subtask and the admission module
+        first.
+  - [x] A yaw and pitch for each face in `splat_video_projection`, with a matching rig, and
+        `--yaws` and `--pitches` in the i360 preparation CLI. A plan with the default faces
+        keeps its binding, so earlier batches still resume.
+  - [ ] Compare the 45 degree right face with the 90 degree face under the native
+        `balanced_video` preset before changing the default faces.
   - [ ] Native admission from `prepare_ground_geometry.py`.
   - [ ] Training cache and sky masks, with the mask model and threshold as parameters.
   - [ ] The silhouette sky loss as a trainer option in the repo image, in place of the custom

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15
+
+- The i360 projection takes a pitch for each face, and the COLMAP rig follows each face's yaw
+  and pitch. `splat_video_frames` takes `--yaws` and `--pitches`. A plan with the default faces
+  keeps its earlier binding, so published batches still resume. Native FFmpeg tests check the
+  rig ray of a level 45 degree face beside a pitched reference.
+
 ## 2026-12-14
 
 - Recorded that S3 holds no copy of `IMG_2701` or the August 18 glasses photo. Only their

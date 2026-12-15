@@ -192,3 +192,102 @@ def test_i360_batches_reuse_completed_native_samples_after_failure(tmp_path, mon
     with pytest.raises(ValueError, match="invalid view"):
         frames.prepare_i360_source([source], destination, batch_size=3, scratch_dir=tmp_path)
     assert len(calls) == 3
+
+
+def test_i360_batches_bind_and_verify_custom_faces(tmp_path, monkeypatch):
+    """Store custom faces in the batch plan and expect one view folder for each face.
+
+    A default plan keeps its earlier binding, so batches published before faces became
+    parameters still resume.
+    """
+    import json
+
+    from ingestion.workflows import splat_video_frames as frames
+
+    source = tmp_path / "source.insv"
+    source.write_bytes(b"native source")
+    monkeypatch.setattr(
+        frames.subprocess,
+        "check_output",
+        lambda *args, **kwargs: json.dumps(
+            {"streams": [{"r_frame_rate": "30/1", "nb_frames": "90"}]}
+        ),
+    )
+    monkeypatch.setattr(frames, "run_adapter", lambda args: None)
+    received = []
+
+    def finalize(path, **kwargs):
+        received.append(kwargs)
+        selection = json.loads((path / "sampling.json").read_text())
+        count = len(kwargs.get("yaws", frames.DEFAULT_PANORAMA_YAWS))
+        cameras = [{"folder": f"perspective/images/view-{i:02d}"} for i in range(count)]
+        rows = []
+        for camera in cameras:
+            folder = path / camera["folder"]
+            folder.mkdir(parents=True)
+            for index in selection["frame_indices"]:
+                file = folder / f"{index}.jpg"
+                file.write_bytes(b"frame")
+                rows.append(
+                    {
+                        "image_path": str(file.relative_to(path)),
+                        "source_frame_index": index,
+                        "sha256": frames.sha256_file(file),
+                    }
+                )
+        return {
+            **selection,
+            "status": "prepared_images",
+            "requested_frame_indices": selection["frame_indices"],
+            "omitted_terminal_frame_indices": [],
+            "frames": rows,
+            "cameras": cameras,
+        }
+
+    monkeypatch.setattr(frames, "finalize_i360_source", finalize)
+    custom = frames.prepare_i360_source(
+        [source],
+        tmp_path / "custom",
+        batch_size=3,
+        scratch_dir=tmp_path,
+        yaws=[0, 45, 180],
+        pitches=[-20, 0, -20],
+    )
+    default = frames.prepare_i360_source(
+        [source], tmp_path / "default", batch_size=3, scratch_dir=tmp_path
+    )
+
+    assert custom["projection"]["yaws"] == [0, 45, 180]
+    assert custom["projection"]["pitches"] == [-20, 0, -20]
+    assert {row["views"] for row in custom["batches"]} == {9}
+    assert received[0]["yaws"] == [0, 45, 180] and received[0]["pitches"] == [-20, 0, -20]
+    assert default["projection"] == {
+        "perspective_size": 1280,
+        "fov_degrees": 110,
+        "pitch_degrees": -20,
+    }
+    assert {row["views"] for row in default["batches"]} == {12}
+
+
+def test_i360_cli_passes_comma_separated_faces(tmp_path, monkeypatch):
+    """Read one yaw and one pitch for each face from the command line."""
+    from ingestion.workflows import splat_video_frames as frames
+
+    calls = []
+    monkeypatch.setattr(frames, "finalize_i360_source", lambda path, **kw: calls.append(kw))
+    frames.main(
+        [
+            "--input",
+            "unused.insv",
+            "--output",
+            str(tmp_path),
+            "--finalize-existing",
+            "--yaws",
+            "0,45,180,-90",
+            "--pitches",
+            "-20,0,-20,-20",
+        ]
+    )
+
+    assert calls[0]["yaws"] == [0.0, 45.0, 180.0, -90.0]
+    assert calls[0]["pitches"] == [-20.0, 0.0, -20.0, -20.0]

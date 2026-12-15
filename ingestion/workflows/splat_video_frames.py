@@ -72,6 +72,8 @@ def prepare_i360_source(
     perspective_size: int = 1280,
     fov_degrees: float = 110,
     pitch_degrees: float = -20,
+    yaws: Sequence[float] = DEFAULT_PANORAMA_YAWS,
+    pitches: Sequence[float] | None = None,
     stitch_type: str = "optflow",
     image_processing_accel: str = "cpu",
     source_identity: dict[str, Any] | None = None,
@@ -152,11 +154,16 @@ def prepare_i360_source(
         "panorama_size": panorama_size,
         "image_processing_accel": image_processing_accel,
     }
-    projection = {
+    projection: dict[str, Any] = {
         "perspective_size": perspective_size,
         "fov_degrees": fov_degrees,
         "pitch_degrees": pitch_degrees,
     }
+    # Only custom faces enter the plan, so the binding of an earlier default plan still holds.
+    if tuple(yaws) != DEFAULT_PANORAMA_YAWS:
+        projection["yaws"] = list(yaws)
+    if pitches is not None:
+        projection["pitches"] = list(pitches)
     if batch_size is not None:
         return _prepare_batches(inputs, output, selection, projection, batch_size, scratch_dir)
     return _export_selection(inputs, output, selection, projection)
@@ -261,7 +268,13 @@ def _prepare_batches(
             or sorted(actual + missing) != requested
         ):
             raise ValueError(f"completed batch differs from the source plan: {name}")
-        _verify_batch_views(destination, receipt, actual, check_digests=reused)
+        _verify_batch_views(
+            destination,
+            receipt,
+            actual,
+            check_digests=reused,
+            view_count=len(projection.get("yaws", DEFAULT_PANORAMA_YAWS)),
+        )
         retained.extend(actual)
         omitted.extend(missing)
         batches.append(
@@ -282,12 +295,15 @@ def _prepare_batches(
 
 
 def _verify_batch_views(
-    destination: Path, receipt: dict[str, Any], indices: list[int], *, check_digests: bool
+    destination: Path,
+    receipt: dict[str, Any],
+    indices: list[int],
+    *,
+    check_digests: bool,
+    view_count: int,
 ) -> None:
     """Reject incomplete frame inventories and verify the bytes of resumed views."""
-    expected_folders = {
-        f"perspective/images/view-{index:02d}" for index in range(len(DEFAULT_PANORAMA_YAWS))
-    }
+    expected_folders = {f"perspective/images/view-{index:02d}" for index in range(view_count)}
     frames = receipt["frames"]
     cameras = receipt["cameras"]
     paths = [Path(row["image_path"]) for row in frames]
@@ -321,9 +337,13 @@ def finalize_i360_source(
     fov_degrees: float = 110,
     pitch_degrees: float = -20,
     yaws: Sequence[float] = DEFAULT_PANORAMA_YAWS,
+    pitches: Sequence[float] | None = None,
     source_identity: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Validate cached native samples and finish projections without stitching them again."""
+    """Validate cached native samples and finish projections without stitching them again.
+
+    ``pitches`` gives one pitch for each yaw. Without it, every view uses ``pitch_degrees``.
+    """
     selection = json.loads((output / "sampling.json").read_text())
     if source_identity is not None:
         previous = selection.get("source_identity", {})
@@ -355,6 +375,7 @@ def finalize_i360_source(
         fov_degrees=fov_degrees,
         pitch_degrees=pitch_degrees,
         yaws=yaws,
+        pitches=pitches,
     )
     for frame in projection["frames"]:
         frame["image_path"] = "perspective/" + frame["image_path"]
@@ -373,6 +394,11 @@ def finalize_i360_source(
     return result
 
 
+def _angles(text: str) -> list[float]:
+    """Parse a comma-separated list of angles in degrees."""
+    return [float(value) for value in text.split(",")]
+
+
 def main(argv: list[str] | None = None) -> int:
     """Prepare one logical source clip using explicit sampling and projection settings."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -386,6 +412,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--perspective-size", type=int, default=1280)
     parser.add_argument("--fov-degrees", type=float, default=110)
     parser.add_argument("--pitch-degrees", type=float, default=-20)
+    parser.add_argument(
+        "--yaws",
+        type=_angles,
+        default=list(DEFAULT_PANORAMA_YAWS),
+        help="Comma-separated face yaws in degrees",
+    )
+    parser.add_argument(
+        "--pitches", type=_angles, help="Comma-separated face pitches, one for each yaw"
+    )
     parser.add_argument(
         "--stitch-type", choices=("template", "optflow", "aiflow"), default="optflow"
     )
@@ -405,6 +440,8 @@ def main(argv: list[str] | None = None) -> int:
             perspective_size=args.perspective_size,
             fov_degrees=args.fov_degrees,
             pitch_degrees=args.pitch_degrees,
+            yaws=args.yaws,
+            pitches=args.pitches,
             source_identity=json.loads(Path(args.source_identity).read_text())
             if args.source_identity
             else None,
@@ -421,6 +458,8 @@ def main(argv: list[str] | None = None) -> int:
         perspective_size=args.perspective_size,
         fov_degrees=args.fov_degrees,
         pitch_degrees=args.pitch_degrees,
+        yaws=args.yaws,
+        pitches=args.pitches,
         stitch_type=args.stitch_type,
         image_processing_accel=args.image_processing_accel,
         batch_size=args.batch_size,
