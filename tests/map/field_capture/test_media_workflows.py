@@ -11,7 +11,7 @@ import pytest
 
 from tests.support.field_capture_settings_test_support import field_capture_settings_values
 from map.field_capture.media_service import FieldCaptureMediaService
-from map.field_capture.scout_event_projection import ScoutEvent
+from map.field_capture.persistence.scout_event_projection import ScoutEvent
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import UploadValidationError
 
@@ -352,25 +352,27 @@ def test_private_and_public_playback_share_the_completed_upload_guard() -> None:
 def test_scout_owner_boundaries_remain_direct_across_backend_and_frontend() -> None:
     """Keep owner filtering and private/public orchestration at their direct sources."""
 
-    repository_source = Path("map/field_capture/repository.py").read_text()
-    scout_event_queries_source = Path("map/field_capture/scout_event_queries.py").read_text()
-    scout_event_visibility_source = Path(
-        "map/field_capture/scout_event_visibility.py"
+    repository_source = Path("map/field_capture/persistence/repository.py").read_text()
+    scout_event_queries_source = Path(
+        "map/field_capture/persistence/scout_event_queries.py"
     ).read_text()
-    scout_routes_source = Path("map/field_capture/scout_routes.py").read_text()
-    media_records_source = Path("map/field_capture/media_records.py").read_text()
+    scout_event_visibility_source = Path(
+        "map/field_capture/persistence/scout_event_visibility.py"
+    ).read_text()
+    scout_routes_source = Path("map/field_capture/persistence/scout_routes.py").read_text()
+    media_records_source = Path("map/field_capture/persistence/media_records.py").read_text()
     media_service_source = Path("map/field_capture/media_service.py").read_text()
-    api_source = Path("map/field_capture/api.py").read_text()
-    capture_route_source = Path("map/field_capture/api_capture_routes.py").read_text()
-    scout_route_source = Path("map/field_capture/api_scout_routes.py").read_text()
+    api_source = Path("map/field_capture/api/app.py").read_text()
+    capture_route_source = Path("map/field_capture/api/capture_routes.py").read_text()
+    scout_route_source = Path("map/field_capture/api/scout_routes.py").read_text()
     authenticated_media_route_source = Path(
-        "map/field_capture/api_authenticated_media_routes.py"
+        "map/field_capture/api/authenticated_media_routes.py"
     ).read_text()
     public_media_route_source = Path(
-        "map/field_capture/api_public_media_routes.py"
+        "map/field_capture/api/public_media_routes.py"
     ).read_text()
     media_route_source = authenticated_media_route_source + public_media_route_source
-    schema_source = Path("map/field_capture/schema.py").read_text()
+    schema_source = Path("map/field_capture/persistence/schema.py").read_text()
     frontend_transport = Path("map/frontend/src/fieldCaptureTransport.ts").read_text()
     public_controls = Path(
         "map/frontend/src/components/ScoutPublicMapControls.tsx"

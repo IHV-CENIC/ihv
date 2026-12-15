@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, status
 
-from map.field_capture.api_http import IdentityDependency, translate_domain_errors
+from map.field_capture.api.http_boundary import IdentityDependency, translate_domain_errors
 from map.field_capture.auth import BetterAuthIdentity
 from map.field_capture.contracts import (
     ScoutEventCreateRequest,
@@ -14,7 +14,7 @@ from map.field_capture.contracts import (
     SessionCreateRequest,
     TrackPointCreateRequest,
 )
-from map.field_capture.repository import FieldCaptureRepository
+from map.field_capture.persistence.repository import FieldCaptureRepository
 
 
 def register_capture_routes(

@@ -7,11 +7,11 @@ from uuid import uuid4
 
 import pytest
 
-from map.field_capture.persistence import (
+from map.field_capture.persistence.ownership import (
     FieldCaptureNotFoundError,
     FieldCaptureRevisionConflictError,
 )
-from map.field_capture.repository import FieldCaptureRepository
+from map.field_capture.persistence.repository import FieldCaptureRepository
 
 
 @pytest.mark.skipif(

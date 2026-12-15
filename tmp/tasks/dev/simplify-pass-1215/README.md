@@ -129,6 +129,11 @@ the decision it needs.
         review-action modules, with `workflow.py` as the entry point, and `table/` holds the 6
         review-table modules. The queue, the two decision parsers, and the report update
         helpers stay at the top.
+25. [x] Split `map/field_capture/` (32 flat files) by layer (slice 10). `api/` holds the
+        FastAPI application and 7 route and HTTP modules, `persistence/` holds the schema, the
+        repository, and 10 record owners, and `stt/` holds the 3 speech-to-text modules. The
+        entry points, settings, authentication, request contracts, S3 storage, and the media
+        service stay at the top.
 
 ### Deletion candidates (need our approval)
 
@@ -209,6 +214,14 @@ the decision it needs.
   `ingestion/ARCHITECTURE.md` needed a hand edit. No manifest or script runs a review module by
   path, and the Dagster image list names the whole `ingestion/review/` folder.
 
+- Slice 10: `dev.tools.move_paths` moved the 23 modules and 8 tests and rewrote 44 files.
+  `api.py` became `api/app.py` and `persistence.py` became `persistence/ownership.py`, because
+  a module and a package cannot share a name. The words `api` and `persistence` gave about
+  1,500 `check` lines, so we searched for the unique old module names instead. The only
+  leftovers are repository attribute names, such as `repository.media_jobs`, which keep their
+  names. One test that reads the STT server's import lines needed the new names. The API,
+  worker, and migration commands name `main`, `worker`, and `migrate`, which stay in place.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -232,4 +245,8 @@ the decision it needs.
   so the verifier passes only on an image built from this commit or later. The push pipeline
   reuses an image only when its input hash matches, and the moved files change that hash, so it
   never runs the new verifier on an older image.
+- Field Capture API and STT (slice 10): both images copy the whole `map/field_capture/` folder.
+  The STT image `CMD` now names `map.field_capture.stt.server:app`, and the old image keeps its
+  old `CMD` and its old files, so each image stays consistent. No manifest overrides that
+  command, so neither image needs a rebuild before its next routine one.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

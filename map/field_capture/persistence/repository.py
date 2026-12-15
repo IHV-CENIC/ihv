@@ -12,14 +12,14 @@ from functools import partial
 from threading import Lock
 from typing import Any, Callable
 
-from map.field_capture.capture_records import CaptureRecordRepository
-from map.field_capture.media_jobs import MediaJobRepository
-from map.field_capture.media_records import MediaRecordRepository
-from map.field_capture.schema import initialize_field_capture_schema
-from map.field_capture.scout_event_queries import ScoutEventQueryRepository
-from map.field_capture.scout_event_revisions import ScoutEventRevisionRepository
-from map.field_capture.scout_event_visibility import ScoutEventVisibilityRepository
-from map.field_capture.scout_routes import ScoutRouteRepository
+from map.field_capture.persistence.capture_records import CaptureRecordRepository
+from map.field_capture.persistence.media_jobs import MediaJobRepository
+from map.field_capture.persistence.media_records import MediaRecordRepository
+from map.field_capture.persistence.schema import initialize_field_capture_schema
+from map.field_capture.persistence.scout_event_queries import ScoutEventQueryRepository
+from map.field_capture.persistence.scout_event_revisions import ScoutEventRevisionRepository
+from map.field_capture.persistence.scout_event_visibility import ScoutEventVisibilityRepository
+from map.field_capture.persistence.scout_routes import ScoutRouteRepository
 from common.postgres.runtime import (
     PostgresSettings,
     ReconnectablePostgresRepository,

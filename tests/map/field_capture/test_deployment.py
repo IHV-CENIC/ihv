@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 import pytest
 import yaml
 
-from map.field_capture.stt_runtime import CANARY_QWEN_MODEL
+from map.field_capture.stt.runtime import CANARY_QWEN_MODEL
 from map.scripts.verify_cilogon_callback import (
     CallbackVerificationError,
     verify_cilogon_callback,

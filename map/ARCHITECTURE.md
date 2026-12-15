@@ -72,40 +72,46 @@ identity, and receiver ownership belong to
 [the sensor architecture](../sensors/ARCHITECTURE.md#postgresql-receiver). Map retains ingress
 routing and its spatial sensor-location inventory.
 
-Within `map/field_capture/`, the aggregate repository owns only connection recovery and schema
-composition. `api` owns configuration, authentication, middleware, and lifecycle assembly, then
-composes four versioned HTTP owners. `api_capture_routes` adapts authenticated session,
-track-point, event, and visibility writes. `api_scout_routes` owns public and owner-scoped
-Scout reads. `api_public_media_routes` owns visibility-gated public playback.
-`api_authenticated_media_routes` owns authenticated upload, completion, and playback workflows.
-`api_http` owns the shared identity-dependency type and non-enumerating 404 contract. The two
-media playback owners additionally reuse its identical 404/409 mapping and download-response
-projection without merging their authenticated and public endpoints. The capture and Scout
-route handlers call the connection-bound `capture_records`, `scout_event_queries`,
-`scout_event_visibility`, and `scout_routes` owners directly, so request-model adaptation stays
-at the matching HTTP boundary and display-safe Scout projection stays in its focused owner
-instead of passing through an aggregate route or service facade. `scout_event_queries` owns the
-distinct owner-scoped and public read predicates, `scout_event_projection` owns display-safe
-records and database-value normalization, while `scout_event_visibility` owns only the
-verified-owner update and `scout_routes` independently rechecks session ownership or
-public-event visibility before reading a bounded route window. `media_service` owns only
-workflows that cross PostGIS, S3 presigning, and the durable queue. It uses `media_records` for
-upload identity, parent authorization, explicit private-owner and public-event playback
-queries, plus their shared execution/row projection. The service then reuses one
-completed-upload validation and signing path while `media_jobs` retains atomic queue
-transitions. `media_job_projection` owns the immutable claimed-job record and database-row
-conversion consumed directly by the queue repository and worker. `persistence` owns the single
-typed record-kind ownership predicate used by those direct persistence owners. Session and
-event authorization select their trusted table and identifier column without separate query
-flows. The shared `common.postgres.json_adapter` owner supplies the required psycopg JSON
-adapter directly to Field Capture and live-catalog writers. `common.postgres.runtime` owns
-UUID-enabled connection construction, locked closed-connection replacement, process-owned
-closure, the canonical host, port, database, user, and password settings record, prefixed
-environment decoding, and the environment-settings-to-repository bootstrap and
-initialize-and-always-close lifecycle shared by Field Capture and sensor ingestion. Each
-service retains its exact environment prefix and configuration exception, while sensor
-ingestion retains its runtime identity and timeout policy. Transaction retry policy,
-repositories, schemas, and direct module entrypoints remain service-specific.
+`map/field_capture/` has three layer folders. `api/` holds the FastAPI application and its
+route owners, `persistence/` holds the schema, the aggregate repository, and the record owners,
+and `stt/` holds the internal speech-to-text adapter. The entry points, settings,
+authentication, request contracts, S3 storage, and the media service stay at the top. The
+aggregate repository owns only connection recovery and schema composition.
+`map.field_capture.api.app` owns configuration, authentication, middleware, and lifecycle
+assembly, then composes four versioned HTTP owners. `map.field_capture.api.capture_routes`
+adapts authenticated session, track-point, event, and visibility writes.
+`map.field_capture.api.scout_routes` owns public and owner-scoped Scout reads.
+`map.field_capture.api.public_media_routes` owns visibility-gated public playback.
+`map.field_capture.api.authenticated_media_routes` owns authenticated upload, completion, and
+playback workflows. `map.field_capture.api.http_boundary` owns the shared identity-dependency
+type and non-enumerating 404 contract. The two media playback owners additionally reuse its
+identical 404/409 mapping and download-response projection without merging their authenticated
+and public endpoints. The capture and Scout route handlers call the connection-bound
+`capture_records`, `scout_event_queries`, `scout_event_visibility`, and `scout_routes` owners
+directly, so request-model adaptation stays at the matching HTTP boundary and display-safe
+Scout projection stays in its focused owner instead of passing through an aggregate route or
+service facade. `scout_event_queries` owns the distinct owner-scoped and public read
+predicates, `scout_event_projection` owns display-safe records and database-value
+normalization, while `scout_event_visibility` owns only the verified-owner update and
+`scout_routes` independently rechecks session ownership or public-event visibility before
+reading a bounded route window. `media_service` owns only workflows that cross PostGIS, S3
+presigning, and the durable queue. It uses `media_records` for upload identity, parent
+authorization, explicit private-owner and public-event playback queries, plus their shared
+execution/row projection. The service then reuses one completed-upload validation and signing
+path while `media_jobs` retains atomic queue transitions. `media_job_projection` owns the
+immutable claimed-job record and database-row conversion consumed directly by the queue
+repository and worker. `map.field_capture.persistence.ownership` owns the single typed
+record-kind ownership predicate used by those direct persistence owners. Session and event
+authorization select their trusted table and identifier column without separate query flows.
+The shared `common.postgres.json_adapter` owner supplies the required psycopg JSON adapter
+directly to Field Capture and live-catalog writers. `common.postgres.runtime` owns UUID-enabled
+connection construction, locked closed-connection replacement, process-owned closure, the
+canonical host, port, database, user, and password settings record, prefixed environment
+decoding, and the environment-settings-to-repository bootstrap and initialize-and-always-close
+lifecycle shared by Field Capture and sensor ingestion. Each service retains its exact
+environment prefix and configuration exception, while sensor ingestion retains its runtime
+identity and timeout policy. Transaction retry policy, repositories, schemas, and direct module
+entrypoints remain service-specific.
 
 ## Data domains and durable locations
 

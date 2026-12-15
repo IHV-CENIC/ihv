@@ -11,11 +11,11 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid4
 
-from map.field_capture.media_job_projection import (
+from map.field_capture.persistence.media_job_projection import (
     MediaProcessingJob as _MediaProcessingJob,
     media_processing_job_from_database_row as _media_processing_job_from_database_row,
 )
-from map.field_capture.persistence import FieldCaptureNotFoundError
+from map.field_capture.persistence.ownership import FieldCaptureNotFoundError
 from map.field_capture.settings import SttSettings
 from common.postgres.json_adapter import json_adapter
 

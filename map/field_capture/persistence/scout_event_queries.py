@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from map.field_capture.scout_event_projection import ScoutEvent as _ScoutEvent
-from map.field_capture.scout_event_projection import (
+from map.field_capture.persistence.scout_event_projection import ScoutEvent as _ScoutEvent
+from map.field_capture.persistence.scout_event_projection import (
     scout_event_from_database_row as _scout_event_from_database_row,
 )
 

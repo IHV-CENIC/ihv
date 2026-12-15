@@ -7,8 +7,8 @@ from uuid import uuid4
 
 import pytest
 
-from map.field_capture.persistence import FieldCaptureNotFoundError
-from map.field_capture.scout_routes import ScoutRouteRepository
+from map.field_capture.persistence.ownership import FieldCaptureNotFoundError
+from map.field_capture.persistence.scout_routes import ScoutRouteRepository
 
 from tests.support.postgres_test_support import RecordingConnection
 

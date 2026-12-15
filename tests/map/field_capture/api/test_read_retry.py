@@ -12,9 +12,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.types import Receive, Scope, Send
 
-from map.field_capture.api import create_app
-from map.field_capture.api_read_retry import ReadRetryAfterConnectionDrop
-from map.field_capture.repository import FieldCaptureRepository
+from map.field_capture.api.app import create_app
+from map.field_capture.api.read_retry import ReadRetryAfterConnectionDrop
+from map.field_capture.persistence.repository import FieldCaptureRepository
 from tests.support.field_capture_settings_test_support import field_capture_settings_values
 from tests.support.postgres_test_support import install_recording_psycopg_modules
 
@@ -123,7 +123,7 @@ def test_public_read_runs_again_after_the_idle_connection_drops(
     dropped, replacement = Connection(_dropped()), Connection()
     client, harness = _api(monkeypatch, dropped, replacement)
 
-    with caplog.at_level(logging.WARNING, logger="map.field_capture.api_read_retry"):
+    with caplog.at_level(logging.WARNING, logger="map.field_capture.api.read_retry"):
         response = client.get("/v1/public/scout/events")
 
     assert response.status_code == 200

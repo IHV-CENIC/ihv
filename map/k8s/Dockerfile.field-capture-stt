@@ -58,4 +58,4 @@ COPY common/config/environment.py /workspace/common/config/environment.py
 
 USER fieldcapture
 EXPOSE 8080
-CMD ["uvicorn", "map.field_capture.stt_server:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["uvicorn", "map.field_capture.stt.server:app", "--host", "0.0.0.0", "--port", "8080"]

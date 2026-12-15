@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from common.postgres import json_adapter as postgres_json
-from map.field_capture import persistence as field_capture_persistence
+from map.field_capture.persistence import ownership as field_capture_persistence
 from ingestion.catalog.live import sql_params
 
 

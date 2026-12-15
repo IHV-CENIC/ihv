@@ -11,7 +11,7 @@ from map.field_capture.contracts import (
     CompleteUploadRequest,
     PresignUploadRequest,
 )
-from map.field_capture.repository import FieldCaptureRepository
+from map.field_capture.persistence.repository import FieldCaptureRepository
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import (
     PresignedUpload,

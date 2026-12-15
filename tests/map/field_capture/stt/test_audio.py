@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from map.field_capture import stt_audio_preparation as audio
-from map.field_capture import stt_runtime as runtime
+from map.field_capture.stt import audio_preparation as audio
+from map.field_capture.stt import runtime
 
 
 def _settings(**overrides: int) -> SimpleNamespace:
@@ -50,11 +50,11 @@ def test_stt_audio_preparation_has_one_direct_owner() -> None:
         assert not hasattr(runtime, name)
 
     runtime_source = Path(runtime.__file__).read_text(encoding="utf-8")
-    server_source = Path("map/field_capture/stt_server.py").read_text(encoding="utf-8")
+    server_source = Path("map/field_capture/stt/server.py").read_text(encoding="utf-8")
     assert "_audio.validate_media_content_type(content_type)" in runtime_source
     assert "_audio.prepare_upload_audio(" in runtime_source
-    assert "stt_audio_preparation import SttInputError" in server_source
-    assert "stt_runtime import SttInputError" not in server_source
+    assert "stt.audio_preparation import SttInputError" in server_source
+    assert "stt.runtime import SttInputError" not in server_source
 
 
 @pytest.mark.parametrize("content_type", [None, "", "text/plain", "application/octet-stream"])

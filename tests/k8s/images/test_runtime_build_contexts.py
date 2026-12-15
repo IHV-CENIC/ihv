@@ -193,8 +193,8 @@ def _assert_copy_sources_staged(
             "sensors/chirpstack/chirpstack_archive_deadman.py",
             id="failure-runtime-extras",
         ),
-        ("api", "map/k8s/Dockerfile.field-capture", "map/field_capture/api.py"),
-        ("stt", "map/k8s/Dockerfile.field-capture-stt", "map/field_capture/api.py"),
+        ("api", "map/k8s/Dockerfile.field-capture", "map/field_capture/api/app.py"),
+        ("stt", "map/k8s/Dockerfile.field-capture-stt", "map/field_capture/api/app.py"),
         (
             "sensor-reconciliation",
             "sensors/reconciliation/k8s/Dockerfile.reconciliation",

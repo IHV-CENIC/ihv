@@ -9,7 +9,7 @@ from typing import Callable
 from fastapi import HTTPException, status
 
 from map.field_capture.auth import BetterAuthIdentity
-from map.field_capture.persistence import (
+from map.field_capture.persistence.ownership import (
     FieldCaptureNotFoundError,
     FieldCaptureRevisionConflictError,
 )

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 from uuid import UUID
 
-from map.field_capture.persistence import (
+from map.field_capture.persistence.ownership import (
     FieldCaptureNotFoundError,
     FieldCaptureRevisionConflictError,
 )

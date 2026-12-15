@@ -8,13 +8,13 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException
 import pytest
 
-from map.field_capture.api_capture_routes import register_capture_routes
-from map.field_capture.api_event_revision_routes import register_event_revision_routes
-from map.field_capture.api_authenticated_media_routes import (
+from map.field_capture.api.capture_routes import register_capture_routes
+from map.field_capture.api.event_revision_routes import register_event_revision_routes
+from map.field_capture.api.authenticated_media_routes import (
     register_authenticated_media_routes,
 )
-from map.field_capture.api_scout_routes import register_scout_routes
-from map.field_capture.persistence import (
+from map.field_capture.api.scout_routes import register_scout_routes
+from map.field_capture.persistence.ownership import (
     FieldCaptureNotFoundError,
     FieldCaptureRevisionConflictError,
 )

@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- `map/field_capture/` has three layer folders: `api/` for the FastAPI application and its
+  route owners, `persistence/` for the schema, the repository, and the record owners, and
+  `stt/` for the speech-to-text adapter. The entry points, settings, authentication, and the
+  media service stay at the top. The STT image starts `map.field_capture.stt.server:app`.
 - `ingestion/review/` has two role folders. `review/actions/` holds the 13 review-action
   modules, with `actions/workflow.py` as the entry point, and `review/table/` holds the 6
   review-table modules. The review queue, the decision parsers, and the report update helpers

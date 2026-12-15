@@ -6,14 +6,14 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI
 
-from map.field_capture.api_http import IdentityDependency, translate_domain_errors
+from map.field_capture.api.http_boundary import IdentityDependency, translate_domain_errors
 from map.field_capture.auth import BetterAuthIdentity
 from map.field_capture.contracts import (
     ScoutEventEditRequest,
     ScoutEventRestoreRequest,
     ScoutEventRevisionRequest,
 )
-from map.field_capture.repository import FieldCaptureRepository
+from map.field_capture.persistence.repository import FieldCaptureRepository
 
 
 def register_event_revision_routes(

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
-from map.field_capture.stt_runtime import CanarySettings, SttConfigurationError
+from map.field_capture.stt.runtime import CanarySettings, SttConfigurationError
 from map.field_capture.worker import MediaWorkerError, MediaWorkerSettings
 
 from common.config import environment
@@ -191,7 +191,7 @@ def test_map_consumers_use_repository_environment_owner_without_facades() -> Non
         assert "def _required" not in source
     for relative_path in (
         "map/field_capture/settings.py",
-        "map/field_capture/stt_runtime.py",
+        "map/field_capture/stt/runtime.py",
         "map/field_capture/worker.py",
         "ingestion/dagster/upload_watcher/settings.py",
     ):

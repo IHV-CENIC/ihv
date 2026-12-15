@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from map.field_capture.stt_runtime import CANARY_QWEN_MODEL
+from map.field_capture.stt.runtime import CANARY_QWEN_MODEL
 
 
 def field_capture_settings_values() -> dict[str, str]:

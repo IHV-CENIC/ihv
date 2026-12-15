@@ -8,17 +8,17 @@ from uuid import uuid4
 
 import pytest
 
-import map.field_capture.media_jobs as media_jobs_module
-import map.field_capture.persistence as field_capture_persistence
-from map.field_capture.media_job_projection import MediaProcessingJob
-from map.field_capture.media_jobs import MediaJobRepository
-from map.field_capture.persistence import FieldCaptureNotFoundError
-from map.field_capture.repository import FieldCaptureRepository
-from map.field_capture.scout_event_queries import (
+import map.field_capture.persistence.media_jobs as media_jobs_module
+import map.field_capture.persistence.ownership as field_capture_persistence
+from map.field_capture.persistence.media_job_projection import MediaProcessingJob
+from map.field_capture.persistence.media_jobs import MediaJobRepository
+from map.field_capture.persistence.ownership import FieldCaptureNotFoundError
+from map.field_capture.persistence.repository import FieldCaptureRepository
+from map.field_capture.persistence.scout_event_queries import (
     ScoutEventQueryRepository,
     _scout_event_filter_terms,
 )
-from map.field_capture.scout_routes import ScoutRouteRepository
+from map.field_capture.persistence.scout_routes import ScoutRouteRepository
 from map.field_capture.settings import FieldCaptureSettings
 
 from tests.support.field_capture_settings_test_support import field_capture_settings_values
@@ -241,8 +241,12 @@ def test_media_job_owner_retains_atomic_claim_sql_and_repository_binds_it() -> N
     )
     assert "for update skip locked" in connection.executed[0][0]
 
-    repository_source = Path("map/field_capture/repository.py").read_text(encoding="utf-8")
-    media_job_source = Path("map/field_capture/media_jobs.py").read_text(encoding="utf-8")
+    repository_source = Path("map/field_capture/persistence/repository.py").read_text(
+        encoding="utf-8"
+    )
+    media_job_source = Path("map/field_capture/persistence/media_jobs.py").read_text(
+        encoding="utf-8"
+    )
     worker_source = Path("map/field_capture/worker.py").read_text(encoding="utf-8")
 
     assert "for update skip locked" not in repository_source

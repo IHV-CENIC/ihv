@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from map.field_capture.api_scout_routes import register_scout_routes
+from map.field_capture.api.scout_routes import register_scout_routes
 from map.field_capture.auth import BetterAuthIdentity
 
 

@@ -10,7 +10,7 @@ import pytest
 
 import map.field_capture.storage as field_capture_storage
 from tests.support.field_capture_settings_test_support import field_capture_settings_values
-from map.field_capture.repository import FieldCaptureRepository
+from map.field_capture.persistence.repository import FieldCaptureRepository
 from map.field_capture.settings import FieldCaptureSettings
 
 

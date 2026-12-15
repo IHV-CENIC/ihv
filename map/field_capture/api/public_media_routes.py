@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import FastAPI
 
-from map.field_capture.api_http import media_download_response
+from map.field_capture.api.http_boundary import media_download_response
 from map.field_capture.media_service import FieldCaptureMediaService
 
 

@@ -36,8 +36,8 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     """The independently deployable image contains the API's runtime contracts."""
 
     dockerfile = Path("map/k8s/Dockerfile.field-capture").read_text()
-    api = Path("map/field_capture/api.py").read_text()
-    media_routes = Path("map/field_capture/api_authenticated_media_routes.py").read_text()
+    api = Path("map/field_capture/api/app.py").read_text()
+    media_routes = Path("map/field_capture/api/authenticated_media_routes.py").read_text()
 
     assert '"fastapi>=0.141.1,<1"' in dockerfile
     assert '"PyJWT[crypto]>=2.13.0,<3"' in dockerfile
@@ -63,7 +63,7 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert "openapi_url=None" in api
 
     stt_dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text()
-    stt_server = Path("map/field_capture/stt_server.py").read_text()
+    stt_server = Path("map/field_capture/stt/server.py").read_text()
     assert "nemo_toolkit[asr]==3.0.0" in stt_dockerfile
     assert (
         "COPY common/config/environment.py /workspace/common/config/environment.py"

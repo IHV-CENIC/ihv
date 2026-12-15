@@ -244,9 +244,10 @@ and video scale both the worker and internal STT Deployment. The STT adapter nor
 to 16 kHz mono WAV, splits it into 35-second segments, invokes Canary-Qwen, and returns an
 OpenAI-compatible transcription payload to the worker. The adapter is ClusterIP-only and has no
 public Ingress. Its current model is English ASR, so callers must not promise reliable results
-for other languages. `stt_audio_preparation.py` owns MIME/size/duration admission plus ffprobe,
-ffmpeg, and segment discovery. `stt_runtime.py` separately owns configuration, CUDA model
-lifecycle, and inference, and `stt_server.py` composes both behind the internal HTTP contract.
+for other languages. `map/field_capture/stt/audio_preparation.py` owns MIME/size/duration
+admission plus ffprobe, ffmpeg, and segment discovery. `map/field_capture/stt/runtime.py`
+separately owns configuration, CUDA model lifecycle, and inference, and
+`map/field_capture/stt/server.py` composes both behind the internal HTTP contract.
 
 Map retains user-visible capture, playback, visibility, and authorization contracts. The
 watcher controls capacity through its narrow scale permission. Completion updates the existing

@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, status
 
-from map.field_capture.api_http import (
+from map.field_capture.api.http_boundary import (
     IdentityDependency,
     media_download_response,
     translate_domain_errors,

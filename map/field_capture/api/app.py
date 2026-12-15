@@ -14,21 +14,21 @@ from typing import Annotated
 from fastapi import FastAPI, Header, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from map.field_capture.api_authenticated_media_routes import (
+from map.field_capture.api.authenticated_media_routes import (
     register_authenticated_media_routes,
 )
-from map.field_capture.api_capture_routes import register_capture_routes
-from map.field_capture.api_event_revision_routes import register_event_revision_routes
-from map.field_capture.api_public_media_routes import register_public_media_routes
-from map.field_capture.api_read_retry import ReadRetryAfterConnectionDrop
-from map.field_capture.api_scout_routes import register_scout_routes
+from map.field_capture.api.capture_routes import register_capture_routes
+from map.field_capture.api.event_revision_routes import register_event_revision_routes
+from map.field_capture.api.public_media_routes import register_public_media_routes
+from map.field_capture.api.read_retry import ReadRetryAfterConnectionDrop
+from map.field_capture.api.scout_routes import register_scout_routes
 from map.field_capture.auth import (
     AuthenticationError,
     BetterAuthIdentity,
     BetterAuthTokenVerifier,
 )
 from map.field_capture.media_service import FieldCaptureMediaService
-from map.field_capture.repository import FieldCaptureRepository
+from map.field_capture.persistence.repository import FieldCaptureRepository
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import S3Presigner
 

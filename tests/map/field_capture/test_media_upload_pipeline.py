@@ -10,9 +10,9 @@ import pytest
 import map.field_capture.storage as field_capture_storage
 from tests.support.field_capture_settings_test_support import field_capture_settings_values
 from map.field_capture.contracts import PresignUploadRequest
-from map.field_capture.media_job_projection import MediaProcessingJob
+from map.field_capture.persistence.media_job_projection import MediaProcessingJob
 from map.field_capture.media_service import FieldCaptureMediaService
-from map.field_capture.persistence import FieldCaptureNotFoundError
+from map.field_capture.persistence.ownership import FieldCaptureNotFoundError
 from map.field_capture.settings import FieldCaptureSettings
 from map.field_capture.storage import S3Presigner
 from map.field_capture.worker import MediaWorker, MediaWorkerSettings

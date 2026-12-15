@@ -9,24 +9,24 @@ from uuid import uuid4
 
 import pytest
 
-import map.field_capture.media_job_projection as media_job_projection_module
-import map.field_capture.scout_event_queries as scout_event_queries_module
-from map.field_capture.capture_records import CaptureRecordRepository
-from map.field_capture.media_job_projection import (
+import map.field_capture.persistence.media_job_projection as media_job_projection_module
+import map.field_capture.persistence.scout_event_queries as scout_event_queries_module
+from map.field_capture.persistence.capture_records import CaptureRecordRepository
+from map.field_capture.persistence.media_job_projection import (
     MediaProcessingJob,
     media_processing_job_from_database_row,
 )
-from map.field_capture.media_records import MediaRecordRepository
-from map.field_capture.persistence import FieldCaptureNotFoundError
-from map.field_capture.repository import FieldCaptureRepository
-from map.field_capture.scout_event_projection import (
+from map.field_capture.persistence.media_records import MediaRecordRepository
+from map.field_capture.persistence.ownership import FieldCaptureNotFoundError
+from map.field_capture.persistence.repository import FieldCaptureRepository
+from map.field_capture.persistence.scout_event_projection import (
     ScoutEvent,
     media_records_from_database,
     scout_event_from_database_row,
 )
-from map.field_capture.scout_event_queries import ScoutEventQueryRepository
-from map.field_capture.scout_event_visibility import ScoutEventVisibilityRepository
-from map.field_capture.scout_routes import ScoutRouteRepository
+from map.field_capture.persistence.scout_event_queries import ScoutEventQueryRepository
+from map.field_capture.persistence.scout_event_visibility import ScoutEventVisibilityRepository
+from map.field_capture.persistence.scout_routes import ScoutRouteRepository
 
 from tests.support.postgres_test_support import RecordingConnection
 
@@ -78,8 +78,10 @@ def test_repository_binds_direct_record_owners_without_forwarding_methods() -> N
     ):
         assert method_name not in FieldCaptureRepository.__dict__
 
-    repository_source = Path("map/field_capture/repository.py").read_text(encoding="utf-8")
-    route_source = Path("map/field_capture/api_capture_routes.py").read_text(encoding="utf-8")
+    repository_source = Path("map/field_capture/persistence/repository.py").read_text(
+        encoding="utf-8"
+    )
+    route_source = Path("map/field_capture/api/capture_routes.py").read_text(encoding="utf-8")
     media_service_source = Path("map/field_capture/media_service.py").read_text(
         encoding="utf-8"
     )

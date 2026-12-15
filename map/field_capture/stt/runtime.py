@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO, Mapping
 
-from map.field_capture import stt_audio_preparation as _audio
+from map.field_capture.stt import audio_preparation as _audio
 from common.config.environment import bounded_int_env
 
 
@@ -153,7 +153,7 @@ class CanaryTranscriber:
             Whitespace-normalized transcript assembled in segment order.
 
         Raises:
-            map.field_capture.stt_audio_preparation.SttInputError: If preparation fails.
+            map.field_capture.stt.audio_preparation.SttInputError: If preparation fails.
             SttRuntimeError: If the Canary model has not loaded.
         """
 

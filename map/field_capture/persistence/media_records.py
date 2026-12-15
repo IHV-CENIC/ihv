@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from map.field_capture.persistence import (
+from map.field_capture.persistence.ownership import (
     FieldCaptureNotFoundError,
     require_owned_record,
 )

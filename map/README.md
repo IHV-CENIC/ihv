@@ -278,29 +278,31 @@ configured endpoint and model in the durable job record. The Dagster-started med
 claims those `queued` jobs and reads the private object from S3. It calls the internal STT
 endpoint and updates the media status/transcript.
 
-The aggregate persistence repository owns only connection recovery and schema composition. API
-routes use its connection-bound `capture_records` owner for session, track-point, and event
-writes, `scout_event_queries` for visibility-gated private/public reads,
-`scout_event_visibility` for verified-owner sharing updates, and `scout_routes` for
-independently authorized route windows.
+The persistence owners are in `field_capture/persistence/`, the HTTP route owners in
+`field_capture/api/`, and the STT adapter in `field_capture/stt/`. The aggregate persistence
+repository owns only connection recovery and schema composition. API routes use its
+connection-bound `capture_records` owner for session, track-point, and event writes,
+`scout_event_queries` for visibility-gated private/public reads, `scout_event_visibility` for
+verified-owner sharing updates, and `scout_routes` for independently authorized route windows.
 
 `scout_event_projection` supplies the display-safe record and database-value normalization
 consumed by the query owner. The media service and worker use `media_records` for upload
 identity, parent authorization, and explicit private/public playback queries. These queries
 share only access-scoped execution and storage-row projection. The media service shares
 completed-upload validation and signing after either query. The separate HTTP route owners
-share only the 404/409 mapping and download response from `api_http`. Their authentication and
-visibility boundaries remain independent.
+share only the 404/409 mapping and download response from
+`map.field_capture.api.http_boundary`. Their authentication and visibility boundaries remain
+independent.
 
 `media_jobs` owns queue transitions, while `media_job_projection` supplies the immutable
 claimed-job record and database-row conversion directly to the queue repository and worker.
 Business persistence methods and record APIs therefore do not return to the aggregate facade.
 
-`persistence` owns the shared not-found contract and one typed record-kind ownership predicate
-used by those direct owners. Session and event authorization retain their exact tables and
-identifier columns without separate helper surfaces. Focused tests separate photo-job
-completion, S3 key signing, and upload authorization from Scout browsing, visibility, route,
-playback, and source-boundary workflows.
+`map.field_capture.persistence.ownership` owns the shared not-found contract and one typed
+record-kind ownership predicate used by those direct owners. Session and event authorization
+retain their exact tables and identifier columns without separate helper surfaces. Focused
+tests separate photo-job completion, S3 key signing, and upload authorization from Scout
+browsing, visibility, route, playback, and source-boundary workflows.
 
 `common.postgres.json_adapter` is the single psycopg JSON-adapter owner shared directly by
 Field Capture and live-catalog writers.
@@ -547,11 +549,11 @@ Thus, unrelated base development tools cannot constrain or contaminate the runti
 graph. The in-cluster field-capture builder gives large CUDA archive exports a two-hour wait by
 default. `WAIT_TIMEOUT` remains overrideable for operator-controlled builds.
 
-`field_capture/stt_audio_preparation.py` directly owns MIME validation, bounded upload writes,
+`field_capture/stt/audio_preparation.py` directly owns MIME validation, bounded upload writes,
 ffprobe duration enforcement, ffmpeg normalization, and segment discovery.
 
-`field_capture/stt_runtime.py` owns bounded Canary settings, CUDA model lifecycle, and segment
-inference, while `field_capture/stt_server.py` owns only the internal HTTP adapter and error
+`field_capture/stt/runtime.py` owns bounded Canary settings, CUDA model lifecycle, and segment
+inference, while `field_capture/stt/server.py` owns only the internal HTTP adapter and error
 mapping. None of these owners forwards another owner API.
 
 `NUMBA_DISABLE_JIT=1` avoids an upstream `librosa` import-time cache that cannot resolve a

@@ -8,27 +8,27 @@ from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI, HTTPException
 
-import map.field_capture.api_capture_routes as field_capture_api_capture_routes
-import map.field_capture.api_http as field_capture_api_http
-import map.field_capture.api_public_media_routes as field_capture_api_public_media_routes
-import map.field_capture.api_scout_routes as field_capture_api_scout_routes
+import map.field_capture.api.capture_routes as field_capture_api_capture_routes
+import map.field_capture.api.http_boundary as field_capture_api_http
+import map.field_capture.api.public_media_routes as field_capture_api_public_media_routes
+import map.field_capture.api.scout_routes as field_capture_api_scout_routes
 import map.field_capture.media_service as field_capture_media_service
 from tests.support.field_capture_settings_test_support import field_capture_settings_values
-from map.field_capture import (
-    api_authenticated_media_routes as field_capture_api_authenticated_media_routes,
+from map.field_capture.api import (
+    authenticated_media_routes as field_capture_api_authenticated_media_routes,
 )
-from map.field_capture.api_authenticated_media_routes import (
+from map.field_capture.api.authenticated_media_routes import (
     register_authenticated_media_routes,
 )
-from map.field_capture.api_capture_routes import register_capture_routes
-from map.field_capture.api_event_revision_routes import register_event_revision_routes
-from map.field_capture.api_public_media_routes import register_public_media_routes
-from map.field_capture.api_scout_routes import register_scout_routes
+from map.field_capture.api.capture_routes import register_capture_routes
+from map.field_capture.api.event_revision_routes import register_event_revision_routes
+from map.field_capture.api.public_media_routes import register_public_media_routes
+from map.field_capture.api.scout_routes import register_scout_routes
 from map.field_capture.auth import BetterAuthIdentity, BetterAuthTokenVerifier
 from map.field_capture.media_service import FieldCaptureMediaService
-from map.field_capture.persistence import FieldCaptureNotFoundError
+from map.field_capture.persistence.ownership import FieldCaptureNotFoundError
 from map.field_capture.settings import ConfigurationError, FieldCaptureSettings
-from map.field_capture.stt_runtime import (
+from map.field_capture.stt.runtime import (
     CANARY_QWEN_MODEL,
     CanarySettings,
     SttConfigurationError,
@@ -45,9 +45,9 @@ def test_field_capture_regressions_remain_split_by_direct_owner() -> None:
         Path("tests/map/field_capture/test_deployment.py"),
         Path("tests/map/field_capture/test_images.py"),
         Path("tests/map/field_capture/test_media_workflows.py"),
-        Path("tests/map/field_capture/test_persistence.py"),
-        Path("tests/map/field_capture/test_record_owners.py"),
-        Path("tests/map/field_capture/test_scout_route_owner.py"),
+        Path("tests/map/field_capture/persistence/test_persistence.py"),
+        Path("tests/map/field_capture/persistence/test_record_owners.py"),
+        Path("tests/map/field_capture/persistence/test_scout_route_owner.py"),
     )
 
     assert not Path("tests/test_field_capture_service.py").exists()
@@ -157,12 +157,12 @@ def test_api_composition_delegates_versioned_routes_to_direct_http_owners() -> N
         "translate_domain_errors",
     ]
 
-    composition_source = Path("map/field_capture/api.py").read_text(encoding="utf-8")
+    composition_source = Path("map/field_capture/api/app.py").read_text(encoding="utf-8")
     route_paths = (
-        Path("map/field_capture/api_capture_routes.py"),
-        Path("map/field_capture/api_scout_routes.py"),
-        Path("map/field_capture/api_public_media_routes.py"),
-        Path("map/field_capture/api_authenticated_media_routes.py"),
+        Path("map/field_capture/api/capture_routes.py"),
+        Path("map/field_capture/api/scout_routes.py"),
+        Path("map/field_capture/api/public_media_routes.py"),
+        Path("map/field_capture/api/authenticated_media_routes.py"),
     )
     route_source = "\n".join(path.read_text(encoding="utf-8") for path in route_paths)
     assert '@app.post("/v1/' not in composition_source
