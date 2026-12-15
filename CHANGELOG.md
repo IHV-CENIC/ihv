@@ -18,6 +18,12 @@
   server-only files keeps the check failing until the next sync of that share. The
   media-landing check and this check now share one timestamp-age helper.
 
+- The viewer has two P lane-crossing composites in which the i360 splat owns its supported walk
+  corridor, 98 m² of 0.65 m cells, inside the drone terrain. One keeps the December 4 heading,
+  and one turns the i360 rows 10 degrees, which fits the vine rows of both sources a little
+  better. The i360 rows drop about 0.53 m onto the drone ground, from ground cells without
+  vegetation, because vine canopy over bare ground made a false tilt. The corridor seam keeps a
+  median ground step of 0.36 to 0.43 m, because the drone ground is coarse there.
 - The viewer catalog in the repo now equals the live catalog. Earlier releases built the viewer
   from catalog copies in `tmp/`, so the repo file lacked 31 of the 102 live entries. The
   far-camera variant `full100farhold-v1` is in the viewer as `stitchedfull100farhold4k`, next

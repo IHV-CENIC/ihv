@@ -478,65 +478,70 @@ done.
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
 
-- [ ] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
-      windows and two lane-facing solves failed. Each direct reprojection trial left a
-      candidate post more than 1.5 m off. The 64-capture revisit has masks and features.
-      Matching its saved descriptors to the earlier i360 pass gave six candidate poses with
-      held-out median error below 3 px, with support concentrated in small image regions. GPU
-      matching completed for the 64-capture revisit. Two windows merge into 48 positions with
-      five independent seam checks. The third window fails the seam check. A 40-position
-      section passes the timed walking-path check and produces a ground-only splat with 36
-      admitted positions. The GPS-guided comparison finds no independent landmarks within 0.35
-      m across 333 candidates. A separate surface fit reduces held-out median height
-      disagreement from 0.20 m to 0.14 m. The wider aerial search reveals a second irrigation
-      pipe near the walk. The adjacent trellis post triangulates across two aerial passes with
-      1.75 px median error on other aerial views. Seven consecutive ground markings agree on
-      the post. Shift the ground model 0.34 m east and 0.44 m north and refit its height. On
-      the same 64 held-out terrain cells, median and 90th-percentile height disagreement fall
-      from 0.16 m and 0.62 m to 0.13 m and 0.52 m. On 238 common 0.65 m cells from the trained
-      Gaussian surfaces, median absolute disagreement rises from 0.54 m to 0.57 m. Fit a
-      constant height offset on alternating 2 m spatial groups. Held-out disagreement remains
-      0.49 m at the median and 1.23 m at the 90th percentile. An exclusive XY seam trial still
-      leaves 0.48 m median height disagreement on held-out boundary cells. Publish a canopy
-      composition with continuous drone terrain and i360 foliage limited to 10 supported cells
-      spanning 4.2 m². The installed viewer renders all 18,991 Gaussians. Blue fringe remains
-      visible on the i360 foliage. A separate irrigation-pipe base agrees within 0.312 m
-      horizontally on the trellis-post alignment. Its worst independent errors are 7.39 px in
-      aerial images and 4.72 px in i360 images. Its full 3D residual is 0.365 m. Allowing
-      canopy ownership near either landmark produces the same ten cells and identical staged
-      Gaussian inputs. A local 3 m height correction reduces held-out error in interleaved
-      cells, but its 90th-percentile error stays above 1.1 m on contiguous strips held out in
-      either direction. Keep the single drone terrain layer while improving trained surfaces
-      and source overlap. The reviewed composite shows a small, low-detail aerial patch and a
-      narrow i360 contribution with visible sky in the retained 4.2 m². A source-pixel check
-      flags only four conservative blue centers and one projects onto green foreground in the
-      held-out views. Keep the original PLY. Save the same 128 training and 16 evaluation views
-      for a DA3 mask comparison before changing the composite. DA3 scores all 144 views. Resume
-      training from the saved masks with the original trainer image digest. The matched run
-      completes 2,000 steps and exports all 16 evaluation renders. The trained canopy meets the
-      original ownership rules in eight cells, covering 3.38 m² with 2,698 Gaussians. Compose
-      those cells with the same two drone tiles. The 18,162-Gaussian output preserves the drone
-      floor within the ownership cells. Both DA3 exports are in the viewer. The DA3 canopy has
-      zero centers that meet the same conservative sky-only check, compared with four in the
-      original composition. This test measures centers and does not cover the edges of each
-      Gaussian. Review the visible sky in the DA3 version.
-      [Matched sky-center check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-canopy-da3-sky-votes.json)
-      [DA3 joint preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopyda3)
-      [DA3 ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda3502k)
-      [Spatial height correction check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-local-height-cv.json)
-      [Independent pipe-base check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-second-landmark-proof.json)
-      [Combined canopy preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopy)
-      [Composition evidence](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-canopy-composition.json)
-      [Trained surface check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-trained-surfaces-vertical-cv.json)
-      [Post alignment and held-out terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-post-aligned-surface-proof.json)
-      [Aerial and ground post audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-independent-post-proof.json)
-      [Ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingground2k).
-      [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
-      Our viewer review on December 15 finds only a tiny spot of i360 detail in the DA3
-      composite. That is too little to judge the merge. Parts of the DA3 ground-only i360 splat
-      (`pi360crossinggroundda3502k`) look good in the same review. Next, let the i360 splat own
-      its supported walk corridor, not only the canopy cells, with the drone terrain everywhere
-      else.
+- [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
+  windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
+  post more than 1.5 m off. The 64-capture revisit has masks and features. Matching its saved
+  descriptors to the earlier i360 pass gave six candidate poses with held-out median error
+  below 3 px, with support concentrated in small image regions. GPU matching completed for the
+  64-capture revisit. Two windows merge into 48 positions with five independent seam checks.
+  The third window fails the seam check. A 40-position section passes the timed walking-path
+  check and produces a ground-only splat with 36 admitted positions. The GPS-guided comparison
+  finds no independent landmarks within 0.35 m across 333 candidates. A separate surface fit
+  reduces held-out median height disagreement from 0.20 m to 0.14 m. The wider aerial search
+  reveals a second irrigation pipe near the walk. The adjacent trellis post triangulates across
+  two aerial passes with 1.75 px median error on other aerial views. Seven consecutive ground
+  markings agree on the post. Shift the ground model 0.34 m east and 0.44 m north and refit its
+  height. On the same 64 held-out terrain cells, median and 90th-percentile height disagreement
+  fall from 0.16 m and 0.62 m to 0.13 m and 0.52 m. On 238 common 0.65 m cells from the trained
+  Gaussian surfaces, median absolute disagreement rises from 0.54 m to 0.57 m. Fit a constant
+  height offset on alternating 2 m spatial groups. Held-out disagreement remains 0.49 m at the
+  median and 1.23 m at the 90th percentile. An exclusive XY seam trial still leaves 0.48 m
+  median height disagreement on held-out boundary cells. Publish a canopy composition with
+  continuous drone terrain and i360 foliage limited to 10 supported cells spanning 4.2 m². The
+  installed viewer renders all 18,991 Gaussians. Blue fringe remains visible on the i360
+  foliage. A separate irrigation-pipe base agrees within 0.312 m horizontally on the
+  trellis-post alignment. Its worst independent errors are 7.39 px in aerial images and 4.72 px
+  in i360 images. Its full 3D residual is 0.365 m. Allowing canopy ownership near either
+  landmark produces the same ten cells and identical staged Gaussian inputs. A local 3 m height
+  correction reduces held-out error in interleaved cells, but its 90th-percentile error stays
+  above 1.1 m on contiguous strips held out in either direction. Keep the single drone terrain
+  layer while improving trained surfaces and source overlap. The reviewed composite shows a
+  small, low-detail aerial patch and a narrow i360 contribution with visible sky in the
+  retained 4.2 m². A source-pixel check flags only four conservative blue centers and one
+  projects onto green foreground in the held-out views. Keep the original PLY. Save the same
+  128 training and 16 evaluation views for a DA3 mask comparison before changing the composite.
+  DA3 scores all 144 views. Resume training from the saved masks with the original trainer
+  image digest. The matched run completes 2,000 steps and exports all 16 evaluation renders.
+  The trained canopy meets the original ownership rules in eight cells, covering 3.38 m² with
+  2,698 Gaussians. Compose those cells with the same two drone tiles. The 18,162-Gaussian
+  output preserves the drone floor within the ownership cells. Both DA3 exports are in the
+  viewer. The DA3 canopy has zero centers that meet the same conservative sky-only check,
+  compared with four in the original composition. This test measures centers and does not cover
+  the edges of each Gaussian. Review the visible sky in the DA3 version.
+  [Matched sky-center check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-canopy-da3-sky-votes.json)
+  [DA3 joint preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopyda3)
+  [DA3 ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda3502k)
+  [Spatial height correction check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-local-height-cv.json)
+  [Independent pipe-base check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-second-landmark-proof.json)
+  [Combined canopy preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcanopy)
+  [Composition evidence](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-canopy-composition.json)
+  [Trained surface check](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-trained-surfaces-vertical-cv.json)
+  [Post alignment and held-out terrain](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-post-aligned-surface-proof.json)
+  [Aerial and ground post audit](../tmp/tasks/splat/four-viewable-20261204/evidence/p-crossing-independent-post-proof.json)
+  [Ground-only preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingground2k).
+  [Joint landmark check](../tmp/tasks/splat/ground-matching-20261120/joint-p-headland-landmarks/README.md)
+  Our viewer review on December 15 finds only a tiny spot of i360 detail in the DA3 composite.
+  That is too little to judge the merge. Parts of the DA3 ground-only i360 splat
+  (`pi360crossinggroundda3502k`) look good in the same review. On December 15 the i360 splat
+  owns its supported walk corridor, 98 m² of 0.65 m cells, in the drone terrain, with one
+  vertical offset of about −0.53 m. The corridor seam keeps a median ground step of 0.36 to
+  0.43 m, because the drone ground is coarse there. The i360 vine streaks slant against the
+  drone rows, and a turn of 10 degrees fits them a little better, so the viewer has both
+  headings: `pjointcrossingcorridorda3` and `pjointcrossingcorridorda3yaw10`.
+  [Corridor record](../tmp/tasks/splat/p-crossing-corridor-1215/README.md)
+  [Corridor preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcorridorda3)
+  [Turned preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcorridorda3yaw10)
+  Wait: our viewer review of the vine rows across the seam in both variants.
 
 - [ ] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
       reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and
