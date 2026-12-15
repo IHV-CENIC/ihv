@@ -263,88 +263,87 @@ done.
   [Reproduction recipes](RECIPES.md) Wait: the capture items below, our viewer reviews, and our
   approval of one public viewer variant.
 
-- [ ] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
-      produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
-      terminal frame. All batches have masks and feature checkpoints. The first 480-view batch
-      has a saved match database. Its fully registered 48-capture window failed the GPS path
-      check with 8.92 m held-out RMS error. Two shorter windows registered 24 of 24 captures
-      but also failed the path check. The calibrated match filter reduced coverage. The
-      single-facing control and GPS-prior test each registered two images. At 4 fps, all four
-      opening windows registered 48 of 48 captures each. All failed the GPS and walking speed
-      checks. The first cross-batch window has saved features. The inventory gives 71 windows
-      with at least 16 shared captures. The fixed-anchor extension reaches five more captures
-      with 0.32 m held-out GPS RMS. The strict run registers 29 of 56 captures. The looser run
-      registers 50 but fails GPS and walking speed checks. A new 4 fps extraction adds 48
-      captures from 834 to 846 seconds. Both free 48-position solves fail path checks. Freezing
-      accepted overlap poses gives 0.26 m held-out GPS RMS with all eight independent overlap
-      positions recovered. The last two new poses jump. The preceding 46 new positions pass the
-      path check. Align the models on the shared poses and retain separate observation indices.
-      The 190-position stitch keeps all 144 original poses unchanged and gives 0.94 m held-out
-      GPS RMS. Native geometry admits 170 training and 20 evaluation positions. Train the
-      extended section and map the neighboring full-video batches. Batch 14 GPU matching
-      resumed from saved features. Batch 13 native CPU matching ran out of memory, including in
-      80-pair shards. Bounded mutual SIFT matching on the saved descriptors, followed by native
-      COLMAP geometric verification, retains 1,232 pairs across all 120 captures. Free mapping
-      registers only five captures per surviving component. Decoded-pixel and rig checks
-      identify ten shared positions. A retry freezes seven positions and reserves three, but
-      registers only the anchors. Batch 14 GPU matching completed. Its 48-position window
-      registers all captures but gives 3.41 m held-out GPS RMS and a 13.84 m/s peak. A
-      16-position component has 0.34 m GPS RMS and insufficient coverage. The denser batch 13
-      seed fixes 74 time-interpolated poses and seven exact poses. It still registers none of
-      the 36 earlier captures or the three withheld shared captures. Extract the preceding
-      786–798 s interval at 4 fps and reuse the first 24 accepted captures as overlap. The 48
-      new panoramas produce 192 views. The combined 288 views have prepared masks and a native
-      feature checkpoint. Bind the feature input to the new prepared hash after the first reuse
-      attempt checks an earlier cohort hash. Keep the matching checkpoints. GPU matching
-      completes against the verified feature checkpoint. The fixed-pose worker places all 72
-      captures and recovers all eight withheld overlaps. A pose at 790.86 s jumps far from the
-      path, and even the suffix exceeds the walking speed limit. Keep the stitch at 190
-      positions. Reuse the saved match database for a CPU registration trial based on the
-      triangulated structure and fixed overlap. The direct resection returns 12 of 48 new
-      positions and keeps the 24 overlaps. All 12 new poses and eight withheld overlaps fail
-      the native unit-quaternion check. On a copy of the pose data, normalization recovers the
-      eight overlap controls at 0.03 m RMS and 1.33 degrees maximum rotation error. The 12 new
-      poses still include a 2.30 s gap and a 10.49 m/s speed estimate. Keep this candidate
-      held. The first earlier-side anchor-track retry finds an ambiguous keypoint slot.
-      Dropping slots that bind to different points leaves too few exact tracks. Use the same
-      verified source image bytes and admit unambiguous keypoint pairs within 0.75 px. The
-      mapper starts with 5,792 anchor tracks and recovers 47 new poses. Drop three poses that
-      cause speed jumps. The remaining 44 pass the unchanged speed and gap limits. Five
-      independent fixes give 2.20 m RMS in the accepted frame. The native stitch preserves all
-      190 existing camera positions and contains 234 positions total. The merged trajectory
-      gives 1.34 m RMS across 26 fixes. Native geometry admits 212 positions with enough seed
-      support for a training cache. This includes 191 training positions and 21 evaluation
-      positions. The preview finishes 2,000 steps, renders 76 evaluation views and is public.
-      It covers part of Clip 001.
-      [Expanded 212-position preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360earliermotion2342k)
-      Bind the next 48 earlier positions to 24 accepted overlap positions. Reuse the saved
-      panoramas and person masks, and check their exact frame IDs against the extraction
-      manifest. All 72 positions have verified feature matches. The fixed-anchor mapper
-      registers none of the new or withheld positions. Reverse optical flow gives two rig fits
-      for frame 23556 that agree within 0.8 mm. It is 3.9 cm from the closest accepted camera.
-      The flow checks recover no independent withheld camera poses. Keep this frame out of the
-      stitch. Queue a 12 fps extraction from 783 to 789 seconds on a CPU worker to shorten the
-      gaps between optical-flow inputs. Keep the same independent controls.
-      [Earlier seam check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-older-bridge-agreement.json)
-      [Expanded native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-union-training-geometry.json)
-      [Normalized pose diagnostic](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-normalized-resection-audit.json)
-      [Earlier motion check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-carried-anchor-tracks-v3/motion-qualified-path.json)
-      [234-position native stitch](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-track-union-v1/trajectory-result.json)
-      Run a second CPU mapper using only verified near-time edges from a copy of the saved
-      match database. Limit same-face edges to 12 capture intervals and adjacent-face edges to
-      six. Discard opposing-face edges. Verify the extension against the stable stitch. The
-      filter retains 2,627 of 3,559 verified edges. The mapper recovers all 48 new poses and
-      lowers their local leave-one-out GPS RMS from 2.77 m to 0.53 m. The short trajectory
-      still implies 36 m/s. A path check anchored to the stable stitch retains 42 positions
-      with a 5.71 m/s peak, but misses five independent GPS fixes by 3.75 m RMS. Keep the
-      extension held. The 846–858 s MediaSDK extraction completes at 4 fps. Prepare masks and
-      features with the last 24 accepted poses as overlap, then apply the same 16-anchor and
-      eight-holdout registration check. Broad matching and near-time filtering alone both admit
-      implausible camera jumps. Disable COLMAP's structure-less fallback on the same near-time
-      pairs. It registers 45 of 48 new positions and all eight withheld overlap poses. Local
-      held-out GPS RMS is 0.35 m, with a 1.57 m/s peak speed. The same extension misses five
-      independent GPS fixes by 3.35 m RMS in the accepted reference frame. Hold the join. The
-      equivalent earlier trial registers only 13 of 48 new positions.
+<!-- working-on: Build a full-video splat for B North July 13 i360 clip 001 -->
+
+- [/] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
+  produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
+  terminal frame. All batches have masks and feature checkpoints. The first 480-view batch has
+  a saved match database. Its fully registered 48-capture window failed the GPS path check with
+  8.92 m held-out RMS error. Two shorter windows registered 24 of 24 captures but also failed
+  the path check. The calibrated match filter reduced coverage. The single-facing control and
+  GPS-prior test each registered two images. At 4 fps, all four opening windows registered 48
+  of 48 captures each. All failed the GPS and walking speed checks. The first cross-batch
+  window has saved features. The inventory gives 71 windows with at least 16 shared captures.
+  The fixed-anchor extension reaches five more captures with 0.32 m held-out GPS RMS. The
+  strict run registers 29 of 56 captures. The looser run registers 50 but fails GPS and walking
+  speed checks. A new 4 fps extraction adds 48 captures from 834 to 846 seconds. Both free
+  48-position solves fail path checks. Freezing accepted overlap poses gives 0.26 m held-out
+  GPS RMS with all eight independent overlap positions recovered. The last two new poses jump.
+  The preceding 46 new positions pass the path check. Align the models on the shared poses and
+  retain separate observation indices. The 190-position stitch keeps all 144 original poses
+  unchanged and gives 0.94 m held-out GPS RMS. Native geometry admits 170 training and 20
+  evaluation positions. Train the extended section and map the neighboring full-video batches.
+  Batch 14 GPU matching resumed from saved features. Batch 13 native CPU matching ran out of
+  memory, including in 80-pair shards. Bounded mutual SIFT matching on the saved descriptors,
+  followed by native COLMAP geometric verification, retains 1,232 pairs across all 120
+  captures. Free mapping registers only five captures per surviving component. Decoded-pixel
+  and rig checks identify ten shared positions. A retry freezes seven positions and reserves
+  three, but registers only the anchors. Batch 14 GPU matching completed. Its 48-position
+  window registers all captures but gives 3.41 m held-out GPS RMS and a 13.84 m/s peak. A
+  16-position component has 0.34 m GPS RMS and insufficient coverage. The denser batch 13 seed
+  fixes 74 time-interpolated poses and seven exact poses. It still registers none of the 36
+  earlier captures or the three withheld shared captures. Extract the preceding 786–798 s
+  interval at 4 fps and reuse the first 24 accepted captures as overlap. The 48 new panoramas
+  produce 192 views. The combined 288 views have prepared masks and a native feature
+  checkpoint. Bind the feature input to the new prepared hash after the first reuse attempt
+  checks an earlier cohort hash. Keep the matching checkpoints. GPU matching completes against
+  the verified feature checkpoint. The fixed-pose worker places all 72 captures and recovers
+  all eight withheld overlaps. A pose at 790.86 s jumps far from the path, and even the suffix
+  exceeds the walking speed limit. Keep the stitch at 190 positions. Reuse the saved match
+  database for a CPU registration trial based on the triangulated structure and fixed overlap.
+  The direct resection returns 12 of 48 new positions and keeps the 24 overlaps. All 12 new
+  poses and eight withheld overlaps fail the native unit-quaternion check. On a copy of the
+  pose data, normalization recovers the eight overlap controls at 0.03 m RMS and 1.33 degrees
+  maximum rotation error. The 12 new poses still include a 2.30 s gap and a 10.49 m/s speed
+  estimate. Keep this candidate held. The first earlier-side anchor-track retry finds an
+  ambiguous keypoint slot. Dropping slots that bind to different points leaves too few exact
+  tracks. Use the same verified source image bytes and admit unambiguous keypoint pairs within
+  0.75 px. The mapper starts with 5,792 anchor tracks and recovers 47 new poses. Drop three
+  poses that cause speed jumps. The remaining 44 pass the unchanged speed and gap limits. Five
+  independent fixes give 2.20 m RMS in the accepted frame. The native stitch preserves all 190
+  existing camera positions and contains 234 positions total. The merged trajectory gives 1.34
+  m RMS across 26 fixes. Native geometry admits 212 positions with enough seed support for a
+  training cache. This includes 191 training positions and 21 evaluation positions. The preview
+  finishes 2,000 steps, renders 76 evaluation views and is public. It covers part of Clip 001.
+  [Expanded 212-position preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360earliermotion2342k)
+  Bind the next 48 earlier positions to 24 accepted overlap positions. Reuse the saved
+  panoramas and person masks, and check their exact frame IDs against the extraction manifest.
+  All 72 positions have verified feature matches. The fixed-anchor mapper registers none of the
+  new or withheld positions. Reverse optical flow gives two rig fits for frame 23556 that agree
+  within 0.8 mm. It is 3.9 cm from the closest accepted camera. The flow checks recover no
+  independent withheld camera poses. Keep this frame out of the stitch. Queue a 12 fps
+  extraction from 783 to 789 seconds on a CPU worker to shorten the gaps between optical-flow
+  inputs. Keep the same independent controls.
+  [Earlier seam check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-older-bridge-agreement.json)
+  [Expanded native geometry](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-union-training-geometry.json)
+  [Normalized pose diagnostic](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-normalized-resection-audit.json)
+  [Earlier motion check](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-earlier-carried-anchor-tracks-v3/motion-qualified-path.json)
+  [234-position native stitch](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-earlier-motion-track-union-v1/trajectory-result.json)
+  Run a second CPU mapper using only verified near-time edges from a copy of the saved match
+  database. Limit same-face edges to 12 capture intervals and adjacent-face edges to six.
+  Discard opposing-face edges. Verify the extension against the stable stitch. The filter
+  retains 2,627 of 3,559 verified edges. The mapper recovers all 48 new poses and lowers their
+  local leave-one-out GPS RMS from 2.77 m to 0.53 m. The short trajectory still implies 36 m/s.
+  A path check anchored to the stable stitch retains 42 positions with a 5.71 m/s peak, but
+  misses five independent GPS fixes by 3.75 m RMS. Keep the extension held. The 846–858 s
+  MediaSDK extraction completes at 4 fps. Prepare masks and features with the last 24 accepted
+  poses as overlap, then apply the same 16-anchor and eight-holdout registration check. Broad
+  matching and near-time filtering alone both admit implausible camera jumps. Disable COLMAP's
+  structure-less fallback on the same near-time pairs. It registers 45 of 48 new positions and
+  all eight withheld overlap poses. Local held-out GPS RMS is 0.35 m, with a 1.57 m/s peak
+  speed. The same extension misses five independent GPS fixes by 3.35 m RMS in the accepted
+  reference frame. Hold the join. The equivalent earlier trial registers only 13 of 48 new
+  positions.
 
   The six 4 fps batches across 750–786 s and 858–894 s have masks and native features. CPU
   matching reuses the 2 fps features in batches 6 and 12 and verifies 1,145 and 1,368 pairs.
@@ -480,6 +479,20 @@ done.
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
+  - [ ] On December 15 a whole i360 video becomes the main Splat goal. Windows of 48 COLMAP
+        positions keep failing the GPS and walking-speed checks, so test a different pose
+        source. Track the whole stabilized equirectangular video with a 360-degree visual SLAM
+        that has loop closure. Fit its trajectory to timed GPS with held-out fixes, and check
+        it against the accepted 234-position stitch. Use the passing poses for the four
+        calibrated views.
+
+- [ ] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
+      training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000
+      and uses a densification threshold of 0.0016, twice the Splatfacto default. The 8k
+      continuation kept that schedule, so it added steps but no new Gaussians. Compare these
+      changes on the checked core x004-y016 with its fixed cameras and held-out views: native
+      3840 by 2160 frames, the default threshold with splitting to a later step, and both.
+      Review each export in the viewer next to `puncappedbalancedx004y0164k`.
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
@@ -544,7 +557,9 @@ done.
   [Corridor record](../tmp/tasks/splat/p-crossing-corridor-1215/README.md)
   [Corridor preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcorridorda3)
   [Turned preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcorridorda3yaw10)
-  Wait: our viewer review of the vine rows across the seam in both variants.
+  On December 15 we judge a drone and i360 blend premature. The i360 splats look good only on
+  short excerpts. Keep the corridor rows in the viewer as a record. Wait: a splat of a whole
+  i360 video and more detail in the drone splats.
 
 - [ ] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
       reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and

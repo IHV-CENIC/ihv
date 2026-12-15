@@ -18,6 +18,11 @@
   server-only files keeps the check failing until the next sync of that share. The
   media-landing check and this check now share one timestamp-age helper.
 
+- Changed the Splat priorities. A drone and i360 blend is premature, so the lane-crossing merge
+  waits and its composites stay in the viewer as a record. The main goal is now a splat of a
+  whole i360 video, and the next test tracks the whole B North clip 001 with a 360-degree
+  visual SLAM. A new item raises drone detail on one checked P core with native 3840 by 2160
+  frames and a longer densification schedule.
 - Closed the rebuild of the images that hold code from the December 9 simplify pass. The last
   first runs on failure runtime `498566eb` passed, apart from the ChirpStack archive dead-man,
   which reports the Mac delivery backlog as before. The Qdrant restart failed during the West
