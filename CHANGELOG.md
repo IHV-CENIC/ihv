@@ -2,6 +2,15 @@
 
 ## 2026-12-15
 
+- Added `stitchedfull100farholdcentral4kspz` to the viewer. It is the far-camera stitch of the
+  P July 24 full set with the November 19 coverage repairs in place of tiles x003-y016 and
+  x003-y017. The defects in the central rows came from a seed-point hole in those two tiles,
+  not from the extraction. From the same top view, the original far-camera SPZ shows a dark
+  blurred patch and the repaired SPZ shows straight rows.
+  [Release](tmp/tasks/splat/viewer-release-1215-farholdcentral/README.md)
+- Stopped the whole-video work on the B North i360 clip. We expand the P lane-crossing splat
+  `pi360crossinggroundda3502k` instead, first with two 12,000-step schedules on the same views.
+  [Record](tmp/tasks/splat/p-crossing-expand-1215/README.md)
 - The `storage/README.md` table now names all 32 `storage/macos` files, up from 19.
   [Pass 7](tmp/tasks/dev/simplify-pass-1215/README.md)
 - Installed the Mac payloads from lists in `storage/macos/payloads/`.

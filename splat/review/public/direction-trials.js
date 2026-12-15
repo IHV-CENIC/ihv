@@ -3360,6 +3360,58 @@ export const directionTrials = {
       Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
     },
   },
+  stitchedfull100farholdcentral4kspz: {
+    bytes: 59450058,
+    label:
+      "Stitched 100 patches · far-camera tiles held · central rows repaired · 4k each · SPZ",
+    steps: "100 × 4,000",
+    psnr: null,
+    ssim: null,
+    size: "56.7",
+    description:
+      "The far-camera variant with the November 19 coverage repairs of x003-y016 and x003-y017 in place of their original sources. The original sources lost most of the views that see the central rows, so their seed points had a hole there and both tiles trained distorted rows. The repaired sources add those views. 3,028,886 Gaussians from 84 tile sources, with the same ownership bounds and holds as the far-camera variant.",
+    warning:
+      "Central repair of the far-camera SPZ · compare the central rows with the far-camera SPZ",
+    overview: {
+      target: [0.1385544922798246, 0.22085406684364267, -0.11635085101960813],
+      p: [1.9034955677834802, -2.250063438861475, 2.142773725625071],
+    },
+    transform: [
+      0.0007084668248782071, 0.010850440086582234, -0.00025775485575713596, 0,
+      -0.010635420204802163, 0.000745555771930558, 0.0021523002900053216, 0,
+      0.0021647920697986114, 0.00011184542261720182, 0.010658404138336406, 0,
+      -1.4901506638007045e-8, 5.219474045678463e-10, 2.4757903127788083e-9, 1,
+    ],
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-15",
+    splatCreatedAt: "2026-12-15T21:26:12Z",
+    file: "data/experiments/stitchedfull100farholdcentral4kspz-2866ca06ce3cd65b8fda7b5359189f7cc83f5f982e8a6fe21724ef3b23a8d064.spz",
+    parameters:
+      "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs",
+    reviewViews: [
+      {
+        p: [0.3192307651042938, 0.0887860506772995, -0.06351616233587265],
+        f: [-0.920924961566925, 0.013258159160614014, -0.3895144760608673],
+        label: "Held-out 1",
+      },
+      {
+        p: [0.3889008164405823, 0.11986972391605377, -0.0853361189365387],
+        f: [-0.9188259840011597, 0.1111556887626648, -0.37868624925613403],
+        label: "Held-out 2",
+      },
+      {
+        p: [0.22542433440685272, 0.11461423337459564, -0.06098846718668938],
+        f: [-0.9171296954154968, -0.09010571241378784, -0.38827070593833923],
+        label: "Held-out 3",
+      },
+    ],
+    publication: "experiment",
+    source: "drone",
+    generation: {
+      Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
+    },
+  },
   stitchedfull100x4k: {
     bytes: 760855674,
     label: "Stitched 100 patches · corrected 0.80 · 4k each",

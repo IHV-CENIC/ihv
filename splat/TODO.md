@@ -274,7 +274,16 @@ done.
 
 <!-- working-on: Build a full-video splat for B North July 13 i360 clip 001 -->
 
-- [/] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
+- [/] Expand the P July 24 lane-crossing i360 splat `pi360crossinggroundda3502k`, the best i360
+  splat so far and the best at sky removal. It trains 2,000 steps at 640 px on 36 positions
+  from 608 to 624 seconds of clip 001, with DA3 0.50 sky masks. First train two longer
+  schedules on the same views: 12,000 steps with splitting until step 2,000, and 12,000 steps
+  with splitting until step 6,000. Review both in the viewer next to the 2,000-step splat. Then
+  run the same recipe on the neighboring spans of the same walk, 592 to 608 seconds and 624 to
+  640 seconds at 4 fps, and join the sections.
+  [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md)
+
+- [SKIP] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
   produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
   terminal frame. All batches have masks and feature checkpoints. The first 480-view batch has
   a saved match database. Its fully registered 48-capture window failed the GPS path check with
@@ -540,8 +549,10 @@ done.
     seconds of the video, with piece 0 from the 0.3 m prior run,
     [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedallgpsr8)
     for review. Piece 0 sits 0.39 m lower than the first run where both runs hold the same
-    panoramas. Next, compare the DA3 piece-2 merge with `bnorthi360mergedp2`, and train the
-    windows that still hold in pieces 0, 4, 6, 9 and 12.
+    panoramas. On December 15 we stop this work: none of the newer i360 splats looks as good as
+    the P lane-crossing splat `pi360crossinggroundda3502k`. The CPU DA3 scene Jobs and the
+    three OpenSfM gap runs finish without a next step. Blocker: our choice on December 15 to
+    expand the lane-crossing splat in place of the whole B North video.
     [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
@@ -589,7 +600,16 @@ done.
   now trains on the 3 by 3 block of full-set tiles around x004-y016, with the runtime from the
   trainer image in place of the full-set code ConfigMap. The same nine tiles at 4k compose as
   the control cohort. Next, compose the middle block with an SPZ copy and compare it with the
-  control in the viewer, at the seams too. No drone run has used DA3 or SegFormer: the drone
+  control in the viewer, at the seams too. The far-hold cohort and the first block tiles used
+  the original central tiles x003-y016 and x003-y017, which keep the seed-point hole of the
+  November 19 diagnosis. With the two November 19 coverage repairs in their place, the central
+  rows of the far-hold SPZ are straight,
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farholdcentral4kspz)
+  for review. The block trains those two tiles again from the repaired inputs. On the four
+  held-out views of x004-y016, only 12% to 52% of the pixels fall inside the trained support.
+  Inside it, PSNR stays between 14.5 and 15.1 for every arm, while the sharpness ratio against
+  the source rises from 0.02 for the 4k control to 0.13 for the middle arm. The full-frame PSNR
+  mostly scores pixels outside the support. No drone run has used DA3 or SegFormer: the drone
   loss mask is the support of the retained geometry. With the gimbal at -35 degrees, the frame
   tops show far terrain more than sky. A DA3 depth prior or a far-field mask is a candidate for
   more detail, and it needs a depth loss in the trainer.
@@ -659,8 +679,8 @@ done.
   [Corridor preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcorridorda3)
   [Turned preview](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pjointcrossingcorridorda3yaw10)
   On December 15 we judge a drone and i360 blend premature. The i360 splats look good only on
-  short excerpts. Keep the corridor rows in the viewer as a record. Wait: a splat of a whole
-  i360 video and more detail in the drone splats.
+  short excerpts. Keep the corridor rows in the viewer as a record. Wait: a larger
+  lane-crossing i360 splat and more detail in the drone splats.
 
 - [ ] Rerun P July 24 end to end at two frames per second without a clip cap. Preserve the
       reviewed intervals, 1,670-frame extraction, accepted 1,625-pose reconstruction, and
@@ -817,11 +837,17 @@ done.
       the approved December 4 deletion. On December 12 we archived and deleted four missed
       build-context maps. [Check](../tmp/tasks/splat/configmap-item-check-1212/README.md)
 
-- [ ] Repair the central distorted rows in the accepted full stitched capture. Review the
-      targeted 71-view replacement in the full composition from the same camera. Check
-      neighboring seams and seed support. Preserve the accepted artifact and qualify the
-      general selector before adoption.
-      [Central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/)
+- [/] Repair the central distorted rows in the accepted full stitched capture. Review the
+  targeted 71-view replacement in the full composition from the same camera. Check neighboring
+  seams and seed support. Preserve the accepted artifact and qualify the general selector
+  before adoption. On December 15 the far-hold cohort with the two November 19 coverage repairs
+  shows straight central rows from the same top view, where the original far-hold SPZ shows a
+  dark blurred patch,
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farholdcentral4kspz)
+  for review. Next, qualify the general selector of commit `40156541`, so that a new cohort
+  does not take the hole again.
+  [Central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/)
+  [Release](../tmp/tasks/splat/viewer-release-1215-farholdcentral/README.md)
 
 - [ ] Validate the same workflow end to end on B North July 13 with its own source frames,
       poses, and geometry. Qualify full-capture reconstruction and coverage on the 527-frame
