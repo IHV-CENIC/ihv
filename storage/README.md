@@ -794,6 +794,7 @@ local-volume S3 backup agent.
 | `run-media-landing.sh`             | Called by the media-landing LaunchAgent. Runs `storage.scripts.landing.media_landing`                          |
 | `run-nextcloud-push.sh`            | Called by the nextcloud-push LaunchAgent. Runs `storage.scripts.landing.nextcloud_push`                        |
 | `volume_guards.sh`                 | Shared `diskutil` identity check both destructive volume workflows source before touching a disk               |
+| `payloads/<agent>.list`            | Repository files that one agent payload imports from its installed copy. The installer copies each list        |
 
 The `run-*.sh` wrappers document their `launchctl` entrypoints, env-file contract, and failure
 modes inline. We can therefore debug LaunchAgent issues from the script headers without chasing
@@ -802,9 +803,12 @@ the installed plist templates first.
 The nightly uploader, the `IHV-UPLOAD` bisync agent, and the media-landing agent share one
 installed `storage.scripts.locks.local_operation_lock` runtime. The nightly and bisync wrappers
 expose the installed payload root through `PYTHONPATH` and invoke that package owner directly.
-The landing job holds the same lock in its own process with `hold_lock`. The installer stages
-its `common.values.time_helpers` dependency so lock metadata retains explicit `+00:00`
-timestamps even when only the bisync agent is installed.
+The landing job holds the same lock in its own process with `hold_lock`. The lists of these
+three agents in `payloads/` name the lock and its `common.values.time_helpers` dependency, so
+lock metadata keeps explicit `+00:00` timestamps even when only the bisync agent is installed.
+`macos_install_source_list` copies a list with each file at its repository path and fails when
+a file does not arrive. `tests/storage/macos/test_payload_source_lists.py` keeps each list
+closed under imports, so a new import must also go into the list.
 
 ### Keep the external and NVMe `IHV-UPLOAD` folders synchronized
 

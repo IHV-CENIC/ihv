@@ -340,4 +340,4 @@ def test_destructive_volume_workflows_share_one_installed_identity_guard() -> No
     # to land beside it or the agent cannot start.
     assert 'cp "${MACOS_INSTALL_SOURCE_DIR}/volume_guards.sh" "${guards}"' in installer
     assert 'local guards="${MACOS_INSTALL_SCRIPTS_DIR}/volume_guards.sh"' in installer
-    assert "macos_install_local_operation_lock_runtime" in installer
+    assert 'macos_install_source_list "upload-bisync"' in installer

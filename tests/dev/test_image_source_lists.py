@@ -7,15 +7,13 @@ and sorter lists must also stage the shared installers.
 
 from __future__ import annotations
 
-import ast
 import re
 import shlex
 import subprocess
-from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
 
 import pytest
-from dev.tools.python_source_facts import imported_names
+from dev.tools.source_closure import import_closure, unstaged_imports
 from k8s.images.native_image_catalog import load_native_image_catalog
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -142,71 +140,6 @@ def _failure_logging_components() -> set[str]:
     return set(match.group(1).split())
 
 
-def _runtime_nodes(node: ast.AST) -> Iterator[ast.AST]:
-    """Yield each node below ``node``, except the bodies of ``if TYPE_CHECKING:`` blocks."""
-    for child in ast.iter_child_nodes(node):
-        yield child
-        if isinstance(child, ast.If) and "TYPE_CHECKING" in {
-            getattr(child.test, "id", None),
-            getattr(child.test, "attr", None),
-        }:
-            for other in child.orelse:
-                yield other
-                yield from _runtime_nodes(other)
-        else:
-            yield from _runtime_nodes(child)
-
-
-def _repository_imports(path: str) -> set[str]:
-    """Return the repository files that one Python file imports, from a static walk.
-
-    The walk also reads imports inside functions, so a list stages a module that only one
-    lazy path imports. It skips ``if TYPE_CHECKING:`` blocks, which never run. A name that
-    resolves to no repository file is a third-party module.
-    """
-    tree = ast.parse((REPOSITORY_ROOT / path).read_text(encoding="utf-8"))
-    modules = imported_names(_runtime_nodes(tree), PurePosixPath(path).parent.parts)
-    return {
-        candidate
-        for module in modules
-        for candidate in (
-            module.replace(".", "/") + ".py",
-            module.replace(".", "/") + "/__init__.py",
-        )
-        if (REPOSITORY_ROOT / candidate).is_file()
-    }
-
-
-def _package_inits_with_code(path: str) -> set[str]:
-    """Return each parent package ``__init__.py`` of one file that runs code on import.
-
-    A list can leave out an ``__init__.py`` with only a docstring. Its package then imports
-    as a namespace package, which acts the same while no installed package has that name.
-    One with code must ship, or its package changes in the image.
-    """
-    parts = PurePosixPath(path).parent.parts
-    inits = (
-        PurePosixPath(*parts[:depth], "__init__.py").as_posix()
-        for depth in range(1, len(parts) + 1)
-    )
-    return {
-        init
-        for init in inits
-        if (REPOSITORY_ROOT / init).is_file()
-        and any(
-            not isinstance(node, ast.Expr | ast.ImportFrom)
-            or (isinstance(node, ast.Expr) and not isinstance(node.value, ast.Constant))
-            or (isinstance(node, ast.ImportFrom) and node.module != "__future__")
-            for node in ast.parse((REPOSITORY_ROOT / init).read_text(encoding="utf-8")).body
-        )
-    }
-
-
-def _direct_dependencies(path: str) -> set[str]:
-    """Return the repository files that one staged Python file needs at import time."""
-    return _repository_imports(path) | _package_inits_with_code(path)
-
-
 def _failure_logging_asset_paths() -> list[str]:
     """Return the failure-logging asset paths that the builders add to some contexts."""
     return subprocess.run(
@@ -221,43 +154,6 @@ def _failure_logging_asset_paths() -> list[str]:
         text=True,
         check=True,
     ).stdout.split()
-
-
-def _unstaged_imports(
-    entries: list[str], exempt: frozenset[str] = frozenset()
-) -> set[tuple[str, str]]:
-    """Return each staged Python file and repository module pair that the entries miss.
-
-    An entry that ends in ``/`` stages each Python file under that folder.
-    """
-    staged = {
-        path.relative_to(REPOSITORY_ROOT).as_posix()
-        for item in entries
-        for path in (
-            (REPOSITORY_ROOT / item).rglob("*.py")
-            if item.endswith("/")
-            else [REPOSITORY_ROOT / item]
-        )
-    }
-    return {
-        (source, module)
-        for source in staged - exempt
-        if source.endswith(".py")
-        for module in _direct_dependencies(source) - staged
-    }
-
-
-def _import_closure(paths: set[str]) -> set[str]:
-    """Return the given repository files and each file that they import, at any depth."""
-    closure: set[str] = set()
-    pending = list(paths)
-    while pending:
-        path = pending.pop()
-        if path not in closure:
-            closure.add(path)
-            if path.endswith(".py"):
-                pending.extend(_direct_dependencies(path))
-    return closure
 
 
 @pytest.mark.parametrize(
@@ -279,7 +175,7 @@ def test_each_catalog_list_stages_the_modules_that_its_python_imports(entry) -> 
     if entry.component in _failure_logging_components():
         entries += _failure_logging_asset_paths()
     exempt = UNIMPORTED_PAYLOADS.get(entry.component, frozenset())
-    assert _unstaged_imports(entries, exempt) == set()
+    assert unstaged_imports(REPOSITORY_ROOT, entries, exempt) == set()
 
 
 # The support builders stage <name>-sources.list beside each Dockerfile. Only the sorter
@@ -298,7 +194,7 @@ def test_each_support_list_stages_the_modules_that_its_python_imports(name: str)
     entries = sources.read_text(encoding="utf-8").split()
     if with_failure_logging:
         entries += _failure_logging_asset_paths()
-    assert _unstaged_imports(entries) == set()
+    assert unstaged_imports(REPOSITORY_ROOT, entries) == set()
 
 
 def test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image() -> None:
@@ -325,7 +221,8 @@ def test_dagster_list_leaves_out_only_code_that_cannot_import_in_the_image() -> 
     importable = [
         item
         for item in omitted
-        if item != "ingestion/deploy/" and not _unstaged_imports([*entries, item])
+        if item != "ingestion/deploy/"
+        and not unstaged_imports(REPOSITORY_ROOT, [*entries, item])
     ]
     assert importable == []
 
@@ -358,7 +255,7 @@ def test_sorter_list_names_the_closure_of_its_entrypoint_and_build_checks() -> N
         if not source.endswith("/")
     }
     assert set(SORTER_SOURCES.read_text(encoding="utf-8").split()) == (
-        _import_closure(entrypoints) | copied
+        import_closure(REPOSITORY_ROOT, entrypoints) | copied
     )
 
 

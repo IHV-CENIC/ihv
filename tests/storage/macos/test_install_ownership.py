@@ -95,22 +95,18 @@ def test_macos_launchagent_wrappers_require_installed_payloads() -> None:
     assert 'payload_root="$(cd "${here}/../.." && pwd)"' not in nightly_wrapper
     assert "macos_install_copy_s3_mount_helper()" in support
     assert "macos_install_nightly_payload()" in support
-    assert support.count("macos_install_local_operation_lock_runtime") == 4
-    assert '"${MACOS_INSTALL_REPO_ROOT}/common/s3/object_metadata.py"' in support
-    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/object_metadata.py"' in support
-    assert '"${MACOS_INSTALL_REPO_ROOT}/common/s3/uri.py"' in support
-    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/uri.py"' in support
-    assert '"${MACOS_INSTALL_REPO_ROOT}/common/s3/cli.py"' in support
-    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/cli.py"' in support
-    assert '"${MACOS_INSTALL_REPO_ROOT}/common/values/time_helpers.py"' in support
-    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/common/values/time_helpers.py"' in support
-    assert (
-        '"${MACOS_INSTALL_REPO_ROOT}/storage/scripts/locks/local_operation_lock.py"' in support
+    assert support.count('macos_install_source_list "') == 4
+    nightly = (REPO_ROOT / "storage/macos/payloads/nightly-upload.list").read_text(
+        encoding="utf-8"
     )
-    assert (
-        '"${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/local_operation_lock.py"'
-        in support
-    )
+    for path in (
+        "common/s3/object_metadata.py",
+        "common/s3/uri.py",
+        "common/s3/cli.py",
+        "common/values/time_helpers.py",
+        "storage/scripts/locks/local_operation_lock.py",
+    ):
+        assert path in nightly.split()
 
 
 def test_cephfs_mount_wrapper_preserves_password_obscuring_failures() -> None:

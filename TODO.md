@@ -955,6 +955,13 @@ done.
   - [x] Decide on the images, the Mac bundles, the folder splits, and the deletion candidate.
         We approved all of them on December 13. The follow-up item below owns the work.
 
+<!-- working-on: Run a seventh simplify/docs pass of up to 25 slices -->
+
+- [/] Run a seventh simplify/docs pass of up to 25 slices. Prefer refactors that span several
+  modules: one owner for a concept that several modules implement, and deep modules in place of
+  shallow families. Commit each slice after its focused tests pass. Run the full suite at the
+  end. [Plan](tmp/tasks/dev/simplify-pass-1215/README.md)
+
 - [WAIT] Check the December 16 runs of `qdrant-snapshot-east` at 03:43 UTC and
   `direct-odm-state-backup-east` at 04:31 UTC. Both failed on December 15 during the West
   CephFS stall. The snapshot found Qdrant down, because the Qdrant restart took it down seven

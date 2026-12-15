@@ -49,12 +49,10 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
     """The installed backup CLI keeps package ownership without loose sibling copies."""
 
     installer = Path("storage/macos/install_macos_support.sh").read_text(encoding="utf-8")
+    payload = Path("storage/macos/payloads/nightly-upload.list").read_text(encoding="utf-8")
+    staged = {Path(path).name for path in payload.split()}
 
-    assert 'mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks"' in installer
-    assert 'mkdir -p "$(dirname "${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}")"' in (
-        installer
-    )
-    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}"' in installer
+    assert 'macos_install_source_list "nightly-upload"' in installer
     assert "nightly-upload payload was not installed completely" in installer
     for helper in (
         "local_files.py",
@@ -71,13 +69,12 @@ def test_nightly_installer_support_copies_the_reconcile_package() -> None:
         "local_operation_lock.py",
         "s3_operation_lock.py",
         "s3_operation_lock_stores.py",
+        "json_helpers.py",
     ):
-        assert helper in installer
-    assert '"${MACOS_INSTALL_REPO_ROOT}/common/io/json_helpers.py"' in installer
-    assert '"${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py"' in installer
-    assert "preupload_reconcile_runtime.py" not in installer
-    assert "scripts/preupload_reconcile_unsorted.py" not in installer
-    assert "preupload_reconcile_actions.py" not in installer
+        assert helper in staged
+    assert "preupload_reconcile_runtime.py" not in staged
+    assert "preupload_reconcile_unsorted.py" not in staged
+    assert "preupload_reconcile_actions.py" not in staged
 
 
 def _verified_nightly_wheel_source(wheel_root: Path) -> dict[str, dict[str, object]]:

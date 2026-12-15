@@ -166,32 +166,35 @@ macos_install_s3_mountpoint_daemon() {
     echo "Loaded daemon: ${label}"
 }
 
-macos_install_local_operation_lock_runtime() {
-    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks" "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3"
-    mkdir -p "${MACOS_INSTALL_SCRIPTS_DIR}/common/config" "${MACOS_INSTALL_SCRIPTS_DIR}/common/values" "${MACOS_INSTALL_SCRIPTS_DIR}/common/io"
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/config/__init__.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/config/__init__.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/values/time_helpers.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/values/time_helpers.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/s3/__init__.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/__init__.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/__init__.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/locks/local_operation_lock.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/local_operation_lock.py"
-    if [[ ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/config/__init__.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/values/time_helpers.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/__init__.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/local_operation_lock.py" ]]; then
-        echo "ERROR: local operation lock runtime was not installed completely." >&2
+macos_install_source_list() {
+    local list_name="$1"
+    local list="${MACOS_INSTALL_SOURCE_DIR}/payloads/${list_name}.list"
+    local relative_path destination
+    local missing=()
+
+    # Each listed repository file keeps its relative path under the scripts directory, so
+    # launchd imports the installed copy through PYTHONPATH without a checkout.
+    # tests/storage/macos/test_payload_source_lists.py keeps each list closed under imports.
+    if [[ ! -f "${list}" ]]; then
+        echo "ERROR: missing payload list: ${list}" >&2
+        return 1
+    fi
+    while IFS= read -r relative_path || [[ -n "${relative_path}" ]]; do
+        [[ -n "${relative_path}" ]] || continue
+        destination="${MACOS_INSTALL_SCRIPTS_DIR}/${relative_path}"
+        mkdir -p "$(dirname "${destination}")"
+        if ! cp "${MACOS_INSTALL_REPO_ROOT}/${relative_path}" "${destination}" || \
+            [[ ! -f "${destination}" ]]; then
+            missing+=("${relative_path}")
+        fi
+    done <"${list}"
+    if [[ ${#missing[@]} -gt 0 ]]; then
+        echo "ERROR: ${list_name} payload was not installed completely: ${missing[*]}" >&2
         return 1
     fi
 }
 
 macos_install_nightly_payload() {
-    local package_file
-
     # Keep SDK dependencies isolated from Homebrew's managed Python installation. The Mac
     # monitor and watchdog runners also use this venv, so it must not fall back to the
     # macOS python3, which is 3.9.
@@ -203,60 +206,13 @@ macos_install_nightly_payload() {
     cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/nightly_upload/upload_ihv_data.sh" \
         "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
     chmod +x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh"
-    # Reconciliation imports shared S3 transport and value owners from the root scripts package
-    # while launchd exposes only this installed payload through PYTHONPATH.
-    macos_install_local_operation_lock_runtime
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/s3/uri.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/uri.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/s3/cli.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/cli.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/s3/object_metadata.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/object_metadata.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/s3/copy_receipt.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/copy_receipt.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/io/json_helpers.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py"
-    for package_file in \
-        scripts/preupload/local_files.py \
-        scripts/nightly_upload/nightly_upload_state.py \
-        scripts/nightly_upload/nightly_upload_policy.py \
-        scripts/nightly_upload/upload_metadata.py \
-        scripts/nightly_upload/upload_baseline_paths.py \
-        scripts/nightly_upload/upload_baseline_carry.py \
-        scripts/nightly_upload/upload_baseline_plan.py \
-        scripts/locks/s3_operation_lock.py \
-        scripts/locks/s3_operation_lock_stores.py \
-        scripts/preupload/reconcile_backup_before_upload.py \
-        scripts/preupload/preupload_reconcile_reports.py \
-        scripts/preupload/preupload_reconcile_sorted.py \
-        scripts/preupload/preupload_reconcile_unsorted_candidates.py \
-        scripts/preupload/preupload_reconcile_unsorted_execution.py \
-        scripts/preupload/preupload_reconcile_unsorted_report.py \
-        scripts/preupload/preupload_reconcile_local.py \
-        scripts/preupload/preupload_reconcile_rclone.py \
-        scripts/preupload/preupload_reconcile_sorted_plan.py
-    do
-        mkdir -p "$(dirname "${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}")"
-        cp "${MACOS_INSTALL_REPO_ROOT}/storage/${package_file}" \
-            "${MACOS_INSTALL_SCRIPTS_DIR}/storage/${package_file}"
-    done
-    if [[ ! -x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/preupload/reconcile_backup_before_upload.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/nightly_upload/nightly_upload_state.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/local_operation_lock.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/s3_operation_lock.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/locks/s3_operation_lock_stores.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/preupload/local_files.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/preupload/preupload_reconcile_sorted_plan.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/cli.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/copy_receipt.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/object_metadata.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/s3/uri.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/values/time_helpers.py" ]]; then
-        echo "ERROR: nightly-upload payload was not installed completely." >&2
+    if [[ ! -x "${MACOS_INSTALL_SCRIPTS_DIR}/upload_ihv_data.sh" ]]; then
+        echo "ERROR: nightly-upload payload was not installed completely: upload_ihv_data.sh" >&2
         return 1
     fi
+    # Reconciliation imports the shared S3 transport, value, and lock owners, while launchd
+    # exposes only this installed payload through PYTHONPATH.
+    macos_install_source_list "nightly-upload"
     macos_install_plist "com.ihv.nightly-upload.plist.tpl"
     macos_install_plist "com.ihv.checksum-audit.plist.tpl"
 }
@@ -265,7 +221,7 @@ macos_install_upload_bisync_payload() {
     local guards="${MACOS_INSTALL_SCRIPTS_DIR}/volume_guards.sh"
 
     macos_install_copy_wrapper_script "run-ihv-upload-bisync.sh"
-    macos_install_local_operation_lock_runtime
+    macos_install_source_list "upload-bisync"
     # The wrapper sources this guard beside itself, so a missing copy would fail the LaunchAgent
     # at startup rather than before it can touch either volume.
     cp "${MACOS_INSTALL_SOURCE_DIR}/volume_guards.sh" "${guards}"
@@ -279,7 +235,6 @@ macos_install_upload_bisync_payload() {
 
 macos_install_media_landing_payload() {
     local venv_python="${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv/bin/python3"
-    local landing_module="${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/landing/media_landing.py"
 
     # The landing agent runs with the nightly payload's venv and upload credentials.
     if [[ ! -x "${venv_python}" ]]; then
@@ -287,22 +242,12 @@ macos_install_media_landing_payload() {
         return 1
     fi
     macos_install_copy_wrapper_script "run-media-landing.sh"
-    macos_install_local_operation_lock_runtime
-    mkdir -p "$(dirname "${landing_module}")"
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/io/json_helpers.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/landing/media_landing.py" "${landing_module}"
-    if [[ ! -f "${landing_module}" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py" ]]; then
-        echo "ERROR: media-landing payload was not installed completely." >&2
-        return 1
-    fi
+    macos_install_source_list "media-landing"
     macos_install_plist "com.ihv.media-landing.plist.tpl"
 }
 
 macos_install_nextcloud_push_payload() {
     local venv_python="${MACOS_INSTALL_SCRIPTS_DIR}/upload-venv/bin/python3"
-    local push_module="${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/landing/nextcloud_push.py"
     local push_env="${HOME}/.config/ihv/nextcloud-push.env"
 
     # The push agent runs with the nightly payload's venv and its own Nextcloud settings.
@@ -315,22 +260,7 @@ macos_install_nextcloud_push_payload() {
         return 1
     fi
     macos_install_copy_wrapper_script "run-nextcloud-push.sh"
-    mkdir -p "$(dirname "${push_module}")" "${MACOS_INSTALL_SCRIPTS_DIR}/common/io" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/values"
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/io/json_helpers.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/common/values/time_helpers.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/common/values/time_helpers.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/__init__.py" \
-        "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py"
-    cp "${MACOS_INSTALL_REPO_ROOT}/storage/scripts/landing/nextcloud_push.py" "${push_module}"
-    if [[ ! -f "${push_module}" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/storage/scripts/__init__.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/io/json_helpers.py" || \
-        ! -f "${MACOS_INSTALL_SCRIPTS_DIR}/common/values/time_helpers.py" ]]; then
-        echo "ERROR: the Nextcloud push payload was not installed completely." >&2
-        return 1
-    fi
+    macos_install_source_list "nextcloud-push"
     macos_install_plist "com.ihv.nextcloud-push.plist.tpl"
 }
 

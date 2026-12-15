@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- Installed the Mac payloads from lists in `storage/macos/payloads/`.
+  `macos_install_source_list` copies each list and names any missing file.
+  `dev/tools/source_closure.py` now owns the import-closure helpers. One test keeps the image
+  lists and the Mac lists closed under imports.
+  [Pass 7](tmp/tasks/dev/simplify-pass-1215/README.md)
 - Fixed the node-exclusions contract failure from three chunk rebuild Job records. Each record
   names the `dagster-steps` profile at registry commit `4fb446ed` in place of a copied host
   list.
