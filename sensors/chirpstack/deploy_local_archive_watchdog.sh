@@ -58,6 +58,7 @@ watchdog_env=$(
     IHV_NEXTCLOUD_ROOTS=/Volumes/ihv-cenic-nvme/IHV-UPLOAD:/Volumes/ihv-studio-ext/IHV-UPLOAD:/Volumes/ihv-studio-ext/IHV \
     IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS=21600 \
     IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS=86400 \
+    IHV_MEDIA_HOLD_ALERT_SECONDS=21600 \
     IHV_ARCHIVE_HEARTBEAT_URL=https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration/watchdog-heartbeat \
     IHV_ARCHIVE_HEARTBEAT_TIMEOUT_SECONDS=15
 )
@@ -75,6 +76,9 @@ remote_mac_sync \
   sensors/chirpstack/local_archive/watchdog_contracts.py \
   sensors/chirpstack/local_archive/watchdog_delivery_checks.py \
   sensors/chirpstack/local_archive/nextcloud_temp_audit.py \
+  sensors/chirpstack/local_archive/media_sidecars.py \
+  sensors/chirpstack/local_archive/media_folder_checks.py \
+  storage/recovery/media-sidecar-findings.md \
   sensors/chirpstack/local_archive/run_watchdog.sh \
   sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist \
   common/values/time_helpers.py \

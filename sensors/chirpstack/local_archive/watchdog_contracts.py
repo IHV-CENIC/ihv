@@ -28,6 +28,13 @@ DEFAULT_NEXTCLOUD_ROOTS = (
     "/Volumes/ihv-studio-ext/IHV-UPLOAD:"
     "/Volumes/ihv-studio-ext/IHV"
 )
+DEFAULT_MEDIA_HOLD_ROOTS = (
+    "/Volumes/ihv-cenic-nvme/IHV-UPLOAD-HOLD:/Volumes/ihv-studio-ext/IHV-UPLOAD-HOLD"
+)
+# The repository bundle that the deploy script syncs holds the tracked findings doc.
+DEFAULT_MEDIA_SIDECAR_FINDINGS_FILE = (
+    Path(__file__).resolve().parents[3] / "storage/recovery/media-sidecar-findings.md"
+)
 DEFAULT_HEARTBEAT_URL = (
     "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration/watchdog-heartbeat"
 )
@@ -63,6 +70,12 @@ class WatchdogConfig:
         nextcloud_temp_audit_state_file: Dedicated cached audit result on the internal disk.
         nextcloud_temp_audit_interval_seconds: Interval between full local chunk scans.
         nextcloud_temp_orphan_age_seconds: Age after which a chunk is considered orphaned.
+        media_sidecar_state_file: Sidecar findings from the last tree audit.
+        media_sidecar_findings_file: Tracked doc of the sidecar findings we know about.
+        media_trash_roots: Trash folders of our user that must hold no media.
+        media_hold_roots: Hold folders that bisync and the reconciler move files into.
+        media_hold_state_file: When the watchdog first saw each held file.
+        media_hold_alert_seconds: How long a newly held file keeps the hold check failing.
         heartbeat_url: Authenticated external dead-man endpoint.
         heartbeat_token: Bearer token for the external heartbeat.
         heartbeat_timeout_seconds: External heartbeat request deadline.
@@ -93,6 +106,12 @@ class WatchdogConfig:
     nextcloud_temp_audit_state_file: Path
     nextcloud_temp_audit_interval_seconds: float
     nextcloud_temp_orphan_age_seconds: float
+    media_sidecar_state_file: Path
+    media_sidecar_findings_file: Path
+    media_trash_roots: tuple[Path, ...]
+    media_hold_roots: tuple[Path, ...]
+    media_hold_state_file: Path
+    media_hold_alert_seconds: float
     heartbeat_url: str
     heartbeat_token: str
     heartbeat_timeout_seconds: int
@@ -175,19 +194,30 @@ class WatchdogConfig:
             checksum_audit_run_max_age_seconds=_positive_float_env(
                 "IHV_CHECKSUM_AUDIT_RUN_MAX_AGE_SECONDS", 259_200
             ),
-            nextcloud_roots=tuple(
-                Path(value)
-                for value in os.environ.get(
-                    "IHV_NEXTCLOUD_ROOTS", DEFAULT_NEXTCLOUD_ROOTS
-                ).split(":")
-                if value
-            ),
+            nextcloud_roots=_paths_env("IHV_NEXTCLOUD_ROOTS", DEFAULT_NEXTCLOUD_ROOTS),
             nextcloud_temp_audit_state_file=(state_directory / "nextcloud-temp-audit.json"),
             nextcloud_temp_audit_interval_seconds=_positive_float_env(
                 "IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS", 21_600
             ),
             nextcloud_temp_orphan_age_seconds=_positive_float_env(
                 "IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS", 86_400
+            ),
+            media_sidecar_state_file=state_directory / "media-sidecar-audit.json",
+            media_sidecar_findings_file=Path(
+                os.environ.get(
+                    "IHV_MEDIA_SIDECAR_FINDINGS_FILE", str(DEFAULT_MEDIA_SIDECAR_FINDINGS_FILE)
+                )
+            ),
+            media_trash_roots=_paths_env(
+                "IHV_MEDIA_TRASH_ROOTS",
+                f"{Path.home() / '.Trash'}:"
+                f"/Volumes/ihv-cenic-nvme/.Trashes/{os.getuid()}:"
+                f"/Volumes/ihv-studio-ext/.Trashes/{os.getuid()}",
+            ),
+            media_hold_roots=_paths_env("IHV_MEDIA_HOLD_ROOTS", DEFAULT_MEDIA_HOLD_ROOTS),
+            media_hold_state_file=state_directory / "media-hold-audit.json",
+            media_hold_alert_seconds=_positive_float_env(
+                "IHV_MEDIA_HOLD_ALERT_SECONDS", 21_600
             ),
             heartbeat_url=os.environ.get(
                 "IHV_ARCHIVE_HEARTBEAT_URL", DEFAULT_HEARTBEAT_URL
@@ -197,6 +227,12 @@ class WatchdogConfig:
                 "IHV_ARCHIVE_HEARTBEAT_TIMEOUT_SECONDS", 15
             ),
         )
+
+
+def _paths_env(name: str, default: str) -> tuple[Path, ...]:
+    """Read a colon-separated list of paths from the environment, skipping empty entries."""
+
+    return tuple(Path(value) for value in os.environ.get(name, default).split(":") if value)
 
 
 def _bounded_percent(name: str, default: int) -> int:

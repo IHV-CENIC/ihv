@@ -124,3 +124,6 @@ moves the old file into a holding folder on the same volume.
 - December 14, 22:55 UTC: the watchdog `media-landing` check runs on the Mac from `85f718eb`.
   Its first run passed, with the last success 319 seconds old. In the 35 landing runs since
   19:30 UTC, 28 succeeded and 7 skipped behind bisync. [Deploy](mac/watchdog-deploy.log)
+- December 15, 02:08 UTC: the chunk audit scans both `IHV-UPLOAD` trees and `IHV` on the Mac
+  from `e764a989`. Its preflight deferred the fresh audit behind bisync and kept the cached
+  verdict of 6 orphaned chunks.

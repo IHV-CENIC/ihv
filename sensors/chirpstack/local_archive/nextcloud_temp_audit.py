@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import heapq
@@ -12,6 +12,10 @@ from typing import Any, Mapping
 
 from storage.scripts.nextcloud_temp_files import nextcloud_temporary_file_parts
 from common.values.time_helpers import parse_aware_rfc3339_utc
+
+
+# Receives each listed folder: the tree root, the folder path, and its file names.
+FolderVisitor = Callable[[Path, str, Sequence[str]], None]
 
 
 @dataclass(frozen=True)
@@ -49,6 +53,7 @@ def audit_nextcloud_temp_files(
     confirmation_seconds: float = 21_600,
     previous_payload: Mapping[str, Any] | None = None,
     sample_limit: int = 20,
+    visit: FolderVisitor | None = None,
 ) -> NextcloudTempAudit:
     """Scan the media trees and confirm unchanged aged chunks as orphaned.
 
@@ -60,6 +65,8 @@ def audit_nextcloud_temp_files(
         previous_payload: Prior audit payload used only to prove size and mtime stability.
             A version 2 payload from the one-root audit still matches by absolute path.
         sample_limit: Maximum orphan records retained in the credential-free state report.
+        visit: Optional callback for each listed folder, so another audit can share this
+            walk instead of reading the trees again.
 
     Returns:
         Aggregate and sampled orphan evidence suitable for watchdog state and alerts.
@@ -89,6 +96,7 @@ def audit_nextcloud_temp_files(
         orphan_age_seconds=orphan_age_seconds,
         confirmation_seconds=confirmation_seconds,
         previous_by_path=_previous_observations(previous_payload),
+        visit=visit,
     )
     scan.candidate_records.sort(key=lambda item: (item["root"], item["relative_path"]))
     complete_groups = sum(scan.orphan_groups.values())
@@ -152,6 +160,7 @@ def _scan_temporary_files(
     orphan_age_seconds: float,
     confirmation_seconds: float,
     previous_by_path: Mapping[str, Mapping[str, Any]],
+    visit: FolderVisitor | None,
 ) -> _TempFileScan:
     """Walk each tree once and sort every temporary chunk into the audit tallies.
 
@@ -166,6 +175,7 @@ def _scan_temporary_files(
         orphan_age_seconds: Minimum file age before a chunk becomes a candidate.
         confirmation_seconds: Minimum unchanged period after the age threshold.
         previous_by_path: Prior observations keyed by absolute path.
+        visit: Optional callback for each listed folder.
 
     Returns:
         The accumulated counts, records, and transfer groups.
@@ -174,7 +184,7 @@ def _scan_temporary_files(
     scan = _TempFileScan()
     observed_epoch = observed_at.timestamp()
     for root in roots:
-        for path, identity in _temporary_files(root):
+        for path, identity in _temporary_files(root, visit):
             scan.temporary_count += 1
             try:
                 stat = path.stat()
@@ -207,11 +217,14 @@ def _scan_temporary_files(
     return scan
 
 
-def _temporary_files(root: Path) -> Iterator[tuple[Path, Mapping[str, Any]]]:
+def _temporary_files(
+    root: Path, visit: FolderVisitor | None = None
+) -> Iterator[tuple[Path, Mapping[str, Any]]]:
     """Yield each Nextcloud temporary chunk beneath the root with its parsed identity.
 
     Args:
         root: Local media tree.
+        visit: Optional callback that receives each listed folder before its chunks.
 
     Yields:
         Each temporary chunk path with the transfer identity parsed from its name.
@@ -225,6 +238,8 @@ def _temporary_files(root: Path) -> Iterator[tuple[Path, Mapping[str, Any]]]:
     # os.walk drops listing errors by default, so a folder that launchd cannot read would
     # count as empty and the audit would pass without seeing its chunks.
     for directory, _, file_names in os.walk(root, onerror=_raise_unless_vanished):
+        if visit is not None:
+            visit(root, directory, file_names)
         parent = Path(directory)
         for file_name in file_names:
             identity = nextcloud_temporary_file_parts(file_name)
@@ -351,4 +366,4 @@ def _valid_stable_since(value: Any, observed_at: datetime) -> datetime:
     return parsed
 
 
-__all__ = ["NextcloudTempAudit", "audit_nextcloud_temp_files"]
+__all__ = ["FolderVisitor", "NextcloudTempAudit", "audit_nextcloud_temp_files"]

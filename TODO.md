@@ -38,8 +38,10 @@ done.
         [check](tmp/tasks/storage/no-media-loss-1214/mac/watchdog-deploy.log)
   - [/] Check every Mac Studio tree: Nextcloud chunks on the NVMe and external drives, sidecars
     without media, media in a Trash, and new files in the holding folders. The chunk audit
-    scans both `IHV-UPLOAD` trees and `IHV` in the code. Next: add the sidecar, Trash, and hold
-    checks, with a tracked doc of known sidecar findings, then deploy both.
+    scans both `IHV-UPLOAD` trees and `IHV` on the Mac since 02:08 UTC on December 15. The
+    sidecar, Trash, and hold checks and
+    [the findings doc](storage/recovery/media-sidecar-findings.md) are in the code. Next:
+    deploy them, and confirm that launchd can list `~/.Trash`.
   - [x] Make the pre-upload reconciler move verified duplicates into a holding folder. The code
         holds them in `IHV-UPLOAD-HOLD/reconcile/<run stamp>/` and never deletes. On the Mac
         since 18:43 UTC on December 14.

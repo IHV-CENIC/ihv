@@ -17,6 +17,8 @@ from k8s.monitoring import monitor_checks
 from sensors.chirpstack.local_archive import watchdog_compose_checks
 from sensors.chirpstack.local_archive import watchdog_contracts
 from sensors.chirpstack.local_archive import watchdog_delivery_checks
+from sensors.chirpstack.local_archive import media_folder_checks
+from sensors.chirpstack.local_archive import media_sidecars
 from sensors.chirpstack.local_archive import watchdog_media_landing
 from sensors.chirpstack.local_archive import watchdog_state_checks
 from sensors.chirpstack.local_archive.compose_commands import (
@@ -279,6 +281,7 @@ def _nextcloud_temp_file_check(
         < config.nextcloud_temp_audit_interval_seconds
     )
     if not cached:
+        sidecars = media_sidecars.SidecarIndex()
         try:
             payload = _audit_nextcloud_temp_files(
                 config.nextcloud_roots,
@@ -286,6 +289,7 @@ def _nextcloud_temp_file_check(
                 orphan_age_seconds=config.nextcloud_temp_orphan_age_seconds,
                 confirmation_seconds=config.nextcloud_temp_audit_interval_seconds,
                 previous_payload=payload,
+                visit=sidecars.visit,
             ).to_payload()
         except (OSError, ValueError) as exc:
             return monitor_checks.CheckResult(
@@ -297,6 +301,12 @@ def _nextcloud_temp_file_check(
                     "error_type": type(exc).__name__,
                 },
             )
+        _write_json_object_atomically(
+            config.media_sidecar_state_file,
+            sidecars.payload(observed_at),
+            parent_mode=0o700,
+            file_mode=0o600,
+        )
         _write_json_object_atomically(
             state_path,
             payload,
@@ -401,6 +411,9 @@ def collect_checks(
             restart_check,
             _disk_check(config, runner),
             _nextcloud_temp_file_check(config),
+            media_sidecars.media_sidecar_check(config),
+            media_folder_checks.media_trash_check(config),
+            media_folder_checks.media_hold_check(config),
             watchdog_state_checks.nightly_upload_check(config),
             watchdog_media_landing.media_landing_check(config),
             watchdog_state_checks.archive_backup_check(config),

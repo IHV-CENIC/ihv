@@ -2,6 +2,13 @@
 
 ## 2026-12-14
 
+- Added three watchdog checks that look for media at risk on the Mac Studio. The
+  `media-sidecars` check uses the tree walk of the chunk audit. It finds each DJI `.SRT`,
+  Insta360 `.lrv`, or `.xmp` file whose media is missing or in another folder. It fails only on
+  a finding that [the findings doc](storage/recovery/media-sidecar-findings.md) does not list.
+  The `media-trash` check fails while a media file sits in a Trash folder. The `media-holds`
+  check fails for six hours after a new file appears in an `IHV-UPLOAD-HOLD` folder.
+  [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
 - The `nextcloud-temp-files` audit now scans the NVMe and external `IHV-UPLOAD` trees and the
   external `IHV` tree, not only the external `_unsorted` folder. Chunks that it already
   confirmed keep their stability clock. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)

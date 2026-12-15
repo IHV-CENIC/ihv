@@ -607,6 +607,20 @@ cannot list fails the audit. A stale `running` record from a forcibly stopped up
 defer the audit forever. The watchdog verifies the recorded wrapper PID and reports the
 interrupted run separately.
 
+The same walk feeds the `media-sidecars` check. It finds each DJI `.SRT` track, Insta360 `.lrv`
+preview, or `.xmp` file that has no media in its own folder. A sidecar whose media is in
+another folder of any tree is a `split` finding, and one with no media in any tree is a
+`missing` finding. [media-sidecar-findings.md](recovery/media-sidecar-findings.md) lists the
+findings that we know about. The check fails only on a finding that the doc does not list, so
+we add a row to acknowledge one.
+
+Two more checks list small folders on every watchdog run. `media-trash` fails while a media
+file sits in our user's Trash: `~/.Trash` and `.Trashes/<uid>` on each volume.
+`IHV_MEDIA_TRASH_ROOTS` overrides that list. `media-holds` fails for six hours after a file
+first appears in an `IHV-UPLOAD-HOLD` folder, so each new batch raises one alert. The held
+files stay until we decide what to do with them. `IHV_MEDIA_HOLD_ROOTS` and
+`IHV_MEDIA_HOLD_ALERT_SECONDS` set the folders and the window.
+
 The processed-unsorted path keeps report interpretation separate from local mutation. The
 `preupload_reconcile_unsorted_report.py` module filters completed operations and validates
 source and destination paths into typed plans. The `preupload_reconcile_unsorted_candidates.py`

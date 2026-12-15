@@ -402,6 +402,7 @@ def test_collector_preserves_order_and_private_restart_observations(
             return "Filesystem Capacity\nvol 40%"
 
     config.observation_state_file.write_text("{invalid", encoding="utf-8")
+    config.media_hold_roots[0].mkdir()
     checks = watchdog_checks.collect_checks(config, Runner())
     assert [check.name for check in checks] == [
         "primary-broker-process",
@@ -419,6 +420,9 @@ def test_collector_preserves_order_and_private_restart_observations(
         "container-restarts",
         "disk-utilization",
         "nextcloud-temp-files",
+        "media-sidecars",
+        "media-trash",
+        "media-holds",
         "nightly-upload",
         "media-landing",
         "archive-backup",
