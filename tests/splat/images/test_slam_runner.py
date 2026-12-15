@@ -95,7 +95,7 @@ def panoramas(tmp_path: Path) -> Path:
 
 
 def test_stages_the_frame_range_in_numeric_order(tmp_path: Path, panoramas: Path) -> None:
-    """Bare frame names sort as numbers, and the staged names keep that order for the example."""
+    """Bare frame names sort as numbers, and the staged names keep that order."""
     result = _run(tmp_path, FRAME_FIRST="15", FRAME_LAST="1005")
     assert result.returncode == 0, result.stderr
     out = tmp_path / "out"
@@ -118,7 +118,9 @@ def test_stages_the_frame_range_in_numeric_order(tmp_path: Path, panoramas: Path
     assert staged.read_text() == "frame 1005"
 
 
-def test_renders_the_config_and_reports_tracked_frames(tmp_path: Path, panoramas: Path) -> None:
+def test_renders_the_config_and_reports_tracked_frames(
+    tmp_path: Path, panoramas: Path
+) -> None:
     """The rendered settings carry the size, rate and masks, and the receipt counts poses."""
     result = _run(tmp_path, SLAM_FPS="4", SLAM_COLS="2048", SLAM_ROWS="1024")
     assert result.returncode == 0, result.stderr
