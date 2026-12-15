@@ -111,3 +111,24 @@ nextcloud.cfg: clientVersion=35.0.3 moveToTrash=true 0\Folders\1\localPath=/Volu
 
 ## S3 current keys matching *video-6388_singular_display* under IHV_UPLOAD/ and IHV/
 IHV_UPLOAD/_unsorted/NO_GPS/2026-08-18/glasses/video-6388_singular_display.xmp
+
+## Photo sidecars: S3 search on December 15 (bucket ihv-cenic, rclone remote nrp, listing only)
+## Old versions in the photos' folders (rclone lsf --s3-versions --format pst)
+-- IHV_UPLOAD/_misc/pics
+IMG_2701.xmp;367;2026-08-06 12:14:28
+-- IHV_UPLOAD/_unsorted/NO_GPS/2026-08-18/glasses
+od_photo-5630_singular_display_fullPicture.xmp;367;2026-08-20 10:41:33
+video-6388_singular_display.xmp;473;2026-08-20 10:48:05
+-- IHV_UPLOAD/_unsorted/glasses
+od_photo-5630_singular_display_fullPicture-v2026-09-04-142715-984.xmp;367;2026-08-20 10:41:33
+video-6388_singular_display-v2026-09-04-142918-177.xmp;473;2026-08-20 10:48:05
+## Current objects in the whole bucket (rclone lsf -R --include *IMG_2701* --include *od_photo-5630*)
+2026-12-15T02:45:58Z
+IHV_UPLOAD/_misc/pics/IMG_2701.xmp;367;2026-08-06 12:14:28
+IHV_UPLOAD/_unsorted/NO_GPS/2026-08-18/glasses/od_photo-5630_singular_display_fullPicture.xmp;367;2026-08-20 10:41:33
+2026-12-15T02:50:13Z
+## find on the Mac (ext IHV and NVMe IHV-UPLOAD, -iname "<stem>.*")
+IMG_2701:
+/Volumes/ihv-cenic-nvme/IHV-UPLOAD/_misc/pics/IMG_2701.xmp
+od_photo-5630_singular_display_fullPicture:
+/Volumes/ihv-cenic-nvme/IHV-UPLOAD/_unsorted/NO_GPS/2026-08-18/glasses/od_photo-5630_singular_display_fullPicture.xmp

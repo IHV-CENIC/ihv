@@ -2,6 +2,9 @@
 
 ## 2026-12-14
 
+- Recorded that S3 holds no copy of `IMG_2701` or the August 18 glasses photo. Only their
+  `.xmp` sidecars remain, so both photos are lost.
+  [Findings](storage/recovery/media-sidecar-findings.md)
 - Deployed the `media-sidecars`, `media-trash`, and `media-holds` watchdog checks on the Mac
   Studio at 02:43 UTC on December 15. The launchd runs list each Trash folder without a
   permission error. The sidecar check starts with the next fresh tree walk.
