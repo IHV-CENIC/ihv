@@ -7,6 +7,7 @@ import hashlib
 from pathlib import Path
 from phase_profile import install as install_phase_profile
 from prepared_cache import install_native_cache_loader, sha
+from reset_holdoff import install_for_command as install_reset_holdoff
 from sky_losses import install_for_command as install_sky_losses
 import torch._inductor.config as compiler  # type: ignore[import-not-found]
 
@@ -33,4 +34,6 @@ module = sys.argv.pop(1)
 install_phase_profile(module)
 # Opt-in opacity terms for ns-train, over the cached rows: SPLAT_SKY_LOSS_JSON names the masks.
 install_sky_losses(module, scene, os.environ)
+# Opt-in refinement pause after each opacity reset: SPLAT_RESET_HOLDOFF names the steps.
+install_reset_holdoff(module, os.environ)
 __import__("importlib").import_module(module).entrypoint()

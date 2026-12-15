@@ -2,6 +2,12 @@
 
 ## 2026-12-15
 
+- Added `reset_holdoff.py` to the Splat trainer runtime. `SPLAT_RESET_HOLDOFF` sets the steps
+  that Splatfacto waits after each opacity reset before it densifies again. The skyline control
+  `bnorthi360compactskysil2k` used 379 steps. Without the variable the Nerfstudio default of
+  training views plus the refinement interval stays. The module refuses a value that is not a
+  positive whole number, a pause that reaches the next reset, and a Nerfstudio with another
+  default.
 - Rebuilt the first 6:00.66 minutes of the lost March 25 video
   `DJI_20260325125705_0001_D_point0.MP4` from its three Nextcloud chunks in a cluster Job. A
   parser built from the index of a sibling video writes the H.264 frames, and `ffmpeg` muxes

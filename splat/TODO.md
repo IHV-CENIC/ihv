@@ -239,8 +239,10 @@ done.
     overlay. Each weight and band width is a parameter, and the defaults are the skyline
     control values. The runtime image `splat-trainer@sha256:1ed793e1…` passes the CPU check:
     the sky alpha loss is 0.025, sky gradients are positive and foreground gradients are
-    negative. Repeat the `bnorthi360compactskysil2k` training with this image.
-    [Runtime record](../tmp/tasks/splat/sky-loss-runtime-1215/README.md)
+    negative. The control also used a 379-step pause of densification after each opacity reset,
+    so the runtime module `reset_holdoff.py` reads that pause from `SPLAT_RESET_HOLDOFF`.
+    Rebuild the runtime image with it, then repeat the `bnorthi360compactskysil2k` training
+    with that image. [Runtime record](../tmp/tasks/splat/sky-loss-runtime-1215/README.md)
   - [ ] A training profile under `splat/configs`, with the scene slug from the capture identity
         and the variant. Give its trainer Job a scheduling wait apart from the run deadline.
 
