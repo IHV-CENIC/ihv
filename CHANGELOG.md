@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- The East reader `ihv-data-mirror-east-readback-1214` verified the December 14 receipt
+  `ebd3097b…` in 19 hours 45 minutes. All 32 shards matched the 1,030,450 files and
+  8,945,685,345,241 bytes with 0 differences, no source access, and no writes. Each shard Pod
+  kept its result line in its status, so a lost container log no longer loses a result. The
+  watcher resumed the writer CronJob at 13:28:42 UTC.
 - Moved the SLAM runner image to Ubuntu 24.04, because the tests/dev pin contract retires
   `ubuntu:22.04`. The 24.04 build passes its `run_image_slam` smoke step. On the frames of the
   accepted B North stitch, stella_vslam keeps scale only within short runs: its best per-minute

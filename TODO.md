@@ -264,60 +264,65 @@ done.
         53.6 minutes. Its three source inventories and its receipt have the same 1,028,634
         files, so no path changed under the writer lock, and its checksums found 0 differences.
         [December 13 run](tmp/tasks/dev/east-writer-1213/README.md)
-  - [WAIT] Measure the first East CronJob run that reuses proofs. At 23:25 UTC on December 4
-    the live CronJob image changed from `16658f87` to `ihv-s3-mirror@sha256:09bf1032…` of
-    `7f5fbb81`, and the schedule stayed active. The East writer and reader manifests pin it.
-    Expect about 7 batches of 512 GiB in each 20-hour run, so the first receipt needs about
-    three runs. Record peak memory against the 2 GiB limit, the time to the `reused-proofs`
-    stage, and the two source inventories in each batch. Then size the writer CPU from that
-    run. The December 4 early copy used 0.18 cores on average, 0.25 at p95, and 0.64 at peak of
-    its 2-CPU request, so `IHVPodCPUUnderutilized` fired. The store load checks each stored
-    destination file. Check that the second run after a receipt reads only changed files and
-    that the independent reader passes.
-    [Plan and pin](tmp/tasks/dev/east-natural-copy-1205/README.md) Job
-    `ihv-data-mirror-east-29941093` started at 10:13 UTC on December 5 on image `09bf1032`. It
-    reached `reused-proofs` at 11:18 UTC with 0 proofs, because the earlier image kept no
-    store. Thus this run writes the first proofs, and the December 6 run is the first that
-    reuses them. [Run](tmp/tasks/dev/east-natural-copy-1205/README.md#run-on-december-5) Batch
-    1 matched 13,203 files and took 6 hours 54 minutes, so the run saves 2 batches, not 7.
-    Destination checksums took 4 hours 39 minutes at about 33 MB/s. Peak memory was 1.78 GiB
-    working set and 1.52 GiB resident. CPU averaged 0.21 cores, 0.68 at p95.
-    [Batches and projection](tmp/tasks/dev/east-natural-copy-1205/README.md#batches-1-and-2)
-    The December 5 run reached its deadline at 06:13 UTC on December 6 after 2 batches matched.
-    The December 6 run on `9d505b8a` reached `reused-proofs` at 11:14 UTC, 61 minutes after its
-    start, with 26,159 files and 1.11 TB. It matched 4 batches of 65,790 files with 0
-    differences. It reached its deadline at 06:13 UTC on December 7, in the destination
-    checksums of batch 5. Peak working set was 1.88 GiB of the 2 GiB limit, with page cache,
-    and resident memory 1.35 GiB. CPU averaged 0.16 cores, 0.28 at p95.
-    [Due waits](tmp/tasks/dev/waits-check-1206/README.md#east-natural-copy),
-    [December 6 resources](tmp/tasks/dev/east-natural-copy-1206/east-resources-1206-run.txt)
-    The December 7 run reused 91,949 files and 3.32 TB of proofs. It matched 3 batches of
-    81,431 files with 0 differences, and its deadline stopped it in batch 4 at 06:52 UTC on
-    December 8.
-    [December 7 run](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md#first-wrapped-run-december-8)
-    The December 8 run reused 173,380 files and 4.98 TB of proofs. It matched 3 batches of
-    241,363 files with 0 differences. Batch 4 held 518,661 small files, and the kernel stopped
-    the writer for memory at 05:08 UTC on December 9.
-    [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md) The December 9 run failed at
-    15:40 UTC in the comparison of its batch of 520,452 files. For two minutes at 14:54 UTC
-    another process filled the node's file table, and `rclone` could not open directories. The
-    manual run `ihv-data-mirror-east-manual-1209` started at 15:43 UTC on image `38890a03`.
-    [Failure](tmp/tasks/dev/east-mirror-oom-1209/README.md#december-9-failure) The manual run
-    saved proofs for 532,588 more files before the switch, so 947,331 of 1,021,082 files have
-    proofs and 73,751 remain. The December 11 run published the first full receipt. Its peak
-    working set was 2.24 GiB of 3 GiB, and its CPU averaged 0.13 cores, 0.42 at p95, and 0.60
-    at peak of its 2-CPU request.
-    [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
-    The reader passed on December 12. The run of December 13 reused the proofs of 1,021,069
-    files and checksummed only 7,565 changed files, 8.65 GB. It reached `reused-proofs` 43
-    minutes after its start and ended after 53.6 minutes. Peak resident memory was 1.64 GiB of
-    3 GiB. CPU averaged 0.20 cores, 0.72 at p95, and 1.05 at peak, so the writer now requests 1
-    core with a 1.2-core limit. [December 13 run](tmp/tasks/dev/east-writer-1213/README.md) The
-    December 14 run completed at 11:04 UTC with 1,030,450 files and 8.95 TB. We suspended the
-    CronJob at 17:40 UTC and started the reader `ihv-data-mirror-east-readback-1214` on its
-    receipt `ebd3097b…`. A local watcher resumes the CronJob when the reader completes.
-    [Reader](tmp/tasks/dev/east-reader-1214/README.md) Wait: the reader, at about 17:30 UTC on
-    December 15. Resume the CronJob by hand if the watcher stops.
+  - [x] Measure the first East CronJob run that reuses proofs. At 23:25 UTC on December 4 the
+        live CronJob image changed from `16658f87` to `ihv-s3-mirror@sha256:09bf1032…` of
+        `7f5fbb81`, and the schedule stayed active. The East writer and reader manifests pin
+        it. Expect about 7 batches of 512 GiB in each 20-hour run, so the first receipt needs
+        about three runs. Record peak memory against the 2 GiB limit, the time to the
+        `reused-proofs` stage, and the two source inventories in each batch. Then size the
+        writer CPU from that run. The December 4 early copy used 0.18 cores on average, 0.25 at
+        p95, and 0.64 at peak of its 2-CPU request, so `IHVPodCPUUnderutilized` fired. The
+        store load checks each stored destination file. Check that the second run after a
+        receipt reads only changed files and that the independent reader passes.
+        [Plan and pin](tmp/tasks/dev/east-natural-copy-1205/README.md) Job
+        `ihv-data-mirror-east-29941093` started at 10:13 UTC on December 5 on image `09bf1032`.
+        It reached `reused-proofs` at 11:18 UTC with 0 proofs, because the earlier image kept
+        no store. Thus this run writes the first proofs, and the December 6 run is the first
+        that reuses them.
+        [Run](tmp/tasks/dev/east-natural-copy-1205/README.md#run-on-december-5) Batch 1 matched
+        13,203 files and took 6 hours 54 minutes, so the run saves 2 batches, not 7.
+        Destination checksums took 4 hours 39 minutes at about 33 MB/s. Peak memory was 1.78
+        GiB working set and 1.52 GiB resident. CPU averaged 0.21 cores, 0.68 at p95.
+        [Batches and projection](tmp/tasks/dev/east-natural-copy-1205/README.md#batches-1-and-2)
+        The December 5 run reached its deadline at 06:13 UTC on December 6 after 2 batches
+        matched. The December 6 run on `9d505b8a` reached `reused-proofs` at 11:14 UTC, 61
+        minutes after its start, with 26,159 files and 1.11 TB. It matched 4 batches of 65,790
+        files with 0 differences. It reached its deadline at 06:13 UTC on December 7, in the
+        destination checksums of batch 5. Peak working set was 1.88 GiB of the 2 GiB limit,
+        with page cache, and resident memory 1.35 GiB. CPU averaged 0.16 cores, 0.28 at p95.
+        [Due waits](tmp/tasks/dev/waits-check-1206/README.md#east-natural-copy),
+        [December 6 resources](tmp/tasks/dev/east-natural-copy-1206/east-resources-1206-run.txt)
+        The December 7 run reused 91,949 files and 3.32 TB of proofs. It matched 3 batches of
+        81,431 files with 0 differences, and its deadline stopped it in batch 4 at 06:52 UTC on
+        December 8.
+        [December 7 run](tmp/tasks/dev/s3-mirror-wrapper-1207/README.md#first-wrapped-run-december-8)
+        The December 8 run reused 173,380 files and 4.98 TB of proofs. It matched 3 batches of
+        241,363 files with 0 differences. Batch 4 held 518,661 small files, and the kernel
+        stopped the writer for memory at 05:08 UTC on December 9.
+        [Memory stop](tmp/tasks/dev/east-mirror-oom-1209/README.md) The December 9 run failed
+        at 15:40 UTC in the comparison of its batch of 520,452 files. For two minutes at 14:54
+        UTC another process filled the node's file table, and `rclone` could not open
+        directories. The manual run `ihv-data-mirror-east-manual-1209` started at 15:43 UTC on
+        image `38890a03`.
+        [Failure](tmp/tasks/dev/east-mirror-oom-1209/README.md#december-9-failure) The manual
+        run saved proofs for 532,588 more files before the switch, so 947,331 of 1,021,082
+        files have proofs and 73,751 remain. The December 11 run published the first full
+        receipt. Its peak working set was 2.24 GiB of 3 GiB, and its CPU averaged 0.13 cores,
+        0.42 at p95, and 0.60 at peak of its 2-CPU request.
+        [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
+        The reader passed on December 12. The run of December 13 reused the proofs of 1,021,069
+        files and checksummed only 7,565 changed files, 8.65 GB. It reached `reused-proofs` 43
+        minutes after its start and ended after 53.6 minutes. Peak resident memory was 1.64 GiB
+        of 3 GiB. CPU averaged 0.20 cores, 0.72 at p95, and 1.05 at peak, so the writer now
+        requests 1 core with a 1.2-core limit.
+        [December 13 run](tmp/tasks/dev/east-writer-1213/README.md) The December 14 run
+        completed at 11:04 UTC with 1,030,450 files and 8.95 TB. We suspended the CronJob at
+        17:40 UTC and started the reader `ihv-data-mirror-east-readback-1214` on its receipt
+        `ebd3097b…`. A local watcher resumes the CronJob when the reader completes.
+        [Reader](tmp/tasks/dev/east-reader-1214/README.md) The reader completed at 13:25 UTC on
+        December 15. All 32 shards verified the 1,030,450 files and 8,945,685,345,241 bytes of
+        the receipt with 0 differences, no source access, and no writes. The watcher resumed
+        the CronJob at 13:28:42 UTC.
   - [x] Check the first run on image `38890a03`. The manual run matched 6 batches of at most
         100,000 files with 0 differences in 14 hours 2 minutes. Peak RSS was 1.31 GiB, below
         the 2.16 GiB of December 9. The gap after a batch took 8 seconds after a short batch
@@ -424,12 +429,12 @@ done.
       The sync added the host to 12 manifests. Each workload takes the exclusion at its next
       apply. The viewer keeps its region preference, which a test limits to regions.
 
-- [WAIT] Keep the result line of each mirror reader shard in its Pod status. On December 12 the
-  nodes no longer served the container logs of 5 of the 32 finished shards of
-  `ihv-data-mirror-east-readback-1212`, although their Pods remained.
-  [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result) Wait: the reader
-  `ihv-data-mirror-east-readback-1214`, started at 17:40 UTC on December 14.
-  [Reader](tmp/tasks/dev/east-reader-1214/README.md)
+- [x] Keep the result line of each mirror reader shard in its Pod status. On December 12 the
+      nodes no longer served the container logs of 5 of the 32 finished shards of
+      `ihv-data-mirror-east-readback-1212`, although their Pods remained.
+      [Result](tmp/tasks/dev/east-readback-shards-1210/README.md#result) Done December 15. The
+      Pod status of each of the 32 shards of `ihv-data-mirror-east-readback-1214` kept its
+      result line. [Reader](tmp/tasks/dev/east-reader-1214/README.md)
   - [x] Write the verify result JSON to `/dev/termination-log` when the file exists, so the Pod
         status keeps it. A failed write prints a warning and does not fail the shard.
   - [x] Build the s3-mirror image and show the result in the Pod status. Pipeline 97451 built
