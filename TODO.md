@@ -1191,12 +1191,14 @@ done.
   [December 10](tmp/tasks/dev/data-protection-check-1210/README.md),
   [December 10 afternoon](tmp/tasks/dev/failed-jobs-1210-pm/README.md),
   [December 11](tmp/tasks/dev/data-protection-check-1211/README.md),
-  [December 12](tmp/tasks/dev/data-protection-check-1212/README.md) and
-  [December 13](tmp/tasks/dev/data-protection-check-1213/README.md). The December 14 check at
-  09:36 UTC found 8 failed Jobs and no late Job. Three ChirpStack East copies failed because an
-  extra integration dump had a new UTC day, and one WAL receipt run stopped at its 240-second
-  limit after S3 TLS timeouts. Later runs of both passed.
-  [Check](tmp/tasks/dev/data-protection-check-1214/README.md) Wait: the December 15 run, after
+  [December 12](tmp/tasks/dev/data-protection-check-1212/README.md),
+  [December 13](tmp/tasks/dev/data-protection-check-1213/README.md) and
+  [December 14](tmp/tasks/dev/data-protection-check-1214/README.md). The December 15 check at
+  11:30 UTC found 7 failed Jobs and no late Job. One East alert-audit backup lost DNS, and two
+  WAL receipt runs stopped at their limits. Later runs of both passed. The Qdrant snapshot
+  failed because the Qdrant restart retried seven times while `ihv-mcp` could not mount West
+  CephFS. The December 16 snapshot item owns that follow-up.
+  [Check](tmp/tasks/dev/data-protection-check-1215/README.md) Wait: the December 16 run, after
   the Mac Studio backup at 09:20 UTC.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
