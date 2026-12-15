@@ -15,12 +15,8 @@ from typing import Any
 import grpc
 
 from sensors.chirpstack import device_management
-from sensors.chirpstack.milesight import (
-    dr2_pilot_execution,
-    dr2_pilot_planning,
-    reliability_policy,
-    reliability_rollout,
-)
+from sensors.chirpstack.milesight.dr2_pilot import dr2_pilot_execution, dr2_pilot_planning
+from sensors.chirpstack.milesight import reliability_policy, reliability_rollout
 from sensors.chirpstack.client import load_settings
 from common.io.json_helpers import run_json_report_command
 

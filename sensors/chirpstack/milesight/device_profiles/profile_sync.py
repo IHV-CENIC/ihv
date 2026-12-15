@@ -16,7 +16,7 @@ from typing import Any
 from chirpstack_api.api import device_profile_pb2
 
 import sensors.chirpstack.guarded_profile_sync as _guarded
-import sensors.chirpstack.milesight.profile_contracts as _contracts
+import sensors.chirpstack.milesight.device_profiles.profile_contracts as _contracts
 from common.values.time_helpers import utc_now_iso
 
 

@@ -16,8 +16,8 @@ from typing import Any
 
 import grpc
 
-from sensors.chirpstack.milesight import em500_status_resume as status_resume
-from sensors.chirpstack.milesight import em500_status_stream as status_stream
+from sensors.chirpstack.milesight.status import em500_status_resume as status_resume
+from sensors.chirpstack.milesight.status import em500_status_stream as status_stream
 from sensors.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from sensors.chirpstack.concurrent_targets import collect_target_results
 from sensors.chirpstack.downlink_exchange import open_downlink_exchange

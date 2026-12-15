@@ -6,9 +6,9 @@ import base64
 import json
 from pathlib import Path
 
-from sensors.chirpstack.milesight import em500_status_resume
-from sensors.chirpstack.milesight import em500_status_stream
-from sensors.chirpstack.milesight import probe_em500_status
+from sensors.chirpstack.milesight.status import em500_status_resume
+from sensors.chirpstack.milesight.status import em500_status_stream
+from sensors.chirpstack.milesight.status import probe_em500_status
 from sensors.chirpstack.client import ChirpStackSettings
 from sensors.chirpstack.milesight.reliability_policy import TARGETS
 from tests.support.chirpstack_event_test_support import (

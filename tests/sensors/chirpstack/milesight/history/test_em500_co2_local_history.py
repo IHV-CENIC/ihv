@@ -6,10 +6,10 @@ import base64
 from datetime import datetime
 from pathlib import Path
 
-from sensors.chirpstack.milesight import em500_local_history_comparison
-from sensors.chirpstack.milesight import em500_local_history_resume
-from sensors.chirpstack.milesight import verify_em500_local_history
-from sensors.chirpstack.milesight.audit_em500_history_integrity import (
+from sensors.chirpstack.milesight.history import em500_local_history_comparison
+from sensors.chirpstack.milesight.history import em500_local_history_resume
+from sensors.chirpstack.milesight.history import verify_em500_local_history
+from sensors.chirpstack.milesight.history.audit_em500_history_integrity import (
     analyze_measurement_history,
 )
 from sensors.chirpstack.client import ChirpStackSettings

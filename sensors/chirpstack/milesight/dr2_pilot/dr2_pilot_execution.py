@@ -16,13 +16,13 @@ import grpc
 from chirpstack_api.api import device_pb2, device_profile_pb2
 
 from sensors.chirpstack.device_management import ChirpStackDeviceManager
-from sensors.chirpstack.milesight.dr2_pilot_planning import (
+from sensors.chirpstack.milesight.dr2_pilot.dr2_pilot_planning import (
     DR2PilotPlan,
     PILOT_TARGET,
     plan_dr2_pilot,
     require_matching_profile,
 )
-from sensors.chirpstack.milesight.dr2_pilot_reporting import build_pilot_report
+from sensors.chirpstack.milesight.dr2_pilot.dr2_pilot_reporting import build_pilot_report
 from sensors.chirpstack.milesight.reliability_policy import MilesightTarget
 from common.values.time_helpers import utc_now_iso
 

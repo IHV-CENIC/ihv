@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from sensors.chirpstack.milesight.dr2_pilot_planning import (
+from sensors.chirpstack.milesight.dr2_pilot.dr2_pilot_planning import (
     PILOT_ADR_ALGORITHM_ID,
     PILOT_TARGET,
 )

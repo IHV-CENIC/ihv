@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from sensors.chirpstack.milesight.dr2_pilot_planning import (
+from sensors.chirpstack.milesight.dr2_pilot.dr2_pilot_planning import (
     DR2PilotPlan as _DR2PilotPlan,
 )
-from sensors.chirpstack.milesight.dr2_pilot_planning import (
+from sensors.chirpstack.milesight.dr2_pilot.dr2_pilot_planning import (
     PILOT_ADR_ALGORITHM_ID as _PILOT_ADR_ALGORITHM_ID,
 )
-from sensors.chirpstack.milesight.dr2_pilot_planning import (
+from sensors.chirpstack.milesight.dr2_pilot.dr2_pilot_planning import (
     PILOT_PROFILE_NAME as _PILOT_PROFILE_NAME,
 )
 

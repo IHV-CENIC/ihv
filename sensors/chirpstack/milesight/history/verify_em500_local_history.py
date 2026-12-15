@@ -15,8 +15,10 @@ from typing import Any
 
 import grpc
 
-from sensors.chirpstack.milesight import em500_local_history_comparison as history_comparison
-from sensors.chirpstack.milesight import em500_local_history_resume as history_resume
+from sensors.chirpstack.milesight.history import (
+    em500_local_history_comparison as history_comparison,
+)
+from sensors.chirpstack.milesight.history import em500_local_history_resume as history_resume
 from sensors.chirpstack.client import ChirpStackClient, ChirpStackSettings, load_settings
 from sensors.chirpstack.concurrent_targets import collect_target_results
 from sensors.chirpstack.history_recovery import MilesightFamily
@@ -24,7 +26,7 @@ from sensors.chirpstack.milesight.reliability_policy import (
     EM500_CO2_TARGETS,
     MilesightTarget,
 )
-from sensors.chirpstack.milesight.probe_history import probe_range
+from sensors.chirpstack.milesight.history.probe_history import probe_range
 from sensors.thingsboard.thingsboard_entities import entity_id_from_item
 from sensors.thingsboard.thingsboard_device_queries import (
     load_device_snapshot,

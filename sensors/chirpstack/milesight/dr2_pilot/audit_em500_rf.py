@@ -2,9 +2,10 @@
 """Coordinate fixed-pilot and extension EM500-CO2 RF audits.
 
 Shared ThingsBoard window analysis belongs to
-:mod:`sensors.chirpstack.milesight.em500_rf_window_analysis`; independent unit-6/unit-8 proof
-and report ownership belongs to :mod:`sensors.chirpstack.milesight.em500_rf_extension_audit`.
-This module retains the original unit-5 pilot policy plus CLI and durable report dispatch.
+:mod:`sensors.chirpstack.milesight.dr2_pilot.em500_rf_window_analysis`; independent
+unit-6/unit-8 proof and report ownership belongs to
+:mod:`sensors.chirpstack.milesight.dr2_pilot.em500_rf_extension_audit`. This module retains
+the original unit-5 pilot policy plus CLI and durable report dispatch.
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from sensors.chirpstack.milesight import em500_rf_extension_audit
-from sensors.chirpstack.milesight import em500_rf_window_analysis
+from sensors.chirpstack.milesight.dr2_pilot import em500_rf_extension_audit
+from sensors.chirpstack.milesight.dr2_pilot import em500_rf_window_analysis
 from sensors.chirpstack.milesight.reliability_policy import EM500_CO2_TARGETS
 from sensors.thingsboard.thingsboard_entities import entity_id_from_item
 from sensors.thingsboard.thingsboard_device_queries import (

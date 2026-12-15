@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- `sensors/chirpstack/milesight/` has four workflow folders: `history/`, `status/`,
+  `dr2_pilot/`, and `device_profiles/`. The fleet policy, the settings rollout, and the
+  `reliability` command stay at the root. The local `python -m` commands for the moved modules
+  now name the workflow folder, for example
+  `sensors.chirpstack.milesight.history.probe_history`.
 - The ThingsBoard folder direction test now finds the workflow folders on disk. It named 6 of
   the 8 folders, so it did not check `diagnostics/` or `weather_gov/`. The diagnostics folder
   can import any workflow, as in the ChirpStack direction test.

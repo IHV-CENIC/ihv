@@ -2,7 +2,7 @@
 
 This owner correlates a retained ChirpStack uplink with one exact ThingsBoard RF observation.
 Fleet admission and report orchestration remain in
-:mod:`sensors.chirpstack.milesight.audit_em500_dr2_extension`.
+:mod:`sensors.chirpstack.milesight.dr2_pilot.audit_em500_dr2_extension`.
 """
 
 from __future__ import annotations

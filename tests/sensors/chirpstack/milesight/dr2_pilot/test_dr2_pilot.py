@@ -9,10 +9,10 @@ import subprocess
 import pytest
 from chirpstack_api.api import device_pb2, device_profile_pb2
 
-from sensors.chirpstack.milesight import dr2_pilot_planning
-from sensors.chirpstack.milesight import dr2_pilot_reporting
-from sensors.chirpstack.milesight.dr2_pilot_execution import apply_dr2_pilot
-from sensors.chirpstack.milesight.dr2_pilot_planning import (
+from sensors.chirpstack.milesight.dr2_pilot import dr2_pilot_planning
+from sensors.chirpstack.milesight.dr2_pilot import dr2_pilot_reporting
+from sensors.chirpstack.milesight.dr2_pilot.dr2_pilot_execution import apply_dr2_pilot
+from sensors.chirpstack.milesight.dr2_pilot.dr2_pilot_planning import (
     PILOT_ADR_ALGORITHM_ID,
     PILOT_CANDIDATES,
     PILOT_PROFILE_NAME,

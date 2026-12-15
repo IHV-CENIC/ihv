@@ -31,7 +31,7 @@ from sensors.chirpstack.history_recovery import (
     missing_thingsboard_records,
     parse_utc_timestamp,
 )
-from sensors.chirpstack.milesight.reconcile_history import records_from_probe
+from sensors.chirpstack.milesight.history.reconcile_history import records_from_probe
 from common.values import time_helpers
 
 

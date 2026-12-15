@@ -442,7 +442,7 @@ metadata.
 Run the guarded, dry-run-first readback with:
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.sync_em500_pp_profile
+PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.device_profiles.sync_em500_pp_profile
 ```
 
 The synchronizer requires the profile to be assigned only to DevEUI `24e124126e471477` in the
@@ -737,7 +737,7 @@ The committed command is dry-run only unless `--enqueue` is explicit. Always sta
 time point on one idle device:
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.probe_history \
+PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.history.probe_history \
   --dev-eui 24e124126f015410 \
   --family em500-co2 \
   --at 2026-08-01T12:00:00Z
@@ -746,7 +746,7 @@ PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.probe_history \
 After confirming device-side storage support, capture a real response into an ignored report:
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.probe_history \
+PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.history.probe_history \
   --dev-eui 24e124126f015410 \
   --family em500-co2 \
   --at 2026-08-01T12:00:00Z \
@@ -759,7 +759,7 @@ Only after a confirmed point query returns `fc6b02`, a timestamp-tolerance check
 range no wider than 20 minutes. The command rejects broader windows before enqueueing:
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.probe_history \
+PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.history.probe_history \
   --dev-eui 24e124126f015410 \
   --family em500-co2 \
   --from 2026-08-03T23:55:57Z \
@@ -777,7 +777,7 @@ events without treating a gateway transmission as device receipt.
 Plan a ThingsBoard replay before applying it:
 
 ```bash
-PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.reconcile_history \
+PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.history.reconcile_history \
   --probe-report tmp/em500-co2-1-history.json \
   --family em500-co2 \
   --device-name EM500-CO2-915M-1 \
@@ -810,10 +810,10 @@ selected targets together before applying them:
 ```bash
 PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.reliability dr2-pilot \
   --target EM500-CO2-915M-6 --target EM500-CO2-915M-8
-PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.audit_em500_dr2_extension \
+PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.dr2_pilot.audit_em500_dr2_extension \
   --not-before 2026-08-05T18:39:49.404868Z \
   --report tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-runtime.json
-PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.audit_em500_rf \
+PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.dr2_pilot.audit_em500_rf \
   --extension-proof tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-runtime.json \
   --output tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-extension-rf-audit.json
 ```
@@ -989,6 +989,19 @@ shared module imports `milesight/`. The Dragino modules stay at the top, because
 archive image stages them by path.
 `tests/sensors/chirpstack/test_milesight_import_direction.py` guards that direction.
 
+The root of `milesight/` holds the shared fleet policy (`reliability_policy.py`), the settings
+rollout (`reliability_rollout.py`), and the fleet command (`reliability.py`). Each subfolder
+holds one workflow:
+
+- `history/` probes, verifies, and replays the device history.
+- `status/` reads back the device status.
+- `dr2_pilot/` plans and assigns the DR2 pilot and audits its radio windows.
+- `device_profiles/` syncs the device profiles and their decoders.
+
+No workflow imports another, and no root module imports a workflow. The one exception is the
+fleet command, whose `dr2-pilot` operation runs the DR2 pilot. The same test guards this
+direction.
+
 - `sensors/chirpstack/client.py` owns authenticated gRPC channel plus layered application,
   device, and tenant service construction shared by integration, management, and audit clients.
   It also owns tenant application/integration-kind inventory traversal while preserving server
@@ -1014,52 +1027,52 @@ archive image stages them by path.
   until the capture is done, always cancels the stream, and returns any gRPC error from that
   loop. Each caller keeps its own policy for that error. A test stops any other sensor module
   from enqueueing a downlink.
-- `sensors/chirpstack/milesight/history_probe_capture.py` owns retained-uplink rejection,
-  history-response decoding, terminal capture state, and the history stream-error status on top
-  of the shared event boundary.
-- `sensors/chirpstack/milesight/probe_history.py` owns the dry-run command, query selection,
-  and report output for one device.
-- `sensors/chirpstack/milesight/reconcile_history.py` owns dry-run-first ThingsBoard replay and
-  verification.
-- `sensors/chirpstack/milesight/status_probe_capture.py` owns the pure, resumable status
+- `sensors/chirpstack/milesight/history/history_probe_capture.py` owns retained-uplink
+  rejection, history-response decoding, terminal capture state, and the history stream-error
+  status on top of the shared event boundary.
+- `sensors/chirpstack/milesight/history/probe_history.py` owns the dry-run command, query
+  selection, and report output for one device.
+- `sensors/chirpstack/milesight/history/reconcile_history.py` owns dry-run-first ThingsBoard
+  replay and verification.
+- `sensors/chirpstack/milesight/status/status_probe_capture.py` owns the pure, resumable status
   event-to-report state machine and distinguishes measurement-only replies from actual
   calibration-configuration evidence.
-- `sensors/chirpstack/milesight/em500_status_stream.py` owns the status deadline policy,
+- `sensors/chirpstack/milesight/status/em500_status_stream.py` owns the status deadline policy,
   state-machine finalization, and final queue evidence over the shared stream consumer.
-- `sensors/chirpstack/milesight/em500_status_resume.py` owns completion policy, retained
+- `sensors/chirpstack/milesight/status/em500_status_resume.py` owns completion policy, retained
   queue-item reconnection, pending-result selection, and fleet report finalization.
-- `sensors/chirpstack/milesight/probe_em500_status.py` owns the status query, target selection,
-  fleet concurrency, CLI validation, and report output for status readback.
-- `sensors/chirpstack/milesight/em500_rf_window_analysis.py` owns safety-limited ThingsBoard RF
-  window collection, frame-counter loss accounting, and radio summaries shared by both pilot
-  audits.
-- `sensors/chirpstack/milesight/em500_rf_extension_audit.py` validates correlated unit-6/unit-8
-  DR2 boundaries and owns their independent matched-window report and conclusion.
-- `sensors/chirpstack/milesight/audit_em500_rf.py` owns the fixed unit-5 boundary, its pilot
-  conclusion, CLI selection, and durable report output.
-- `sensors/chirpstack/milesight/em500_dr2_uplink_evidence.py` correlates the selected
+- `sensors/chirpstack/milesight/status/probe_em500_status.py` owns the status query, target
+  selection, fleet concurrency, CLI validation, and report output for status readback.
+- `sensors/chirpstack/milesight/dr2_pilot/em500_rf_window_analysis.py` owns safety-limited
+  ThingsBoard RF window collection, frame-counter loss accounting, and radio summaries shared
+  by both pilot audits.
+- `sensors/chirpstack/milesight/dr2_pilot/em500_rf_extension_audit.py` validates correlated
+  unit-6/unit-8 DR2 boundaries and owns their independent matched-window report and conclusion.
+- `sensors/chirpstack/milesight/dr2_pilot/audit_em500_rf.py` owns the fixed unit-5 boundary,
+  its pilot conclusion, CLI selection, and durable report output.
+- `sensors/chirpstack/milesight/dr2_pilot/em500_dr2_uplink_evidence.py` correlates the selected
   post-assignment ChirpStack frame with its exact ThingsBoard RF observation and establishes
   the per-device 24-hour evaluation gate.
-- `sensors/chirpstack/milesight/audit_em500_dr2_extension.py` owns live pilot-profile, device,
-  and queue admission plus ThingsBoard readback, target orchestration, CLI status, and durable
-  evidence.
-- `sensors/chirpstack/milesight/audit_em500_history_integrity.py` owns full-retention,
+- `sensors/chirpstack/milesight/dr2_pilot/audit_em500_dr2_extension.py` owns live
+  pilot-profile, device, and queue admission plus ThingsBoard readback, target orchestration,
+  CLI status, and durable evidence.
+- `sensors/chirpstack/milesight/history/audit_em500_history_integrity.py` owns full-retention,
   four-measurement timestamp parity and setting-echo verification in ThingsBoard.
-- `sensors/chirpstack/milesight/em500_local_history_comparison.py` owns the read-only
+- `sensors/chirpstack/milesight/history/em500_local_history_comparison.py` owns the read-only
   ThingsBoard observation projection plus exact-value and device-clock-tolerance matching.
-- `sensors/chirpstack/milesight/em500_local_history_resume.py` owns retained queue-item
+- `sensors/chirpstack/milesight/history/em500_local_history_resume.py` owns retained queue-item
   reconnection, resumable stream capture, and fleet result finalization without new queue
   mutation.
 - Status resume and local-history comparison/resume reuse the repository JSON-round-trip object
   clone before mutation while retaining their distinct completion, retry, and matching policy.
-- `sensors/chirpstack/milesight/verify_em500_local_history.py` owns target selection, guarded
-  new queries, fleet concurrency, CLI validation, and durable report output.
-- `sensors/chirpstack/milesight/dr2_pilot_planning.py` owns read-only fleet discovery, the
-  isolated profile contract, weak-node allowlisting, queue preflight, and the stable report
-  plan.
-- `sensors/chirpstack/milesight/dr2_pilot_execution.py` owns profile creation or transactional
-  reconciliation, selected-device assignment, complete persisted-state verification, and
-  partial-mutation rollback.
+- `sensors/chirpstack/milesight/history/verify_em500_local_history.py` owns target selection,
+  guarded new queries, fleet concurrency, CLI validation, and durable report output.
+- `sensors/chirpstack/milesight/dr2_pilot/dr2_pilot_planning.py` owns read-only fleet
+  discovery, the isolated profile contract, weak-node allowlisting, queue preflight, and the
+  stable report plan.
+- `sensors/chirpstack/milesight/dr2_pilot/dr2_pilot_execution.py` owns profile creation or
+  transactional reconciliation, selected-device assignment, complete persisted-state
+  verification, and partial-mutation rollback.
 - `sensors/chirpstack/milesight/reliability_policy.py` owns the exact active fleet, canonical
   EM500-CO2 subset, and documented setting command and response bytes without ChirpStack
   transport dependencies.

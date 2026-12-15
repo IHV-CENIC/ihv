@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from sensors.chirpstack.milesight.em500_rf_window_analysis import (
+from sensors.chirpstack.milesight.dr2_pilot.em500_rf_window_analysis import (
     MINIMUM_EVALUATION_HOURS,
     collect_rf_window,
 )

@@ -16,7 +16,11 @@ from sensors.chirpstack import (
     device_management,
     guarded_profile_sync,
 )
-from sensors.chirpstack.milesight import profile_contracts, profile_sync, sync_em500_pp_profile
+from sensors.chirpstack.milesight.device_profiles import (
+    profile_contracts,
+    profile_sync,
+    sync_em500_pp_profile,
+)
 from sensors.chirpstack.client import (
     ChirpStackClient,
     ChirpStackDeviceClient,
@@ -24,7 +28,7 @@ from sensors.chirpstack.client import (
     ChirpStackSettings,
 )
 from sensors.chirpstack.device_management import ChirpStackDeviceManager
-from sensors.chirpstack.milesight.profile_sync import run_profile_sync_cli
+from sensors.chirpstack.milesight.device_profiles.profile_sync import run_profile_sync_cli
 
 
 def test_milesight_profile_owners_are_direct_without_sync_reexports() -> None:
@@ -50,7 +54,7 @@ def test_milesight_profile_owners_are_direct_without_sync_reexports() -> None:
     runner = Path(guarded_profile_sync.__file__).read_text(encoding="utf-8")
     assert "ChirpStackDeviceManager(load_settings(" in runner
     assert not (
-        Path(__file__).parents[4] / "sensors/chirpstack/milesight_profile_client.py"
+        Path(__file__).parents[5] / "sensors/chirpstack/milesight_profile_client.py"
     ).exists()
 
 

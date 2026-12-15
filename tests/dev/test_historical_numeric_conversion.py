@@ -75,7 +75,7 @@ cases = [
         [(([{"ts": 1, "value": v}],), {}) for v in values],
     ),
     (
-        "sensors.chirpstack.milesight.em500_rf_window_analysis",
+        "sensors.chirpstack.milesight.dr2_pilot.em500_rf_window_analysis",
         "_numeric_values",
         [
             (([{"value": v}],), {"integer": flag})

@@ -501,8 +501,8 @@ credentials.
     assigned to Iron Horse and that the live alternate application was absent from the current
     server
 
-- `sensors/chirpstack/milesight/profile_contracts.py`: typed device/profile identity, validator
-  contracts shared by isolated Milesight commands
+- `sensors/chirpstack/milesight/device_profiles/profile_contracts.py`: typed device/profile
+  identity, validator contracts shared by isolated Milesight commands
 
 - `sensors/chirpstack/client.py`: one bearer-metadata and bounded-deadline RPC invocation.
   Authenticated application, device, tenant, integration, queue, complete-profile, mutation,
@@ -515,12 +515,12 @@ credentials.
 - `sensors/chirpstack/codec_runner.py`: isolated single-payload and labeled sample-set
   JavaScript decoder execution. The Milesight, Dragino, and TEROS 22 validators share it
 
-- `sensors/chirpstack/milesight/profile_contracts.py`: the Milesight profile contract and the
-  reviewed decoder hash verification
+- `sensors/chirpstack/milesight/device_profiles/profile_contracts.py`: the Milesight profile
+  contract and the reviewed decoder hash verification
 
-- `sensors/chirpstack/milesight/profile_sync.py`: the Milesight decoder and uplink-interval
-  target, its read-back checks, and the evidence report over the guarded profile change and the
-  exact Milesight contract
+- `sensors/chirpstack/milesight/device_profiles/profile_sync.py`: the Milesight decoder and
+  uplink-interval target, its read-back checks, and the evidence report over the guarded
+  profile change and the exact Milesight contract
 
 - [em500-pp-profile-rollout.json](../../tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-rollout.json)
   and `em500-pp-profile-before.json`: exact isolated Iron Horse assignment, pinned Milesight
@@ -531,8 +531,8 @@ credentials.
   credential-free first post-update three-sink correlation, retained-payload legacy/current
   equivalence, and the evidence-backed no-historical-redecode decision
 
-- `sensors/chirpstack/milesight/sync_em500_pp_profile.py`: EM500-PP identity and
-  retained-payload validator bound directly to the shared profile synchronization command
+- `sensors/chirpstack/milesight/device_profiles/sync_em500_pp_profile.py`: EM500-PP identity
+  and retained-payload validator bound directly to the shared profile synchronization command
 
 - [apogee-uv-historical-backfill.json](../../tmp/tasks/sensors/thingsboard/evidence/apogee-uv-historical-backfill.json):
   credential-free 150,210-row write result and complete zero-missing post-apply reread for

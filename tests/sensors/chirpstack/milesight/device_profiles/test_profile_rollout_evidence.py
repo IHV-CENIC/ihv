@@ -7,8 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from sensors.chirpstack.milesight.profile_contracts import MilesightProfileContract
-from sensors.chirpstack.milesight.sync_em500_pp_profile import (
+from sensors.chirpstack.milesight.device_profiles.profile_contracts import (
+    MilesightProfileContract,
+)
+from sensors.chirpstack.milesight.device_profiles.sync_em500_pp_profile import (
     PROFILE_CONTRACT as EM500_CONTRACT,
 )
 from tests.support.chirpstack_reconciliation_test_support import assert_no_nested_keys

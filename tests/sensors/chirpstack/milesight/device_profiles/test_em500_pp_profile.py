@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 
 from sensors.chirpstack.codec_runner import execute_decoder
-from sensors.chirpstack.milesight.profile_contracts import load_pinned_decoder
-from sensors.chirpstack.milesight.sync_em500_pp_profile import (
+from sensors.chirpstack.milesight.device_profiles.profile_contracts import load_pinned_decoder
+from sensors.chirpstack.milesight.device_profiles.sync_em500_pp_profile import (
     PROFILE_CONTRACT,
     validate_decoder,
 )

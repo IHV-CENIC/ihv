@@ -19,7 +19,7 @@ from sensors.chirpstack.history_recovery import (
     milesight_time_range_query,
     parse_utc_timestamp,
 )
-from sensors.chirpstack.milesight.history_probe_capture import (
+from sensors.chirpstack.milesight.history.history_probe_capture import (
     MilesightHistoryProbeCapture,
 )
 from common.io.json_helpers import run_json_report_command

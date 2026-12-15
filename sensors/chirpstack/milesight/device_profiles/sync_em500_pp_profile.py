@@ -7,9 +7,9 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-import sensors.chirpstack.milesight.profile_contracts as _profile_contracts
+import sensors.chirpstack.milesight.device_profiles.profile_contracts as _profile_contracts
 import sensors.chirpstack.codec_runner as _codec_runner
-from sensors.chirpstack.milesight.profile_sync import (
+from sensors.chirpstack.milesight.device_profiles.profile_sync import (
     run_profile_sync_cli as _run_profile_sync_cli,
 )
 
@@ -24,7 +24,7 @@ PROFILE_CONTRACT = _profile_contracts.MilesightProfileContract(
     uplink_interval_seconds=600,
     decoder_commit="e79c9d8b25ec66b6aad34c9240cfaa2ccd1353e3",
     decoder_sha256="1a0c0cd8bd319bd88af20ab7af7dff7bfdd3fb9a85ef4aabee2e53513b1a32a8",
-    decoder_path=Path(__file__).parent / "codecs" / "em500_pp_decoder.js",
+    decoder_path=Path(__file__).parent.parent / "codecs" / "em500_pp_decoder.js",
 )
 SAMPLE_PAYLOADS = {
     "milesight_readme": bytes.fromhex("017564037b0a00"),

@@ -162,6 +162,11 @@ the decision it needs.
 32. [x] Check every ThingsBoard workflow folder in the direction test (slices 14 and 15).
         `test_family_import_direction.py` already held the README rule, but it named 6 of the 8
         folders. It now finds them on disk, and the diagnostics folder is an exempt caller.
+33. [x] Split `sensors/chirpstack/milesight/` (25 flat files) by workflow (slice 16).
+        `history/` holds 7 modules, `status/` 4, `dr2_pilot/` 8 with the RF audits, and
+        `device_profiles/` 3. The fleet policy, the settings rollout, and the fleet command
+        stay at the root. The Milesight direction test now also keeps each workflow folder to
+        itself.
 
 ### Deletion candidates (need our approval)
 
@@ -276,6 +281,12 @@ the decision it needs.
   now finds its folders on disk, so it checks `diagnostics/` and `weather_gov/` too. Only
   `diagnostics/weather_gov_investigation/` imported `weather_gov`, and diagnostics are exempt.
 
+- Slice 16: `dev.tools.move_paths` moved the 22 modules and 9 tests and rewrote 34 files with
+  no `check` line. One test built module paths from a folder and bare file names, so we added
+  the folder by hand. We named the profile folder `device_profiles/`, because a folder named
+  `profile/` would hide the standard `profile` module from a script that runs by path. The 8
+  documented `python -m` commands in `sensors/CHIRPSTACK.md` now include the workflow folder.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -310,4 +321,6 @@ the decision it needs.
 - Sensor reconciliation (slice 13): the image list names the moved modules and the two new
   package files. The run stays the same, so the image needs no rebuild before its next routine
   one.
+- Slice 16 changes no image or Mac bundle. The Milesight modules run only as local `python -m`
+  commands, and no image list or manifest names them.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

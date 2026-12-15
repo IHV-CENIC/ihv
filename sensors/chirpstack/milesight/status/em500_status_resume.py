@@ -2,7 +2,7 @@
 
 This module owns status-exchange completion policy, detached per-device resume, pending-result
 selection, and fleet report finalization. New-query mutation and CLI dispatch remain in
-:mod:`sensors.chirpstack.milesight.probe_em500_status`.
+:mod:`sensors.chirpstack.milesight.status.probe_em500_status`.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Any
 
 import grpc
 
-from sensors.chirpstack.milesight import em500_status_stream as status_stream
+from sensors.chirpstack.milesight.status import em500_status_stream as status_stream
 from sensors.chirpstack.client import ChirpStackClient, ChirpStackSettings
 from common.io.json_helpers import clone_json_object
 from common.values.time_helpers import utc_now_iso

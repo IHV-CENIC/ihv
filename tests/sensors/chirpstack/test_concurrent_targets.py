@@ -52,10 +52,10 @@ def test_fleet_orchestrators_use_the_shared_target_collector() -> None:
 
     root = Path(__file__).parents[3] / "sensors/chirpstack/milesight"
     for module_name in (
-        "em500_local_history_resume.py",
+        "history/em500_local_history_resume.py",
         "reliability_rollout.py",
-        "probe_em500_status.py",
-        "verify_em500_local_history.py",
+        "status/probe_em500_status.py",
+        "history/verify_em500_local_history.py",
     ):
         source = (root / module_name).read_text(encoding="utf-8")
         assert "collect_target_results(" in source

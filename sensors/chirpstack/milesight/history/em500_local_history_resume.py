@@ -2,7 +2,7 @@
 
 This owner reconnects retained ChirpStack queue identities to the shared history-capture
 state machine. Fleet verification and CLI dispatch remain in
-:mod:`sensors.chirpstack.milesight.verify_em500_local_history`.
+:mod:`sensors.chirpstack.milesight.history.verify_em500_local_history`.
 """
 
 from __future__ import annotations
@@ -10,11 +10,13 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sensors.chirpstack.milesight import em500_local_history_comparison as history_comparison
+from sensors.chirpstack.milesight.history import (
+    em500_local_history_comparison as history_comparison,
+)
 from sensors.chirpstack.client import ChirpStackClient, ChirpStackSettings
 from sensors.chirpstack.concurrent_targets import collect_target_results
 from sensors.chirpstack.history_recovery import MilesightFamily
-from sensors.chirpstack.milesight.history_probe_capture import (
+from sensors.chirpstack.milesight.history.history_probe_capture import (
     MilesightHistoryProbeCapture,
 )
 from common.io.json_helpers import clone_json_object

@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from sensors.chirpstack.milesight import audit_em500_dr2_extension
-from sensors.chirpstack.milesight import audit_em500_rf
-from sensors.chirpstack.milesight import em500_dr2_uplink_evidence
-from sensors.chirpstack.milesight import em500_rf_extension_audit
-from sensors.chirpstack.milesight import em500_rf_window_analysis
+from sensors.chirpstack.milesight.dr2_pilot import audit_em500_dr2_extension
+from sensors.chirpstack.milesight.dr2_pilot import audit_em500_rf
+from sensors.chirpstack.milesight.dr2_pilot import em500_dr2_uplink_evidence
+from sensors.chirpstack.milesight.dr2_pilot import em500_rf_extension_audit
+from sensors.chirpstack.milesight.dr2_pilot import em500_rf_window_analysis
 from sensors.chirpstack import retained_uplinks
 from sensors.chirpstack.milesight.reliability_policy import TARGETS
 

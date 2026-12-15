@@ -3,7 +3,7 @@
 New queries and retained-report resumes share this owner for deadline handling,
 state-machine finalization, and final queue evidence.
 :mod:`sensors.chirpstack.downlink_exchange` feeds the events and cancels the stream. Pure
-event correlation remains in :mod:`sensors.chirpstack.milesight.status_probe_capture`.
+event correlation remains in :mod:`sensors.chirpstack.milesight.status.status_probe_capture`.
 """
 
 from __future__ import annotations
@@ -15,7 +15,9 @@ import grpc
 
 from sensors.chirpstack.client import ChirpStackClient, DeviceEventStream
 from sensors.chirpstack.downlink_exchange import consume_device_events
-from sensors.chirpstack.milesight.status_probe_capture import MilesightStatusProbeCapture
+from sensors.chirpstack.milesight.status.status_probe_capture import (
+    MilesightStatusProbeCapture,
+)
 from common.values.time_helpers import utc_now_iso
 
 

@@ -11,14 +11,14 @@ from typing import Any
 from chirpstack_api.api import device_profile_pb2
 import pytest
 
-from sensors.chirpstack.milesight import sync_em500_pp_profile
+from sensors.chirpstack.milesight.device_profiles import sync_em500_pp_profile
 from sensors.chirpstack.codec_runner import execute_decoder, execute_decoder_samples
-from sensors.chirpstack.milesight.profile_contracts import (
+from sensors.chirpstack.milesight.device_profiles.profile_contracts import (
     DecoderValidator,
     MilesightProfileContract,
     load_pinned_decoder,
 )
-from sensors.chirpstack.milesight.profile_sync import prepare_profile
+from sensors.chirpstack.milesight.device_profiles.profile_sync import prepare_profile
 
 
 LEGACY_SCRIPT = "function decodeUplink(input) { return {data: {}}; }\n"

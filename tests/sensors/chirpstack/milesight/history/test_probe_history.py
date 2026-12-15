@@ -10,7 +10,7 @@ import pytest
 from tests.support.chirpstack_event_test_support import FakeEvent, FakeEventStream
 from sensors.chirpstack.device_event_capture import ParsedDeviceEvent
 from sensors.chirpstack.history_recovery import MilesightFamily, milesight_time_range_query
-from sensors.chirpstack.milesight.probe_history import (
+from sensors.chirpstack.milesight.history.probe_history import (
     probe as probe_milesight_history,
     probe_range as probe_milesight_history_range,
 )

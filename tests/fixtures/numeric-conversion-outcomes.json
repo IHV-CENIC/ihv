@@ -17,7 +17,7 @@
       "sha256": "5d2b297755043e1d5209102d4487c0d8ff44937fcd0ec1caf7c8693d5b3fd454"
     },
     {
-      "current_module": "sensors.chirpstack.milesight.em500_rf_window_analysis",
+      "current_module": "sensors.chirpstack.milesight.dr2_pilot.em500_rf_window_analysis",
       "baseline_path": "dashboard/chirpstack/em500_rf_window_analysis.py",
       "sha256": "9575b2d25ab7257818e762ed5beab7d7c1e6067666bbb77a1814cb814044a611"
     }

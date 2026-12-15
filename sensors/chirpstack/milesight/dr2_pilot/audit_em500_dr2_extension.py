@@ -3,8 +3,8 @@
 
 Shared retained-uplink selection belongs to :mod:`sensors.chirpstack.retained_uplinks`, and
 exact ThingsBoard correlation belongs to
-:mod:`sensors.chirpstack.milesight.em500_dr2_uplink_evidence`. This module retains live
-profile, inventory, queue, target, and durable report orchestration.
+:mod:`sensors.chirpstack.milesight.dr2_pilot.em500_dr2_uplink_evidence`. This module retains
+live profile, inventory, queue, target, and durable report orchestration.
 """
 
 from __future__ import annotations
@@ -16,10 +16,10 @@ from typing import Any
 
 import grpc
 
-from sensors.chirpstack.milesight import em500_dr2_uplink_evidence
+from sensors.chirpstack.milesight.dr2_pilot import em500_dr2_uplink_evidence
 from sensors.chirpstack.client import ChirpStackSettings, load_settings
 from sensors.chirpstack.device_management import ChirpStackDeviceManager
-from sensors.chirpstack.milesight.dr2_pilot_planning import (
+from sensors.chirpstack.milesight.dr2_pilot.dr2_pilot_planning import (
     PILOT_CANDIDATES,
     PILOT_PROFILE_NAME,
 )
