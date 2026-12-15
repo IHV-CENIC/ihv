@@ -62,4 +62,14 @@ For each tile, the module checks the final checkpoint step and reads one
 `dataparser_transforms.json`. It maps the trainer frame to the world and copies the export
 after a SHA-256 check. Then it composes the cohort and copies the result to `output_root` and
 to S3 under its hash. It reads the object back before it writes `result.json`.
+
+An optional `spz_version` of 3 adds an SPZ copy of the composed PLY. SPZ holds the same
+Gaussians in about 11 times fewer bytes, so a browser can load a cohort of dense tiles. The
+pinned SplatTransform writes the copy with `spz_copy.mjs`, and the module refuses a copy whose
+header does not hold the requested version, the Gaussian count of the PLY, and spherical
+harmonics degree 3. The copy goes to `output_root` and to S3 beside the PLY, as
+`stitched-<SPZ hash>.spz` with the PLY hash in its `source-sha256` metadata. The `spz` object
+of `result.json` records it. The Splat viewer reads version 3. Its renders of a version 3 copy
+from SplatTransform and from the viewer's own Spark encoder differ by a mean of 0.34 levels in
+8 bits. [Record](../../tmp/tasks/splat/drone-detail-1215/README.md#spz-in-the-cohort-step)
 `hold_tiles(request, tile_ids, reason)` turns named tiles into coverage holds for a variant.

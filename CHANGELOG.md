@@ -13,6 +13,13 @@
   each of six retries stopped Qdrant and MCP again. MCP now has a 7,200-second readiness wait.
   A failure after both services return ends the Job without a retry, through a
   `podFailurePolicy` rule. The live CronJob has the change.
+- Gave the Splat cohort step an optional `spz_version` parameter. With version 3, the step
+  writes an SPZ copy of the composed PLY with the compositor's pinned SplatTransform, checks
+  its header against the PLY, and puts it beside the PLY on the claim and in S3 under its own
+  hash. The far-hold P July 24 cohort of 84 tiles makes a 59 MB copy of its 749 MB PLY, and the
+  viewer shows it in 8 seconds against 46 seconds. It is in the viewer as
+  `stitchedfull100farhold4kspz`.
+  [Record](tmp/tasks/splat/drone-detail-1215/README.md#spz-in-the-cohort-step)
 - Added two merges of several OpenSfM pieces to the viewer, as SPZ files.
   `bnorthi360mergedp2p3gps` puts pieces 2 and 3 side by side as two straight lanes over the
   same 100 m of row. `bnorthi360mergedsevengps` merges all 15 trained windows of 7 pieces into

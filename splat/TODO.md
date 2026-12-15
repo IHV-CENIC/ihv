@@ -569,12 +569,17 @@ done.
   the viewer reads, holds the same Gaussians in 11 times fewer bytes: 38 MB for the dense arm
   and 17 MB for the middle arm. Each SPZ shows within seconds, and the dense SPZ is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016dense12kspz)
-  for review next to its PLY. Next, give the repo tile publish step an SPZ format parameter,
-  and choose the middle or the dense profile for a cohort of SPZ tiles. No drone run has used
-  DA3 or SegFormer: the drone loss mask is the support of the retained geometry. With the
-  gimbal at -35 degrees, the frame tops show far terrain more than sky. A DA3 depth prior or a
-  far-field mask is a candidate for more detail, and it needs a depth loss in the trainer.
-  [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
+  for review next to its PLY. The cohort step now takes `spz_version` 3 and writes an SPZ copy
+  beside the composed PLY. On the 84-tile far-hold cohort, the copy is 59 MB against 749 MB,
+  and the viewer shows it in 8 seconds against 46 seconds for the PLY,
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farhold4kspz)
+  for review. About 27% of a tile's Gaussians fall in its core, so a cohort of middle tiles
+  would hold about 12 million Gaussians and a dense cohort about 27 million. Next, train the
+  middle profile on a block of neighbouring tiles and check that its SPZ cohort shows in the
+  viewer. No drone run has used DA3 or SegFormer: the drone loss mask is the support of the
+  retained geometry. With the gimbal at -35 degrees, the frame tops show far terrain more than
+  sky. A DA3 depth prior or a far-field mask is a candidate for more detail, and it needs a
+  depth loss in the trainer. [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
@@ -932,7 +937,8 @@ done.
   removes 65% of the full-set rows more than 4 m from support and loses 1.6% of rows. The
   variant has 3,018,352 Gaussians, and its S3 object passed a full readback. Preserve the
   current references and the no-height-filter policy. On December 15 we approved publication,
-  and the variant is in the viewer catalog as `stitchedfull100farhold4k`. Wait: our viewer
+  and the variant is in the viewer catalog as `stitchedfull100farhold4k`. Its SPZ copy
+  `stitchedfull100farhold4kspz` shows in 8 seconds against 46 for the PLY. Wait: our viewer
   review. [Wisp record](../tmp/tasks/splat/outer-wisps-1213/README.md#variant-composition)
 
 - [WAIT] Finish visual review of the corrected 0.75 4k comparison (`corrected0754k`) and the

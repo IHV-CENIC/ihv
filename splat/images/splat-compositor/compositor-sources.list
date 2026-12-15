@@ -8,3 +8,5 @@ ingestion/workflows/splat_ply.py
 splat/tools/compose_splats.mjs
 splat/tools/package-lock.json
 splat/tools/package.json
+splat/tools/splat_files.mjs
+splat/tools/spz_copy.mjs

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import copy
+import gzip
 import hashlib
 import io
 import json
+import struct
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +17,7 @@ from ingestion.workflows.splat_cohort_composition import (
     compose_cohort,
     hold_tiles,
     publish_cohort,
+    read_spz_header,
     tile_source,
 )
 from tests.ingestion.workflows.test_splat_composition import load, ply
@@ -205,3 +208,63 @@ def test_publish_refuses_an_existing_object_with_another_hash(tmp_path):
     store.objects[key] = (b"other", {"sha256": "0" * 64})
     with pytest.raises(ValueError, match="differs"):
         publish_cohort(request, proof, composed, store, bucket="ihv-cenic")
+
+
+def test_publish_adds_an_spz_copy_when_the_request_names_a_version(tmp_path):
+    """Write an SPZ copy beside the PLY on the claim and in S3, each under its own hash."""
+    request = {**_request(tmp_path), "spz_version": 3}
+    proof, composed = compose_cohort(request, tmp_path / "scratch")
+    store = _Store()
+    result = publish_cohort(request, proof, composed, store, bucket="ihv-cenic")
+    spz = result["spz"]
+    claim = Path(request["output_root"]) / ("stitched-" + spz["sha256"][:16] + ".spz")
+    data = claim.read_bytes()
+    assert spz["sha256"] == hashlib.sha256(data).hexdigest()
+    assert spz["bytes"] == len(data)
+    assert spz["path"] == str(claim)
+    assert spz["source_sha256"] == proof["sha256"]
+    assert read_spz_header(claim) == {"version": 3, "gaussians": 2, "sh_degree": 3}
+    key = "IHV/DERIVED/SPLAT/TEST/pair/pair-v1/" + claim.name
+    metadata = {"sha256": spz["sha256"], "source-sha256": proof["sha256"]}
+    assert store.objects[key] == (data, metadata)
+    assert spz["s3"] == {
+        "bucket": "ihv-cenic",
+        "key": key,
+        "sha256": spz["sha256"],
+        "bytes": len(data),
+        "full_readback_verified": True,
+    }
+    saved = json.loads((Path(request["output_root"]) / "result.json").read_text())
+    assert saved["spz"] == spz
+    assert result["s3"]["key"].endswith(".ply")
+
+
+def test_publish_writes_no_spz_copy_without_a_version(tmp_path):
+    """Publish only the PLY when the request names no SPZ version."""
+    request = _request(tmp_path)
+    proof, composed = compose_cohort(request, tmp_path / "scratch")
+    store = _Store()
+    result = publish_cohort(request, proof, composed, store, bucket="ihv-cenic")
+    assert "spz" not in result
+    assert not list(Path(request["output_root"]).glob("*.spz"))
+    assert not [key for key in store.objects if key.endswith(".spz")]
+
+
+@pytest.mark.parametrize("version", [2, 4, "3", True])
+def test_publish_refuses_an_unknown_spz_version_before_it_writes(tmp_path, version):
+    """Refuse an SPZ version that the pinned writer cannot make, before any write."""
+    request = {**_request(tmp_path), "spz_version": version}
+    proof, composed = compose_cohort(request, tmp_path / "scratch")
+    store = _Store()
+    with pytest.raises(ValueError, match="SPZ version"):
+        publish_cohort(request, proof, composed, store, bucket="ihv-cenic")
+    assert not Path(request["output_root"]).exists()
+    assert store.objects == {}
+
+
+def test_read_spz_header_refuses_another_file(tmp_path):
+    """Refuse a gzip file whose header does not start with the SPZ magic number."""
+    path = tmp_path / "other.spz"
+    path.write_bytes(gzip.compress(struct.pack("<IIIBBBB", 0x12345678, 3, 2, 3, 12, 0, 0)))
+    with pytest.raises(ValueError, match="SPZ"):
+        read_spz_header(path)

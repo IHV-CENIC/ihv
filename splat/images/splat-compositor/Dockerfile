@@ -10,13 +10,15 @@ WORKDIR /opt/ihv
 COPY splat/tools/package.json splat/tools/package-lock.json /opt/ihv/splat/tools/
 RUN npm ci --prefix /opt/ihv/splat/tools --omit=dev --ignore-scripts \
     && npm cache clean --force
-COPY splat/tools/compose_splats.mjs /opt/ihv/splat/tools/
+COPY splat/tools/compose_splats.mjs splat/tools/spz_copy.mjs splat/tools/splat_files.mjs /opt/ihv/splat/tools/
 COPY common/io/file_hashes.py /opt/ihv/common/io/
 COPY common/s3/__init__.py common/s3/client.py /opt/ihv/common/s3/
 COPY ingestion/workflows/splat_ply.py ingestion/workflows/splat_composition.py ingestion/workflows/splat_cohort_composition.py ingestion/workflows/splat_execution_budget.py /opt/ihv/ingestion/workflows/
 RUN python3 -c "import ingestion.workflows.splat_cohort_composition" \
     && node --input-type=module -e "await import('/opt/ihv/splat/tools/node_modules/@playcanvas/splat-transform/package.json', {with: {type: 'json'}})" \
-    && node --check /opt/ihv/splat/tools/compose_splats.mjs
+    && node --check /opt/ihv/splat/tools/compose_splats.mjs \
+    && node --check /opt/ihv/splat/tools/spz_copy.mjs \
+    && node --check /opt/ihv/splat/tools/splat_files.mjs
 
 USER node
 ENTRYPOINT ["python3", "-m", "ingestion.workflows.splat_cohort_composition"]
