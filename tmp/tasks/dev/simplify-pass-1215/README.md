@@ -159,9 +159,9 @@ the decision it needs.
     `sensors/thingsboard/README.md` "Module folders" rule keeps the modules that every workflow
     shares at the folder root, and no root module imports a subfolder. The move would put
     shared modules inside one workflow folder.
-32. [x] Test the ThingsBoard folder direction (slice 14). `forbidden_imports` takes
-        `recursive=False` for a rule about a folder's top level, and a new test fails when a
-        root module imports one of the workflow subfolders.
+32. [x] Check every ThingsBoard workflow folder in the direction test (slices 14 and 15).
+        `test_family_import_direction.py` already held the README rule, but it named 6 of the 8
+        folders. It now finds them on disk, and the diagnostics folder is an exempt caller.
 
 ### Deletion candidates (need our approval)
 
@@ -268,8 +268,13 @@ the decision it needs.
   arguments.
 
 - Slice 14: we started to split `sensors/thingsboard/` and stopped, because its README keeps
-  shared modules at the root. No test held that rule, so the new direction test now does. A
-  probe import of `gdd` in `ts_kv.py` made the test fail and name the file.
+  shared modules at the root. We then added a root-only direction test and a `recursive` flag
+  for `forbidden_imports`. A probe import of `gdd` in `ts_kv.py` made the test fail.
+
+- Slice 15: slice 14 missed `test_family_import_direction.py`, which already held the rule for
+  the root and for sibling folders. We removed the slice 14 test and the flag. The family test
+  now finds its folders on disk, so it checks `diagnostics/` and `weather_gov/` too. Only
+  `diagnostics/weather_gov_investigation/` imported `weather_gov`, and diagnostics are exempt.
 
 ## Images and Mac bundles with changed code
 

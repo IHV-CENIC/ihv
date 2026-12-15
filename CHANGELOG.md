@@ -2,9 +2,9 @@
 
 ## 2026-12-15
 
-- A test now keeps the ThingsBoard folder direction that its README states. No root module in
-  `sensors/thingsboard/` can import a workflow subfolder. `forbidden_imports` takes
-  `recursive=False` for a rule about the top level of a folder.
+- The ThingsBoard folder direction test now finds the workflow folders on disk. It named 6 of
+  the 8 folders, so it did not check `diagnostics/` or `weather_gov/`. The diagnostics folder
+  can import any workflow, as in the ChirpStack direction test.
 - `sensors/reconciliation/` has two role folders. `sensor_store/` reads and compares the
   ThingsBoard and PostgreSQL sensor stores. `thingsboard_repair/` plans, reads back, and writes
   ThingsBoard repairs. The image entry point and the reconcile actions stay at the top, so the
