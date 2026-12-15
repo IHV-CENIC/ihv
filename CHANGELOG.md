@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- Chose the 12,000-step profile with the accepted densification schedule for the P July 24
+  drone tiles, after a review of five detail arms from one close view. Native 3840 by 2160
+  frames added no visible detail. The dense arms look fullest but need 435 MB for one tile, so
+  a middle arm now tests about three times the Gaussians.
+  [Detail record](tmp/tasks/splat/drone-detail-1215/README.md)
 - Added `bnorthi360mergedp2test` to the viewer, the first merge of two trained windows of the B
   North July 13 whole-video OpenSfM run. Each Gaussian stays in the window that owns the
   nearest camera, and the strip shows no seam at the window boundary. The merge and the pose
