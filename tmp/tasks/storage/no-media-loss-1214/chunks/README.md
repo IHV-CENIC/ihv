@@ -1,8 +1,8 @@
 # Nextcloud chunks: hold, S3 copy, and rebuild
 
 On December 15 we held the six orphaned Nextcloud chunks, copied them to S3, and rebuilt the
-March 25 video from its three chunks in the cluster. The rebuilt video is only in S3. We have
-not chosen where it goes.
+March 25 video from its three chunks in the cluster. The rebuilt video is in S3 next to its
+`.SRT`, and the Mac Studio does not hold it.
 
 ## Hold and S3 copy
 
@@ -60,11 +60,26 @@ published nothing. The Job for attempt 3 holds the parser and the reference chec
 [attempt 3 log](rebuild-3.log), [attempt 4 Job](rebuild-job-4.yaml), and
 [attempt 4 log](rebuild-4.log)
 
+## Placement of the rebuilt video
+
+On December 15 we chose to put the rebuilt video next to its `.SRT`, and to keep `.rebuilt` in
+the name so that no tool or person takes it for the complete original.
+
+- At 17:11 UTC a server-side `rclone copyto --immutable` copied the file to
+  `s3://ihv-cenic/IHV_UPLOAD/_unsorted/M3M/DJI_202603251254_002/DJI_20260325125705_0001_D_point0.rebuilt.MP4`.
+  The size and the stored MD5 `47fca8b3…` equal the source in `rebuilt-4/`.
+- A full download of the new object gave SHA-1 `98da13f0d3489d73840e7e22841597f81fe3ce98`, the
+  same as the rebuild. [Copy and SHA-1](place.log)
+- The copy in `rebuilt-4/` stays. The Mac Studio does not get the file, because the bisync runs
+  only between the two Mac drives and nothing copies S3 to the Mac.
+- The nightly sorter reads its CephFS copy of `IHV_UPLOAD/_unsorted` and writes only reports to
+  S3 `_test/`, so it does not change the S3 folder.
+
 ## Eleven more chunk files
 
 The first three-tree audit at 07:59 UTC found 11 more chunk files. Each is chunk 0 of 2, and no
-complete file is next to it. A second audit 6 hours later confirms them if they have not
-changed. Then `nextcloud-temp-files` fails again.
+complete file is next to it. The audit at 13:59 UTC confirmed all 11 (11 GiB), so
+`nextcloud-temp-files` fails again.
 
 | Original file                                       | Copies of the chunk                      | Complete original                                |
 | --------------------------------------------------- | ---------------------------------------- | ------------------------------------------------ |
@@ -79,6 +94,17 @@ changed. Then `nextcloud-temp-files` fails again.
 - The glasses chunk holds 1 GiB of the 1,095,354,401-byte `mdat`, which is 98%. The QuickTime
   index at the end is lost. A rebuild needs a reference video from the same glasses.
 - [Findings doc](../../../../../storage/recovery/media-sidecar-findings.md)
+
+## Two chunk files in IHV/SORTED
+
+A scan of both drives on December 15 found two more chunk files on the NVMe drive, in
+`IHV/SORTED/UGCS/Ca-Cc/2026-07-30/m3m/`. Each is chunk 0 of 4 of an `F` video from July 30. The
+audit does not scan `IHV/SORTED`, so it does not report them.
+
+- The complete `.MP4` and `.SRT` of each video are next to its chunk on the Mac and in S3, with
+  equal sizes. Each Mac `.MP4` decodes to about 7:01, with 12,635 and 12,627 frames.
+- We decided that the two chunks need no copy, because the originals are complete. They stay in
+  place. Deletion needs our OK for each file. [Check](sorted-chunks.log)
 
 ## June chunks
 

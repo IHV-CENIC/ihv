@@ -17,8 +17,8 @@ done.
   each later audit sends a new failure, and the cluster dead-man repeats it.
   [Finding](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-1214.txt) The six chunks
   moved to a holding folder on December 15, and the audit at 07:59 UTC found no orphaned chunk.
-  That audit found 11 more chunk files. A second audit confirms them near 14:00 UTC, and then
-  the check fails again. Wait: our decision on the 11 chunk files.
+  That audit found 11 more chunk files. The audit at 13:59 UTC confirmed them, so the check
+  fails again. Wait: our decision on the 11 chunk files.
   [Chunks](tmp/tasks/storage/no-media-loss-1214/chunks/README.md)
   - [x] Decide what to do with the six chunks. On December 15 we chose to hold them, copy them
         to S3, and rebuild the March 25 video in the cluster. They are in
@@ -26,8 +26,11 @@ done.
         `_recovery/nextcloud-chunks/` in S3. The rebuilt video has the first 6:00.66 minutes,
         10,809 of 12,614 frames, and decodes with no error.
         [Rebuild](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#rebuild-of-the-march-25-video)
-  - [WAIT] Decide where the rebuilt March 25 video goes. It is only in
-    `_recovery/nextcloud-chunks/20261215T070137Z/rebuilt-4/` in S3. Wait: our decision.
+  - [x] Decide where the rebuilt March 25 video goes. On December 15 we put it next to its
+        `.SRT` in S3 as
+        `IHV_UPLOAD/_unsorted/M3M/DJI_202603251254_002/DJI_20260325125705_0001_D_point0.rebuilt.MP4`.
+        A full download matched the SHA-1 of the rebuild.
+        [Placement](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#placement-of-the-rebuilt-video)
   - [WAIT] Decide what to do with the 11 chunk files from the three-tree audit. Ten are chunk 0
     of five `.lrv` previews, on both drives, and their `.insv` originals are in S3. One is the
     first 1 GiB of the lost August 18 glasses video, and S3 holds a copy from 10:59 UTC on

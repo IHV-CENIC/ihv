@@ -66,8 +66,12 @@
   `DJI_20260325125705_0001_D_point0.MP4` from its three Nextcloud chunks in a cluster Job. A
   parser built from the index of a sibling video writes the H.264 frames, and `ffmpeg` muxes
   them with no new encode. First the parser matched the sample table of the sibling for all
-  6,781 frames. The result has 10,809 of 12,614 frames, decodes with no error, and is only in
+  6,781 frames. The result has 10,809 of 12,614 frames, decodes with no error, and is in
   `_recovery/` in S3. [Record](tmp/tasks/storage/no-media-loss-1214/chunks/README.md)
+- Put the rebuilt March 25 video next to its `.SRT` in S3 `IHV_UPLOAD/_unsorted/M3M/` as
+  `DJI_20260325125705_0001_D_point0.rebuilt.MP4`, with a SHA-1 check of a full download. Two
+  more chunk files in `IHV/SORTED` need no copy, because their complete originals are on the
+  Mac and in S3.
 - Held the six orphaned Nextcloud chunks in `IHV-UPLOAD-HOLD/chunks/` on both Mac Studio drives
   and copied them to `_recovery/` in S3. The first three-tree audit found 11 more chunk files.
   S3 had no copy of the chunk of the lost August 18 glasses video, so we copied it to
