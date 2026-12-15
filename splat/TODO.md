@@ -165,14 +165,17 @@ done.
       keeps 63 of 63 and 6 of 6. The geometry is in `001-colmap/checkpoints/right-guided-v1` on
       the West scratch claim. [Record](../tmp/tasks/splat/bnorth-right-matching-1214/README.md)
 
-<!-- working-on: Retrain the compact B North i360 patch on the guided geometry -->
-
-- [/] Retrain the compact B North i360 patch on the guided geometry in
-  `001-colmap/checkpoints/right-guided-v1`. Use the skyline control recipe in
-  [RECIPES.md](RECIPES.md#insta360-reference) with the new 228 training and 23 evaluation
-  views. Compare held-out sky opacity and protected foliage coverage with
-  `bnorthi360compactskysil2k`. On December 15 we asked for every result under review to be in
-  the viewer, so publish it there when West CephFS mounts again.
+- [x] Retrain the compact B North i360 patch on the guided geometry in
+      `001-colmap/checkpoints/right-guided-v1`. Use the skyline control recipe in
+      [RECIPES.md](RECIPES.md#insta360-reference) with the new 228 training and 23 evaluation
+      views. Compare held-out sky opacity and protected foliage coverage with
+      `bnorthi360compactskysil2k`. On December 15 we asked for every result under review to be
+      in the viewer. Done December 15. On the 19 held-out views that both splits share, the
+      right face gains foreground: opacity rises from 0.860 to 0.927 and PSNR from 15.74 to
+      16.86 dB. Sky opacity rises a little, from 0.044 to 0.051 on the right face, and
+      protected skyline coverage does not change. The viewer row `bnorthi360compactguidedsil2k`
+      shares the control's camera frame.
+      [Comparison](../tmp/tasks/splat/bnorth-right-matching-1214/README.md#held-out-comparison-with-the-control)
 
 - [x] Test oblique side faces in the i360 extraction on the same compact window. With CPU SIFT,
       32,768 features and pairs within five capture steps, the 45 degree right face at -20

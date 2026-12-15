@@ -1513,6 +1513,36 @@ export const directionTrials = {
       target: [0.2261679470539093, 0.004405646584928036, -0.08515500277280807],
     },
   },
+  bnorthi360compactguidedsil2k: {
+    bytes: 60372729,
+    label: "i360 · compact patch · skyline geometry · guided right face",
+    steps: "2,000",
+    psnr: "",
+    ssim: "",
+    size: "57.6",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-14",
+    splatCreatedAt: "2026-12-14T20:17:40Z",
+    file: "data/experiments/bnorthi360compactguidedsil2k-5990a939cd1aed2459c0416891bff554be0d8df7f5e64d02cfe4cac113742bac.ply",
+    parameters: "i360 · compact 2k · sky silhouette · pose-guided right-face matches",
+    publication: "experiment",
+    description:
+      "Retrains the skyline control on geometry with 128 pose-guided pairs and 39,748 matches on the right face, from the same 63 camera positions. On 19 shared held-out views, foreground PSNR rises from 17.02 to 17.44 dB, and on the right face from 15.74 to 16.86 dB.",
+    warning:
+      "Sky opacity rises a little: from 0.016 to 0.020 on the shared held-out views, and from 0.044 to 0.051 on the right face.",
+    cameraFrame: "bnorthi360compactboth2k",
+    transform: [
+      1.0097165839126703, 0.0006536080172221947, 0.0037346700836808876, 0.0,
+      -0.0007861727930884097, 1.009083162512929, 0.035951465305204926, 0.0,
+      -0.003709029039186147, -0.03595411967788657, 1.0090765576377847, 0.0,
+      0.009695604509042634, -0.002218040751320388, 3.31834703160449e-5, 1.0,
+    ],
+    overview: {
+      p: [1.6833293259143831, -1.7259734908118842, 1.1534321692585947],
+      target: [0.2261679470539093, 0.004405646584928036, -0.08515500277280807],
+    },
+  },
   bnorthi360compactskycolor2k: {
     bytes: 57161873,
     label: "i360 · compact patch · overhead color diagnostic",

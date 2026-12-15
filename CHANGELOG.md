@@ -22,6 +22,9 @@
   first runs on failure runtime `498566eb` passed, apart from the ChirpStack archive dead-man,
   which reports the Mac delivery backlog as before. The Qdrant restart failed during the West
   CephFS stall.
+- The guided retrain of the compact B North i360 patch is in the viewer next to the skyline
+  control, in the same camera frame. On the held-out right-face views it raises foreground PSNR
+  from 15.74 to 16.86 dB, and sky opacity rises a little, from 0.044 to 0.051.
 - The viewer has two P lane-crossing composites in which the i360 splat owns its supported walk
   corridor, 98 m² of 0.65 m cells, inside the drone terrain. One keeps the December 4 heading,
   and one turns the i360 rows 10 degrees, which fits the vine rows of both sources a little
