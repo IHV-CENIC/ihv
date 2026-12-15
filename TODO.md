@@ -546,8 +546,10 @@ done.
   December 13, before the restart, the log still had no user server. The culler polled 88 times
   since 18:21 UTC on December 12, all with HTTP 200. At 17:04 UTC on December 14 the log since
   the 03:06 UTC restart on December 13 had 228 culler polls with HTTP 200 and no user server.
-  [Hub log](tmp/tasks/dev/waits-check-1214/README.md#jupyterhub-culler) Read the log again
-  before the 03:00 UTC restart on December 15.
+  [Hub log](tmp/tasks/dev/waits-check-1214/README.md#jupyterhub-culler) We missed the read
+  before the 03:00 UTC restart on December 15, but Prometheus showed no user server Pod in the
+  12 hours before it, so the lost log had no cull. Read the log again before the 03:00 UTC
+  restart on December 17.
 
 - [SKIP] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 to about
   14:40 UTC on December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waited up
