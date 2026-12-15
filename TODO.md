@@ -49,8 +49,9 @@ done.
         [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/holds-deploy.log)
   - [x] Make the generated `align_local_sorted_to_s3` move script hold byte-identical
         duplicates. The script moves them into `IHV-UPLOAD-HOLD/align/<run stamp>/` next to the
-        source tree. Dagster writes it since 06:19 UTC on December 15. A script generated before
-        then still deletes them. [Rollout](tmp/tasks/storage/no-media-loss-1214/dagster/README.md)
+        source tree. Dagster writes it since 06:19 UTC on December 15. A script generated
+        before then still deletes them.
+        [Rollout](tmp/tasks/storage/no-media-loss-1214/dagster/README.md)
   - [x] Make bisync move deleted and replaced files into holding folders. The runner passes
         `--backup-dir1` and `--backup-dir2` for `IHV-UPLOAD-HOLD/bisync/<run stamp>/` on each
         volume. On the Mac since 18:43 UTC on December 14, and the first run exited 0.
