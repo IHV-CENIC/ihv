@@ -493,9 +493,13 @@ done.
         On the stitch frames the best run has 5.30 m held-out GPS RMS per minute. The
         234-position stitch has 1.34 m over the same minute. SLAM showed jumps above 60 m/s and
         a new scale after each lost track. The whole video kept 58 of 2,260 frames. Larger
-        frames and more keypoints did not help. Next, test OpenSfM, which has a spherical
-        camera and GPS priors, on the same frames.
+        frames and more keypoints did not help. OpenSfM, with a spherical camera and 5 m GPS
+        priors, registered 396 of the 400 panoramas from 700 to 900 seconds, but in 18 pieces.
+        Its largest piece collapsed in scale along the vine rows and is 12.9 m from its priors.
+        Interpolated GPS predicts the held-out fixes to 0.23 m, so we test a 1 m prior, and a 1
+        m prior with full-size features and 20 neighbors.
         [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
+        [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
 - [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
   training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000 and
@@ -511,7 +515,8 @@ done.
   for review. The 12,000-step arm with the accepted schedule keeps 194,832 Gaussians, and its
   LPIPS falls to 0.709 while PSNR rises to 11.82. It is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016steps12k)
-  too. The native frame arms still run.
+  too. The native 3840 by 2160 scene and cache passed on December 15, and the two native arms
+  wait for a GPU with 20,000 MiB.
   [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
@@ -893,7 +898,8 @@ done.
 
 - [WAIT] Use measured batch costs to refine resource sizing and input reuse. The full CPU
   compositor reached a cgroup peak near 8.0 GB on 2.86 GB of source splats. Its resident memory
-  at that size is about 2.4 GB, by the [memory rule](tools/README.md#memory).
+  at that size is about 2.4 GB, by the [memory rule](tools/README.md#memory). Wait: on December
+  15 we put visual quality first, so the cache profile below waits.
   - [x] Keep CPU tool parallelism, actual cgroup budgets and GPU idle spans in each stage
         receipt. The cohort receipt has a `resources` object with the CPU budget, the measured
         CPU parallelism, the memory limit and peak, and the anonymous and file bytes. The
