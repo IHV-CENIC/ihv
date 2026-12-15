@@ -151,9 +151,7 @@ def _started_gpu_pod(
     ``restarted_after``, the running container replaced one that started first.
     """
     pod = _unstarted_gpu_pod(job, waited=2000, mounted_after=40)
-    scheduled = datetime.fromisoformat(
-        pod["status"]["conditions"][0]["lastTransitionTime"].replace("Z", "+00:00")
-    )
+    scheduled = datetime.fromisoformat(pod["status"]["conditions"][0]["lastTransitionTime"])
 
     def stamp(offset: int) -> str:
         return (scheduled + timedelta(seconds=offset)).strftime("%Y-%m-%dT%H:%M:%SZ")

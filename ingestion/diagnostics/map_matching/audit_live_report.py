@@ -64,7 +64,7 @@ def _continuation_pacific_days(candidate: dict[str, Any]) -> set[str] | None:
             value = contribution.get(key)
             if not value:
                 return None
-            timestamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            timestamp = datetime.fromisoformat(str(value))
             if timestamp.tzinfo is None:
                 timestamp = timestamp.replace(tzinfo=_PACIFIC)
             days.add(timestamp.astimezone(_PACIFIC).date().isoformat())

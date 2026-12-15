@@ -20,3 +20,10 @@ Next step: if the test fails again, list the attributes of the stager output wit
 before the test removes it, and find the tar that ran. `COPYFILE_DISABLE=1` on the `tar` line
 of the stager is a candidate fix, but we change the stager only after a reproduction shows that
 it stops the entries.
+
+It failed again on December 15 at about 3:50 PM PST, in a full main-suite run with 8 workers in
+a slice worktree. Three tests failed. The output that we kept names two of them, both in
+`tests/splat/images/test_runtime_image.py`: `test_runtime_layer_follows_copy_semantics` and
+`test_runtime_layer_replaces_only_the_contents_of_its_output_folder`. We kept no failure text.
+The next full run in the same worktree passed all 8,966 tests, and a folder run of
+`tests/splat/images` with 8 workers passed. The failure comes only with full-suite load.

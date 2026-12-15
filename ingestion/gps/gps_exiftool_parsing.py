@@ -148,7 +148,7 @@ def parse_insta360_timed_gps_text(
             latitude = longitude = None
             normalized = re.sub(r"^(\d{4}):(\d{2}):(\d{2})", r"\1-\2-\3", value)
             try:
-                parsed = datetime.fromisoformat(normalized.replace("Z", "+00:00"))
+                parsed = datetime.fromisoformat(normalized)
                 if parsed.tzinfo is not None:
                     timestamp = parsed.astimezone(timezone.utc).isoformat()
             except ValueError:

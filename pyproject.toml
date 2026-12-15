@@ -53,7 +53,9 @@ exclude = [
 
 [tool.ruff.lint]
 # Be conservative by default; expand if you want stricter linting.
-select = ["E", "F"]
+# FURB162: Python 3.11 and later read a final "Z" in fromisoformat. The per-file ignores
+# name the files that can still run on Python 3.10.
+select = ["E", "F", "FURB162"]
 
 [tool.ruff.lint.per-file-ignores]
 "notebooks/workflows/s3_ihv_cenic_workflow.ipynb" = ["E501"]
@@ -64,6 +66,11 @@ select = ["E", "F"]
 "notebooks/workflows/ultralytics_yolov8_quickstart_workflow.ipynb" = ["E501"]
 "notebooks/workflows/sam3_training_inference_workflow.ipynb" = ["E501"]
 "k8s/*.py" = ["E402"]
+# Readers can download this notebook and run it with an older Python, and a cell explains
+# the "Z" replacement.
+"notebooks/sensor-notebooks/influx-private-sensor-export.ipynb" = ["FURB162"]
+# The Splat trainer runtime image runs this module with Python 3.10 (cp310 gsplat wheel).
+"ingestion/workflows/splat_execution_budget.py" = ["FURB162"]
 
 [tool.ruff.format]
 line-ending = "auto"

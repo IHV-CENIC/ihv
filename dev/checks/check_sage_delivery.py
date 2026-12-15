@@ -163,7 +163,7 @@ def check_delivery(
                 failures["missing_source_identity"] += 1
             report["records_with_units"] += bool(meta.get("units"))
             try:
-                timestamp = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+                timestamp = datetime.fromisoformat(row["timestamp"])
                 if timestamp.tzinfo is None or not (window_start <= timestamp <= window_end):
                     raise ValueError("Timestamp outside the requested window")
                 timestamps.append(timestamp)

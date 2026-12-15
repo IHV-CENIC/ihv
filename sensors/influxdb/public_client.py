@@ -70,8 +70,8 @@ def load_public_readings(
     Raises:
         ValueError: The selection or returned public contract is invalid.
     """
-    left = datetime.fromisoformat(start.replace("Z", "+00:00"))
-    right = datetime.fromisoformat(stop.replace("Z", "+00:00"))
+    left = datetime.fromisoformat(start)
+    right = datetime.fromisoformat(stop)
     if left.tzinfo is None or right.tzinfo is None:
         raise ValueError("Public readings require timezone-aware timestamps.")
     if not timedelta(0) < right - left <= timedelta(days=31):

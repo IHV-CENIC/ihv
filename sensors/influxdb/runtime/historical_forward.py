@@ -33,7 +33,7 @@ TABLE = "telemetry.bridge_points"
 
 
 def _stamp(value):
-    result = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    result = datetime.fromisoformat(value)
     if result.tzinfo is None:
         raise ValueError("Timestamp requires an explicit timezone")
     return result.astimezone(timezone.utc)

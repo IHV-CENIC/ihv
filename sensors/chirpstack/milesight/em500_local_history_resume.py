@@ -86,9 +86,7 @@ def resume_fleet_history(
     results = report.get("results")
     if not isinstance(results, list):
         raise ValueError("History-verification report is missing its results list")
-    capture_started_at = datetime.fromisoformat(
-        str(report["recorded_at"]).replace("Z", "+00:00")
-    )
+    capture_started_at = datetime.fromisoformat(str(report["recorded_at"]))
     finalized = [history_comparison.finalize_history_result(item) for item in results]
     pending = [
         item

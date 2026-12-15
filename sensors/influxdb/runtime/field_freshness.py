@@ -68,7 +68,7 @@ def freshness_problems(
         if key not in expected:
             continue
         try:
-            stamp = datetime.fromisoformat(row["_time"].replace("Z", "+00:00"))
+            stamp = datetime.fromisoformat(row["_time"])
             if stamp.tzinfo is None or stamp > now:
                 raise ValueError("Invalid source timestamp.")
         except (KeyError, ValueError):

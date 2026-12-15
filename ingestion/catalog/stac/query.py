@@ -145,7 +145,7 @@ def parse_catalog_time(value: str, field: str) -> datetime:
     """
 
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return datetime.fromisoformat(value)
     except ValueError as exc:
         raise ValidationError(f"{field} must be an ISO-8601 timestamp") from exc
 

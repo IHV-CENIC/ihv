@@ -41,9 +41,9 @@ def main(argv: list[str] | None = None) -> int:
     if options.lease:
         lease = json.loads(kubectl("get", "lease", options.lease, "-o", "json"))
         s = lease["spec"]
-        expiry = datetime.datetime.fromisoformat(
-            s["renewTime"].replace("Z", "+00:00")
-        ) + datetime.timedelta(seconds=s["leaseDurationSeconds"])
+        expiry = datetime.datetime.fromisoformat(s["renewTime"]) + datetime.timedelta(
+            seconds=s["leaseDurationSeconds"]
+        )
         if expiry >= datetime.datetime.now(datetime.UTC):
             raise ValueError("Lease has not expired")
     job = {

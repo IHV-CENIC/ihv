@@ -109,7 +109,7 @@ def parse_rfc3339_utc(value: str) -> datetime:
         ValueError: If :meth:`datetime.fromisoformat` rejects the timestamp.
     """
 
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    return datetime.fromisoformat(value).astimezone(timezone.utc)
 
 
 def parse_rfc3339_ns(value: str) -> tuple[datetime, int]:
@@ -140,9 +140,9 @@ def parse_rfc3339_ns(value: str) -> tuple[datetime, int]:
     if match is None:
         raise ValueError(f"invalid RFC 3339 timestamp: {value!r}")
     fraction = (match.group("fraction") or "").ljust(9, "0")
-    zone = match.group("zone")
-    zone_text = "+00:00" if zone == "Z" else zone
-    parsed = datetime.fromisoformat(f"{match.group('prefix')}.{fraction[:6]}{zone_text}")
+    parsed = datetime.fromisoformat(
+        f"{match.group('prefix')}.{fraction[:6]}{match.group('zone')}"
+    )
     utc = parsed.astimezone(timezone.utc)
     return utc, int(utc.timestamp()) * 1_000_000_000 + int(fraction)
 
@@ -160,7 +160,7 @@ def parse_aware_rfc3339_utc(value: str) -> datetime:
         ValueError: If the timestamp is invalid or lacks timezone information.
     """
 
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    parsed = datetime.fromisoformat(value)
     if parsed.tzinfo is None:
         raise ValueError("timestamps must include a timezone")
     return parsed.astimezone(timezone.utc)

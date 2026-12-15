@@ -296,7 +296,7 @@ from(bucket: "{b}")
                     p = p.strip()
                     if p.startswith("20") and "T" in p and p.endswith("Z"):
                         try:
-                            stamps.append(datetime.fromisoformat(p.replace("Z", "+00:00")))
+                            stamps.append(datetime.fromisoformat(p))
                         except ValueError:
                             pass
             if not stamps:

@@ -65,7 +65,7 @@ def validate_timestamp(field: str, value: str) -> None:
     """
 
     try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
+        datetime.fromisoformat(value)
     except ValueError as exc:
         raise ValidationError(f"{field} must be an ISO-8601 timestamp") from exc
 

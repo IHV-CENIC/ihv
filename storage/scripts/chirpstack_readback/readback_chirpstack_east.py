@@ -210,8 +210,8 @@ class _Cluster:
             raise ValueError("Native readback image differs from its pinned digest")
         if native_pod["status"]["phase"] != "Succeeded":
             raise ValueError("Native readback Pod did not succeed")
-        start = datetime.fromisoformat(job["status"]["startTime"].replace("Z", "+00:00"))
-        finish = datetime.fromisoformat(job["status"]["completionTime"].replace("Z", "+00:00"))
+        start = datetime.fromisoformat(job["status"]["startTime"])
+        finish = datetime.fromisoformat(job["status"]["completionTime"])
         if (finish - start).total_seconds() >= 900:
             raise ValueError("Native readback exceeded the original deadline")
         result = json.loads(log)

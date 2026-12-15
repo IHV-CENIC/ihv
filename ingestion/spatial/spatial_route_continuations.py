@@ -293,7 +293,7 @@ def _parse_timestamp(value: str) -> datetime | None:
     """Parse a timestamp and normalize it to Pacific local time."""
 
     try:
-        timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        timestamp = datetime.fromisoformat(value)
     except ValueError:
         return None
     if timestamp.tzinfo is None:

@@ -88,12 +88,19 @@ the decision it needs.
 14. [SKIP] Hash compact JSON through `canonical_json_bytes`. Blocker: five small sites, and the
     helper refuses NaN where the copies accept it. Two of the sites are in images whose lists
     do not stage the helper.
-15. [ ] One HTTP helper for the InfluxDB API, runtime, and rehearsal code. The three copies
-        differ in errors, timeouts, and TLS, and the runtime image stages its files flat.
+15. [SKIP] One HTTP helper for the InfluxDB API, runtime, and rehearsal code. Blocker: the
+    copies differ in behavior. The operator helper uses the sensors transport with TLS
+    contexts. The runtime helper raises `RuntimeError` and returns `{}` for an empty body. The
+    rehearsal helper raises `URLError` and returns `None`. Callers catch these errors.
 16. [WAIT] Keep package paths in the images that copy modules flat (s3-mirror, InfluxDB
     runtime, credential containment, notebook generation). Then 37 modules can drop the two-way
     import (`if TYPE_CHECKING or __package__:` and a flat `import`). Wait: our decision,
     because each image needs a rebuild and its Jobs and CronJobs need a new command path.
+17. [x] Remove the dead `"Z"` replacement before `datetime.fromisoformat` (slice 5). Python
+        3.11 and later read a final `Z` themselves. Ruff rule FURB162 now guards it. Two files
+        keep the replacement: the private sensor-export notebook, which readers can run on an
+        older Python, and `splat_execution_budget.py`, which the Splat trainer image runs with
+        Python 3.10.
 
 ### Deletion candidates (need our approval)
 
@@ -136,10 +143,21 @@ the decision it needs.
   suffixes, with values that we took from the old code. 2,355 ingestion tests, 309 Dagster
   tests, and the Mypy gate passed.
 
+- Slice 5: Ruff fixed 26 sites, and we removed the same step from `parse_rfc3339_ns` by hand.
+  Both forms gave the same result for 15 edge cases on Python 3.14, including nanosecond,
+  space-separated, and invalid stamps. Each changed site takes a string, or catches `TypeError`
+  too. A check of each image base found the Splat trainer on Python 3.10 (its gsplat wheel is
+  `cp310`), and its idle guard calls `api_time` on API server stamps. We kept that file and
+  gave it a per-file ignore with the reason.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
   mirror modules.
 - Dagster (slice 4): the image copies all of `ingestion/`, so its next build takes the new
   suffix owner.
+- Slice 5 changes code in the Dagster, operations, sort-unsorted, sensor-ingestion, collector,
+  reconciliation, ChirpStack local archive, InfluxDB runtime, public API, and sensor JupyterHub
+  images, and in the four Mac payloads that stage `common/values/time_helpers.py`. The results
+  stay the same, so no image or Mac payload needs a rebuild before its next routine one.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

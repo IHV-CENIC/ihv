@@ -47,9 +47,7 @@ def resume_device_status(
 
     client = ChirpStackClient(settings)
     report = clone_json_object(pending)
-    started_at = datetime.fromisoformat(
-        str(report["capture_started_at"]).replace("Z", "+00:00")
-    )
+    started_at = datetime.fromisoformat(str(report["capture_started_at"]))
     events = client.stream_device_events(str(report["dev_eui"]), timeout=capture_timeout)
     return status_stream.capture_status_stream(
         client=client,

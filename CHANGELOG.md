@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- The `.replace("Z", "+00:00")` step before `datetime.fromisoformat` is gone from 21 modules,
+  because Python 3.11 and later read a final `Z` themselves. Ruff rule FURB162 now stops new
+  copies. The Splat trainer runs Python 3.10, so `splat_execution_budget.py` keeps the step,
+  and so does the private sensor-export notebook.
 - The capture-kind suffix sets have one owner. `metadata_file_contracts.py` holds the Insta360,
   video, image, and raster sets, and `MEDIA_EXTENSIONS` is built from them. The intake
   classifier, `media_kind()`, and the extractor plan read these sets, so a new suffix needs one

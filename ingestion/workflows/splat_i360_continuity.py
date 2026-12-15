@@ -104,7 +104,7 @@ def build_i360_continuity(clips: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 def _time(value):
     try:
-        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(str(value))
         return parsed.astimezone(UTC) if parsed.tzinfo is not None else None
     except ValueError:
         return None
