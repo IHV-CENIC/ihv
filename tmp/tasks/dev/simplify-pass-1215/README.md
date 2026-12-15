@@ -20,7 +20,10 @@ itself.
   scripts.
 - A read-only survey of `k8s/`, `sensors/`, `security/`, `dev/`, and `map/` gave candidates 4
   to 7 and the deletion candidate. Two other surveys stopped at the usage limit, so we surveyed
-  the Mac support and watchdog code ourselves.
+  the Mac support and watchdog code ourselves. After the reset, a survey of `ingestion/`
+  (without `ingestion/workflows/`), `vision/`, `gis/`, `notebooks/`, and the InfluxDB and
+  ThingsBoard code gave candidates 10 to 16. We checked each claim in the code before we used
+  it.
 - The Splat session edits `splat/` and `ingestion/workflows/` many times a day, so this pass
   leaves those folders alone.
 - Baseline at `acdc9b70`: 7,330 main tests passed, 9 were skipped, and 2 failed. 309 Dagster
@@ -62,11 +65,35 @@ the decision it needs.
        two of them used its private helpers. `shared_media_records.py` now owns those names and
        helpers with public names. The verification module keeps the proof merge, the relay, and
        the readers (604 lines). s3-mirror image.
-8. [ ] Split `k8s/nodes/cluster_node_exclusions.py` (653 lines) by role. The operations image
-       runs the file alone, so its Dockerfile and the review CronJob must change too.
+8. [SKIP] Split `k8s/nodes/cluster_node_exclusions.py` (653 lines) by role. Blocker: the file
+   is one registry with one command line. The operations image and the Splat node policy script
+   run it as one file. A split adds image files and changes the review CronJob command, and the
+   interface does not get smaller.
 9. [x] The `storage/macos` file table in `storage/README.md` named 19 of 32 files (slice 2). It
        now names the ChirpStack backup agents and scripts, the checksum audit, the bisync
        template, and the two mirror scripts.
+10. [SKIP] One owner for Kubernetes Job create, adopt, and state reads (five modules). Blocker:
+    the five owners differ in meaning. The ODM batch reads the failed and succeeded counts, and
+    the semantic launcher reads the Job conditions. On a conflict, one returns no UID and
+    another adopts the Job after a UID check. One owner would change one of these behaviors.
+11. [x] One owner for the capture-kind suffix sets (slice 4). The intake classifier,
+        `media_kind()`, and the extractor plan each listed the same video, image, and raster
+        suffixes. `MEDIA_EXTENSIONS` listed them a fourth time.
+12. [SKIP] The two exiftool GPS passes in `sorter/gps_exiftool.py` and
+    `media/gps_evidence/embedded_local.py`. Blocker: the commands and parsers differ. They
+    share only the accepted return codes and one length comparison.
+13. [SKIP] The two per-set report caches. Blocker: the intake cache uses the shared report
+    helpers for its load and write. Its path rule keeps its own hash and layout, so existing
+    caches stay valid.
+14. [SKIP] Hash compact JSON through `canonical_json_bytes`. Blocker: five small sites, and the
+    helper refuses NaN where the copies accept it. Two of the sites are in images whose lists
+    do not stage the helper.
+15. [ ] One HTTP helper for the InfluxDB API, runtime, and rehearsal code. The three copies
+        differ in errors, timeouts, and TLS, and the runtime image stages its files flat.
+16. [WAIT] Keep package paths in the images that copy modules flat (s3-mirror, InfluxDB
+    runtime, credential containment, notebook generation). Then 37 modules can drop the two-way
+    import (`if TYPE_CHECKING or __package__:` and a flat `import`). Wait: our decision,
+    because each image needs a rebuild and its Jobs and CronJobs need a new command path.
 
 ### Deletion candidates (need our approval)
 
@@ -74,6 +101,11 @@ the decision it needs.
   `publish_image_directory_chunks.sh`, its Dockerfile and source list, and the
   `push-image-from-pod` Job and RBAC. Since `84613d01` on December 13, Kaniko pushes each image
   itself, and no build writes the image tar that this path reads.
+- Old diagnostics with no reference outside the September incident notes:
+  `notebooks/diagnostics/sensor_export/{run-notebook,verify-exports,prepare-hub-release}.py`
+  and `sensors/thingsboard/diagnostics/weather_gov_investigation/`. The survey named 38
+  diagnostics files, but tests read the ThingsBoard fleet recovery scripts and
+  `startup/verify_retries.py`, and the README documents two release helpers.
 
 ## Progress
 
@@ -98,8 +130,16 @@ the decision it needs.
   the image build check does. 1,038 recovery, image list, and image build tests and the Mypy
   gate passed.
 
+- Slice 4: `metadata_file_contracts.py` owns the four capture-kind sets, and `MEDIA_EXTENSIONS`
+  is their union with `.ply`, without the DJI `.lrf` proxy. The extractor plan names its one
+  gap: it skips the Insta360 `.lrv` proxy. A new test pins the extractor tools for eight
+  suffixes, with values that we took from the old code. 2,355 ingestion tests, 309 Dagster
+  tests, and the Mypy gate passed.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
   mirror modules.
+- Dagster (slice 4): the image copies all of `ingestion/`, so its next build takes the new
+  suffix owner.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

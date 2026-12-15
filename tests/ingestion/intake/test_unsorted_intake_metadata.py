@@ -24,7 +24,11 @@ def test_metadata_file_contracts_are_separate_from_report_payload_construction()
         "media_kind",
     }
     assert set(metadata_file_contracts.__all__) == moved_names | {
+        "I360_EXTENSIONS",
+        "IMAGE_EXTENSIONS",
         "PRIMARY_MEDIA_KINDS",
+        "RASTER_EXTENSIONS",
+        "VIDEO_EXTENSIONS",
         "is_primary_media_file",
     }
     assert moved_names.isdisjoint(metadata_report_files.__dict__)
@@ -38,6 +42,30 @@ def test_metadata_file_contracts_are_separate_from_report_payload_construction()
         assert name not in metadata_report_files.__dict__
     for name in ("Callable", "Collection", "Path"):
         assert name not in metadata_file_contracts.__dict__
+
+
+@pytest.mark.parametrize(
+    ("suffix", "media_tools", "sidecar_tools"),
+    [
+        (".jpg", ["exiftool"], ["exiftool"]),
+        (".arw", ["exiftool"], ["exiftool"]),
+        (".insv", ["exiftool", "ffprobe"], []),
+        (".lrv", [], []),
+        (".lrf", ["exiftool", "ffprobe"], []),
+        (".mp4", ["exiftool", "ffprobe"], []),
+        (".tif", ["exiftool", "gdalinfo", "rasterio"], ["exiftool", "gdalinfo", "rasterio"]),
+        (".ply", [], []),
+    ],
+)
+def test_extractor_plan_follows_the_capture_kinds(
+    suffix: str, media_tools: list[str], sidecar_tools: list[str]
+) -> None:
+    """The plan reads images, rasters, and full videos, and skips the Insta360 `.lrv` proxy."""
+
+    assert [item["tool"] for item in extraction_requirements(suffix, "media")] == media_tools
+    assert [
+        item["tool"] for item in extraction_requirements(suffix, "sidecar")
+    ] == sidecar_tools
 
 
 def test_primary_media_files_exclude_sidecars_and_nonvisual_kinds() -> None:

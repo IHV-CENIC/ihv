@@ -11,24 +11,23 @@ from pathlib import Path as _Path
 from typing import Any as _Any
 
 
-MEDIA_EXTENSIONS = {
-    ".arw",
-    ".dng",
-    ".heic",
-    ".heif",
-    ".hif",
-    ".insv",
-    ".jpeg",
-    ".jpg",
-    ".lrv",
-    ".m4v",
-    ".mov",
-    ".mp4",
-    ".png",
-    ".ply",
-    ".tif",
-    ".tiff",
-}
+# Capture kinds by suffix. The intake classifier, the report media kind, and the extractor
+# plan all read these sets.
+I360_EXTENSIONS = frozenset({".insv", ".lrv"})
+VIDEO_EXTENSIONS = frozenset({".lrf", ".m4v", ".mov", ".mp4"})
+IMAGE_EXTENSIONS = frozenset(
+    {".arw", ".dng", ".heic", ".heif", ".hif", ".jpeg", ".jpg", ".png"}
+)
+RASTER_EXTENSIONS = frozenset({".tif", ".tiff"})
+# Report media is each capture kind and the `.ply` point cloud. The DJI `.lrf` proxy is
+# media only where a caller adds it, as unsorted intake does.
+MEDIA_EXTENSIONS = (
+    I360_EXTENSIONS
+    | (VIDEO_EXTENSIONS - {".lrf"})
+    | IMAGE_EXTENSIONS
+    | RASTER_EXTENSIONS
+    | {".ply"}
+)
 SIDECAR_EXTENSIONS = {
     ".csv",
     ".db",
@@ -100,14 +99,11 @@ def media_kind(
         The canonical ``video``, ``image``, ``raster``, ``point_cloud``, or ``metadata`` kind.
     """
 
-    if (
-        ext in {".insv", ".lrf", ".lrv", ".m4v", ".mov", ".mp4"}
-        or ext in extra_video_extensions
-    ):
+    if ext in I360_EXTENSIONS or ext in VIDEO_EXTENSIONS or ext in extra_video_extensions:
         return "video"
-    if ext in {".arw", ".dng", ".heic", ".heif", ".hif", ".jpeg", ".jpg", ".png"}:
+    if ext in IMAGE_EXTENSIONS:
         return "image"
-    if ext in {".tif", ".tiff"}:
+    if ext in RASTER_EXTENSIONS:
         return "raster"
     if ext == ".ply":
         return "point_cloud"
@@ -131,10 +127,14 @@ def is_primary_media_file(file_record: _Mapping[str, _Any]) -> bool:
 
 
 __all__ = [
+    "I360_EXTENSIONS",
+    "IMAGE_EXTENSIONS",
     "MEDIA_EXTENSIONS",
     "PRIMARY_MEDIA_KINDS",
+    "RASTER_EXTENSIONS",
     "SIDECAR_EXTENSIONS",
     "TEXT_SIDECAR_EXTENSIONS",
+    "VIDEO_EXTENSIONS",
     "SidecarLoader",
     "extension",
     "file_role",

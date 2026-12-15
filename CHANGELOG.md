@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- The capture-kind suffix sets have one owner. `metadata_file_contracts.py` holds the Insta360,
+  video, image, and raster sets, and `MEDIA_EXTENSIONS` is built from them. The intake
+  classifier, `media_kind()`, and the extractor plan read these sets, so a new suffix needs one
+  edit. The extractor plan still skips the Insta360 `.lrv` proxy, and a test pins that gap.
 - The shared-media mirror has one record-format module. `shared_media_records.py` owns the
   control folder name, the run and digest patterns, the session name, the safe path check, and
   the JSON-line row helpers. Six mirror modules took these from the verification module before,

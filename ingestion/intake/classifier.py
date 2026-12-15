@@ -6,14 +6,16 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from ingestion.contracts.metadata_file_contracts import (
+    I360_EXTENSIONS,
+    IMAGE_EXTENSIONS,
+    RASTER_EXTENSIONS,
+    VIDEO_EXTENSIONS,
+)
 from ingestion.contracts.source_normalization import normalize_source
 from ingestion.contracts.sorted_media_scan_contracts import SortedMediaSet
 from ingestion.storage.sorted_paths import parse_sorted_set_path
 
-I360_EXTENSIONS = {".insv", ".lrv"}
-VIDEO_EXTENSIONS = {".lrf", ".m4v", ".mp4", ".mov"}
-IMAGE_EXTENSIONS = {".arw", ".dng", ".heic", ".heif", ".hif", ".jpeg", ".jpg", ".png"}
-RASTER_EXTENSIONS = {".tif", ".tiff"}
 THREE_D_EXTENSIONS = {".ply", ".las", ".laz", ".splat", ".ksplat"}
 COLMAP_MODEL_EXTENSIONS = {".bin", ".db", ".ini"}
 MULTISPECTRAL_TOKENS = ("_ms_", "_nir", "_re", "multispectral")

@@ -5,6 +5,16 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from ingestion.contracts.metadata_file_contracts import (
+    I360_EXTENSIONS,
+    IMAGE_EXTENSIONS,
+    RASTER_EXTENSIONS,
+    VIDEO_EXTENSIONS,
+)
+
+# The plan reads full videos only. It skips the low-resolution Insta360 `.lrv` proxy.
+_EXTRACTED_VIDEO_EXTENSIONS = (I360_EXTENSIONS | VIDEO_EXTENSIONS) - {".lrv"}
+
 
 def extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
     """List the metadata extraction steps needed for a file type.
@@ -18,7 +28,7 @@ def extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
     """
 
     requirements: list[dict[str, str]] = []
-    if extension in {".arw", ".dng", ".heic", ".heif", ".hif", ".jpeg", ".jpg", ".png"}:
+    if extension in IMAGE_EXTENSIONS:
         requirements.append(
             _extraction_requirement(
                 "exiftool",
@@ -26,7 +36,7 @@ def extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
                 "image EXIF/XMP metadata, capture time, GPS, camera model",
             )
         )
-    if role == "media" and extension in {".insv", ".lrf", ".m4v", ".mov", ".mp4"}:
+    if role == "media" and extension in _EXTRACTED_VIDEO_EXTENSIONS:
         requirements.extend(
             [
                 _extraction_requirement(
@@ -41,7 +51,7 @@ def extraction_requirements(extension: str, role: str) -> list[dict[str, str]]:
                 ),
             ]
         )
-    if extension in {".tif", ".tiff"}:
+    if extension in RASTER_EXTENSIONS:
         requirements.extend(
             [
                 _extraction_requirement(
