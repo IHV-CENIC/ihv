@@ -7,6 +7,11 @@
   accepted B North stitch, stella_vslam keeps scale only within short runs: its best per-minute
   GPS fit is 5.30 m against 1.34 m for the 234-position stitch, and the whole video kept 58 of
   2,260 frames. Larger frames and more keypoints did not help, so we stop tuning it.
+- The repo Splat runtime `splat-trainer@sha256:c317896f…` reproduces the skyline control
+  `bnorthi360compactskysil2k` from the custom image `ff0270d0`, with `SPLAT_SKY_LOSS_JSON` and
+  `SPLAT_RESET_HOLDOFF=379`. PSNR is 10.61 against 10.59, LPIPS 0.791 against 0.792, held-out
+  sky opacity 1.78% against 1.65%, and skyline RGB PSNR 8.91 against 8.92. So the custom image
+  is no longer needed for the sky loss.
 - Added the drone detail trial `pdetailx004y016steps12k` to the viewer. It trains the same core
   and views for 12,000 steps on the accepted schedule, which stops splitting at step 2,000. It
   keeps 194,832 Gaussians, and held-out LPIPS falls from 0.790 to 0.709 while PSNR rises from

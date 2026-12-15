@@ -233,18 +233,23 @@ done.
         views, with Pillow. `bind_training_inputs` checks each view and person mask against
         `masks.json` and writes the scene `manifest.json` that the trainer runtime reads.
   - [ ] Training cache and sky masks, with the mask model and threshold as parameters.
-  - [/] The silhouette sky loss as a trainer option in the repo image, in place of the custom
-    image `splat-trainer@ff0270d0`. The runtime module `sky_losses.py` adds the verified sky
-    term and the two silhouette terms to `ns-train` when `SPLAT_SKY_LOSS_JSON` names the mask
-    overlay. Each weight and band width is a parameter, and the defaults are the skyline
-    control values. The runtime image `splat-trainer@sha256:1ed793e1…` passes the CPU check:
-    the sky alpha loss is 0.025, sky gradients are positive and foreground gradients are
-    negative. The control also used a 379-step pause of densification after each opacity reset,
-    so the runtime module `reset_holdoff.py` reads that pause from `SPLAT_RESET_HOLDOFF`.
-    Rebuild the runtime image with it, then repeat the `bnorthi360compactskysil2k` training
-    with that image. [Runtime record](../tmp/tasks/splat/sky-loss-runtime-1215/README.md)
+  - [x] The silhouette sky loss as a trainer option in the repo image, in place of the custom
+        image `splat-trainer@ff0270d0`. The runtime module `sky_losses.py` adds the verified
+        sky term and the two silhouette terms to `ns-train` when `SPLAT_SKY_LOSS_JSON` names
+        the mask overlay. Each weight and band width is a parameter, and the defaults are the
+        skyline control values. The runtime image `splat-trainer@sha256:1ed793e1…` passes the
+        CPU check: the sky alpha loss is 0.025, sky gradients are positive and foreground
+        gradients are negative. The control also used a 379-step pause of densification after
+        each opacity reset, so the runtime module `reset_holdoff.py` reads that pause from
+        `SPLAT_RESET_HOLDOFF`. Done December 15. The repeat of `bnorthi360compactskysil2k` on
+        `splat-trainer@sha256:c317896f…` matches the custom image: PSNR 10.61 against 10.59,
+        LPIPS 0.791 against 0.792, held-out sky opacity 1.78% against 1.65%, and skyline RGB
+        PSNR 8.91 against 8.92.
+        [Runtime record](../tmp/tasks/splat/sky-loss-runtime-1215/README.md)
   - [ ] A training profile under `splat/configs`, with the scene slug from the capture identity
         and the variant. Give its trainer Job a scheduling wait apart from the run deadline.
+        Set the sky loss `image_root` to the folder that `ns-train` reads, such as
+        `input/images_2` at downscale factor 2.
 
 - [x] Separate the scheduling wait from the run deadline of Splat Jobs, so that time in the GPU
       queue does not shorten a run. The Pod deadline bounds the run from the Pod's start on a
