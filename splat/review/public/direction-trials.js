@@ -354,6 +354,38 @@ export const directionTrials = {
       Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
     },
   },
+  bnorthi360mergedsevengpsr8: {
+    bytes: 18086384,
+    label:
+      "i360 \u00b7 seven merged OpenSfM pieces \u00b7 375 s of the video \u00b7 GPS bend fit \u00b7 8 m reach \u00b7 SPZ",
+    steps: "2,000",
+    size: "17.2",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-15",
+    splatCreatedAt: "2026-12-15T19:55:56Z",
+    file: "data/experiments/bnorthi360mergedsevengpsr8-5d0a18969588cc193a2642b8a5603194ecf5ff5713900710798db4ee74d4a3a6.spz",
+    parameters:
+      "i360 \u00b7 fifteen windows of seven pieces \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge within 8 m",
+    publication: "experiment",
+    description:
+      "The seven-piece merge with an 8 m reach: each Gaussian also needs an owned camera position within 8 m in XY. In 13 of the 15 windows, 99% of the Gaussians lie within 4.4 m of a camera. The reach removes 19,801 of 1,046,831 Gaussians, nearly all from the far ends of the strip: 12,273 from the last window of piece 2 and 7,185 from the fourth window of piece 3. Compare with the merge without a reach, and check that the far trees and blobs at the ends are gone while the rows stay whole.",
+    warning: "Merge for review. The whole video is still in progress.",
+    cameraFrame: "bnorthi360mergedp3",
+    overview: {
+      p: [-115, 32, 180],
+      target: [2.5, 32, 2.0],
+    },
+    source: "i360",
+    generation: {
+      Poses: "OpenSfM 1 m GPS prior \u00b7 COLMAP rig bundle adjustment",
+      "Sky mask": "SegFormer",
+      Training: "2,000 steps at 640 px for each window, seed 42, fixed camera poses",
+      Merge:
+        "Similarity fit to the OpenSfM poses \u00b7 cubic GPS bend fit per piece \u00b7 nearest owned camera position in XY within 8 m",
+      Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
+    },
+  },
   bnorthi360denseda3native2k: {
     bytes: 78393153,
     label: "i360 · 190-position stitch · Depth Anything 3 · 0.90 · 1280 px",

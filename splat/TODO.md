@@ -528,6 +528,9 @@ done.
     for review. All 15 trained windows of 7 pieces merge into one strip of about 161 m and 375
     seconds of the video, with 1,046,831 Gaussians in an 18 MB SPZ file,
     [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedsevengps)
+    for review. An 8 m reach in the merge drops the tree clusters and floaters at the strip
+    ends, 1.9% of the Gaussians, and keeps the rows whole,
+    [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedsevengpsr8)
     for review. 3 of the 5 windows with the 0.3 m prior hold for weak image support. Next,
     compare the DA3 piece-2 merge with `bnorthi360mergedp2`, and add pieces 5 and 7 to the
     whole merge when their windows train.

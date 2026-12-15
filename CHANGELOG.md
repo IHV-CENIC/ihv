@@ -13,6 +13,11 @@
   each of six retries stopped Qdrant and MCP again. MCP now has a 7,200-second readiness wait.
   A failure after both services return ends the Job without a retry, through a
   `podFailurePolicy` rule. The live CronJob has the change.
+- Added `bnorthi360mergedsevengpsr8` to the viewer, the seven-piece i360 merge with an 8 m
+  reach. The merge now can drop each Gaussian whose nearest camera is farther than a reach in
+  XY. In 13 of 15 windows, 99% of the Gaussians lie within 4.4 m of a camera. The 8 m reach
+  removes 1.9% of the Gaussians, the tree clusters and floaters at both ends of the strip.
+  [Release](tmp/tasks/splat/viewer-release-1215-reach/README.md)
 - Gave the Splat cohort step an optional `spz_version` parameter. With version 3, the step
   writes an SPZ copy of the composed PLY with the compositor's pinned SplatTransform, checks
   its header against the PLY, and puts it beside the PLY on the claim and in S3 under its own
