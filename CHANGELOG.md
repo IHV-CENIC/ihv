@@ -13,6 +13,13 @@
   each of six retries stopped Qdrant and MCP again. MCP now has a 7,200-second readiness wait.
   A failure after both services return ends the Job without a retry, through a
   `podFailurePolicy` rule. The live CronJob has the change.
+- Let the Splat viewer serve SPZ experiment files and added SPZ copies of the dense and middle
+  drone detail arms, `pdetailx004y016dense12kspz` and `pdetailx004y016mid12kspz`. SPZ holds the
+  same Gaussians in 11 times fewer bytes (38 MB against 435 MB for the dense arm), and each
+  copy shows within seconds. A Job converts the claim PLY with the viewer's pinned Spark 2.4.0
+  and refuses an SPZ whose header does not match the PLY. The download link keeps the served
+  format. [Release](tmp/tasks/splat/viewer-release-1215-spz/README.md),
+  [detail record](tmp/tasks/splat/drone-detail-1215/README.md)
 - Added the middle drone detail arm `pdetailx004y016mid12k` to the viewer. It trains the P July
   24 core x004-y016 for 12,000 steps with a densification threshold of 0.0012 and splitting
   until step 6,000, and exports 771,529 Gaussians in 191 MB. Its held-out LPIPS of 0.632 keeps

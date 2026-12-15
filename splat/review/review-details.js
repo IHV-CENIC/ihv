@@ -1,4 +1,4 @@
-import { splatSources } from "./review-catalog.js?v=6";
+import { splatSources } from "./review-catalog.js?v=7";
 
 export function splatDetailRows(trial) {
   const details = [
@@ -16,6 +16,13 @@ export function splatDetailRows(trial) {
     ...Object.entries(trial.generation || {}),
   ];
   return details.filter(([, value]) => value !== "" && value != null);
+}
+
+// The download keeps the extension of the served file, because experiments can be SPZ.
+export function splatDownload(trial, key) {
+  const format = trial.file.split(".").pop();
+  const name = [trial.block, trial.captureDate, key].filter(Boolean).join("-");
+  return { name: `${name}.${format}`, label: `Download ${format.toUpperCase()}` };
 }
 
 export function attachSplatDetails(section, trial) {

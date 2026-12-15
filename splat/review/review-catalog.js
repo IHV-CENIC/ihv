@@ -3,7 +3,7 @@ const columns = [
   ["captureDate", "Set capture date"],
   ["splatDate", "Splat date"],
   ["source", "Source"],
-  ["bytes", "PLY size"],
+  ["bytes", "File size"],
   ["parameters", "Splat parameters"],
 ];
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });

@@ -20,7 +20,7 @@ source archive that contains the viewer files and `splat/review/public/direction
 Apply `deployment.yaml` with the image digest. The public viewer serves trained exports. The
 SfM and camera path overlays are available in the local reviewer.
 
-Select a column heading to sort the table. Select a model to see its notes and metrics. **PLY
+Select a column heading to sort the table. Select a model to see its notes and metrics. **File
 size** shows MiB and sorts by byte count. Hover over a size to see the exact count. Use
 **Show** to filter published splats or experiments. The table scrolls at a fixed height. Drag
 the lower right corner to resize the floater. The current tab retains sort and size. Capture
@@ -47,8 +47,10 @@ verified export and checks an unsigned range read. A sibling `publication.json` 
 capture, size, and SHA-256. The asset report lists a splat only after its public receipt
 verifies, and it keeps the error of an approval that fails. Add the object to the public
 catalog after the report lists it. The publisher copies the source and does not move or delete
-it. Assets in `IHV/EXPERIMENTS/SPLATS/PUBLIC/` have the experiment label in the catalog. The
-current public catalog contains the accepted P July 24 composition and its review experiments.
+it. Assets in `IHV/EXPERIMENTS/SPLATS/PUBLIC/` are PLY or SPZ files named
+`<scene>-<sha256>.ply` or `<scene>-<sha256>.spz`, and they have the experiment label in the
+catalog. The download link keeps the format of the served file. The current public catalog
+contains the accepted P July 24 composition and its review experiments.
 
 ## Camera and panel state
 

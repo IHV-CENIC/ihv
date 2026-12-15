@@ -548,9 +548,12 @@ done.
   quarters of the dense gain, and from the close view its plants look fuller than in the
   12,000-step arm. It is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016mid12k)
-  for review. The 435 MB dense tile failed to load in 2 of 3 tries in the browser. Next, find a
-  smaller export of the denser arms, such as fewer spherical harmonic bands or a compressed
-  format that the viewer can read, so that detailed tiles fit a cohort. No drone run has used
+  for review. The 435 MB dense tile failed to load in 2 of 3 tries in the browser. SPZ, which
+  the viewer reads, holds the same Gaussians in 11 times fewer bytes: 38 MB for the dense arm
+  and 17 MB for the middle arm. Each SPZ shows within seconds, and the dense SPZ is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016dense12kspz)
+  for review next to its PLY. Next, give the repo tile publish step an SPZ format parameter,
+  and choose the middle or the dense profile for a cohort of SPZ tiles. No drone run has used
   DA3 or SegFormer: the drone loss mask is the support of the retained geometry. With the
   gimbal at -35 degrees, the frame tops show far terrain more than sky. A DA3 depth prior or a
   far-field mask is a candidate for more detail, and it needs a depth loss in the trainer.
