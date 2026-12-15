@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 import ingestion.dagster.reports.outputs as _dagster_outputs
-import ingestion.review.review_action_requests as _review_action_requests
+import ingestion.review.actions.requests as _review_action_requests
 from common.io.json_helpers import mapping_or_empty as _mapping
 
 

@@ -644,28 +644,31 @@ These focused owners implement the behavior in this document:
   coordination for those plans. Raw listing and pagination come from repository-wide
   `common.s3.cli` with the correction runtime's bounded CLI timeout options.
 - `review_queue.py` - operator-facing review routing.
-- `review_table_base_rows.py` - complete base evidence projection, including private GPS source
-  selection, inferred samples, coordinate formatting, timestamps, and duplicate cells.
-- `review_table_rows.py` - complete duplicate-aware row fan-out, private split admission,
-  identities and destinations, normal-row fallback, stable order, and source-row counts.
-- `review_table_split_cells.py` - split-candidate review-table columns, blank cells, and
-  section evidence serialization.
+- `ingestion/review/table/base_rows.py` - complete base evidence projection, including private
+  GPS source selection, inferred samples, coordinate formatting, timestamps, and duplicate
+  cells.
+- `ingestion/review/table/rows.py` - complete duplicate-aware row fan-out, private split
+  admission, identities and destinations, normal-row fallback, stable order, and source-row
+  counts.
+- `ingestion/review/table/split_cells.py` - split-candidate review-table columns, blank cells,
+  and section evidence serialization.
 - `review_decisions.py` and `review_sheet_decisions.py` - direct form normalization and typed
   editable-sheet action policy.
-- `review_actions.py` - complete workflow artifacts with private decision merging, candidate
-  amendment, metadata, stable filenames, and ordered report persistence.
-- `review_action_candidate_updates.py`, `review_action_split_sets.py`, and
-  `review_action_updates.py` - reviewed block destination mutation, safe split-child
-  materialization, and top-level decision routing.
+- `ingestion/review/actions/workflow.py` - complete workflow artifacts with private decision
+  merging, candidate amendment, metadata, stable filenames, and ordered report persistence.
+- `ingestion/review/actions/candidate_updates.py`, `ingestion/review/actions/split_sets.py`,
+  and `ingestion/review/actions/updates.py` - reviewed block destination mutation, safe
+  split-child materialization, and top-level decision routing.
 - `asset_organizer.py`, `approval/candidates.py`, `approval/rollback_operations.py`,
   `approval/manifests.py`, and `approval/workflow.py` - canonical destinations, forward copy
   plans, guarded rollback deletes, composed approval payloads, and manifest filesystem writes.
-- `review_action_copy_requests.py` - complete approved marker/copy/delete lifecycle, bounded
-  source-group concurrency, selection-complete deletion, and stable report assembly.
-- `review_action_copy_report.py` - pure copy result payloads and summary counts.
-- `review_action_rollback_requests.py`, `review_action_s3_operations.py`, and
-  `review_action_s3_transport.py` - rollback report execution, guarded mutations, and source
-  checks. `ingestion/storage/s3_clients.py` gives review actions their bounded client.
+- `ingestion/review/actions/copy_requests.py` - complete approved marker/copy/delete lifecycle,
+  bounded source-group concurrency, selection-complete deletion, and stable report assembly.
+- `ingestion/review/actions/copy_report.py` - pure copy result payloads and summary counts.
+- `ingestion/review/actions/rollback_requests.py`, `ingestion/review/actions/s3_operations.py`,
+  and `ingestion/review/actions/s3_transport.py` - rollback report execution, guarded
+  mutations, and source checks. `ingestion/storage/s3_clients.py` gives review actions their
+  bounded client.
 
 When behavior changes, update this document together with the owning module's tests and
 `map/TODO.md`.

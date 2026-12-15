@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.review import review_actions as workflow_owner
+from ingestion.review.actions import workflow as workflow_owner
 
-from ingestion.review import review_action_candidate_updates
-from ingestion.review import review_action_split_sets
-from ingestion.review import review_action_updates
-from ingestion.review.review_action_requests import ReviewActionWorkflowRequest
-from ingestion.review.review_action_updates import apply_review_actions
-from ingestion.review.review_actions import write_review_action_workflow
+from ingestion.review.actions import candidate_updates
+from ingestion.review.actions import split_sets as actions_split_sets
+from ingestion.review.actions import updates
+from ingestion.review.actions.requests import ReviewActionWorkflowRequest
+from ingestion.review.actions.updates import apply_review_actions
+from ingestion.review.actions.workflow import write_review_action_workflow
 from tests.support.map_ingestion_review_action_support import (
     intake_report,
     review_action_workflow_request,
@@ -72,18 +72,18 @@ def _split_ready_intake_report() -> dict[str, object]:
 def test_review_action_mutation_owners_are_direct() -> None:
     """The coordinator should expose no mutation or split compatibility surface."""
 
-    source = Path(review_action_updates.__file__).read_text(encoding="utf-8")
+    source = Path(updates.__file__).read_text(encoding="utf-8")
 
-    assert review_action_updates.__all__ == ["apply_review_actions"]
-    assert review_action_candidate_updates.__all__ == [
+    assert updates.__all__ == ["apply_review_actions"]
+    assert candidate_updates.__all__ == [
         "apply_block_override",
         "apply_route_override",
     ]
-    assert review_action_split_sets.__all__ == ["split_set_candidates"]
+    assert actions_split_sets.__all__ == ["split_set_candidates"]
     assert "def _apply_block_override" not in source
     assert "def _split_set_candidates" not in source
-    assert "build_split_candidate_plan" not in review_action_updates.__dict__
-    assert "review_path_segment" not in review_action_updates.__dict__
+    assert "build_split_candidate_plan" not in updates.__dict__
+    assert "review_path_segment" not in updates.__dict__
 
 
 def test_apply_review_actions_can_reject_and_override_block() -> None:

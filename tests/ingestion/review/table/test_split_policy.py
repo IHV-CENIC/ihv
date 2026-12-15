@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ingestion.review.review_queue import build_unsorted_review_queue
-from ingestion.review.review_table import build_unsorted_review_table
+from ingestion.review.table.artifacts import build_unsorted_review_table
 from tests.support.map_ingestion_review_table_support import split_payload_report
 
 

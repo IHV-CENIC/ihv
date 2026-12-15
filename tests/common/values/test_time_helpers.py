@@ -139,7 +139,7 @@ def test_compact_utc_artifact_rendering_has_one_shared_owner() -> None:
 
     consumers = (
         "k8s/failure_logging/persist_k8s_failure_logs.py",
-        "ingestion/review/review_action_alignment.py",
+        "ingestion/review/actions/alignment.py",
         "sensors/chirpstack/local_archive/install.py",
         "sensors/thingsboard/upgrade_backup/backup.py",
         "storage/scripts/preupload/reconcile_backup_before_upload.py",

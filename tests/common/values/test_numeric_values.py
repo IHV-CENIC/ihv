@@ -18,7 +18,7 @@ from ingestion.intake.split_candidates import (
 )
 from ingestion.media import i360_embedded_metadata
 from ingestion.odm.direct import batch_profiles
-from ingestion.review import review_table_rows
+from ingestion.review.table import rows
 from ingestion.sensors import influx_history
 from ingestion.sorter import set_reuse as sorter_set_reuse_refresh_policy
 from ingestion.sorting import sorted_split_candidate_plan
@@ -280,7 +280,7 @@ def test_map_count_consumers_use_repository_numeric_owners() -> None:
         assert getattr(consumer, attribute) is numeric_values.nonnegative_int_or_none
     for consumer in (
         filename_metadata,
-        review_table_rows,
+        rows,
         spatial_best_fit,
         split_candidate_policy,
         split_candidate_sections,

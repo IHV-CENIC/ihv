@@ -69,9 +69,9 @@ def test_operational_modules_do_not_restore_local_s3_uri_parsers() -> None:
         assert "def parse_s3_uri" not in source
 
     assert not (REPO_ROOT / "ingestion/s3_paths.py").exists()
-    review_operations = (
-        REPO_ROOT / "ingestion/review/review_action_s3_operations.py"
-    ).read_text(encoding="utf-8")
+    review_operations = (REPO_ROOT / "ingestion/review/actions/s3_operations.py").read_text(
+        encoding="utf-8"
+    )
     assert "def _bucket_from_s3_uri" not in review_operations
 
 
@@ -86,7 +86,7 @@ def test_operational_modules_reuse_shared_s3_uri_construction() -> None:
         "ingestion/media/gps_evidence/embedded_s3.py",
         "ingestion/media/extractor/s3_materialization.py",
         "ingestion/media/metadata_report_files.py",
-        "ingestion/review/review_action_candidate_updates.py",
+        "ingestion/review/actions/candidate_updates.py",
         "ingestion/storage/s3_text_objects.py",
         "ingestion/intake/single_block_source_grouping.py",
         "ingestion/sorting/mismatch/execution.py",

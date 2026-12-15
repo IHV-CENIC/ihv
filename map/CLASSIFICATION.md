@@ -79,10 +79,10 @@ artifacts from the unsorted-intake report:
 The production copy/tagging command consumes the approval manifest, rejects non-approved
 candidates and verifies source keys and ETags against the report. It rejects conflicting
 destinations and reuses destinations that meet the approved copy-matching policy.
-`ingestion.review.review_action_s3_destinations` owns matching rules, including explicit
-size-only reuse for duplicate-source moves. The review-actions Dagster job can also execute the
-rollback manifest as an explicit rollback request. Rollback verifies the original source object
-and ETag. It verifies that the destination copy exists and deletes destination copies only.
+`ingestion.review.actions.s3_destinations` owns matching rules, including explicit size-only
+reuse for duplicate-source moves. The review-actions Dagster job can also execute the rollback
+manifest as an explicit rollback request. Rollback verifies the original source object and
+ETag. It verifies that the destination copy exists and deletes destination copies only.
 
 For mixed-block captures, we can keep the set together by assigning one reviewed block, or use
 a split review action with multiple block IDs. Split actions generate one ready candidate per

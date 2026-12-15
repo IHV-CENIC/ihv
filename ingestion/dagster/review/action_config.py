@@ -12,7 +12,7 @@ from typing import Any as _Any
 from ingestion.dagster.config.artifact_config import (
     dagster_report_path as _dagster_report_path,
 )
-from ingestion.review.review_action_requests import (
+from ingestion.review.actions.requests import (
     ReviewActionWorkflowRequest as _ReviewActionWorkflowRequest,
 )
 

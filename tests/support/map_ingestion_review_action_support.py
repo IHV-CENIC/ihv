@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ingestion.review.review_action_requests import ReviewActionWorkflowRequest
+from ingestion.review.actions.requests import ReviewActionWorkflowRequest
 
 
 REVIEW_SHEET_HEADER = "review_action,reviewed_block_id,reviewed_by,review_notes,set_id"

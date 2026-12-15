@@ -7,7 +7,7 @@
       "sha256": "1f74cd2e7fa43eed919a79e931f55621b748577b434a70ba462e22b12cc9aa56"
     },
     {
-      "current_module": "ingestion.review.review_action_s3_destinations",
+      "current_module": "ingestion.review.actions.s3_destinations",
       "baseline_path": "map/ingestion/review/review_action_s3_destinations.py",
       "sha256": "299e09ecb54ac54b9471279c72decb08364324bd649f55c75a8e274f7163130d"
     },

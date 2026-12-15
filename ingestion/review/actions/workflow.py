@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ingestion.review.review_action_requests import (
+from ingestion.review.actions.requests import (
     ReviewActionWorkflowRequest as _ReviewActionWorkflowRequest,
 )
 from collections.abc import Mapping
@@ -19,15 +19,15 @@ from pathlib import Path
 from common.io.json_helpers import load_json_object, write_json
 from ingestion.review.review_decisions import parse_block_overrides, parse_set_id_list
 from ingestion.review.review_sheet_decisions import parse_review_sheet
-from ingestion.review.review_action_copy_requests import (
+from ingestion.review.actions.copy_requests import (
     run_copy_tagging_request as _run_copy_tagging_request,
 )
-from ingestion.review.review_action_rollback_requests import (
+from ingestion.review.actions.rollback_requests import (
     run_rollback_request as _run_rollback_request,
 )
 from ingestion.sorting.approval.manifests import build_sorting_rollback_plan
-from ingestion.review.review_action_updates import apply_review_actions
-from ingestion.review.review_action_alignment import (
+from ingestion.review.actions.updates import apply_review_actions
+from ingestion.review.actions.alignment import (
     write_review_action_alignment_artifacts,
 )
 from ingestion.sorting.approval.workflow import write_sorting_approval_manifest

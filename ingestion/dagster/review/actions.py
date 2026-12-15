@@ -12,7 +12,7 @@ from __future__ import annotations
 import os as _os
 from typing import Any
 
-from ingestion.review.review_actions import (
+from ingestion.review.actions.workflow import (
     write_review_action_workflow as _write_review_action_workflow,
 )
 from ingestion.storage.s3_report_artifacts import (

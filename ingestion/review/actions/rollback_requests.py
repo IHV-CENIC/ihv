@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from ingestion.review.review_action_s3_operations import (
+from ingestion.review.actions.s3_operations import (
     execute_rollback_operation as _execute_rollback_operation,
 )
 from ingestion.storage.s3_operation_reports import (

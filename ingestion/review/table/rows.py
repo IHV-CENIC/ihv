@@ -13,19 +13,19 @@ from ingestion.contracts.report_sets import (
     report_relative_set_path as _report_relative_set_path,
     report_set_id as _report_set_id,
 )
-from ingestion.review.review_table_base_rows import (
+from ingestion.review.table.base_rows import (
     build_base_review_row as _build_base_review_row,
 )
-from ingestion.review.review_table_split_cells import (
+from ingestion.review.table.split_cells import (
     SPLIT_REVIEW_TABLE_COLUMNS as _SPLIT_REVIEW_TABLE_COLUMNS,
     split_section_cells as _split_section_cells,
 )
-from ingestion.review.review_table_summary import (
+from ingestion.review.table.summary import (
     annotate_source_set_row_counts as _annotate_source_set_row_counts,
 )
 from ingestion.storage.prefixes import sorted_location_prefix as _sorted_location_prefix
 from collections import Counter
-from ingestion.review.review_table_cells import compact_json_cell as _compact_json_cell
+from ingestion.review.table.cells import compact_json_cell as _compact_json_cell
 from ingestion.spatial.spatial_kml import UGCS_ROUTE_BOUNDARY_TYPE
 from ingestion.spatial.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from ingestion.contracts.split_candidate_policy import SplitCandidatePolicy

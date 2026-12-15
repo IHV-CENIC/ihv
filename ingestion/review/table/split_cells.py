@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from ingestion.review.review_table_cells import compact_json_cell
+from ingestion.review.table.cells import compact_json_cell
 
 
 SPLIT_REVIEW_TABLE_COLUMNS = [

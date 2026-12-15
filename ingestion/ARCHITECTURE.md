@@ -163,14 +163,15 @@ sheet accepts approval, rejection, block override, or split decisions.
 audit reports. It defaults to dry-run behavior and must remain guarded when running against
 production media. `sorting.approval.candidates` owns candidate construction plus ordered
 approved-status selection shared by manifest summaries, rollback planning, copy requests, and
-local alignment. `review_action_copy_requests` owns approved selection, marker prerequisites
-and stable report assembly. `review_action_copy_execution` owns typed source groups, bounded
-concurrency, destination verification and conditional source deletion. Partial selections and
-failed copies keep their source objects. `review_action_rollback_requests` owns guarded
-rollback report execution. `review_actions` binds normalized decisions to amendment and
-metadata. It owns complete workflow artifacts, stable amended names, and report persistence
-order. General-purpose S3 uses a copy-then-delete move sequence. Bucket versioning makes the
-deletion recoverable but does not provide a separate move operation.
+local alignment. `ingestion.review.actions.copy_requests` owns approved selection, marker
+prerequisites and stable report assembly. `ingestion.review.actions.copy_execution` owns typed
+source groups, bounded concurrency, destination verification and conditional source deletion.
+Partial selections and failed copies keep their source objects.
+`ingestion.review.actions.rollback_requests` owns guarded rollback report execution.
+`ingestion.review.actions.workflow` binds normalized decisions to amendment and metadata. It
+owns complete workflow artifacts, stable amended names, and report persistence order.
+General-purpose S3 uses a copy-then-delete move sequence. Bucket versioning makes the deletion
+recoverable but does not provide a separate move operation.
 
 ## Execution, recovery, and failure boundaries
 

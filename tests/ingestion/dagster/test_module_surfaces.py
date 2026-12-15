@@ -473,5 +473,5 @@ def test_dagster_review_table_assets_use_the_canonical_writer_without_a_facade()
     ):
         source = Path(module_path).read_text(encoding="utf-8")
         assert "dagster_review_table_payloads" not in source
-        assert "from ingestion.review.review_table import" in source
+        assert "from ingestion.review.table.artifacts import" in source
         assert "write_unsorted_review_table_artifacts" in source

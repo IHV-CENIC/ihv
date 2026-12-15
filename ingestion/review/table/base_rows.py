@@ -22,8 +22,8 @@ from ingestion.contracts.report_sets import (
     report_relative_set_path as _report_relative_set_path,
     report_set_id as _report_set_id,
 )
-from ingestion.review.review_table_cells import compact_json_cell as _compact_json_cell
-from ingestion.review.review_table_split_cells import empty_split_cells as _empty_split_cells
+from ingestion.review.table.cells import compact_json_cell as _compact_json_cell
+from ingestion.review.table.split_cells import empty_split_cells as _empty_split_cells
 from ingestion.contracts.sorting_candidates import (
     sorting_candidate as _sorting_candidate,
     sorting_candidate_reasons as _sorting_candidate_reasons,

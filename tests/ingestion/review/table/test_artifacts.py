@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from ingestion.review.review_table import write_unsorted_review_table_artifacts
+from ingestion.review.table.artifacts import write_unsorted_review_table_artifacts
 from tests.support.map_ingestion_review_table_support import (
     duplicate_ready_report,
     review_report,

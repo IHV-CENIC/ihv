@@ -57,12 +57,12 @@ cases = [
         [(pair, {}) for pair in itertools.product(values, repeat=2)],
     ),
     (
-        "ingestion.review.review_action_s3_destinations",
+        "ingestion.review.actions.s3_destinations",
         "operation_size",
         [(({"size": v},), {}) for v in values],
     ),
     (
-        "ingestion.review.review_action_s3_destinations",
+        "ingestion.review.actions.s3_destinations",
         "destination_matches_source",
         [
             (({"ContentLength": a}, {"ContentLength": b}), {"expected_etag": ""})

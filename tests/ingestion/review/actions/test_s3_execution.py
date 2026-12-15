@@ -8,9 +8,9 @@ from typing import Any
 
 from botocore.exceptions import ClientError
 
-from ingestion.review import review_action_s3_operations as s3_operations
-from ingestion.review.review_action_copy_requests import run_copy_tagging_request
-from ingestion.review.review_action_rollback_requests import run_rollback_request
+from ingestion.review.actions import s3_operations
+from ingestion.review.actions.copy_requests import run_copy_tagging_request
+from ingestion.review.actions.rollback_requests import run_rollback_request
 
 
 def _single_operation_approval(

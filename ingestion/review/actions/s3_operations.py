@@ -2,7 +2,7 @@
 
 Callers decide which objects are safe to change. This module owns verified copy, source-delete,
 lineage-marker, and rollback side effects. ``ingestion.storage.s3_clients`` builds the client,
-and ``review_action_s3_transport`` inspects sources.
+and ``s3_transport`` inspects sources.
 """
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ from datetime import datetime
 from typing import Any, Mapping
 from urllib.parse import urlencode
 
-from ingestion.review import review_action_s3_transport as s3_transport
-from ingestion.review.review_action_s3_destinations import (
+from ingestion.review.actions import s3_transport
+from ingestion.review.actions.s3_destinations import (
     destination_matches_source,
     existing_destination_copy_state,
 )

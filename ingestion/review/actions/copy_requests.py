@@ -6,17 +6,17 @@ Storage operations, rollback and artifact persistence keep independent owners.""
 
 from __future__ import annotations
 from typing import Any, Mapping
-from ingestion.review.review_action_copy_report import (
+from ingestion.review.actions.copy_report import (
     copy_move_summary as _copy_move_summary,
     copy_result_row as _copy_result_row,
 )
-from ingestion.review.review_action_copy_execution import execute_copy_moves
+from ingestion.review.actions.copy_execution import execute_copy_moves
 from ingestion.storage.s3_operation_reports import limited_operations as _limited_operations
 from ingestion.sorting.approval.candidates import (
     approved_candidates as _approved_candidates,
 )
 import os
-from ingestion.review.review_action_s3_operations import (
+from ingestion.review.actions.s3_operations import (
     execute_generated_text_object as _execute_generated_text_object,
 )
 

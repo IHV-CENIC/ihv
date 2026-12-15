@@ -10,7 +10,7 @@ from sensors.replay.fleet import execution
 from sensors.thingsboard.gdd import backfill_hybrid
 from sensors.thingsboard.gdd import block_plan
 from sensors.thingsboard.gdd import ksts_archive_source
-from ingestion.review import review_table
+from ingestion.review.table import artifacts as review_table
 from common.values import summary_values
 from ingestion.sorter.reports import plaintext_chunks as report_section_chunks
 

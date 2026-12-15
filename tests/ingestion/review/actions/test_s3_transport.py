@@ -7,10 +7,10 @@ from importlib.util import find_spec
 import pytest
 from botocore.exceptions import ClientError
 
-from ingestion.review import review_action_s3_operations
-from ingestion.review import review_action_s3_transport
+from ingestion.review.actions import s3_operations
+from ingestion.review.actions import s3_transport
 from common.s3.client import client_error_code
-from ingestion.review.review_action_s3_transport import (
+from ingestion.review.actions.s3_transport import (
     head_source_or_none,
 )
 
@@ -20,8 +20,8 @@ def test_review_action_s3_owners_have_direct_surfaces() -> None:
 
     assert find_spec("ingestion.review_action_python_s3") is None
     assert find_spec("ingestion.review.review_action_s3_config") is None
-    assert set(review_action_s3_transport.__all__) == {"head_source_or_none"}
-    assert set(review_action_s3_operations.__all__) == {
+    assert set(s3_transport.__all__) == {"head_source_or_none"}
+    assert set(s3_operations.__all__) == {
         "execute_copy_operation",
         "execute_generated_text_object",
         "execute_rollback_operation",

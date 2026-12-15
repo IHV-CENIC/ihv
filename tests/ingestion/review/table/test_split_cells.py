@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from importlib import import_module
 
-from ingestion.review.review_table_split_cells import (
+from ingestion.review.table.split_cells import (
     SPLIT_REVIEW_TABLE_COLUMNS,
     empty_split_cells,
     split_section_cells,
@@ -69,7 +69,7 @@ def test_split_section_cells_serializes_section_and_shared_context() -> None:
 def test_split_row_owner_does_not_reexport_cell_helpers() -> None:
     """Complete row routing keeps shared split-cell helpers private."""
 
-    module = import_module("ingestion.review.review_table_rows")
+    module = import_module("ingestion.review.table.rows")
 
     assert module.__all__ == ["REVIEW_TABLE_COLUMNS", "build_review_rows"]
     assert not hasattr(module, "SPLIT_REVIEW_TABLE_COLUMNS")

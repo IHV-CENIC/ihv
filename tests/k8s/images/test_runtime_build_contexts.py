@@ -384,7 +384,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
                 "import "
                 + ", ".join(
                     {
-                        "dagster": ("ingestion.review.review_action_copy_requests",),
+                        "dagster": ("ingestion.review.actions.copy_requests",),
                         "sorter": ("ingestion.sorter.sort_unsorted_media_by_block",),
                         "sensor-reconciliation": (
                             "sensors.reconciliation.sensor_store_reconciliation_job",

@@ -1,7 +1,7 @@
 """Row-count and classification summaries for unsorted-media review tables.
 
 This module owns the row-versus-source-set accounting used by Markdown, CSV, JSON, and
-editable decision-sheet artifacts. Row construction remains in ``review_table_rows`` so
+editable decision-sheet artifacts. Row construction remains in ``rows`` so
 callers can reuse the flattened evidence without importing summary policy.
 """
 

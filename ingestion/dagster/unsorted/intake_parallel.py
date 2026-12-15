@@ -66,7 +66,7 @@ from ingestion.media.capture.coverage_review import (
     estimate_reviewed_sets as _estimate_reviewed_sets,
 )
 from ingestion.media.capture.gallery import publish_report_gallery as _publish_report_gallery
-from ingestion.review.review_table import (
+from ingestion.review.table.artifacts import (
     write_unsorted_review_table_artifacts as _write_unsorted_review_table_artifacts,
 )
 from ingestion.storage.report_artifacts import (

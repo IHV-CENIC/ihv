@@ -6,8 +6,8 @@ import copy
 from importlib.util import find_spec
 import json
 
-from ingestion.review import review_action_alignment
-from ingestion.review import review_action_copy_requests
+from ingestion.review.actions import alignment
+from ingestion.review.actions import copy_requests
 from ingestion.sorting.approval import manifests as sorting_approval
 from ingestion.sorting.approval import candidates as sorting_approval_candidates
 from ingestion.sorting.approval import workflow as sorting_approval_workflow
@@ -150,13 +150,9 @@ def test_approved_candidate_selection_has_one_ordered_owner() -> None:
         sorting_approval._approved_candidates
         is sorting_approval_candidates.approved_candidates
     )
+    assert alignment._approved_candidates is sorting_approval_candidates.approved_candidates
     assert (
-        review_action_alignment._approved_candidates
-        is sorting_approval_candidates.approved_candidates
-    )
-    assert (
-        review_action_copy_requests._approved_candidates
-        is sorting_approval_candidates.approved_candidates
+        copy_requests._approved_candidates is sorting_approval_candidates.approved_candidates
     )
 
 

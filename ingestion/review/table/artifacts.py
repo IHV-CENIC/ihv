@@ -15,15 +15,15 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from ingestion.contracts.report_sets import report_source
-from ingestion.review.review_table_rows import (
+from ingestion.review.table.rows import (
     REVIEW_TABLE_COLUMNS,
     build_review_rows,
 )
-from ingestion.review.review_table_summary import (
+from ingestion.review.table.summary import (
     annotate_source_set_row_counts,
     summarize_review_rows,
 )
-from ingestion.review.review_table_cells import markdown_table_cell
+from ingestion.review.table.cells import markdown_table_cell
 from ingestion.spatial.spatial_boundary_labels import block_alias, route_boundary_alias
 from common.values.summary_values import format_count as _format_count
 from common.io.json_helpers import load_json_object, write_json

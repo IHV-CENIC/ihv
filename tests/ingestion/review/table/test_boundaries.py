@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ingestion.review import review_table_base_rows
-from ingestion.review import review_table_rows
-from ingestion.review.review_table import build_unsorted_review_table
-from ingestion.review.review_table_base_rows import build_base_review_row
+from ingestion.review.table import base_rows
+from ingestion.review.table import rows
+from ingestion.review.table.artifacts import build_unsorted_review_table
+from ingestion.review.table.base_rows import build_base_review_row
 from tests.support.map_ingestion_review_table_support import (
     artifact_markdown,
     duplicate_ready_report,
@@ -19,9 +19,9 @@ def test_review_table_regressions_remain_split_by_direct_owner() -> None:
     """Prevent boundary, split-policy, and rendering coverage from recombining."""
 
     focused_modules = (
-        Path("tests/ingestion/review/test_review_table_boundaries.py"),
-        Path("tests/ingestion/review/test_review_table_split_policy.py"),
-        Path("tests/ingestion/review/test_review_table_rendering.py"),
+        Path("tests/ingestion/review/table/test_boundaries.py"),
+        Path("tests/ingestion/review/table/test_split_policy.py"),
+        Path("tests/ingestion/review/table/test_rendering.py"),
     )
     support_module = Path("tests/support/map_ingestion_review_table_support.py")
 
@@ -36,12 +36,12 @@ def test_review_table_regressions_remain_split_by_direct_owner() -> None:
 def test_review_table_base_row_and_orchestration_owners_are_bounded() -> None:
     """Base evidence should stay separate from duplicate and split orchestration."""
 
-    assert review_table_base_rows.__all__ == ["build_base_review_row"]
-    assert set(review_table_rows.__all__) == {
+    assert base_rows.__all__ == ["build_base_review_row"]
+    assert set(rows.__all__) == {
         "REVIEW_TABLE_COLUMNS",
         "build_review_rows",
     }
-    for module in (review_table_base_rows, review_table_rows):
+    for module in (base_rows, rows):
         for name in (
             "build_review_gps_cells",
             "duplicate_set_contexts",

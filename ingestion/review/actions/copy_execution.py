@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from functools import partial
 from typing import Any, Mapping
 
-from ingestion.review.review_action_copy_report import copy_result_row as _copy_result_row
-from ingestion.review.review_action_s3_destinations import operation_size as _operation_size
-from ingestion.review.review_action_s3_operations import (
+from ingestion.review.actions.copy_report import copy_result_row as _copy_result_row
+from ingestion.review.actions.s3_destinations import operation_size as _operation_size
+from ingestion.review.actions.s3_operations import (
     execute_copy_operation as _execute_copy_operation,
     execute_source_delete as _execute_source_delete,
 )

@@ -29,7 +29,7 @@ from ingestion.dagster.review.operator_schemas import (
 from ingestion.dagster.standalone.outputs import (
     standalone_report_output as _standalone_report_output,
 )
-from ingestion.review.review_table import (
+from ingestion.review.table.artifacts import (
     write_unsorted_review_table_artifacts as _write_unsorted_review_table_artifacts,
 )
 

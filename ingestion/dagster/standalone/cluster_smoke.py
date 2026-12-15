@@ -9,7 +9,7 @@ import ingestion.contracts.report_sets as _report_sets
 import ingestion.contracts.sorting_candidates as _sorting_candidates
 import ingestion.dagster.reports.outputs as _dagster_outputs
 import ingestion.dagster.standalone.cluster_smoke_payloads as _smoke_payloads
-import ingestion.review.review_actions as _review_actions
+import ingestion.review.actions.workflow as _review_actions
 from common.io.json_helpers import load_json_object
 
 

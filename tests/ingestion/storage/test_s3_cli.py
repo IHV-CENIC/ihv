@@ -15,14 +15,14 @@ from common.s3 import cli as s3_cli
 from ingestion.dagster.reports import writers
 from ingestion.media.extractor import s3_materialization as extractor_s3_materialization
 from ingestion.media.gps_evidence import embedded_s3 as embedded_gps_s3
-from ingestion.review import (
-    review_action_copy_report,
-    review_action_copy_requests,
-    review_action_requests,
-    review_action_rollback_requests,
-    review_action_s3_operations,
-    review_action_s3_transport,
-    review_actions,
+from ingestion.review.actions import (
+    copy_report,
+    copy_requests,
+    requests,
+    rollback_requests,
+    s3_operations,
+    s3_transport as actions_s3_transport,
+    workflow as review_actions,
 )
 from ingestion.sorter import runtime_s3
 from ingestion.sorting.mismatch import corrections as sorted_mismatch_corrections
@@ -91,7 +91,7 @@ def test_review_actions_do_not_restore_cli_runtime_dispatch() -> None:
     assert find_spec("ingestion.review_action_cli_s3") is None
     assert find_spec("ingestion.review_action_s3_execution") is None
     request_field_names = {
-        field.name for field in fields(review_action_requests.ReviewActionWorkflowRequest)
+        field.name for field in fields(requests.ReviewActionWorkflowRequest)
     }
     assert request_field_names.isdisjoint({"aws_cli", "runner"})
     mismatch_request_field_names = {
@@ -100,13 +100,13 @@ def test_review_actions_do_not_restore_cli_runtime_dispatch() -> None:
     }
     assert "aws_cli" not in mismatch_request_field_names
     for module in (
-        review_action_copy_report,
-        review_action_copy_requests,
+        copy_report,
+        copy_requests,
         review_actions,
-        review_action_rollback_requests,
-        review_action_s3_operations,
-        review_action_s3_transport,
-        review_action_requests,
+        rollback_requests,
+        s3_operations,
+        actions_s3_transport,
+        requests,
     ):
         assert "AwsCliTextRunner" not in module.__dict__
         assert "MAP_REVIEW_ACTION_S3_RUNTIME" not in module.__dict__

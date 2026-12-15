@@ -125,6 +125,10 @@ the decision it needs.
 23. [x] Use absolute imports everywhere (slice 8). `dev.tools.move_paths` reads only absolute
         imports, and slice 7 found a relative one that it missed. 83 relative imports in 37
         files now name their full repository path, and Ruff rule TID252 rejects new ones.
+24. [x] Split `ingestion/review/` (23 flat files) by role (slice 9). `actions/` holds the 13
+        review-action modules, with `workflow.py` as the entry point, and `table/` holds the 6
+        review-table modules. The queue, the two decision parsers, and the report update
+        helpers stay at the top.
 
 ### Deletion candidates (need our approval)
 
@@ -199,6 +203,12 @@ the decision it needs.
   nightly-upload Mac payload (`PYTHONPATH` is the payload root). One test pinned the old import
   text.
 
+- Slice 9: `dev.tools.move_paths` moved the 19 modules and 13 tests and rewrote 58 files. Its
+  `check` lines named Dagster metadata labels and payload keys such as `review_table`, which
+  keep their names, and a historical baseline path in a test fixture. One module name in
+  `ingestion/ARCHITECTURE.md` needed a hand edit. No manifest or script runs a review module by
+  path, and the Dagster image list names the whole `ingestion/review/` folder.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -217,4 +227,9 @@ the decision it needs.
   public API, and InfluxDB runtime images and in the nightly-upload Mac payload. Each module
   imports the same modules as before, so none needs a rebuild or a reinstall before its next
   routine one.
+- Dagster (slice 9): the image copies the moved review modules from their new paths. Its build
+  check and `verify_dagster_image_in_k8s.sh` import `ingestion.review.actions.copy_requests`,
+  so the verifier passes only on an image built from this commit or later. The push pipeline
+  reuses an image only when its input hash matches, and the moved files change that hash, so it
+  never runs the new verifier on an older image.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

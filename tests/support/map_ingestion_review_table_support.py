@@ -10,7 +10,7 @@ import copy
 import json
 from pathlib import Path
 
-from ingestion.review.review_table import write_unsorted_review_table_artifacts
+from ingestion.review.table.artifacts import write_unsorted_review_table_artifacts
 from typing import Any
 
 

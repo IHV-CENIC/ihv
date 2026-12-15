@@ -379,6 +379,12 @@ whose GPS crosses blocks and builds their review sections. The set classifiers, 
 flags, the glasses and I360 time matching, and single-block source grouping stay at the top of
 `intake/`.
 
+Inside `review/`, `actions/` runs the operator review actions: requests, guarded copies and S3
+mutations, rollback reports, split sets, and local alignment. `workflow.py` is its entry point.
+`table/` builds the operator review table with its rows, cells, and summary. The review queue,
+the decision parsers for form values and the review sheet, and the report update helpers stay
+at the top of `review/`.
+
 `sorting/` groups its modules by concept. `mismatch/` builds the sorted-media tag-mismatch
 reports and runs the approved corrections. `metadata_report/` builds the full sorted-media
 metadata report and keeps its per-set cache. `set_validation/` groups sorted sets and builds

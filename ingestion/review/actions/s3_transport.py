@@ -1,7 +1,7 @@
 """Inspect sources for guarded review actions.
 
 This module owns missing-object classification and source ETag validation. Review-action
-mutations live in ``review_action_s3_operations``, and ``ingestion.storage.s3_clients`` builds
+mutations live in ``s3_operations``, and ``ingestion.storage.s3_clients`` builds
 their clients.
 """
 

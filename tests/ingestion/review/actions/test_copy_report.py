@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from importlib.util import find_spec
 
-from ingestion.review import review_action_copy_report
-from ingestion.review import review_action_copy_requests
-from ingestion.review import review_actions
-from ingestion.review import review_action_rollback_requests
+from ingestion.review.actions import copy_report
+from ingestion.review.actions import copy_requests
+from ingestion.review.actions import workflow as review_actions
+from ingestion.review.actions import rollback_requests
 from ingestion.storage import s3_operation_reports
-from ingestion.review.review_action_copy_report import copy_move_summary, copy_result_row
+from ingestion.review.actions.copy_report import copy_move_summary, copy_result_row
 
 
 def test_copy_result_row_keeps_stable_required_and_optional_fields() -> None:
@@ -130,34 +130,31 @@ def test_copy_and_rollback_request_owners_have_direct_surfaces() -> None:
     """Keep complete copy requests separate from storage, rollback and artifact writes."""
 
     assert find_spec("ingestion.review_action_copy_move") is None
-    assert review_action_copy_report.__all__ == ["copy_move_summary", "copy_result_row"]
-    assert review_action_copy_requests.__all__ == ["run_copy_tagging_request"]
+    assert copy_report.__all__ == ["copy_move_summary", "copy_result_row"]
+    assert copy_requests.__all__ == ["run_copy_tagging_request"]
     assert s3_operation_reports.__all__ == [
         "S3OperationReportSpec",
         "limited_operations",
         "s3_operation_report",
     ]
-    assert (
-        review_action_copy_requests._limited_operations
-        is s3_operation_reports.limited_operations
-    )
-    assert review_action_rollback_requests.__all__ == ["run_rollback_request"]
+    assert copy_requests._limited_operations is s3_operation_reports.limited_operations
+    assert rollback_requests.__all__ == ["run_rollback_request"]
     assert find_spec("ingestion.review_action_execution_reports") is None
     for name in (
         "execute_copy_operation",
         "execute_generated_text_object",
         "execute_source_delete",
     ):
-        assert not hasattr(review_action_copy_report, name)
-        assert not hasattr(review_action_copy_requests, name)
+        assert not hasattr(copy_report, name)
+        assert not hasattr(copy_requests, name)
     for name in ("copy_move_summary", "copy_result_row"):
-        assert not hasattr(review_action_copy_requests, name)
-    for name in review_action_copy_requests.__all__:
+        assert not hasattr(copy_requests, name)
+    for name in copy_requests.__all__:
         assert not hasattr(review_actions, name)
     for name in ("run_copy_tagging_request", "run_rollback_request"):
         assert not hasattr(review_actions, name)
-    assert not hasattr(review_action_copy_requests, "run_rollback_request")
-    assert not hasattr(review_action_rollback_requests, "run_copy_tagging_request")
+    assert not hasattr(copy_requests, "run_rollback_request")
+    assert not hasattr(rollback_requests, "run_copy_tagging_request")
 
 
 def _operation(set_id: str) -> tuple[dict[str, str], dict[str, str]]:

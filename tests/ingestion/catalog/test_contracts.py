@@ -68,7 +68,7 @@ def test_i360_source_alias_stays_absent_from_map_policy_owners() -> None:
         "ingestion/spatial/spatial_capture_boundary_policy.py",
         "ingestion/intake/unsorted/extracted_metadata.py",
         "ingestion/intake/unsorted/set_record_analysis.py",
-        "ingestion/review/review_table_rows.py",
+        "ingestion/review/table/rows.py",
         "ingestion/intake/split_candidates/report.py",
     )
     for source_path in source_paths:

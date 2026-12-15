@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from ingestion.intake.asset_organizer import organize_unsorted_report_assets
-from ingestion.review.review_action_updates import apply_review_actions
+from ingestion.review.actions.updates import apply_review_actions
 from ingestion.storage.s3_scanner import scan_sorted_media
 from ingestion.storage.sorted_paths import (
     dataset_metadata_from_sorted_set,
@@ -308,7 +308,7 @@ def test_stac_keeps_reviewed_route_identity() -> None:
 def test_alignment_rejects_unsafe_route_destinations(tmp_path: Path) -> None:
     """Generated shell moves cannot escape the sorted archive through a route key."""
 
-    from ingestion.review.review_action_alignment import (
+    from ingestion.review.actions.alignment import (
         write_review_action_alignment_artifacts,
     )
 
@@ -435,11 +435,11 @@ def test_legacy_nested_route_can_be_corrected_to_aliased_block() -> None:
 
 def test_empty_folder_marker_copy_requires_matching_size_and_etag() -> None:
     """Empty folder markers receive the same fingerprint checks as capture files."""
-    from ingestion.review.review_action_s3_destinations import destination_matches_source
+    from ingestion.review.actions.s3_destinations import destination_matches_source
 
     source = {"ContentLength": 0, "ETag": "empty-file-etag"}
     assert destination_matches_source(source, dict(source), expected_etag="empty-file-etag")
-    from ingestion.review.review_action_s3_destinations import existing_destination_copy_state
+    from ingestion.review.actions.s3_destinations import existing_destination_copy_state
 
     assert existing_destination_copy_state(
         None,

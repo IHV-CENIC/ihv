@@ -3,14 +3,14 @@
 This owner validates the reviewed block set against route-footprint planning, selects each
 child's media and duplicated sidecars, records lineage markers, and prepares the child sorting
 candidate. Top-level ignore, override, and rejection routing remains in
-``review_action_updates``.
+``updates``.
 """
 
 from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
-from ingestion.review import review_action_candidate_updates as _candidate_updates
+from ingestion.review.actions import candidate_updates as _candidate_updates
 from ingestion.contracts.report_sets import report_relative_set_path, report_set_id
 from ingestion.review.review_decisions import split_review_set_id
 from ingestion.contracts.sorting_candidates import mutable_sorting_candidate

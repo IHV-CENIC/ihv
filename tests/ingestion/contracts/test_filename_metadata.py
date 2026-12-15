@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ingestion.contracts import filename_metadata
 from ingestion.media import metadata_report_files
-from ingestion.review import review_table_base_rows
+from ingestion.review.table import base_rows
 from ingestion.sorting import sorted_split_candidate_plan
 from ingestion.intake.split_candidates import evidence
 from ingestion.intake.unsorted import metadata
@@ -87,14 +87,14 @@ def test_filename_metadata_consumers_use_only_the_direct_owner() -> None:
     }
     assert metadata_report_files._parse_filename_metadata is parse_filename_metadata
     assert paths.filename_metadata_date is filename_metadata_date
-    assert review_table_base_rows._filename_metadata_timestamp is filename_metadata_timestamp
+    assert base_rows._filename_metadata_timestamp is filename_metadata_timestamp
     assert evidence._filename_file_order_key is file_order_key
     assert evidence._filename_metadata_timestamp is filename_metadata_timestamp
     assert sorted_split_candidate_plan._filename_file_order_key is file_order_key
 
     assert "filename_metadata" not in metadata_report_files.__dict__
     assert "date_from_filename_metadata" not in metadata.__dict__
-    assert "_filename_timestamp" not in review_table_base_rows.__dict__
+    assert "_filename_timestamp" not in base_rows.__dict__
     assert "_file_order_key" not in evidence.__dict__
     assert "_filename_timestamp" not in evidence.__dict__
     assert "_file_order_key" not in sorted_split_candidate_plan.__dict__

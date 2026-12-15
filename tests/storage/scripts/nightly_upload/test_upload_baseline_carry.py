@@ -266,12 +266,12 @@ def test_retry_after_local_change_rolls_back_and_keeps_each_audit(case, monkeypa
 
 def test_executor_report_receipt_drives_persisted_carry(case, monkeypatch):
     """Serialize the real guarded copy report and consume its receipt after a source move."""
-    from tests.ingestion.review.test_review_action_s3_execution import (
+    from tests.ingestion.review.actions.test_s3_execution import (
         _FakeManagedCopyClient,
         _single_operation_approval,
         _use_client,
     )
-    from ingestion.review.review_action_copy_requests import run_copy_tagging_request
+    from ingestion.review.actions.copy_requests import run_copy_tagging_request
 
     report, options, _, target_db, source_db = case
     source = "IHV_UPLOAD/_unsorted/file.tif"

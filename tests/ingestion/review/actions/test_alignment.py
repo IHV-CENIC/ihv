@@ -9,8 +9,8 @@ import pytest
 from pathlib import Path
 import subprocess
 
-import ingestion.review.review_action_alignment as alignment
-from ingestion.review.review_actions import write_review_action_workflow
+import ingestion.review.actions.alignment as alignment
+from ingestion.review.actions.workflow import write_review_action_workflow
 from tests.support.map_ingestion_review_action_support import (
     review_action_workflow_request,
     review_workflow_paths,

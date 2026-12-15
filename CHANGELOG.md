@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- `ingestion/review/` has two role folders. `review/actions/` holds the 13 review-action
+  modules, with `actions/workflow.py` as the entry point, and `review/table/` holds the 6
+  review-table modules. The review queue, the decision parsers, and the report update helpers
+  stay at the top. The tests moved with their modules, and the ingestion guide describes the
+  folders.
 - Every Python import names its full repository path, such as `ingestion.gps.gps_sampling`, and
   Ruff rule TID252 rejects relative imports. The file-move tool rewrites only absolute imports,
   so it now finds every import of a moved module.
