@@ -488,23 +488,22 @@ done.
   [Stitched path audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-track-union-v1/trajectory-result.json)
   [Dense extension audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-fixed-extension-v1/qualified-prefix-path-audit.json)
   [Full-video run](../tmp/tasks/splat/ground-matching-20261120/full-bnorth-video/README.md)
-  - [ ] On December 15 a whole i360 video becomes the main Splat goal. Windows of 48 COLMAP
-        positions keep failing the GPS and walking-speed checks, so test a different pose
-        source. Track the whole stabilized equirectangular video with a 360-degree visual SLAM
-        that has loop closure. Fit its trajectory to timed GPS with held-out fixes, and check
-        it against the accepted 234-position stitch. Use the passing poses for the four
-        calibrated views. The repo image `splat-slam-runner` builds pinned stella_vslam on
-        Ubuntu 24.04. Its runner stages the 2,260 saved 4096 by 2048 panoramas in frame order.
-        On the stitch frames the best run has 5.30 m held-out GPS RMS per minute. The
-        234-position stitch has 1.34 m over the same minute. SLAM showed jumps above 60 m/s and
-        a new scale after each lost track. The whole video kept 58 of 2,260 frames. Larger
-        frames and more keypoints did not help. OpenSfM, with a spherical camera and 5 m GPS
-        priors, registered 396 of the 400 panoramas from 700 to 900 seconds, but in 18 pieces.
-        Its largest piece collapsed in scale along the vine rows and is 12.9 m from its priors.
-        Interpolated GPS predicts the held-out fixes to 0.23 m, so we test a 1 m prior, and a 1
-        m prior with full-size features and 20 neighbors.
-        [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
-        [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
+  - [/] On December 15 a whole i360 video becomes the main Splat goal. Windows of 48 COLMAP
+    positions failed the GPS and walking-speed checks. stella_vslam kept scale only within
+    short runs (5.30 m held-out GPS RMS per minute against 1.34 m for the 234-position stitch).
+    OpenSfM with a spherical camera and a 1 m GPS prior registers all 400 panoramas from 700 to
+    900 seconds without scale collapse, in pieces with 0.4 to 1.5 m held-out error.
+    `make_scene_job.py` gives each piece's four calibrated views the OpenSfM poses. COLMAP
+    extracts 8,192 SIFT features per view with guided matching and refines the panorama poses
+    as a rig. The OpenSfM points and fixed-pose triangulation on 4,096 features gave too few
+    points for admission. Piece 3 (31 panoramas) is the first OpenSfM scene to pass native
+    admission, with 72 training and 7 evaluation views. It is
+    [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360sfmpiece3)
+    for review. Next, run the longer pieces and then `whole-v3`, the OpenSfM run on all 2,260
+    panoramas, as parallel piece Jobs. CPU guided matching takes about 13 minutes per 31
+    panoramas on 16 CPUs, so the whole video also needs GPU matching.
+    [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
+    [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
 - [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
   training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000 and

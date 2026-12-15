@@ -17,6 +17,12 @@
   `SPLAT_RESET_HOLDOFF=379`. PSNR is 10.61 against 10.59, LPIPS 0.791 against 0.792, held-out
   sky opacity 1.78% against 1.65%, and skyline RGB PSNR 8.91 against 8.92. So the custom image
   is no longer needed for the sky loss.
+- Added `bnorthi360sfmpiece3` to the viewer, the first B North July 13 i360 splat posed by
+  OpenSfM. OpenSfM with a 1 m GPS prior posed 31 panoramas from 821 to 836 seconds. COLMAP then
+  extracted 8,192 SIFT features per view, matched them with guided matching and refined the
+  four-view rig poses. The scene passed native admission with 72 training and 7 evaluation
+  views. Fixed-pose triangulation and bundle adjustment on 4,096 features did not pass, because
+  too few matches survived in the repeated vine texture.
 - Added the drone detail trial `pdetailx004y016nativesteps12k` to the viewer. It trains the
   same core, views, poses and masks from the native 3840 by 2160 frames for 12,000 steps on the
   accepted schedule. It keeps 185,369 Gaussians, because that schedule stops splitting at step

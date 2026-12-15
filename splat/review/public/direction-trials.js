@@ -144,6 +144,36 @@ export const directionTrials = {
       Training: "2,000 steps at 640 px, seed 42, fixed camera poses",
     },
   },
+  bnorthi360sfmpiece3: {
+    bytes: 14919784,
+    label: "i360 \u00b7 OpenSfM piece \u00b7 31 positions \u00b7 refined poses",
+    steps: "2,000",
+    psnr: "9.89",
+    ssim: "0.237",
+    size: "14.2",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-15",
+    splatCreatedAt: "2026-12-15T14:33:43Z",
+    file: "data/experiments/bnorthi360sfmpiece3-de88c4f5397a2cf13f39e97c3711740ccf2f784ad917594fcf001293be1e1008.ply",
+    parameters:
+      "i360 \u00b7 821 to 836 s \u00b7 OpenSfM poses \u00b7 COLMAP bundle adjustment",
+    publication: "experiment",
+    description:
+      "First splat from the whole-video pose test. OpenSfM with a 1 m GPS prior posed the panoramas, and COLMAP refined the four-view rig poses on 8,192 SIFT features per view with guided matching. The walk uses 72 training views and 7 held-out views from 31 positions, and the model contains 60,154 Gaussians. Its held-out views differ from the stitched sections, so compare it with them by eye.",
+    warning: "Pose test for review. The whole video is still in progress.",
+    cameraFrame: "bnorthi360sfmpiece3",
+    overview: {
+      p: [1.528, 1.152, 1.629],
+      target: [0.188, -0.195, -0.17],
+    },
+    source: "i360",
+    generation: {
+      Poses: "OpenSfM 1 m GPS prior \u00b7 COLMAP rig bundle adjustment",
+      "Sky mask": "SegFormer",
+      Training: "2,000 steps at 640 px, seed 42, fixed camera poses",
+    },
+  },
   bnorthi360denseda3native2k: {
     bytes: 78393153,
     label: "i360 · 190-position stitch · Depth Anything 3 · 0.90 · 1280 px",
