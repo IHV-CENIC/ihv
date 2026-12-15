@@ -57,6 +57,12 @@ new destination path. It creates a reconstruction database with empty descriptor
 tables. The full feature database stays available for matching. The command verifies the
 retained rows before publishing the derived file and reports their fingerprints.
 
+The [SLAM runner](images/slam-runner/run_equirect_slam.sh) is a qualification stage for a whole
+i360 video. It tracks the stabilized equirectangular panoramas in source-frame order with
+stella_vslam, which has loop closure, and runs on CPU only. It writes TUM trajectories, the map
+and a frame table that binds each pose to its source frame. GPS and stitch checks run
+separately before any pose reaches training.
+
 COLMAP has its own CPU, memory, ephemeral-storage, and GPU settings. Feature and matching
 configuration must agree with the available GPU resources. Separating COLMAP from training does
 not make every COLMAP profile CPU-only. The [Job template](k8s/jobs/colmap-sfm.job.yaml) owns

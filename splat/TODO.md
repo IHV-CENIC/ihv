@@ -484,15 +484,20 @@ done.
         source. Track the whole stabilized equirectangular video with a 360-degree visual SLAM
         that has loop closure. Fit its trajectory to timed GPS with held-out fixes, and check
         it against the accepted 234-position stitch. Use the passing poses for the four
-        calibrated views.
+        calibrated views. The repo image `splat-slam-runner` builds pinned stella_vslam. Its
+        runner stages the 2,260 saved 4096 by 2048 panoramas in frame order at 1920 by 960.
+        Qualify it first on the frames of the accepted stitch.
+        [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
 
-- [ ] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
-      training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000
-      and uses a densification threshold of 0.0016, twice the Splatfacto default. The 8k
-      continuation kept that schedule, so it added steps but no new Gaussians. Compare these
-      changes on the checked core x004-y016 with its fixed cameras and held-out views: native
-      3840 by 2160 frames, the default threshold with splitting to a later step, and both.
-      Review each export in the viewer next to `puncappedbalancedx004y0164k`.
+- [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
+  training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000 and
+  uses a densification threshold of 0.0016, twice the Splatfacto default. The 8k continuation
+  kept that schedule, so it added steps but no new Gaussians. Compare these changes on the
+  checked core x004-y016 with its fixed cameras and held-out views: native 3840 by 2160 frames,
+  the default threshold with splitting to a later step, and both. Review each export in the
+  viewer next to `puncappedbalancedx004y0164k`. Two 12,000-step arms on the control's image and
+  cache run first: the accepted schedule, and the default threshold with splitting until step
+  9,000. [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate

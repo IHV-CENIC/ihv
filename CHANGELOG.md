@@ -23,6 +23,9 @@
   server-only files keeps the check failing until the next sync of that share. The
   media-landing check and this check now share one timestamp-age helper.
 
+- Added the `splat-slam-runner` image. It builds pinned stella_vslam without a viewer. Its
+  runner tracks stabilized equirectangular panoramas in source-frame order and writes TUM
+  trajectories, the map and a table that binds each pose to its source frame.
 - Changed the Splat priorities. A drone and i360 blend is premature, so the lane-crossing merge
   waits and its composites stay in the viewer as a record. The main goal is now a splat of a
   whole i360 video, and the next test tracks the whole B North clip 001 with a 360-degree
