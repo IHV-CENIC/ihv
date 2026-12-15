@@ -187,6 +187,7 @@ Compose, local PostgreSQL, filesystem, or internal state access:
 - `media-holds`
 - `nightly-upload`
 - `media-landing`
+- `nextcloud-push`
 - `archive-backup`
 - `core-backup`
 - `service-state-backup`

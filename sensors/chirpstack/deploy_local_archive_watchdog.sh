@@ -72,6 +72,7 @@ remote_mac_sync \
   sensors/chirpstack/local_archive/watchdog_checks.py \
   sensors/chirpstack/local_archive/watchdog_state_checks.py \
   sensors/chirpstack/local_archive/watchdog_media_landing.py \
+  sensors/chirpstack/local_archive/watchdog_nextcloud_push.py \
   sensors/chirpstack/local_archive/watchdog_compose_checks.py \
   sensors/chirpstack/local_archive/watchdog_contracts.py \
   sensors/chirpstack/local_archive/watchdog_delivery_checks.py \

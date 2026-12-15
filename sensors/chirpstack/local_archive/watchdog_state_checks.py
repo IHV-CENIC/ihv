@@ -37,6 +37,25 @@ def load_state(path: Path) -> dict[str, Any]:
         return {}
 
 
+def timestamp_age_seconds(value: Any, observed_at: datetime) -> float | None:
+    """Return the age of one optional RFC 3339 timestamp from a state file.
+
+    Args:
+        value: Timestamp from the state file. ``None`` or an empty string means no event yet.
+        observed_at: Observation time. A timestamp after it has age zero.
+
+    Returns:
+        Seconds from the timestamp to ``observed_at``, or ``None`` for an empty value.
+
+    Raises:
+        ValueError: If the value is not a timezone-qualified RFC 3339 timestamp.
+    """
+
+    if value in (None, ""):
+        return None
+    return max(0.0, (observed_at - _parse_aware_rfc3339_utc(str(value))).total_seconds())
+
+
 def pid_is_alive(value: Any) -> bool:
     """Return whether a positive process identifier accepts a signal-zero probe.
 

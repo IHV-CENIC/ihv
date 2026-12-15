@@ -54,11 +54,11 @@ done.
         volume. On the Mac since 18:43 UTC on December 14, and the first run exited 0.
   - [/] Replace the two-way Nextcloud client with a one-way rclone push from the Mac Studio.
     The push holds removed server files in a dated folder, and a server-only file raises an
-    alert. The app password is in `~/.config/ihv/nextcloud-push.env` on the Mac since December
-    15, and the push agent is in the code.
-    [Review](tmp/tasks/storage/no-media-loss-1214/mac/nextcloud-push-review.md) Next: quit the
-    client and pause its folders, run the first sync, install the agent, and add the watchdog
-    check.
+    alert. The app password is in `~/.config/ihv/nextcloud-push.env` on the Mac since
+    December 15. The push agent and its `nextcloud-push` watchdog check are in the code. The
+    client is quit with both folders paused since 05:49 UTC on December 15.
+    [Review](tmp/tasks/storage/no-media-loss-1214/mac/nextcloud-push-review.md) Next: check the
+    first sync, install the agent, and deploy the watchdog.
   - [ ] Alert when a daily sync replaces a server file version that the Mac never had. Today
         the sync holds the old server version of a changed file without an alert. The known
         paths need each version's size and modification time for this check.

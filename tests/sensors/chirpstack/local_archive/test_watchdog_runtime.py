@@ -425,6 +425,7 @@ def test_collector_preserves_order_and_private_restart_observations(
         "media-holds",
         "nightly-upload",
         "media-landing",
+        "nextcloud-push",
         "archive-backup",
         "core-backup",
         "service-state-backup",

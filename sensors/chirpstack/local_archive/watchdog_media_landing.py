@@ -9,12 +9,13 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import re
-from typing import Any
 
-from common.values.time_helpers import parse_aware_rfc3339_utc
 from k8s.monitoring import monitor_checks
 from sensors.chirpstack.local_archive import watchdog_contracts
-from sensors.chirpstack.local_archive.watchdog_state_checks import load_state
+from sensors.chirpstack.local_archive.watchdog_state_checks import (
+    load_state,
+    timestamp_age_seconds,
+)
 
 
 NAME = "media-landing"
@@ -54,9 +55,9 @@ def media_landing_check(
     status = str(payload.get("status", ""))
     reason = str(payload.get("reason", ""))
     try:
-        success_age = _age_seconds(payload.get("last_success_at"), observed_at)
+        success_age = timestamp_age_seconds(payload.get("last_success_at"), observed_at)
         walk_ages = {
-            str(root): _age_seconds(walked_at, observed_at)
+            str(root): timestamp_age_seconds(walked_at, observed_at)
             for root, walked_at in dict(payload.get("trees_walked_at") or {}).items()
         }
     except (TypeError, ValueError) as exc:
@@ -152,18 +153,6 @@ def media_landing_verdict(
         f"media landing status={status}, last success {success_age_seconds:.0f}s ago, "
         f"stalest tree walk {oldest_walk_age_seconds:.0f}s ago{waiting}"
     )
-
-
-def _age_seconds(value: Any, observed_at: datetime) -> float | None:
-    """Return the age of one RFC 3339 timestamp, or ``None`` for an empty value.
-
-    Raises:
-        ValueError: If the value is not a timezone-qualified RFC 3339 timestamp.
-    """
-
-    if value in (None, ""):
-        return None
-    return max(0.0, (observed_at - parse_aware_rfc3339_utc(str(value))).total_seconds())
 
 
 __all__ = ["NAME", "media_landing_check", "media_landing_verdict"]

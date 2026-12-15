@@ -965,6 +965,14 @@ the check counts as a running client. To review a sync before the cutover, run t
 `--dry-run --sync-now --report-dir DIR`. A dry run ignores the client, changes nothing, writes
 no state or database, and keeps the rclone `--combined` report of each share in `DIR`.
 
+The Mac Studio archive watchdog reads the state file as the `nextcloud-push` check. A failing
+run, an unknown status, or no successful run fails the check. So a running client fails it
+within 10 minutes. It also fails when the last success is more than 60 minutes old, or when a
+share has no sync, has not synced for 36 hours, or waits at the move cap. A sync that held
+server-only files keeps the check failing until the next sync of that share, so each batch
+gives one alert. `IHV_NEXTCLOUD_PUSH_MAX_AGE_SECONDS` and
+`IHV_NEXTCLOUD_PUSH_SYNC_MAX_AGE_SECONDS` set the two limits.
+
 ### Install only the local S3 mount
 
 ```bash

@@ -20,6 +20,7 @@ from sensors.chirpstack.local_archive import watchdog_delivery_checks
 from sensors.chirpstack.local_archive import media_folder_checks
 from sensors.chirpstack.local_archive import media_sidecars
 from sensors.chirpstack.local_archive import watchdog_media_landing
+from sensors.chirpstack.local_archive import watchdog_nextcloud_push
 from sensors.chirpstack.local_archive import watchdog_state_checks
 from sensors.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
@@ -416,6 +417,7 @@ def collect_checks(
             media_folder_checks.media_hold_check(config),
             watchdog_state_checks.nightly_upload_check(config),
             watchdog_media_landing.media_landing_check(config),
+            watchdog_nextcloud_push.nextcloud_push_check(config),
             watchdog_state_checks.archive_backup_check(config),
             watchdog_state_checks.companion_backup_check(config, "core-backup"),
             watchdog_state_checks.companion_backup_check(config, "service-state-backup"),
