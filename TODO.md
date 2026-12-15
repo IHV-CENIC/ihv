@@ -604,8 +604,15 @@ done.
     09:21 UTC on December 14, after the move to runtime `5774be45`, which ships
     `sensors/thingsboard/mirror_refresh.py`. The CronJob alert rules that name it are live from
     07:20 UTC on December 14.
-    [Apply](tmp/tasks/dev/pass6-followups-1213/README.md#7-failure-runtime) Wait: its first run
-    at 04:40 UTC on December 15.
+    [Apply](tmp/tasks/dev/pass6-followups-1213/README.md#7-failure-runtime) The first run
+    failed at 05:51 UTC on December 15. Pacific streamed after 1,142 seconds and hibernated
+    again. South-East did not stream within 2,700 seconds, during the West Ceph outage.
+    CloudNativePG holds the hibernation of a cluster that is not healthy (`WaitingForHealthy`),
+    so South-East still replays WAL at about 3.6 segments a minute and hibernates when it
+    streams.
+    [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md#first-run-december-15)
+    Wait: South-East hibernates, expected near 07:30 UTC, and the next run at 04:40 UTC on
+    December 16.
 
 - [x] Stop the running ThingsBoard Pacific replica and keep its claims as a data mirror. Done
       December 13. We decided that Pacific needs a data mirror for failover and backup, not a
