@@ -2,6 +2,10 @@
 
 ## 2026-12-14
 
+- Deployed the `media-sidecars`, `media-trash`, and `media-holds` watchdog checks on the Mac
+  Studio at 02:43 UTC on December 15. The launchd runs list each Trash folder without a
+  permission error. The sidecar check starts with the next fresh tree walk.
+  [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/sidecars-deploy.log)
 - Added three watchdog checks that look for media at risk on the Mac Studio. The
   `media-sidecars` check uses the tree walk of the chunk audit. It finds each DJI `.SRT`,
   Insta360 `.lrv`, or `.xmp` file whose media is missing or in another folder. It fails only on

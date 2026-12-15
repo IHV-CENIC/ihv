@@ -127,3 +127,7 @@ moves the old file into a holding folder on the same volume.
 - December 15, 02:08 UTC: the chunk audit scans both `IHV-UPLOAD` trees and `IHV` on the Mac
   from `e764a989`. Its preflight deferred the fresh audit behind bisync and kept the cached
   verdict of 6 orphaned chunks.
+- December 15, 02:43 UTC: the `media-sidecars`, `media-trash`, and `media-holds` checks run on
+  the Mac from `ea1b93dd`. The launchd runs list each Trash folder without a permission error.
+  No Trash holds media, and the holding folders are empty. The sidecar check waits for the next
+  fresh tree walk. [Deploy](mac/sidecars-deploy.log)
