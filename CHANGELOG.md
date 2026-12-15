@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- Pinned and applied Dagster image `295d3fad`, built from `4f2fd2cd`. The review-action stage
+  now writes the align script that holds byte-identical duplicates. A smoke Job loaded the
+  definitions and ran a generated script with `DRY_RUN=0`, and the webserver and the daemon
+  were ready at 06:19 UTC.
 - Made the generated `align_local_sorted_to_s3` move script hold byte-identical duplicates. A
   source that matches its sorted destination byte for byte now moves into
   `IHV-UPLOAD-HOLD/align/<run stamp>/` next to its `IHV-UPLOAD` tree. Before, `DRY_RUN=0`

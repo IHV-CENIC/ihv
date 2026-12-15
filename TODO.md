@@ -47,10 +47,10 @@ done.
         holds them in `IHV-UPLOAD-HOLD/reconcile/<run stamp>/` and never deletes. On the Mac
         since 18:43 UTC on December 14.
         [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/holds-deploy.log)
-  - [/] Make the generated `align_local_sorted_to_s3` move script hold byte-identical
-    duplicates. The code moves them into `IHV-UPLOAD-HOLD/align/<run stamp>/` next to the
-    source tree. A script generated before this change still deletes them. Next: the next
-    Dagster image build and rollout, because the review-action stage writes the script.
+  - [x] Make the generated `align_local_sorted_to_s3` move script hold byte-identical
+        duplicates. The script moves them into `IHV-UPLOAD-HOLD/align/<run stamp>/` next to the
+        source tree. Dagster writes it since 06:19 UTC on December 15. A script generated before
+        then still deletes them. [Rollout](tmp/tasks/storage/no-media-loss-1214/dagster/README.md)
   - [x] Make bisync move deleted and replaced files into holding folders. The runner passes
         `--backup-dir1` and `--backup-dir2` for `IHV-UPLOAD-HOLD/bisync/<run stamp>/` on each
         volume. On the Mac since 18:43 UTC on December 14, and the first run exited 0.

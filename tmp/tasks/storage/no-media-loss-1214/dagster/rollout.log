@@ -1,0 +1,6 @@
+deployment "map-dagster-webserver" successfully rolled out
+deployment "map-dagster-daemon" successfully rolled out
+2026-12-15T06:19:15Z
+NAME                    READY   IMAGE
+map-dagster-webserver   1       gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:295d3fadb13e7eeabf80800b2bbfe452e2234e6059bd6c33f07ab8e14494468d
+map-dagster-daemon      1       gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:295d3fadb13e7eeabf80800b2bbfe452e2234e6059bd6c33f07ab8e14494468d
