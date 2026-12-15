@@ -229,8 +229,12 @@ done.
         views, with Pillow. `bind_training_inputs` checks each view and person mask against
         `masks.json` and writes the scene `manifest.json` that the trainer runtime reads.
   - [ ] Training cache and sky masks, with the mask model and threshold as parameters.
-  - [ ] The silhouette sky loss as a trainer option in the repo image, in place of the custom
-        image `splat-trainer@ff0270d0`.
+  - [/] The silhouette sky loss as a trainer option in the repo image, in place of the custom
+    image `splat-trainer@ff0270d0`. The runtime module `sky_losses.py` adds the verified sky
+    term and the two silhouette terms to `ns-train` when `SPLAT_SKY_LOSS_JSON` names the mask
+    overlay. Each weight and band width is a parameter, and the defaults are the skyline
+    control values. Build the runtime image and check the losses on CPU in it. Then repeat the
+    `bnorthi360compactskysil2k` training with it when West CephFS mounts again.
   - [ ] A training profile under `splat/configs`, with the scene slug from the capture identity
         and the variant. Give its trainer Job a scheduling wait apart from the run deadline.
 

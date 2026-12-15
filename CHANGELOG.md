@@ -12,6 +12,12 @@
 
 ## 2026-12-15
 
+- The guarded trainer runtime can train opacity against verified sky masks. With
+  `SPLAT_SKY_LOSS_JSON`, `ns-train` adds a term that pulls opacity to zero on sky pixels, a
+  term for a band inside the sky edge, and a term that keeps safe foreground near the sky
+  opaque. A thin band outside the sky leaves the RGB loss. The weights and bands are
+  parameters, with the values of the B North skyline control as defaults. Before this change,
+  only a custom trainer image built from `tmp/` scripts had these terms.
 - Added `splat_ground_phases`, which runs the `guided`, `triangulate`, `admit` and `screen`
   phases after COLMAP mapping from one patch spec. Triangulation uses the qualified B North
   options and checks that the cameras, the rig and every pose stay fixed. Each phase publishes

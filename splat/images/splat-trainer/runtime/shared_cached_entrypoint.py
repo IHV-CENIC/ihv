@@ -7,6 +7,7 @@ import hashlib
 from pathlib import Path
 from phase_profile import install as install_phase_profile
 from prepared_cache import install_native_cache_loader, sha
+from sky_losses import install_for_command as install_sky_losses
 import torch._inductor.config as compiler  # type: ignore[import-not-found]
 
 scene = Path(os.environ["SCENE_DIR"])
@@ -30,4 +31,6 @@ compiler.compile_threads = max(1, int(os.environ.get("OMP_NUM_THREADS", "1")))
 print("Native compiler thread limit:", compiler.compile_threads, flush=True)
 module = sys.argv.pop(1)
 install_phase_profile(module)
+# Opt-in opacity terms for ns-train, over the cached rows: SPLAT_SKY_LOSS_JSON names the masks.
+install_sky_losses(module, scene, os.environ)
 __import__("importlib").import_module(module).entrypoint()
