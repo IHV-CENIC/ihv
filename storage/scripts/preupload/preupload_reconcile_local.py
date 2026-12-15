@@ -13,7 +13,9 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 
-from .preupload_reconcile_rclone import CommandRunner as _CommandRunner
+from storage.scripts.preupload.preupload_reconcile_rclone import (
+    CommandRunner as _CommandRunner,
+)
 
 
 @dataclass(frozen=True)

@@ -16,7 +16,7 @@ from typing import Literal
 from common.s3.uri import safe_relative_s3_key as _safe_relative_s3_key
 from common.io.json_helpers import load_json_object
 
-from .preupload_reconcile_rclone import (
+from storage.scripts.preupload.preupload_reconcile_rclone import (
     relative_key_under_prefix as _relative_key_under_prefix,
 )
 

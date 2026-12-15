@@ -16,7 +16,7 @@ from uuid import uuid4
 
 from common.io.json_helpers import write_json
 from common.s3.copy_receipt import listed_identity
-from . import upload_baseline_plan as _plan
+from storage.scripts.nightly_upload import upload_baseline_plan as _plan
 
 
 def carry_baselines(request: _plan.BaselineCarryRequest) -> dict[str, Any]:

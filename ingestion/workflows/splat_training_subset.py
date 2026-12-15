@@ -16,7 +16,7 @@ import tempfile
 import zlib
 
 if __package__:
-    from . import splat_geometry as geometry
+    from ingestion.workflows import splat_geometry as geometry
 else:
     geometry = import_module("splat_geometry")
 

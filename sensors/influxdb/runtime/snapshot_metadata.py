@@ -24,8 +24,12 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
-    from .metadata_payload import BOLT_MAGIC as BOLT_MAGIC, fetch_metadata, verify_bolt
-    from .runtime_support import log
+    from sensors.influxdb.runtime.metadata_payload import (
+        BOLT_MAGIC as BOLT_MAGIC,
+        fetch_metadata,
+        verify_bolt,
+    )
+    from sensors.influxdb.runtime.runtime_support import log
 else:
     from metadata_payload import BOLT_MAGIC as BOLT_MAGIC, fetch_metadata, verify_bolt
     from runtime_support import log

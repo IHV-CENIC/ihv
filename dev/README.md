@@ -87,7 +87,9 @@ when a folder splits into subfolders or gets a new name. Each map line holds `OL
 whose paths end with `/` moves a whole folder, and the new name can differ only in letter case,
 such as `GIS/` to `gis/`. The tool moves the paths and rewrites these tracked references:
 
-- imports, and the names that imports bind to a renamed module
+- imports, and the names that imports bind to a renamed module. The tool reads only absolute
+  imports. Ruff rule TID252 rejects relative imports, so each import names its full repository
+  path, such as `ingestion.gps.gps_sampling`
 - dotted names in strings, `mock.patch` targets, and `-m` commands
 - `from PACKAGE import A, B` lists outside Python code, such as a `python -c` command. A list
   whose names now live in different packages becomes one statement for each package, and the

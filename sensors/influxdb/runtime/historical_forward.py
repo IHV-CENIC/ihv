@@ -23,7 +23,7 @@ import psycopg2
 from psycopg2.extras import Json, execute_values
 
 if TYPE_CHECKING or __package__:
-    from . import bridge_mapping, bridge_store
+    from sensors.influxdb.runtime import bridge_mapping, bridge_store
 else:
     import bridge_mapping
     import bridge_store

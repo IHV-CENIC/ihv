@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, TypedDict
 
-from .matric_response import has_early_cc_pair_shape
+from sensors.influxdb.matric_response import has_early_cc_pair_shape
 
 if TYPE_CHECKING:
     from sensors.influxdb.matric_response import MatricReading

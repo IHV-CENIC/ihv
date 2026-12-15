@@ -20,7 +20,7 @@ import pandas as pd
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 
-from . import sensor_export_records as export_records
+from sensors.influxdb import sensor_export_records as export_records
 
 
 def append_excel_row(sheet, values) -> None:

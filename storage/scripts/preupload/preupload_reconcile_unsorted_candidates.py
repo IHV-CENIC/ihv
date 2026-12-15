@@ -11,9 +11,11 @@ from collections.abc import Callable as _Callable
 from collections.abc import Sequence as _Sequence
 from pathlib import Path as _Path
 
-from .local_files import same_file_contents as _same_file_contents
-from .preupload_reconcile_local import MoveResult as _MoveResult
-from .preupload_reconcile_local import hold_local_duplicate as _hold_local_duplicate
+from storage.scripts.preupload.local_files import same_file_contents as _same_file_contents
+from storage.scripts.preupload.preupload_reconcile_local import MoveResult as _MoveResult
+from storage.scripts.preupload.preupload_reconcile_local import (
+    hold_local_duplicate as _hold_local_duplicate,
+)
 
 
 def local_reconcile_candidates(

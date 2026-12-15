@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 import re
 from typing import Any
 
-from .gps_coordinates import coerce_nonzero_gps_point, is_zero_gps_point
-from .gps_sampling import evenly_spaced_indices, sample_gps_points
+from ingestion.gps.gps_coordinates import coerce_nonzero_gps_point, is_zero_gps_point
+from ingestion.gps.gps_sampling import evenly_spaced_indices, sample_gps_points
 
 EXIFTOOL_DMS_COORD_RE = re.compile(
     r"""

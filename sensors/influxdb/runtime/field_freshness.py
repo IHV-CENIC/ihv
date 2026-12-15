@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
-    from .active_field_sources import FieldSource
+    from sensors.influxdb.runtime.active_field_sources import FieldSource
 else:
     from active_field_sources import FieldSource
 

@@ -2,6 +2,9 @@
 
 ## 2026-12-15
 
+- Every Python import names its full repository path, such as `ingestion.gps.gps_sampling`, and
+  Ruff rule TID252 rejects relative imports. The file-move tool rewrites only absolute imports,
+  so it now finds every import of a moved module.
 - `ingestion/sorter/` has four stage folders: `scan/` for discovery and inventory, `gps/` for
   GPS evidence, `set_dates/` for set-date resolution, and `reports/` for set records and run
   reports. The run entry point and the shared modules stay at the top, so the CronJob command

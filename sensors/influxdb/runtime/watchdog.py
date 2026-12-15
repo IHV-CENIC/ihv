@@ -36,11 +36,15 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING or __package__:
     from k8s.runtime.k8s_service_account import KubernetesServiceAccountClient
 
-    from . import bridge, bridge_store
-    from .active_field_sources import active_fields
-    from .field_freshness import field_query, freshness_problems
-    from .metadata_payload import MAX_METADATA_BYTES, fetch_metadata, verify_bolt
-    from .runtime_support import api, log, utc_second_stamp
+    from sensors.influxdb.runtime import bridge, bridge_store
+    from sensors.influxdb.runtime.active_field_sources import active_fields
+    from sensors.influxdb.runtime.field_freshness import field_query, freshness_problems
+    from sensors.influxdb.runtime.metadata_payload import (
+        MAX_METADATA_BYTES,
+        fetch_metadata,
+        verify_bolt,
+    )
+    from sensors.influxdb.runtime.runtime_support import api, log, utc_second_stamp
 else:
     from k8s_service_account import KubernetesServiceAccountClient
 

@@ -23,7 +23,10 @@ from typing import TYPE_CHECKING, Any
 
 
 if __package__ or TYPE_CHECKING:
-    from .upload_baseline_paths import baseline_path, upload_identity
+    from storage.scripts.nightly_upload.upload_baseline_paths import (
+        baseline_path,
+        upload_identity,
+    )
 else:
     from upload_baseline_paths import baseline_path, upload_identity
 

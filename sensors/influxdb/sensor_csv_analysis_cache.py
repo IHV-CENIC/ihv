@@ -18,9 +18,9 @@ import polars as pl
 
 from common.io.file_hashes import sha256_file
 
-from . import sensor_csv_analysis as analysis
-from . import sensor_csv_decoding as decoding
-from .sensor_analysis_cache_files import (
+from sensors.influxdb import sensor_csv_analysis as analysis
+from sensors.influxdb import sensor_csv_decoding as decoding
+from sensors.influxdb.sensor_analysis_cache_files import (
     _key,
     _stat,
     _json,
@@ -333,7 +333,7 @@ class AnalysisCache:
         """
         if not background:
             return self._prepare(selection, minimum_daily_hours, hash_source)
-        from .sensor_analysis_worker import prepare_background
+        from sensors.influxdb.sensor_analysis_worker import prepare_background
 
         return prepare_background(self, selection, minimum_daily_hours, hash_source)
 

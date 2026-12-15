@@ -22,8 +22,8 @@ from influxdb_client import InfluxDBClient
 from influxdb_client.client.write_api import SYNCHRONOUS
 
 if TYPE_CHECKING or __package__:
-    from . import bridge_mapping, bridge_store
-    from .runtime_support import utc_second_stamp
+    from sensors.influxdb.runtime import bridge_mapping, bridge_store
+    from sensors.influxdb.runtime.runtime_support import utc_second_stamp
 else:
     import bridge_mapping
     import bridge_store

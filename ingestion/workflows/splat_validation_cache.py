@@ -19,7 +19,7 @@ import time
 from typing import Any
 
 if __package__:
-    from . import splat_feature_binding, splat_geometry
+    from ingestion.workflows import splat_feature_binding, splat_geometry
 else:
     splat_feature_binding = import_module("splat_feature_binding")
     splat_geometry = import_module("splat_geometry")

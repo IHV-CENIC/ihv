@@ -23,7 +23,7 @@ import sys
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
-    from .runtime_support import api, log
+    from sensors.influxdb.runtime.runtime_support import api, log
 else:
     from runtime_support import api, log
 

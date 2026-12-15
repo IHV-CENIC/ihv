@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 import sqlite3
 from typing import Any
 
-from .upload_baseline_paths import baseline_path, upload_identity
+from storage.scripts.nightly_upload.upload_baseline_paths import baseline_path, upload_identity
 
 
 @dataclass(frozen=True)

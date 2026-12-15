@@ -12,7 +12,7 @@ from psycopg2.extras import Json
 from influxdb_client import Point
 
 if TYPE_CHECKING:
-    from . import bridge_store
+    from sensors.influxdb.runtime import bridge_store
 
 
 SKIP_TAGS = {"result", "table", "_start", "_stop", "_time", "_measurement", "_field", "_value"}

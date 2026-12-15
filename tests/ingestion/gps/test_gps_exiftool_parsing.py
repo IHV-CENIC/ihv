@@ -66,7 +66,7 @@ def test_compact_and_expanded_parsers_share_zero_coordinate_sentinel() -> None:
     assert compact_points == [(-122.4001, 38.5001)]
     assert expanded_points == [(-122.4001, 38.5001)]
     assert (
-        "from .gps_coordinates import coerce_nonzero_gps_point, is_zero_gps_point"
+        "from ingestion.gps.gps_coordinates import coerce_nonzero_gps_point, is_zero_gps_point"
         in parser_source
     )
     assert "def _is_zero_zero_point(" not in parser_source

@@ -26,8 +26,8 @@ from sensors.influxdb.sensor_notebook import (
     DEFAULT_URL,
 )
 from common.values.time_helpers import parse_aware_rfc3339_utc
-from . import sensor_export_records as export_records
-from . import sensor_export_files as export_files
+from sensors.influxdb import sensor_export_records as export_records
+from sensors.influxdb import sensor_export_files as export_files
 
 
 CATALOG_PATH = Path(__file__).resolve().parents[1] / "data/device_block_map.json"

@@ -13,9 +13,9 @@ import time
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
-    from . import rehearsal_http as http
-    from . import rehearsal_process as native
-    from . import rehearsal_parity as proof
+    from sensors.influxdb.engine import rehearsal_http as http
+    from sensors.influxdb.engine import rehearsal_process as native
+    from sensors.influxdb.engine import rehearsal_parity as proof
 else:
     import rehearsal_http as http
     import rehearsal_process as native

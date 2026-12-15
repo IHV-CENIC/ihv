@@ -122,6 +122,9 @@ the decision it needs.
         shared modules stay at the top. Two tools that the sorter never runs moved to their
         owners: `postgis_boundaries.py` to `ingestion/spatial/` and
         `build_i360_embedded_table.py` to `ingestion/media/`.
+23. [x] Use absolute imports everywhere (slice 8). `dev.tools.move_paths` reads only absolute
+        imports, and slice 7 found a relative one that it missed. 83 relative imports in 37
+        files now name their full repository path, and Ruff rule TID252 rejects new ones.
 
 ### Deletion candidates (need our approval)
 
@@ -185,6 +188,17 @@ the decision it needs.
   stay valid. The sorter image list names the moved files, and the build-context test imports
   the entry module from the staged list.
 
+- Slice 8: a script resolved each relative import from the file's repository path, so the
+  imported module stays the same in package mode. Ruff's own fix resolves against the `src`
+  folders and would write `sorter.gps_assignment`, so the rule has no fix. 18 of the 37 files
+  hold the converted imports in the package branch of a two-way import, which flat-copy images
+  do not run. In `bridge_mapping.py` the import is for type checks only. The other 18 files
+  always import as a package. Each runtime that imports in package mode uses the repository
+  module names: the COLMAP runner (`PYTHONPATH=/opt/splat/python`), the sensor hub
+  (`/opt/ihv`), the public API (`/app`), the sort-unsorted and Dagster images, and the
+  nightly-upload Mac payload (`PYTHONPATH` is the payload root). One test pinned the old import
+  text.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -199,4 +213,8 @@ the decision it needs.
 - sort-unsorted and Dagster (slice 7): both images copy the moved sorter modules from their new
   paths, and their build checks test for `ingestion/sorter/scan/discovery_policy.py`. The run
   stays the same, so neither image needs a rebuild before its next routine one.
+- Slice 8 changes import lines in the sort-unsorted, Dagster, COLMAP runner, sensor JupyterHub,
+  public API, and InfluxDB runtime images and in the nightly-upload Mac payload. Each module
+  imports the same modules as before, so none needs a rebuild or a reinstall before its next
+  routine one.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

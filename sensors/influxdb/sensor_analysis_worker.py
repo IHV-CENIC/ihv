@@ -11,8 +11,8 @@ import subprocess
 import sys
 import time
 
-from . import sensor_csv_analysis as analysis
-from .sensor_analysis_cache_files import _json
+from sensors.influxdb import sensor_csv_analysis as analysis
+from sensors.influxdb.sensor_analysis_cache_files import _json
 
 
 def prepare_background(cache, selection, minimum_daily_hours, hash_source):
@@ -136,7 +136,7 @@ def prepare_background(cache, selection, minimum_daily_hours, hash_source):
 
 def main():
     """Run one preparation request while retaining the inherited source lock."""
-    from .sensor_csv_analysis_cache import AnalysisCache
+    from sensors.influxdb.sensor_csv_analysis_cache import AnalysisCache
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--request", type=Path, required=True)

@@ -3,13 +3,13 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or __package__:
-    from . import (
+    from sensors.influxdb.notebook_generation import (
         sensor_analysis_setup_cells,
         sensor_analysis_summary_cells,
         sensor_analysis_comparison_cells,
         sensor_analysis_reference_cells,
     )
-    from .sensor_notebook_documents import render_cells
+    from sensors.influxdb.notebook_generation.sensor_notebook_documents import render_cells
 else:
     import sensor_analysis_setup_cells
     import sensor_analysis_summary_cells
