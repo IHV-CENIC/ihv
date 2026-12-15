@@ -196,16 +196,17 @@ done.
         `ingestion/workflows/splat_guided_matching.py`, and the fixed-pose check in
         `splat_fixed_pose.py`. On the persisted B North database the matching stage adds the
         same 128 pairs and 39,748 matches as the December 14 run, with identical rows.
-  - [/] NumPy 2.5.5 and Pillow 13.0.0 in `colmap-runner`, with the guided matching, fixed-pose,
-    held-out audit and admission modules in the image. The image build runs each stage CLI.
-    Pipeline 97900 built `colmap-runner@sha256:2d9dd74ff5c4…` without admission. Build the
-    image with admission and binding and record its digest.
+  - [x] NumPy 2.5.5 and Pillow 13.0.0 in `colmap-runner`, with the guided matching, fixed-pose,
+        held-out audit, admission, binding and phase runner modules in the image. The image
+        build runs each stage CLI. Pipeline 97906 built
+        `colmap-runner@sha256:6ae300a0bde26bb86a4396563bbf295af173e93abe63a9f67be0d9b845c3b829`.
   - [x] A runner for the `guided`, `triangulate`, `admit` and `screen` phases in
         `ingestion/workflows/splat_ground_phases.py`. Each phase publishes a folder with a
         status file, and a rerun returns it. A hold or a failure keeps its work and reason in a
         `<phase>-held-<time>` or `<phase>-failed-<time>` folder.
-  - [ ] Qualify the phase runner on B North with the new `colmap-runner` image, from the
-        persisted mapping model and database.
+  - [WAIT] Qualify the phase runner on B North with the new `colmap-runner` image, from the
+    persisted mapping model and database. Wait: West CephFS mounts, which fail since the
+    December 15 OSD outage. [Outage](../tmp/tasks/dev/west-ceph-osd-outage-1215/README.md)
   - [WAIT] Add the four phases to the Dagster COLMAP phase chain when the plan has a patch
     spec. Dispatch them from `run_colmap_phase.sh`. Pass the held-out rule of the patch spec to
     the projection, so the screen reads each split and capture from the image name. Wait: on

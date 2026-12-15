@@ -37,8 +37,9 @@
   `--eval-every` and `--eval-offset` and keeps the global held-out list in the batch plan, so a
   batch boundary does not move a held-out capture.
 - The `colmap-runner` image installs NumPy 2.5.5 and Pillow 13.0.0 and carries the guided
-  matching, fixed-pose and held-out audit stages. The image build runs each stage CLI, and a
-  test runs them from the staged context with only NumPy added.
+  matching, fixed-pose, held-out audit, admission and phase runner stages. The image build runs
+  each stage CLI, and a test runs them from the staged context with only NumPy added. Pipeline
+  97906 built `colmap-runner@sha256:6ae300a0bde2…`.
 - The i360 projection takes a pitch for each face, and the COLMAP rig follows each face's yaw
   and pitch. `splat_video_frames` takes `--yaws` and `--pitches`. A plan with the default faces
   keeps its earlier binding, so published batches still resume. Native FFmpeg tests check the
