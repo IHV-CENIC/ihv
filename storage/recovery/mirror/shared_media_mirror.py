@@ -23,17 +23,19 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING or __package__:
     from storage.recovery.mirror import shared_media_destination as dest
     from storage.recovery.mirror import shared_media_verification as verification
+    from storage.recovery.mirror.shared_media_records import (
+        CONTROL,
+        RUN_ID,
+        SHA256,
+        safe_path,
+        scheduled_session,
+    )
     from storage.recovery.mirror import shared_media_writer as writer
 else:
     import shared_media_destination as dest
     import shared_media_verification as verification
+    from shared_media_records import CONTROL, RUN_ID, SHA256, safe_path, scheduled_session
     import shared_media_writer as writer
-
-
-RUN_ID = verification.RUN_ID
-SHA256 = verification.SHA256
-CONTROL = verification.CONTROL
-safe_path = verification.safe_path
 
 
 def _verified_receipt_bytes(path: Path, digest: str, expected: str | None) -> bytes:
@@ -217,7 +219,7 @@ def main() -> None:
                 "A scheduled session requires a copy or reader and the destination claim UID."
             )
         try:
-            session = verification.scheduled_session(
+            session = scheduled_session(
                 os.environ.get("IHV_MIRROR_JOB_NAME", ""),
                 args.verification_cronjob,
                 os.environ.get("IHV_MIRROR_NAMESPACE", ""),

@@ -17,6 +17,7 @@ import pytest
 from storage.recovery.mirror import shared_media_writer as writer
 from tests.support.shared_media_test_support import copy
 from storage.recovery.mirror import shared_media_mirror as mirror
+from storage.recovery.mirror import shared_media_records as records
 from storage.recovery.mirror import shared_media_verification as proof
 
 
@@ -145,7 +146,7 @@ def test_east_metadata_checks_overlap_and_keep_proof_order(
     original_identity = proof._identity
     merging = False
 
-    def check_identity(root: Path, name: str) -> proof.Fingerprint | None:
+    def check_identity(root: Path, name: str) -> records.Fingerprint | None:
         if root == east and merging == during_merge:
             # Model two slow metadata reads without relying on wall-clock speed.
             simultaneous_stats.wait(timeout=6)

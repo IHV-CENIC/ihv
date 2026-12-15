@@ -5,6 +5,7 @@ storage/recovery/mirror/regional_s3_artifact_repair.py
 storage/recovery/mirror/shared_media_destination.py
 storage/recovery/mirror/shared_media_mirror.py
 storage/recovery/mirror/shared_media_proofs.py
+storage/recovery/mirror/shared_media_records.py
 storage/recovery/mirror/shared_media_verification.py
 storage/recovery/mirror/shared_media_writer.py
 storage/recovery/s3_exact_version.py

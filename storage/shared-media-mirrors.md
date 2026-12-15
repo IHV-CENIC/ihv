@@ -22,6 +22,9 @@ The [command](recovery/mirror/shared_media_mirror.py) runs one of three roles. T
 in [`shared_media_verification.py`](recovery/mirror/shared_media_verification.py). The command
 runs the independent readback itself. The copy and the readback use the lock and the checksum
 comparison in [`shared_media_destination.py`](recovery/mirror/shared_media_destination.py).
+Each role reads and writes the `.ihv-mirror` control folder with the names, path checks, and
+JSON-line record format in
+[`shared_media_records.py`](recovery/mirror/shared_media_records.py).
 
 The worker rejects links, special files and paths that its checksum format cannot represent. It
 requires the `IHV` and `IHV_UPLOAD` directories. The production source must contain at least

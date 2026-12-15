@@ -6,6 +6,7 @@ COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 COPY storage/recovery/mirror/shared_media_destination.py /opt/ihv/shared_media_destination.py
 COPY storage/recovery/mirror/shared_media_mirror.py /opt/ihv/shared_media_mirror.py
 COPY storage/recovery/mirror/shared_media_proofs.py /opt/ihv/shared_media_proofs.py
+COPY storage/recovery/mirror/shared_media_records.py /opt/ihv/shared_media_records.py
 COPY storage/recovery/mirror/shared_media_verification.py /opt/ihv/shared_media_verification.py
 COPY storage/recovery/mirror/shared_media_writer.py /opt/ihv/shared_media_writer.py
 COPY storage/recovery/mirror/regional_s3_artifact_copy.sh storage/recovery/mirror/regional_s3_artifact_readback.sh /opt/ihv/

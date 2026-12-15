@@ -2,72 +2,41 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from functools import partial
 from hashlib import sha256
 from heapq import merge
 import json
 import os
-from pathlib import Path, PurePosixPath
-import re
+from pathlib import Path
 import stat
 import subprocess
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import monotonic, sleep
-from typing import Any, BinaryIO
+from typing import TYPE_CHECKING, BinaryIO
 from uuid import uuid4
 
-RUN_ID = re.compile(r"\d{8}T\d{6}Z-[a-f0-9]{32}\Z")
-SHA256 = re.compile(r"[a-f0-9]{64}\Z")
-CONTROL = ".ihv-mirror"
+if TYPE_CHECKING or __package__:
+    from storage.recovery.mirror import shared_media_records as records
+    from storage.recovery.mirror.shared_media_records import (
+        CONTROL,
+        RUN_ID,
+        SHA256,
+        Fingerprint,
+    )
+else:
+    import shared_media_records as records
+    from shared_media_records import CONTROL, RUN_ID, SHA256, Fingerprint
+
 MAX_VERIFICATION_PASSES = 3
 
-
-def scheduled_session(job_name: str, cronjob: str, namespace: str, east_claim: str) -> str:
-    """Derive a shared session from the native CronJob minute and destination identity."""
-    prefix = f"{cronjob}-"
-    minute = job_name.removeprefix(prefix)
-    # The v1.34 CronJob controller names its Jobs with epoch minutes.
-    if (
-        not cronjob
-        or not namespace
-        or not east_claim
-        or minute == job_name
-        or not re.fullmatch(r"[1-9][0-9]{6,9}", minute)
-    ):
-        raise ValueError("The scheduled mirror Job identity is invalid.")
-    scheduled_minute = int(minute)
-    scheduled = datetime.fromtimestamp(scheduled_minute * 60, UTC)
-    identity = json.dumps([namespace, east_claim, scheduled_minute]).encode()
-    return f"{scheduled:%Y%m%dT%H%M%SZ}-{sha256(identity).hexdigest()[:32]}"
-
-
-def safe_path(name: str) -> str:
-    """Reject paths that checksum files cannot represent without ambiguity."""
-    path = PurePosixPath(name)
-    if (
-        not path.parts
-        or path.parts[0] == CONTROL
-        or path.is_absolute()
-        or any(p in {"", ".", ".."} for p in name.split("/"))
-        or any(c in name for c in "\n\r\\")
-        or path.as_posix() != name
-    ):
-        raise ValueError("The mirror path is unsafe or unsupported.")
-    return name
-
-
-type Fingerprint = tuple[int, int, int, int]
 type InventoryRow = tuple[str, Fingerprint]
 type ProofRow = tuple[str, Fingerprint, str, str | None, Fingerprint | None]
 type PairedProof = tuple[InventoryRow, ProofRow, ProofRow]
 
-# A supported filesystem path is bounded. This leaves room for JSON escapes.
-_MAX_RECORD_BYTES = 65536
 # A West Pod waits one round trip across the country for each East file identity that its
 # client does not cache. On December 10 a probe read 120 identities each second with 8
 # workers and 390 to 510 with 32. With 64 workers the rate varied from 460 to 800.
@@ -86,65 +55,25 @@ class Shard:
     report: Path
 
 
-def _read(path: Path) -> BinaryIO:
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise ValueError("The proof input must be a regular file.")
-        return os.fdopen(fd, "rb")
-    except BaseException:
-        os.close(fd)
-        raise
-
-
-def _lines(stream: BinaryIO) -> Iterator[bytes]:
-    while block := stream.readline(_MAX_RECORD_BYTES):
-        if not block.endswith(b"\n"):
-            raise ValueError("The proof contains an incomplete or oversized row.")
-        yield block
-
-
-def _fields(value: Any, count: int) -> list[Any]:
-    if not isinstance(value, list) or len(value) != count:
-        raise ValueError("The proof row has the wrong shape.")
-    return value
-
-
-def _fingerprint(value: Any) -> Fingerprint:
-    size, mtime, ctime, inode = _fields(value, 4)
-    if (
-        any(type(item) is not int for item in (size, mtime, ctime, inode))
-        or min(size, inode) < 0
-    ):
-        raise ValueError("The proof fingerprint is invalid.")
-    return size, mtime, ctime, inode
-
-
-def _name(value: Any) -> str:
-    if not isinstance(value, str):
-        raise ValueError("The proof path must be a string.")
-    return safe_path(value)
-
-
 def _inventory(lines: Iterator[bytes]) -> Iterator[InventoryRow]:
     previous = ""
     for line in lines:
-        name, fingerprint = _fields(json.loads(line), 2)
-        name = _name(name)
+        name, fingerprint = records.fields(json.loads(line), 2)
+        name = records.path_field(name)
         if name <= previous:
             raise ValueError("Inventory paths must have unique sorted names.")
-        yield name, _fingerprint(fingerprint)
+        yield name, records.fingerprint(fingerprint)
         previous = name
 
 
 def _shard_rows(
     run: str, attempt: int, shard: Shard, manifest: BinaryIO, report: BinaryIO
 ) -> Iterator[ProofRow]:
-    lines = _lines(report)
+    lines = records.bounded_lines(report)
     first = next(lines, None)
     if first is None:
         raise ValueError("The shard report is empty.")
-    header = _fields(json.loads(first), 7)
+    header = records.fields(json.loads(first), 7)
     identity = [1, run, attempt, shard.role, shard.slot, shard.claim, shard.plan_sha256]
     if header != identity or any(
         type(a) is not type(b) for a, b in zip(header, identity, strict=True)
@@ -153,18 +82,18 @@ def _shard_rows(
     digest = sha256()
 
     def plan_lines() -> Iterator[bytes]:
-        for line in _lines(manifest):
+        for line in records.bounded_lines(manifest):
             digest.update(line)
             yield line
 
     for (name, expected), line in zip(_inventory(plan_lines()), lines, strict=True):
-        path, state, checksum, observed = _fields(json.loads(line), 4)
-        if _name(path) != name:
+        path, state, checksum, observed = records.fields(json.loads(line), 4)
+        if records.path_field(path) != name:
             raise ValueError("The report paths differ from the shard plan.")
         if state == "hashed":
             if not isinstance(checksum, str) or not SHA256.fullmatch(checksum):
                 raise ValueError("The file checksum is invalid.")
-            seen = _fingerprint(observed)
+            seen = records.fingerprint(observed)
         elif state in ("missing", "changed") and checksum is None and observed is None:
             seen = None
         else:
@@ -287,8 +216,8 @@ def merge_proofs(
                             run,
                             attempt,
                             shard,
-                            stack.enter_context(_read(shard.plan)),
-                            stack.enter_context(_read(shard.report)),
+                            stack.enter_context(records.open_regular(shard.plan)),
+                            stack.enter_context(records.open_regular(shard.report)),
                         )
                         for shard in shards
                     ),
@@ -296,7 +225,9 @@ def merge_proofs(
                 )
 
             paired = zip(
-                _inventory(_lines(stack.enter_context(_read(planned)))),
+                _inventory(
+                    records.bounded_lines(stack.enter_context(records.open_regular(planned)))
+                ),
                 source_rows(west),
                 source_rows(east),
                 strict=True,
@@ -306,7 +237,9 @@ def merge_proofs(
                 paired,
                 buffersize=EAST_METADATA_WORKERS,
             )
-            current_rows = _inventory(_lines(stack.enter_context(_read(current))))
+            current_rows = _inventory(
+                records.bounded_lines(stack.enter_context(records.open_regular(current)))
+            )
             for row in _actions(checked, current_rows):
                 totals[row[1]] += 1
                 stream.write(json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n")
@@ -348,36 +281,6 @@ def _row(name: str, info: Mapping[str, int]) -> tuple[str, Fingerprint]:
     return name, (info["size"], info["mtime_ns"], info["ctime_ns"], info["inode"])
 
 
-def _encode(row: object) -> str:
-    return json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n"
-
-
-def _digest(path: Path) -> str:
-    digest = sha256()
-    with _read(path) as stream:
-        while chunk := stream.read(1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def _publish(path: Path, rows: Iterable[object]) -> None:
-    private = path.with_name(f".{path.name}-{uuid4().hex}.incoming")
-    try:
-        with private.open("x", encoding="utf-8", newline="\n") as stream:
-            for row in rows:
-                stream.write(_encode(row))
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.link(private, path, follow_symlinks=False)
-    finally:
-        private.unlink(missing_ok=True)
-    fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
-
-
 def _wait(deadline: float, message: str) -> None:
     remaining = deadline - monotonic()
     if remaining <= 0:
@@ -408,7 +311,7 @@ class VerificationRelay:
         binding: tuple[str, ...] = (config.run, config.east_claim, uuid4().hex)
         if config.writer_uid is not None:
             binding += (config.writer_uid,)
-        _publish(self.directory / "binding.json", (binding,))
+        records.publish(self.directory / "binding.json", (binding,))
 
     def collect(
         self, pending: Mapping[str, Mapping[str, int]], attempt: int, available_bytes: int
@@ -416,7 +319,7 @@ class VerificationRelay:
         """Publish the frozen assignments and wait for every identified report."""
         # Bound three input rows and two report rows per path. Each row also
         # carries up to four filesystem integers, a checksum, and punctuation.
-        budget = sum(5 * len(_encode(name).encode("utf-8")) + 640 for name in pending)
+        budget = sum(5 * len(records.encode(name).encode("utf-8")) + 640 for name in pending)
         if budget >= available_bytes:
             raise RuntimeError("The verification relay has insufficient free space.")
         directory = self.directory / str(attempt)
@@ -441,7 +344,7 @@ class VerificationRelay:
                     for slot in range(count)
                 ]
             for name in sorted(pending):
-                encoded = _encode(_row(name, pending[name]))
+                encoded = records.encode(_row(name, pending[name]))
                 all_rows.write(encoded)
                 size = pending[name]["size"]
                 for role, sizes in totals.items():
@@ -454,11 +357,13 @@ class VerificationRelay:
             slots[role] = []
             for slot in range(count):
                 manifest = _partition(directory, role, slot, claim, "").plan
-                slots[role].append(_partition(directory, role, slot, claim, _digest(manifest)))
+                slots[role].append(
+                    _partition(directory, role, slot, claim, records.file_digest(manifest))
+                )
             ready[role] = [
                 {"claim": part.claim, "pin": part.plan_sha256} for part in slots[role]
             ]
-        _publish(directory / "ready.json", (ready,))
+        records.publish(directory / "ready.json", (ready,))
         reports = [part.report for parts in slots.values() for part in parts]
         while not all(report.exists() for report in reports):
             _wait(
@@ -470,7 +375,7 @@ class VerificationRelay:
 
     def finish(self) -> None:
         """Release the readers after all required proofs have been consumed."""
-        _publish(self.directory / "finished.json", (True,))
+        records.publish(self.directory / "finished.json", (True,))
 
 
 @contextmanager
@@ -486,7 +391,7 @@ def relay_session(
         yield relay
     except BaseException:
         with suppress(OSError):
-            _publish(relay.directory / "finished.json", (False,))
+            records.publish(relay.directory / "finished.json", (False,))
         raise
 
 
@@ -502,14 +407,14 @@ def reconcile(
     latest, actions = workspace / "current.jsonl", workspace / "actions.jsonl"
     with latest.open("w", encoding="utf-8", newline="\n") as stream:
         for name in sorted(current):
-            stream.write(_encode(_row(name, current[name])))
+            stream.write(records.encode(_row(name, current[name])))
     merge_proofs(
         relay.config.run, attempt, planned, latest, west, east, actions, relay.destination
     )
     checked: dict[str, dict[str, str | int]] = {}
     repairs = []
-    with _read(actions) as stream:
-        for line in _lines(stream):
+    with records.open_regular(actions) as stream:
+        for line in records.bounded_lines(stream):
             name, action, size, checksum = json.loads(line)
             if action in ("verified", "repair"):
                 checked[name] = {"size": size, "sha256": checksum}
@@ -548,10 +453,10 @@ def _reader_fingerprints(
 
 
 def _hash_report(root: Path, run: str, attempt: int, shard: Shard, deadline: float) -> None:
-    if _digest(shard.plan) != shard.plan_sha256:
+    if records.file_digest(shard.plan) != shard.plan_sha256:
         raise ValueError("The reader's assignment digest differs.")
-    with _read(shard.plan) as plan_stream:
-        expected = dict(_inventory(_lines(plan_stream)))
+    with records.open_regular(shard.plan) as plan_stream:
+        expected = dict(_inventory(records.bounded_lines(plan_stream)))
     fingerprints = {}
     for name, actual in _reader_fingerprints(root, expected, shard.role):
         if actual is not None and (shard.role == "east" or actual == expected[name]):
@@ -612,7 +517,7 @@ def _hash_report(root: Path, run: str, attempt: int, shard: Shard, deadline: flo
             else:
                 raise ValueError("An unchanged reader path lacks a checksum.")
 
-    _publish(shard.report, proofs())
+    records.publish(shard.report, proofs())
 
 
 def read_shards(
@@ -646,7 +551,7 @@ def read_shards(
         closed = session / "finished.json"
         writer_closed = closed.exists()
         if writer_closed:
-            with _read(closed) as stream:
+            with records.open_regular(closed) as stream:
                 if json.load(stream) is not True:
                     raise RuntimeError(
                         "The mirror writer closed without completing verification."
@@ -667,12 +572,14 @@ def read_shards(
         if role == "east":
             marker = root / CONTROL / "verification" / run / "binding.json"
             try:
-                matches = _digest(marker) == _digest(session / "binding.json")
+                matches = records.file_digest(marker) == records.file_digest(
+                    session / "binding.json"
+                )
             except FileNotFoundError:
                 matches = False
             if not matches:
                 raise ValueError("The East reader did not mount the writer's destination.")
-        with _read(request) as stream:
+        with records.open_regular(request) as stream:
             entries = json.load(stream)[role]
         identity = entries[slot]
         pin = identity["pin"]
@@ -686,7 +593,10 @@ def read_shards(
                 raise RuntimeError("An earlier checksum report is missing.")
             _hash_report(root, run, attempt, shard, deadline)
         else:
-            with _read(shard.plan) as manifest, _read(shard.report) as report:
+            with (
+                records.open_regular(shard.plan) as manifest,
+                records.open_regular(shard.report) as report,
+            ):
                 for _ in _shard_rows(run, attempt, shard, manifest, report):
                     pass
         if attempt == proof_round:

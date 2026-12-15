@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from storage.recovery.mirror import shared_media_mirror as mirror
+from storage.recovery.mirror import shared_media_records as records
 from storage.recovery.mirror import shared_media_rounds as rounds
 from storage.recovery.mirror import shared_media_schedule as schedule
 from storage.recovery.mirror import shared_media_writer as writer
@@ -75,7 +76,7 @@ def test_round_launcher_waits_for_the_next_assignment(
         "status": {"active": 1, "startTime": start.isoformat()},
     }
     checked = start + timedelta(hours=1)
-    workspace = tmp_path / mirror.verification.scheduled_session(
+    workspace = tmp_path / records.scheduled_session(
         writer["metadata"]["name"], prefix, "ihv-cenic", DESTINATION_UID
     )
     workspace.mkdir()

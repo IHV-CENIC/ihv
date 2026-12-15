@@ -18,9 +18,9 @@ from typing import TYPE_CHECKING, Any, NamedTuple, TextIO
 
 
 if TYPE_CHECKING or __package__:
-    from storage.recovery.mirror.shared_media_verification import CONTROL
+    from storage.recovery.mirror.shared_media_records import CONTROL
 else:
-    from shared_media_verification import CONTROL
+    from shared_media_records import CONTROL
 
 
 @contextmanager

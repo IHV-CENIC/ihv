@@ -41,20 +41,27 @@ the decision it needs.
    Blocker: each deploy script names its files once, and
    `test_declared_deployment_bundle_imports_without_repository_sources` already imports the
    shipped watchdog bundle. A list file would only move the names.
-3. [ ] One sourced library for the Mac agent runners: the env file load, the Python 3.11 lookup
-       (four copies), and the rclone S3 settings (two copies).
+3. [SKIP] One sourced library for the Mac agent runners: the env file load, the Python 3.11
+   lookup (four copies), and the rclone S3 settings (two copies). Blocker: each runner must
+   start alone. The landing runner falls back through several Python paths, so it keeps the
+   no-media-loss copy running when the venv breaks. A sourced library is one more installed
+   file that each runner needs before it can start.
 4. [SKIP] Node-exclusion placement built outside its owner: `retry_jobs._exclude_node` and the
    Dagster run config build their own hostname `NotIn` rule. Blocker: the retry adds one host
    to a Job that `constrain_job_nodes` already shaped, so a second owner call would add a
    second registry rule and change the Job. The Dagster run config uses another key format.
-5. [ ] One image reference owner for the digest-pin checks (about 20 copies with different
-       patterns).
+5. [SKIP] One image reference owner for the digest-pin checks (about 20 copies with different
+   patterns). Blocker: each copy is a one-line pattern check in its own context. About eight
+   images would have to stage one more module for it.
 6. [WAIT] One build flow for the six in-cluster image builders. Each builder repeats its
    settings, name, Job, context, digest, and export steps. The image input hash covers these
    scripts, so the next build pipeline rebuilds each image once. Wait: our decision on that
    rebuild.
-7. [ ] Split `storage/recovery/mirror/shared_media_verification.py` (694 lines) into proof
-       merging and the checksum relay. s3-mirror image.
+7. [x] The shared-media record format (slice 3). Six mirror modules took the control-folder
+       names and the JSON-line row helpers from `shared_media_verification.py` (694 lines), and
+       two of them used its private helpers. `shared_media_records.py` now owns those names and
+       helpers with public names. The verification module keeps the proof merge, the relay, and
+       the readers (604 lines). s3-mirror image.
 8. [ ] Split `k8s/nodes/cluster_node_exclusions.py` (653 lines) by role. The operations image
        runs the file alone, so its Dockerfile and the review CronJob must change too.
 9. [x] The `storage/macos` file table in `storage/README.md` named 19 of 32 files (slice 2). It
@@ -85,7 +92,14 @@ the decision it needs.
   files before we wrote its row. `tests/README.md` also looked incomplete, but its coverage
   table is a chosen subset of 344 of 1,007 test files, not an index.
 
+- Slice 3: a script moved the ten record helpers and the four names. A syntax-tree comparison
+  showed that each moved function body is the same, apart from the new names. The mirror module
+  lost its four alias lines. A flat copy of the six image modules printed the command help, as
+  the image build check does. 1,038 recovery, image list, and image build tests and the Mypy
+  gate passed.
+
 ## Images and Mac bundles with changed code
 
-- None yet. Slice 1 changes only the installer and tests. The installed files stay the same, so
-  the Mac needs no reinstall.
+- s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
+  mirror modules.
+- No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

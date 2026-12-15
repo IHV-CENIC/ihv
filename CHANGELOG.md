@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- The shared-media mirror has one record-format module. `shared_media_records.py` owns the
+  control folder name, the run and digest patterns, the session name, the safe path check, and
+  the JSON-line row helpers. Six mirror modules took these from the verification module before,
+  and two of them used its private helpers. The s3-mirror image copies the new module.
 - Added `stitchedfull100farholdcentral4kspz` to the viewer. It is the far-camera stitch of the
   P July 24 full set with the November 19 coverage repairs in place of tiles x003-y016 and
   x003-y017. The defects in the central rows came from a seed-point hole in those two tiles,

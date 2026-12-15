@@ -14,6 +14,7 @@ from subprocess import CalledProcessError, TimeoutExpired
 from typing import Any
 
 from common.io import kubectl
+from storage.recovery.mirror import shared_media_records as records
 from storage.recovery.mirror import shared_media_verification as verification
 from storage.recovery.mirror.shared_media_schedule import _claim_uid
 
@@ -54,7 +55,7 @@ def _accepts_template(actual: dict, expected: dict) -> bool:
 
 
 def _read_record(path: Path) -> Any:
-    with verification._read(path) as stream:
+    with records.open_regular(path) as stream:
         data = stream.read(_MAX_RELAY_RECORD_BYTES + 1)
     if len(data) > _MAX_RELAY_RECORD_BYTES:
         raise ValueError(f"Relay record is too large: {path}.")
@@ -205,7 +206,7 @@ def plan_reader_jobs(
     if west != _option(worker, "--west-claim") or east != _option(worker, "--east-claim"):
         raise ValueError("A live claim UID differs from the reviewed writer.")
 
-    run_id = verification.scheduled_session(meta["name"], prefix, namespace, east)
+    run_id = records.scheduled_session(meta["name"], prefix, namespace, east)
     session = relay.resolve(strict=True) / run_id
     selected = _ready_round(session)
     if selected is None:
@@ -246,7 +247,7 @@ def plan_reader_jobs(
                 {
                     "name": "mirror",
                     "mountPath": "/verification",
-                    "subPath": f"{verification.CONTROL}/verification",
+                    "subPath": f"{records.CONTROL}/verification",
                 },
                 {"name": "temporary", "mountPath": "/tmp"},
             ]
@@ -258,7 +259,7 @@ def plan_reader_jobs(
             or count != int(_option(worker, f"--{role}-readers"))
             or len(assignments[role]) != count
             or any(
-                item["claim"] != claim or not verification.SHA256.fullmatch(item["pin"])
+                item["claim"] != claim or not records.SHA256.fullmatch(item["pin"])
                 for item in assignments[role]
             )
         ):

@@ -23,12 +23,12 @@ if TYPE_CHECKING or __package__:
     from storage.recovery.mirror import shared_media_destination as dest
     from storage.recovery.mirror import shared_media_proofs as proof_store
     from storage.recovery.mirror import shared_media_verification as verification
-    from storage.recovery.mirror.shared_media_verification import CONTROL, SHA256, safe_path
+    from storage.recovery.mirror.shared_media_records import CONTROL, SHA256, safe_path
 else:
     import shared_media_destination as dest
     import shared_media_proofs as proof_store
     import shared_media_verification as verification
-    from shared_media_verification import CONTROL, SHA256, safe_path
+    from shared_media_records import CONTROL, SHA256, safe_path
 
 
 # The West writer reads East across the country, one round trip for each directory. On

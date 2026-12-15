@@ -12,7 +12,7 @@ from typing import Any
 import yaml
 
 from k8s.images.image_push_pipeline import IMAGES, prepare
-from storage.recovery.mirror.shared_media_verification import CONTROL, SHA256
+from storage.recovery.mirror.shared_media_records import CONTROL, SHA256
 
 
 ROOT = Path(__file__).resolve().parents[3]

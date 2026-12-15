@@ -25,23 +25,25 @@ from uuid import uuid4
 
 
 if TYPE_CHECKING or __package__:
+    from storage.recovery.mirror import shared_media_records as records
     from storage.recovery.mirror import shared_media_verification as verification
 else:
+    import shared_media_records as records
     import shared_media_verification as verification
 
 
-STORE = f"{verification.CONTROL}/proofs.jsonl"
+STORE = f"{records.CONTROL}/proofs.jsonl"
 _HEADER = b'{"schema":1}\n'
 _MAX_LINE_BYTES = 65536
 
-type _Proof = tuple[str, str, verification.Fingerprint, bytes]
+type _Proof = tuple[str, str, records.Fingerprint, bytes]
 
 
-def _source_identity(row: Mapping[str, int]) -> verification.Fingerprint:
+def _source_identity(row: Mapping[str, int]) -> records.Fingerprint:
     return row["size"], row["mtime_ns"], row["ctime_ns"], row["inode"]
 
 
-def _destination_identity(destination: Path, name: str) -> verification.Fingerprint | None:
+def _destination_identity(destination: Path, name: str) -> records.Fingerprint | None:
     try:
         info = (destination / name).lstat()
     except (FileNotFoundError, NotADirectoryError):
@@ -51,22 +53,22 @@ def _destination_identity(destination: Path, name: str) -> verification.Fingerpr
     return info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_ino
 
 
-def _parse(line: bytes) -> tuple[str, str, verification.Fingerprint, verification.Fingerprint]:
+def _parse(line: bytes) -> tuple[str, str, records.Fingerprint, records.Fingerprint]:
     if not line.endswith(b"\n"):
         raise ValueError("The proof line is incomplete or oversized.")
-    name, digest, source, destination = verification._fields(json.loads(line), 4)
-    if not isinstance(digest, str) or not verification.SHA256.fullmatch(digest):
+    name, digest, source, destination = records.fields(json.loads(line), 4)
+    if not isinstance(digest, str) or not records.SHA256.fullmatch(digest):
         raise ValueError("The proof digest is invalid.")
-    source = verification._fingerprint(source)
-    destination = verification._fingerprint(destination)
+    source = records.fingerprint(source)
+    destination = records.fingerprint(destination)
     if source[0] != destination[0]:
         raise ValueError("The proof sizes differ.")
-    return verification._name(name), digest, source, destination
+    return records.path_field(name), digest, source, destination
 
 
 def _stored(store: Path, files: Mapping[str, Mapping[str, int]]) -> Iterator[_Proof]:
     """Yield the stored proofs for the current source files, up to the first damaged line."""
-    with verification._read(store) as stream:
+    with records.open_regular(store) as stream:
         if stream.readline(len(_HEADER)) != _HEADER:
             raise ValueError("The proof store header is invalid.")
         while line := stream.readline(_MAX_LINE_BYTES):
@@ -163,6 +165,6 @@ def record_proofs(
             if identity is None or identity[0] != files[name]["size"]:
                 continue
             row = [name, proofs[name]["sha256"], _source_identity(files[name]), identity]
-            output.write(verification._encode(row).encode("ascii"))
+            output.write(records.encode(row).encode("ascii"))
         output.flush()
         os.fsync(output.fileno())
