@@ -505,6 +505,38 @@ export const directionTrials = {
     reviewUp: [0.19903206922318306, 0.010283124281175874, 0.9799390250294944],
     cameraFrame: "p-jul24-checked-metric",
   },
+  pdetailx004y016nativesteps12k: {
+    bytes: 45973105,
+    label:
+      "Drone \u00b7 checked x004-y016 patch \u00b7 detail \u00b7 native frames \u00b7 steps 12k",
+    parameters:
+      "x004-y016 \u00b7 3840 \u00d7 2160 frames \u00b7 12,000 steps \u00b7 accepted densification \u00b7 split until 2,000",
+    description:
+      "Detail trial on the same 64 training and 4 evaluation views as the 4k checked patch, but from the native 3840 by 2160 video frames with the same poses, points and masks. It trains for 12,000 steps on the accepted schedule, which stops splitting at step 2,000, so the splat keeps 185,369 Gaussians. Its held-out scores (PSNR 11.50, SSIM 0.176, LPIPS 0.834) are measured at 3840 by 2160, so they do not compare directly with the 1920 by 1080 trials. Compare it with the steps 12k trial in the same viewer frame.",
+    steps: "12,000",
+    size: "43.8",
+    psnr: "11.50",
+    ssim: "0.176",
+    warning: "Detail trial for review.",
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-15",
+    splatCreatedAt: "2026-12-15T14:09:35Z",
+    file: "data/experiments/pdetailx004y016nativesteps12k-2aa9fd5fd3450d389d771bd3ca1859741a324de2867c2c272c91311e199e83dc.ply",
+    publication: "experiment",
+    transform: [
+      0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
+      -0.01407981093949279, 0.20552381061098554, -0.04568047305829117, 0.0,
+      -0.04084610676679203, 0.04224613054607096, 0.20266189234675835, 0.0, -0.1556191652555185,
+      0.11858864339398464, 0.03932054937598222, 1.0,
+    ],
+    overview: {
+      target: [-0.2582828685616564, 0.17789209469041328, -0.008136385593952543],
+      p: [0.08015715711129051, 0.3603576090976934, 0.2704952753682938],
+    },
+    reviewUp: [0.19903206922318306, 0.010283124281175874, 0.9799390250294944],
+    cameraFrame: "p-jul24-checked-metric",
+  },
   bnorthdroneeightlegs4k: {
     block: "B North",
     captureDate: "2026-07-13",

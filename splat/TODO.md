@@ -520,9 +520,12 @@ done.
   for review. The 12,000-step arm with the accepted schedule keeps 194,832 Gaussians, and its
   LPIPS falls to 0.709 while PSNR rises to 11.82. It is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016steps12k)
-  too. The native 3840 by 2160 scene and cache passed on December 15, and the two native arms
-  wait for a GPU with 20,000 MiB.
-  [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
+  too. The native 3840 by 2160 arm with the accepted schedule keeps 185,369 Gaussians, because
+  that schedule stops splitting at step 2,000. Its held-out scores are measured at 3840 by 2160
+  and do not compare directly with the 1080p arms. It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016nativesteps12k)
+  for review. The native arm with the default threshold and splitting until step 9,000 waits
+  for a GPU with 20,000 MiB. [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate

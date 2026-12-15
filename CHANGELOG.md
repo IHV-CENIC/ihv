@@ -17,6 +17,11 @@
   `SPLAT_RESET_HOLDOFF=379`. PSNR is 10.61 against 10.59, LPIPS 0.791 against 0.792, held-out
   sky opacity 1.78% against 1.65%, and skyline RGB PSNR 8.91 against 8.92. So the custom image
   is no longer needed for the sky loss.
+- Added the drone detail trial `pdetailx004y016nativesteps12k` to the viewer. It trains the
+  same core, views, poses and masks from the native 3840 by 2160 frames for 12,000 steps on the
+  accepted schedule. It keeps 185,369 Gaussians, because that schedule stops splitting at step
+  2,000. Its held-out scores (PSNR 11.50, SSIM 0.176, LPIPS 0.834) are measured at 3840 by
+  2160, so we compare it with `pdetailx004y016steps12k` by eye in the same viewer frame.
 - Added the drone detail trial `pdetailx004y016steps12k` to the viewer. It trains the same core
   and views for 12,000 steps on the accepted schedule, which stops splitting at step 2,000. It
   keeps 194,832 Gaussians, and held-out LPIPS falls from 0.790 to 0.709 while PSNR rises from
