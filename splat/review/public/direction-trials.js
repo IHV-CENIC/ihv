@@ -290,6 +290,70 @@ export const directionTrials = {
         "Similarity fit to the OpenSfM poses \u00b7 cubic GPS bend fit per piece \u00b7 nearest owned camera position in XY",
     },
   },
+  bnorthi360mergedp2p3gps: {
+    bytes: 14050820,
+    label:
+      "i360 \u00b7 two merged OpenSfM pieces \u00b7 474 to 591 s and 866 to 979 s \u00b7 GPS bend fit \u00b7 SPZ",
+    steps: "2,000",
+    size: "13.4",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-15",
+    splatCreatedAt: "2026-12-15T19:16:29Z",
+    file: "data/experiments/bnorthi360mergedp2p3gps-a126594c119c9efc7e53b9e15bea6a3ccb5efa6580ef679022fc5f93458e8c93.spz",
+    parameters:
+      "i360 \u00b7 ten windows of two pieces \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge",
+    publication: "experiment",
+    description:
+      "First merge of two OpenSfM pieces, which walk two neighbouring lanes over the same 100 m of row. Each piece first follows its own GPS path: one cubic offset along the row moves its windows, and the GPS error falls from 0.82 to 0.68 m RMS for piece 2 and from 2.14 to 0.70 m for piece 3. Each Gaussian stays in the window that owns the nearest camera position of either piece. The merge keeps 795,679 Gaussians and ships as SPZ (14 MB instead of 197 MB as PLY). Check that the two lanes sit side by side with straight rows, and look for a double surface where the two pieces meet.",
+    warning: "Merge for review. The whole video is still in progress.",
+    cameraFrame: "bnorthi360mergedp3",
+    overview: {
+      p: [-52, 58.8, 95],
+      target: [6.1, 58.8, 2.0],
+    },
+    source: "i360",
+    generation: {
+      Poses: "OpenSfM 1 m GPS prior \u00b7 COLMAP rig bundle adjustment",
+      "Sky mask": "SegFormer",
+      Training: "2,000 steps at 640 px for each window, seed 42, fixed camera poses",
+      Merge:
+        "Similarity fit to the OpenSfM poses \u00b7 cubic GPS bend fit per piece \u00b7 nearest owned camera position in XY",
+      Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
+    },
+  },
+  bnorthi360mergedsevengps: {
+    bytes: 18483864,
+    label:
+      "i360 \u00b7 seven merged OpenSfM pieces \u00b7 375 s of the video \u00b7 GPS bend fit \u00b7 SPZ",
+    steps: "2,000",
+    size: "17.6",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-15",
+    splatCreatedAt: "2026-12-15T19:21:34Z",
+    file: "data/experiments/bnorthi360mergedsevengps-f417101e91a37c45a424e820a26c39d54675b775a9fba16c3dc79311dff30479.spz",
+    parameters:
+      "i360 \u00b7 fifteen windows of seven pieces \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge",
+    publication: "experiment",
+    description:
+      "Merge of every trained piece of the video: pieces 2 and 3 with five windows each, and five pieces of one window each. Together they cover 375 of the seconds of the video and a strip about 161 m long. Each piece follows its own GPS path, and the GPS error falls from 2.14 to 0.70 m RMS for piece 3 and stays below 0.7 m for the others. The merge keeps 1,046,831 Gaussians and ships as SPZ (18 MB instead of 260 MB as PLY). Check where the short pieces join the long ones, and look for gaps between pieces, where no window trained.",
+    warning: "Merge for review. The whole video is still in progress.",
+    cameraFrame: "bnorthi360mergedp3",
+    overview: {
+      p: [-115, 32, 180],
+      target: [2.5, 32, 2.0],
+    },
+    source: "i360",
+    generation: {
+      Poses: "OpenSfM 1 m GPS prior \u00b7 COLMAP rig bundle adjustment",
+      "Sky mask": "SegFormer",
+      Training: "2,000 steps at 640 px for each window, seed 42, fixed camera poses",
+      Merge:
+        "Similarity fit to the OpenSfM poses \u00b7 cubic GPS bend fit per piece \u00b7 nearest owned camera position in XY",
+      Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
+    },
+  },
   bnorthi360denseda3native2k: {
     bytes: 78393153,
     label: "i360 · 190-position stitch · Depth Anything 3 · 0.90 · 1280 px",
