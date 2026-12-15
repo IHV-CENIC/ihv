@@ -119,6 +119,7 @@ def test_stages_the_frame_range_in_numeric_order(tmp_path: Path, panoramas: Path
 
 
 def test_renders_the_config_and_reports_tracked_frames(tmp_path: Path, panoramas: Path) -> None:
+    """The rendered settings carry the size, rate and masks, and the receipt counts poses."""
     result = _run(tmp_path, SLAM_FPS="4", SLAM_COLS="2048", SLAM_ROWS="1024")
     assert result.returncode == 0, result.stderr
     out = tmp_path / "out"
@@ -150,6 +151,7 @@ def test_renders_the_config_and_reports_tracked_frames(tmp_path: Path, panoramas
 
 
 def test_refuses_an_existing_output_folder(tmp_path: Path, panoramas: Path) -> None:
+    """A rerun never writes into the folder of an earlier run."""
     (tmp_path / "out").mkdir()
     result = _run(tmp_path)
     assert result.returncode != 0
@@ -158,6 +160,7 @@ def test_refuses_an_existing_output_folder(tmp_path: Path, panoramas: Path) -> N
 
 
 def test_refuses_a_frame_held_by_two_batches(tmp_path: Path, panoramas: Path) -> None:
+    """Two copies of one source frame stop the run before tracking."""
     _panorama(panoramas, "batch-0001", 30)
     result = _run(tmp_path)
     assert result.returncode != 0
@@ -166,6 +169,7 @@ def test_refuses_a_frame_held_by_two_batches(tmp_path: Path, panoramas: Path) ->
 
 
 def test_refuses_an_empty_selection(tmp_path: Path, panoramas: Path) -> None:
+    """A frame range with no panoramas fails with its range in the message."""
     result = _run(tmp_path, FRAME_FIRST="2000")
     assert result.returncode != 0
     assert "no panoramas" in result.stderr
