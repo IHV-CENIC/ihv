@@ -1,0 +1,181 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ihv-chunk-rebuild-20261215-4
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-chunk-rebuild
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 10800
+  ttlSecondsAfterFinished: 172800
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-chunk-rebuild
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                - dtn-sp.testbeds.rnp.br
+                - gpu-17.nrp.mghpcc.org
+                - hpc-nrp-g1.nmsu.edu
+                - k8s-a100-01.suncorridor.org
+                - k8s-chase-ci-05.calit2.optiputer.net
+                - msu-nrp.aglt2.org
+                - nautilus-ext-gpu01.fullerton.edu
+                - nautilus-it-gpu05.fullerton.edu
+                - nautilus-it-gpu06.fullerton.edu
+                - nrp-c11.nysernet.org
+                - nrp-c17.nysernet.org
+                - pas.loui.net.internet2.edu
+                - ren-gp-argo-01.madren.org
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - us-west
+      initContainers:
+      - name: fetch
+        image: rclone/rclone:1.75.0
+        command:
+        - sh
+        - -c
+        - 'set -eu
+
+          export RCLONE_S3_PROVIDER=Ceph RCLONE_S3_ENV_AUTH=true RCLONE_S3_ENDPOINT="$S3_ENDPOINT_URL"
+
+          S=":s3:ihv-cenic/_recovery/nextcloud-chunks/20261215T070137Z/rebuilt-3"
+
+          mkdir -p /work/out
+
+          rclone copyto "$S/DJI_20260325125705_0001_D_point0.rebuilt.MP4" /work/in.MP4
+          --s3-chunk-size 64M
+
+          got=$(sha1sum /work/in.MP4 | cut -d'' '' -f1); want=f0fef459f71965d1739fa8a46b4badf294c32971
+
+          echo "input sha1 $got want $want" | tee /work/out/fetch.log
+
+          [ "$got" = "$want" ] || { echo "input hash mismatch"; exit 1; }
+
+          rclone copyto "$S/lost-video.SRT" /work/out/lost-video.SRT
+
+          '
+        env: &id002
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: AWS_ACCESS_KEY_ID
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: AWS_SECRET_ACCESS_KEY
+        - name: S3_ENDPOINT_URL
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: S3_ENDPOINT_URL
+        volumeMounts: &id001
+        - name: work
+          mountPath: /work
+        resources: &id003
+          requests:
+            cpu: '1'
+            memory: 1Gi
+            ephemeral-storage: 18Gi
+          limits:
+            cpu: '1'
+            memory: 1Gi
+            ephemeral-storage: 18Gi
+      - name: rebuild
+        image: debian:bookworm
+        command:
+        - bash
+        - -c
+        - "set -u\nexport DEBIAN_FRONTEND=noninteractive\nO=/work/out\napt-get update\
+          \ -qq > $O/apt.log 2>&1\napt-get install -y -qq --no-install-recommends\
+          \ ffmpeg python3 >> $O/apt.log 2>&1 || { echo \"apt failed\"; tail -20 $O/apt.log;\
+          \ exit 1; }\nffmpeg -version | head -1 | tee $O/tools.txt\nR=$O/DJI_20260325125705_0001_D_point0.rebuilt.MP4\n\
+          vmd5() { ffmpeg -hide_banner -v error -threads 4 -i \"$1\" -map 0:v:0 -fps_mode\
+          \ passthrough -f md5 - ; }\necho \"== input at $(date -u +%T)\" | tee $O/rebuild.log\n\
+          ffprobe -v error -select_streams v:0 -show_entries stream=time_base,r_frame_rate,duration,nb_frames\
+          \ -of csv=p=0 /work/in.MP4 | sed 's/^/input /' | tee -a $O/rebuild.log\n\
+          ffmpeg -hide_banner -y -v warning -i /work/in.MP4 -map 0:v:0 -c copy -bsf:v\
+          \ \"setts=ts=N*1001:duration=1001\" -video_track_timescale 30000 -movflags\
+          \ +faststart \"$R\" 2>&1 | tee -a $O/rebuild.log\nffprobe -v error -select_streams\
+          \ v:0 -show_entries packet=pts,dts,duration -of csv=p=0 \"$R\" > $O/packets.csv\n\
+          python3 - \"$O/packets.csv\" <<'PY' | tee -a $O/rebuild.log\nimport sys\n\
+          rows = [tuple(int(x) for x in line.strip().split(\",\")[:3]) for line in\
+          \ open(sys.argv[1]) if line.strip()]\nbad = [i for i, (pts, dts, dur) in\
+          \ enumerate(rows) if pts != i * 1001 or dts != i * 1001 or dur != 1001]\n\
+          print(f\"packets={len(rows)} timestamp_errors={len(bad)} first_bad={bad[:3]}\"\
+          )\nsys.exit(1 if bad or len(rows) != 10809 else 0)\nPY\n[ \"${PIPESTATUS[0]}\"\
+          \ = 0 ] || { echo \"timestamps are not N*1001 for 10809 packets\"; exit\
+          \ 1; }\na=$(vmd5 /work/in.MP4); b=$(vmd5 \"$R\")\necho \"input decoded $a,\
+          \ output decoded $b\" | tee -a $O/rebuild.log\n[ -n \"$a\" ] && [ \"$a\"\
+          \ = \"$b\" ] || { echo \"decoded pixels changed\"; exit 1; }\ndur=$(ffprobe\
+          \ -v error -show_entries format=duration -of csv=p=0 \"$R\")\n{\n  echo\
+          \ \"rebuilt bytes=$(stat -c %s \"$R\") duration_s=$dur video_packets=10809\
+          \ decoded_md5_unchanged=yes\"\n  ffprobe -v error -select_streams v:0 -show_entries\
+          \ stream=codec_name,profile,width,height,r_frame_rate,avg_frame_rate -of\
+          \ csv=p=0 \"$R\" | sed 's/^/stream /'\n  echo \"srt_entries=$(grep -c --\
+          \ ' --> ' $O/lost-video.SRT) srt_last=$(grep -- ' --> ' $O/lost-video.SRT\
+          \ | tail -1)\"\n  echo \"srt_entry_10809=$(awk 'BEGIN{RS=\"\"} NR==10809{print;\
+          \ exit}' $O/lost-video.SRT | sed -n 2p)\"\n} | tee $O/summary.txt\nffmpeg\
+          \ -hide_banner -v error -threads 4 -i \"$R\" -map 0:v:0 -f null - 2> $O/decode-errors.log\n\
+          echo \"decode rc=$? error_lines=$(wc -l < $O/decode-errors.log)\" | tee\
+          \ -a $O/summary.txt\nfor p in 5 50 95; do\n  t=$(python3 -c \"print(float('$dur')\
+          \ * $p / 100)\")\n  ffmpeg -hide_banner -v error -ss \"$t\" -i \"$R\" -frames:v\
+          \ 1 -vf scale=960:-2 \"$O/frame-$p.jpg\" && echo \"frame-$p.jpg at ${t}s\"\
+          \ | tee -a $O/summary.txt\ndone\nsha1sum \"$R\" | tee -a $O/summary.txt\n\
+          rm -f /work/in.MP4\nls -ln $O | tee -a $O/rebuild.log\n"
+        volumeMounts: *id001
+        resources:
+          requests:
+            cpu: '4'
+            memory: 8Gi
+            ephemeral-storage: 18Gi
+          limits:
+            cpu: '4'
+            memory: 8Gi
+            ephemeral-storage: 18Gi
+      containers:
+      - name: publish
+        image: rclone/rclone:1.75.0
+        command:
+        - sh
+        - -c
+        - 'set -eu
+
+          export RCLONE_S3_PROVIDER=Ceph RCLONE_S3_ENV_AUTH=true RCLONE_S3_ENDPOINT="$S3_ENDPOINT_URL"
+
+          D=":s3:ihv-cenic/_recovery/nextcloud-chunks/20261215T070137Z/rebuilt-4"
+
+          rclone copy /work/out "$D" --immutable --s3-chunk-size 64M
+
+          rclone check /work/out "$D" --one-way
+
+          rclone lsl "$D"
+
+          cat /work/out/summary.txt
+
+          '
+        env: *id002
+        volumeMounts: *id001
+        resources: *id003
+      volumes:
+      - name: work
+        emptyDir:
+          sizeLimit: 17Gi

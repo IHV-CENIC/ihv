@@ -141,3 +141,10 @@ moves the old file into a holding folder on the same volume.
   download check found the server copy equal to the Mac. The second sync found every file
   equal, and the `nextcloud-push` watchdog check passes.
   [Deploy](mac/nextcloud-push-deploy.log)
+- December 15, 07:04 UTC: the six chunks are in `IHV-UPLOAD-HOLD/chunks/20261215T070137Z/` on
+  both drives and in `_recovery/nextcloud-chunks/` in S3. [Chunks](chunks/README.md)
+- December 15, 07:59 UTC: the first three-tree walk found only the 11 rows of the findings doc.
+  It also found 11 more chunk files. One of them was only on the NVMe drive, and S3 holds a
+  copy of it from 10:59 UTC. [Chunks](chunks/README.md#eleven-more-chunk-files)
+- December 15, 10:47 UTC: a cluster Job rebuilt the first 6:00.66 minutes of the March 25 video
+  from its three chunks. [Rebuild](chunks/README.md#rebuild-of-the-march-25-video)

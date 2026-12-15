@@ -1,0 +1,59 @@
+## fetch
+2026/12/15 10:39:31 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+input sha1 f0fef459f71965d1739fa8a46b4badf294c32971 want f0fef459f71965d1739fa8a46b4badf294c32971
+2026/12/15 10:39:51 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+## rebuild
+ffmpeg version 5.1.9-0+deb12u1 Copyright (c) 2000-2026 the FFmpeg developers
+== input at 10:40:15
+input 750/1001,1/30000,14426.412000,10809
+packets=10809 timestamp_errors=0 first_bad=[]
+input decoded MD5=da191408da4bf7ba7bbf5ef2485b079e, output decoded MD5=da191408da4bf7ba7bbf5ef2485b079e
+rebuilt bytes=3156204337 duration_s=360.661000 video_packets=10809 decoded_md5_unchanged=yes
+stream h264,High,1920,1080,30000/1001,30000/1001
+srt_entries=12614 srt_last=00:07:00,853 --> 00:07:00,886
+srt_entry_10809=00:06:00,626 --> 00:06:00,659
+decode rc=0 error_lines=0
+frame-5.jpg at 18.03305s
+frame-50.jpg at 180.3305s
+frame-95.jpg at 342.62795s
+98da13f0d3489d73840e7e22841597f81fe3ce98  /work/out/DJI_20260325125705_0001_D_point0.rebuilt.MP4
+total 3087512
+-rw-r--r-- 1 0 0 3156204337 Dec 15 10:40 DJI_20260325125705_0001_D_point0.rebuilt.MP4
+-rw-r--r-- 1 0 0      50162 Dec 15 10:40 apt.log
+-rw-r--r-- 1 0 0          0 Dec 15 10:45 decode-errors.log
+-rw-r--r-- 1 0 0         98 Dec 15 10:39 fetch.log
+-rw-r--r-- 1 0 0     136653 Dec 15 10:46 frame-5.jpg
+-rw-r--r-- 1 0 0     154739 Dec 15 10:46 frame-50.jpg
+-rw-r--r-- 1 0 0     128827 Dec 15 10:46 frame-95.jpg
+-rw-r--r-- 1 0 0    4678915 Mar 25  2026 lost-video.SRT
+-rw-r--r-- 1 0 0     226399 Dec 15 10:40 packets.csv
+-rw-r--r-- 1 0 0        213 Dec 15 10:45 rebuild.log
+-rw-r--r-- 1 0 0        446 Dec 15 10:46 summary.txt
+-rw-r--r-- 1 0 0         77 Dec 15 10:40 tools.txt
+## publish
+2026/12/15 10:46:51 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+2026/12/15 10:47:15 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+2026/12/15 10:47:21 NOTICE: S3 bucket ihv-cenic path _recovery/nextcloud-chunks/20261215T070137Z/rebuilt-4: 0 differences found
+2026/12/15 10:47:21 NOTICE: S3 bucket ihv-cenic path _recovery/nextcloud-chunks/20261215T070137Z/rebuilt-4: 12 matching files
+2026/12/15 10:47:21 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+3156204337 2026-12-15 10:40:18.343236386 DJI_20260325125705_0001_D_point0.rebuilt.MP4
+    50162 2026-12-15 10:40:15.465269676 apt.log
+        0 2026-12-15 10:45:04.949942935 decode-errors.log
+       98 2026-12-15 10:39:51.043551848 fetch.log
+   136653 2026-12-15 10:46:44.687794771 frame-5.jpg
+   154739 2026-12-15 10:46:45.015791006 frame-50.jpg
+   128827 2026-12-15 10:46:45.378786839 frame-95.jpg
+  4678915 2026-03-25 19:04:06.000000000 lost-video.SRT
+   226399 2026-12-15 10:40:18.933229559 packets.csv
+      899 2026-12-15 10:46:50.922723207 rebuild.log
+      446 2026-12-15 10:46:50.908723368 summary.txt
+       77 2026-12-15 10:40:15.574268415 tools.txt
+rebuilt bytes=3156204337 duration_s=360.661000 video_packets=10809 decoded_md5_unchanged=yes
+stream h264,High,1920,1080,30000/1001,30000/1001
+srt_entries=12614 srt_last=00:07:00,853 --> 00:07:00,886
+srt_entry_10809=00:06:00,626 --> 00:06:00,659
+decode rc=0 error_lines=0
+frame-5.jpg at 18.03305s
+frame-50.jpg at 180.3305s
+frame-95.jpg at 342.62795s
+98da13f0d3489d73840e7e22841597f81fe3ce98  /work/out/DJI_20260325125705_0001_D_point0.rebuilt.MP4

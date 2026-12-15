@@ -1,0 +1,86 @@
+# Nextcloud chunks: hold, S3 copy, and rebuild
+
+On December 15 we held the six orphaned Nextcloud chunks, copied them to S3, and rebuilt the
+March 25 video from its three chunks in the cluster. The rebuilt video is only in S3. We have
+not chosen where it goes.
+
+## Hold and S3 copy
+
+- From 07:01:37 to 07:02:22 UTC the 12 chunk files, 6 on each drive, moved into
+  `IHV-UPLOAD-HOLD/chunks/20261215T070137Z/` on `/Volumes/ihv-studio-ext` and
+  `/Volumes/ihv-cenic-nvme`. Inode, size, modification time, and SHA-1 stayed the same, and the
+  two drives hold equal copies. [Move](move-20261215T070137Z.log)
+- From 07:03:30 to 07:04:55 UTC, `rclone copy --immutable` copied the 6 chunks to
+  `s3://ihv-cenic/_recovery/nextcloud-chunks/20261215T070137Z/`. `rclone check` matched all 6
+  by size and MD5. [Copy](upload.log) and [check](upload-check.log)
+- S3 already held the same 6 chunks under `IHV_UPLOAD/_unsorted/M3M/`, with equal sizes.
+- We keep the local hold copies. The `media-holds` check reports them.
+
+## Rebuild of the March 25 video
+
+`DJI_20260325125705_0001_D_point0.MP4` had 3,760,161,160 bytes. Its three chunks hold the first
+3 GiB, which is 85.7% of the file. The header still holds the original `mdat` size of
+3,758,925,531 bytes, but the index (`moov`) at the end of the file is lost.
+
+| Attempt | Method                      | Result                                                  |
+| ------- | --------------------------- | ------------------------------------------------------- |
+| 1       | `untrunc` with a reference  | 1 packet of 1.48 MB. `untrunc` does not know `djmd`.    |
+| 2       | `untrunc -s`                | At 49.6% when the 3-hour Job deadline stopped it.       |
+| 3       | Our parser and `ffmpeg`     | 10,809 frames, but each frame played 40 times too long. |
+| 4       | Timestamp fix for attempt 3 | 10,809 frames in 360.661 seconds, with no decode error. |
+
+- The reference is `DJI_20260325130406_0003_D_point0.MP4` from the same flight folder. Its
+  index shows the data layout from byte 512. Each frame is one `djmd` record, one `dbgi`
+  record, and one H.264 frame of NAL units with 4-byte lengths, in that order.
+- The parser walks the lost file frame by frame. It writes an Annex-B H.264 stream with the SPS
+  and PPS of the reference. `ffmpeg` then muxes the stream with `-c copy`, so nothing is
+  encoded again. The rebuild drops the `djmd` and `dbgi` telemetry tracks. The `.SRT` file
+  holds the same telemetry.
+- Two checks ran before the lost file. The parser output for the whole reference equals the
+  sample table of the reference for all 6,781 frames. The rebuilt reference decodes to the same
+  pixels as the reference (decoded MD5 `df8206af…`).
+- In the lost file the parser stopped 161,287 bytes before the end, at the frame that the end
+  of the data cuts. The 10,809 frames are 85.69% of the 12,614 `.SRT` entries.
+- Debian `ffmpeg` 5.1 used a different time base for the `setts` filter than `ffmpeg` 9.1 on
+  the workstation. So attempt 3 gave each frame 40,040 ticks of 1/30000 second. Attempt 4 set
+  each timestamp to N × 1001 on the same time base, and the decoded MD5 stayed `da191408…`.
+
+The result is in `s3://ihv-cenic/_recovery/nextcloud-chunks/20261215T070137Z/rebuilt-4/`:
+
+- `DJI_20260325125705_0001_D_point0.rebuilt.MP4`, 3,156,204,337 bytes, SHA-1
+  `98da13f0d3489d73840e7e22841597f81fe3ce98`.
+- H.264 High, 1920x1080, 30000/1001 frames per second, 10,809 frames, 360.661 seconds. The full
+  decode reports no error.
+- `.SRT` entry 10,809 ends at 00:06:00.659, which is the end of the video.
+- The frames at 5%, 50%, and 95% show the vineyard with no damaged blocks.
+
+The outputs of attempt 1 in `rebuilt/` and of attempt 3 in `rebuilt-3/` stay in S3. Attempt 2
+published nothing. The Job for attempt 3 holds the parser and the reference check.
+[Attempts 1 and 2](rebuild-1-2.log), [attempt 3 Job](rebuild-job-3.yaml),
+[attempt 3 log](rebuild-3.log), [attempt 4 Job](rebuild-job-4.yaml), and
+[attempt 4 log](rebuild-4.log)
+
+## Eleven more chunk files
+
+The first three-tree audit at 07:59 UTC found 11 more chunk files. Each is chunk 0 of 2, and no
+complete file is next to it. A second audit 6 hours later confirms them if they have not
+changed. Then `nextcloud-temp-files` fails again.
+
+| Original file                                       | Copies of the chunk                      | Complete original                                |
+| --------------------------------------------------- | ---------------------------------------- | ------------------------------------------------ |
+| 5 previews `_quarantine/I360/LRV_2026072[34]_*.lrv` | NVMe, external, and S3 `IHV_UPLOAD/`     | Each `.insv` original (about 42.5 GB) is in S3.  |
+| `_unsorted/glasses/video-6388_singular_display.mov` | NVMe, and S3 `_recovery/` from 10:59 UTC | None. It is a lost original in the findings doc. |
+
+- The `.insv` originals are in `IHV/SORTED/BLOCKS/` in S3. The `.lrv` previews are small copies
+  of them.
+- The glasses chunk was only on the NVMe drive, so we copied it to
+  `s3://ihv-cenic/_recovery/nextcloud-chunks/20261215T105852Z/_unsorted/glasses/`. The file on
+  the Mac did not change. [Copy](glasses-archive.log)
+- The glasses chunk holds 1 GiB of the 1,095,354,401-byte `mdat`, which is 98%. The QuickTime
+  index at the end is lost. A rebuild needs a reference video from the same glasses.
+- [Findings doc](../../../../../storage/recovery/media-sidecar-findings.md)
+
+## June chunks
+
+Each of the three June chunks is chunk 0, so it starts at the file header. The parser can
+rebuild the start of each June video if an intact June `F` video gives the SPS and PPS.

@@ -15,15 +15,26 @@ done.
   code, and the audit walk drops read errors, so the chunks stayed hidden until the runner
   moved to `upload-venv` on December 14. Each bisync run defers the audit and reports `ok`, so
   each later audit sends a new failure, and the cluster dead-man repeats it.
-  [Finding](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-1214.txt) The fixed
-  watchdog runs from 17:02 UTC, so the check now fails once and stays failing. Wait: our
-  decision on the six chunks.
-  - [WAIT] Decide what to do with the six chunks. Neither the local trees nor the sorter
-    reports hold a complete copy of the four videos. Only the subtitle tracks of two of them
-    were sorted. S3 holds the same chunks under `IHV_UPLOAD/_unsorted`, and no S3 version holds
-    a complete video.
-    [Originals](tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.md) Wait: our
-    decision.
+  [Finding](tmp/tasks/dev/pass6-followups-1213/mac/watchdog-nextcloud-1214.txt) The six chunks
+  moved to a holding folder on December 15, and the audit at 07:59 UTC found no orphaned chunk.
+  That audit found 11 more chunk files. A second audit confirms them near 14:00 UTC, and then
+  the check fails again. Wait: our decision on the 11 chunk files.
+  [Chunks](tmp/tasks/storage/no-media-loss-1214/chunks/README.md)
+  - [x] Decide what to do with the six chunks. On December 15 we chose to hold them, copy them
+        to S3, and rebuild the March 25 video in the cluster. They are in
+        `IHV-UPLOAD-HOLD/chunks/20261215T070137Z/` on both drives and in
+        `_recovery/nextcloud-chunks/` in S3. The rebuilt video has the first 6:00.66 minutes,
+        10,809 of 12,614 frames, and decodes with no error.
+        [Rebuild](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#rebuild-of-the-march-25-video)
+  - [WAIT] Decide where the rebuilt March 25 video goes. It is only in
+    `_recovery/nextcloud-chunks/20261215T070137Z/rebuilt-4/` in S3. Wait: our decision.
+  - [WAIT] Decide what to do with the 11 chunk files from the three-tree audit. Ten are chunk 0
+    of five `.lrv` previews, on both drives, and their `.insv` originals are in S3. One is the
+    first 1 GiB of the lost August 18 glasses video, and S3 holds a copy from 10:59 UTC on
+    December 15. Wait: our decision.
+    [Files](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#eleven-more-chunk-files)
+  - [WAIT] Decide whether to rebuild the start of the three June videos from their chunk 0. The
+    rebuild needs an intact June `F` video as the reference. Wait: our decision.
 
 <!-- working-on: Stop media loss on the Mac Studio -->
 
@@ -36,13 +47,12 @@ done.
         14, and the `media-landing` check since 22:55 UTC.
         [Agent](tmp/tasks/storage/no-media-loss-1214/mac/landing-deploy.log),
         [check](tmp/tasks/storage/no-media-loss-1214/mac/watchdog-deploy.log)
-  - [WAIT] Check every Mac Studio tree: Nextcloud chunks on the NVMe and external drives,
-    sidecars without media, media in a Trash, and new files in the holding folders. All four
-    checks run on the Mac since 02:43 UTC on December 15, and launchd can list `~/.Trash`.
-    [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/sidecars-deploy.log) Wait: the first
-    three-tree walk, due near 08:00 UTC on December 15 when bisync is idle. Then confirm that
-    it finds only the 11 rows of
-    [the findings doc](storage/recovery/media-sidecar-findings.md).
+  - [x] Check every Mac Studio tree: Nextcloud chunks on the NVMe and external drives, sidecars
+        without media, media in a Trash, and new files in the holding folders. All four checks
+        run on the Mac since 02:43 UTC on December 15, and launchd can list `~/.Trash`. The
+        first three-tree walk at 07:59 UTC found only the 11 rows of
+        [the findings doc](storage/recovery/media-sidecar-findings.md).
+        [Deploy](tmp/tasks/storage/no-media-loss-1214/mac/sidecars-deploy.log)
   - [x] Make the pre-upload reconciler move verified duplicates into a holding folder. The code
         holds them in `IHV-UPLOAD-HOLD/reconcile/<run stamp>/` and never deletes. On the Mac
         since 18:43 UTC on December 14.
@@ -920,11 +930,17 @@ done.
   - [x] Decide on the images, the Mac bundles, the folder splits, and the deletion candidate.
         We approved all of them on December 13. The follow-up item below owns the work.
 
-- [WAIT] Do the work we approved after the sixth simplify pass: delete the unused urllib3
-  adapter, split `storage/scripts` and the `sensors/influxdb` notebook modules into subfolders,
-  build, pin, and apply the images with changed code, and reinstall the Mac bundles.
-  [Plan](tmp/tasks/dev/pass6-followups-1213/README.md) Wait: the first runs through 10:30 UTC
-  on December 15.
+- [WAIT] Check the December 16 runs of `qdrant-snapshot-east` at 03:43 UTC and
+  `direct-odm-state-backup-east` at 04:31 UTC. Both failed on December 15 during the West
+  CephFS stall. The snapshot found Qdrant down, because the Qdrant restart took it down seven
+  times while `ihv-mcp` could not mount West CephFS. The ODM backup mounts West CephFS.
+  [Logs](tmp/tasks/dev/pass6-followups-1213/alert-audit-backup/qdrant-snapshot-east-1215.log)
+  Wait: the runs on December 16.
+
+- [x] Do the work we approved after the sixth simplify pass: delete the unused urllib3 adapter,
+      split `storage/scripts` and the `sensors/influxdb` notebook modules into subfolders,
+      build, pin, and apply the images with changed code, and reinstall the Mac bundles. Done
+      December 15. [Plan](tmp/tasks/dev/pass6-followups-1213/README.md)
   - [x] Delete `install_urllib3_service_account_ssl_context`, its marker, and its test.
   - [x] Split `storage/scripts` into subfolders by role: `nightly_upload/`, `preupload/`,
         `locks/`, `s3_mount/`, `s3_admin/`, and `regional_reports/`. The three ChirpStack
@@ -946,10 +962,14 @@ done.
         upload selected 0 files, and a dry run of the pre-upload reconciler planned the same 2
         moves as the 10:00 UTC run.
         [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)
-  - [WAIT] Record the first runs on failure runtime `5774be45` and alert-audit-backup
-    `60da3439`, and the first nightly upload on the new bundle. Groups 1 and 2 and the East
-    mirror passed. Wait: the backups, restart senders, sorter, and upload through 10:30 UTC on
-    December 15.
+  - [x] Record the first runs on failure runtime `5774be45` and alert-audit-backup `60da3439`,
+        and the first nightly upload on the new bundle. All first runs passed, except two
+        during the West CephFS stall from 02:00 to 06:08 UTC on December 15. The Qdrant East
+        snapshot at 03:43 UTC found Qdrant down, and the ODM East backup at 04:31 UTC reached
+        its 600-second deadline with no Pod. The nightly upload at 10:00 UTC passed and
+        selected 0 files.
+        [Runtime](tmp/tasks/dev/pass6-followups-1213/README.md#7-failure-runtime) and
+        [backups](tmp/tasks/dev/pass6-followups-1213/README.md#8-alert-audit-backup)
   - [x] Move the old flat copies in `~/Library/Scripts/ihv/` on the Mac aside. First reinstall
         the upload-bisync runner, which still loads the flat
         `storage/scripts/local_operation_lock.py`. Done December 14. The runner reinstalled at
@@ -960,8 +980,10 @@ done.
 - [ ] Find what moves two files back each day, so the nightly pre-upload reconciler stops
       moving them again. On December 12, 13, and 14 it moved the same two files,
       `DJI_202512131639_004_Timestamp.MRK` and `DJI_20260219124908_0001_D_point0.MP4`, into
-      `probably dupes - m3m/`.
-      [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)
+      `probably dupes - m3m/`. On December 15 the source of both moves was the quarantine
+      folder of December 14, so the reconciler moves its own last quarantine copy again.
+      [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles) and
+      [moves](tmp/tasks/dev/pass6-followups-1213/mac/reconcile-moves-1215.log)
 
 - [x] Finish the reorganization items that waited on our decisions. We chose to rename `GIS/`
       to `gis/` and `yolo/` to `vision/`, and to keep the name `splat/`. We cleared the live

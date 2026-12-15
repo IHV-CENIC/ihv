@@ -1,0 +1,83 @@
+## fetch
+2026/12/15 07:46:37 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+chunk 4-0 sha1 e4be62f8ab4699161851b4c4e4c9431b580b5a08 want e4be62f8ab4699161851b4c4e4c9431b580b5a08
+2026/12/15 07:50:23 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+chunk 4-1 sha1 e63946839b8df440890557a19f0eeedfe675db2f want e63946839b8df440890557a19f0eeedfe675db2f
+2026/12/15 07:51:31 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+chunk 4-2 sha1 fab4369bd43cc8aea8e17902874203312621d454 want fab4369bd43cc8aea8e17902874203312621d454
+2026/12/15 07:51:55 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+2026/12/15 07:52:12 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+/work:
+total 6168904
+drwxr-xr-x    2 0        0               57 Dec 15 07:52 out
+-rw-r--r--    1 0        0        2021989554 Mar 25  2026 ref.MP4
+-rw-r--r--    1 0        0        3221225472 Dec 15 07:51 truncated.MP4
+
+/work/out:
+total 4576
+-rw-r--r--    1 0        0              306 Dec 15 07:51 fetch.log
+-rw-r--r--    1 0        0          4678915 Mar 25  2026 lost-video.SRT
+## rebuild
+ffmpeg version 5.1.9-0+deb12u1 Copyright (c) 2000-2026 the FFmpeg developers
+Python 3.11.2
+== reference check at 07:53:30
+{"frames": 6781, "keyframes": 227, "walked_to": 2020342542, "data_end": 2020342542, "unwalked_bytes": 0, "stop": ""}
+tracks: {'avc1': 6781, 'djmd': 6781, 'dbgi': 6781}
+parsed=6781 index=6781 first_mismatch=None
+reference check PASSED: every triplet equals the reference index
+[h264 @ 0x6383cc9f8a00] Stream #0: not enough frames to estimate rate; consider increasing probesize
+reference decoded MD5=df8206afd9f165db65423ba02270ba9c, rebuilt reference decoded MD5=df8206afd9f165db65423ba02270ba9c
+reference round trip PASSED: same decoded pixels
+== lost video at 07:57:51
+{"frames": 10809, "keyframes": 361, "walked_to": 3221064185, "data_end": 3221225472, "unwalked_bytes": 161287, "stop": "ValueError: frame cut by the end of the data"}
+[h264 @ 0x5f427ebfea00] Stream #0: not enough frames to estimate rate; consider increasing probesize
+rebuilt bytes=3156204337 duration_s=14426.412000 parsed_frames=10809 video_packets=10809
+srt_entries=12614 expected_fraction=0.857 frame_fraction=0.8569
+stream h264,High,1920,1080,750/1001
+decode rc=0 error_lines=0
+  File "<string>", line 1
+    print(float('14426.412000') * 05 / 100)
+                                  ^
+SyntaxError: leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers
+Invalid duration specification for ss: 
+f0fef459f71965d1739fa8a46b4badf294c32971  /work/out/DJI_20260325125705_0001_D_point0.rebuilt.MP4
+total 3087408
+-rw-r--r-- 1 0 0 3156204337 Dec 15 07:58 DJI_20260325125705_0001_D_point0.rebuilt.MP4
+-rw-r--r-- 1 0 0       3568 Dec 15 07:53 annexb_rebuild.py
+-rw-r--r-- 1 0 0      50162 Dec 15 07:53 apt.log
+-rw-r--r-- 1 0 0          0 Dec 15 07:58 decode-errors.log
+-rw-r--r-- 1 0 0        688 Dec 15 07:52 fetch.log
+-rw-r--r-- 1 0 0     154739 Dec 15 08:00 frame-50.jpg
+-rw-r--r-- 1 0 0     128827 Dec 15 08:00 frame-95.jpg
+-rw-r--r-- 1 0 0     248599 Dec 15 07:57 lost-sizes.json
+-rw-r--r-- 1 0 0    4678915 Mar 25  2026 lost-video.SRT
+-rw-r--r-- 1 0 0        167 Dec 15 07:57 parse.json
+-rw-r--r-- 1 0 0        870 Dec 15 07:57 rebuild.log
+-rw-r--r-- 1 0 0       3009 Dec 15 07:53 ref_check.py
+-rw-r--r-- 1 0 0        312 Dec 15 08:00 summary.txt
+-rw-r--r-- 1 0 0         91 Dec 15 07:53 tools.txt
+## publish
+2026/12/15 08:00:53 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+2026/12/15 08:01:18 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+2026/12/15 08:01:25 NOTICE: S3 bucket ihv-cenic path _recovery/nextcloud-chunks/20261215T070137Z/rebuilt-3: 0 differences found
+2026/12/15 08:01:25 NOTICE: S3 bucket ihv-cenic path _recovery/nextcloud-chunks/20261215T070137Z/rebuilt-3: 14 matching files
+2026/12/15 08:01:25 NOTICE: Config file "/config/rclone/rclone.conf" not found - using defaults
+3156204337 2026-12-15 07:58:12.101910638 DJI_20260325125705_0001_D_point0.rebuilt.MP4
+     3568 2026-12-15 07:53:30.499438224 annexb_rebuild.py
+    50162 2026-12-15 07:53:30.162437659 apt.log
+        0 2026-12-15 07:58:14.450914685 decode-errors.log
+      688 2026-12-15 07:52:12.941307320 fetch.log
+   154739 2026-12-15 08:00:42.604177641 frame-50.jpg
+   128827 2026-12-15 08:00:43.226178771 frame-95.jpg
+   248599 2026-12-15 07:57:58.736887624 lost-sizes.json
+  4678915 2026-03-25 19:04:06.000000000 lost-video.SRT
+      167 2026-12-15 07:57:58.739887629 parse.json
+     1672 2026-12-15 08:00:51.931194553 rebuild.log
+     3009 2026-12-15 07:53:30.501438227 ref_check.py
+      312 2026-12-15 08:00:51.925194542 summary.txt
+       91 2026-12-15 07:53:30.495438217 tools.txt
+rebuilt bytes=3156204337 duration_s=14426.412000 parsed_frames=10809 video_packets=10809
+srt_entries=12614 expected_fraction=0.857 frame_fraction=0.8569
+stream h264,High,1920,1080,750/1001
+decode rc=0 error_lines=0
+f0fef459f71965d1739fa8a46b4badf294c32971  /work/out/DJI_20260325125705_0001_D_point0.rebuilt.MP4

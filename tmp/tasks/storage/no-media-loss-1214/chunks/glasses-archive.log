@@ -1,0 +1,10 @@
+start 2026-12-15T10:58:52Z stamp 20261215T105852Z
+inode=965895 size=1073741824 mtime=2026-08-20T10:47:58
+19d6a2e2b5e3f57ce25952bb661155f24ebbc86b  /Volumes/ihv-cenic-nvme/IHV-UPLOAD/_unsorted/glasses/video-6388_singular_display.mov-chunking-1343836188-2-0
+2026/12/15 02:59:52 INFO  : video-6388_singular_display.mov-chunking-1343836188-2-0: Multi-thread Copied (new)
+2026/12/15 02:59:52 INFO  :         1 GiB / 1 GiB, 100%, 18.015 MiB/s, ETA 0s
+2026/12/15 02:59:53 NOTICE: S3 bucket ihv-cenic path _recovery/nextcloud-chunks/20261215T105852Z/_unsorted/glasses: 0 differences found
+2026/12/15 02:59:53 NOTICE: S3 bucket ihv-cenic path _recovery/nextcloud-chunks/20261215T105852Z/_unsorted/glasses: 1 matching files
+1073741824 2026-08-20 10:47:58.000000000 video-6388_singular_display.mov-chunking-1343836188-2-0
+inode=965895 size=1073741824 mtime=2026-08-20T10:47:58
+end 2026-12-15T10:59:54Z

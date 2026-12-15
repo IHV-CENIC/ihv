@@ -2,6 +2,20 @@
 
 ## 2026-12-15
 
+- Rebuilt the first 6:00.66 minutes of the lost March 25 video
+  `DJI_20260325125705_0001_D_point0.MP4` from its three Nextcloud chunks in a cluster Job. A
+  parser built from the index of a sibling video writes the H.264 frames, and `ffmpeg` muxes
+  them with no new encode. First the parser matched the sample table of the sibling for all
+  6,781 frames. The result has 10,809 of 12,614 frames, decodes with no error, and is only in
+  `_recovery/` in S3. [Record](tmp/tasks/storage/no-media-loss-1214/chunks/README.md)
+- Held the six orphaned Nextcloud chunks in `IHV-UPLOAD-HOLD/chunks/` on both Mac Studio drives
+  and copied them to `_recovery/` in S3. The first three-tree audit found 11 more chunk files.
+  S3 had no copy of the chunk of the lost August 18 glasses video, so we copied it to
+  `_recovery/`.
+- Recorded the first runs on failure runtime `5774be45` and alert-audit-backup `60da3439`. All
+  passed, except the Qdrant East snapshot and the ODM East backup during the West CephFS stall
+  on December 15. The nightly upload on the new Mac bundle passed. The two daily reconciler
+  moves come from its own last quarantine folder.
 - Cut the Mac Studio over from the two-way Nextcloud client to the one-way push. The client is
   quit with both folders paused. The first sync held the 4 older server versions in
   `IHV-PUSH-HOLD/`. Nextcloud answered 403 when one 3.5 GiB upload finished, but a download
