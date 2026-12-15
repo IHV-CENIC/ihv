@@ -63,8 +63,9 @@ done.
         [Review](tmp/tasks/storage/no-media-loss-1214/mac/nextcloud-push-review.md) and
         [deploy](tmp/tasks/storage/no-media-loss-1214/mac/nextcloud-push-deploy.log)
   - [ ] Find why Nextcloud answers 403 when it finishes a 3.5 GiB chunked upload. On December
-        15 the first sync counted that error, but the file was whole on the server. A share sync
-        that fails waits one day for its next attempt, and the watchdog check fails until then.
+        15 the first sync counted that error, but the file was whole on the server. A share
+        sync that fails waits one day for its next attempt, and the watchdog check fails until
+        then.
   - [ ] Alert when a daily sync replaces a server file version that the Mac never had. Today
         the sync holds the old server version of a changed file without an alert. The known
         paths need each version's size and modification time for this check.
