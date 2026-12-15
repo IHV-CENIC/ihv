@@ -523,8 +523,13 @@ done.
   that schedule stops splitting at step 2,000. Its held-out scores are measured at 3840 by 2160
   and do not compare directly with the 1080p arms. It is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016nativesteps12k)
-  for review. The native arm with the default threshold and splitting until step 9,000 waits
-  for a GPU with 20,000 MiB. [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
+  for review. The native arm with the default threshold and splitting until step 9,000 has
+  1,819,240 exported Gaussians. Its LPIPS at 3840 by 2160 falls from 0.834 to 0.723 against the
+  native steps arm, and PSNR and SSIM fall a little, from 11.50 to 10.81 and 0.176 to 0.164. It
+  is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016nativedense12k)
+  for review. Next, compare the four arms by eye in the same view and choose the detail profile
+  for the drone tiles. [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate

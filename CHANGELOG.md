@@ -2,6 +2,12 @@
 
 ## 2026-12-15
 
+- Added the drone detail trial `pdetailx004y016nativedense12k` to the viewer. It trains the
+  same core, views, poses and masks from the native 3840 by 2160 frames for 12,000 steps with
+  the Splatfacto default densification threshold and splitting until step 9,000. It exports
+  1,819,240 Gaussians. Measured at 3840 by 2160, held-out LPIPS falls from 0.834 to 0.723
+  against `pdetailx004y016nativesteps12k`, and PSNR and SSIM fall a little, from 11.50 to 10.81
+  and 0.176 to 0.164.
 - The East reader `ihv-data-mirror-east-readback-1214` verified the December 14 receipt
   `ebd3097b…` in 19 hours 45 minutes. All 32 shards matched the 1,030,450 files and
   8,945,685,345,241 bytes with 0 differences, no source access, and no writes. Each shard Pod

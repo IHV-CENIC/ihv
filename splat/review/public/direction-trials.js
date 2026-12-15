@@ -567,6 +567,37 @@ export const directionTrials = {
     reviewUp: [0.19903206922318306, 0.010283124281175874, 0.9799390250294944],
     cameraFrame: "p-jul24-checked-metric",
   },
+  pdetailx004y016nativedense12k: {
+    bytes: 451173114,
+    label: "Drone · checked x004-y016 patch · detail · native frames · dense 12k",
+    parameters:
+      "x004-y016 · 3840 × 2160 frames · 12,000 steps · densify threshold 0.0008 · split until 9,000",
+    description:
+      "Detail trial on the same 64 training and 4 evaluation views as the 4k checked patch, from the native 3840 by 2160 video frames with the same poses, points and masks. Densification uses the Splatfacto default threshold and splits until step 9,000, so the splat has 1,841,711 Gaussians and exports 1,819,240. Measured at 3840 by 2160, held-out LPIPS improves from 0.834 to 0.723 against the native steps 12k trial, and PSNR and SSIM fall from 11.50 to 10.81 and 0.176 to 0.164. Compare it with the dense 12k trial in the same viewer frame.",
+    steps: "12,000",
+    size: "430.3",
+    psnr: "10.81",
+    ssim: "0.164",
+    warning: "Detail trial for review. Large file: 1.82 million Gaussians.",
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-15",
+    splatCreatedAt: "2026-12-15T15:44:58Z",
+    file: "data/experiments/pdetailx004y016nativedense12k-1e371b9da0043bc9350af72091394c50368fc6f43c642b80088f1eea59dd76ec.ply",
+    publication: "experiment",
+    transform: [
+      0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
+      -0.01407981093949279, 0.20552381061098554, -0.04568047305829117, 0.0,
+      -0.04084610676679203, 0.04224613054607096, 0.20266189234675835, 0.0, -0.1556191652555185,
+      0.11858864339398464, 0.03932054937598222, 1.0,
+    ],
+    overview: {
+      target: [-0.2582828685616564, 0.17789209469041328, -0.008136385593952543],
+      p: [0.08015715711129051, 0.3603576090976934, 0.2704952753682938],
+    },
+    reviewUp: [0.19903206922318306, 0.010283124281175874, 0.9799390250294944],
+    cameraFrame: "p-jul24-checked-metric",
+  },
   bnorthdroneeightlegs4k: {
     block: "B North",
     captureDate: "2026-07-13",
