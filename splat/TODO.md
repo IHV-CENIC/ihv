@@ -62,7 +62,7 @@ done.
       12 are not in the copy.
       [Search record](../tmp/tasks/splat/evidence-missing-1212/README.md)
 
-- [WAIT] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
+- [SKIP] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
   panorama, and calibration checks qualify reuse of 548 score maps per model. Run the pinned
   inference images on the remaining 173 views across 46 new positions. Both DA3 masks now cover
   all 721 views. Two PaGeR CPU shards reuse the pinned model and four previously GPU-scored
@@ -126,8 +126,9 @@ done.
   [DA3 boundary trial](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360denseda3boundary2k)
   [Wider comparison results](SKY_MASK_TRIALS.md#190-position-stitched-walk)
   [Score reuse audit](../tmp/tasks/splat/four-viewable-20261204/evidence/bnorth-dense-union-sky-score-reuse.json)
-  All trials are published. Wait: our viewer review of the stippled texture, and our choice of
-  mask and density schedule.
+  All trials are published. On December 15 we chose the DA3 0.50 sky masks for i360 splats and
+  stopped the B North i360 work, so this comparison ends here. Blocker: our December 15 choice
+  to expand the P lane-crossing splat in place of the B North i360 sections.
 
 - [x] Diagnose high floaters in the 190-position B North i360 DA3 boundary splat. The aligned
       seeds and source observations identify distant treeline tracks with small triangulation
@@ -978,8 +979,12 @@ done.
   variant has 3,018,352 Gaussians, and its S3 object passed a full readback. Preserve the
   current references and the no-height-filter policy. On December 15 we approved publication,
   and the variant is in the viewer catalog as `stitchedfull100farhold4k`. Its SPZ copy
-  `stitchedfull100farhold4kspz` shows in 8 seconds against 46 for the PLY. Wait: our viewer
-  review. [Wisp record](../tmp/tasks/splat/outer-wisps-1213/README.md#variant-composition)
+  `stitchedfull100farhold4kspz` shows in 8 seconds against 46 for the PLY. Our December 15
+  review found distorted central rows from the seed-point hole of tiles x003-y016 and
+  x003-y017. `stitchedfull100farholdcentral4kspz` uses the November 19 coverage repairs of both
+  tiles and shows straight rows. Wait: our viewer review of
+  `stitchedfull100farholdcentral4kspz`.
+  [Wisp record](../tmp/tasks/splat/outer-wisps-1213/README.md#variant-composition)
 
 - [WAIT] Finish visual review of the corrected 0.75 4k comparison (`corrected0754k`) and the
   complete P drone composition. Keep the earlier allocation failure and its scoped node
