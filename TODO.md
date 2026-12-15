@@ -619,8 +619,8 @@ done.
     so South-East still replays WAL at about 3.6 segments a minute and hibernates when it
     streams.
     [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md#first-run-december-15)
-    Wait: South-East hibernates, expected near 07:30 UTC, and the next run at 04:40 UTC on
-    December 16.
+    South-East streamed and hibernated at 07:07 UTC on December 15. Wait: the next run at 04:40
+    UTC on December 16.
 
 - [x] Stop the running ThingsBoard Pacific replica and keep its claims as a data mirror. Done
       December 13. We decided that Pacific needs a data mirror for failover and backup, not a
