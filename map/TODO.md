@@ -30,6 +30,15 @@ done.
   return 200. Wait: the next restart or switchover of the map PostGIS primary, or the next
   network drop.
 
+- [WAIT] Start the East map copy `map-postgis-east-recovery-20261116` again. From 18:45 UTC on
+  December 15 its Pod cannot start on `service-01.nrp.mghpcc.org`, because the node reports
+  `too many open files in system`. A Pod delete at 21:00 UTC put the new Pod on `service-01`
+  again. The West map database is ready, and the claims are not changed. Pin the copy to
+  `service-02` in `k8s/postgis-regional-recovery-20261116.yaml`, apply it, and revert the pin
+  after `service-01` recovers.
+  [Evidence](../tmp/tasks/dev/map-postgis-east-enfile-1215/README.md) Wait: our choice to pin
+  the database manifest to one node, or to wait for the node to recover.
+
 - [x] Shorten the silent hash phase of the ODM metadata stage, and log its progress. On
       December 8 the March 26 metadata Pod read 1,808 images (17 GB) two times from the West
       CephFS claim. This took 4 hours 16 minutes, with no log line and almost no CPU. On the
