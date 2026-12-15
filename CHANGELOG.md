@@ -2,6 +2,13 @@
 
 ## 2026-12-15
 
+- Added `bnorthi360mergedp2test` to the viewer, the first merge of two trained windows of the B
+  North July 13 whole-video OpenSfM run. Each Gaussian stays in the window that owns the
+  nearest camera, and the strip shows no seam at the window boundary. The merge and the pose
+  guard of the window points step now fit each window back onto its OpenSfM poses, because
+  bundle adjustment moved whole windows by up to 1.6 m. The window driver now moves a GPU
+  points Job that waits 20 minutes for a node to CPU.
+  [Window record](tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 - Added the drone detail trial `pdetailx004y016nativedense12k` to the viewer. It trains the
   same core, views, poses and masks from the native 3840 by 2160 frames for 12,000 steps with
   the Splatfacto default densification threshold and splitting until step 9,000. It exports

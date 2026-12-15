@@ -499,9 +499,16 @@ done.
     points for admission. Piece 3 (31 panoramas) is the first OpenSfM scene to pass native
     admission, with 72 training and 7 evaluation views. It is
     [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360sfmpiece3)
-    for review. Next, run the longer pieces and then `whole-v3`, the OpenSfM run on all 2,260
-    panoramas, as parallel piece Jobs. CPU guided matching takes about 13 minutes per 31
-    panoramas on 16 CPUs, so the whole video also needs GPU matching.
+    for review. `whole-v3` registered 2,257 of the 2,260 panoramas in 42 OpenSfM pieces. We cut
+    the 15 longest pieces into 45 windows of 33 to 60 panoramas, and each window is posed,
+    trained and merged on its own. Eight windows have trained. The first merge, two windows of
+    piece 2, is
+    [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedp2test)
+    for review and shows no seam at the window boundary. Bundle adjustment can move a whole
+    window by up to 1.6 m, so the merge and the pose guard now fit each window back onto its
+    OpenSfM poses. A GPU points Job that waits 20 minutes for a node now runs on CPU. Next,
+    merge all trained windows of each piece, and test windows of 150 panoramas with 16,384
+    features where windows of 60 panoramas failed admission.
     [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
