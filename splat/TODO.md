@@ -508,8 +508,11 @@ done.
   falls from 0.790 to 0.606, and PSNR and SSIM fall a little, from 11.55 to 11.12 and 0.174 to
   0.161. It is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016dense12k)
-  for review. The 12,000-step arm with the accepted schedule and the native frame arms still
-  run. [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
+  for review. The 12,000-step arm with the accepted schedule keeps 194,832 Gaussians, and its
+  LPIPS falls to 0.709 while PSNR rises to 11.82. It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016steps12k)
+  too. The native frame arms still run.
+  [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate

@@ -7,6 +7,11 @@
   accepted B North stitch, stella_vslam keeps scale only within short runs: its best per-minute
   GPS fit is 5.30 m against 1.34 m for the 234-position stitch, and the whole video kept 58 of
   2,260 frames. Larger frames and more keypoints did not help, so we stop tuning it.
+- Added the drone detail trial `pdetailx004y016steps12k` to the viewer. It trains the same core
+  and views for 12,000 steps on the accepted schedule, which stops splitting at step 2,000. It
+  keeps 194,832 Gaussians, and held-out LPIPS falls from 0.790 to 0.709 while PSNR rises from
+  11.55 to 11.82. So longer training alone gives part of the detail gain of
+  `pdetailx004y016dense12k`.
 - Added the drone detail trial `pdetailx004y016dense12k` to the viewer. It trains P July 24
   core x004-y016 for 12,000 steps with the Splatfacto default densification threshold and
   splitting until step 9,000, on the same views as `puncappedbalancedx004y0164k`. It has
