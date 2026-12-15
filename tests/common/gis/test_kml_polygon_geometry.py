@@ -24,9 +24,9 @@ from gis.kmz.polygon_interior_search import (
     point_to_polygon_signed_distance,
     polylabel_point,
 )
-from ingestion.spatial import block_hit_summaries, block_polygon_lookup
-from ingestion.spatial.block_polygon_lookup import blocks_for_point, build_block_bounds
-from ingestion.spatial.kml_distance import nearest_block_across_points
+from ingestion.spatial.blocks import hit_summaries, polygon_lookup
+from ingestion.spatial.blocks.polygon_lookup import blocks_for_point, build_block_bounds
+from ingestion.spatial.blocks.distance import nearest_block_across_points
 from tests.support.kmz_test_support import REPO_ROOT
 
 SQUARE = [(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0), (0.0, 0.0)]
@@ -55,7 +55,7 @@ def test_block_geometry_accepts_immutable_inputs() -> None:
     assert point_in_polygon(2.0, 2.0, ring)
     assert blocks_for_point(2.0, 2.0, polygons, bounds) == ["A", "B"]
     assert blocks_for_point(8.0, 8.0, polygons, bounds) == []
-    counts = block_hit_summaries.count_point_block_hits(points, polygons, bounds)
+    counts = hit_summaries.count_point_block_hits(points, polygons, bounds)
     assert counts.block_counts == {"A": 1, "B": 1}
     assert counts.point_blocks == ["A", "UNKNOWN"]
     assert counts.unmatched_point_count == 1
@@ -114,7 +114,7 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
     geometry_source = (REPO_ROOT / "common" / "gis" / "kml_polygon_geometry.py").read_text(
         encoding="utf-8"
     )
-    lookup_source = (REPO_ROOT / "ingestion/spatial/block_polygon_lookup.py").read_text(
+    lookup_source = (REPO_ROOT / "ingestion/spatial/blocks/polygon_lookup.py").read_text(
         encoding="utf-8"
     )
     label_source = (REPO_ROOT / "gis" / "kmz" / "kmz_label_geometry.py").read_text(
@@ -132,7 +132,7 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
     map_bounds_consumers = [
         REPO_ROOT / "ingestion/spatial/boundaries.py",
         REPO_ROOT / "ingestion/odm/sorted/publication.py",
-        REPO_ROOT / "ingestion/spatial/spatial_capture_geometry.py",
+        REPO_ROOT / "ingestion/spatial/footprints/capture_geometry.py",
     ]
 
     assert "from common.values.planar_polygon import coordinate_bounds, point_in_polygon" in (
@@ -144,18 +144,18 @@ def test_geometry_consumers_do_not_reintroduce_bounds_or_polygon_facades() -> No
         source = path.read_text(encoding="utf-8")
         assert "coordinate_bounds" in source
         assert "def _bbox" not in source
-    assert block_polygon_lookup.__all__ == ["blocks_for_point", "build_block_bounds"]
-    assert block_hit_summaries.__all__ == [
+    assert polygon_lookup.__all__ == ["blocks_for_point", "build_block_bounds"]
+    assert hit_summaries.__all__ == [
         "PointBlockHits",
         "UNKNOWN_BLOCK",
         "count_point_block_hits",
         "ordered_block_count_payload",
         "ranked_block_counts",
     ]
-    for name in block_hit_summaries.__all__:
-        assert name not in block_polygon_lookup.__dict__
-    for name in block_polygon_lookup.__all__:
-        assert name not in block_hit_summaries.__dict__
+    for name in hit_summaries.__all__:
+        assert name not in polygon_lookup.__dict__
+    for name in polygon_lookup.__all__:
+        assert name not in hit_summaries.__dict__
     assert find_spec("ingestion.sorter.kml_blocks") is None
     assert "polylabel_point" not in kml_polygon_geometry.__dict__
     assert "nearest_inside_to_target" not in kml_polygon_geometry.__dict__

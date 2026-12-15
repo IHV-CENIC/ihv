@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ingestion.spatial.spatial_capture_context import SpatialCaptureContext
+from ingestion.spatial.capture.context import SpatialCaptureContext
 from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons
 
 

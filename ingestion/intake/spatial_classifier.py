@@ -9,12 +9,12 @@ from typing import Any
 
 from ingestion.review.report_update_helpers import updated_review_queue_report_payload
 from ingestion.contracts.report_sets import report_source_bucket
-from ingestion.spatial.spatial_assignment import (
+from ingestion.spatial.assignment.block_assignment import (
     assign_points_to_block,
     candidate_block_id_for_assignment,
 )
-from ingestion.spatial.spatial_capture_context import SpatialCaptureContext
-from ingestion.spatial.spatial_capture_geometry import points_from_capture_geometry
+from ingestion.spatial.capture.context import SpatialCaptureContext
+from ingestion.spatial.footprints.capture_geometry import points_from_capture_geometry
 from ingestion.catalog.live.spatial_boundary_source import load_spatial_boundary_snapshot
 from ingestion.spatial.spatial_record_candidates import (
     build_spatial_record_candidates,

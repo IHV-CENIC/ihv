@@ -49,11 +49,11 @@ cases carry review reasons forward for routing into the review queue.
   each reviewable set record, inferring capture dates from folders, filename metadata, embedded
   camera metadata, or S3 last-modified time.
 - `ingestion.catalog.live.spatial_boundary_source` loads typed current geometry directly from
-  PostGIS, and `ingestion.spatial.spatial_assignment` intersects parsed sidecar or embedded GPS
-  points with those polygons. It binds shared evidence privately across drone containment and
-  ordinary or single-block point-vote decisions.
-- `ingestion.spatial.spatial_capture_geometry` turns bounded GPS samples into GeoJSON point or
-  `LineString` capture geometry, bounds, and derived footprints.
+  PostGIS, and `ingestion.spatial.assignment.block_assignment` intersects parsed sidecar or
+  embedded GPS points with those polygons. It binds shared evidence privately across drone
+  containment and ordinary or single-block point-vote decisions.
+- `ingestion.spatial.footprints.capture_geometry` turns bounded GPS samples into GeoJSON point
+  or `LineString` capture geometry, bounds, and derived footprints.
 - `ingestion.spatial.spatial_record_candidates` projects that geometry and assignment evidence
   into stable dataset-facing spatial records.
 - `ingestion.intake.unsorted.sorting_candidate.build_sorting_candidate` constructs the proposed
@@ -135,7 +135,7 @@ The current queue categories are:
 - [ingestion/intake/classifier.py](../ingestion/intake/classifier.py)
 - [ingestion/intake/unsorted/sets.py](../ingestion/intake/unsorted/sets.py)
 - [ingestion/intake/unsorted/sorting_candidate.py](../ingestion/intake/unsorted/sorting_candidate.py)
-- [ingestion/spatial/spatial_capture_geometry.py](../ingestion/spatial/spatial_capture_geometry.py)
+- [ingestion/spatial/footprints/capture_geometry.py](../ingestion/spatial/footprints/capture_geometry.py)
 - [ingestion/spatial/spatial_record_candidates.py](../ingestion/spatial/spatial_record_candidates.py)
 - [ingestion/sorting/approval/manifests.py](../ingestion/sorting/approval/manifests.py)
 - [ingestion/workflows/pipeline.py](../ingestion/workflows/pipeline.py)

@@ -29,7 +29,7 @@ from ingestion.intake.single_block_source_grouping import (
     group_sorted_single_block_source_sets as _group_sorted_single_block_source_sets,
     replace_grouped_file_parents as _replace_grouped_file_parents,
 )
-from ingestion.spatial.spatial_set_relations import (
+from ingestion.spatial.capture.set_relations import (
     annotate_spatial_set_relations as _annotate_spatial_set_relations,
 )
 from common.io.json_helpers import mapping_or_empty as _mapping

@@ -17,7 +17,7 @@ from ingestion.intake.single_block_source_grouping_policy import (
     merge_single_block_assignments as _merge_assignments,
     single_block_group_key as _single_block_group_key,
 )
-from ingestion.spatial.spatial_capture_geometry import (
+from ingestion.spatial.footprints.capture_geometry import (
     build_capture_geometry,
     points_from_capture_geometry,
 )

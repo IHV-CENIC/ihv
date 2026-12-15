@@ -14,7 +14,7 @@ from typing import Any
 
 from common.values.numeric_values import int_or_default as _int_or_default
 from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
-from ingestion.spatial.block_hit_summaries import UNKNOWN_BLOCK
+from ingestion.spatial.blocks.hit_summaries import UNKNOWN_BLOCK
 from ingestion.sorter.gps.sidecar import SIDECAR_POINT_EXTS
 from ingestion.sorter.models import MediaSet
 from ingestion.sorter.scan.discovery_i360 import i360_lrv_proxy_name

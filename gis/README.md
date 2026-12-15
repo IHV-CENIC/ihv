@@ -299,13 +299,14 @@ to repeat or verify the historical migration. Downstream workflows read PostGIS.
 
 The archive contract has four owners:
 
-- `ingestion.spatial.gis_reference_archive` owns complete archive retention, ZIP manifests,
+- `ingestion.spatial.gis_reference.archive` owns complete archive retention, ZIP manifests,
   embedded resource joins and binary parity.
-- `gis_reference_kml` owns KML hierarchy, feature identity, embedded references and normalized
-  feature projection.
-- `gis_reference_kml_queries` owns document and definition queries over the shared XML
-  local-name contract.
-- `gis_reference_geometry` owns recursive geometry conversion and coordinate counts.
+- `ingestion.spatial.gis_reference.kml` owns KML hierarchy, feature identity, embedded
+  references and normalized feature projection.
+- `ingestion.spatial.gis_reference.kml_queries` owns document and definition queries over the
+  shared XML local-name contract.
+- `ingestion.spatial.gis_reference.geometry` owns recursive geometry conversion and coordinate
+  counts.
 
 The archive command and catalog save consume the complete archive result. Intermediate KML and
 feature projections remain private to archive construction.

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from common.gis.coordinate_parsing import parse_canonical_lon_lat_pairs
 from gis.sensor_sheet.inventory_names import inventory_base_name
-from ingestion.spatial.block_polygon_lookup import (
+from ingestion.spatial.blocks.polygon_lookup import (
     blocks_for_point,
 )
-from ingestion.spatial.kml_distance import nearest_block_across_points
+from ingestion.spatial.blocks.distance import nearest_block_across_points
 from common.values.text_values import collapsed_text as _collapsed_text
 
 

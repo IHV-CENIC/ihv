@@ -13,11 +13,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from ingestion.spatial.spatial_assignment_contract import (
+from ingestion.spatial.assignment.contract import (
     BlockAssignment as _BlockAssignment,
     block_assignment_payload as _block_assignment_payload,
 )
-from ingestion.spatial.spatial_capture_boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
+from ingestion.spatial.capture.boundary_policy import SINGLE_BLOCK_SOURCE_TOKENS
 from ingestion.intake.unsorted.paths import set_id_for_path as _set_id_for_path
 from common.io.json_helpers import mapping_or_empty as _mapping
 from common.values.text_values import identifier_slug as _identifier_slug

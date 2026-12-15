@@ -14,7 +14,7 @@ from typing import Any
 from ingestion.commands.cli_command_specs import DirectCommand as _DirectCommand
 import ingestion.spatial.boundaries as _boundaries
 import ingestion.catalog.catalog_backends as _catalog_backends
-import ingestion.spatial.gis_reference_archive as _gis_reference_archive
+import ingestion.spatial.gis_reference.archive as _gis_reference_archive
 import ingestion.catalog.sensor_catalog as _sensors
 from sensors.inventory import probe_depths as _probe_depths
 

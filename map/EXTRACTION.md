@@ -108,20 +108,20 @@ is requirement/report-first, not a full external-tool execution over every objec
   `inferred_gps_summary` and the `i360_timestamp_match` geometry source label. Matches supply
   coordinates without altitude. Non-I360 set altitude prefers sidecar evidence, then embedded
   evidence; I360 sets omit this set-level altitude selection.
-- `ingestion.spatial.spatial_assignment` consumes sidecar, embedded, or inferred GPS points and
-  typed block polygons. It binds shared point/footprint evidence to private containment and
-  point-vote decisions, with review fallthrough in the complete assignment owner.
-  `ingestion.spatial.spatial_assignment_contract` owns the immutable decision and
-  optional-field report serialization. `ingestion.spatial.spatial_assignment_payload` owns
-  review, block, and route-boundary decision builders without re-exporting the contract.
-- `ingestion.spatial.spatial_footprint_points` separates implausible GPS jumps and short
-  launch/landing endpoints before hull construction.
-  `ingestion.spatial.spatial_footprint_geometry` owns segmented convex rings and their GeoJSON
-  serialization, while `ingestion.spatial.spatial_boundary_geometry` owns polygon coverage and
-  field adjacency. `ingestion.spatial.spatial_boundary_fit` composes that evidence into the
-  stable fit report, and `ingestion.spatial.spatial_capture_geometry` retains the raw capture
-  path and derived footprint. `ingestion.spatial.spatial_record_candidates` separately projects
-  that evidence into local dataset-facing records.
+- `ingestion.spatial.assignment.block_assignment` consumes sidecar, embedded, or inferred GPS
+  points and typed block polygons. It binds shared point/footprint evidence to private
+  containment and point-vote decisions, with review fallthrough in the complete assignment
+  owner. `ingestion.spatial.assignment.contract` owns the immutable decision and optional-field
+  report serialization. `ingestion.spatial.assignment.payload` owns review, block, and
+  route-boundary decision builders without re-exporting the contract.
+- `ingestion.spatial.footprints.points` separates implausible GPS jumps and short
+  launch/landing endpoints before hull construction. `ingestion.spatial.footprints.geometry`
+  owns segmented convex rings and their GeoJSON serialization, while
+  `ingestion.spatial.footprints.boundary_geometry` owns polygon coverage and field adjacency.
+  `ingestion.spatial.footprints.boundary_fit` composes that evidence into the stable fit
+  report, and `ingestion.spatial.footprints.capture_geometry` retains the raw capture path and
+  derived footprint. `ingestion.spatial.spatial_record_candidates` separately projects that
+  evidence into local dataset-facing records.
 - `ingestion.intake.split_candidates.report` derives ordered route sections and independently
   checks each section footprint. `ingestion.sorting.sorted_split_candidate_plan` inventories
   media and sidecars, groups capture points, resolves direct and paired section evidence, and
@@ -323,10 +323,10 @@ is requirement/report-first, not a full external-tool execution over every objec
 - [ingestion/sorting/metadata_report/merge.py](../ingestion/sorting/metadata_report/merge.py)
 - [ingestion/intake/single_block_source_grouping_policy.py](../ingestion/intake/single_block_source_grouping_policy.py)
 - [ingestion/intake/single_block_source_grouping.py](../ingestion/intake/single_block_source_grouping.py)
-- [ingestion/spatial/spatial_boundary_fit.py](../ingestion/spatial/spatial_boundary_fit.py)
-- [ingestion/spatial/spatial_boundary_geometry.py](../ingestion/spatial/spatial_boundary_geometry.py)
-- [ingestion/spatial/spatial_footprint_geometry.py](../ingestion/spatial/spatial_footprint_geometry.py)
-- [ingestion/spatial/spatial_set_relations.py](../ingestion/spatial/spatial_set_relations.py)
+- [ingestion/spatial/footprints/boundary_fit.py](../ingestion/spatial/footprints/boundary_fit.py)
+- [ingestion/spatial/footprints/boundary_geometry.py](../ingestion/spatial/footprints/boundary_geometry.py)
+- [ingestion/spatial/footprints/geometry.py](../ingestion/spatial/footprints/geometry.py)
+- [ingestion/spatial/capture/set_relations.py](../ingestion/spatial/capture/set_relations.py)
 - [ingestion/sorting/set_validation/records.py](../ingestion/sorting/set_validation/records.py)
 - [ingestion/sorting/set_validation/findings.py](../ingestion/sorting/set_validation/findings.py)
 - [ingestion/sorting/metadata_report/inventory.py](../ingestion/sorting/metadata_report/inventory.py)
@@ -356,7 +356,7 @@ is requirement/report-first, not a full external-tool execution over every objec
 - [ingestion/catalog/live/related_record_writes.py](../ingestion/catalog/live/related_record_writes.py)
 - [ingestion/workflows/publish_service.py](../ingestion/workflows/publish_service.py)
 - [ingestion/intake/spatial_classifier.py](../ingestion/intake/spatial_classifier.py)
-- [ingestion/spatial/spatial_capture_geometry.py](../ingestion/spatial/spatial_capture_geometry.py)
+- [ingestion/spatial/footprints/capture_geometry.py](../ingestion/spatial/footprints/capture_geometry.py)
 - [ingestion/spatial/spatial_record_candidates.py](../ingestion/spatial/spatial_record_candidates.py)
 - [ingestion/sorting/approval/candidates.py](../ingestion/sorting/approval/candidates.py)
 - [ingestion/sorting/approval/rollback_operations.py](../ingestion/sorting/approval/rollback_operations.py)

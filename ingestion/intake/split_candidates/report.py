@@ -20,7 +20,7 @@ from ingestion.intake.split_candidates.sections import (
     shared_context_payload,
     SplitCandidatePoint,
 )
-from ingestion.spatial.spatial_capture_context import SpatialCaptureContext
+from ingestion.spatial.capture.context import SpatialCaptureContext
 from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons, VINEYARD_BLOCK_BOUNDARY_TYPE
 from common.values.numeric_values import (
     percentage_or_zero as _percent,
@@ -29,11 +29,11 @@ from common.values.numeric_values import (
 from common.io.json_helpers import mapping_or_empty as _mapping
 from collections import Counter
 from dataclasses import dataclass
-from ingestion.spatial.block_polygon_lookup import (
+from ingestion.spatial.blocks.polygon_lookup import (
     build_block_bounds as _build_block_bounds,
     blocks_for_point as _blocks_for_point,
 )
-from ingestion.spatial.spatial_best_fit import (
+from ingestion.spatial.assignment.best_fit import (
     preferred_point_boundary as _preferred_point_boundary,
 )
 

@@ -24,7 +24,7 @@ from ingestion.sorter import set_reuse as sorter_set_reuse_refresh_policy
 from ingestion.sorting import sorted_split_candidate_plan
 from ingestion.sorting.mismatch import report as sorted_media_tag_mismatches
 from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
-from ingestion.spatial import spatial_best_fit
+from ingestion.spatial.assignment import best_fit
 from sensors.chirpstack.local_archive import payloads as archive_payloads
 from sensors.purpleair import api_telemetry as purpleair_api_telemetry
 from sensors.purpleair import telemetry as purpleair_telemetry
@@ -281,13 +281,13 @@ def test_map_count_consumers_use_repository_numeric_owners() -> None:
     for consumer in (
         filename_metadata,
         rows,
-        spatial_best_fit,
+        best_fit,
         split_candidate_policy,
         split_candidate_sections,
         split_candidates_report,
     ):
         assert consumer._positive_int is numeric_values.positive_int_or_zero
-    for consumer in (spatial_best_fit, split_candidate_sections, split_candidates_report):
+    for consumer in (best_fit, split_candidate_sections, split_candidates_report):
         assert consumer._percent is numeric_values.percentage_or_zero
     assert (
         sorted_media_tag_mismatch_values._percentage_or_zero

@@ -355,22 +355,27 @@ media files carry, embedded or in sidecars, and summarizes it. The I360 stitch a
 modules stay at the top of `media/`, because the I360 media SDK image runs some of them by
 module path.
 
-`spatial/` holds boundary geometry and block assignment. The intake step that runs block
-assignment again on an unsorted report is `intake/spatial_classifier.py`. The report payload
-helpers that rebuild the review queue are in `review/report_update_helpers.py`. So `spatial/`
-imports neither `intake/` nor `media/`, and `media/` never imports `review/`. The block lookup,
-block-hit summary, and nearest-block distance modules are also in `spatial/`, so the sorter
-imports them from there and `spatial/` never imports `sorter/`. Report registration,
-`workflows/stac_registrar.py`, calls the workflow `register_dataset` step, so it is in
-`workflows/` and `catalog/` never imports `workflows/`. The sorted set layout parser is
-`storage/sorted_paths.py`, so intake, media, and sorting read it from storage, and neither
-`media/` nor `storage/` imports `sorting/`. The live PostGIS boundary readers,
-`catalog/live/postgis_reference.py` and `catalog/live/spatial_boundary_source.py`, query the
-catalog tables, so they are in `catalog/` and `spatial/` never imports `catalog/`. Unsorted
-intake owns set quality flags, single-block source grouping, split candidates, and the filter
-that skips sources a review action already copied, and `contracts/split_candidate_policy.py`
-holds the split thresholds that review also reads. Sorting builds on intake, so `intake/` never
-imports `sorting/`. `tests/ingestion/test_package_direction.py` guards these directions.
+`spatial/` holds boundary geometry and block assignment. `blocks/` maps GPS points to named
+blocks, `gis_reference/` projects retained KMZ archives, `assignment/` assigns GPS evidence to
+a block, `footprints/` builds capture footprints and boundary-fit evidence, and `capture/`
+scopes boundaries to the capture type and relates time-adjacent sets. The KML boundary loader,
+point normalization, and boundary labels stay at the top of `spatial/`, because most of the
+subfolders use them. The intake step that runs block assignment again on an unsorted report is
+`intake/spatial_classifier.py`. The report payload helpers that rebuild the review queue are in
+`review/report_update_helpers.py`. So `spatial/` imports neither `intake/` nor `media/`, and
+`media/` never imports `review/`. The block lookup, block-hit summary, and nearest-block
+distance modules are in `spatial/blocks/`, so the sorter imports them from there and `spatial/`
+never imports `sorter/`. Report registration, `workflows/stac_registrar.py`, calls the workflow
+`register_dataset` step, so it is in `workflows/` and `catalog/` never imports `workflows/`.
+The sorted set layout parser is `storage/sorted_paths.py`, so intake, media, and sorting read
+it from storage, and neither `media/` nor `storage/` imports `sorting/`. The live PostGIS
+boundary readers, `catalog/live/postgis_reference.py` and
+`catalog/live/spatial_boundary_source.py`, query the catalog tables, so they are in `catalog/`
+and `spatial/` never imports `catalog/`. Unsorted intake owns set quality flags, single-block
+source grouping, split candidates, and the filter that skips sources a review action already
+copied, and `contracts/split_candidate_policy.py` holds the split thresholds that review also
+reads. Sorting builds on intake, so `intake/` never imports `sorting/`.
+`tests/ingestion/test_package_direction.py` guards these directions.
 
 Inside `intake/`, `unsorted/` builds the unsorted intake report: the inventory, capture
 grouping, set records, embedded GPS, the per-set report cache, and the filter for sources that
@@ -477,13 +482,13 @@ materialized-stage contract and pure final summary/path shaping used by the stag
 
 ### Spatial and metadata ownership
 
-`spatial_capture_geometry.py` owns bounded GPS-to-GeoJSON point/path construction, derived
-footprints, and assignment-ready point extraction. Capture, live-boundary, and public-COG
-adapters serialize their distinct records while reusing the GeoJSON-ordered coordinate-bounds
-primitive from `common.values.planar_polygon`. `spatial_record_candidates.py` separately owns
-stable spatial asset IDs and projection of capture geometry plus block evidence into
-dataset-facing records. Intake analysis, regrouping, extracted-metadata assembly, and spatial
-reclassification import those direct owners.
+`spatial/footprints/capture_geometry.py` owns bounded GPS-to-GeoJSON point/path construction,
+derived footprints, and assignment-ready point extraction. Capture, live-boundary, and
+public-COG adapters serialize their distinct records while reusing the GeoJSON-ordered
+coordinate-bounds primitive from `common.values.planar_polygon`. `spatial_record_candidates.py`
+separately owns stable spatial asset IDs and projection of capture geometry plus block evidence
+into dataset-facing records. Intake analysis, regrouping, extracted-metadata assembly, and
+spatial reclassification import those direct owners.
 
 `gps_evidence/summary.py` owns source-neutral file-level parsed state and one typed
 sidecar/embedded set-evidence projection that reuses a source-record selection for report
@@ -509,14 +514,15 @@ Spatial evidence follows direct production owners within that sequence.
 separate physical-vineyard-block and UgCS-mission-envelope namespaces. Names never establish
 the category. `spatial_kml` retains the same explicit taxonomy only for KML/KMZ archive import
 and parser tests. Direct files and KMZ member streams share one ElementTree parse and
-malformed-document boundary. `spatial_footprint_points` selects safe contiguous GPS segments
-using the repository unit-selected Haversine owner also consumed by sorter geometry.
-`spatial_footprint_geometry` constructs and serializes their convex rings while preserving
-typed field/route evidence for disconnected-segment retention. `spatial_boundary_geometry`
-measures explicitly typed boundary coverage and field adjacency, and `spatial_boundary_fit`
-composes category-separated schema-version-three results into the stable report and best-match
-policy. Spatial-record assembly imports footprint geometry directly rather than routing it
-through the fit-report owner.
+malformed-document boundary. `ingestion.spatial.footprints.points` selects safe contiguous GPS
+segments using the repository unit-selected Haversine owner also consumed by sorter geometry.
+`ingestion.spatial.footprints.geometry` constructs and serializes their convex rings while
+preserving typed field/route evidence for disconnected-segment retention.
+`ingestion.spatial.footprints.boundary_geometry` measures explicitly typed boundary coverage
+and field adjacency, and `ingestion.spatial.footprints.boundary_fit` composes
+category-separated schema-version-three results into the stable report and best-match policy.
+Spatial-record assembly imports footprint geometry directly rather than routing it through the
+fit-report owner.
 
 Local embedded GPS extraction owns its requested ExifTool fields and CSV normalization in
 `gps_evidence.embedded_local`. Its single-file and batch APIs retain subprocess injection.

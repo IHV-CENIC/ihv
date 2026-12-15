@@ -42,7 +42,7 @@ from ingestion.sorter.set_processing import (
 )
 from ingestion.sorter.set_reuse import count_reused_set_reports
 from ingestion.sorter.sorter_cli import parse_args
-from ingestion.spatial.block_polygon_lookup import build_block_bounds
+from ingestion.spatial.blocks.polygon_lookup import build_block_bounds
 
 
 _DEFAULT_SOURCES = frozenset({"i360", "m3m", "mini"})

@@ -145,6 +145,12 @@ the decision it needs.
     breaks stitching until that image is rebuilt and repinned.
 28. [SKIP] Split `k8s/nodes/cluster_node_exclusions.py` (653 lines). Blocker: the operations
     image copies it flat and runs it as a script, and the Splat scene policy runs it by path.
+29. [x] Split `ingestion/spatial/` (30 flat files) by step (slice 12). `blocks/` holds the 3
+        point-to-block lookup modules, `gis_reference/` the 4 KMZ reference modules,
+        `assignment/` the 5 block-assignment modules, `footprints/` the 5 footprint and
+        boundary-fit modules, and `capture/` the 4 capture-scope and set-relation modules. The
+        KML loader, point normalization, boundary labels, and the standalone tools stay at the
+        top.
 
 ### Deletion candidates (need our approval)
 
@@ -238,6 +244,12 @@ the decision it needs.
   scripts, and finished TODO items that name removed files. We read each merged module before
   we moved its description.
 
+- Slice 12: `dev.tools.move_paths` moved the 21 modules and 15 tests and rewrote 80 files. Most
+  `check` lines named the `spatial_assignment` payload field, and one named the
+  `gis_reference_archive` audit record kind. Both keep their names. Two tests that read import
+  lines needed the new names. No Splat or workflow file changed, because the modules that
+  `ingestion/workflows/` imports stay at the top of `spatial/`.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -265,4 +277,8 @@ the decision it needs.
   The STT image `CMD` now names `map.field_capture.stt.server:app`, and the old image keeps its
   old `CMD` and its old files, so each image stays consistent. No manifest overrides that
   command, so neither image needs a rebuild before its next routine one.
+- sort-unsorted and Dagster (slice 12): the sorter image list names the moved block and
+  reference modules, and the Dagster build check imports
+  `ingestion.spatial.footprints.boundary_fit`. The results stay the same, so neither image
+  needs a rebuild before its next routine one.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

@@ -22,7 +22,7 @@ from ingestion.odm.survey.group_evaluation import (
     SurveyContribution,
     select_survey_group,
 )
-from ingestion.spatial.spatial_footprint_geometry import (
+from ingestion.spatial.footprints.geometry import (
     build_convex_footprint_segments,
     footprint_geojson,
 )

@@ -26,7 +26,7 @@ def route_blocks_covered(
 
     if not points or not block_polygons:
         return ""
-    from ingestion.spatial.spatial_assignment import assign_points_to_block
+    from ingestion.spatial.assignment.block_assignment import assign_points_to_block
     from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons
 
     assignment = assign_points_to_block(

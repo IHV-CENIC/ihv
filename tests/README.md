@@ -205,8 +205,8 @@ family is easier to follow from the notes below than from one row for each part.
 | `gis/kmz/test_io.py`                                                             | shared archive and ElementTree rewrite lifecycle                                  |
 | `gis/kmz/test_create_sensor_block_kmz.py`                                        | direct shared KML query ownership and export pruning                              |
 | `common/gis/test_kml_polygon_geometry.py`                                        | coordinate-bounds, polygon, tree, and label owners                                |
-| `ingestion/spatial/test_gis_reference_feature_records.py`                        | shared XML names, KML queries, and archive feature projections                    |
-| `ingestion/spatial/test_gis_reference_geometry.py`                               | direct GIS reference geometry conversion owner                                    |
+| `ingestion/spatial/gis_reference/test_feature_records.py`                        | shared XML names, KML queries, and archive feature projections                    |
+| `ingestion/spatial/gis_reference/test_geometry.py`                               | direct GIS reference geometry conversion owner                                    |
 | `ingestion/catalog/live/test_owners.py`                                          | aggregate, dataset, and shared pgSTAC read surfaces                               |
 | `ingestion/catalog/live/test_catalog.py`                                         | live persistence and SQL integration behavior                                     |
 | `ingestion/spatial/test_postgis_boundaries.py`                                   | shared PostGIS GeoJSON and KMZ export boundaries                                  |
@@ -351,13 +351,13 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/workflows/test_stac_dataset_metadata.py`                              | complete registration metadata and job grouping                                   |
 | `ingestion/workflows/test_stac_registrar.py`                                     | report-set catalog registration and skip behavior                                 |
 | `ingestion/catalog/stac/test_items.py`                                           | collection ownership and browser-loadable items                                   |
-| `ingestion/spatial/test_spatial_boundary_fit.py`                                 | capture, record, and fit geometry owner boundaries                                |
-| `ingestion/spatial/test_spatial_route_boundaries.py`                             | boundary-label and capture-policy owners                                          |
-| `ingestion/spatial/test_spatial_assignment.py`                                   | point majority, multi-block review, nearest blocks                                |
-| `ingestion/spatial/test_spatial_assignment_routes.py`                            | route eligibility and competing field identity                                    |
-| `ingestion/spatial/test_spatial_assignment_footprints.py`                        | footprint containment, coverage, and point identity                               |
-| `ingestion/spatial/test_spatial_assignment_outliers.py`                          | launch/landing tails and assignment effects                                       |
-| `ingestion/spatial/test_spatial_assignment_owners.py`                            | direct assignment API and record-owner boundaries                                 |
+| `ingestion/spatial/footprints/test_boundary_fit.py`                              | capture, record, and fit geometry owner boundaries                                |
+| `ingestion/spatial/capture/test_route_boundaries.py`                             | boundary-label and capture-policy owners                                          |
+| `ingestion/spatial/assignment/test_block_assignment.py`                          | point majority, multi-block review, nearest blocks                                |
+| `ingestion/spatial/assignment/test_routes.py`                                    | route eligibility and competing field identity                                    |
+| `ingestion/spatial/assignment/test_footprints.py`                                | footprint containment, coverage, and point identity                               |
+| `ingestion/spatial/assignment/test_outliers.py`                                  | launch/landing tails and assignment effects                                       |
+| `ingestion/spatial/assignment/test_owners.py`                                    | direct assignment API and record-owner boundaries                                 |
 | `ingestion/catalog/live/test_spatial_boundary_source.py`                         | direct typed PostGIS runtime and KMZ exclusion                                    |
 | `ingestion/spatial/test_spatial_kml.py`                                          | shared KML/KMZ parsing and boundary-loading contracts                             |
 | `ingestion/intake/split_candidates/test_analysis.py`                             | private split-point matching, policy analysis, and complete candidate owner       |

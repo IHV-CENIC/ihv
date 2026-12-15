@@ -45,7 +45,7 @@ from ingestion.catalog.live.spatial_boundary_source import (
     load_spatial_boundary_snapshot as _load_spatial_boundary_snapshot,
 )
 from ingestion.spatial.spatial_kml import BlockPolygons as _BlockPolygons
-from ingestion.spatial.spatial_set_relations import (
+from ingestion.spatial.capture.set_relations import (
     annotate_spatial_set_relations as _annotate_spatial_set_relations,
 )
 from ingestion.intake.unsorted.grouping import group_path as _unsorted_group_path

@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from itertools import pairwise
 from typing import Any
-from ingestion.spatial.block_hit_summaries import UNKNOWN_BLOCK
+from ingestion.spatial.blocks.hit_summaries import UNKNOWN_BLOCK
 from ingestion.sorter.models import FileAssignment
 from ingestion.sorter.reports.ranges import compress_value_ranges
 from collections.abc import Callable, Iterator

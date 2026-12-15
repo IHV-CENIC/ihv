@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ingestion.spatial.spatial_boundary_fit import (
+from ingestion.spatial.footprints.boundary_fit import (
     build_boundary_fit_analysis,
     field_block_match_by_id,
 )

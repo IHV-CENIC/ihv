@@ -16,10 +16,10 @@ from typing import Any
 import ingestion.sorter.reports.gps_seam as _set_report_gps_seam
 import ingestion.sorter.reports.nearest as _set_report_nearest
 import ingestion.sorter.reports.records as _set_report_records
-from ingestion.spatial.block_hit_summaries import UNKNOWN_BLOCK as _UNKNOWN_BLOCK
+from ingestion.spatial.blocks.hit_summaries import UNKNOWN_BLOCK as _UNKNOWN_BLOCK
 from ingestion.sorter.models import FileAssignment, MediaSet
 from ingestion.sorter.reports.ranges import compress_value_ranges
-from ingestion.spatial.block_hit_summaries import ranked_block_counts
+from ingestion.spatial.blocks.hit_summaries import ranked_block_counts
 from ingestion.sorter.set_dates.resolution import SetDateInfo
 
 

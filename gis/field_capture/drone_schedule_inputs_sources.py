@@ -11,7 +11,7 @@ from gis.kmz.kml_style_helpers import resolve_style_selector
 from common.gis.kml_tree_queries import child_text, iter_kml_children
 from gis.common.gis_files import SENSOR_INVENTORY_CSV
 from gis.common.text_normalization import normalize_optional_text
-from ingestion.spatial.gis_reference_archive import DEFAULT_GIS_REFERENCE_ID
+from ingestion.spatial.gis_reference.archive import DEFAULT_GIS_REFERENCE_ID
 from ingestion.catalog.live.catalog import LiveCatalogStore
 
 

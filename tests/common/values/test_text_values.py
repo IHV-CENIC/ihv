@@ -38,7 +38,8 @@ from ingestion.sorting.mismatch import report as sorted_media_tag_mismatches
 from ingestion.sorting.mismatch import report_values as sorted_media_tag_mismatch_values
 from ingestion.sorting.set_validation import duplicate_lineage as sorted_set_duplicate_lineage
 from ingestion.sorting.set_validation import records as sorted_set_validation
-from ingestion.spatial import boundaries, spatial_capture_context
+from ingestion.spatial import boundaries
+from ingestion.spatial.capture import context
 from ingestion.storage import s3_media_objects, sorted_paths, storage_locations
 from ingestion.workflows import (
     derivative_planning,
@@ -300,7 +301,7 @@ def test_generic_text_consumers_use_the_repository_owner() -> None:
     for owner in (snapshot, state):
         assert owner._optional_text is text_values.nonempty_string_or_none
     assert sorted_set_validation._optional_stripped_text is text_values.optional_stripped_text
-    assert spatial_capture_context._optional_text is text_values.optional_stripped_text
+    assert context._optional_text is text_values.optional_stripped_text
     assert spatial_classifier.optional_stripped_text is text_values.optional_stripped_text
     for owner in (review_queue, publish_service):
         assert owner._unique_stripped_texts is text_values.unique_stripped_texts

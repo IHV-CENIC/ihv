@@ -14,7 +14,7 @@ import json
 import re
 from typing import Any
 
-from ingestion.spatial.spatial_footprint_geometry import (
+from ingestion.spatial.footprints.geometry import (
     build_convex_footprint_segments,
     footprint_geojson,
 )

@@ -6,7 +6,7 @@ import datetime as dt
 from pathlib import Path
 from typing import Any
 
-from ingestion.spatial.block_hit_summaries import UNKNOWN_BLOCK
+from ingestion.spatial.blocks.hit_summaries import UNKNOWN_BLOCK
 from ingestion.sorter.models import MediaSet
 from ingestion.sorter.set_dates.resolution import SetDateInfo
 

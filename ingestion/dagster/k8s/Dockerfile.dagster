@@ -95,7 +95,7 @@ COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/
 RUN test -f /workspace/ingestion/dagster/dagster_defs.py \
     && test -f /workspace/ingestion/odm/runner.py \
     && test -f /workspace/common/config/environment.py \
-    && PYTHONDONTWRITEBYTECODE=1 python -c "import gis.ugcs.route_points; import common.gis.xml_namespaces; import ingestion.spatial.spatial_boundary_fit; import common.values.numeric_values; import common.values.summary_values; import common.values.text_values; import ingestion.review.actions.copy_requests; import ingestion.odm.survey.area_pipeline" \
+    && PYTHONDONTWRITEBYTECODE=1 python -c "import gis.ugcs.route_points; import common.gis.xml_namespaces; import ingestion.spatial.footprints.boundary_fit; import common.values.numeric_values; import common.values.summary_values; import common.values.text_values; import ingestion.review.actions.copy_requests; import ingestion.odm.survey.area_pipeline" \
     && PYTHONDONTWRITEBYTECODE=1 python -m ingestion.odm.direct.retry_batch --help >/dev/null \
     && test -f /workspace/common/io/subprocess_helpers.py \
     && test -f /workspace/ingestion/sorter/scan/discovery_policy.py \

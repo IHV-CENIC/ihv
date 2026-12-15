@@ -323,10 +323,10 @@ subpackages hold the stages of one run: `scan/`, `gps/`, `set_dates/`, and `repo
   GPS text and samples the resulting points. `assignment.py` and `assignment_sets.py` assign
   one file and one set to a block
 
-- `ingestion/spatial/block_polygon_lookup.py` and `ingestion/spatial/block_hit_summaries.py`:
+- `ingestion/spatial/blocks/polygon_lookup.py` and `ingestion/spatial/blocks/hit_summaries.py`:
   direct polygon containment/bounds and block-hit counting/ranking/report contracts.
-  `ingestion/spatial/kml_distance.py` owns nearest-block traversal. The sorter and map spatial
-  assignment share these three modules, so they live in `ingestion/spatial/`. The
+  `ingestion/spatial/blocks/distance.py` owns nearest-block traversal. The sorter and map
+  spatial assignment share these three modules, so they live in `ingestion/spatial/`. The
   `common.values.geographic_distance` module supplies the shared unit-selected Haversine
   calculation that this traversal and seam analysis use
 

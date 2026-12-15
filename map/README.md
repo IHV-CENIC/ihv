@@ -1023,17 +1023,19 @@ Current limitations:
   fields are present.
 
   `common.values.planar_polygon` owns GeoJSON-ordered coordinate bounds.
-  `ingestion.spatial.block_polygon_lookup` groups those bounds for named-polygon point lookup,
-  while `block_hit_summaries` owns shared hit counting, ranking, and report ordering.
+  `ingestion.spatial.blocks.polygon_lookup` groups those bounds for named-polygon point lookup,
+  while `ingestion.spatial.blocks.hit_summaries` owns shared hit counting, ranking, and report
+  ordering.
 
-  `spatial_footprint_geometry.py` owns segmented convex-footprint construction,
-  `spatial_boundary_geometry.py` owns polygon coverage and field adjacency, and
-  `spatial_boundary_fit.py` composes the stable fit report.
-  `ingestion.spatial.spatial_assignment` owns complete assignment with private evidence-bound
-  containment and point voting. `spatial_assignment_contract.py` retains immutable report
-  contracts and serialization. `spatial_assignment_payload.py` retains shared decision
-  builders. Full default media extraction and multi-block split/approval logic still need to be
-  added before broad automated sorting/tagging.
+  `ingestion/spatial/footprints/geometry.py` owns segmented convex-footprint construction,
+  `ingestion/spatial/footprints/boundary_geometry.py` owns polygon coverage and field
+  adjacency, and `ingestion/spatial/footprints/boundary_fit.py` composes the stable fit report.
+  `ingestion.spatial.assignment.block_assignment` owns complete assignment with private
+  evidence-bound containment and point voting. `ingestion/spatial/assignment/contract.py`
+  retains immutable report contracts and serialization.
+  `ingestion/spatial/assignment/payload.py` retains shared decision builders. Full default
+  media extraction and multi-block split/approval logic still need to be added before broad
+  automated sorting/tagging.
 
 - Review is represented as structured JSON queue records, editable review-table decisions, and
   guarded approval/rollback action manifests. A richer user-facing review UI is still pending.
@@ -1163,13 +1165,13 @@ This one-time command stores the byte-exact archive, KML, ZIP manifest, every em
 resource, and normalized 3D placemark features. Normal operations read
 `gis.map_catalog_boundaries` and `gis.map_catalog_sensors`. They do not reopen the KMZ.
 
-`gis_reference_archive.py` owns complete archive retention, ZIP manifests and embedded-resource
-joins. `gis_reference_kml.py` projects retained KML into feature hierarchy, identity,
-normalized geometry and embedded references. Intermediate projections stay within archive
-construction. `common.gis.xml_namespaces` supplies local names shared with GPX parsing,
-`gis_reference_kml_queries.py` owns document queries, and `gis_reference_geometry.py` owns
-recursive geometry conversion and coordinate counts. Catalog persistence consumes the complete
-archive result.
+`ingestion/spatial/gis_reference/archive.py` owns complete archive retention, ZIP manifests and
+embedded-resource joins. `ingestion/spatial/gis_reference/kml.py` projects retained KML into
+feature hierarchy, identity, normalized geometry and embedded references. Intermediate
+projections stay within archive construction. `common.gis.xml_namespaces` supplies local names
+shared with GPX parsing, `ingestion/spatial/gis_reference/kml_queries.py` owns document
+queries, and `ingestion/spatial/gis_reference/geometry.py` owns recursive geometry conversion
+and coordinate counts. Catalog persistence consumes the complete archive result.
 
 `load-boundaries`, `load-sensors`, and `load-probe-depths` are live-catalog commands. Each
 requires `--store-kind live` and initializes the PostGIS/pgSTAC backend before it writes. They
@@ -1811,7 +1813,7 @@ captures, while MSL, GPS, absolute, and generic altitude tags do not enable Big-
 boundaries.
 
 `spatial_boundary_labels.py` owns field/route/Big label classification, and
-`spatial_capture_boundary_policy.py` owns source and altitude applicability.
+`ingestion/spatial/capture/boundary_policy.py` owns source and altitude applicability.
 
 Review decisions should usually be entered by editing
 `/var/lib/map-ingestion/reports/unsorted-media-review-table-decisions.csv`, which contains all
@@ -2123,7 +2125,7 @@ shared by the CLI, Dagster, inventory, and record assembly.
 
 `ingestion.sorting.set_validation.findings` owns all sorted-set review finding construction,
 including cross-set combination and mixed split evidence.
-`ingestion.spatial.spatial_set_relations` only discovers and annotates those relationships.
+`ingestion.spatial.capture.set_relations` only discovers and annotates those relationships.
 `tests/ingestion/sorting/set_validation/test_findings.py` guards that direct policy separately
 from full report assembly and mismatch artifact coverage.
 

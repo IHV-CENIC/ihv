@@ -65,7 +65,7 @@ REPOSITORY_TOLERANT_MAPPING_CONSUMERS = (
     "ingestion/sorting/set_validation/duplicate_lineage.py",
     "ingestion/sorting/sorted_split_candidate_plan.py",
     "ingestion/contracts/sorting_candidates.py",
-    "ingestion/spatial/spatial_set_relations.py",
+    "ingestion/spatial/capture/set_relations.py",
     "ingestion/intake/split_candidates/evidence.py",
     "ingestion/intake/split_candidates/routes.py",
     "ingestion/intake/split_candidates/report.py",

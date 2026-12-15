@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- `ingestion/spatial/` has five step folders: `blocks/` for point-to-block lookup,
+  `gis_reference/` for retained KMZ archives, `assignment/` for block assignment, `footprints/`
+  for capture footprints and boundary fit, and `capture/` for capture scope and set relations.
+  The KML loader, point normalization, and boundary labels stay at the top. The ingestion guide
+  describes the folders.
 - Seven module names in `map/README.md`, `map/EXTRACTION.md`, and `ingestion/README.md` now
   match the code. They came from the December 12 sorting split and an October merge of the
   split media assignment into `sorted_split_candidate_plan`.

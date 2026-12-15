@@ -10,7 +10,7 @@ from typing import Any, Mapping
 
 from ingestion.review.review_decisions import review_path_segment
 from ingestion.storage.prefixes import sorted_location_prefix, sorted_route_set_prefix
-from ingestion.spatial.spatial_capture_boundary_policy import UAV_SOURCE_TOKENS
+from ingestion.spatial.capture.boundary_policy import UAV_SOURCE_TOKENS
 from ingestion.spatial.spatial_boundary_labels import (
     is_big_route_boundary,
     route_boundary_metadata,

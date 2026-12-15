@@ -25,7 +25,7 @@ from ingestion.media.capture.telemetry_time import (
     mrk_exposure_time,
     photo_filename_time,
 )
-from ingestion.spatial.spatial_capture_boundary_policy import big_route_boundaries_apply_to
+from ingestion.spatial.capture.boundary_policy import big_route_boundaries_apply_to
 from ingestion.media.gps_evidence.sidecar import parse_sidecar_gps_points_text
 
 

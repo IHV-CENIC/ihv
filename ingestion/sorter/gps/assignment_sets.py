@@ -17,7 +17,7 @@ from ingestion.sorter.gps.assignment import assign_media_file_to_block, assignme
 from ingestion.sorter.gps.localization import parse_folder_sidecar_points_s3
 from ingestion.sorter.gps.sidecar import parse_folder_sidecar_points
 from ingestion.sorter.models import FileAssignment, MediaSet, S3Context
-from ingestion.spatial.block_hit_summaries import UNKNOWN_BLOCK
+from ingestion.spatial.blocks.hit_summaries import UNKNOWN_BLOCK
 
 
 @dataclass(frozen=True)

@@ -12,7 +12,7 @@ from sensors.inventory.sensor_inventory_policy import is_ignored_sensor_identity
 from common.values.text_values import collapsed_text as _collapsed_text
 from ingestion.catalog.live.catalog import LiveCatalogStore
 from ingestion.catalog.live.postgis_reference import block_polygons_from_rows
-from ingestion.spatial.block_polygon_lookup import build_block_bounds
+from ingestion.spatial.blocks.polygon_lookup import build_block_bounds
 
 BlockPolygons = dict[str, list[list[tuple[float, float]]]]
 BlockBounds = dict[str, list[tuple[float, float, float, float]]]

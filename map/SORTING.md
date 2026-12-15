@@ -580,23 +580,26 @@ These focused owners implement the behavior in this document:
   import and parser tests.
 - `spatial_boundary_labels.py` - Big-route naming policy within the already typed UgCS route
   namespace.
-- `spatial_capture_context.py` and `spatial_capture_boundary_policy.py` - source- and
-  altitude-specific polygon scope.
-- `spatial_footprint_points.py` and `spatial_footprint_geometry.py` - endpoint/home-point
-  filtering plus discontinuity-safe segmented convex-footprint construction and serialization.
-- `spatial_boundary_geometry.py` and `spatial_boundary_fit.py` - direct polygon coverage and
-  field-adjacency measurement plus report-facing smallest contained-boundary ranking.
-- `spatial_assignment.py` - complete evidence collection and private bound containment,
-  point-vote, confidence, and review policy. `spatial_best_fit.py` retains shared suggestions.
-- `spatial_assignment_contract.py` and `spatial_assignment_payload.py` - immutable assignment
-  data plus stable optional-field serialization, separated from review/block/route payload
-  builders.
-- `spatial_set_relations.py` - time-adjacent combination candidates and composable mixed
-  combination/split annotations.
+- `ingestion/spatial/capture/context.py` and `ingestion/spatial/capture/boundary_policy.py` -
+  source- and altitude-specific polygon scope.
+- `ingestion/spatial/footprints/points.py` and `ingestion/spatial/footprints/geometry.py` -
+  endpoint/home-point filtering plus discontinuity-safe segmented convex-footprint construction
+  and serialization.
+- `ingestion/spatial/footprints/boundary_geometry.py` and
+  `ingestion/spatial/footprints/boundary_fit.py` - direct polygon coverage and field-adjacency
+  measurement plus report-facing smallest contained-boundary ranking.
+- `ingestion/spatial/assignment/block_assignment.py` - complete evidence collection and private
+  bound containment, point-vote, confidence, and review policy.
+  `ingestion/spatial/assignment/best_fit.py` retains shared suggestions.
+- `ingestion/spatial/assignment/contract.py` and `ingestion/spatial/assignment/payload.py` -
+  immutable assignment data plus stable optional-field serialization, separated from
+  review/block/route payload builders.
+- `ingestion/spatial/capture/set_relations.py` - time-adjacent combination candidates and
+  composable mixed combination/split annotations.
 - `set_relation_candidates.py` - the idempotent append shared by every cross-set relation
   collection, so rebuilt reports never stack an equivalent candidate twice.
-- `spatial_route_continuations.py` - time, route-identity, and UAV-altitude-compatible
-  battery-change continuation chains.
+- `ingestion/spatial/capture/route_continuations.py` - time, route-identity, and
+  UAV-altitude-compatible battery-change continuation chains.
 - `set_quality_flags.py` - explicit no-GPS, tiny-capture, and continuation flags kept separate
   from spatial match identity.
 - `sorted_combination_lineage.py` and `set_validation/duplicate_lineage.py` - reciprocal marker

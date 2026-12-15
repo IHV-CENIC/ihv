@@ -15,14 +15,14 @@ from ingestion.media.capture.date_scope import (
     same_date_capture_files as _same_date_capture_files,
 )
 from ingestion.storage.s3_media_objects import S3MediaObject as _S3MediaObject
-from ingestion.spatial.spatial_assignment import (
+from ingestion.spatial.assignment.block_assignment import (
     assign_points_to_block as _assign_points_to_block,
     candidate_block_id_for_assignment as _candidate_block_id_for_assignment,
 )
-from ingestion.spatial.spatial_capture_context import (
+from ingestion.spatial.capture.context import (
     SpatialCaptureContext as _SpatialCaptureContext,
 )
-from ingestion.spatial.spatial_capture_geometry import (
+from ingestion.spatial.footprints.capture_geometry import (
     build_capture_geometry as _build_capture_geometry,
 )
 from ingestion.spatial.spatial_kml import SpatialBoundaryPolygons as _SpatialBoundaryPolygons

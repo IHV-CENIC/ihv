@@ -151,7 +151,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     assert "import common.gis.xml_namespaces" in dockerfile
     assert (
         'PYTHONDONTWRITEBYTECODE=1 python -c "import gis.ugcs.route_points; '
-        "import common.gis.xml_namespaces; import ingestion.spatial.spatial_boundary_fit;"
+        "import common.gis.xml_namespaces; import ingestion.spatial.footprints.boundary_fit;"
         in dockerfile
     )
     assert "import common.values.numeric_values" in dockerfile

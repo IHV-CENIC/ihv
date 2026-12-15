@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import json
 from typing import Any
 
-from ingestion.spatial.gis_reference_archive import GisReferenceArchive, archive_summary
+from ingestion.spatial.gis_reference.archive import GisReferenceArchive, archive_summary
 from ingestion.catalog.live.audit import write_audit as _write_audit
 from common.postgres.json_adapter import json_adapter as _json_adapter
 
