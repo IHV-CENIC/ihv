@@ -13,6 +13,11 @@
   each of six retries stopped Qdrant and MCP again. MCP now has a 7,200-second readiness wait.
   A failure after both services return ends the Job without a retry, through a
   `podFailurePolicy` rule. The live CronJob has the change.
+- Added `bnorthi360mergedp3gps` to the viewer, the piece-3 merge after a fit to GPS. The
+  OpenSfM path of piece 3 bows sideways by up to 4 m over 109 m while its GPS path stays
+  straight. The merge now can fit one cubic offset to GPS along each piece and move each window
+  rigidly to follow it, which cuts the GPS error of piece 3 from 2.14 m to 0.70 m RMS and
+  straightens the strip. [Release](tmp/tasks/splat/viewer-release-1215-mergedp3gps/README.md)
 - Added `bnorthi360mergedp3` to the viewer, the merge of the five trained windows of OpenSfM
   piece 3 (866 to 979 seconds). It keeps 398,174 Gaussians over about 100 m. Bundle adjustment
   had moved three windows by 3.6 to 5.5 m, and the drift fit put them back on the OpenSfM

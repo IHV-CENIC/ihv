@@ -517,8 +517,13 @@ done.
     merge into one splat over the same 100 m of row,
     [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedp3) for
     review. Bundle adjustment moved three of its windows by 3.6 to 5.5 m, and the merged strip
-    bends near its middle where piece 2 is straight. Next, compare the camera path of piece 3
-    with the GPS path, merge the DA3 piece 2, and merge pieces 2 and 3 together.
+    bends near its middle where piece 2 is straight. The bend comes from OpenSfM: its piece-3
+    path bows sideways by up to 4 m while the GPS path stays straight. A merge option fits one
+    cubic offset to GPS along each piece and moves each window rigidly to follow it. It cuts
+    the GPS error of piece 3 from 2.14 m to 0.70 m RMS, and the corrected strip is straight,
+    [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedp3gps)
+    for review. No GPU was free for the DA3 piece-2 windows, so their sky step now runs on CPU.
+    Next, merge pieces 2 and 3 together with the GPS fit, then merge every trained piece.
     [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 

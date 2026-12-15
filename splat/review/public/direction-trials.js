@@ -260,6 +260,36 @@ export const directionTrials = {
       Merge: "Similarity fit to the OpenSfM poses \u00b7 nearest owned camera position in XY",
     },
   },
+  bnorthi360mergedp3gps: {
+    bytes: 100212131,
+    label: "i360 \u00b7 five merged OpenSfM windows \u00b7 866 to 979 s \u00b7 GPS bend fit",
+    steps: "2,000",
+    size: "95.6",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-15",
+    splatCreatedAt: "2026-12-15T19:06:45Z",
+    file: "data/experiments/bnorthi360mergedp3gps-547aba9c78cdb22a48b5604e2af798bf3e006a3eb10380f32aea1435ac6a6d86.ply",
+    parameters:
+      "i360 \u00b7 five windows \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge",
+    publication: "experiment",
+    description:
+      "The piece-3 merge again, after a fit to GPS. The OpenSfM path of piece 3 bows sideways by up to 4 m over 109 m, while its GPS path stays within 0.5 m of a line. One cubic offset from the OpenSfM camera positions to GPS along the row, fitted to all 227 panoramas, gives each window a turn of up to 11 degrees and a shift. The GPS error of the piece falls from 2.14 m to 0.70 m RMS. Compare it with the first piece-3 merge from the same view: the strip should be straight, with no new seam between windows.",
+    warning: "Merge for review. The whole video is still in progress.",
+    cameraFrame: "bnorthi360mergedp3",
+    overview: {
+      p: [-57, 58.1, 90],
+      target: [1.2, 58.1, 2.0],
+    },
+    source: "i360",
+    generation: {
+      Poses: "OpenSfM 1 m GPS prior \u00b7 COLMAP rig bundle adjustment",
+      "Sky mask": "SegFormer",
+      Training: "2,000 steps at 640 px for each window, seed 42, fixed camera poses",
+      Merge:
+        "Similarity fit to the OpenSfM poses \u00b7 cubic GPS bend fit per piece \u00b7 nearest owned camera position in XY",
+    },
+  },
   bnorthi360denseda3native2k: {
     bytes: 78393153,
     label: "i360 · 190-position stitch · Depth Anything 3 · 0.90 · 1280 px",
