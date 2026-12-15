@@ -531,9 +531,12 @@ done.
     for review. An 8 m reach in the merge drops the tree clusters and floaters at the strip
     ends, 1.9% of the Gaussians, and keeps the rows whole,
     [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedsevengpsr8)
-    for review. 3 of the 5 windows with the 0.3 m prior hold for weak image support. Next,
-    compare the DA3 piece-2 merge with `bnorthi360mergedp2`, and add pieces 5 and 7 to the
-    whole merge when their windows train.
+    for review. 3 of the 5 windows with the 0.3 m prior hold for weak image support, and the
+    other 2 trained. The DA3 sky step of the five piece-3 windows ran on CPU too, so pieces 2
+    and 3 can merge as two DA3 lanes. Next, compare the DA3 piece-2 merge with
+    `bnorthi360mergedp2`, and add pieces 5 and 7 to the whole merge when their windows train.
+    The 0.3 m prior windows use another OpenSfM run, so adding them to the whole merge needs
+    the shift between the two run frames.
     [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
@@ -577,12 +580,15 @@ done.
   and the viewer shows it in 8 seconds against 46 seconds for the PLY,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farhold4kspz)
   for review. About 27% of a tile's Gaussians fall in its core, so a cohort of middle tiles
-  would hold about 12 million Gaussians and a dense cohort about 27 million. Next, train the
-  middle profile on a block of neighbouring tiles and check that its SPZ cohort shows in the
-  viewer. No drone run has used DA3 or SegFormer: the drone loss mask is the support of the
-  retained geometry. With the gimbal at -35 degrees, the frame tops show far terrain more than
-  sky. A DA3 depth prior or a far-field mask is a candidate for more detail, and it needs a
-  depth loss in the trainer. [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
+  would hold about 12 million Gaussians and a dense cohort about 27 million. The middle profile
+  now trains on the 3 by 3 block of full-set tiles around x004-y016, with the runtime from the
+  trainer image in place of the full-set code ConfigMap. The same nine tiles at 4k compose as
+  the control cohort. Next, compose the middle block with an SPZ copy and compare it with the
+  control in the viewer, at the seams too. No drone run has used DA3 or SegFormer: the drone
+  loss mask is the support of the retained geometry. With the gimbal at -35 degrees, the frame
+  tops show far terrain more than sky. A DA3 depth prior or a far-field mask is a candidate for
+  more detail, and it needs a depth loss in the trainer.
+  [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
