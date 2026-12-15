@@ -2,6 +2,17 @@
 
 ## 2026-12-15
 
+- Repaired the West TimescaleDB writer after a second invalid PGDATA mode stopped it. It served
+  no SQL from about 09:06 to 18:10 UTC, because a kubelet `fsGroup` pass had left PGDATA at
+  mode `2770`. We ran the two Spilo mode commands in the running container, without a restart.
+  The writer became the leader on timeline 77, both standbys stream it, and the InfluxDB
+  watchdog passes again. The prevention choice stays open.
+  [Repair record](tmp/tasks/sensors/timescale-pgdata-1215/README.md)
+- Changed the `qdrant-restart` CronJob in the MCP repository (`0581885`, `6d8ff14`). On
+  December 15 it timed out after 900 seconds while `ihv-mcp` could not mount West CephFS, and
+  each of six retries stopped Qdrant and MCP again. MCP now has a 7,200-second readiness wait.
+  A failure after both services return ends the Job without a retry, through a
+  `podFailurePolicy` rule. The live CronJob has the change.
 - Added the middle drone detail arm `pdetailx004y016mid12k` to the viewer. It trains the P July
   24 core x004-y016 for 12,000 steps with a densification threshold of 0.0012 and splitting
   until step 6,000, and exports 771,529 Gaussians in 191 MB. Its held-out LPIPS of 0.632 keeps

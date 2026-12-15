@@ -232,7 +232,19 @@ bench checks. Component implementation work stays in the component repository's 
   prevention and approval of a writer restart. The operator CRD has no `fsGroupChangePolicy`,
   so each tenant prevention changes the writer image. Preserve PVC contents, ownership, SQL
   readiness, and role guards. See the
-  [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md).
+  [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md). The outage came back on
+  December 15: the writer served no SQL from about 09:06 to 18:10 UTC. At 18:10 UTC we ran the
+  two Spilo mode commands in the running container, without a restart. The writer became the
+  leader on timeline 77, and both standbys stream it.
+  [Repair](../tmp/tasks/sensors/timescale-pgdata-1215/README.md)
+
+- [WAIT] Decide whether `IHVWorkloadMemoryCritical` subtracts active file cache for the native
+  ThingsBoard PostgreSQL Pods. On December 15 it fired for the replica
+  `thingsboard-native-postgres-1`, at 15,001 MiB of its 16 GiB limit. Of that, 14.7 GB was
+  active file cache and 37 MB was anonymous memory, so the kernel can reclaim the cache before
+  an OOM kill. The warning subtracts active file cache only for TimescaleDB and Kafka. The
+  critical alert counts the cache for all Pods, and the tests keep that on purpose. Wait: our
+  choice to extend the cache rule to these Pods, to the critical alert, or to neither.
 
 - [WAIT] Stop the memory underuse warning on the West TimescaleDB writer, or resize the writer.
   `IHVPodMemoryUnderutilized` started to fire for `thingsboard-timescaledb-0` at 11:47 UTC on
