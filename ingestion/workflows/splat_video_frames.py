@@ -20,6 +20,7 @@ from common.io.json_helpers import write_json_object_atomically
 from ingestion.media.i360_media_sdk_adapter import run_adapter, validate_mediasdk_frame_export
 from ingestion.workflows.splat_video_projection import (
     DEFAULT_PANORAMA_YAWS,
+    held_out_captures,
     prepare_equirectangular_views,
 )
 
@@ -79,12 +80,16 @@ def prepare_i360_source(
     source_identity: dict[str, Any] | None = None,
     batch_size: int | None = None,
     scratch_dir: Path | None = None,
+    eval_every: int | None = None,
+    eval_offset: int = 0,
 ) -> dict[str, Any]:
     """Verify source bytes, sample stabilized panoramas, and project calibrated camera views.
 
     One call handles a logical clip, including its lens pair. Recording continuations remain
     separate calls. S3 object identity is checked by the upstream transfer stage; this stage
     records full local SHA-256 digests and every exported image digest for provenance.
+    With ``eval_every``, every such capture from position ``eval_offset`` is held out, and
+    the image names carry each view's split.
     """
     if batch_size is not None and (type(batch_size) is not int or batch_size <= 0):
         raise ValueError("batch size must be positive")
@@ -164,6 +169,11 @@ def prepare_i360_source(
         projection["yaws"] = list(yaws)
     if pitches is not None:
         projection["pitches"] = list(pitches)
+    # The plan holds the global list, because a batch's sample has only its own captures.
+    if eval_every is not None:
+        projection["eval_captures"] = held_out_captures(
+            indices, every=eval_every, offset=eval_offset
+        )
     if batch_size is not None:
         return _prepare_batches(inputs, output, selection, projection, batch_size, scratch_dir)
     return _export_selection(inputs, output, selection, projection)
@@ -338,11 +348,14 @@ def finalize_i360_source(
     pitch_degrees: float = -20,
     yaws: Sequence[float] = DEFAULT_PANORAMA_YAWS,
     pitches: Sequence[float] | None = None,
+    eval_captures: Sequence[int] | None = None,
     source_identity: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate cached native samples and finish projections without stitching them again.
 
     ``pitches`` gives one pitch for each yaw. Without it, every view uses ``pitch_degrees``.
+    ``eval_captures`` lists the held-out source frames of the whole plan. This call uses
+    those that the export retained.
     """
     selection = json.loads((output / "sampling.json").read_text())
     if source_identity is not None:
@@ -376,6 +389,9 @@ def finalize_i360_source(
         pitch_degrees=pitch_degrees,
         yaws=yaws,
         pitches=pitches,
+        eval_captures=None
+        if eval_captures is None
+        else sorted(set(eval_captures) & set(indices)),
     )
     for frame in projection["frames"]:
         frame["image_path"] = "perspective/" + frame["image_path"]
@@ -431,6 +447,8 @@ def main(argv: list[str] | None = None) -> int:
         "--scratch-dir", type=Path, help="Use this workspace before batch publication"
     )
     parser.add_argument("--finalize-existing", action="store_true")
+    parser.add_argument("--eval-every", type=int, help="Hold out every nth capture")
+    parser.add_argument("--eval-offset", type=int, default=0, help="Position of the first one")
     args = parser.parse_args(argv)
     if args.finalize_existing:
         if args.batch_size is not None or args.scratch_dir is not None:
@@ -442,6 +460,13 @@ def main(argv: list[str] | None = None) -> int:
             pitch_degrees=args.pitch_degrees,
             yaws=args.yaws,
             pitches=args.pitches,
+            eval_captures=None
+            if args.eval_every is None
+            else held_out_captures(
+                json.loads((Path(args.output) / "sampling.json").read_text())["frame_indices"],
+                every=args.eval_every,
+                offset=args.eval_offset,
+            ),
             source_identity=json.loads(Path(args.source_identity).read_text())
             if args.source_identity
             else None,
@@ -464,6 +489,8 @@ def main(argv: list[str] | None = None) -> int:
         image_processing_accel=args.image_processing_accel,
         batch_size=args.batch_size,
         scratch_dir=args.scratch_dir,
+        eval_every=args.eval_every,
+        eval_offset=args.eval_offset,
         source_identity=json.loads(Path(args.source_identity).read_text())
         if args.source_identity
         else None,

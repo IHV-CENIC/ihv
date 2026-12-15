@@ -60,11 +60,17 @@ def test_invalid_sampling_fails_without_starting_media_processes(override):
         )
 
 
-@pytest.mark.parametrize("yaws", [None, (-45, 45)])
+@pytest.mark.parametrize(
+    "projection",
+    [{}, {"yaws": (-45, 45), "fov_degrees": 140}, {"eval_captures": [30, 60]}],
+)
 def test_cached_panorama_finalization_records_terminal_omission_without_restitching(
-    tmp_path, monkeypatch, yaws
+    tmp_path, monkeypatch, projection
 ):
-    """Reuse cached panoramas and mark a missing last frame omitted, with both identities."""
+    """Reuse cached panoramas and mark a missing last frame omitted, with both identities.
+
+    A held-out capture that the export omitted leaves the split of the retained captures.
+    """
     import json
     import shutil
     from PIL import Image
@@ -101,7 +107,6 @@ def test_cached_panorama_finalization_records_terminal_omission_without_restitch
         "run_adapter",
         lambda *args: pytest.fail("Cached frames must not be stitched again"),
     )
-    projection = {} if yaws is None else {"yaws": yaws, "fov_degrees": 140}
     result = frames.finalize_i360_source(
         root,
         perspective_size=64,
@@ -111,9 +116,14 @@ def test_cached_panorama_finalization_records_terminal_omission_without_restitch
     assert result["requested_frame_indices"] == [0, 30, 60]
     assert result["frame_indices"] == [0, 30]
     assert result["omitted_terminal_frame_indices"] == [60]
-    expected_yaws = (0, 90, -180, -90) if yaws is None else yaws
+    expected_yaws = projection.get("yaws", (0, 90, -180, -90))
     assert tuple(camera["yaw_degrees"] for camera in result["cameras"]) == expected_yaws
     assert len(result["frames"]) == 2 * len(expected_yaws)
+    if "eval_captures" in projection:
+        assert result["evaluation_captures"] == [30]
+        assert result["frames"][1]["image_path"].endswith("view-00/eval_capture_000030.jpg")
+    else:
+        assert "evaluation_captures" not in result
     assert result["source_identity"]["source_version"] == "current"
     assert result["original_source_identity"]["source_version"] == "original"
 
@@ -256,6 +266,14 @@ def test_i360_batches_bind_and_verify_custom_faces(tmp_path, monkeypatch):
     default = frames.prepare_i360_source(
         [source], tmp_path / "default", batch_size=3, scratch_dir=tmp_path
     )
+    held = frames.prepare_i360_source(
+        [source],
+        tmp_path / "held",
+        batch_size=3,
+        scratch_dir=tmp_path,
+        eval_every=2,
+        eval_offset=1,
+    )
 
     assert custom["projection"]["yaws"] == [0, 45, 180]
     assert custom["projection"]["pitches"] == [-20, 0, -20]
@@ -267,6 +285,10 @@ def test_i360_batches_bind_and_verify_custom_faces(tmp_path, monkeypatch):
         "pitch_degrees": -20,
     }
     assert {row["views"] for row in default["batches"]} == {12}
+    # The plan holds the global list, so a batch boundary does not move the held-out captures.
+    captures = held["requested_frame_indices"]
+    assert held["projection"]["eval_captures"] == captures[1::2]
+    assert received[-1]["eval_captures"] == captures[1::2]
 
 
 def test_i360_cli_passes_comma_separated_faces(tmp_path, monkeypatch):
@@ -291,3 +313,20 @@ def test_i360_cli_passes_comma_separated_faces(tmp_path, monkeypatch):
 
     assert calls[0]["yaws"] == [0.0, 45.0, 180.0, -90.0]
     assert calls[0]["pitches"] == [-20.0, 0.0, -20.0, -20.0]
+
+
+def test_i360_cli_holds_out_every_nth_cached_capture(tmp_path, monkeypatch):
+    """Hold out every nth cached capture when the command line finalizes a sample."""
+    import json
+
+    from ingestion.workflows import splat_video_frames as frames
+
+    (tmp_path / "sampling.json").write_text(json.dumps({"frame_indices": [0, 15, 30, 45, 60]}))
+    calls = []
+    monkeypatch.setattr(frames, "finalize_i360_source", lambda path, **kw: calls.append(kw))
+    arguments = ["--input", "unused.insv", "--output", str(tmp_path), "--finalize-existing"]
+    frames.main([*arguments, "--eval-every", "2", "--eval-offset", "1"])
+    frames.main(arguments)
+
+    assert calls[0]["eval_captures"] == [15, 45]
+    assert calls[1]["eval_captures"] is None

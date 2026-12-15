@@ -199,13 +199,16 @@ done.
     and held-out audit modules in the image. The image build runs each stage CLI. Build the
     image and record its digest.
   - [ ] Add `guided`, `triangulate`, `admit` and `screen` phases to the Dagster COLMAP phase
-        chain, on the new `colmap-runner` image. The Dagster projection names images
-        `view-NN/frame_NNNNNN.jpg`, but the screen reads the split and the capture from the
-        name. So this needs the role names of the projection subtask and the admission module
-        first.
+        chain, on the new `colmap-runner` image. Pass the held-out rule of the patch spec to
+        the projection, so the screen reads each split and capture from the image name. This
+        needs the admission module first.
   - [x] A yaw and pitch for each face in `splat_video_projection`, with a matching rig, and
         `--yaws` and `--pitches` in the i360 preparation CLI. A plan with the default faces
         keeps its binding, so earlier batches still resume.
+  - [x] Role names in the i360 projection. With `--eval-every` and `--eval-offset`, each view
+        is named like `view-01/eval_capture_010378.jpg`, and each frame row carries its split.
+        B North holds out every tenth capture from the fourth. The batch plan holds the global
+        held-out list, and a plan without the rule keeps its binding.
   - [ ] Compare the 45 degree right face with the 90 degree face under the native
         `balanced_video` preset before changing the default faces.
   - [ ] Native admission from `prepare_ground_geometry.py`.

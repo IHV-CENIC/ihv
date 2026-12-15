@@ -6,8 +6,10 @@ import shutil
 from PIL import Image
 import pytest
 
+from ingestion.workflows.splat_holdout_audit import view_roles_from_names
 from ingestion.workflows.splat_video_projection import (
     colmap_panorama_rig,
+    held_out_captures,
     prepare_equirectangular_views,
 )
 
@@ -154,6 +156,69 @@ def test_rig_rotation_follows_each_face_yaw_and_pitch(yaws, pitches):
         for row, expected_row in zip(actual, expected):
             assert row == pytest.approx(expected_row, abs=1e-12)
         assert rig[i]["cam_from_rig_translation"] == [0.0, 0.0, 0.0]
+
+
+def test_held_out_captures_take_every_nth_capture_from_the_offset():
+    """Hold out the B North capture positions: every tenth capture from the fourth."""
+    captures = list(range(1000, 1063))
+    assert held_out_captures(captures, every=10, offset=3) == [
+        1003,
+        1013,
+        1023,
+        1033,
+        1043,
+        1053,
+    ]
+    for every, offset in ((1, 0), (10, 10), (10, -1), (True, 0)):
+        with pytest.raises(ValueError, match="held-out"):
+            held_out_captures(captures, every=every, offset=offset)
+    with pytest.raises(ValueError, match="training capture"):
+        held_out_captures([1000], every=10)
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="FFmpeg is required")
+def test_projection_names_each_view_by_its_split_and_capture(tmp_path):
+    """Name views so that the audit's default pattern reads one split for each capture."""
+    panoramas = tmp_path / "panoramas"
+    panoramas.mkdir()
+    for index in (7, 15, 23):
+        Image.new("RGB", (64, 32), (index, 0, 0)).save(panoramas / f"{index}.jpg")
+    result = prepare_equirectangular_views(
+        panoramas,
+        tmp_path / "projected",
+        frame_indices=[7, 15, 23],
+        image_size=32,
+        yaws=[0, 90],
+        eval_captures=[15],
+    )
+    names = [row["image_path"].removeprefix("images/") for row in result["frames"]]
+    roles = view_roles_from_names(names)
+    assert {(r.direction, r.capture, r.split) for r in roles.values()} == {
+        (view, capture, "eval" if capture == 15 else "train")
+        for view in ("view-00", "view-01")
+        for capture in (7, 15, 23)
+    }
+    assert [row["split"] for row in result["frames"][:3]] == ["train", "eval", "train"]
+    assert result["evaluation_captures"] == [15]
+    on_disk = sorted(p.name for p in (tmp_path / "projected/images/view-01").iterdir())
+    assert on_disk == [
+        "eval_capture_000015.jpg",
+        "train_capture_000007.jpg",
+        "train_capture_000023.jpg",
+    ]
+
+
+def test_projection_rejects_held_out_captures_outside_the_frames(tmp_path):
+    """Require held-out captures among the projected frames before creating the output."""
+    panoramas = tmp_path / "panoramas"
+    panoramas.mkdir()
+    for index in (0, 1):
+        Image.new("RGB", (64, 32)).save(panoramas / f"{index}.jpg")
+    with pytest.raises(ValueError, match="held-out"):
+        prepare_equirectangular_views(
+            panoramas, tmp_path / "out", frame_indices=[0, 1], eval_captures=[2]
+        )
+    assert not (tmp_path / "out").exists()
 
 
 def test_projection_rejects_pitches_that_do_not_match_the_faces(tmp_path):

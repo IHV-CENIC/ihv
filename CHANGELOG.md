@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- The i360 projection can name each view by its split and capture, for example
+  `view-01/eval_capture_010378.jpg`, as the held-out audit reads it. `splat_video_frames` takes
+  `--eval-every` and `--eval-offset` and keeps the global held-out list in the batch plan, so a
+  batch boundary does not move a held-out capture.
 - The `colmap-runner` image installs NumPy 2.5.5 and Pillow 13.0.0 and carries the guided
   matching, fixed-pose and held-out audit stages. The image build runs each stage CLI, and a
   test runs them from the staged context with only NumPy added.
