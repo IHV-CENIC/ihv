@@ -361,6 +361,12 @@ done.
 
 ### Priority
 
+- [ ] Find why the Splat runtime layer test once saw macOS `._` metadata entries in the layer
+      tar. The full suite at `acdc9b70` failed it once, and no later run could reproduce it.
+      Next step: on the next failure, list the attributes of the stager output before the test
+      removes it. Constraint: change `splat/images/stage_runtime_layer.sh` only after a
+      reproduction. [Evidence](tmp/tasks/dev/runtime-layer-appledouble-1215/README.md)
+
 - [x] Size each in-cluster image build for the image it builds. The runtime, Dagster, and CVAT
       builders all render `splat/k8s/jobs/build-train-image.job.yaml`, so each Kaniko container
       requests the Splat training size of 4 CPU and 48 GiB. On December 13 the

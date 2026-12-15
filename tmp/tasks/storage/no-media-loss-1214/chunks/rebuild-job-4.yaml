@@ -21,22 +21,10 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
             - matchExpressions:
-              - key: kubernetes.io/hostname
-                operator: NotIn
-                values:
-                - dtn-sp.testbeds.rnp.br
-                - gpu-17.nrp.mghpcc.org
-                - hpc-nrp-g1.nmsu.edu
-                - k8s-a100-01.suncorridor.org
-                - k8s-chase-ci-05.calit2.optiputer.net
-                - msu-nrp.aglt2.org
-                - nautilus-ext-gpu01.fullerton.edu
-                - nautilus-it-gpu05.fullerton.edu
-                - nautilus-it-gpu06.fullerton.edu
-                - nrp-c11.nysernet.org
-                - nrp-c17.nysernet.org
-                - pas.loui.net.internet2.edu
-                - ren-gp-argo-01.madren.org
+              # The applied Job excluded the 13 hosts of the dagster-steps profile in
+              # k8s/config/cluster-node-exclusions.json at 4fb446ed, with a kubernetes.io/hostname
+              # NotIn rule. This record leaves the host list out, because only registry targets may
+              # hold one.
           preferredDuringSchedulingIgnoredDuringExecution:
           - weight: 100
             preference:

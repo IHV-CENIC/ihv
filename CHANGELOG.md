@@ -2,6 +2,9 @@
 
 ## 2026-12-15
 
+- Fixed the node-exclusions contract failure from three chunk rebuild Job records. Each record
+  names the `dagster-steps` profile at registry commit `4fb446ed` in place of a copied host
+  list.
 - Added `bnorthi360mergedallgpsr8` to the viewer, the merge of all 24 trained windows of 11
   pieces of the whole B North i360 video. It covers 589 of the 1,130 seconds, against 375 for
   the seven-piece merge, along a strip of about 225 m. The merge now takes windows of several
