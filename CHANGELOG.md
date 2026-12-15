@@ -2,6 +2,16 @@
 
 ## 2026-12-15
 
+- Added `bnorthi360mergedp2` to the viewer, the merge of all five trained windows of OpenSfM
+  piece 2 of the B North July 13 whole video: about 2 minutes of the walk over 105 m, with
+  458,409 Gaussians. It is the first merge with the drift fit. Bundle adjustment moved one
+  window by 2.86 m and scaled it by 0.963, and after the fit its cameras lie within 0.15 m of
+  the OpenSfM cameras. Of the held windows, 5 lose 1 or 2 evaluation panoramas at a window end
+  and 8 lose many panoramas at OpenSfM pose jumps. So the window scene step has a new
+  evaluation margin that leaves out the evaluation panoramas at the window ends, and four
+  windows run again with it. A window of 150 panoramas with 16,384 features ran out of memory
+  on the CPU fallback, so it runs on a GPU only.
+  [Window record](tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 - Chose the 12,000-step profile with the accepted densification schedule for the P July 24
   drone tiles, after a review of five detail arms from one close view. Native 3840 by 2160
   frames added no visible detail. The dense arms look fullest but need 435 MB for one tile, so

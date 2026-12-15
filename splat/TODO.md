@@ -501,14 +501,15 @@ done.
     [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360sfmpiece3)
     for review. `whole-v3` registered 2,257 of the 2,260 panoramas in 42 OpenSfM pieces. We cut
     the 15 longest pieces into 45 windows of 33 to 60 panoramas, and each window is posed,
-    trained and merged on its own. Eight windows have trained. The first merge, two windows of
-    piece 2, is
-    [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedp2test)
-    for review and shows no seam at the window boundary. Bundle adjustment can move a whole
-    window by up to 1.6 m, so the merge and the pose guard now fit each window back onto its
-    OpenSfM poses. A GPU points Job that waits 20 minutes for a node now runs on CPU. Next,
-    merge all trained windows of each piece, and test windows of 150 panoramas with 16,384
-    features where windows of 60 panoramas failed admission.
+    trained and merged on its own. By 17:35 UTC, 14 windows had trained and 16 were held at
+    admission. The five windows of piece 2 merge into one splat of about 2 minutes and 105 m,
+    [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedp2) for
+    review. Bundle adjustment can move a whole window by up to 2.9 m, so the merge and the pose
+    guard fit each window back onto its OpenSfM poses. A GPU points Job with 8,192 features
+    that waits 20 minutes for a node runs on CPU. In 5 held windows, 1 or 2 evaluation
+    panoramas at a window end lose support. In 8 others, OpenSfM pose jumps remove 6 to 38
+    panoramas. Next, merge piece 3, and check three tests against the holds: an evaluation
+    margin of 3 panoramas, windows of 150 panoramas, and a tighter GPS prior on piece 0.
     [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 

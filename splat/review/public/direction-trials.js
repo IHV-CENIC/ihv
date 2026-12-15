@@ -202,6 +202,35 @@ export const directionTrials = {
       Merge: "Nearest owned camera position in XY",
     },
   },
+  bnorthi360mergedp2: {
+    bytes: 113686963,
+    label: "i360 · five merged OpenSfM windows · 474 to 591 s",
+    steps: "2,000",
+    size: "108.4",
+    block: "B North",
+    captureDate: "2026-07-13",
+    splatDate: "2026-12-15",
+    splatCreatedAt: "2026-12-15T17:22:16Z",
+    file: "data/experiments/bnorthi360mergedp2-c95f2a4a20f64cf9d23caf7904c306f4825a350932919aaeaa247dba9bc86b80.ply",
+    parameters:
+      "i360 · five 52-position windows · one OpenSfM frame · drift fit · nearest-camera merge",
+    publication: "experiment",
+    description:
+      "First merge of a whole OpenSfM piece, about 2 minutes of the walk. Five windows of piece 2 were trained apart. Bundle adjustment had moved each whole window by 0.5 to 2.9 m, so before the merge a similarity fit put each window back on the shared OpenSfM poses. Each Gaussian stays in the window that owns the nearest camera position. The merge keeps 458,409 Gaussians over about 105 m. The held-out PSNR of the windows is 11.0 to 12.1 dB. Look for a seam or a double surface near the window boundaries at about 498, 521, 544 and 567 s.",
+    warning: "Merge for review. The whole video is still in progress.",
+    cameraFrame: "bnorthi360mergedp2",
+    overview: {
+      p: [-50, 58.8, 90],
+      target: [8.2, 58.8, 2.0],
+    },
+    source: "i360",
+    generation: {
+      Poses: "OpenSfM 1 m GPS prior · COLMAP rig bundle adjustment",
+      "Sky mask": "SegFormer",
+      Training: "2,000 steps at 640 px for each window, seed 42, fixed camera poses",
+      Merge: "Similarity fit to the OpenSfM poses · nearest owned camera position in XY",
+    },
+  },
   bnorthi360denseda3native2k: {
     bytes: 78393153,
     label: "i360 · 190-position stitch · Depth Anything 3 · 0.90 · 1280 px",
