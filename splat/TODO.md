@@ -499,9 +499,13 @@ done.
   kept that schedule, so it added steps but no new Gaussians. Compare these changes on the
   checked core x004-y016 with its fixed cameras and held-out views: native 3840 by 2160 frames,
   the default threshold with splitting to a later step, and both. Review each export in the
-  viewer next to `puncappedbalancedx004y0164k`. Two 12,000-step arms on the control's image and
-  cache run first: the accepted schedule, and the default threshold with splitting until step
-  9,000. [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
+  viewer next to `puncappedbalancedx004y0164k`. The arm with the default threshold and
+  splitting until step 9,000 has 1,756,241 Gaussians instead of 198,290. Its held-out LPIPS
+  falls from 0.790 to 0.606, and PSNR and SSIM fall a little, from 11.55 to 11.12 and 0.174 to
+  0.161. It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016dense12k)
+  for review. The 12,000-step arm with the accepted schedule and the native frame arms still
+  run. [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate

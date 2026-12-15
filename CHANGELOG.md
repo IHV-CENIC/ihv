@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- Added the drone detail trial `pdetailx004y016dense12k` to the viewer. It trains P July 24
+  core x004-y016 for 12,000 steps with the Splatfacto default densification threshold and
+  splitting until step 9,000, on the same views as `puncappedbalancedx004y0164k`. It has
+  1,756,241 Gaussians instead of 198,290, and held-out LPIPS 0.606 instead of 0.790. It shares
+  the control's viewer frame, because the two runs have the same dataparser transform.
 - Added `reset_holdoff.py` to the Splat trainer runtime. `SPLAT_RESET_HOLDOFF` sets the steps
   that Splatfacto waits after each opacity reset before it densifies again. The skyline control
   `bnorthi360compactskysil2k` used 379 steps. Without the variable the Nerfstudio default of
