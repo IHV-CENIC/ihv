@@ -1,15 +1,5 @@
 # Changelog
 
-## 2026-12-14
-
-- Added the `com.ihv.nextcloud-push` agent, which replaces the two-way Nextcloud client with a
-  one-way push. Every 10 minutes it sends the files that media landing put in S3 to the
-  `IHV-UPLOAD` share. Once a day it syncs both shares. Each server file that the Mac removed or
-  replaced goes to `IHV-PUSH-HOLD/` on the server, and a held file that the Mac never had is a
-  server-only file in the state. The agent refuses to run while the client runs. A dry run
-  found both shares equal to the Mac trees, apart from 4 files with a different modification
-  time. [Review](tmp/tasks/storage/no-media-loss-1214/mac/nextcloud-push-review.md)
-
 ## 2026-12-15
 
 - The guarded trainer runtime can train opacity against verified sky masks. With
@@ -45,6 +35,13 @@
 
 ## 2026-12-14
 
+- Added the `com.ihv.nextcloud-push` agent, which replaces the two-way Nextcloud client with a
+  one-way push. Every 10 minutes it sends the files that media landing put in S3 to the
+  `IHV-UPLOAD` share. Once a day it syncs both shares. Each server file that the Mac removed or
+  replaced goes to `IHV-PUSH-HOLD/` on the server, and a held file that the Mac never had is a
+  server-only file in the state. The agent refuses to run while the client runs. A dry run
+  found both shares equal to the Mac trees, apart from 4 files with a different modification
+  time. [Review](tmp/tasks/storage/no-media-loss-1214/mac/nextcloud-push-review.md)
 - Recorded that S3 holds no copy of `IMG_2701` or the August 18 glasses photo. Only their
   `.xmp` sidecars remain, so both photos are lost.
   [Findings](storage/recovery/media-sidecar-findings.md)
