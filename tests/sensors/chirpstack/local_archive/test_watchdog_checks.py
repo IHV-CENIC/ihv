@@ -10,7 +10,11 @@ import subprocess
 
 import pytest
 
-from sensors.chirpstack.local_archive import watchdog_checks, watchdog_state_checks
+from sensors.chirpstack.local_archive import (
+    watchdog_checks,
+    watchdog_contracts,
+    watchdog_state_checks,
+)
 from tests.support.chirpstack_watchdog_test_support import StaticRunner, watchdog_config
 
 
@@ -125,9 +129,9 @@ def test_nextcloud_temp_audit_is_cached_and_alerts_on_aged_chunks(
 
     config = watchdog_config(tmp_path)
     monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
-    config.nextcloud_unsorted_root.mkdir()
+    config.nextcloud_roots[0].mkdir()
     now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
-    chunk = config.nextcloud_unsorted_root / "video.MP4-chunking-123-2-0"
+    chunk = config.nextcloud_roots[0] / "video.MP4-chunking-123-2-0"
     chunk.write_bytes(b"chunk")
     old_epoch = datetime(2026, 8, 26, 12, 0, tzinfo=timezone.utc).timestamp()
     __import__("os").utime(chunk, (old_epoch, old_epoch))
@@ -160,9 +164,9 @@ def test_deferred_nextcloud_audit_keeps_the_last_orphan_failure(
 
     config = watchdog_config(tmp_path)
     monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
-    config.nextcloud_unsorted_root.mkdir()
+    config.nextcloud_roots[0].mkdir()
     now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
-    chunk = config.nextcloud_unsorted_root / "video.MP4-chunking-123-2-0"
+    chunk = config.nextcloud_roots[0] / "video.MP4-chunking-123-2-0"
     chunk.write_bytes(b"chunk")
     old_epoch = datetime(2026, 8, 26, 12, 0, tzinfo=timezone.utc).timestamp()
     __import__("os").utime(chunk, (old_epoch, old_epoch))
@@ -201,7 +205,7 @@ def test_deferred_nextcloud_audit_keeps_the_last_clean_result(
 
     config = watchdog_config(tmp_path)
     monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
-    config.nextcloud_unsorted_root.mkdir()
+    config.nextcloud_roots[0].mkdir()
     now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
     clean = watchdog_checks._nextcloud_temp_file_check(config, now=now)
     monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: True)
@@ -222,7 +226,7 @@ def test_unreadable_nextcloud_folder_fails_the_audit_check(
 
     config = watchdog_config(tmp_path)
     monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
-    blocked = config.nextcloud_unsorted_root / "M3M"
+    blocked = config.nextcloud_roots[0] / "M3M"
     blocked.mkdir(parents=True)
     blocked.chmod(0)
     try:
@@ -243,7 +247,7 @@ def test_nextcloud_temp_audit_defers_while_nightly_upload_uses_tree(
     config = watchdog_config(tmp_path)
     monkeypatch.setattr(watchdog_state_checks, "pid_is_alive", lambda _pid: True)
     monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
-    config.nextcloud_unsorted_root.mkdir()
+    config.nextcloud_roots[0].mkdir()
     config.nightly_upload_state_file.write_text(
         json.dumps({"status": "running", "stage": "upload", "pid": 1234}),
         encoding="utf-8",
@@ -266,7 +270,7 @@ def test_stale_upload_state_does_not_block_nextcloud_audit(
     """Do not defer forever after a forcibly stopped uploader leaves stale state."""
 
     config = watchdog_config(tmp_path)
-    config.nextcloud_unsorted_root.mkdir()
+    config.nextcloud_roots[0].mkdir()
     config.nightly_upload_state_file.write_text(
         json.dumps({"status": "running", "stage": "upload", "pid": 1234}),
         encoding="utf-8",
@@ -294,3 +298,23 @@ def test_nextcloud_temp_audit_defers_while_local_bisync_uses_tree(
     assert result.ok
     assert result.details == {"deferred": True, "reason": "upload-bisync-active"}
     assert not config.nextcloud_temp_audit_state_file.exists()
+
+
+def test_config_scans_the_three_synced_trees_by_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Default to both IHV-UPLOAD trees and IHV, and accept a colon-separated override."""
+
+    monkeypatch.setenv("IHV_ARCHIVE_HEARTBEAT_TOKEN", "heartbeat-secret")
+    monkeypatch.delenv("IHV_NEXTCLOUD_ROOTS", raising=False)
+    assert watchdog_contracts.WatchdogConfig.from_environment().nextcloud_roots == (
+        Path("/Volumes/ihv-cenic-nvme/IHV-UPLOAD"),
+        Path("/Volumes/ihv-studio-ext/IHV-UPLOAD"),
+        Path("/Volumes/ihv-studio-ext/IHV"),
+    )
+
+    monkeypatch.setenv("IHV_NEXTCLOUD_ROOTS", "/a:/b")
+    assert watchdog_contracts.WatchdogConfig.from_environment().nextcloud_roots == (
+        Path("/a"),
+        Path("/b"),
+    )

@@ -591,12 +591,13 @@ local wait. An explicit wait setting overrides both defaults. A timeout leaves t
 operation's lock intact.
 
 Nextcloud temporary-file health is intentionally separate from sorting. The Mac archive
-watchdog keeps a private `nextcloud-temp-audit.json` state file. It runs a full local
-`IHV-UPLOAD/_unsorted` scan at most every six hours. An exact temporary chunk older than 24
-hours is first an aged candidate. The independent `nextcloud-temp-files` check reports it as
-orphaned only after its path, byte size, and nanosecond mtime remain unchanged. The two scans
-must be at least six hours apart. A resumed or growing Nextcloud transfer therefore resets
-confirmation.
+watchdog keeps a private `nextcloud-temp-audit.json` state file. It scans the three trees that
+Nextcloud syncs at most every six hours: the NVMe and external `IHV-UPLOAD` trees and the
+external `IHV` tree. `IHV_NEXTCLOUD_ROOTS` lists them, separated by colons. An exact temporary
+chunk older than 24 hours is first an aged candidate. The independent `nextcloud-temp-files`
+check reports it as orphaned only after its path, byte size, and nanosecond mtime remain
+unchanged. The two scans must be at least six hours apart. A resumed or growing Nextcloud
+transfer therefore resets confirmation.
 
 The audit records intended-file groups, bytes, age, and whether a complete canonical
 counterpart exists. It never opens files for write, moves, or deletes. A full audit scan is

@@ -45,7 +45,7 @@ def watchdog_config(tmp_path: Path) -> watchdog_contracts.WatchdogConfig:
         checksum_audit_state_file=tmp_path / "checksum-audit-state.json",
         checksum_audit_max_age_seconds=864_000,
         checksum_audit_run_max_age_seconds=259_200,
-        nextcloud_unsorted_root=tmp_path / "_unsorted",
+        nextcloud_roots=(tmp_path / "_unsorted",),
         nextcloud_temp_audit_state_file=tmp_path / "nextcloud-temp-audit.json",
         nextcloud_temp_audit_interval_seconds=21_600,
         nextcloud_temp_orphan_age_seconds=86_400,

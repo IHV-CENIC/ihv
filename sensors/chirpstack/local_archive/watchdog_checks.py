@@ -281,7 +281,7 @@ def _nextcloud_temp_file_check(
     if not cached:
         try:
             payload = _audit_nextcloud_temp_files(
-                config.nextcloud_unsorted_root,
+                config.nextcloud_roots,
                 now=observed_at,
                 orphan_age_seconds=config.nextcloud_temp_orphan_age_seconds,
                 confirmation_seconds=config.nextcloud_temp_audit_interval_seconds,
@@ -293,7 +293,7 @@ def _nextcloud_temp_file_check(
                 ok=False,
                 summary=f"Nextcloud temporary-file audit failed: {exc}",
                 details={
-                    "root": str(config.nextcloud_unsorted_root),
+                    "roots": [str(root) for root in config.nextcloud_roots],
                     "error_type": type(exc).__name__,
                 },
             )

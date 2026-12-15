@@ -2,6 +2,9 @@
 
 ## 2026-12-14
 
+- The `nextcloud-temp-files` audit now scans the NVMe and external `IHV-UPLOAD` trees and the
+  external `IHV` tree, not only the external `_unsorted` folder. Chunks that it already
+  confirmed keep their stability clock. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
 - Deployed the `media-landing` watchdog check on the Mac Studio at 22:55 UTC. Its first run
   passed, and the landing agent has had 28 successful runs, 7 skips behind bisync, and no
   failures since 19:30 UTC.

@@ -78,6 +78,10 @@ The S3 bucket keeps every version (no lifecycle rule), and the East mirror only 
 ### 2. Check every Mac Studio tree
 
 - The Nextcloud chunk audit scans the NVMe `IHV-UPLOAD`, the external `IHV-UPLOAD`, and `IHV`.
+- Decisions (December 14): a tracked doc lists the known sidecar findings, and the check alerts
+  only on findings that are not in it. A sidecar passes when its media is in any of the three
+  trees. A pair split across folders is a finding, recorded in the same doc. New files in a
+  holding folder raise one alert for each batch.
 - A sidecar check fails on a sidecar without its media file in the same folder: DJI `.SRT`
   without `.MP4`, Insta360 `.lrv` without its `.insv`, and glasses `.xmp` without `.mov`.
 - A Trash check fails on a media file in `~/.Trash` or in the Trash of our user on each volume.

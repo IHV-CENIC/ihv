@@ -1,8 +1,8 @@
-"""Audit aged Nextcloud transfer chunks outside media sorting reports."""
+"""Audit aged Nextcloud transfer chunks in the Mac Studio media trees."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import heapq
@@ -19,7 +19,7 @@ class NextcloudTempAudit:
     """Represent one bounded local audit of Nextcloud temporary transfer files."""
 
     checked_at: str
-    root: str
+    roots: tuple[str, ...]
     orphan_age_seconds: float
     confirmation_seconds: float
     temporary_file_count: int
@@ -38,11 +38,11 @@ class NextcloudTempAudit:
     def to_payload(self) -> dict[str, Any]:
         """Return a JSON-serializable audit payload."""
 
-        return {"version": 2, **asdict(self)}
+        return {"version": 3, **asdict(self)}
 
 
 def audit_nextcloud_temp_files(
-    root: Path,
+    roots: Sequence[Path],
     *,
     now: datetime | None = None,
     orphan_age_seconds: float = 86_400,
@@ -50,23 +50,24 @@ def audit_nextcloud_temp_files(
     previous_payload: Mapping[str, Any] | None = None,
     sample_limit: int = 20,
 ) -> NextcloudTempAudit:
-    """Scan one unsorted store and confirm unchanged aged chunks as orphaned.
+    """Scan the media trees and confirm unchanged aged chunks as orphaned.
 
     Args:
-        root: Local unsorted-media tree owned by the Nextcloud-backed backup volume.
+        roots: Local media trees that Nextcloud syncs, scanned in order.
         now: Optional timezone-aware observation time for deterministic tests.
         orphan_age_seconds: Minimum file age before a chunk is considered orphaned.
         confirmation_seconds: Minimum unchanged observation period after the age threshold.
         previous_payload: Prior audit payload used only to prove size and mtime stability.
+            A version 2 payload from the one-root audit still matches by absolute path.
         sample_limit: Maximum orphan records retained in the credential-free state report.
 
     Returns:
         Aggregate and sampled orphan evidence suitable for watchdog state and alerts.
         Byte totals include all confirmed orphan records. Only the bounded sample is
-        ordered by descending age and then relative path.
+        ordered by descending age, then root, then relative path.
 
     Raises:
-        FileNotFoundError: If the expected unsorted root is unavailable.
+        FileNotFoundError: If a media tree is unavailable.
         ValueError: If the age threshold or sample bound is invalid.
     """
 
@@ -74,25 +75,26 @@ def audit_nextcloud_temp_files(
         raise ValueError("audit age must be nonnegative and confirmation must be positive")
     if sample_limit < 1:
         raise ValueError("sample_limit must be positive")
-    if not root.is_dir():
-        raise FileNotFoundError(f"Nextcloud unsorted root is unavailable: {root}")
+    for root in roots:
+        if not root.is_dir():
+            raise FileNotFoundError(f"Nextcloud media tree is unavailable: {root}")
 
     observed_at = now or datetime.now(timezone.utc)
     if observed_at.tzinfo is None:
         raise ValueError("now must include a timezone")
 
     scan = _scan_temporary_files(
-        root,
+        roots,
         observed_at=observed_at,
         orphan_age_seconds=orphan_age_seconds,
         confirmation_seconds=confirmation_seconds,
         previous_by_path=_previous_observations(previous_payload),
     )
-    scan.candidate_records.sort(key=lambda item: item["relative_path"])
+    scan.candidate_records.sort(key=lambda item: (item["root"], item["relative_path"]))
     complete_groups = sum(scan.orphan_groups.values())
     return NextcloudTempAudit(
         checked_at=observed_at.astimezone(timezone.utc).isoformat(),
-        root=str(root),
+        roots=tuple(str(root) for root in roots),
         orphan_age_seconds=orphan_age_seconds,
         confirmation_seconds=confirmation_seconds,
         temporary_file_count=scan.temporary_count,
@@ -110,7 +112,11 @@ def audit_nextcloud_temp_files(
             heapq.nsmallest(
                 sample_limit,
                 scan.orphan_records,
-                key=lambda item: (-float(item["age_seconds"]), item["relative_path"]),
+                key=lambda item: (
+                    -float(item["age_seconds"]),
+                    item["root"],
+                    item["relative_path"],
+                ),
             )
         ),
     )
@@ -118,7 +124,7 @@ def audit_nextcloud_temp_files(
 
 @dataclass
 class _TempFileScan:
-    """Accumulate one walk over the unsorted store.
+    """Accumulate one walk over the media trees.
 
     Attributes:
         temporary_count: Every Nextcloud temporary chunk seen.
@@ -127,27 +133,27 @@ class _TempFileScan:
         candidate_records: Aged chunk records, one per file.
         candidate_groups: Transfer groups holding at least one aged chunk.
         orphan_records: Aged chunk records that also stayed unchanged long enough.
-        orphan_groups: Confirmed transfer groups, mapped to whether the completed
-            file is present beside the chunk.
+        orphan_groups: Confirmed transfer groups, keyed by root, intended file, and
+            transfer, mapped to whether the completed file is present beside the chunk.
     """
 
     temporary_count: int = 0
     active_count: int = 0
     candidate_records: list[dict[str, Any]] = field(default_factory=list)
-    candidate_groups: set[tuple[str, str]] = field(default_factory=set)
+    candidate_groups: set[tuple[str, str, str]] = field(default_factory=set)
     orphan_records: list[dict[str, Any]] = field(default_factory=list)
-    orphan_groups: dict[tuple[str, str], bool] = field(default_factory=dict)
+    orphan_groups: dict[tuple[str, str, str], bool] = field(default_factory=dict)
 
 
 def _scan_temporary_files(
-    root: Path,
+    roots: Sequence[Path],
     *,
     observed_at: datetime,
     orphan_age_seconds: float,
     confirmation_seconds: float,
     previous_by_path: Mapping[str, Mapping[str, Any]],
 ) -> _TempFileScan:
-    """Walk the store once and sort every temporary chunk into the audit tallies.
+    """Walk each tree once and sort every temporary chunk into the audit tallies.
 
     A chunk becomes an orphan in two stages. It must first be older than the age
     threshold, and it must then stay the same size and modification time for the
@@ -155,11 +161,11 @@ def _scan_temporary_files(
     orphan report.
 
     Args:
-        root: Local unsorted-media tree.
+        roots: Local media trees.
         observed_at: Timezone-aware observation time.
         orphan_age_seconds: Minimum file age before a chunk becomes a candidate.
         confirmation_seconds: Minimum unchanged period after the age threshold.
-        previous_by_path: Prior observations keyed by root-relative path.
+        previous_by_path: Prior observations keyed by absolute path.
 
     Returns:
         The accumulated counts, records, and transfer groups.
@@ -167,35 +173,37 @@ def _scan_temporary_files(
 
     scan = _TempFileScan()
     observed_epoch = observed_at.timestamp()
-    for path, identity in _temporary_files(root):
-        scan.temporary_count += 1
-        try:
-            stat = path.stat()
-        except FileNotFoundError:
-            continue
-        age_seconds = max(0.0, observed_epoch - stat.st_mtime)
-        if age_seconds < orphan_age_seconds:
-            scan.active_count += 1
-            continue
-        record = _candidate_record(
-            path,
-            root=root,
-            identity=identity,
-            stat=stat,
-            age_seconds=age_seconds,
-            observed_at=observed_at,
-            previous_by_path=previous_by_path,
-        )
-        transfer_group = (
-            str(record["original_relative_path"]),
-            str(record["transfer_id"]),
-        )
-        scan.candidate_groups.add(transfer_group)
-        scan.candidate_records.append(record)
-        if float(record["stable_seconds"]) < confirmation_seconds:
-            continue
-        scan.orphan_groups[transfer_group] = bool(record["complete_counterpart_present"])
-        scan.orphan_records.append(record)
+    for root in roots:
+        for path, identity in _temporary_files(root):
+            scan.temporary_count += 1
+            try:
+                stat = path.stat()
+            except FileNotFoundError:
+                continue
+            age_seconds = max(0.0, observed_epoch - stat.st_mtime)
+            if age_seconds < orphan_age_seconds:
+                scan.active_count += 1
+                continue
+            record = _candidate_record(
+                path,
+                root=root,
+                identity=identity,
+                stat=stat,
+                age_seconds=age_seconds,
+                observed_at=observed_at,
+                previous_by_path=previous_by_path,
+            )
+            transfer_group = (
+                str(root),
+                str(record["original_relative_path"]),
+                str(record["transfer_id"]),
+            )
+            scan.candidate_groups.add(transfer_group)
+            scan.candidate_records.append(record)
+            if float(record["stable_seconds"]) < confirmation_seconds:
+                continue
+            scan.orphan_groups[transfer_group] = bool(record["complete_counterpart_present"])
+            scan.orphan_records.append(record)
     return scan
 
 
@@ -203,7 +211,7 @@ def _temporary_files(root: Path) -> Iterator[tuple[Path, Mapping[str, Any]]]:
     """Yield each Nextcloud temporary chunk beneath the root with its parsed identity.
 
     Args:
-        root: Local unsorted-media tree.
+        root: Local media tree.
 
     Yields:
         Each temporary chunk path with the transfer identity parsed from its name.
@@ -255,12 +263,12 @@ def _candidate_record(
 
     Args:
         path: Temporary chunk path.
-        root: Local unsorted-media tree, used for root-relative paths.
+        root: Local media tree, recorded and used for root-relative paths.
         identity: Transfer identity parsed from the chunk name.
         stat: Stat result already read for the chunk.
         age_seconds: Chunk age at the observation time.
         observed_at: Timezone-aware observation time.
-        previous_by_path: Prior observations keyed by root-relative path.
+        previous_by_path: Prior observations keyed by absolute path.
 
     Returns:
         The credential-free chunk record used for both candidates and orphans.
@@ -268,7 +276,7 @@ def _candidate_record(
 
     relative_path = path.relative_to(root).as_posix()
     original_path = path.with_name(str(identity["original_name"]))
-    previous = previous_by_path.get(relative_path) or {}
+    previous = previous_by_path.get(str(path)) or {}
     stable_since = observed_at
     if (
         int(previous.get("size") or -1) == stat.st_size
@@ -276,6 +284,7 @@ def _candidate_record(
     ):
         stable_since = _valid_stable_since(previous.get("stable_since"), observed_at)
     return {
+        "root": str(root),
         "relative_path": relative_path,
         "original_relative_path": original_path.relative_to(root).as_posix(),
         "size": stat.st_size,
@@ -293,10 +302,11 @@ def _candidate_record(
 def _previous_observations(
     payload: Mapping[str, Any] | None,
 ) -> dict[str, Mapping[str, Any]]:
-    """Index the previous audit's chunk observations by their root-relative path.
+    """Index the previous audit's chunk observations by their absolute path.
 
-    A missing or malformed prior payload reports as no observations, so every chunk
-    simply restarts its stability clock.
+    A version 2 payload names one root for all records, and a version 3 record names its
+    own. Both resolve to the same absolute path for the same file. A missing or malformed
+    prior payload reports as no observations, so every chunk restarts its stability clock.
 
     Args:
         payload: Previous audit payload, or None on the first run.
@@ -308,10 +318,13 @@ def _previous_observations(
     values = (payload or {}).get("candidate_observations") or ()
     if not isinstance(values, (list, tuple)):
         return {}
+    shared_root = str((payload or {}).get("root") or "")
     return {
-        str(item["relative_path"]): item
+        str(Path(str(item.get("root") or shared_root)) / str(item["relative_path"])): item
         for item in values
-        if isinstance(item, Mapping) and item.get("relative_path")
+        if isinstance(item, Mapping)
+        and item.get("relative_path")
+        and (item.get("root") or shared_root)
     }
 
 

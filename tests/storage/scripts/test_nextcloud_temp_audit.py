@@ -63,9 +63,9 @@ def test_audit_separates_active_chunks_and_orphans_with_counterpart_evidence(
     os.utime(old_missing, (old_epoch, old_epoch))
     os.utime(active, (active_epoch, active_epoch))
 
-    first = audit_nextcloud_temp_files(root, now=now, orphan_age_seconds=86_400)
+    first = audit_nextcloud_temp_files([root], now=now, orphan_age_seconds=86_400)
     result = audit_nextcloud_temp_files(
-        root,
+        [root],
         now=now + timedelta(hours=6, seconds=1),
         orphan_age_seconds=86_400,
         confirmation_seconds=21_600,
@@ -98,7 +98,7 @@ def test_audit_raises_when_a_folder_cannot_be_listed(tmp_path: Path) -> None:
     blocked.chmod(0)
     try:
         with pytest.raises(PermissionError):
-            audit_nextcloud_temp_files(tmp_path, now=datetime.now(timezone.utc))
+            audit_nextcloud_temp_files([tmp_path], now=datetime.now(timezone.utc))
     finally:
         blocked.chmod(0o755)
 
@@ -120,6 +120,75 @@ def test_audit_skips_a_folder_that_disappears_during_the_walk(
         walk_with_vanished_folder,
     )
 
-    audit = audit_nextcloud_temp_files(tmp_path, now=datetime.now(timezone.utc))
+    audit = audit_nextcloud_temp_files([tmp_path], now=datetime.now(timezone.utc))
 
     assert audit.to_payload()["temporary_file_count"] == 0
+
+
+def _aged_chunk(path: Path, now: datetime) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"chunk")
+    old_epoch = (now - timedelta(days=2)).timestamp()
+    os.utime(path, (old_epoch, old_epoch))
+    return path
+
+
+def test_audit_finds_chunks_in_every_tree_and_keeps_trees_apart(tmp_path: Path) -> None:
+    """Scan each synced tree, and count the same transfer in two trees as two groups."""
+
+    now = datetime(2026, 12, 14, 12, tzinfo=timezone.utc)
+    nvme, external, sorted_tree = (tmp_path / name for name in ("nvme", "ext", "ihv"))
+    sorted_tree.mkdir()
+    for root in (nvme, external):
+        _aged_chunk(root / "_unsorted/M3M/set/video.MP4-chunking-100-2-0", now)
+
+    audit = audit_nextcloud_temp_files([nvme, external, sorted_tree], now=now)
+
+    assert audit.roots == (str(nvme), str(external), str(sorted_tree))
+    assert audit.aged_candidate_group_count == 2
+    assert [
+        (item["root"], item["relative_path"]) for item in audit.candidate_observations
+    ] == [
+        (str(external), "_unsorted/M3M/set/video.MP4-chunking-100-2-0"),
+        (str(nvme), "_unsorted/M3M/set/video.MP4-chunking-100-2-0"),
+    ]
+
+
+def test_one_root_payload_keeps_its_stability_clock(tmp_path: Path) -> None:
+    """Match a version 2 record by absolute path, so a confirmed orphan stays confirmed."""
+
+    now = datetime(2026, 12, 14, 12, tzinfo=timezone.utc)
+    tree = tmp_path / "ext/IHV-UPLOAD"
+    chunk = _aged_chunk(tree / "_unsorted/M3M/set/video.MP4-chunking-100-2-0", now)
+    stat = chunk.stat()
+    earlier = (now - timedelta(hours=7)).isoformat()
+    version_2 = {
+        "version": 2,
+        "root": str(tree / "_unsorted"),
+        "candidate_observations": [
+            {
+                "relative_path": "M3M/set/video.MP4-chunking-100-2-0",
+                "size": stat.st_size,
+                "modified_at_ns": stat.st_mtime_ns,
+                "stable_since": earlier,
+            }
+        ],
+    }
+
+    audit = audit_nextcloud_temp_files(
+        [tree], now=now, confirmation_seconds=21_600, previous_payload=version_2
+    )
+
+    assert audit.orphan_file_count == 1
+    assert audit.orphan_samples[0]["stable_since"] == earlier
+
+
+def test_missing_tree_fails_the_audit(tmp_path: Path) -> None:
+    """Fail when one synced tree is unavailable, naming that tree."""
+
+    present = tmp_path / "nvme"
+    present.mkdir()
+    missing = tmp_path / "ext/IHV"
+
+    with pytest.raises(FileNotFoundError, match="ext/IHV"):
+        audit_nextcloud_temp_files([present, missing], now=datetime.now(timezone.utc))

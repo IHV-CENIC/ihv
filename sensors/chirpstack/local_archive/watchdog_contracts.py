@@ -22,6 +22,12 @@ from common.values.time_helpers import parse_aware_rfc3339_utc
 
 DEFAULT_COMPOSE_DIRECTORY = "/Users/ihv/chirpstack-docker"
 DEFAULT_QOS_CUTOFF = "2026-08-21T05:12:20Z"
+# The Mac Studio trees that the Nextcloud client syncs. Only the external drive holds IHV.
+DEFAULT_NEXTCLOUD_ROOTS = (
+    "/Volumes/ihv-cenic-nvme/IHV-UPLOAD:"
+    "/Volumes/ihv-studio-ext/IHV-UPLOAD:"
+    "/Volumes/ihv-studio-ext/IHV"
+)
 DEFAULT_HEARTBEAT_URL = (
     "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration/watchdog-heartbeat"
 )
@@ -53,7 +59,7 @@ class WatchdogConfig:
         checksum_audit_state_file: Independent weekly checksum-audit state path.
         checksum_audit_max_age_seconds: Maximum time since its last run began.
         checksum_audit_run_max_age_seconds: Maximum active checksum-audit duration.
-        nextcloud_unsorted_root: Nextcloud-backed unsorted tree scanned for temporary chunks.
+        nextcloud_roots: Nextcloud-synced media trees scanned for temporary chunks.
         nextcloud_temp_audit_state_file: Dedicated cached audit result on the internal disk.
         nextcloud_temp_audit_interval_seconds: Interval between full local chunk scans.
         nextcloud_temp_orphan_age_seconds: Age after which a chunk is considered orphaned.
@@ -83,7 +89,7 @@ class WatchdogConfig:
     checksum_audit_state_file: Path
     checksum_audit_max_age_seconds: float
     checksum_audit_run_max_age_seconds: float
-    nextcloud_unsorted_root: Path
+    nextcloud_roots: tuple[Path, ...]
     nextcloud_temp_audit_state_file: Path
     nextcloud_temp_audit_interval_seconds: float
     nextcloud_temp_orphan_age_seconds: float
@@ -169,11 +175,12 @@ class WatchdogConfig:
             checksum_audit_run_max_age_seconds=_positive_float_env(
                 "IHV_CHECKSUM_AUDIT_RUN_MAX_AGE_SECONDS", 259_200
             ),
-            nextcloud_unsorted_root=Path(
-                os.environ.get(
-                    "IHV_NEXTCLOUD_UNSORTED_ROOT",
-                    "/Volumes/ihv-studio-ext/IHV-UPLOAD/_unsorted",
-                )
+            nextcloud_roots=tuple(
+                Path(value)
+                for value in os.environ.get(
+                    "IHV_NEXTCLOUD_ROOTS", DEFAULT_NEXTCLOUD_ROOTS
+                ).split(":")
+                if value
             ),
             nextcloud_temp_audit_state_file=(state_directory / "nextcloud-temp-audit.json"),
             nextcloud_temp_audit_interval_seconds=_positive_float_env(
