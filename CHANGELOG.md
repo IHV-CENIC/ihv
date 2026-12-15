@@ -92,6 +92,12 @@
 - Held the 11 chunk files from the three-tree audit in `IHV-UPLOAD-HOLD/chunks/` on their own
   Mac Studio drives, under the media-tree lock. `IHV-UPLOAD` on both drives now holds no chunk
   file, so the Nextcloud check passes at its next audit.
+- Rebuilt the first 139.8 seconds of each of the three lost June 26 `F` videos from their chunk
+  0 in a cluster Job. First a full June reference passed the round trip with the same index,
+  timestamps, and decoded pixels. The results decode with no error and are in `_recovery/` in
+  S3.
+- Deleted the failed rebuild outputs `rebuilt/` and `rebuilt-3/` from S3. Bucket versioning
+  keeps their noncurrent versions.
 - Held the six orphaned Nextcloud chunks in `IHV-UPLOAD-HOLD/chunks/` on both Mac Studio drives
   and copied them to `_recovery/` in S3. The first three-tree audit found 11 more chunk files.
   S3 had no copy of the chunk of the lost August 18 glasses video, so we copied it to

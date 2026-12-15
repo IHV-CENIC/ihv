@@ -1,0 +1,371 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ihv-chunk-rebuild-20261215-june
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-chunk-rebuild
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 14400
+  ttlSecondsAfterFinished: 172800
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-chunk-rebuild
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                - dtn-sp.testbeds.rnp.br
+                - gpu-17.nrp.mghpcc.org
+                - hpc-nrp-g1.nmsu.edu
+                - k8s-a100-01.suncorridor.org
+                - k8s-chase-ci-05.calit2.optiputer.net
+                - msu-nrp.aglt2.org
+                - nautilus-ext-gpu01.fullerton.edu
+                - nautilus-it-gpu05.fullerton.edu
+                - nautilus-it-gpu06.fullerton.edu
+                - nrp-c11.nysernet.org
+                - nrp-c17.nysernet.org
+                - pas.loui.net.internet2.edu
+                - ren-gp-argo-01.madren.org
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                - us-west
+      initContainers:
+      - name: fetch
+        image: rclone/rclone:1.75.0
+        command:
+        - sh
+        - -c
+        - "set -eu\nexport RCLONE_S3_PROVIDER=Ceph RCLONE_S3_ENV_AUTH=true RCLONE_S3_ENDPOINT=\"\
+          $S3_ENDPOINT_URL\"\nC=\":s3:ihv-cenic/_recovery/nextcloud-chunks/20261215T070137Z/_unsorted/M3M\"\
+          \nREF=\":s3:ihv-cenic/IHV_UPLOAD/_unsorted/M3M/DJI_202606261243_006/DJI_20260626124634_0001_F_point0.MP4\"\
+          \nmkdir -p /work/out /work/in\nL=/work/out/fetch.log\necho \"fetch start\
+          \ $(date -u +%FT%TZ)\" | tee $L\nrclone copyto \"$REF\" /work/ref.MP4\n\
+          size=$(stat -c %s /work/ref.MP4)\necho \"reference bytes $size want 2158650640\"\
+          \ | tee -a $L\n[ \"$size\" = 2158650640 ] || { echo \"reference size mismatch\"\
+          ; exit 1; }\nwhile read -r name rel want; do\n  rclone copyto \"$C/$rel\"\
+          \ \"/work/in/$name.chunk\"\n  got=$(sha1sum \"/work/in/$name.chunk\" | cut\
+          \ -d' ' -f1)\n  echo \"$name sha1 $got want $want\" | tee -a $L\n  [ \"\
+          $got\" = \"$want\" ] || { echo \"chunk hash mismatch for $name\"; exit 1;\
+          \ }\ndone <<'LIST'\nDJI_20260626104359_0003_F_point182 DJI_202606261026_001/DJI_20260626104359_0003_F_point182.MP4-chunking-4001848941-4-0\
+          \ 102a3fb765afe9ac69732f5d7d530b7040207a98\nDJI_20260626112237_0004_F_point533\
+          \ DJI_202606261057_002/DJI_20260626112237_0004_F_point533.MP4-chunking-2020042361-2-0\
+          \ 2c86daa35e4d1acdf40c992b5c5e0f54f4c3e712\nDJI_20260626130340_0003_F_point218\
+          \ DJI_202606261243_006/DJI_20260626130340_0003_F_point218.MP4-chunking-2781954106-3-0\
+          \ 3332633d2e034e626a61801ec85b2a27d2eb421c\nLIST\necho \"fetch end $(date\
+          \ -u +%FT%TZ)\" | tee -a $L\n"
+        env: &id002
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: AWS_ACCESS_KEY_ID
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: AWS_SECRET_ACCESS_KEY
+        - name: S3_ENDPOINT_URL
+          valueFrom:
+            secretKeyRef:
+              name: s3-credentials
+              key: S3_ENDPOINT_URL
+        volumeMounts: &id001
+        - name: work
+          mountPath: /work
+        resources: &id003
+          requests:
+            cpu: '1'
+            memory: 1Gi
+            ephemeral-storage: 18Gi
+          limits:
+            cpu: '1'
+            memory: 1Gi
+            ephemeral-storage: 18Gi
+      - name: rebuild
+        image: debian:bookworm
+        command:
+        - bash
+        - -c
+        - "set -u\nexport DEBIAN_FRONTEND=noninteractive\nO=/work/out\napt-get update\
+          \ -qq > $O/apt.log 2>&1\napt-get install -y -qq --no-install-recommends\
+          \ ffmpeg python3 >> $O/apt.log 2>&1 || { echo \"apt failed\"; tail -20 $O/apt.log;\
+          \ exit 1; }\n{ ffmpeg -version | head -1; python3 --version; } | tee $O/tools.txt\n\
+          cat > /work/annexb_rebuild.py <<'PY'\n\"\"\"Walk a DJI M3M mdat of djmd,\
+          \ dbgi, and H.264 triplets, and write an Annex-B video stream.\n\nUsage:\
+          \ annexb_rebuild.py MP4_OR_TRUNCATED OUT.h264 [--sizes-json PATH]\nThe mdat\
+          \ payload starts at byte 512. Each frame is one djmd protobuf record that\
+          \ ends with\nfield 3, one dbgi record that ends with field 2, and one H.264\
+          \ access unit of 4-byte\nlength-prefixed NAL units. The walk stops at the\
+          \ first incomplete or invalid triplet.\n\"\"\"\nimport json\nimport mmap\n\
+          import sys\n\nSPS = bytes.fromhex(\"27640033ac131aa0780227e59a808080a000000c800002ed41e2c4b7\"\
+          )\nPPS = bytes.fromhex(\"28ee06f2c0\")\nSTART = b\"\\x00\\x00\\x00\\x01\"\
+          \n\n\ndef varint(buf, pos):\n    value = shift = 0\n    while True:\n  \
+          \      byte = buf[pos]; pos += 1\n        value |= (byte & 0x7F) << shift;\
+          \ shift += 7\n        if not byte & 0x80:\n            return value, pos\n\
+          \        if shift > 35:\n            raise ValueError(\"varint too long\"\
+          )\n\n\ndef protobuf_record(buf, pos, end, last_tag, limit):\n    \"\"\"\
+          Return the end of one record whose last top-level field has tag ``last_tag``.\"\
+          \"\"\n    begin = pos\n    while True:\n        tag, pos = varint(buf, pos)\n\
+          \        if tag & 7 != 2:\n            raise ValueError(f\"wire type {tag\
+          \ & 7} at {pos}\")\n        length, pos = varint(buf, pos)\n        pos\
+          \ += length\n        if pos > end or pos - begin > limit:\n            raise\
+          \ ValueError(\"record past end or too long\")\n        if tag == last_tag:\n\
+          \            return pos\n\n\ndef access_unit(buf, pos, end):\n    \"\"\"\
+          Return the NAL units of one frame and the end offset.\"\"\"\n    nals =\
+          \ []\n    while pos + 5 <= end:\n        length = int.from_bytes(buf[pos:pos\
+          \ + 4], \"big\")\n        header = buf[pos + 4]\n        if length == 0\
+          \ or length > 8_000_000 or header & 0x80 or not 1 <= header & 0x1F <= 12:\n\
+          \            break\n        if pos + 4 + length > end:\n            raise\
+          \ ValueError(\"frame cut by the end of the data\")\n        nals.append((pos\
+          \ + 4, length)); pos += 4 + length\n    if not nals:\n        raise ValueError(f\"\
+          no NAL unit at {pos}\")\n    return nals, pos\n\n\ndef main():\n    source,\
+          \ target = sys.argv[1], sys.argv[2]\n    sizes_path = sys.argv[4] if len(sys.argv)\
+          \ > 4 and sys.argv[3] == \"--sizes-json\" else None\n    with open(source,\
+          \ \"rb\") as handle, open(target, \"wb\") as out:\n        buf = mmap.mmap(handle.fileno(),\
+          \ 0, access=mmap.ACCESS_READ)\n        end = len(buf)\n        mdat_size\
+          \ = int.from_bytes(buf[504:508], \"big\")\n        end = min(end, 504 +\
+          \ mdat_size)\n        pos, frames, keyframes, sizes, stop = 512, 0, 0, [],\
+          \ \"\"\n        while pos < end:\n            try:\n                djmd_end\
+          \ = protobuf_record(buf, pos, end, 0x1A, 4096)\n                dbgi_end\
+          \ = protobuf_record(buf, djmd_end, end, 0x12, 65536)\n                nals,\
+          \ frame_end = access_unit(buf, dbgi_end, end)\n            except (ValueError,\
+          \ IndexError) as exc:\n                stop = f\"{type(exc).__name__}: {exc}\"\
+          \n                break\n            key = any(buf[o] & 0x1F == 5 for o,\
+          \ _ in nals)\n            if key:\n                keyframes += 1\n    \
+          \            out.write(START + SPS + START + PPS)\n            for offset,\
+          \ length in nals:\n                out.write(START); out.write(buf[offset:offset\
+          \ + length])\n            sizes.append([djmd_end - pos, dbgi_end - djmd_end,\
+          \ frame_end - dbgi_end, int(key)])\n            frames += 1; pos = frame_end\n\
+          \        print(json.dumps({\"frames\": frames, \"keyframes\": keyframes,\
+          \ \"walked_to\": pos,\n                          \"data_end\": end, \"unwalked_bytes\"\
+          : end - pos, \"stop\": stop}))\n    if sizes_path:\n        with open(sizes_path,\
+          \ \"w\") as handle:\n            json.dump(sizes, handle)\n\n\nif __name__\
+          \ == \"__main__\":\n    main()\nPY\ncat > /work/moov_info.py <<'PY'\n\"\"\
+          \"Read a DJI MP4 index (moov): sample tables per track and the H.264 parameter\
+          \ sets.\n\nUsage:\n  moov_info.py MOOV_OR_MP4 summary            print tracks,\
+          \ GOP shape, and SPS/PPS as JSON\n  moov_info.py MOOV_OR_MP4 params OUT.json\
+          \    write {\"sps\": [hex], \"pps\": [hex]} from avcC\n  moov_info.py MOOV_OR_MP4\
+          \ check SIZES.json   exit 0 only when parsed triplets equal the index\n\
+          \  moov_info.py MOOV_OR_MP4 pts OUT.json       write the video presentation\
+          \ offsets in decode order\n\"\"\"\nimport json\nimport struct\nimport sys\n\
+          \nCONTAINERS = {b\"moov\", b\"trak\", b\"mdia\", b\"minf\", b\"stbl\", b\"\
+          edts\"}\n\n\ndef boxes(buf, start, end):\n    pos = start\n    while pos\
+          \ + 8 <= end:\n        size, kind = struct.unpack(\">I4s\", buf[pos:pos\
+          \ + 8])\n        header = 8\n        if size == 1:\n            size = struct.unpack(\"\
+          >Q\", buf[pos + 8:pos + 16])[0]\n            header = 16\n        elif size\
+          \ == 0:\n            size = end - pos\n        yield kind, pos + header,\
+          \ pos + size\n        pos += size\n\n\ndef moov_bytes(path):\n    with open(path,\
+          \ \"rb\") as handle:\n        head = handle.read(8)\n        if head[4:8]\
+          \ == b\"moov\":\n            handle.seek(0)\n            return handle.read()\n\
+          \        handle.seek(0, 2)\n        end = handle.tell()\n        pos = 0\n\
+          \        while pos < end:\n            handle.seek(pos)\n            size,\
+          \ kind = struct.unpack(\">I4s\", handle.read(8))\n            if size ==\
+          \ 1:\n                size = struct.unpack(\">Q\", handle.read(8))[0]\n\
+          \            if kind == b\"moov\":\n                handle.seek(pos)\n \
+          \               return handle.read(size)\n            pos += size\n    raise\
+          \ SystemExit(\"no moov box\")\n\n\ndef runs(buf, body, signed=False):\n\
+          \    \"\"\"Expand an stts or ctts run table into one value per sample.\"\
+          \"\"\n    count = struct.unpack(\">I\", buf[body + 4:body + 8])[0]\n   \
+          \ fmt = \">Ii\" if signed else \">II\"\n    values = []\n    for i in range(count):\n\
+          \        n, value = struct.unpack(fmt, buf[body + 8 + 8 * i:body + 16 +\
+          \ 8 * i])\n        values.extend([value] * n)\n    return values\n\n\ndef\
+          \ avcc_params(buf, body):\n    \"\"\"Return SPS and PPS hex strings from\
+          \ an avc1 sample entry body.\"\"\"\n    entry = body + 8  # stsd full-box\
+          \ header and entry count\n    size = struct.unpack(\">I\", buf[entry:entry\
+          \ + 4])[0]\n    for kind, b, e in boxes(buf, entry + 8 + 78, entry + size):\n\
+          \        if kind != b\"avcC\":\n            continue\n        pos = b +\
+          \ 5\n        sps, pps = [], []\n        n = buf[pos] & 0x1F\n        pos\
+          \ += 1\n        for _ in range(n):\n            ln = struct.unpack(\">H\"\
+          , buf[pos:pos + 2])[0]\n            sps.append(buf[pos + 2:pos + 2 + ln].hex())\n\
+          \            pos += 2 + ln\n        n = buf[pos]\n        pos += 1\n   \
+          \     for _ in range(n):\n            ln = struct.unpack(\">H\", buf[pos:pos\
+          \ + 2])[0]\n            pps.append(buf[pos + 2:pos + 2 + ln].hex())\n  \
+          \          pos += 2 + ln\n        return {\"sps\": sps, \"pps\": pps}\n\
+          \    return None\n\n\ndef tracks(buf):\n    found = []\n    for kind, body,\
+          \ end in boxes(buf, 0, len(buf)):\n        if kind != b\"moov\":\n     \
+          \       continue\n        for trak, tbody, tend in boxes(buf, body, end):\n\
+          \            if trak != b\"trak\":\n                continue\n         \
+          \   t = {}\n            stack = [(tbody, tend)]\n            while stack:\n\
+          \                s, e = stack.pop()\n                for k, b, en in boxes(buf,\
+          \ s, e):\n                    if k in CONTAINERS:\n                    \
+          \    stack.append((b, en))\n                    elif k == b\"stsd\":\n \
+          \                       t[\"format\"] = buf[b + 12:b + 16].decode(\"latin-1\"\
+          )\n                        if t[\"format\"] == \"avc1\":\n             \
+          \               t[\"params\"] = avcc_params(buf, b)\n                  \
+          \  elif k == b\"stsz\":\n                        fixed, count = struct.unpack(\"\
+          >II\", buf[b + 4:b + 12])\n                        t[\"sizes\"] = [fixed]\
+          \ * count if fixed else list(\n                            struct.unpack(\"\
+          >%dI\" % count, buf[b + 12:b + 12 + 4 * count]))\n                    elif\
+          \ k == b\"stts\":\n                        t[\"durations\"] = runs(buf,\
+          \ b)\n                    elif k == b\"ctts\":\n                       \
+          \ t[\"ctts_version\"] = buf[b]\n                        t[\"offsets\"] =\
+          \ runs(buf, b, signed=buf[b] == 1)\n                    elif k == b\"stss\"\
+          :\n                        n = struct.unpack(\">I\", buf[b + 4:b + 8])[0]\n\
+          \                        t[\"sync\"] = list(struct.unpack(\">%dI\" % n,\
+          \ buf[b + 8:b + 8 + 4 * n]))\n                    elif k == b\"elst\":\n\
+          \                        version = buf[b]\n                        n = struct.unpack(\"\
+          >I\", buf[b + 4:b + 8])[0]\n                        fmt, step = (\">QqHH\"\
+          , 20) if version == 1 else (\">IiHH\", 12)\n                        t[\"\
+          elst\"] = [struct.unpack(fmt, buf[b + 8 + step * i:b + 8 + step * (i + 1)])\n\
+          \                                     for i in range(n)]\n             \
+          \       elif k == b\"mdhd\":\n                        version = buf[b]\n\
+          \                        at = b + 20 if version == 1 else b + 12\n     \
+          \                   t[\"timescale\"] = struct.unpack(\">I\", buf[at:at +\
+          \ 4])[0]\n            found.append(t)\n    return found\n\n\ndef video(found):\n\
+          \    return next(t for t in found if t.get(\"format\") == \"avc1\")\n\n\n\
+          def presentation(t):\n    \"\"\"Return each sample's presentation time in\
+          \ decode order, from stts and ctts.\"\"\"\n    dts, out = 0, []\n    offsets\
+          \ = t.get(\"offsets\") or [0] * len(t[\"sizes\"])\n    for duration, offset\
+          \ in zip(t[\"durations\"], offsets):\n        out.append(dts + offset)\n\
+          \        dts += duration\n    return out\n\n\ndef main():\n    buf = moov_bytes(sys.argv[1])\n\
+          \    found = tracks(buf)\n    mode = sys.argv[2]\n    v = video(found)\n\
+          \    if mode == \"summary\":\n        pts = presentation(v)\n        order\
+          \ = sorted(range(len(pts)), key=pts.__getitem__)\n        rank = [0] * len(pts)\n\
+          \        for r, i in enumerate(order):\n            rank[i] = r\n      \
+          \  sync = v.get(\"sync\", [])\n        gaps = sorted({b - a for a, b in\
+          \ zip(sync, sync[1:])})\n        print(json.dumps({\n            \"tracks\"\
+          : [{\"format\": t.get(\"format\"), \"samples\": len(t.get(\"sizes\", [])),\n\
+          \                        \"timescale\": t.get(\"timescale\"), \"elst\":\
+          \ t.get(\"elst\")} for t in found],\n            \"video_durations\": sorted(set(v[\"\
+          durations\"])),\n            \"ctts_version\": v.get(\"ctts_version\"),\n\
+          \            \"ctts_first_40\": (v.get(\"offsets\") or [])[:40],\n     \
+          \       \"reorder_depth\": max(i - r for i, r in enumerate(rank)),\n   \
+          \         \"sync_count\": len(sync), \"sync_first\": sync[:5], \"sync_gaps\"\
+          : gaps[:10],\n            \"params\": v.get(\"params\"),\n        }, indent=1))\n\
+          \    elif mode == \"params\":\n        with open(sys.argv[3], \"w\") as\
+          \ handle:\n            json.dump(v[\"params\"], handle)\n        print(json.dumps(v[\"\
+          params\"]))\n    elif mode == \"pts\":\n        with open(sys.argv[3], \"\
+          w\") as handle:\n            json.dump(presentation(v), handle)\n    elif\
+          \ mode == \"check\":\n        tables = {t.get(\"format\"): t.get(\"sizes\"\
+          , []) for t in found}\n        want = list(zip(tables[\"djmd\"], tables[\"\
+          dbgi\"], tables[\"avc1\"]))\n        got = [tuple(s[:3]) for s in json.load(open(sys.argv[3]))]\n\
+          \        limit = len(got) if len(sys.argv) > 4 and sys.argv[4] == \"--prefix\"\
+          \ else len(want)\n        first_bad = next((i for i, (a, b) in enumerate(zip(got,\
+          \ want)) if a != b), None)\n        print(f\"parsed={len(got)} index={len(want)}\
+          \ compared={min(limit, len(got))} first_mismatch={first_bad}\")\n      \
+          \  if first_bad is not None or len(got) != limit or len(got) > len(want):\n\
+          \            raise SystemExit(\"reference check FAILED\")\n        print(\"\
+          reference check PASSED: every parsed triplet equals the reference index\"\
+          )\n\n\nif __name__ == \"__main__\":\n    main()\nPY\ncat > /work/pktcheck.py\
+          \ <<'PY'\nimport sys\nrows = [tuple(int(x) for x in line.strip().split(\"\
+          ,\")[:3]) for line in open(sys.argv[1]) if line.strip()]\nwant = int(sys.argv[2])\n\
+          bad = [i for i, (pts, dts, dur) in enumerate(rows) if pts != i * 1001 or\
+          \ dts != i * 1001 or dur != 1001]\nprint(f\"packets={len(rows)} want={want}\
+          \ timestamp_errors={len(bad)} first_bad={bad[:3]}\")\nsys.exit(1 if bad\
+          \ or len(rows) != want else 0)\nPY\nSTEP1='setts=ts=round(N*1001/30000/TB):duration=round(1001/30000/TB)'\n\
+          mux1() { ffmpeg -hide_banner -y -v warning -f h264 -framerate 30000/1001\
+          \ -i \"$1\" -c copy -bsf:v \"$STEP1\" -video_track_timescale 30000 \"$2\"\
+          ; }\nmux2() { ffmpeg -hide_banner -y -v warning -i \"$1\" -map 0:v:0 -c\
+          \ copy -bsf:v \"setts=ts=N*1001:duration=1001\" -video_track_timescale 30000\
+          \ -movflags +faststart \"$2\"; }\nvmd5() { ffmpeg -hide_banner -v error\
+          \ -threads 4 -i \"$1\" -map 0:v:0 -fps_mode passthrough -f md5 - ; }\npkt()\
+          \ { ffprobe -v error -select_streams v:0 -show_entries packet=pts,dts,duration\
+          \ -of csv=p=0 \"$1\" > \"$1.csv\" && python3 -I /work/pktcheck.py \"$1.csv\"\
+          \ \"$2\"; }\ncd /work || exit 1\nL=$O/rebuild.log\necho \"== reference round\
+          \ trip at $(date -u +%T)\" | tee $L\npython3 -I /work/annexb_rebuild.py\
+          \ /work/ref.MP4 /work/ref.h264 --sizes-json /work/ref-sizes.json | tee -a\
+          \ $L\npython3 -I /work/moov_info.py /work/ref.MP4 check /work/ref-sizes.json\
+          \ 2>&1 | tee -a $L\n[ \"${PIPESTATUS[0]}\" = 0 ] || { echo \"parser does\
+          \ not match the reference index\" | tee -a $L; exit 1; }\npython3 -I /work/moov_info.py\
+          \ /work/ref.MP4 params /work/params.json | sed 's/^/reference avcC /' |\
+          \ tee -a $L\npython3 -I - <<'PY' 2>&1 | tee -a $L\nimport json, re\np =\
+          \ json.load(open(\"/work/params.json\"))\nsrc = open(\"/work/annexb_rebuild.py\"\
+          ).read()\nsps = re.search(r'SPS = bytes.fromhex\\(\"([0-9a-f]+)\"\\)', src).group(1)\n\
+          pps = re.search(r'PPS = bytes.fromhex\\(\"([0-9a-f]+)\"\\)', src).group(1)\n\
+          ok = p[\"sps\"] == [sps] and p[\"pps\"] == [pps]\nprint(f\"parser SPS/PPS\
+          \ equal the reference avcC: {ok}\")\nraise SystemExit(0 if ok else 1)\n\
+          PY\n[ \"${PIPESTATUS[0]}\" = 0 ] || { echo \"parameter sets differ\" | tee\
+          \ -a $L; exit 1; }\npkt /work/ref.MP4 8426 | sed 's/^/original reference\
+          \ /' | tee -a $L\n[ \"${PIPESTATUS[0]}\" = 0 ] || { echo \"original reference\
+          \ timestamps are not N*1001\" | tee -a $L; exit 1; }\nmux1 /work/ref.h264\
+          \ /work/ref1.MP4 2>&1 | tee -a $L\nmux2 /work/ref1.MP4 /work/ref2.MP4 2>&1\
+          \ | tee -a $L\npkt /work/ref2.MP4 8426 | sed 's/^/rebuilt reference /' |\
+          \ tee -a $L\n[ \"${PIPESTATUS[0]}\" = 0 ] || { echo \"rebuilt reference\
+          \ timestamps differ\" | tee -a $L; exit 1; }\na=$(vmd5 /work/ref.MP4); b=$(vmd5\
+          \ /work/ref2.MP4)\necho \"reference decoded $a, rebuilt reference decoded\
+          \ $b\" | tee -a $L\n[ -n \"$a\" ] && [ \"$a\" = \"$b\" ] || { echo \"rebuilt\
+          \ reference does not decode to the same pixels\" | tee -a $L; exit 1; }\n\
+          echo \"reference round trip PASSED: same index, timestamps, and decoded\
+          \ pixels\" | tee -a $L\nrm -f /work/ref.h264 /work/ref1.MP4 /work/ref2.MP4\
+          \ /work/ref.MP4 /work/ref*.csv\nfail=0\nfor c in /work/in/*.chunk; do\n\
+          \  name=$(basename \"$c\" .chunk)\n  R=\"$O/$name.rebuilt.MP4\"\n  echo\
+          \ \"== $name at $(date -u +%T)\" | tee -a $L\n  python3 -I /work/annexb_rebuild.py\
+          \ \"$c\" /work/lost.h264 --sizes-json \"$O/$name.sizes.json\" | tee \"$O/$name.parse.json\"\
+          \ | tee -a $L\n  frames=$(python3 -c \"import json;print(json.load(open('$O/$name.parse.json'))['frames'])\"\
+          )\n  mux1 /work/lost.h264 /work/step1.MP4 2>&1 | tee -a $L\n  mux2 /work/step1.MP4\
+          \ \"$R\" 2>&1 | tee -a $L\n  pkt \"$R\" \"$frames\" | tee -a $L\n  [ \"\
+          ${PIPESTATUS[0]}\" = 0 ] || { echo \"$name: timestamps or packet count wrong\"\
+          \ | tee -a $L; fail=1; }\n  mv \"$R.csv\" \"$O/$name.packets.csv\"\n  a=$(vmd5\
+          \ /work/step1.MP4); b=$(vmd5 \"$R\")\n  echo \"$name step1 decoded $a, final\
+          \ decoded $b\" | tee -a $L\n  [ -n \"$a\" ] && [ \"$a\" = \"$b\" ] || {\
+          \ echo \"$name: decoded pixels changed\" | tee -a $L; fail=1; }\n  rm -f\
+          \ /work/lost.h264 /work/step1.MP4\n  ffmpeg -hide_banner -v error -threads\
+          \ 4 -i \"$R\" -map 0:v:0 -f null - 2> \"$O/$name.decode-errors.log\"\n \
+          \ rc=$?\n  dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0\
+          \ \"$R\")\n  mdat=$(python3 -c \"import sys;b=open('$c','rb').read(512);print(int.from_bytes(b[504:508],'big'))\"\
+          )\n  {\n    echo \"$name rebuilt_bytes=$(stat -c %s \"$R\") duration_s=$dur\
+          \ frames=$frames decode_rc=$rc decode_error_lines=$(wc -l < \"$O/$name.decode-errors.log\"\
+          )\"\n    echo \"$name chunk_bytes=$(stat -c %s \"$c\") original_mdat_bytes=$mdat\
+          \ chunk_fraction=$(python3 -c \"print(round($(stat -c %s \"$c\")/($mdat+504),4))\"\
+          )\"\n    ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,width,height,r_frame_rate\
+          \ -of csv=p=0 \"$R\" | sed \"s/^/$name stream /\"\n    sha1sum \"$R\"\n\
+          \  } | tee -a $O/summary.txt\n  [ \"$rc\" = 0 ] && [ ! -s \"$O/$name.decode-errors.log\"\
+          \ ] || fail=1\n  for p in 5 50 95; do\n    t=$(python3 -c \"print(float('$dur')\
+          \ * $p / 100)\")\n    ffmpeg -hide_banner -v error -ss \"$t\" -i \"$R\"\
+          \ -frames:v 1 -vf scale=960:-2 \"$O/$name.frame-$p.jpg\"\n  done\n  rm -f\
+          \ \"$c\"\ndone\necho \"result fail=$fail at $(date -u +%FT%TZ)\" | tee -a\
+          \ $L\nls -ln $O | tee -a $L\nexit $fail\n"
+        volumeMounts: *id001
+        resources:
+          requests:
+            cpu: '4'
+            memory: 8Gi
+            ephemeral-storage: 18Gi
+          limits:
+            cpu: '4'
+            memory: 8Gi
+            ephemeral-storage: 18Gi
+      containers:
+      - name: publish
+        image: rclone/rclone:1.75.0
+        command:
+        - sh
+        - -c
+        - 'set -eu
+
+          export RCLONE_S3_PROVIDER=Ceph RCLONE_S3_ENV_AUTH=true RCLONE_S3_ENDPOINT="$S3_ENDPOINT_URL"
+
+          D=":s3:ihv-cenic/_recovery/nextcloud-chunks/20261215T070137Z/rebuilt-june"
+
+          rclone copy /work/out "$D" --immutable --s3-chunk-size 64M
+
+          rclone check /work/out "$D" --one-way
+
+          rclone lsl "$D"
+
+          cat /work/out/summary.txt
+
+          '
+        env: *id002
+        volumeMounts: *id001
+        resources: *id003
+      volumes:
+      - name: work
+        emptyDir:
+          sizeLimit: 17Gi

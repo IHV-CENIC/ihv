@@ -2,7 +2,8 @@
 
 On December 15 we held the six orphaned Nextcloud chunks, copied them to S3, and rebuilt the
 March 25 video from its three chunks in the cluster. The rebuilt video is in S3 next to its
-`.SRT`, and the Mac Studio does not hold it.
+`.SRT`, and the Mac Studio does not hold it. We also rebuilt the start of the three June 26
+videos from their chunk 0.
 
 ## Hold and S3 copy
 
@@ -54,7 +55,9 @@ The result is in `s3://ihv-cenic/_recovery/nextcloud-chunks/20261215T070137Z/reb
 - `.SRT` entry 10,809 ends at 00:06:00.659, which is the end of the video.
 - The frames at 5%, 50%, and 95% show the vineyard with no damaged blocks.
 
-The outputs of attempt 1 in `rebuilt/` and of attempt 3 in `rebuilt-3/` stay in S3. Attempt 2
+At 17:41 UTC on December 15 we deleted the outputs of attempt 1 in `rebuilt/` (10 objects) and
+of attempt 3 in `rebuilt-3/` (14 objects). The bucket keeps versions, and no lifecycle rule
+removes them, so their noncurrent versions stay. [Delete](delete-failed-rebuilds.log) Attempt 2
 published nothing. The Job for attempt 3 holds the parser and the reference check.
 [Attempts 1 and 2](rebuild-1-2.log), [attempt 3 Job](rebuild-job-3.yaml),
 [attempt 3 log](rebuild-3.log), [attempt 4 Job](rebuild-job-4.yaml), and
@@ -117,5 +120,27 @@ audit does not scan `IHV/SORTED`, so it does not report them.
 
 ## June chunks
 
-Each of the three June chunks is chunk 0, so it starts at the file header. The parser can
-rebuild the start of each June video if an intact June `F` video gives the SPS and PPS.
+Each of the three June chunks is chunk 0, so it starts at the file header. On December 15 the
+cluster Job `ihv-chunk-rebuild-20261215-june` rebuilt the start of each June video, from 17:51
+to 18:10 UTC.
+
+- The reference is `DJI_20260626124634_0001_F_point0.MP4` from the flight folder
+  `DJI_202606261243_006`. Its `avcC` holds the same SPS and PPS as the March video. Its index
+  has no `ctts` box, so each frame shows in decode order, and the attempt 4 timestamps apply.
+- The reference round trip passed. The parser matched the index for all 8,426 frames with no
+  unwalked byte. The rebuilt reference has the same timestamps and decoded MD5 (`2c6362c9…`) as
+  the original.
+- Each chunk matched the SHA-1 of the hold move. Each rebuild kept its decoded MD5 through the
+  timestamp fix and decodes with no error.
+
+| Video                                | Original `mdat` bytes | Chunk share | Frames | Length (s) | Rebuilt bytes | SHA-1       |
+| ------------------------------------ | --------------------- | ----------- | ------ | ---------- | ------------- | ----------- |
+| `DJI_20260626104359_0003_F_point182` | 3,235,434,728         | 33.2%       | 4,191  | 139.840    | 1,049,280,997 | `3e4ea406…` |
+| `DJI_20260626112237_0004_F_point533` | 1,706,436,724         | 62.9%       | 4,192  | 139.874    | 1,049,395,244 | `c98406d5…` |
+| `DJI_20260626130340_0003_F_point218` | 2,981,101,064         | 36.0%       | 4,191  | 139.840    | 1,049,513,166 | `2cf98daf…` |
+
+- The `F` videos are false-color views. The frames at 5%, 50%, and 95% show the vineyard and
+  the horizon with no damaged blocks.
+- The results are in `s3://ihv-cenic/_recovery/nextcloud-chunks/20261215T070137Z/rebuilt-june/`
+  as `<video>.rebuilt.MP4`, with their logs and frame grabs. We have not chosen where they go.
+- [Fetch, rebuild, and publish](rebuild-june.log) and [Job](rebuild-job-june.yaml)

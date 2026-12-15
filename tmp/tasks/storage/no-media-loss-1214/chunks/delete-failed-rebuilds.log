@@ -1,0 +1,52 @@
+# Delete the failed rebuild outputs rebuilt/ and rebuilt-3/ (Mac Studio rclone, approved December 15)
+start 2026-12-15T17:41:43Z
+rebuilt: 2026/12/15 09:41:44 INFO  : summary.txt: Deleted
+rebuilt: 2026/12/15 09:41:44 INFO  : build.log: Deleted
+rebuilt: 2026/12/15 09:41:44 INFO  : ffprobe.json: Deleted
+rebuilt: 2026/12/15 09:41:44 INFO  : decode-errors.log: Deleted
+rebuilt: 2026/12/15 09:41:44 INFO  : lost-video.SRT: Deleted
+rebuilt: 2026/12/15 09:41:44 INFO  : apt.log: Deleted
+rebuilt: 2026/12/15 09:41:44 INFO  : DJI_20260325125705_0001_D_point0.rebuilt.MP4: Deleted
+rebuilt: 2026/12/15 09:41:44 INFO  : fetch.log: Deleted
+rebuilt: 2026/12/15 09:41:44 INFO  : untrunc-version.txt: Deleted
+rebuilt: 2026/12/15 09:41:44 INFO  : untrunc.log: Deleted
+rebuilt rc=0
+rebuilt-3: 2026/12/15 09:41:44 INFO  : lost-sizes.json: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : apt.log: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : frame-95.jpg: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : DJI_20260325125705_0001_D_point0.rebuilt.MP4: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : fetch.log: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : frame-50.jpg: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : annexb_rebuild.py: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : decode-errors.log: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : parse.json: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : lost-video.SRT: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : summary.txt: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : tools.txt: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : rebuild.log: Deleted
+rebuilt-3: 2026/12/15 09:41:44 INFO  : ref_check.py: Deleted
+rebuilt-3 rc=0
+end 2026-12-15T17:41:44Z
+== current objects
+_unsorted/
+rebuilt-4/
+Usage:
+  rclone lsf remote:path [flags]
+
+== noncurrent versions kept
+3156204337;DJI_20260325125705_0001_D_point0.rebuilt-v2026-12-15-080118-552.MP4
+3568;annexb_rebuild-v2026-12-15-080053-928.py
+50162;apt-v2026-12-15-080054-134.log
+0;decode-errors-v2026-12-15-080054-098.log
+688;fetch-v2026-12-15-080054-198.log
+154739;frame-50-v2026-12-15-080054-363.jpg
+128827;frame-95-v2026-12-15-080054-366.jpg
+248599;lost-sizes-v2026-12-15-080054-428.json
+4678915;lost-video-v2026-12-15-080054-730.SRT
+167;parse-v2026-12-15-080054-702.json
+1672;rebuild-v2026-12-15-080054-786.log
+3009;ref_check-v2026-12-15-080054-884.py
+312;summary-v2026-12-15-080054-993.txt
+91;tools-v2026-12-15-080055-151.txt
+== rebuilt-4 intact
+3156204337;DJI_20260325125705_0001_D_point0.rebuilt.MP4

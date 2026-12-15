@@ -39,8 +39,15 @@ done.
         `IHV-UPLOAD-HOLD/chunks/20261215T172120Z/` on their own drives, with no change to size
         or SHA-1.
         [Files](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#eleven-more-chunk-files)
-  - [WAIT] Decide whether to rebuild the start of the three June videos from their chunk 0. The
-    rebuild needs an intact June `F` video as the reference. Wait: our decision.
+  - [x] Decide whether to rebuild the start of the three June videos from their chunk 0. On
+        December 15 a cluster Job rebuilt the first 139.8 seconds of each, 4,191 or 4,192
+        frames, with no decode error. A full June 26 `F` reference passed the round trip first.
+        [June](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#june-chunks)
+  - [WAIT] Decide where the three rebuilt June videos go. They are only in
+    `_recovery/nextcloud-chunks/20261215T070137Z/rebuilt-june/` in S3. Wait: our decision.
+  - [WAIT] Decide whether to remove the noncurrent S3 versions of the deleted `rebuilt/` and
+    `rebuilt-3/` outputs, about 3.16 GB. Bucket versioning keeps them, and no lifecycle rule
+    removes them. Wait: our decision for each object.
 
 <!-- working-on: Stop media loss on the Mac Studio -->
 
