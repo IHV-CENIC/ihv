@@ -23,6 +23,10 @@
   server-only files keeps the check failing until the next sync of that share. The
   media-landing check and this check now share one timestamp-age helper.
 
+- Reviewed the 23 node exclusion rules due on December 15. Each node still showed its fault, so
+  all rules stay. `nrp-01.laccd.edu` is due again on December 19 and the others on December 22.
+  The state now comes from `kubectl get nodes`, with not-Ready minutes from Prometheus one node
+  at a time.
 - `build_images_in_k8s.sh` now builds a bare `TRAIN_DOCKERFILE=Dockerfile.runtime` from the
   repository root, with the file in the trainer folder. Before, the profile defaults failed in
   the stage step, because the COPY lines name repository paths.

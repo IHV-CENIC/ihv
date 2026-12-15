@@ -636,10 +636,14 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 15, 16, and 18 reviews in the subtasks.
+  Wait: the December 16, 18, 19, and 22 reviews in the subtasks.
   - [WAIT] Review the seven records kept on December 9. Wait: their review date, December 16.
-  - [WAIT] Review the 23 rules kept on December 8 for a current fault by December 15. Wait:
-    their review date, December 15.
+  - [x] Review the 23 rules kept on December 8 for a current fault by December 15. Done
+        December 15. Each node still showed its fault, so all 23 rules stay.
+        [December 15 review](tmp/tasks/dev/node-review-1215/README.md)
+  - [WAIT] Recheck `nrp-01.laccd.edu`, which had 30 not-Ready minutes in seven days on
+    December 15. Wait: December 19, when they leave the seven-day window.
+  - [WAIT] Review the 22 other rules kept on December 15. Wait: their review date, December 22.
   - [WAIT] Review the 14 records kept on December 11. Each one still had a fault or did not
     meet the release rule. [December 11 review](tmp/tasks/dev/node-review-1211/README.md) Wait:
     their review date, December 18.
