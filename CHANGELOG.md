@@ -18,6 +18,10 @@
   server-only files keeps the check failing until the next sync of that share. The
   media-landing check and this check now share one timestamp-age helper.
 
+- Closed the rebuild of the images that hold code from the December 9 simplify pass. The last
+  first runs on failure runtime `498566eb` passed, apart from the ChirpStack archive dead-man,
+  which reports the Mac delivery backlog as before. The Qdrant restart failed during the West
+  CephFS stall.
 - The viewer has two P lane-crossing composites in which the i360 splat owns its supported walk
   corridor, 98 m² of 0.65 m cells, inside the drone terrain. One keeps the December 4 heading,
   and one turns the i360 rows 10 degrees, which fits the vine rows of both sources a little

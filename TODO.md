@@ -1045,15 +1045,16 @@ done.
         the five old modules and `align_local_sorted_to_s3_folder_structure.py` stay on the Mac
         with the other flat copies. Nothing imports them.
 
-- [WAIT] Rebuild and pin the images that hold code from the December 9 simplify pass. Each
-  slice kept behavior, so the running images stay correct until then. The
-  [image map](tmp/tasks/dev/simplify-pass-images-1209/README.md) lists each image, the three
-  Mac installations, and the slices that changed them. Rebuild `ihv-alert-audit-backup` only
-  after the rollout of build `2e09ce4c` ends. The second pass ended at `0709f692` on December
-  10, and `b078e4d8` narrowed the Dagster and sorter lists. Build one image for each push, and
-  pin each image's consumers before the next build. Restart Dagster only outside its writer
-  runs. [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md) Wait: the first runs on
-  `498566eb` below.
+- [x] Rebuild and pin the images that hold code from the December 9 simplify pass. Each slice
+      kept behavior, so the running images stay correct until then. The
+      [image map](tmp/tasks/dev/simplify-pass-images-1209/README.md) lists each image, the
+      three Mac installations, and the slices that changed them. Rebuild
+      `ihv-alert-audit-backup` only after the rollout of build `2e09ce4c` ends. The second pass
+      ended at `0709f692` on December 10, and `b078e4d8` narrowed the Dagster and sorter lists.
+      Build one image for each push, and pin each image's consumers before the next build.
+      Restart Dagster only outside its writer runs.
+      [Rebuild record](tmp/tasks/dev/simplify-rebuild-1210/README.md) Done December 15, when
+      the last first runs on `498566eb` were recorded.
   - [x] Pin the CVAT semantic launcher `e16af528` from pipeline 97094, and remove its
         `SEMANTIC_WORKER_SOURCE` setting. Live from 17:25 UTC on December 10, and `/healthz`
         answers 200.
@@ -1110,13 +1111,14 @@ done.
         back on `498566eb`, and MCP `c0f4c95` pins its two restart senders. The frequent first
         runs passed, except the ChirpStack archive dead-man, which reports the Mac delivery
         backlog as before. [Move](tmp/tasks/dev/failure-runtime-move-498566eb-1213/README.md)
-  - [WAIT] Record the first runs on `498566eb` of the weather.gov run, the digest, the hourly
-    and daily backups, the daily copies, the sorter, and the restart senders. Watchers save
-    each result in the group summaries. Groups 1, 3 and 5 passed. In group 2 only the
-    ChirpStack archive dead-man failed, with the Mac delivery backlog as before. The 11 group 3
-    first runs passed by 06:55 UTC on December 14. Wait: the restart senders from 02:00 to
-    05:00 UTC on December 15.
-    [Groups](tmp/tasks/dev/failure-runtime-move-498566eb-1213/README.md#groups)
+  - [x] Record the first runs on `498566eb` of the weather.gov run, the digest, the hourly and
+        daily backups, the daily copies, the sorter, and the restart senders. Groups 1, 3 and 5
+        passed. In group 2 only the ChirpStack archive dead-man failed, with the Mac delivery
+        backlog as before. In group 4 the proxy restart passed on `498566eb`, and the other
+        restart senders first ran on `5774be45` after the move of December 14. Seven passed on
+        December 15. The Qdrant restart failed because `ihv-mcp` could not mount West CephFS
+        during the stall. `map-postgis-restart` stays suspended.
+        [Groups](tmp/tasks/dev/failure-runtime-move-498566eb-1213/README.md#groups)
   - [x] Move the backup CronJobs that run `ihv-alert-audit-backup@sha256:2e09ce4c…` to
         `35edb33c` one region at a time, as with `2e09ce4c`. Do not run the backups by hand,
         because they prune older copies. Guarded patches moved the three alert-audit backups on
