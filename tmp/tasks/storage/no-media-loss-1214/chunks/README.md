@@ -142,5 +142,10 @@ to 18:10 UTC.
 - The `F` videos are false-color views. The frames at 5%, 50%, and 95% show the vineyard and
   the horizon with no damaged blocks.
 - The results are in `s3://ihv-cenic/_recovery/nextcloud-chunks/20261215T070137Z/rebuilt-june/`
-  as `<video>.rebuilt.MP4`, with their logs and frame grabs. We have not chosen where they go.
+  as `<video>.rebuilt.MP4`, with their logs and frame grabs.
 - [Fetch, rebuild, and publish](rebuild-june.log) and [Job](rebuild-job-june.yaml)
+- At 18:14 UTC on December 15 we copied each video into its flight folder in S3
+  `IHV_UPLOAD/_unsorted/M3M/`, with `.rebuilt` in the name, as with the March video. A
+  server-side `rclone copyto --immutable` made each copy. A full download of each copy matched
+  the SHA-1 from the Job. The copies in `rebuilt-june/` stay. [Copies](place-june.log)
+- We keep the noncurrent versions of the deleted `rebuilt/` and `rebuilt-3/` outputs.

@@ -43,11 +43,12 @@ done.
         December 15 a cluster Job rebuilt the first 139.8 seconds of each, 4,191 or 4,192
         frames, with no decode error. A full June 26 `F` reference passed the round trip first.
         [June](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#june-chunks)
-  - [WAIT] Decide where the three rebuilt June videos go. They are only in
-    `_recovery/nextcloud-chunks/20261215T070137Z/rebuilt-june/` in S3. Wait: our decision.
-  - [WAIT] Decide whether to remove the noncurrent S3 versions of the deleted `rebuilt/` and
-    `rebuilt-3/` outputs, about 3.16 GB. Bucket versioning keeps them, and no lifecycle rule
-    removes them. Wait: our decision for each object.
+  - [x] Decide where the three rebuilt June videos go. On December 15 we put each in its flight
+        folder in S3 `IHV_UPLOAD/_unsorted/M3M/`, with `.rebuilt` in the name. A full download
+        of each matched the SHA-1 from the Job.
+        [June](tmp/tasks/storage/no-media-loss-1214/chunks/README.md#june-chunks)
+  - [x] Decide whether to remove the noncurrent S3 versions of the deleted `rebuilt/` and
+        `rebuilt-3/` outputs, about 3.16 GB. On December 15 we chose to keep them.
 
 <!-- working-on: Stop media loss on the Mac Studio -->
 

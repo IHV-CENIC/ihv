@@ -97,7 +97,10 @@
   timestamps, and decoded pixels. The results decode with no error and are in `_recovery/` in
   S3.
 - Deleted the failed rebuild outputs `rebuilt/` and `rebuilt-3/` from S3. Bucket versioning
-  keeps their noncurrent versions.
+  keeps their noncurrent versions, and we chose to keep them.
+- Put the three rebuilt June 26 videos in their flight folders in S3
+  `IHV_UPLOAD/_unsorted/M3M/` with `.rebuilt` in the name, with a SHA-1 check of a full
+  download of each.
 - Held the six orphaned Nextcloud chunks in `IHV-UPLOAD-HOLD/chunks/` on both Mac Studio drives
   and copied them to `_recovery/` in S3. The first three-tree audit found 11 more chunk files.
   S3 had no copy of the chunk of the lost August 18 glasses video, so we copied it to
