@@ -137,3 +137,80 @@ def test_cli_writes_the_hold_and_exits_one(tmp_path):
     status = json.loads((destination / "status.json").read_text())
     assert status["status"] == "admission_held"
     assert "too few captures" in status["reason"]
+
+
+def write_bindable_scene(root):
+    """Write an admitted scene, its source views and person masks for two views."""
+    from PIL import Image
+
+    from common.io.file_hashes import sha256_file
+
+    names = [name(0), name(2)]
+    scene = root / "admitted/pilot"
+    registered = scene / "sfm/registered"
+    (registered / "masks/view-00").mkdir(parents=True)
+    images, persons = root / "images", root / "person-masks"
+    support = {}
+    records = []
+    for index, image in enumerate(names):
+        rgb = images / image
+        rgb.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (8, 4), (index * 40, 90, 160)).save(rgb, format="PNG")
+        keep = Image.new("L", (8, 4), 0)
+        keep.paste(255, (0, 0, 6, 4))
+        file = f"masks/{image[:-4]}.png"
+        keep.save(registered / file)
+        support[image] = {"file": file}
+        person = Image.new("L", (8, 4), 255)
+        person.paste(0, (4, 0, 8, 4))
+        (persons / image).parent.mkdir(parents=True, exist_ok=True)
+        person.save(persons / f"{image}.png")
+        records.append(
+            {
+                "image": image,
+                "image_sha256": sha256_file(rgb),
+                "mask_sha256": sha256_file(persons / f"{image}.png"),
+            }
+        )
+    (registered / "training-geometry.json").write_text(json.dumps({"masks": support}))
+    (persons / "masks.json").write_text(json.dumps({"images": records}))
+    rows = [
+        {"name": image, "split": split, "physical_capture_id": image, "source_id": SOURCE}
+        for image, split in zip(names, ("train", "eval"))
+    ]
+    (scene / "expected-images.json").write_text(json.dumps(rows))
+    return root / "admitted", images, persons
+
+
+def test_binding_multiplies_person_and_support_masks(tmp_path):
+    """Keep only pixels that both masks keep, and record each view for the trainer."""
+    import numpy as np
+    from PIL import Image
+
+    admitted, images, persons = write_bindable_scene(tmp_path)
+    manifest = admission.bind_training_inputs(admitted, images, persons)
+    scene = admitted / "pilot"
+    assert [frame["image"] for frame in manifest["frames"]] == [name(0), name(2)]
+    assert [frame["split"] for frame in manifest["frames"]] == ["train", "eval"]
+    assert json.loads((scene / "manifest.json").read_text()) == manifest
+    mask = np.asarray(Image.open(scene / f"input/masks/{name(2)[:-4]}.png"))
+    # The person mask drops columns 4 to 7 and the support mask drops columns 6 and 7.
+    assert (mask[:, :4] == 255).all() and (mask[:, 4:] == 0).all()
+    copied = scene / "input/images" / name(2)
+    assert copied.read_bytes() == (images / name(2)).read_bytes()
+
+
+def test_binding_rejects_changed_sources_and_empty_masks(tmp_path):
+    """Reject a view that differs from its person-mask record, or keeps no pixel."""
+    from PIL import Image
+
+    admitted, images, persons = write_bindable_scene(tmp_path)
+    Image.new("RGB", (8, 4), (1, 2, 3)).save(images / name(0), format="PNG")
+    with pytest.raises(ValueError, match="person-mask record"):
+        admission.bind_training_inputs(admitted, images, persons)
+
+    admitted, images, persons = write_bindable_scene(tmp_path / "empty")
+    support = admitted / "pilot/sfm/registered" / f"masks/{name(0)[:-4]}.png"
+    Image.new("L", (8, 4), 0).save(support)
+    with pytest.raises(ValueError, match="no pixel"):
+        admission.bind_training_inputs(admitted, images, persons)

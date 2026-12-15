@@ -195,9 +195,10 @@ done.
         `ingestion/workflows/splat_guided_matching.py`, and the fixed-pose check in
         `splat_fixed_pose.py`. On the persisted B North database the matching stage adds the
         same 128 pairs and 39,748 matches as the December 14 run, with identical rows.
-  - [/] NumPy 2.5.5 and Pillow 13.0.0 in `colmap-runner`, with the guided matching, fixed-pose
-    and held-out audit modules in the image. The image build runs each stage CLI. Build the
-    image and record its digest.
+  - [/] NumPy 2.5.5 and Pillow 13.0.0 in `colmap-runner`, with the guided matching, fixed-pose,
+    held-out audit and admission modules in the image. The image build runs each stage CLI.
+    Pipeline 97900 built `colmap-runner@sha256:2d9dd74ff5c4…` without admission. Build the
+    image with admission and binding and record its digest.
   - [ ] Add `guided`, `triangulate`, `admit` and `screen` phases to the Dagster COLMAP phase
         chain, on the new `colmap-runner` image. Pass the held-out rule of the patch spec to
         the projection, so the screen reads each split and capture from the image name.
@@ -215,8 +216,9 @@ done.
         unsupported views with COLMAP's image deleter until the subset passes, and holds when a
         split falls below the screen's capture fraction. It checks every kept pose and the
         cameras, and writes the expected rows, the split lists and a status file.
-  - [ ] Bind the RGB images and the loss masks (person mask times support mask) of the admitted
-        views, with Pillow.
+  - [x] Bind the RGB images and the loss masks (person mask times support mask) of the admitted
+        views, with Pillow. `bind_training_inputs` checks each view and person mask against
+        `masks.json` and writes the scene `manifest.json` that the trainer runtime reads.
   - [ ] Training cache and sky masks, with the mask model and threshold as parameters.
   - [ ] The silhouette sky loss as a trainer option in the repo image, in place of the custom
         image `splat-trainer@ff0270d0`.

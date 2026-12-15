@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+- The admission stage binds each admitted view and its loss mask, the person mask times the
+  support mask, and writes the scene `manifest.json` for the trainer runtime. It checks each
+  view and person mask against `masks.json`. The `colmap-runner` context now stages
+  `common/io/file_hashes.py`.
 - Added the ground-patch admission stage `splat_ground_admission`. It screens a fixed-pose
   candidate, prunes views with too little support through COLMAP's image deleter, and holds the
   patch when a split falls below the screen's capture fraction. It checks that each kept pose

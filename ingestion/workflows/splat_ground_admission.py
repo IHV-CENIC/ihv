@@ -7,7 +7,8 @@ would fall below the screen's capture fraction. Then it checks that every kept p
 and the cameras are unchanged, and that no observation lies behind its camera.
 
 The stage writes the registered training model, its support masks, the admitted
-expected-image rows, the Nerfstudio split lists and a status file.
+expected-image rows, the Nerfstudio split lists and a status file. The binding step then
+copies each admitted view and writes its loss mask, the person mask times the support mask.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ import subprocess
 import sys
 from typing import Any
 
+from common.io.file_hashes import sha256_file
 from ingestion.workflows.splat_camera_registration import assess_camera_registration
 from ingestion.workflows.splat_fixed_pose import pose_change, read_fixed_poses
 from ingestion.workflows.splat_geometry import audit, cameras
@@ -194,6 +196,61 @@ def admit_ground_patch(
     return summary
 
 
+def bind_training_inputs(admitted: Path, images: Path, person_masks: Path) -> dict[str, Any]:
+    """Copy each admitted view and write its loss mask into the scene's input folders.
+
+    The loss mask keeps a pixel only when the person mask and the support mask of the
+    training geometry both keep it. Each source view and person mask must match its record
+    in ``person_masks/masks.json``. The scene manifest lists each view with its digests.
+    """
+    from PIL import Image, ImageChops
+
+    scene = Path(admitted) / "pilot"
+    registered = scene / "sfm/registered"
+    rows = json.loads((scene / "expected-images.json").read_text())
+    support = json.loads((registered / "training-geometry.json").read_text())["masks"]
+    records = json.loads((Path(person_masks) / "masks.json").read_text())["images"]
+    persons = {record["image"]: record for record in records}
+    frames = []
+    for row in rows:
+        name = row["name"]
+        if name not in persons or name not in support:
+            raise ValueError(f"no person mask or support mask for {name}")
+        rgb = scene / "input/images" / name
+        rgb.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(Path(images) / name, rgb)
+        person = Path(person_masks) / f"{name}.png"
+        digest = sha256_file(rgb)
+        if (digest, sha256_file(person)) != (
+            persons[name]["image_sha256"],
+            persons[name]["mask_sha256"],
+        ):
+            raise ValueError(
+                f"view or person mask differs from its person-mask record: {name}"
+            )
+        target = (scene / "input/masks" / name).with_suffix(".png")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with (
+            Image.open(person) as exclude,
+            Image.open(registered / support[name]["file"]) as keep,
+        ):
+            mask = ImageChops.multiply(exclude.convert("L"), keep.convert("L"))
+        if mask.getbbox() is None:
+            raise ValueError(f"no pixel remains in the loss mask of {name}")
+        mask.save(target)
+        frames.append(
+            {
+                "image": name,
+                "split": row["split"],
+                "sha256": digest,
+                "mask_sha256": sha256_file(target),
+            }
+        )
+    manifest = {"schema_version": 1, "frames": frames}
+    _save(scene / "manifest.json", manifest)
+    return manifest
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Admit one candidate. Exit 1 with a held status file when the patch cannot pass."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -202,7 +259,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("destination", type=Path, help="new output folder")
     parser.add_argument("--policy", type=Path, help="JSON with screen, subset and pose keys")
     parser.add_argument("--colmap", default="colmap")
+    parser.add_argument("--images", type=Path, help="source view folder to bind")
+    parser.add_argument("--person-masks", type=Path, help="person-mask folder with masks.json")
     args = parser.parse_args(argv)
+    if (args.images is None) != (args.person_masks is None):
+        parser.error("binding needs both --images and --person-masks")
     policy = {} if args.policy is None else json.loads(args.policy.read_text())
     try:
         summary = admit_ground_patch(
@@ -220,6 +281,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         print("GROUND_ADMISSION_HELD", str(hold))
         return 1
+    if args.images is not None:
+        manifest = bind_training_inputs(args.destination, args.images, args.person_masks)
+        summary["bound_views"] = len(manifest["frames"])
+        _save(args.destination / "status.json", summary)
     print("GROUND_ADMISSION", json.dumps({"status": summary["status"]}))
     return 0
 

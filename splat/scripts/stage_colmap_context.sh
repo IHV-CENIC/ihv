@@ -38,6 +38,7 @@ for relative in \
 done
 mkdir -p "$destination/python/common/config" "$destination/python/common/io"
 cp "$source_root/common/config/__init__.py" "$destination/python/common/config/__init__.py"
+cp "$source_root/common/io/file_hashes.py" "$destination/python/common/io/file_hashes.py"
 cp "$source_root/common/io/subprocess_helpers.py" "$destination/python/common/io/subprocess_helpers.py"
 mkdir -p "$destination/python/ingestion/workflows"
 cp "$source_root/ingestion/workflows/splat_camera_registration.py" \

@@ -79,7 +79,7 @@ RUN case "$(dpkg --print-architecture)" in \
     && aws --version \
     && rm -rf /tmp/aws /tmp/awscliv2.zip /tmp/awscliv2.sha256
 
-# The guided matching and held-out audit stages use NumPy. The planned admission stage uses Pillow.
+# The guided matching and held-out audit stages use NumPy. Admission binds loss masks with Pillow.
 RUN PIP_ROOT_USER_ACTION=ignore python3 -m pip install --break-system-packages --no-cache-dir \
     pyyaml==6.0.3 \
     numpy==2.5.5 \
