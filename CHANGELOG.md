@@ -13,6 +13,11 @@
   each of six retries stopped Qdrant and MCP again. MCP now has a 7,200-second readiness wait.
   A failure after both services return ends the Job without a retry, through a
   `podFailurePolicy` rule. The live CronJob has the change.
+- Added `bnorthi360mergedp3` to the viewer, the merge of the five trained windows of OpenSfM
+  piece 3 (866 to 979 seconds). It keeps 398,174 Gaussians over about 100 m. Bundle adjustment
+  had moved three windows by 3.6 to 5.5 m, and the drift fit put them back on the OpenSfM
+  poses. The strip bends near its middle, so the next step compares the piece-3 camera path
+  with GPS. [Release](tmp/tasks/splat/viewer-release-1215-mergedp3/README.md)
 - Let the Splat viewer serve SPZ experiment files and added SPZ copies of the dense and middle
   drone detail arms, `pdetailx004y016dense12kspz` and `pdetailx004y016mid12kspz`. SPZ holds the
   same Gaussians in 11 times fewer bytes (38 MB against 435 MB for the dense arm), and each

@@ -513,8 +513,13 @@ done.
     GPS prior on piece 0 gives fewer jumps but more pieces, and its windows are running. The P
     crossing DA3 0.50 splat still removes sky best of our i360 splats, and the windows use
     SegFormer. So the five piece-2 windows run again with DA3 0.50 masks at the same cameras
-    and steps, for a matched merge next to `bnorthi360mergedp2`. Next, merge piece 3 and the
-    DA3 piece 2. [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
+    and steps, for a matched merge next to `bnorthi360mergedp2`. The five windows of piece 3
+    merge into one splat over the same 100 m of row,
+    [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360mergedp3) for
+    review. Bundle adjustment moved three of its windows by 3.6 to 5.5 m, and the merged strip
+    bends near its middle where piece 2 is straight. Next, compare the camera path of piece 3
+    with the GPS path, merge the DA3 piece 2, and merge pieces 2 and 3 together.
+    [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
 - [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
