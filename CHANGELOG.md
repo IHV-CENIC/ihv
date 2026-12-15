@@ -2,6 +2,9 @@
 
 ## 2026-12-15
 
+- A test now keeps the ThingsBoard folder direction that its README states. No root module in
+  `sensors/thingsboard/` can import a workflow subfolder. `forbidden_imports` takes
+  `recursive=False` for a rule about the top level of a folder.
 - `sensors/reconciliation/` has two role folders. `sensor_store/` reads and compares the
   ThingsBoard and PostgreSQL sensor stores. `thingsboard_repair/` plans, reads back, and writes
   ThingsBoard repairs. The image entry point and the reconcile actions stay at the top, so the

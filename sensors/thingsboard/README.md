@@ -18,7 +18,7 @@ telemetry reads and writes, device queries, and dashboard variables. Each subfol
 workflow. The first three hold telemetry that we derive or replay into ThingsBoard. The next
 three operate the tenant and its native stack. `weather_gov/` archives Weather.gov station
 observations in a reference device. Each subfolder imports the root modules, and no root module
-imports a subfolder.
+imports a subfolder. `tests/sensors/thingsboard/test_import_direction.py` keeps this direction.
 
 | Folder            | Contents                                                                                                                                                                                                                                                                                                         |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

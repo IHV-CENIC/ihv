@@ -155,6 +155,13 @@ the decision it needs.
         holds the 8 sensor-store read and parity modules, and `thingsboard_repair/` holds the 3
         ThingsBoard repair modules. The image entry point, the four reconcile actions, and the
         PostgreSQL repair plan stay at the top.
+31. [SKIP] Move the ThingsBoard telemetry and device modules into subfolders. Blocker: the
+    `sensors/thingsboard/README.md` "Module folders" rule keeps the modules that every workflow
+    shares at the folder root, and no root module imports a subfolder. The move would put
+    shared modules inside one workflow folder.
+32. [x] Test the ThingsBoard folder direction (slice 14). `forbidden_imports` takes
+        `recursive=False` for a rule about a folder's top level, and a new test fails when a
+        root module imports one of the workflow subfolders.
 
 ### Deletion candidates (need our approval)
 
@@ -259,6 +266,10 @@ the decision it needs.
   closure test failed until we added the two new ones. The image `ENTRYPOINT` names
   `sensor_store_reconciliation_job`, which stays in place, so the CronJobs keep their
   arguments.
+
+- Slice 14: we started to split `sensors/thingsboard/` and stopped, because its README keeps
+  shared modules at the root. No test held that rule, so the new direction test now does. A
+  probe import of `gdd` in `ts_kv.py` made the test fail and name the file.
 
 ## Images and Mac bundles with changed code
 
