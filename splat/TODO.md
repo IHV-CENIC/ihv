@@ -213,8 +213,8 @@ done.
   - [WAIT] Add the four phases to the Dagster COLMAP phase chain when the plan has a patch
     spec. Dispatch them from `run_colmap_phase.sh`. Pass the held-out rule of the patch spec to
     the projection, so the screen reads each split and capture from the image name. Wait: on
-    December 15 we put visual quality first: a splat of a whole i360 video and more detail in
-    the drone splats.
+    December 15 we put visual quality first: a larger P lane-crossing i360 splat and more
+    detail in the drone splats.
     [Parked patch](../tmp/tasks/splat/ground-patch-stages-1214/dagster-wiring-parked/README.md)
   - [x] A yaw and pitch for each face in `splat_video_projection`, with a matching rig, and
         `--yaws` and `--pitches` in the i360 preparation CLI. A plan with the default faces
@@ -1045,7 +1045,8 @@ done.
   training and 10 evaluation captures in clip 001, and 88 and 9 in clip 002.
   [Ground record](../tmp/tasks/splat/ground-matching-20261120/README.md#mapping-recovery-and-training-geometry)
   Wait: more seed support on the two pilot maps. Guided matching passed the compact window on
-  December 14.
+  December 14. The B North i360 work stopped on December 15, so the wider P lane-crossing
+  section is the next place to qualify the worker.
 
 - [WAIT] Extend standard batch monitoring to Jobs rejected before Pod creation. Cover
   `FailedCreate`, quota admission, bounded no-Pod waits, and intentional suspension. Preserve
@@ -1175,7 +1176,7 @@ done.
     already holds. Preserve the hash checks and the comparison-scene order. The current
     prepared scenes have 157 files each, so an archive would save about 9 of their 42 to 61
     seconds. Wait: a guarded run that stages a large tree. The B North DA3 and PaGeR comparison
-    waits on our viewer review.
+    ended on December 15, so no large tree is due now.
     [Record](../tmp/tasks/splat/startup-io-1213/README.md#staging-copy-on-cpu)
 
 - [x] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
@@ -1292,7 +1293,8 @@ done.
   verified leaves. Parameterize workers, leaf size, overlap, limits and deadlines. Reuse shared
   node health and local scratch. The current native command retains leaf models in memory until
   all workers finish. Avoid losing those results to a job deadline. Wait: a representative
-  capture for qualification, such as the B North full-video item above, which needs this mode.
+  capture for qualification. The B North full-video item stopped on December 15, and each P
+  lane-crossing section fits one mapping Job.
 
 - [WAIT] Qualify native Dagster video 3DGS workers and activate the scaffold. Build and verify
   the code-location image. Measure planning memory before enabling the sensors. Select one
