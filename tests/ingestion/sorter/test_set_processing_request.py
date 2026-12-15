@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from ingestion.sorter.gps_assignment_sets import GpsAssignmentSettings
+from ingestion.sorter.gps.assignment_sets import GpsAssignmentSettings
 from ingestion.sorter.models import SorterOutputPaths
 from ingestion.sorter import sort_unsorted_media_by_block as entrypoint
-from ingestion.sorter.run_outputs import SorterRunOutputs
+from ingestion.sorter.reports.run_outputs import SorterRunOutputs
 
 
 def test_entrypoint_passes_one_request_with_resolved_run_state(

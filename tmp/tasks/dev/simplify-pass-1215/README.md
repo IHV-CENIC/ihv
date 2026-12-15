@@ -116,6 +116,12 @@ the decision it needs.
 21. [SKIP] Split `ingestion/odm/direct/` (40 files) into batch, retry, and orthophoto folders.
     Blocker: the December 12 split made this folder, and the operations image stages
     `big_sets_tick.py` from it by path.
+22. [x] Split `ingestion/sorter/` (41 flat files) by stage (slice 7). `scan/` holds the 7
+        discovery and inventory modules, `gps/` the 5 GPS modules, `set_dates/` the 3 set-date
+        modules, and `reports/` the 11 record and report modules. The run entry point and the
+        shared modules stay at the top. Two tools that the sorter never runs moved to their
+        owners: `postgis_boundaries.py` to `ingestion/spatial/` and
+        `build_i360_embedded_table.py` to `ingestion/media/`.
 
 ### Deletion candidates (need our approval)
 
@@ -171,6 +177,14 @@ the decision it needs.
   Dagster image list names the whole `ingestion/intake/` folder. Dagster asset names stay the
   same. 8,966 main tests, 309 Dagster tests, and the Mypy gate passed.
 
+- Slice 7: `dev.tools.move_paths` moved the 28 modules and 19 tests and rewrote 64 files. It
+  does not rewrite relative imports, so `gps/assignment_sets.py` needed its four `from .`
+  imports made absolute by hand. A test that reads the run module's import lines needed the new
+  names. The CronJob and the manual Job still run
+  `ingestion.sorter.sort_unsorted_media_by_block`, which stays in place, so the live manifests
+  stay valid. The sorter image list names the moved files, and the build-context test imports
+  the entry module from the staged list.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -182,4 +196,7 @@ the decision it needs.
   images, and in the four Mac payloads that stage `common/values/time_helpers.py`. The results
   stay the same, so no image or Mac payload needs a rebuild before its next routine one.
 - Dagster (slice 6): the image copies the moved intake modules from their new paths.
+- sort-unsorted and Dagster (slice 7): both images copy the moved sorter modules from their new
+  paths, and their build checks test for `ingestion/sorter/scan/discovery_policy.py`. The run
+  stays the same, so neither image needs a rebuild before its next routine one.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

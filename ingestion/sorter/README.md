@@ -92,7 +92,7 @@ Expanded ExifTool reads request only GPS tags instead of the full Insta360 telem
 
 Before the sorter runs, it queries only `vineyard_block` rows directly from the live PostGIS
 `gis.map_catalog_boundaries` table. The source and type filter stay fixed, and no KMZ argument
-can replace them. The `ingestion.sorter.postgis_boundaries` module remains an explicit export
+can replace them. The `ingestion.spatial.postgis_boundaries` module remains an explicit export
 utility for archive/interchange work. It is not part of the sorter runtime.
 
 ## Insta360 Timed Metadata and Accelerometer Extraction
@@ -165,7 +165,7 @@ a nightly run.
 To regenerate the summarized field catalog from the checked-in dumps:
 
 ```bash
-./.venv/bin/python ingestion/sorter/build_i360_embedded_table.py
+./.venv/bin/python ingestion/media/build_i360_embedded_table.py
 ```
 
 That command updates `metadata/I360_EMBEDDED.csv`. It does not extract media. It does not
@@ -235,9 +235,9 @@ Internally, four modules own S3 access:
 
 - `s3_media_localization` owns virtual-path conversion, object-key construction, download
   retries, and temporary staging cleanup.
-- `gps_localization` owns only per-file and folder-sidecar point discovery. Sorter
-  orchestration, inventory, and GPS media analysis therefore import S3 staging directly, and
-  GPS parsing never becomes a compatibility surface.
+- `ingestion.sorter.gps.localization` owns only per-file and folder-sidecar point discovery.
+  Sorter orchestration, inventory, and GPS media analysis therefore import S3 staging directly,
+  and GPS parsing never becomes a compatibility surface.
 - `runtime_s3` filters the raw inventory and builds only the sorter input context.
 
 Repository-wide `common.s3.cli` owns AWS executable/endpoint selection, checked JSON decoding,
@@ -259,7 +259,7 @@ Each set entry includes:
 - M3M waypoint-1 status for M3M folder sets
 - GPS seam hints when a folder set spans non-adjacent block regions
 
-The `set_report_gps_seam.py` module owns complete hard block-transition summaries. Boundary
+The `reports/gps_seam.py` module owns complete hard block-transition summaries. Boundary
 indexes, strongest-pair selection, and evidence projection stay private. Timestamp gaps and GPS
 jumps retain independent measurements, winning pairs, report fields, and one-decimal values.
 Focused tests cover unknown assignments, ties, missing files, and complete seam payloads.
@@ -285,6 +285,9 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
 
 ## Package Structure
 
+The top level holds the run entry point and the modules that more than one stage uses. Four
+subpackages hold the stages of one run: `scan/`, `gps/`, `set_dates/`, and `reports/`.
+
 - `sort_unsorted_media_by_block.py`: CLI entrypoint and the steps of one run: run setup and
   path validation, the PostGIS block context, inventory preparation, set discovery, and
   ExifTool/GPS settings
@@ -293,31 +296,32 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
 
 - `runtime_s3.py`: sorter-specific S3 inventory filtering and input-context construction
 
-- `run_outputs.py`: report output and progress for one run. Setup binds paths and source state
-  once. Startup loads the prior report before text output. This owner constructs heartbeats and
-  JSON payloads from run state. Discovery, per-set progress and final writes share its
-  lifecycle. `reporting_io.py` keeps plaintext headers, set appends and change summaries
-
 - `set_processing.py`: complete fresh, reused, and failed set execution. Its typed request
   binds one output owner for report appends, counters, and heartbeats
 
-- `scan_discovery_local.py`, `scan_discovery_s3.py`, `scan_discovery_policy.py`,
-  `scan_discovery_media.py`, `scan_discovery_i360.py`, `scan_inventory.py`, and
-  `scan_inventory_reports.py`: direct filesystem/S3 traversal and shared source
-  filtering/routing/set limits. The policy owns media grouping and source-specific set
-  construction. The media owner supplies shared suffixes and collection. I360 capture grouping
-  and LRV proxy naming remain separate. The policy builds Mini timestamp and M3M folder sets.
-  They own generic set construction, inventory snapshots, and inventory report payloads.
-  Filesystem snapshots use the repository time owner and retain their persisted `+00:00` mtime
+- `set_reuse.py`: unchanged-set reuse. Reused-record timestamps use the repository time owner
+  with an explicit offset. Persisted GPS-assignment versions reuse repository invalid-as-zero
+  integer coercion, and refresh decisions stay in the sorter
+
+- `models.py`: shared dataclasses and report models. `field_extraction.py`,
+  `media_analysis.py`, and `s3_media_localization.py` hold safe payload field access, media
+  analysis, and temporary local copies of S3 media for the stages below
+
+- `scan/`: direct filesystem/S3 traversal and shared source filtering/routing/set limits.
+  `discovery_local.py` and `discovery_s3.py` traverse one transport each. `discovery_policy.py`
+  owns media grouping and source-specific set construction, including Mini timestamp and M3M
+  folder sets. `discovery_media.py` supplies shared suffixes and collection.
+  `discovery_i360.py` keeps I360 capture grouping and LRV proxy naming. `inventory.py` and
+  `inventory_reports.py` own inventory snapshots and inventory report payloads. Filesystem
+  snapshots use the repository time owner and retain their persisted `+00:00` mtime
   representation
 
-- `gps_sidecar.py` and `gps_localization.py` find sidecar files on local storage and S3. The
+- `gps/`: `sidecar.py` and `localization.py` find sidecar files on local storage and S3. The
   shared `ingestion/gps/` package validates coordinates and parses CSV, GPX, and SRT. Its GPX
-  parser uses the GIS XML local-name helper.
-
-- `gps_exiftool.py` runs bounded ExifTool commands and selects usable tracks.
-  `ingestion/gps/gps_exiftool_parsing.py` parses compact and expanded GPS text and samples the
-  resulting points.
+  parser uses the GIS XML local-name helper. `exiftool.py` runs bounded ExifTool commands and
+  selects usable tracks. `ingestion/gps/gps_exiftool_parsing.py` parses compact and expanded
+  GPS text and samples the resulting points. `assignment.py` and `assignment_sets.py` assign
+  one file and one set to a block
 
 - `ingestion/spatial/block_polygon_lookup.py` and `ingestion/spatial/block_hit_summaries.py`:
   direct polygon containment/bounds and block-hit counting/ranking/report contracts.
@@ -326,38 +330,37 @@ entries. Detail lines cover only meaningful scan discrepancies such as date conf
   `common.values.geographic_distance` module supplies the shared unit-selected Haversine
   calculation that this traversal and seam analysis use
 
-- remaining `gps_*` modules: GPS sampling, sidecar handling, and block assignment
+- `set_dates/`: set-date candidate collection (`candidates.py`), metadata cache bookkeeping
+  (`cache.py`), metadata resolution, and final date-provenance records (`resolution.py`). Cache
+  updates reuse the repository time owner while retaining their explicit `+00:00` timestamps
 
-- `set_date_*.py` modules: set-date candidate collection, metadata cache bookkeeping, metadata
-  resolution, and final date-provenance records. Cache updates reuse the repository time owner
-  while retaining their explicit `+00:00` timestamps
-
-- `set_reports.py`: complete successful-set records with private block-mix decisions,
+- `reports/set_record.py`: complete successful-set records with private block-mix decisions,
   destinations, and file/point chunks. Unknown-block, tie, percentage, waypoint, and position
   policy stay with this complete owner.
 
-- Remaining `set_report_*.py` and `set_reuse.py`: shared record defaults, failure records,
-  nearest-block display, GPS seam analysis, and unchanged-set reuse. Reused-record timestamps
-  share that same explicit-offset owner. Persisted GPS-assignment versions reuse repository
-  invalid-as-zero integer coercion, and refresh decisions stay in the sorter
+- `reports/records.py`, `failures.py`, `nearest.py`, `ranges.py`, and `gps_seam.py`: shared
+  record defaults, failure records, nearest-block display, value-range compression, and GPS
+  seam analysis
 
-- `reporting*.py` and `report_section_*.py`: text/JSON report assembly, paths, progress and
-  plaintext output writes, and focused report-section renderers. These modules reuse canonical
-  JSON persistence directly from `common.io.json_helpers`. Current report and heartbeat
-  timestamps reuse the repository time owner
-
-- `build_i360_embedded_table.py`: complete metadata catalog construction from sampled dumps.
-  Private field records bind counts, first nonempty samples, and group tie order through row
-  projection. Category, format, scope, and descriptions stay private. The description table is
-  reused across rows. The command regenerates `metadata/I360_EMBEDDED.csv`.
-
-- `models.py`: shared dataclasses and report models
+- `reports/run_outputs.py`: report output and progress for one run. Setup binds paths and
+  source state once. Startup loads the prior report before text output. This owner constructs
+  heartbeats and JSON payloads from run state. Discovery, per-set progress and final writes
+  share its lifecycle. `paths.py` resolves report paths and dates. `plaintext.py` and
+  `plaintext_chunks.py` render the text report, and `plaintext_file.py` keeps plaintext
+  headers, set appends and change summaries. These modules reuse canonical JSON persistence
+  directly from `common.io.json_helpers`. Current report and heartbeat timestamps reuse the
+  repository time owner
 
 Recent docstring passes expanded the `set_*` helpers. Module and function docs now explain the
 date-candidate collection/cache flow and the non-adjacent block seam analysis. This README is
 not the only reference.
 
-The i360 catalog builder owns scanning, bound observations, complete rows, and CSV writing.
+The i360 catalog builder, `ingestion/media/build_i360_embedded_table.py`, is not part of the
+sorter run. It owns scanning, bound observations, complete rows, and CSV writing. Private field
+records bind counts, first nonempty samples, and group tie order through row projection.
+Category, format, scope, and descriptions stay private, and one description table serves all
+rows. The command regenerates `metadata/I360_EMBEDDED.csv`.
+
 ExifTool acquisition owns command construction, track selection, filesystem choice, timeouts,
 and subprocess diagnostics. Shared text parsing retains its separate owner.
 
@@ -365,7 +368,7 @@ Compact and expanded text parsing has its own focused regression suite. Parser s
 coordinate rejection therefore do not obscure those runtime contracts. The same pass also
 expands the shared sorter dataclass contracts in `models.py`. Record fields now carry
 documentation where discovery, reporting, and runtime layers exchange them. The same set-date
-slice now documents the `SetDateInfo` record in `set_date_resolution.py`. The final date
+slice now documents the `SetDateInfo` record in `set_dates/resolution.py`. The final date
 provenance payload therefore has a description at the type boundary, not only at its assembly
 site.
 
@@ -376,31 +379,31 @@ README into an API reference.
 
 Focused coverage lives in:
 
-- `tests/ingestion/sorter/test_gps_seam_detection.py`
-- `tests/ingestion/sorter/test_gps_exiftool.py`
+- `tests/ingestion/sorter/reports/test_gps_seam.py`
+- `tests/ingestion/sorter/gps/test_exiftool.py`
 - `tests/ingestion/gps/test_gps_exiftool_parsing.py`
-- `tests/ingestion/sorter/test_gps_sidecar.py`
-- `tests/ingestion/sorter/test_reporting_failures.py`
-- `tests/ingestion/sorter/test_reporting_helpers.py`
-- `tests/ingestion/sorter/test_reporting_payload.py`
-- `tests/ingestion/sorter/test_reporting_paths.py`
-- `tests/ingestion/sorter/test_reporting_records.py`
-- `tests/ingestion/sorter/test_reporting_rendering.py`
+- `tests/ingestion/sorter/gps/test_sidecar.py`
+- `tests/ingestion/sorter/reports/test_failures.py`
+- `tests/ingestion/sorter/reports/test_helpers.py`
+- `tests/ingestion/sorter/reports/test_payload.py`
+- `tests/ingestion/sorter/reports/test_paths.py`
+- `tests/ingestion/sorter/reports/test_records.py`
+- `tests/ingestion/sorter/reports/test_plaintext.py`
 - `tests/ingestion/sorter/test_runtime.py`
 
 Run the focused suite with:
 
 ```bash
-./.venv/bin/python -m pytest tests/ingestion/sorter/test_gps_seam_detection.py \
-  tests/ingestion/sorter/test_gps_exiftool.py \
+./.venv/bin/python -m pytest tests/ingestion/sorter/reports/test_gps_seam.py \
+  tests/ingestion/sorter/gps/test_exiftool.py \
   tests/ingestion/gps/test_gps_exiftool_parsing.py \
-  tests/ingestion/sorter/test_gps_sidecar.py \
-  tests/ingestion/sorter/test_reporting_failures.py \
-  tests/ingestion/sorter/test_reporting_helpers.py \
-  tests/ingestion/sorter/test_reporting_payload.py \
-  tests/ingestion/sorter/test_reporting_paths.py \
-  tests/ingestion/sorter/test_reporting_records.py \
-  tests/ingestion/sorter/test_reporting_rendering.py \
+  tests/ingestion/sorter/gps/test_sidecar.py \
+  tests/ingestion/sorter/reports/test_failures.py \
+  tests/ingestion/sorter/reports/test_helpers.py \
+  tests/ingestion/sorter/reports/test_payload.py \
+  tests/ingestion/sorter/reports/test_paths.py \
+  tests/ingestion/sorter/reports/test_records.py \
+  tests/ingestion/sorter/reports/test_plaintext.py \
   tests/ingestion/sorter/test_runtime.py
 ```
 
@@ -408,6 +411,6 @@ Run the focused suite with:
 comparison, and refresh policy. Older GPS reports retain their sidecar and nearest-block
 refresh rules.
 
-`gps_assignment_sets.py` owns set-level sidecar loading, alignment, metadata sampling, and
-projection. Per-file block assignment stays in `gps_assignment.py`. Metadata replaces a sidecar
+`gps/assignment_sets.py` owns set-level sidecar loading, alignment, metadata sampling, and
+projection. Per-file block assignment stays in `gps/assignment.py`. Metadata replaces a sidecar
 assignment only when it resolves a block or supplies GPS points.

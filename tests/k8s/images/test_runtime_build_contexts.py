@@ -234,7 +234,7 @@ def _assert_copy_sources_staged(
         (
             "sorter",
             "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
-            "ingestion/sorter/scan_discovery_policy.py",
+            "ingestion/sorter/scan/discovery_policy.py",
         ),
         pytest.param(
             "sorter",

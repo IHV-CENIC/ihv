@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ingestion.sorter import set_reuse
-from ingestion.sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
+from ingestion.sorter.reports.records import GPS_ASSIGNMENT_REPORT_VERSION
 
 
 def _fingerprint_with_entries(*paths: str) -> dict[str, object]:

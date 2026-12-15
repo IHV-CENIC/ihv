@@ -10,7 +10,7 @@ import argparse
 from collections.abc import Sequence
 from pathlib import Path
 
-from ingestion.sorter.reporting_paths import current_report_date
+from ingestion.sorter.reports.paths import current_report_date
 
 
 def default_unsorted_root(repo_root: Path) -> Path:

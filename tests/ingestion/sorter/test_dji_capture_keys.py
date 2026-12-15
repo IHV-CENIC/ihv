@@ -47,7 +47,7 @@ def test_map_intake_uses_the_sorter_owner_without_a_compatibility_module() -> No
     map_source = (REPO_ROOT / "ingestion/intake/unsorted/grouping.py").read_text(
         encoding="utf-8"
     )
-    sorter_source = (REPO_ROOT / "ingestion/sorter/scan_discovery_policy.py").read_text(
+    sorter_source = (REPO_ROOT / "ingestion/sorter/scan/discovery_policy.py").read_text(
         encoding="utf-8"
     )
 

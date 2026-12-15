@@ -2,6 +2,11 @@
 
 ## 2026-12-15
 
+- `ingestion/sorter/` has four stage folders: `scan/` for discovery and inventory, `gps/` for
+  GPS evidence, `set_dates/` for set-date resolution, and `reports/` for set records and run
+  reports. The run entry point and the shared modules stay at the top, so the CronJob command
+  stays the same. The PostGIS boundary export moved to `ingestion/spatial/`, and the i360
+  field-catalog builder moved to `ingestion/media/`.
 - `ingestion/intake/` has two role folders. `intake/unsorted/` holds the 18 unsorted intake
   modules, with `unsorted/report.py` as the entry point, and `intake/split_candidates/` holds
   the 4 split-candidate modules. The set classifiers and source grouping stay at the top of

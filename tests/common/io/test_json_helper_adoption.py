@@ -107,7 +107,7 @@ REPOSITORY_OBJECT_DOCUMENT_READERS = (
     "sensors/purpleair/historical/verify.py",
     "sensors/dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
     "ingestion/sensors/merge_backfill_reports.py",
-    "ingestion/sorter/scan_inventory_reports.py",
+    "ingestion/sorter/scan/inventory_reports.py",
     "storage/scripts/preupload/preupload_reconcile_sorted_plan.py",
     "storage/scripts/preupload/preupload_reconcile_unsorted_report.py",
 )
@@ -119,7 +119,7 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "sensors/dashboard/thingsboard/thingsboard_generated_dashboard_export.py",
     "sensors/thingsboard/rule_chains/command.py",
     "ingestion/media/i360_metadata_attachment.py",
-    "ingestion/sorter/run_outputs.py",
+    "ingestion/sorter/reports/run_outputs.py",
     "k8s/failure_logging/k8s_failure_bundle_artifacts.py",
     "k8s/failure_logging/k8s_failure_capture.py",
     "storage/scripts/preupload/reconcile_backup_before_upload.py",

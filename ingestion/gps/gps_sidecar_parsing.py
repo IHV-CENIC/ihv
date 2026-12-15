@@ -1,7 +1,7 @@
 """Parse supported GPS sidecar formats into longitude/latitude points.
 
 This module owns CSV, GPX, and DJI-style SRT text and file parsing. Sidecar discovery and
-ranking live in :mod:`ingestion.sorter.gps_sidecar`; coordinate validation lives in
+ranking live in :mod:`ingestion.sorter.gps.sidecar`; coordinate validation lives in
 :mod:`ingestion.gps.gps_coordinates`.
 """
 

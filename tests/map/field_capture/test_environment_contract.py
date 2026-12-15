@@ -271,7 +271,7 @@ def test_live_catalog_uses_only_canonical_postgres_settings(monkeypatch) -> None
 def test_sorter_boundary_export_uses_only_canonical_postgres_settings(monkeypatch) -> None:
     """Keep sorter boundary export aligned with the deployed Postgres contract."""
 
-    module = import_module("ingestion.sorter.postgis_boundaries")
+    module = import_module("ingestion.spatial.postgis_boundaries")
     captured: dict[str, object] = {}
     connection = object()
     monkeypatch.setitem(
@@ -338,7 +338,7 @@ def test_map_owned_environment_readers_do_not_restore_generic_aliases() -> None:
             "PGUSER",
             "PGPASSWORD",
         ),
-        "ingestion/sorter/postgis_boundaries.py": (
+        "ingestion/spatial/postgis_boundaries.py": (
             "PGHOST",
             "PGPORT",
             "PGDATABASE",

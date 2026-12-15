@@ -25,17 +25,17 @@ import sys
 from typing import Any
 
 from ingestion.catalog.live.postgis_reference import load_postgis_block_polygons
-from ingestion.sorter.gps_assignment_sets import GpsAssignmentSettings
+from ingestion.sorter.gps.assignment_sets import GpsAssignmentSettings
 from ingestion.sorter.models import MediaSet, S3Context, SorterInputContext
-from ingestion.sorter.reporting_paths import build_source_payload, resolve_output_paths
-from ingestion.sorter.run_outputs import SorterRunOutputs
+from ingestion.sorter.reports.paths import build_source_payload, resolve_output_paths
+from ingestion.sorter.reports.run_outputs import SorterRunOutputs
 from ingestion.sorter.runtime_s3 import resolve_sorter_input_context
 from ingestion.sorter.s3_media_localization import s3_key_from_rel
-from ingestion.sorter.scan_discovery_local import discover_local_media_sets
-from ingestion.sorter.scan_discovery_s3 import discover_s3_media_sets
-from ingestion.sorter.scan_inventory import build_local_inventory, build_s3_inventory
-from ingestion.sorter.scan_inventory_reports import build_inventory_tree, diff_inventory
-from ingestion.sorter.set_date_cache import load_media_metadata_cache
+from ingestion.sorter.scan.discovery_local import discover_local_media_sets
+from ingestion.sorter.scan.discovery_s3 import discover_s3_media_sets
+from ingestion.sorter.scan.inventory import build_local_inventory, build_s3_inventory
+from ingestion.sorter.scan.inventory_reports import build_inventory_tree, diff_inventory
+from ingestion.sorter.set_dates.cache import load_media_metadata_cache
 from ingestion.sorter.set_processing import (
     SorterSetProcessingRequest,
     process_discovered_sets,

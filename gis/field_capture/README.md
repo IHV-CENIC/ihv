@@ -21,7 +21,7 @@
 - `drone_schedule_inputs.json` is the cached planning payload for the field-capture notes.
 
 - `metadata_dumps/` stores the checked-in ExifTool and ffprobe samples for the planning helper
-  and `ingestion/sorter/build_i360_embedded_table.py`. The sample paths use the repo-relative
+  and `ingestion/media/build_i360_embedded_table.py`. The sample paths use the repo-relative
   canonical `splat/s3-mount/ihv-cenic/...` naming so derived tables stay machine-agnostic.
 
 - `roundtrip/` stores historical KML roundtrip validation artifacts that previously lived under

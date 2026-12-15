@@ -13,7 +13,7 @@ from ingestion.spatial.geojson_polygon_geometry import (
     polygon_groups_from_geojson,
 )
 from ingestion.spatial.spatial_kml import parse_kml_polygons
-from ingestion.sorter.postgis_boundaries import export_boundary_rows
+from ingestion.spatial.postgis_boundaries import export_boundary_rows
 
 OUTER_RING = [
     [-122.5, 38.5],
@@ -136,7 +136,7 @@ def test_boundary_owners_keep_current_runtime_directly_on_postgis() -> None:
     owners = {
         "sorter_cli": "ingestion/sorter/sorter_cli.py",
         "sorter_run": "ingestion/sorter/sort_unsorted_media_by_block.py",
-        "postgis_export": "ingestion/sorter/postgis_boundaries.py",
+        "postgis_export": "ingestion/spatial/postgis_boundaries.py",
         "postgis_reference": "ingestion/catalog/live/postgis_reference.py",
         "geojson_geometry": "ingestion/spatial/geojson_polygon_geometry.py",
         "ugcs_summary": "gis/ugcs/extract_route_summaries.py",

@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from ingestion.sorter import gps_localization, s3_media_localization as localization
+from ingestion.sorter.gps import localization as gps_localization
+from ingestion.sorter import s3_media_localization as localization
 from ingestion.sorter.models import S3Context
 
 

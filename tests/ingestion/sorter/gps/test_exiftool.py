@@ -1,0 +1,345 @@
+"""ExifTool command policy, runtime, LRV, and path-selection regressions."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+from ingestion.sorter.gps import exiftool
+from ingestion.sorter.scan.discovery_media import VIDEO_EXTS
+from tests.support.subprocess_test_support import (
+    RecordingTextCommandRunner,
+    SequencedTextCommandRunner,
+    TextCommandResult,
+)
+
+
+def test_exiftool_exposes_complete_extraction_without_policy_forwarders() -> None:
+    """Keep command construction and track selection private to extraction."""
+    assert exiftool.__all__ == [
+        "exiftool_points",
+        "insv_lrv_proxy",
+    ]
+    runtime_source = Path(exiftool.__file__).read_text(encoding="utf-8")
+    assert "_gps_exiftool_parsing.parse_exiftool_latlon_lines" in runtime_source
+    assert "_gps_exiftool_parsing.parse_insta360_embedded_gps_text" in runtime_source
+
+
+def test_exiftool_track_policy_builds_commands_and_selects_usable_output() -> None:
+    """Cover compact/expanded commands, accepted warnings, and track preference directly."""
+
+    media_file = Path("VID_20260107_120100_00_023.insv")
+    compact_command = exiftool._compact_gps_command(
+        "exiftool",
+        media_file,
+        embedded_track=True,
+    )
+    expanded_command = exiftool._expanded_insta360_gps_command("exiftool", media_file)
+    warning_process = subprocess.CompletedProcess(
+        compact_command,
+        1,
+        stdout="38.5001,-122.4001\n",
+        stderr="minor warning",
+    )
+    failed_process = subprocess.CompletedProcess(
+        compact_command,
+        2,
+        stdout="ignored",
+        stderr="failure",
+    )
+    compact_points = [(-122.4001, 38.5001)]
+    expanded_points = [(-122.4001, 38.5001), (-122.4002, 38.5002)]
+
+    assert compact_command == [
+        "exiftool",
+        "-ee",
+        "-n",
+        "-GPSLatitude",
+        "-GPSLongitude",
+        "-p",
+        "$GPSLatitude,$GPSLongitude",
+        str(media_file),
+    ]
+    assert expanded_command[-3:] == ["-GPSLatitude", "-GPSLongitude", str(media_file)]
+    assert exiftool._usable_stdout(warning_process) == "38.5001,-122.4001\n"
+    assert exiftool._usable_stdout(failed_process) is None
+    assert exiftool._usable_stdout(None) is None
+    assert exiftool._needs_expanded_insta360_track(media_file)
+    assert not exiftool._needs_expanded_insta360_track(Path("DJI_0001.mp4"))
+    assert exiftool._prefer_more_complete_track(compact_points, expanded_points) is (
+        expanded_points
+    )
+    assert exiftool._prefer_more_complete_track(compact_points, compact_points[:]) is (
+        compact_points
+    )
+
+
+def test_exiftool_uses_discovery_video_extensions_for_mini_lrf(
+    monkeypatch,
+) -> None:
+    """Treat Mini LRF files as videos through the shared discovery suffix owner."""
+    lrf_file = Path("DJI_20260325150238_0001.LRF")
+    runner = RecordingTextCommandRunner(stdout="38.5001,-122.4001\n")
+    monkeypatch.setattr(exiftool, "run_text_command", runner)
+
+    points = exiftool.exiftool_points("exiftool", lrf_file, sample_every=1, max_points=0)
+
+    assert ".lrf" in VIDEO_EXTS
+    assert points == [(-122.4001, 38.5001)]
+    assert runner.calls[0].args == [
+        "exiftool",
+        "-ee",
+        "-n",
+        "-GPSLatitude",
+        "-GPSLongitude",
+        "-p",
+        "$GPSLatitude,$GPSLongitude",
+        str(lrf_file),
+    ]
+
+
+def test_exiftool_points_keeps_video_gps_points_when_exiftool_warns(monkeypatch) -> None:
+    """Keep parsed video GPS points even when ExifTool returns a warning exit code."""
+    video_file = Path("DJI_202510021649_002.mp4")
+    runner = RecordingTextCommandRunner(
+        returncode=1,
+        stdout="38.5001,-122.4001\n38.5002,-122.4002\n",
+        stderr="Warning: embedded GPS track is partial\n",
+    )
+    monkeypatch.setattr(exiftool, "run_text_command", runner)
+
+    points = exiftool.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
+
+    assert points == [(-122.4001, 38.5001), (-122.4002, 38.5002)]
+    assert runner.calls[0].args == [
+        "exiftool",
+        "-ee",
+        "-n",
+        "-GPSLatitude",
+        "-GPSLongitude",
+        "-p",
+        "$GPSLatitude,$GPSLongitude",
+        str(video_file),
+    ]
+
+
+def test_exiftool_points_falls_back_to_expanded_insta360_output(monkeypatch) -> None:
+    """Use expanded ExifTool output when compact latitude/longitude output is empty."""
+    video_file = Path("VID_20260107_120100_00_023.insv")
+    runner = SequencedTextCommandRunner(
+        [
+            TextCommandResult(1, "", "no compact GPS"),
+            TextCommandResult(
+                1,
+                "GPS Date/Time                   : 2026:01:07 21:01:01.4Z\n"
+                "GPS Latitude                    : 38 deg 27' 21.23\" N\n"
+                "GPS Longitude                   : 122 deg 53' 47.77\" W\n",
+                "minor warning",
+            ),
+        ]
+    )
+
+    monkeypatch.setattr(exiftool, "run_text_command", runner)
+
+    points = exiftool.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
+
+    assert points == [pytest.approx((-122.89660277777778, 38.45589722222222))]
+    assert [call.args for call in runner.calls] == [
+        [
+            "exiftool",
+            "-ee",
+            "-n",
+            "-GPSLatitude",
+            "-GPSLongitude",
+            "-p",
+            "$GPSLatitude,$GPSLongitude",
+            str(video_file),
+        ],
+        [
+            "exiftool",
+            "-ee",
+            "-G3",
+            "-s",
+            "-a",
+            "-u",
+            "-GPSLatitude",
+            "-GPSLongitude",
+            str(video_file),
+        ],
+    ]
+
+
+def test_exiftool_points_prefers_expanded_insta360_track(monkeypatch) -> None:
+    """Prefer expanded Insta360 telemetry when compact output has only one point."""
+
+    video_file = Path("VID_20260107_120100_00_023.insv")
+    runner = SequencedTextCommandRunner(
+        [
+            TextCommandResult(
+                0,
+                "38.4558966666667,-122.896601666667\n",
+                "",
+            ),
+            TextCommandResult(
+                0,
+                "GPS Date/Time                   : 2026:01:07 21:01:01.4Z\n"
+                "GPS Latitude                    : 38 deg 27' 21.23\" N\n"
+                "GPS Longitude                   : 122 deg 53' 47.77\" W\n"
+                "GPS Date/Time                   : 2026:01:07 21:01:01.5Z\n"
+                "GPS Latitude                    : 38 deg 27' 21.25\" N\n"
+                "GPS Longitude                   : 122 deg 53' 47.75\" W\n",
+                "",
+            ),
+        ]
+    )
+
+    monkeypatch.setattr(exiftool, "run_text_command", runner)
+
+    points = exiftool.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
+
+    assert len(points) == 2
+    assert points[0] == pytest.approx((-122.89660277777778, 38.45589722222222))
+    assert points[1] == pytest.approx((-122.89659722222222, 38.45590277777778))
+    assert len(runner.calls) == 2
+
+
+def test_exiftool_points_omits_embedded_track_flag_for_stills(monkeypatch) -> None:
+    """Skip the embedded-track flag when extracting GPS points from still images."""
+    image_file = Path("frame_0001.jpg")
+    runner = RecordingTextCommandRunner(stdout="38.5001,-122.4001\n")
+    monkeypatch.setattr(exiftool, "run_text_command", runner)
+
+    points = exiftool.exiftool_points("exiftool", image_file, sample_every=1, max_points=0)
+
+    assert points == [(-122.4001, 38.5001)]
+    assert runner.calls[0].args == [
+        "exiftool",
+        "-n",
+        "-GPSLatitude",
+        "-GPSLongitude",
+        "-p",
+        "$GPSLatitude,$GPSLongitude",
+        str(image_file),
+    ]
+
+
+def test_insv_lrv_proxy_returns_lrv_when_present(tmp_path: Path) -> None:
+    """Resolve the `.lrv` proxy for an Insta360 `.insv` video when it exists."""
+    insv = tmp_path / "VID_20250826_120921_00_001.insv"
+    insv.write_bytes(b"")
+    lrv = tmp_path / "LRV_20250826_120921_01_001.lrv"
+    lrv.write_bytes(b"")
+
+    assert exiftool.insv_lrv_proxy(insv) == lrv
+
+
+def test_insv_lrv_proxy_resolves_segmented_insv_to_capture_proxy(tmp_path: Path) -> None:
+    """Resolve the capture-level LRV proxy for a segmented INSV filename."""
+    insv = tmp_path / "VID_20250826_120921_00_001-004.insv"
+    insv.write_bytes(b"")
+    lrv = tmp_path / "LRV_20250826_120921_01_001.lrv"
+    lrv.write_bytes(b"")
+
+    assert exiftool.insv_lrv_proxy(insv) == lrv
+
+
+def test_insv_lrv_proxy_does_not_restore_segmented_lrv_fallback(tmp_path: Path) -> None:
+    """Ignore the retired suffix-preserving LRV proxy name."""
+    insv = tmp_path / "VID_20250826_120921_00_001-004.insv"
+    insv.write_bytes(b"")
+    legacy_lrv = tmp_path / "LRV_20250826_120921_01_001-004.lrv"
+    legacy_lrv.write_bytes(b"")
+
+    assert exiftool.insv_lrv_proxy(insv) is None
+
+
+def test_insv_lrv_proxy_returns_none_when_lrv_missing(tmp_path: Path) -> None:
+    """Return `None` when the expected `.lrv` proxy file is absent."""
+    insv = tmp_path / "VID_20250826_120921_00_001.insv"
+    insv.write_bytes(b"")
+
+    assert exiftool.insv_lrv_proxy(insv) is None
+
+
+def test_insv_lrv_proxy_returns_none_for_non_vid_prefix(tmp_path: Path) -> None:
+    """Ignore `.insv` files whose naming pattern does not imply an `.lrv` proxy."""
+    insv = tmp_path / "CLIP_20250826_120921_00_001.insv"
+    insv.write_bytes(b"")
+
+    assert exiftool.insv_lrv_proxy(insv) is None
+
+
+def test_exiftool_points_uses_lrv_proxy_for_insv_on_network_path(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """For .insv on a network path, ExifTool reads the .lrv proxy, not the .insv."""
+    insv = tmp_path / "VID_20250826_120921_00_001.insv"
+    insv.write_bytes(b"\x00fake insv data")
+    lrv = tmp_path / "LRV_20250826_120921_01_001.lrv"
+    lrv.write_bytes(b"\x00fake lrv data")
+    runner = RecordingTextCommandRunner(stdout="38.5001,-122.4001\n")
+    monkeypatch.setattr(exiftool, "run_text_command", runner)
+    monkeypatch.setattr(exiftool, "_is_network_path", lambda _path: True)
+
+    points = exiftool.exiftool_points("exiftool", insv, sample_every=1, max_points=0)
+
+    assert points == [(-122.4001, 38.5001)]
+    used_path = Path(runner.calls[0].args[-1])
+    assert used_path == lrv, "Should have used the .lrv proxy, not the .insv"
+
+
+def test_exiftool_points_returns_empty_when_exiftool_times_out(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    """Bound a stalled ExifTool process instead of blocking the sorter indefinitely."""
+    video_file = tmp_path / "VID_20250826_120921_00_001.insv"
+    video_file.write_bytes(b"\x00fake insv data")
+
+    def fake_run_text_command(
+        _args: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        """Raise the same exception as subprocess.run when its timeout expires."""
+        assert kwargs["timeout"] == 900.0
+        raise subprocess.TimeoutExpired("exiftool", 900.0)
+
+    monkeypatch.setattr(exiftool, "run_text_command", fake_run_text_command)
+    monkeypatch.setattr(exiftool, "_is_network_path", lambda _path: False)
+
+    assert exiftool.exiftool_points("exiftool", video_file, 1, 0) == []
+    assert "exiftool timed out after 900s" in capsys.readouterr().err
+
+
+def test_exiftool_points_does_not_copy_video_on_network_path(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Video files on network mounts are passed directly to ExifTool."""
+    video_file = tmp_path / "DJI_0001.mp4"
+    video_file.write_bytes(b"\x00fake video data")
+    runner = RecordingTextCommandRunner(stdout="38.5001,-122.4001\n")
+    monkeypatch.setattr(exiftool, "run_text_command", runner)
+    monkeypatch.setattr(exiftool, "_is_network_path", lambda _path: True)
+
+    points = exiftool.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
+
+    assert points == [(-122.4001, 38.5001)]
+    used_path = Path(runner.calls[0].args[-1])
+    assert used_path == video_file, "Network video should use the original path"
+
+
+def test_exiftool_points_skips_temp_copy_for_video_on_local_path(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Video files on local mounts are passed directly to ExifTool."""
+    video_file = tmp_path / "DJI_0001.mp4"
+    video_file.write_bytes(b"\x00fake video data")
+    runner = RecordingTextCommandRunner(stdout="38.5001,-122.4001\n")
+    monkeypatch.setattr(exiftool, "run_text_command", runner)
+    monkeypatch.setattr(exiftool, "_is_network_path", lambda _path: False)
+
+    points = exiftool.exiftool_points("exiftool", video_file, sample_every=1, max_points=0)
+
+    assert points == [(-122.4001, 38.5001)]
+    assert runner.calls[0].args[-1] == str(video_file), (
+        "Local video should use the original path"
+    )

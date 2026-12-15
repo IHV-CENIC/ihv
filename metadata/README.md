@@ -7,7 +7,7 @@ Reference data and vendor SDK archives for the Iron Horse Vineyard capture hardw
 ### Embedded metadata tables
 
 - `I360_EMBEDDED.csv`: embedded metadata extracted from Insta360 I360 camera files. The
-  [`ingestion/sorter/build_i360_embedded_table.py`](../ingestion/sorter/build_i360_embedded_table.py)
+  [`ingestion/media/build_i360_embedded_table.py`](../ingestion/media/build_i360_embedded_table.py)
   helper regenerates it from the checked-in `gis/field_capture/metadata_dumps/` samples and the
   field-planning notes in
   [`gis/_archive/Field Capture Schedule.md`](../gis/_archive/Field%20Capture%20Schedule.md).

@@ -51,7 +51,7 @@ injects errors, or depends on how its `with` blocks end keeps its own class.
 exits, consumer errors, partial sidecar staging, and GPS parser errors. Downloads use local
 test files.
 
-`ingestion/sorter/test_gps_sidecar.py` uses named format cases for SRT casing, short SRT
+`ingestion/sorter/gps/test_sidecar.py` uses named format cases for SRT casing, short SRT
 labels, short CSV headers, and GPX. Each case checks the complete ordered point list from a
 local sidecar.
 
@@ -188,10 +188,10 @@ family is easier to follow from the notes below than from one row for each part.
 | File                                                                             | Coverage area                                                                     |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `common/values/test_geographic_distance.py`                                      | shared unit-selected Haversine distance contract                                  |
-| `ingestion/sorter/test_gps_seam_detection.py`                                    | shared seam evidence selection and hard-transition owners                         |
-| `ingestion/sorter/test_gps_exiftool.py`                                          | shared ExifTool pass, subprocess, and track policy                                |
+| `ingestion/sorter/reports/test_gps_seam.py`                                      | shared seam evidence selection and hard-transition owners                         |
+| `ingestion/sorter/gps/test_exiftool.py`                                          | shared ExifTool pass, subprocess, and track policy                                |
 | `ingestion/gps/test_gps_exiftool_parsing.py`                                     | compact and expanded GPS text parser contracts                                    |
-| `ingestion/sorter/test_gps_sidecar.py`                                           | coordinate, sidecar format, and alignment owners                                  |
+| `ingestion/sorter/gps/test_sidecar.py`                                           | coordinate, sidecar format, and alignment owners                                  |
 | `gis/field_capture/test_analyze_drone_schedule_inputs.py`                        | direct block, cadence, and i360 planning owners                                   |
 | `sensors/inventory/test_compare_sensor_locations.py`                             | direct sensor-location comparison and CLI boundary                                |
 | `test_container_dependency_pins.py`                                              | reviewed container package and image versions                                     |
@@ -450,16 +450,16 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/dagster/production/test_surfaces.py`                                  | direct workflow and result-owner boundaries                                       |
 | `ingestion/dagster/production/test_pipeline.py`                                  | production wiring, run-config, and guidance                                       |
 | `ingestion/dagster/production/test_payloads.py`                                  | effectful production and smoke payload execution                                  |
-| `ingestion/sorter/test_reporting_failures.py`                                    | sorter failure records and retry continuation                                     |
-| `ingestion/sorter/test_reporting_helpers.py`                                     | direct report helper ownership and policy                                         |
-| `ingestion/sorter/test_reporting_paths.py`                                       | report path/date resolution and cache helpers                                     |
-| `ingestion/sorter/test_reporting_records.py`                                     | composed sorter set-report record behavior                                        |
-| `ingestion/sorter/test_reporting_rendering.py`                                   | sorter report line rendering helpers                                              |
+| `ingestion/sorter/reports/test_failures.py`                                      | sorter failure records and retry continuation                                     |
+| `ingestion/sorter/reports/test_helpers.py`                                       | direct report helper ownership and policy                                         |
+| `ingestion/sorter/reports/test_paths.py`                                         | report path/date resolution and cache helpers                                     |
+| `ingestion/sorter/reports/test_records.py`                                       | composed sorter set-report record behavior                                        |
+| `ingestion/sorter/reports/test_plaintext.py`                                     | sorter report line rendering helpers                                              |
 | `ingestion/sorter/test_runtime.py`                                               | sorter CLI and S3 runtime integration                                             |
 | `ingestion/sorter/test_dji_capture_keys.py`                                      | DJI capture-key owner and map boundary                                            |
-| `ingestion/sorter/test_scan_discovery_sources.py`                                | direct local/S3 traversal and set-routing ownership                               |
-| `ingestion/sorter/test_scan_discovery_i360.py`                                   | direct I360 capture and LRV discovery ownership                                   |
-| `ingestion/sorter/test_scan_inventory_reports.py`                                | inventory mtime, snapshot, and diff ownership                                     |
+| `ingestion/sorter/scan/test_discovery_sources.py`                                | direct local/S3 traversal and set-routing ownership                               |
+| `ingestion/sorter/scan/test_discovery_i360.py`                                   | direct I360 capture and LRV discovery ownership                                   |
+| `ingestion/sorter/scan/test_inventory_reports.py`                                | inventory mtime, snapshot, and diff ownership                                     |
 | `ingestion/sorter/test_sort_unsorted_launch_scripts.py`                          | sort-unsorted CronJob launcher regressions                                        |
 | `ingestion/scripts/test_sort_unsorted_trigger_launch.py`                         | sort-unsorted manual Job trigger regressions                                      |
 | `splat/scripts/test_common_sh_helpers.py`                                        | direct kubectl, Secret, storage, and RBAC owners                                  |

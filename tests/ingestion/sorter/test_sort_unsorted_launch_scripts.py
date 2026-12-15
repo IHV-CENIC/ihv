@@ -129,7 +129,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         template = (repo_root / "ingestion" / "sorter" / "k8s" / template_name).read_text(
             encoding="utf-8"
         )
-        assert "ingestion.sorter.postgis_boundaries" not in template
+        assert "ingestion.spatial.postgis_boundaries" not in template
         assert "--boundary-source" not in template
         assert "boundaries.kmz" not in template
         assert "GIS/BLOCKS" not in template

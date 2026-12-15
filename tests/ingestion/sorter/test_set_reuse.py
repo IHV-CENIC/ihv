@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ingestion.sorter.models import MediaSet
 from ingestion.sorter import set_reuse
-from ingestion.sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
+from ingestion.sorter.reports.records import GPS_ASSIGNMENT_REPORT_VERSION
 
 from tests.support.sorter_reporting_support import build_media_set
 

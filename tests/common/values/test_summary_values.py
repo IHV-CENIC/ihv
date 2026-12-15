@@ -12,7 +12,7 @@ from sensors.thingsboard.gdd import block_plan
 from sensors.thingsboard.gdd import ksts_archive_source
 from ingestion.review import review_table
 from common.values import summary_values
-from ingestion.sorter import report_section_chunks
+from ingestion.sorter.reports import plaintext_chunks as report_section_chunks
 
 
 MAP_COUNT_CONSUMERS = (

@@ -15,11 +15,11 @@ from typing import Any
 from common.values.numeric_values import int_or_default as _int_or_default
 from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
 from ingestion.spatial.block_hit_summaries import UNKNOWN_BLOCK
-from ingestion.sorter.gps_sidecar import SIDECAR_POINT_EXTS
+from ingestion.sorter.gps.sidecar import SIDECAR_POINT_EXTS
 from ingestion.sorter.models import MediaSet
-from ingestion.sorter.scan_discovery_i360 import i360_lrv_proxy_name
-from ingestion.sorter.scan_inventory import normalize_inventory_entry
-from ingestion.sorter.set_report_records import GPS_ASSIGNMENT_REPORT_VERSION
+from ingestion.sorter.scan.discovery_i360 import i360_lrv_proxy_name
+from ingestion.sorter.scan.inventory import normalize_inventory_entry
+from ingestion.sorter.reports.records import GPS_ASSIGNMENT_REPORT_VERSION
 from common.s3.object_metadata import normalize_s3_etag
 
 

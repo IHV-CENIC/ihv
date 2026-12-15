@@ -12,22 +12,24 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ingestion.sorter.gps_assignment_sets import GpsAssignmentSettings
+from ingestion.sorter.gps.assignment_sets import GpsAssignmentSettings
 from ingestion.sorter.models import MediaSet
-from ingestion.sorter.run_outputs import SorterRunOutputs
+from ingestion.sorter.reports.run_outputs import SorterRunOutputs
 from ingestion.sorter.set_reuse import reusable_set_record
 from ingestion.sorter.set_reuse import build_set_reuse_index
 from ingestion.sorter.set_reuse import build_inventory_path_index
 
-from ingestion.sorter.gps_assignment_sets import assign_media_set as _assign_media_set
-from ingestion.sorter.gps_localization import first_file_gps_point as _first_file_gps_point
+from ingestion.sorter.gps.assignment_sets import assign_media_set as _assign_media_set
+from ingestion.sorter.gps.localization import first_file_gps_point as _first_file_gps_point
 from ingestion.sorter.s3_media_localization import (
     ensure_s3_media_local as _ensure_s3_media_local,
     s3_key_from_rel as _s3_key_from_rel,
 )
-from ingestion.sorter.set_date_resolution import build_set_date_info as _build_set_date_info
-from ingestion.sorter.set_reports import build_set_report_record as _build_set_report_record
-from ingestion.sorter.set_report_failures import (
+from ingestion.sorter.set_dates.resolution import build_set_date_info as _build_set_date_info
+from ingestion.sorter.reports.set_record import (
+    build_set_report_record as _build_set_report_record,
+)
+from ingestion.sorter.reports.failures import (
     build_failed_set_report_record as _build_failed_set_report_record,
 )
 
