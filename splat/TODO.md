@@ -539,9 +539,15 @@ done.
   for review. From one close view, the native frames add no visible detail over the 1080p
   frames. More steps sharpen at the same size, and the dense arms look fullest, but one dense
   tile is 435 MB, too large for a cohort in a browser. We choose the 12,000-step profile with
-  the accepted schedule for the drone tiles now. Next, a middle arm (threshold 0.0012,
-  splitting until step 6,000) tests whether about three times the Gaussians keeps most of the
-  dense gain. [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
+  the accepted schedule for the drone tiles now. The middle arm (threshold 0.0012, splitting
+  until step 6,000) exports 771,529 Gaussians in 191 MB. Its LPIPS of 0.632 keeps three
+  quarters of the dense gain, and from the close view its plants look fuller than in the
+  12,000-step arm. It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016mid12k)
+  for review. The 435 MB dense tile failed to load in 2 of 3 tries in the browser. Next, find a
+  smaller export of the denser arms, such as fewer spherical harmonic bands or a compressed
+  format that the viewer can read, so that detailed tiles fit a cohort.
+  [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate

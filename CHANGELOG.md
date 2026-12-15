@@ -2,6 +2,13 @@
 
 ## 2026-12-15
 
+- Added the middle drone detail arm `pdetailx004y016mid12k` to the viewer. It trains the P July
+  24 core x004-y016 for 12,000 steps with a densification threshold of 0.0012 and splitting
+  until step 6,000, and exports 771,529 Gaussians in 191 MB. Its held-out LPIPS of 0.632 keeps
+  three quarters of the dense arm's gain over the 12,000-step arm, at 44% of the dense size.
+  The 435 MB dense tile failed to load in 2 of 3 browser tries, so the next step looks for a
+  smaller export of the denser arms.
+  [Detail record](tmp/tasks/splat/drone-detail-1215/README.md)
 - Added `bnorthi360mergedp2` to the viewer, the merge of all five trained windows of OpenSfM
   piece 2 of the B North July 13 whole video: about 2 minutes of the walk over 105 m, with
   458,409 Gaussians. It is the first merge with the drift fit. Bundle adjustment moved one
