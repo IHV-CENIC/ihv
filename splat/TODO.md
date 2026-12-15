@@ -212,8 +212,8 @@ done.
   - [WAIT] Add the four phases to the Dagster COLMAP phase chain when the plan has a patch
     spec. Dispatch them from `run_colmap_phase.sh`. Pass the held-out rule of the patch spec to
     the projection, so the screen reads each split and capture from the image name. Wait: on
-    December 15 we put the visual quality of the drone and i360 splats and one drone and i360
-    merge first.
+    December 15 we put visual quality first: a splat of a whole i360 video and more detail in
+    the drone splats.
     [Parked patch](../tmp/tasks/splat/ground-patch-stages-1214/dagster-wiring-parked/README.md)
   - [x] A yaw and pitch for each face in `splat_video_projection`, with a matching rig, and
         `--yaws` and `--pitches` in the i360 preparation CLI. A plan with the default faces
