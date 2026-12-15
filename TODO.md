@@ -569,8 +569,9 @@ done.
   the admins now has the end time. Wait for us to report the answer from the admins. If the
   stall returns, add its window to the note. It returned on West CephFS from about 02:00 UTC on
   December 15, after 32 of 318 West OSDs went down at 00:07 UTC with `PG_AVAILABILITY`. New
-  Pods on four West CephFS volumes wait on six nodes, and `ihv-mcp` has had no ready replica
-  since 02:01 UTC. The note has this window. Add its end time.
+  Pods on four West CephFS volumes waited on six nodes, and `ihv-mcp` had no ready replica from
+  02:01 to 06:08 UTC. The stall ended near 06:05 UTC, after `PG_AVAILABILITY` and the MDS
+  warnings cleared at 05:58 UTC. The note has the window and its end.
   [December 15 record](tmp/tasks/dev/west-ceph-osd-outage-1215/README.md)
   [Stall record](tmp/tasks/dev/influx-central-mount-1203/README.md#end-of-the-stall) and
   [note for the admins](tmp/tasks/dev/influx-central-mount-1203/nrp-admin-note.md) Blocker:

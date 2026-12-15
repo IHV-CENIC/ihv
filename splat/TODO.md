@@ -204,9 +204,8 @@ done.
         `ingestion/workflows/splat_ground_phases.py`. Each phase publishes a folder with a
         status file, and a rerun returns it. A hold or a failure keeps its work and reason in a
         `<phase>-held-<time>` or `<phase>-failed-<time>` folder.
-  - [WAIT] Qualify the phase runner on B North with the new `colmap-runner` image, from the
-    persisted mapping model and database. Wait: West CephFS mounts, which fail since the
-    December 15 OSD outage. [Outage](../tmp/tasks/dev/west-ceph-osd-outage-1215/README.md)
+  - [ ] Qualify the phase runner on B North with the new `colmap-runner` image, from the
+        persisted mapping model and database.
   - [WAIT] Add the four phases to the Dagster COLMAP phase chain when the plan has a patch
     spec. Dispatch them from `run_colmap_phase.sh`. Pass the held-out rule of the patch spec to
     the projection, so the screen reads each split and capture from the image name. Wait: on
