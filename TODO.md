@@ -361,6 +361,14 @@ done.
 
 ### Priority
 
+- [WAIT] Decide whether the CNPG `postgres` containers get an active-file estimate in the
+  memory alerts. On December 15 `IHVWorkloadMemoryCritical` fired for the ThingsBoard replica
+  `thingsboard-native-postgres-1`. Its working set was 91.6% of the 16 GiB limit, but its RSS
+  was 35 MiB and the estimate without active file cache was 6.0%. The September 9 incident kept
+  the critical rule on the full working set. Wait: our choice between the paired Kafka estimate
+  for these containers and the current rule.
+  [Audit](tmp/tasks/dev/alert-audit-1215b/README.md#decision-for-us)
+
 - [ ] Find why the Splat runtime layer test once saw macOS `._` metadata entries in the layer
       tar. The full suite at `acdc9b70` failed it once, and no later run could reproduce it.
       Next step: on the next failure, list the attributes of the stager output before the test
