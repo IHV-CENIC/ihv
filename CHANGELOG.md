@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-14
+## 2026-12-15
 
 - Added the `nextcloud-push` check to the Mac Studio archive watchdog. It reads the state of
   the one-way Nextcloud push. It fails on a failing run, such as one that found the desktop
@@ -8,8 +8,6 @@
   share has no sync, has not synced for 36 hours, or waits at the move cap. A sync that held
   server-only files keeps the check failing until the next sync of that share. The
   media-landing check and this check now share one timestamp-age helper.
-
-## 2026-12-15
 
 - The viewer catalog in the repo now equals the live catalog. Earlier releases built the viewer
   from catalog copies in `tmp/`, so the repo file lacked 31 of the 102 live entries. The
