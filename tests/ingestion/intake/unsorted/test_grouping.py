@@ -108,6 +108,4 @@ def test_grouping_consumers_use_the_direct_owner_without_a_path_facade() -> None
     assert not hasattr(grouping, "_parent_group_path")
     assert not hasattr(paths, "group_path")
     assert all("unsorted.grouping import" in source for source in consumer_sources)
-    assert all(
-        "unsorted.paths import group_path" not in source for source in consumer_sources
-    )
+    assert all("unsorted.paths import group_path" not in source for source in consumer_sources)
