@@ -691,6 +691,36 @@ export const directionTrials = {
       "Capture interval": "608.0–617.9 seconds",
     },
   },
+  pi360crossing592v1da350split6k12k: {
+    bytes: 276665682,
+    label: "i360 · walk after the lane crossing · DA3 0.50 · 640 px · 12k · split to 6k",
+    steps: "12,000",
+    psnr: "12.10",
+    ssim: "0.323",
+    size: "263.8",
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-16",
+    splatCreatedAt: "2026-12-16T22:57:48Z",
+    file: "data/experiments/pi360crossing592v1da350split6k12k-0abc5f7435b335e0529f0359cfc7c739f1b8afde47f526f4fe8548cc35c15c56.ply",
+    parameters:
+      "Ground-only walk after the lane crossing · DA3 Metric Large 0.50 · 640 px · 12k · split to 6k",
+    publication: "experiment",
+    description:
+      "The recipe of the flagged lane-crossing splat on a wider part of the same walk: 96 camera positions from 616.1 to 640.0 seconds, 342 training views and 38 held-out views, against 36 positions, 128 and 16 in the flagged splat. 1,115,581 Gaussians. Held-out LPIPS 0.605. The pose solve breaks at the end of the flagged section, so this part shares only its last 2 seconds.",
+    warning: "Wider section of the same walk · compare with the flagged lane-crossing splat",
+    cameraFrame: "pi360crossing592v1",
+    overview: {
+      p: [3.9434104323387147, -4.688130149245262, 2.998654696941376],
+      target: [0.1348838210105896, -0.1655047982931137, -0.23859292268753052],
+    },
+    source: "i360",
+    generation: {
+      "Sky mask": "DA3 Metric Large 0.50",
+      Training: "12,000 steps at 640 px, splitting until step 6,000",
+      "Capture interval": "616.1–640.0 seconds",
+    },
+  },
   pi360crossing592v1da350: {
     bytes: 146713185,
     label: "i360 · walk after the lane crossing · DA3 0.50 · 640 px · 2k",

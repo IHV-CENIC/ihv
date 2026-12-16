@@ -2,6 +2,11 @@
 
 ## 2026-12-16
 
+- The viewer has the split arm of the wider P July 24 lane-crossing section: 12,000 steps, with
+  splitting until step 6,000. It has 1,115,581 Gaussians and held-out LPIPS 0.605, against
+  0.736 for the 2k arm on the same views. Its vine rows are continuous, and it has
+  needle-shaped Gaussians near the path.
+  [Release](tmp/tasks/splat/viewer-release-1216-crossing592split/README.md)
 - The memory alerts give every CNPG `postgres` container the Kafka estimate: the working set
   minus active file cache. A CNPG Pod is a Pod that runs the `bootstrap-controller` init
   container. The estimate clears the warning and, for CNPG only, the critical alert below 70%.
