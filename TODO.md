@@ -1003,6 +1003,17 @@ done.
   - [x] Candidate 16: keep package paths in the 4 flat-copy folders. Rebuild the InfluxDB
         runtime and s3-mirror images, and switch their 11 manifests to the new commands.
   - [x] Candidate 6: give the six in-cluster image builders one build flow.
+  - [/] Pin an ExifTool release that stays downloadable. The Dagster build in pipeline 98142,
+    the first run of the shared build flow, failed: SourceForge and exiftool.org keep only the
+    10 newest releases, and the pinned 13.59 is gone from both, and from CPAN and BackPAN. So
+    no Dagster, sorter, or I360 MediaSDK image could build. The fix pins 13.68, the newest CPAN
+    release, which BackPAN keeps for good. The installer tries CPAN, then BackPAN, and the I360
+    image now uses it too. Three upstream sources gave the same SHA-256 for 13.68. Changes
+    since 13.59 that touch our inputs: timed GPS for more DJI models (13.60), DJI `NRSetting`
+    renamed to `NoiseReduction` (13.61, which no code reads), and Insta360 X6 trailer patches
+    (13.64). No cache keys on the ExifTool version, so a rebuild reprocesses no media. Next:
+    build the Dagster and sorter images with the new pin. The deployed images keep 13.59 until
+    their next rollout.
 
 - [x] Check the December 16 runs of `qdrant-snapshot-east` at 03:43 UTC and
       `direct-odm-state-backup-east` at 04:31 UTC. Both failed on December 15 during the West

@@ -94,6 +94,11 @@ def test_service_images_share_checksum_verified_exiftool_installer() -> None:
     )
 
     assert "sha256sum --check --strict" in installer
+    # SourceForge and exiftool.org keep only recent releases, so the pin comes from CPAN, with
+    # BackPAN as the permanent archive of every CPAN release.
+    assert "https://cpan.metacpan.org/authors/id/E/EX/EXIFTOOL/" in installer
+    assert "https://backpan.perl.org/authors/id/E/EX/EXIFTOOL/" in installer
+    assert "sourceforge.net" not in installer
     assert dagster.count("dev/install/install_exiftool.sh") == 1
     assert sorter.count("dev/install/install_exiftool.sh") == 1
     assert "dev/install/install_exiftool.sh" in DAGSTER_SOURCES.read_text(encoding="utf-8")

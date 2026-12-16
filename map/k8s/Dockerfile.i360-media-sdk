@@ -1,6 +1,7 @@
 FROM nvidia/cuda:11.7.1-devel-ubuntu22.04
 
-ARG EXIFTOOL_VERSION=13.59
+ARG EXIFTOOL_VERSION=13.68
+ARG EXIFTOOL_SHA256=5924f8d1c12f1ac2327eaa0fc59516506d3ae14fdaf5e691b025a0946c2453ef
 
 ENV DEBIAN_FRONTEND=noninteractive \
     I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/models \
@@ -20,17 +21,9 @@ RUN apt-get update \
         xz-utils \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl --retry 4 --retry-all-errors --connect-timeout 30 --max-time 600 -fsSL \
-      "https://phoenixnap.dl.sourceforge.net/project/exiftool/Image-ExifTool-${EXIFTOOL_VERSION}.tar.gz" \
-      -o /tmp/Image-ExifTool.tar.gz \
-    && mkdir -p /tmp/Image-ExifTool \
-    && tar -xzf /tmp/Image-ExifTool.tar.gz -C /tmp/Image-ExifTool --strip-components=1 \
-    && cd /tmp/Image-ExifTool \
-    && perl Makefile.PL \
-    && make install \
-    && cd / \
-    && rm -rf /tmp/Image-ExifTool /tmp/Image-ExifTool.tar.gz \
-    && test "$(exiftool -ver)" = "${EXIFTOOL_VERSION}"
+COPY dev/install/install_exiftool.sh /usr/local/src/install_exiftool.sh
+RUN sh /usr/local/src/install_exiftool.sh "${EXIFTOOL_VERSION}" "${EXIFTOOL_SHA256}" \
+    && rm -f /usr/local/src/install_exiftool.sh
 
 COPY sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip /tmp/i360-sdk.zip
 COPY common/config/__init__.py /opt/ihv/common/config/__init__.py

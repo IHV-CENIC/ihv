@@ -61,6 +61,7 @@ write_i360_context() {
       common/config/__init__.py \
       common/io/file_hashes.py \
       common/io/json_helpers.py \
+      dev/install/install_exiftool.sh \
       map/postgres/__init__.py \
       ingestion/commands/__init__.py \
       ingestion/media/i360_media_sdk_adapter.py \

@@ -172,15 +172,15 @@ is requirement/report-first, not a full external-tool execution over every objec
   Nautilus' isolated GPU device contract does not expose NVENC video capabilities. The GPU
   remains reserved for MediaSDK stitching and rendering. The script groups common dual-lens
   `_00_`/`_10_` raw tracks as one MediaSDK segment. Ffmpeg is only used for concat-copying
-  multiple stitched segments. ExifTool 13.59 expands every source's Insta360 trailer, the
-  processor packages the complete JSON as deterministic gzip+base64, and ExifTool embeds that
-  verifiable attachment into the final MP4's XMP description. GPS, accelerometer, gyroscope,
-  and other source fields are retained when present. Validation compares an MP4 readback with
-  the attachment before publication. The processor image also wires MediaSDK's public
-  `SetStabDataOutputPath` API to each segment and includes any native stabilization payload it
-  emits in the same attachment. MediaSDK 3.1.1 emitted no separate payload for the live proof,
-  so the complete attached raw motion trailer remains authoritative. The public Linux API does
-  not expose Studio's private metadata writer.
+  multiple stitched segments. The pinned ExifTool release expands every source's Insta360
+  trailer, the processor packages the complete JSON as deterministic gzip+base64, and ExifTool
+  embeds that verifiable attachment into the final MP4's XMP description. GPS, accelerometer,
+  gyroscope, and other source fields are retained when present. Validation compares an MP4
+  readback with the attachment before publication. The processor image also wires MediaSDK's
+  public `SetStabDataOutputPath` API to each segment and includes any native stabilization
+  payload it emits in the same attachment. MediaSDK 3.1.1 emitted no separate payload for the
+  live proof, so the complete attached raw motion trailer remains authoritative. The public
+  Linux API does not expose Studio's private metadata writer.
 - `ingestion.storage.storage_locations` writes a non-destructive manifest of raw source
   objects, sorted-copy destinations, and planned processed-output locations.
 - `ingestion.workflows.stac_registrar` owns complete report registration with private

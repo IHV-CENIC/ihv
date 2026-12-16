@@ -127,8 +127,10 @@ index.
 
 ## Image dependency installers
 
-- `install_exiftool.sh`: installs one checksum-verified upstream ExifTool source release for
-  service-image builds. The Dagster and unsorted-media sorter images share this owner.
+- `install_exiftool.sh`: installs one checksum-verified ExifTool source release for
+  service-image builds. It downloads from CPAN, then from BackPAN, which keeps every CPAN
+  release. SourceForge and exiftool.org keep only recent releases, so a pin there stops
+  working. The Dagster, unsorted-media sorter, and I360 MediaSDK images share this owner.
 
 - `install_aws_cli.sh`: installs one checksum-verified AWS CLI v2 archive for the active Linux
   architecture. The Dagster and unsorted-media sorter images share this owner.

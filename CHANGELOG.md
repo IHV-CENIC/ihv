@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- The Dagster, sorter, and I360 MediaSDK images pin ExifTool 13.68. The shared installer
+  downloads it from CPAN, then from BackPAN, because SourceForge dropped the old 13.59 pin.
 - The viewer has a wider section of the P July 24 lane-crossing walk, trained with the recipe
   of the flagged splat: 96 positions from 616 to 640 seconds, with DA3 0.50 sky masks. It has
   591,579 Gaussians and held-out LPIPS 0.736 on its own views. The pose solve breaks at the end

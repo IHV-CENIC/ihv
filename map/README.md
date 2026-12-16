@@ -1484,8 +1484,8 @@ mounted copy has nonzero content. The already-mounted iOS v1.9.2 bundle is usefu
 reference. Build the production processor image from the Linux Desktop MediaSDK package
 documented by Insta360Develop.
 
-After stitching, ExifTool 13.59 expands the complete Insta360 metadata trailer from every
-source file. The processor stores that JSON as deterministic gzip+base64 in
+After stitching, the pinned ExifTool release expands the complete Insta360 metadata trailer
+from every source file. The processor stores that JSON as deterministic gzip+base64 in
 `metadata/stabilized.telemetry-attachment.json`, embeds the same attachment in the MP4 XMP
 description, and verifies an exact readback before publication. The validation sidecar reports
 which metadata categories were present. A source without GPS does not fabricate coordinates.

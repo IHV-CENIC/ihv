@@ -42,7 +42,9 @@ def test_i360_mediasdk_dockerfile_packages_sdk_adapter_and_models() -> None:
     assert "i360_metadata_attachment_encoder.py" in source
     assert "i360_stitch_validation.py" in source
     assert "i360_metadata_attachment_codec.py" not in source
-    assert "EXIFTOOL_VERSION=13.59" in source
+    assert "EXIFTOOL_VERSION=13.68" in source
+    assert "COPY dev/install/install_exiftool.sh" in source
+    assert "sourceforge.net" not in source
     assert "I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/models" in source
 
 
@@ -65,6 +67,7 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert "i360_metadata_attachment_encoder.py" in source
     assert "i360_stitch_validation.py" in source
     assert "i360_metadata_attachment_codec.py" not in source
+    assert "dev/install/install_exiftool.sh" in source
     assert 'k8s_image_build_publish "${root}"' in source
     assert "export MAP_I360_STITCH_IMAGE=${immutable_image}" in source
 
