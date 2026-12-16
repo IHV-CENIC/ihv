@@ -671,8 +671,9 @@ done.
     seconds and hibernated at 06:09 UTC, and Pacific needed 767 seconds. So the CronJob now
     passes `--ready-timeout-seconds 10800` with a Job deadline of 22,200 seconds, live at 15:33
     UTC on December 16. Manual Job `thingsboard-mirror-refresh-manual-1216` started at 15:33
-    UTC. [Audit](tmp/tasks/dev/alert-audit-1216/README.md#mirror-refresh-timeout) Wait: the
-    manual Job and the run at 04:40 UTC on December 17.
+    UTC. [Audit](tmp/tasks/dev/alert-audit-1216/README.md#mirror-refresh-timeout) The manual
+    Job refreshed both mirrors and hibernated them again by 16:23:56 UTC: South-East after
+    2,561 seconds and Pacific after 394 seconds. Wait: the run at 04:40 UTC on December 17.
 
 - [x] Stop the running ThingsBoard Pacific replica and keep its claims as a data mirror. Done
       December 13. We decided that Pacific needs a data mirror for failover and backup, not a
