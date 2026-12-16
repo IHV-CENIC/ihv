@@ -2,6 +2,12 @@
 
 ## 2026-12-16
 
+- The East map copy `map-postgis-east-recovery-20261116` runs on `service-02.nrp.mghpcc.org`.
+  `service-01` reports `too many open files in system` at container start, and the copy had
+  restarted 273 times there since December 15. The writer no longer kept the WAL that the copy
+  needed, so the copy's writer source now also reads the writer's WAL archive. It restored 5.2
+  GB of WAL from the archive and has streamed again since 23:52 UTC.
+  [Move](tmp/tasks/map/east-copy-exclude-service01-1216/README.md)
 - The Splat runtime layer tests no longer fail now and then with macOS `._` entries in the
   layer tar. macOS tags some new files with `com.apple.provenance`, and macOS tar writes a `._`
   entry for each such file. The stager now runs tar with `COPYFILE_DISABLE=1`, and a new test

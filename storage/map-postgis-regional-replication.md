@@ -113,6 +113,12 @@ endpoint. A ready standby takes each base backup. If no standby is ready, the pr
 The `backup` section has no `retentionPolicy`, because each deletion of an archived object
 needs our approval.
 
+The writer keeps only 2 GB of WAL for its copies. From December 16 the East copy also reads
+this archive through the `barmanObjectStore` of its writer source, so it can catch up after a
+longer outage. After a 26-hour outage it restored 308 segments from the archive. The archive
+source only reads. A copy reads the archive Secret only after its instance restarts. The
+Pacific copy runs the base image, so it cannot read the archive yet.
+
 On December 7 a drill cluster in East recovered from the first base backup, `20261207T185512`.
 Its rows matched West in each compared table. The only difference was skipped Dagster sensor
 ticks, which West deleted at their age limit of 7 days after the drill's recovery point.
