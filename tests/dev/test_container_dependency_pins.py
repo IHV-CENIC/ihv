@@ -69,13 +69,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
         ),
         ("k8s/runtime/kubectl_runtime.sh", ("v1.34.10",)),
         ("splat/configs/scene.yaml", ("alpine/k8s:1.34.9",)),
-        (
-            "k8s/images/Dockerfile.image-archive-publisher",
-            (
-                "quay.io/skopeo/stable:v1.22.2-immutable@sha256:4a16d57b37617a04b3d643079a477a2848efe892dffcdf0ce56df4262b65f810",
-            ),
-        ),
-        ("k8s/images/push_image_from_pod.sh", ("alpine/k8s:1.34.9",)),
         ("splat/scripts/submit_scene_rendering.sh", ("alpine/k8s:1.34.9",)),
         (
             "notebooks/scripts/deploy_jupyterhub.sh",
@@ -231,7 +224,6 @@ def test_third_party_runtime_images_do_not_use_unreviewed_latest_tags() -> None:
         "splat/scripts/submit_nerfstudio_job.sh",
         "splat/scripts/submit_nerfstudio_viewer_job.sh",
         "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
-        "k8s/images/push_image_from_pod.sh",
         "splat/scripts/submit_scene_rendering.sh",
         "splat/configs/scene.yaml",
     )

@@ -11,10 +11,3 @@
 : "${CRANE_IMAGE:=gcr.io/go-containerregistry/crane/debug:v0.22.1@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b}"
 export K8S_CURL_IMAGE K8S_GIT_CLONE_IMAGE KANIKO_IMAGE CRANE_IMAGE
 export K8S_AWS_CLI_IMAGE K8S_BUILD_TOOLS_IMAGE
-
-# image_archive_publisher_default_image returns the immutable repo-owned image used to publish
-# OCI archives produced by in-cluster builds.
-image_archive_publisher_default_image() {
-	printf '%s\n' \
-		'gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-image-archive-publisher@sha256:b15d229a7f13056506a912adb6654e7be8b885b234c4d134efe3eb975121534a'
-}

@@ -242,11 +242,6 @@ def _assert_copy_sources_staged(
             "k8s/alerting/send_failure_alert.py",
             id="sorter-failure-logging",
         ),
-        (
-            "publisher",
-            "k8s/images/Dockerfile.image-archive-publisher",
-            "k8s/images/publish_image_archive.sh",
-        ),
     ],
 )
 def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, required):
@@ -256,7 +251,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
         "ingestion/dagster/build_dagster_image_in_k8s.sh"
         if component == "dagster"
         else "k8s/images/build_support_image_in_k8s.sh"
-        if component in {"sorter", "publisher"}
+        if component == "sorter"
         else "k8s/images/build_runtime_image_in_k8s.sh"
     )
     archive, env = _export_context(

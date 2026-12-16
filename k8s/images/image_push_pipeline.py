@@ -96,17 +96,11 @@ IMAGES["colmap-runner"] = _colmap_image("colmap-runner")
 IMAGES["colmap-runner-caspar"] = _colmap_image(
     "colmap-runner-caspar", base_image=_COLMAP_CASPAR_BASE
 )
-for key, dockerfile, name in (
-    ("sorter", "ingestion/sorter/k8s/Dockerfile.sort-unsorted", "ihv-sort-unsorted"),
-    (
-        "publisher",
-        "k8s/images/Dockerfile.image-archive-publisher",
-        "ihv-image-archive-publisher",
-    ),
-):
-    IMAGES[key] = Image(
-        name, "k8s/images/build_support_image_in_k8s.sh", (("DOCKERFILE", dockerfile),)
-    )
+IMAGES["sorter"] = Image(
+    "ihv-sort-unsorted",
+    "k8s/images/build_support_image_in_k8s.sh",
+    (("DOCKERFILE", "ingestion/sorter/k8s/Dockerfile.sort-unsorted"),),
+)
 IMAGES.update(
     {
         entry.review_key: Image(

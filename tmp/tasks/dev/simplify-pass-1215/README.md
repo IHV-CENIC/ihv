@@ -389,6 +389,13 @@ export and Weather.gov scripts stay when they still work and duplicate no module
   watchdog copies stay unused in the bundle on the Mac. A new test checks that the ChirpStack
   archive image copies each module that its code imports. Before the move, that check found 13
   missing imports, all from the watchdog modules in the archive folder.
+- Deletion A: the 3 live RBAC objects matched their template in git with both namespaces set to
+  `ihv-cenic`, and no Pod or Job used the ServiceAccount. Git history can restore them, so we
+  deleted them at 17:19 UTC without an archive copy. The commit removes the relay, the two
+  publisher scripts, the publisher Dockerfile and source list, the Job and RBAC templates, the
+  3 tests that covered only this path, the `publisher` image in the push pipeline and the CI
+  matrix, and the default image function. The `ihv-image-archive-publisher` image stays in the
+  registry, because a rebuild from history would not give the same bytes.
 
 ## Images and Mac bundles with changed code
 

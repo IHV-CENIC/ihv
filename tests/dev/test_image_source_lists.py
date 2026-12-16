@@ -53,12 +53,6 @@ SOURCE_LISTS = [
         "",
         id="sorter",
     ),
-    pytest.param(
-        "k8s/images/Dockerfile.image-archive-publisher",
-        "k8s/images/image-archive-publisher-sources.list",
-        "",
-        id="publisher",
-    ),
     *(
         pytest.param(
             entry.dockerfile,

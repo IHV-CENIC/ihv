@@ -344,10 +344,6 @@ a second time and push all of it as new blobs, which took 28.5 of the 33.8 minut
 build. Without the flag, the push of the next trainer build took 35 seconds. The registry kept
 the 29 base layers that it already held, and Kaniko sent only the 14 new layers.
 
-[../k8s/images/push_image_from_pod.sh](../k8s/images/push_image_from_pod.sh) still relays a
-`/workspace/image.tar` from a source pod into a separate push Job. The checked-in builds no
-longer write that file.
-
 Note for the NRP GitLab registry: a GitLab project owns each registry path. A push to a project
 that does not exist yet can fail with `UNAUTHORIZED`, for example
 `gitlab-registry.nrp-nautilus.io/<user>/ihv/...`. Create the project in GitLab first. For an
@@ -824,15 +820,6 @@ These templates are kept for manual runs and are **not** required for the main p
   - Required placeholders: `__TRAIN_IMAGE__`, `__S3_SECRET_NAME__`, `__S3_BUCKET__`,
     `__S3_PREFIX_OUT__`, `__PVC_NAME__`, `__SCENE_ID__`, `__RUN_ID__`.
   - Optional placeholder: `__IMAGE_PULL_SECRET_NAME__` if using a private registry.
-
-- `splat/k8s/jobs/push-image-from-pod.job.yaml`
-  - Purpose: recover a completed `/workspace/image.tar` from a source pod into a separate
-    in-cluster archive-publisher Job. The checked-in builds write no such file.
-  - Required placeholders: `__JOB_NAME__`, `__KUBECTL_IMAGE__`,
-    `__IMAGE_ARCHIVE_PUBLISHER_IMAGE__`, `__REGISTRY_SECRET_NAME__`, `__SOURCE_NAMESPACE__`,
-    `__SOURCE_POD__`, `__SOURCE_CONTAINER__`, `__SOURCE_IMAGE_TAR_PATH__`,
-    `__DESTINATION_IMAGE__`.
-  - Companion RBAC: `splat/k8s/rbac/push-image-from-pod.rbac.yaml`.
 
 - `splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml`
   - Purpose: start a long-lived Nerfstudio shell pod that stages the H4 image source prefix

@@ -39,15 +39,6 @@ COLMAP run (`20260318-ptest5`) and its trainer follow-up fixes.
 - `../../k8s/jobs/wait_job.sh`: shared blocking wait helper reused by the submit/build scripts.
   Failed waits now persist the same S3-backed job triage bundles for later debugging
 
-## Image push recovery
-
-- `../../k8s/images/push_image_from_pod.sh`: shared relay helper for a stalled push step. It
-  recovers a finished `/workspace/image.tar` from a source pod into a dedicated in-cluster
-  skopeo push job. The checked-in builds push from Kaniko and write no such file. It waits
-  through `../../k8s/jobs/wait_job.sh` with the existing four-hour bound. It retries failed
-  push jobs with bounded backoff, so a transient registry disconnect can recover without a
-  rebuild
-
 ## Imagery and Nerfstudio
 
 - `upload_local_images.sh`: stage local input imagery to the configured S3 prefix
@@ -257,9 +248,6 @@ server runner keeps its existing upload behavior.
 ## Manual job templates
 
 - `splat/k8s/jobs/export-splat.job.yaml`: export the Gaussian splat and upload exports to S3
-- `splat/k8s/jobs/push-image-from-pod.job.yaml`: relay an existing `/workspace/image.tar` from
-  a source pod into a separate in-cluster skopeo push job, paired with
-  `splat/k8s/rbac/push-image-from-pod.rbac.yaml`
 
 ## GPU smoke tests
 

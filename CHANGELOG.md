@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- Removed the image-archive publisher path: the pod relay, the two publish scripts, its image,
+  its Job and RBAC templates, and their tests. Kaniko pushes each image itself since
+  December 13. We deleted the 3 live RBAC objects, which git history can restore. The publisher
+  image stays in the registry.
 - Moved the Mac Studio watchdog into `storage/scripts/mac_watchdog/` and its runner,
   LaunchAgent file, and deployer into `storage/macos/`, because it now checks the Mac storage
   jobs as well as the ChirpStack archive. We redeployed it, and the next runs passed all 27

@@ -19,7 +19,6 @@ NERFSTUDIO_SUBMIT_PERMISSIONS_SH = (
 RETIRED_KUBERNETES_ENVIRONMENT_SH = (
     REPO_ROOT / "splat" / "scripts" / "kubernetes_environment.sh"
 )
-PUSH_IMAGE_FROM_POD_SH = REPO_ROOT / "k8s/images/push_image_from_pod.sh"
 
 
 def test_aggregate_common_sh_stays_absent() -> None:
@@ -83,12 +82,6 @@ def test_kubernetes_entrypoints_source_only_required_direct_owners() -> None:
             "scene_gpu_preflight_manifest.sh",
             "scene_gpu_preflight_execution.sh",
         },
-        "k8s/images/push_image_from_pod.sh": {
-            "kubectl_runtime.sh",
-            "kubernetes_secret_sync.sh",
-            "manifest_rendering.sh",
-            "kubernetes_manifest_jobs.sh",
-        },
         "storage/scripts/common.sh": {
             "kubectl_runtime.sh",
             "kubernetes_secret_sync.sh",
@@ -116,30 +109,6 @@ def test_kubernetes_entrypoints_source_only_required_direct_owners() -> None:
         assert "kubernetes_environment.sh" not in source
         for helper_name in helper_names:
             assert helper_name in source
-
-
-def test_push_image_from_pod_uses_shared_k8s_helpers_and_splat_templates() -> None:
-    """Keep relay recovery on direct helpers, templates, and the canonical Job waiter."""
-
-    script = PUSH_IMAGE_FROM_POD_SH.read_text(encoding="utf-8")
-    canonical_wait = (
-        'WAIT_TIMEOUT="${POD_WAIT_TIMEOUT_SECONDS}s" "${root}/k8s/jobs/wait_job.sh"'
-    )
-
-    assert 'source "${root}/splat/scripts/scene_identity.sh"' in script
-    assert 'source "${root}/k8s/runtime/kubectl_runtime.sh"' in script
-    assert 'source "${root}/k8s/runtime/kubernetes_secret_sync.sh"' in script
-    assert 'source "${root}/k8s/jobs/manifest_rendering.sh"' in script
-    assert 'source "${root}/k8s/jobs/kubernetes_manifest_jobs.sh"' in script
-    assert "common_manifest_jobs.sh" not in script
-    assert '"${root}/splat/k8s/rbac/push-image-from-pod.rbac.yaml"' in script
-    assert '"${root}/splat/k8s/jobs/push-image-from-pod.job.yaml"' in script
-    assert "SOURCE_TAR_FETCH_RETRIES:=5" in script
-    assert "SOURCE_IMAGE_REFERENCE:=${DESTINATION_IMAGE}" in script
-    assert canonical_wait in script
-    assert "WAIT_JOB_HELPER" not in script
-    assert "wait_for_push_job_completion" not in script
-    assert "wait_for_relay_job" not in script
 
 
 def test_kubernetes_environment_bootstraps_incluster_kubectl_config(tmp_path: Path):

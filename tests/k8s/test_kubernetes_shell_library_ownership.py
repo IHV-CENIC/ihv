@@ -70,7 +70,6 @@ def test_manifest_consumers_source_only_the_direct_owners_they_need() -> None:
         "splat/images/build_images_in_k8s.sh",
     )
     lifecycle_consumers = (
-        "k8s/images/push_image_from_pod.sh",
         "splat/scripts/expose_nerfstudio_viewer.sh",
         "splat/scripts/submit_nerfstudio_job.sh",
         "splat/scripts/submit_nerfstudio_viewer_job.sh",
@@ -100,21 +99,8 @@ def test_shared_build_template_consumers_source_the_runtime_image_owner() -> Non
         "ingestion/dagster/build_dagster_image_in_k8s.sh",
         "map/scripts/build_frontend_image_in_k8s.sh",
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
-        "k8s/images/push_image_from_pod.sh",
         "splat/images/build_images_in_k8s.sh",
         "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
     ):
         source = REPO_ROOT.joinpath(relative_path).read_text(encoding="utf-8")
         assert "k8s_runtime_images.sh" in source
-
-
-def test_archive_publisher_image_is_owned_outside_splat_rendering() -> None:
-    """Keep the cross-repository publisher pin in the shared runtime-image owner."""
-
-    runtime_images = (REPO_ROOT / "k8s/images/k8s_runtime_images.sh").read_text(
-        encoding="utf-8"
-    )
-    rendering_source = MANIFEST_RENDERING.read_text(encoding="utf-8")
-
-    assert "image_archive_publisher_default_image()" in runtime_images
-    assert "image_archive_publisher_default_image()" not in rendering_source

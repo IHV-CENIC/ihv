@@ -996,7 +996,7 @@ done.
   [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)
   - [x] Candidate 20: move the Mac Studio watchdog into `storage/scripts/mac_watchdog/` and
         `storage/macos/`, and redeploy it on the Mac Studio.
-  - [ ] Deletions: save the 3 live RBAC objects of the image-archive publisher, then delete
+  - [x] Deletions: save the 3 live RBAC objects of the image-archive publisher, then delete
         them and the publisher files.
   - [ ] Keep each manual sensor export and Weather.gov script that still works and duplicates
         no module. Delete the others.

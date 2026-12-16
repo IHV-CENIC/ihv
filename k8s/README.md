@@ -113,11 +113,6 @@ outside this directory.
   reaps its owned watchers before diagnostics. Failed waits retain the existing S3-backed
   triage path.
 
-- `push_image_from_pod.sh`: relays a built `/workspace/image.tar` from a source pod into a push
-  job, then uses `wait_job.sh` for its bounded completion and failure diagnostics. Set
-  `SOURCE_IMAGE_REFERENCE` when retagging an archive whose embedded source reference differs
-  from `DESTINATION_IMAGE`.
-
 - `retry_k8s_job.py`: recreates a Kubernetes Job from a previous manifest/spec. Run it as
   `python3 -m k8s.jobs.retry_k8s_job` from the repo root.
 
@@ -139,21 +134,6 @@ The Bash wrapper, `check_job.sh`, and `wait_job.sh` use the colocated persistenc
 through `job_failure_logging_common.sh`. Its pod-owner discovery is one fail-soft lookup
 bounded by `FAILURE_LOG_TARGET_REQUEST_TIMEOUT`. The helper is not configurable as a separate
 path.
-
-### Image archive publication
-
-`k8s/images/publish_image_archive.sh`, `k8s/images/publish_image_directory_chunks.sh`, and
-`k8s/images/Dockerfile.image-archive-publisher` own the retrying Docker-archive publication
-contract of the `push_image_from_pod.sh` relay. The checked-in image builds no longer use it,
-because Kaniko pushes each image itself. Archives below 2 GiB retain the direct Skopeo path.
-The publisher converts larger archives once to the Skopeo directory transport. It uploads them
-through ordered 64 MiB Distribution API chunks, so a large layer cannot exceed the registry
-request-duration ceiling. Each unfinished blob keeps its upload location in the image
-directory. An attempt starts no chunk that can end after its time limit, because the registry
-discards a session in which a chunk breaks off. The next attempt reads the offset that the
-registry reports and continues the blob from that offset. A blob whose session the registry
-discards or does not finalize starts again. The `image_archive_publisher_default_image`
-function in `k8s/images/k8s_runtime_images.sh` owns the immutable default image pin.
 
 ## Python failure helpers
 
