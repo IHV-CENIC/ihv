@@ -127,12 +127,19 @@ index.
 
 ## Image dependency installers
 
-- `install_exiftool.sh`: installs one checksum-verified ExifTool source release for
-  service-image builds. It downloads from CPAN, then from BackPAN, which keeps every CPAN
-  release. SourceForge and exiftool.org keep only recent releases, so a pin there stops
-  working. Pin a production release, which CPAN has. A development release is only on
-  exiftool.org and SourceForge, so the installer cannot download it. The Dagster,
-  unsorted-media sorter, and I360 MediaSDK images share this owner.
+- `install_exiftool.sh`: installs the pinned, checksum-verified ExifTool source release for
+  service-image builds. The Dagster, unsorted-media sorter, and I360 MediaSDK images share this
+  owner. Its `exiftool_version` and `exiftool_sha256` lines are the one ExifTool pin of the
+  three images, so an update changes one file. It downloads from CPAN, then from BackPAN, which
+  keeps every CPAN release. SourceForge and exiftool.org keep only recent releases, so a pin
+  there stops working. Pin a production release, which CPAN has. A development release is only
+  on exiftool.org and SourceForge, so the installer cannot download it.
+
+  Run `python3 -m dev.tools.check_exiftool_pin` to compare the pin with the newest CPAN
+  production release. When CPAN has a newer one, the command prints its version, its SHA-256,
+  and the ExifTool change notes since our pin. We read the notes for tags that our code reads,
+  such as GPS, dates, and DJI or Insta360 tracks, before we update the pin. The command exits 1
+  when the pin is not a CPAN production release with the same SHA-256.
 
 - `install_aws_cli.sh`: installs one checksum-verified AWS CLI v2 archive for the active Linux
   architecture. The Dagster and unsorted-media sorter images share this owner.

@@ -1,8 +1,5 @@
 FROM nvidia/cuda:11.7.1-devel-ubuntu22.04
 
-ARG EXIFTOOL_VERSION=13.68
-ARG EXIFTOOL_SHA256=5924f8d1c12f1ac2327eaa0fc59516506d3ae14fdaf5e691b025a0946c2453ef
-
 ENV DEBIAN_FRONTEND=noninteractive \
     I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/models \
     I360_MEDIASDK_STITCH_BINARY=ins_mediasdk_stitcher \
@@ -22,7 +19,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY dev/install/install_exiftool.sh /usr/local/src/install_exiftool.sh
-RUN sh /usr/local/src/install_exiftool.sh "${EXIFTOOL_VERSION}" "${EXIFTOOL_SHA256}" \
+RUN sh /usr/local/src/install_exiftool.sh \
     && rm -f /usr/local/src/install_exiftool.sh
 
 COPY sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip /tmp/i360-sdk.zip

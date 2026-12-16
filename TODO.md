@@ -990,6 +990,12 @@ done.
       tests on a rerun, and the Dagster suite passed 309.
       [Plan](tmp/tasks/dev/simplify-pass-1215/README.md)
 
+- [WAIT] Review the ExifTool pin each quarter. Run `python3 -m dev.tools.check_exiftool_pin`.
+  When CPAN has a newer production release, read its change notes for tags that our code reads,
+  such as GPS, dates, and DJI or Insta360 tracks. Then set the new version and SHA-256 in
+  `dev/install/install_exiftool.sh`, and build the Dagster and sorter images to qualify it.
+  Wait: the next review, about March 16, 2027.
+
 - [x] Carry out our December 16 decisions on the seventh simplify/docs pass.
       [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)
   - [x] Candidate 20: move the Mac Studio watchdog into `storage/scripts/mac_watchdog/` and

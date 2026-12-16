@@ -7,11 +7,26 @@ import subprocess
 
 import pytest
 
+from dev.tools import check_exiftool_pin
+
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
 DAGSTER_SOURCES = REPOSITORY_ROOT / "ingestion/dagster/k8s/dagster-sources.list"
+EXIFTOOL_INSTALLER = REPOSITORY_ROOT / "dev/install/install_exiftool.sh"
+EXIFTOOL_IMAGE_DOCKERFILES = (
+    "ingestion/dagster/k8s/Dockerfile.dagster",
+    "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+    "map/k8s/Dockerfile.i360-media-sdk",
+)
+EXIFTOOL_COPY_STEP = (
+    "COPY dev/install/install_exiftool.sh /usr/local/src/install_exiftool.sh\n"
+)
+EXIFTOOL_RUN_STEP = (
+    "RUN sh /usr/local/src/install_exiftool.sh \\\n"
+    "    && rm -f /usr/local/src/install_exiftool.sh\n"
+)
 
 
 def test_dagster_copies_the_operator_cli_batch_transport() -> None:
@@ -81,17 +96,9 @@ def test_sam3_mirror_separates_model_download_from_aws_cli_v2() -> None:
 
 
 def test_service_images_share_checksum_verified_exiftool_installer() -> None:
-    """Keep ExifTool download and installation logic in one repo-level owner."""
+    """Keep the ExifTool pin, download, and installation in one repo-level owner."""
 
-    installer = (REPOSITORY_ROOT / "dev/install/install_exiftool.sh").read_text(
-        encoding="utf-8"
-    )
-    dagster = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text(
-        encoding="utf-8"
-    )
-    sorter = (REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text(
-        encoding="utf-8"
-    )
+    installer = EXIFTOOL_INSTALLER.read_text(encoding="utf-8")
 
     assert "sha256sum --check --strict" in installer
     # SourceForge and exiftool.org keep only recent releases, so the pin comes from CPAN, with
@@ -99,10 +106,41 @@ def test_service_images_share_checksum_verified_exiftool_installer() -> None:
     assert "https://cpan.metacpan.org/authors/id/E/EX/EXIFTOOL/" in installer
     assert "https://backpan.perl.org/authors/id/E/EX/EXIFTOOL/" in installer
     assert "sourceforge.net" not in installer
-    assert dagster.count("dev/install/install_exiftool.sh") == 1
-    assert sorter.count("dev/install/install_exiftool.sh") == 1
+    # The installer sets the one pin, so an update changes one file.
+    check_exiftool_pin.read_pin(installer)
+    for relative_path in EXIFTOOL_IMAGE_DOCKERFILES:
+        dockerfile = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
+        assert dockerfile.count(EXIFTOOL_COPY_STEP) == 1, relative_path
+        assert dockerfile.count(EXIFTOOL_RUN_STEP) == 1, relative_path
+        assert "EXIFTOOL_" not in dockerfile, relative_path
     assert "dev/install/install_exiftool.sh" in DAGSTER_SOURCES.read_text(encoding="utf-8")
-    assert "cpanm" not in sorter
+    assert "cpanm" not in (REPOSITORY_ROOT / EXIFTOOL_IMAGE_DOCKERFILES[1]).read_text(
+        encoding="utf-8"
+    )
+
+
+def test_exiftool_installer_refuses_arguments_before_any_download(tmp_path: Path) -> None:
+    """A build that still passes a version must stop, because the installer owns the pin."""
+
+    stub_bin = tmp_path / "bin"
+    stub_bin.mkdir()
+    curl_calls = tmp_path / "curl-calls"
+    curl = stub_bin / "curl"
+    curl.write_text(f'#!/bin/sh\necho "$@" >> "{curl_calls}"\nexit 1\n', encoding="utf-8")
+    curl.chmod(0o755)
+
+    result = subprocess.run(
+        ["/bin/sh", str(EXIFTOOL_INSTALLER), "13.59", "0" * 64],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+        env={"PATH": f"{stub_bin}:/usr/bin:/bin"},
+    )
+
+    assert result.returncode == 2
+    assert "takes no arguments" in result.stderr
+    assert not curl_calls.exists()
 
 
 def test_service_images_share_checksum_verified_aws_cli_installer() -> None:
