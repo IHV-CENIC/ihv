@@ -185,6 +185,11 @@ the decision it needs.
         17). No image stages them. Their 6 tests moved with them and lost the old
         `test_dashboard_probe_` names.
 
+39. [x] Put two tests back with the modules they cover (slice 18). Slice 9 moved the
+        decision-parser test into `review/actions/`, but it covers `review_decisions` and
+        `review_sheet_decisions` at the `review/` root. Slice 6 left the glasses and i360
+        matching test at the `intake/` root, but it covers `intake/unsorted/`.
+
 ### Deletion candidates (need our approval)
 
 - The image-archive publisher path: `push_image_from_pod.sh`, `publish_image_archive.sh`,
@@ -307,6 +312,10 @@ the decision it needs.
 - Slice 17: `dev.tools.move_paths` moved the 11 modules, 6 tests, and one test helper and
   rewrote 26 files with no `check` line. The `sensors/influxdb/` README now has a code folders
   section that states why the root modules keep their paths.
+
+- Slice 18: a scan compared each test folder with the folders of the modules that the test
+  imports. Most of its results were manifest tests that import shared helpers such as
+  `k8s/nodes`, which is correct. Two results were our own misplacements from slices 6 and 9.
 
 ## Images and Mac bundles with changed code
 

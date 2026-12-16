@@ -427,7 +427,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/review/table/test_rendering.py`                                       | complete artifact Markdown, route summaries, and compact previews                 |
 | `ingestion/review/table/test_split_policy.py`                                    | split-row expansion and suppression policy                                        |
 | `ingestion/review/table/test_artifacts.py`                                       | review-table artifact writes and decisions                                        |
-| `ingestion/review/actions/test_parsing.py`                                       | direct form and editable-sheet decision policy                                    |
+| `ingestion/review/test_decisions.py`                                             | direct form and editable-sheet decision policy                                    |
 | `ingestion/review/actions/test_workflow.py`                                      | candidate mutation, artifacts, and workflow guards                                |
 | `ingestion/review/actions/test_copy_report.py`                                   | approved-copy payload and request/report boundaries                               |
 | `ingestion/review/actions/test_s3_execution.py`                                  | direct copy/delete and rollback request behavior                                  |

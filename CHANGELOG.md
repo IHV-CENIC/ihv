@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- Two tests now sit with the modules that they cover:
+  `tests/ingestion/review/test_decisions.py` and
+  `tests/ingestion/intake/unsorted/test_glasses_i360_matching.py`. Earlier splits in this pass
+  had put them in the wrong folders.
 - The 11 InfluxDB management API modules are in `sensors/influxdb/management/`. The local
   commands are now `sensors.influxdb.management.influxdb_inventory`, `influxdb_variables`, and
   `rotate_operator_read_token`. The transports and the notebook modules stay at the root.
