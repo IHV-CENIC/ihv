@@ -2,6 +2,12 @@
 
 ## 2026-12-16
 
+- The map PostGIS TLS check and the CVAT import autoscaler now avoid the haosu hosts where
+  their Pods stalled at start until the deadline. The TLS check failed on `k8s-haosu-12`,
+  `-03`, and `-23` from December 12 to 16, and it gets its own `map-tls-health` profile with
+  those hosts and `k8s-haosu-07`. The autoscaler failed in 12 of 59 runs on `k8s-haosu-03`, 7
+  of 37 on `-11`, and 5 of 11 on `-23`, against 0.7 percent on all nodes. Both live CronJobs
+  have the new holds. [Audit](tmp/tasks/dev/alert-audit-1216c/README.md)
 - The Dagster, sorter, and I360 MediaSDK images pin ExifTool 13.68. The shared installer
   downloads it from CPAN, then from BackPAN, because SourceForge dropped the old 13.59 pin.
 - The viewer has a wider section of the P July 24 lane-crossing walk, trained with the recipe

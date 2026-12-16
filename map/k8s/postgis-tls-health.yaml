@@ -36,7 +36,7 @@ spec:
                   - matchExpressions:
                       - key: kubernetes.io/hostname
                         operator: NotIn
-                        values: # node-exclusions: monitoring
+                        values: # node-exclusions: map-tls-health
                           - k8s-chase-ci-05.calit2.optiputer.net
                           - hcc-chase-shor-c4705.unl.edu
                           - nautilus02.hsrn.nyu.edu
@@ -50,6 +50,10 @@ spec:
                           - starlightdtn108.scidmz.northwestern.edu
                           - gdc-mren-dtn.scidmz.northwestern.edu
                           - ucm-fiona01.ucmerced.edu
+                          - k8s-haosu-03.sdsc.optiputer.net
+                          - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-12.sdsc.optiputer.net
+                          - k8s-haosu-23.sdsc.optiputer.net
           containers:
             - name: tls-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b1629f3375cb36d2c3965f00679004fc2f8ea1485f13027268403b05300e3809

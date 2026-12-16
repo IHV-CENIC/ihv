@@ -196,13 +196,50 @@ def test_minute_alert_senders_avoid_nodes_where_their_startup_stalled():
     """Keep alert senders and the CVAT TLS check off the hosts where their start stalled."""
     # The sync check above keeps each sender manifest in step with these profiles.
     data = load_manifest(MANIFEST)
-    for host in ("k8s-haosu-07.sdsc.optiputer.net", "k8s-haosu-03.sdsc.optiputer.net"):
-        assert host in data["nodes"]
-        assert _node_profiles(data, host) == {
-            "archive-deadman",
-            "email-bridge",
-            "cvat-tls-cephfs-health",
-        }
+    senders = {"archive-deadman", "email-bridge", "cvat-tls-cephfs-health", "map-tls-health"}
+    assert _node_profiles(data, "k8s-haosu-07.sdsc.optiputer.net") == senders
+    # The CVAT autoscaler also stalled on haosu-03, so that host holds it too.
+    assert _node_profiles(data, "k8s-haosu-03.sdsc.optiputer.net") == senders | {
+        "cvat-autoscaler"
+    }
+
+
+def test_map_tls_check_avoids_the_haosu_hosts_where_its_start_stalled():
+    """Keep only the map PostGIS TLS check off the four haosu hosts where TLS checks stalled.
+
+    From December 12 to 16 its runs stalled at container start on ``k8s-haosu-03``, ``-12``,
+    and ``-23``. ``k8s-haosu-07`` stalled the CVAT TLS check. The native reload check in the
+    same file is suspended and has no such evidence, so it keeps the monitoring profile.
+    """
+    data = load_manifest(MANIFEST)
+    haosu = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("03", "07", "12", "23")}
+    tls_profile = set(data["profiles"]["map-tls-health"])
+    assert set(data["profiles"]["monitoring"]) | haosu == tls_profile
+    assert haosu <= set(data["nodes"])
+    assert not haosu & set(data["profiles"]["monitoring"])
+
+    path = "map/k8s/postgis-tls-health.yaml"
+    tls = _pod_affinity(path, "CronJob", "map-postgis-tls-health")
+    reload_check = _pod_affinity(path, "CronJob", "map-postgis-native-reload-health")
+    assert _required_hostname_exclusions(tls) == tls_profile
+    assert _required_hostname_exclusions(reload_check) == set(data["profiles"]["monitoring"])
+
+
+def test_cvat_autoscaler_avoids_the_haosu_hosts_where_its_start_stalled():
+    """Keep the CVAT import autoscaler off three haosu hosts where its Pods stalled at start.
+
+    In the 7 days to December 16 it failed in 0.7 percent of runs on all nodes, but in 12 of
+    59 runs on ``k8s-haosu-03``, 7 of 37 on ``-11``, and 5 of 11 on ``-23``. Each of these
+    failed Pods waited in PodInitializing until the deadline.
+    """
+    data = load_manifest(MANIFEST)
+    haosu = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("03", "11", "23")}
+    profile = set(data["profiles"]["cvat-autoscaler"])
+    assert haosu <= profile
+    assert haosu <= set(data["nodes"])
+    name = "cvat-import-worker-autoscaler"
+    autoscaler = _pod_affinity(f"vision/k8s/{name}.yaml", "CronJob", name)
+    assert _required_hostname_exclusions(autoscaler) == profile
 
 
 def _required_hostname_exclusions(affinity: dict) -> set[str]:
