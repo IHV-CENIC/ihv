@@ -2,6 +2,11 @@
 
 ## 2026-12-16
 
+- The viewer has the drone block composed with size caps of 2, 1 and 0.5 m. The 2 m cap drops
+  89 of 1,522,197 Gaussians and removes every long streak beyond the block edge. The 1 m cap
+  drops 506 and also removes most of the soft blobs at the corners. The 0.5 m cap drops 3,808
+  and loses a few large ground strokes, with no holes. We will use the 1 m cap for the next
+  drone composition. [Release](tmp/tasks/splat/viewer-release-1216-sizecap/README.md)
 - Deleted six manual diagnostic scripts that no longer run: two Weather.gov investigation
   scripts and four sensor export scripts. We kept the three read-only Weather.gov checks and
   the hub inventory, which still work and duplicate no module.
