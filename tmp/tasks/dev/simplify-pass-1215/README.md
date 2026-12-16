@@ -396,6 +396,21 @@ export and Weather.gov scripts stay when they still work and duplicate no module
   3 tests that covered only this path, the `publisher` image in the push pipeline and the CI
   matrix, and the default image function. The `ihv-image-archive-publisher` image stays in the
   registry, because a rebuild from history would not give the same bytes.
+- Manual scripts: we kept each script that still works and duplicates no module, and deleted
+  the others. Git history keeps them.
+  - Kept in `sensors/thingsboard/diagnostics/weather_gov_investigation/`: `check.py` (stored
+    readings of the reference device), `destination.py` (the device that the sync token
+    writes to), and `rules.py` (the profile and root rule chains). Each one only reads. This
+    checkout has no ThingsBoard credentials file, so each run stopped at the shared
+    credential load, after its imports.
+  - Kept in `notebooks/diagnostics/sensor_export/`: `hub-inventory.py`, the read-only hub
+    database listing, and `hub-server.py`, which tests read.
+  - Deleted `verify.py` and `probe.py`. Both write to `tmp/weather-gov-investigation/`,
+    which no longer exists. `probe.py` also changes the live rule chain.
+  - Deleted `run-notebook.py`, because the export notebook no longer defines `output_dir`.
+    Deleted `verify-exports.py` and `prepare-hub-release.py`, because their input folder
+    `tmp/task-sensor-export/` is gone. Deleted `run-hub-notebook.py`, because it reads
+    `sensor-data.json`, and the export notebook now writes only CSV by default.
 
 ## Images and Mac bundles with changed code
 

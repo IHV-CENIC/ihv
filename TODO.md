@@ -998,7 +998,7 @@ done.
         `storage/macos/`, and redeploy it on the Mac Studio.
   - [x] Deletions: save the 3 live RBAC objects of the image-archive publisher, then delete
         them and the publisher files.
-  - [ ] Keep each manual sensor export and Weather.gov script that still works and duplicates
+  - [x] Keep each manual sensor export and Weather.gov script that still works and duplicates
         no module. Delete the others.
   - [ ] Candidate 16: keep package paths in the 4 flat-copy folders. Rebuild the InfluxDB
         runtime and s3-mirror images, and switch their 11 manifests to the new commands.

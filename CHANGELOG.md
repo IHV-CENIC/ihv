@@ -2,6 +2,9 @@
 
 ## 2026-12-16
 
+- Deleted six manual diagnostic scripts that no longer run: two Weather.gov investigation
+  scripts and four sensor export scripts. We kept the three read-only Weather.gov checks and
+  the hub inventory, which still work and duplicate no module.
 - Removed the image-archive publisher path: the pod relay, the two publish scripts, its image,
   its Job and RBAC templates, and their tests. Kaniko pushes each image itself since
   December 13. We deleted the 3 live RBAC objects, which git history can restore. The publisher
