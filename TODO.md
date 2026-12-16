@@ -972,12 +972,10 @@ done.
   - [x] Decide on the images, the Mac bundles, the folder splits, and the deletion candidate.
         We approved all of them on December 13. The follow-up item below owns the work.
 
-<!-- working-on: Run a seventh simplify/docs pass of up to 25 slices -->
-
-- [/] Run a seventh simplify/docs pass of up to 25 slices. Prefer refactors that span several
-  modules: one owner for a concept that several modules implement, and deep modules in place of
-  shallow families. Commit each slice after its focused tests pass. Run the full suite at the
-  end. [Plan](tmp/tasks/dev/simplify-pass-1215/README.md)
+- [x] Run a seventh simplify/docs pass of up to 25 slices. It stopped after 21 slices, because
+      the candidates ran out. Candidates 6, 16, and 20 and the deletion candidates wait for our
+      decision. The closing full main suite passed 8,980 tests on a rerun, and the Dagster
+      suite passed 309. [Plan](tmp/tasks/dev/simplify-pass-1215/README.md)
 
 - [x] Check the December 16 runs of `qdrant-snapshot-east` at 03:43 UTC and
       `direct-odm-state-backup-east` at 04:31 UTC. Both failed on December 15 during the West
