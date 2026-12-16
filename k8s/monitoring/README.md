@@ -583,11 +583,15 @@ a newer day. `IHVChirpStackArchiveEastCopyStale` alerts when that Job has no suc
 three hours. Its own critical alert can fire while the Studio backup and its deadman remain
 healthy. The East readback Job mounts the claim without the West S3 Secret.
 
-The `nextcloud-temp-files` check is a standalone cached audit. It scans the NVMe and external
-`IHV-UPLOAD` trees and the external `IHV` tree at most every six hours. It treats exact
-transfer chunks older than 24 hours as candidates. The audit marks a candidate as orphaned only
-when path, size, and nanosecond mtime remain unchanged. The two scans must be at least six
-hours apart. Sorting reports exclude those names and do not contain this anomaly inventory.
+The `nextcloud-temp-files` check is a standalone cached audit. Its own LaunchAgent,
+`com.ihv.nextcloud-temp-audit`, runs it every five minutes, and the watchdog reads only its
+last verdict. So a long scan no longer holds back the heartbeat, as it did by 173 to 460
+seconds every six hours until December 16. The check fails when that verdict is older than one
+hour. The audit scans the NVMe and external `IHV-UPLOAD` trees and the external `IHV` tree at
+most every six hours. It treats exact transfer chunks older than 24 hours as candidates. The
+audit marks a candidate as orphaned only when path, size, and nanosecond mtime remain
+unchanged. The two scans must be at least six hours apart. Sorting reports exclude those names
+and do not contain this anomaly inventory.
 
 The audit defers while either the nightly S3 upload or local external-to-NVMe bisync wrapper is
 active. During a deferral the check repeats the verdict of the last audit, so a busy tree does

@@ -73,6 +73,8 @@ class WatchdogConfig:
         nextcloud_temp_audit_state_file: Dedicated cached audit result on the internal disk.
         nextcloud_temp_audit_interval_seconds: Interval between full local chunk scans.
         nextcloud_temp_orphan_age_seconds: Age after which a chunk is considered orphaned.
+        nextcloud_temp_audit_result_file: Last verdict of the Nextcloud audit agent.
+        nextcloud_temp_audit_result_max_age_seconds: Maximum age of that verdict.
         media_sidecar_state_file: Sidecar findings from the last tree audit.
         media_sidecar_findings_file: Tracked doc of the sidecar findings we know about.
         media_trash_roots: Trash folders of our user that must hold no media.
@@ -112,6 +114,8 @@ class WatchdogConfig:
     nextcloud_temp_audit_state_file: Path
     nextcloud_temp_audit_interval_seconds: float
     nextcloud_temp_orphan_age_seconds: float
+    nextcloud_temp_audit_result_file: Path
+    nextcloud_temp_audit_result_max_age_seconds: float
     media_sidecar_state_file: Path
     media_sidecar_findings_file: Path
     media_trash_roots: tuple[Path, ...]
@@ -214,6 +218,13 @@ class WatchdogConfig:
             ),
             nextcloud_temp_orphan_age_seconds=_positive_float_env(
                 "IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS", 86_400
+            ),
+            nextcloud_temp_audit_result_file=(
+                state_directory / "nextcloud-temp-audit-result.json"
+            ),
+            # The agent runs every 5 minutes. A scan took up to 8 minutes in December 2026.
+            nextcloud_temp_audit_result_max_age_seconds=_positive_float_env(
+                "IHV_NEXTCLOUD_TEMP_AUDIT_RESULT_MAX_AGE_SECONDS", 3_600
             ),
             media_sidecar_state_file=state_directory / "media-sidecar-audit.json",
             media_sidecar_findings_file=Path(

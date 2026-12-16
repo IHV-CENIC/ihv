@@ -21,6 +21,7 @@ from storage.scripts.mac_watchdog import (
     watchdog_compose_checks,
     watchdog_contracts,
     watchdog_delivery_checks,
+    watchdog_nextcloud_audit,
     watchdog_state_checks,
 )
 from sensors.chirpstack.local_archive.schema import SINKS
@@ -249,6 +250,18 @@ def test_launchagent_and_deployer_contract() -> None:
 
     assert "<integer>60</integer>" in plist
     assert "RunAtLoad" in plist
+    audit_plist = (ROOT / "storage/macos/com.ihv.nextcloud-temp-audit.plist").read_text(
+        encoding="utf-8"
+    )
+    assert "<integer>300</integer>" in audit_plist
+    assert "RunAtLoad" in audit_plist
+    assert "/Library/Scripts/ihv/run-nextcloud-temp-audit.sh</string>" in audit_plist
+    assert "/Library/Logs/ihv/nextcloud-temp-audit.log</string>" in audit_plist
+    assert (
+        "run-nextcloud-temp-audit.sh) module=storage.scripts.mac_watchdog."
+        "watchdog_nextcloud_audit ;;" in runner
+    )
+    assert "*) module=storage.scripts.mac_watchdog.watchdog ;;" in runner
     assert (ROOT / WATCHDOG_DEPLOYER).stat().st_mode & 0o111
     assert "common/config/environment.py" in asset_owner
     assert "common/io/json_helpers.py" in asset_owner
@@ -264,6 +277,7 @@ def test_launchagent_and_deployer_contract() -> None:
     assert not hasattr(watchdog_checks, "service_check")
     assert not hasattr(watchdog_compose_checks, "compose_command")
     assert watchdog_checks.__all__ == ["collect_checks"]
+    assert watchdog_nextcloud_audit.__all__ == ["main", "result_check", "run_audit"]
     assert watchdog_contracts.__all__ == ["CommandExecutor", "WatchdogConfig"]
 
 
@@ -274,16 +288,34 @@ def test_deployer_pairs_private_archive_settings_without_enabling_notifications(
 
     calls = _deploy_watchdog(tmp_path)
 
-    assert [call.tool for call in calls] == ["kubectl", "kubectl", "ssh", "rsync", "ssh"]
+    assert [call.tool for call in calls] == [
+        "kubectl",
+        "kubectl",
+        "ssh",
+        "rsync",
+        "ssh",
+        "ssh",
+    ]
     kubectl_reads = [call.argv for call in calls[:2]]
     assert kubectl_reads == [
         ["-n", "nrp-thingsboard", "get", "secret", "ihv-prometheus-email-smtp", "-o", "json"],
         ["-n", "ihv-cenic", "get", "secret", "map-sensor-ingestion-runtime", "-o", "json"],
     ]
-    install = calls[-1]
+    audit_install, install = calls[-2:]
     assert install.argv[-2] == "ihv@ihv-mac-studio"
     assert "BindAddress=192.0.2.8" in install.argv
     bundle = "/Users/ihv/chirpstack-docker/local-archive/repo"
+    # The audit agent installs first, so its preflight writes the result the watchdog reads.
+    assert remote_argv(audit_install) == [
+        "/bin/sh",
+        f"{bundle}/k8s/failure_logging/install_launchagent.sh",
+        "/Users/ihv/.config/ihv/chirpstack-watchdog.env",
+        f"{bundle}/storage/macos/run-mac-watchdog.sh",
+        "/Users/ihv/Library/Scripts/ihv/run-nextcloud-temp-audit.sh",
+        f"{bundle}/storage/macos/com.ihv.nextcloud-temp-audit.plist",
+        "--run-first",
+    ]
+    assert audit_install.stdin == install.stdin
     assert remote_argv(install) == [
         "/bin/sh",
         f"{bundle}/k8s/failure_logging/install_launchagent.sh",
@@ -384,7 +416,7 @@ def test_collector_preserves_order_and_private_restart_observations(
     monkeypatch.setattr(
         watchdog_delivery_checks, "delivery_snapshot", lambda *_args: deliveries
     )
-    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: True)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: True)
     DiskUsage = namedtuple("DiskUsage", "total used free")
     monkeypatch.setattr(
         watchdog_checks.shutil, "disk_usage", lambda _path: DiskUsage(100, 40, 60)
@@ -401,6 +433,7 @@ def test_collector_preserves_order_and_private_restart_observations(
 
     config.observation_state_file.write_text("{invalid", encoding="utf-8")
     config.media_hold_roots[0].mkdir()
+    watchdog_nextcloud_audit.run_audit(config)
     checks = watchdog_checks.collect_checks(config, Runner())
     assert [check.name for check in checks] == [
         "primary-broker-process",
@@ -460,6 +493,8 @@ def test_declared_deployment_bundle_imports_without_repository_sources(tmp_path:
         "storage/scripts/mac_watchdog/watchdog_compose_checks.py",
         "storage/scripts/mac_watchdog/watchdog_contracts.py",
         "storage/scripts/mac_watchdog/nextcloud_temp_audit.py",
+        "storage/scripts/mac_watchdog/watchdog_nextcloud_audit.py",
+        "storage/macos/com.ihv.nextcloud-temp-audit.plist",
         "sensors/chirpstack/local_archive/compose_commands.py",
     ):
         assert path in assets
@@ -475,7 +510,7 @@ def test_declared_deployment_bundle_imports_without_repository_sources(tmp_path:
             "-c",
             "import sys; sys.path.insert(0, sys.argv[1]); "
             "from storage.scripts.mac_watchdog import watchdog, watchdog_checks, "
-            "watchdog_state_checks; "
+            "watchdog_state_checks, watchdog_nextcloud_audit; "
             "assert watchdog_checks.watchdog_state_checks is watchdog_state_checks; "
             "print('watchdog bundle ready')",
             str(bundle),

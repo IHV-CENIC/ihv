@@ -591,14 +591,19 @@ default because nightly uploads can exceed eight hours. The nightly wrapper keep
 local wait. An explicit wait setting overrides both defaults. A timeout leaves the other
 operation's lock intact.
 
-Nextcloud temporary-file health is intentionally separate from sorting. The Mac archive
-watchdog keeps a private `nextcloud-temp-audit.json` state file. It scans the three trees that
-Nextcloud syncs at most every six hours: the NVMe and external `IHV-UPLOAD` trees and the
-external `IHV` tree. `IHV_NEXTCLOUD_ROOTS` lists them, separated by colons. An exact temporary
-chunk older than 24 hours is first an aged candidate. The independent `nextcloud-temp-files`
-check reports it as orphaned only after its path, byte size, and nanosecond mtime remain
-unchanged. The two scans must be at least six hours apart. A resumed or growing Nextcloud
-transfer therefore resets confirmation.
+Nextcloud temporary-file health is intentionally separate from sorting. The LaunchAgent
+`com.ihv.nextcloud-temp-audit` runs the audit every five minutes, outside the minute watchdog,
+because a full scan can take minutes and the watchdog must send its heartbeat each minute. The
+agent keeps a private `nextcloud-temp-audit.json` state file and writes each verdict to
+`nextcloud-temp-audit-result.json`. The watchdog only reads that result, and its check fails
+when the result is missing, unreadable, or older than one hour. The agent logs one line per run
+to `~/Library/Logs/ihv/nextcloud-temp-audit.log`. It scans the three trees that Nextcloud syncs
+at most every six hours: the NVMe and external `IHV-UPLOAD` trees and the external `IHV` tree.
+`IHV_NEXTCLOUD_ROOTS` lists them, separated by colons. An exact temporary chunk older than 24
+hours is first an aged candidate. The independent `nextcloud-temp-files` check reports it as
+orphaned only after its path, byte size, and nanosecond mtime remain unchanged. The two scans
+must be at least six hours apart. A resumed or growing Nextcloud transfer therefore resets
+confirmation.
 
 The audit records intended-file groups, bytes, age, and whether a complete canonical
 counterpart exists. It never opens files for write, moves, or deletes. A full audit scan is
@@ -680,8 +685,10 @@ IHV_MEDIA_OPERATION_LOCK_LEASE_SECONDS=... # stale-owner lease boundary
 The archive-watchdog deployment accepts `IHV_NIGHTLY_UPLOAD_RECONCILE_MAX_AGE_SECONDS` (default
 `900`) and `IHV_NIGHTLY_UPLOAD_MAX_AGE_SECONDS` (default `129600`) when site-specific runtime
 evidence requires different alert thresholds. Its independent Nextcloud audit accepts
-`IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS` (default `21600`) and
-`IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS` (default `86400`).
+`IHV_NEXTCLOUD_TEMP_AUDIT_INTERVAL_SECONDS` (default `21600`),
+`IHV_NEXTCLOUD_TEMP_ORPHAN_AGE_SECONDS` (default `86400`), and
+`IHV_NEXTCLOUD_TEMP_AUDIT_RESULT_MAX_AGE_SECONDS` (default `3600`), the oldest audit agent
+verdict that the watchdog accepts.
 
 After a long or externally interrupted run, wait for the wrapper and rclone to release the
 volume. Then request APFS verification:

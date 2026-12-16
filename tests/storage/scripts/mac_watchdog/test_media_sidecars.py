@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from storage.scripts.mac_watchdog import media_sidecars, watchdog_checks
+from storage.scripts.mac_watchdog import media_sidecars, watchdog_nextcloud_audit
 from storage.scripts.mac_watchdog.media_sidecars import SidecarFinding, SidecarIndex
 from storage.scripts.mac_watchdog.nextcloud_temp_audit import audit_nextcloud_temp_files
 from storage.scripts.mac_watchdog.watchdog_contracts import (
@@ -173,13 +173,13 @@ def test_check_fails_when_the_doc_is_unreadable(tmp_path: Path) -> None:
 def test_fresh_tree_audit_writes_the_sidecar_state(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Write sidecar findings from the chunk audit's walk, so the trees are read once."""
+    """Write sidecar findings from the audit agent's walk, so the trees are read once."""
 
-    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: False)
     config = watchdog_config(tmp_path)
     _touch(config.nextcloud_roots[0], "M3M/set/DJI_0004_D.SRT")
 
-    watchdog_checks._nextcloud_temp_file_check(config, now=NOW)
+    watchdog_nextcloud_audit.run_audit(config, now=NOW)
 
     state = json.loads(config.media_sidecar_state_file.read_text(encoding="utf-8"))
     assert state["checked_at"] == NOW.isoformat()

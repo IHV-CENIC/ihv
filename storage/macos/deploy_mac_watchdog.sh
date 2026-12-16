@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Purpose: Deploy the minute-level Mac Studio archive watchdog.
+# Purpose: Deploy the minute-level Mac Studio archive watchdog and its Nextcloud audit agent.
 # Usage: ./storage/macos/deploy_mac_watchdog.sh
 # Environment: IHV_CHIRPSTACK_SSH_HOST, _USER, _IDENTITY, and _BIND_ADDRESS select the target
 #   host. IHV_WATCHDOG_SMTP_NAMESPACE and _SECRET name the copied SMTP credential.
@@ -7,8 +7,9 @@
 #   IHV_ARCHIVE_QOS_CUTOFF overrides the rollout cutoff. The default is the watchdog's own
 #   DEFAULT_QOS_CUTOFF.
 #   IHV_WATCHDOG_VALIDATE_EMAIL sends one test alert.
-# Side effects: Installs the runner, environment file, and LaunchAgent. The archive services
-#   keep running throughout.
+# Side effects: Installs the runner, environment file, and both LaunchAgents. The audit agent
+#   goes first, so its preflight writes the result that the new watchdog reads. The archive
+#   services keep running throughout.
 
 set -euo pipefail
 
@@ -24,6 +25,7 @@ heartbeat_secret=${IHV_WATCHDOG_HEARTBEAT_SECRET:-map-sensor-ingestion-runtime}
 remote_bundle=/Users/ihv/chirpstack-docker/local-archive/repo
 remote_env=/Users/ihv/.config/ihv/chirpstack-watchdog.env
 remote_runner=/Users/ihv/Library/Scripts/ihv/run-chirpstack-archive-watchdog.sh
+remote_audit_runner=/Users/ihv/Library/Scripts/ihv/run-nextcloud-temp-audit.sh
 qos_cutoff=${IHV_ARCHIVE_QOS_CUTOFF:-}
 
 cd "$repo_root"
@@ -72,6 +74,7 @@ remote_mac_sync \
   storage/scripts/mac_watchdog/watchdog_checks.py \
   storage/scripts/mac_watchdog/watchdog_state_checks.py \
   storage/scripts/mac_watchdog/watchdog_media_landing.py \
+  storage/scripts/mac_watchdog/watchdog_nextcloud_audit.py \
   storage/scripts/mac_watchdog/watchdog_nextcloud_push.py \
   storage/scripts/mac_watchdog/watchdog_compose_checks.py \
   storage/scripts/mac_watchdog/watchdog_contracts.py \
@@ -82,10 +85,17 @@ remote_mac_sync \
   storage/recovery/media-sidecar-findings.md \
   storage/macos/run-mac-watchdog.sh \
   storage/macos/com.ihv.chirpstack-archive-watchdog.plist \
+  storage/macos/com.ihv.nextcloud-temp-audit.plist \
   common/values/time_helpers.py \
   storage/scripts/nextcloud_temp_files.py
-# The first run before the LaunchAgent loads is a healthy preflight. Its result does not
-# block the install.
+# The first run before each LaunchAgent loads is a preflight. Its result does not block the
+# install. The audit preflight scans when the cached audit is due, so it can take minutes.
+printf '%s\n' "$watchdog_env" | remote_mac_install_launchagent \
+  "$remote_env" \
+  storage/macos/run-mac-watchdog.sh \
+  "$remote_audit_runner" \
+  storage/macos/com.ihv.nextcloud-temp-audit.plist \
+  --run-first
 printf '%s\n' "$watchdog_env" | remote_mac_install_launchagent \
   "$remote_env" \
   storage/macos/run-mac-watchdog.sh \
@@ -97,4 +107,5 @@ if [[ ${IHV_WATCHDOG_VALIDATE_EMAIL:-false} == true ]]; then
   remote_mac_run "$remote_runner" --validate-alert-delivery
 fi
 
-echo "Mac Studio archive watchdog deployed without restarting ChirpStack or either broker."
+echo "Mac Studio archive watchdog and Nextcloud audit agent deployed without restarting" \
+  "ChirpStack or either broker."

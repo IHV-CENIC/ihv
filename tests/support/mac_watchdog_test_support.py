@@ -52,6 +52,8 @@ def watchdog_config(tmp_path: Path) -> watchdog_contracts.WatchdogConfig:
         nextcloud_temp_audit_state_file=tmp_path / "nextcloud-temp-audit.json",
         nextcloud_temp_audit_interval_seconds=21_600,
         nextcloud_temp_orphan_age_seconds=86_400,
+        nextcloud_temp_audit_result_file=tmp_path / "nextcloud-temp-audit-result.json",
+        nextcloud_temp_audit_result_max_age_seconds=3_600,
         media_sidecar_state_file=tmp_path / "media-sidecar-audit.json",
         media_sidecar_findings_file=tmp_path / "media-sidecar-findings.md",
         media_trash_roots=(tmp_path / "Trash",),

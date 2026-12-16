@@ -13,6 +13,7 @@ import pytest
 from storage.scripts.mac_watchdog import (
     watchdog_checks,
     watchdog_contracts,
+    watchdog_nextcloud_audit,
     watchdog_state_checks,
 )
 from tests.support.mac_watchdog_test_support import StaticRunner, watchdog_config
@@ -128,7 +129,7 @@ def test_nextcloud_temp_audit_is_cached_and_alerts_on_aged_chunks(
     """Keep the expensive tree scan periodic while retaining its alert state each minute."""
 
     config = watchdog_config(tmp_path)
-    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: False)
     config.nextcloud_roots[0].mkdir()
     now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
     chunk = config.nextcloud_roots[0] / "video.MP4-chunking-123-2-0"
@@ -136,12 +137,12 @@ def test_nextcloud_temp_audit_is_cached_and_alerts_on_aged_chunks(
     old_epoch = datetime(2026, 8, 26, 12, 0, tzinfo=timezone.utc).timestamp()
     __import__("os").utime(chunk, (old_epoch, old_epoch))
 
-    initial = watchdog_checks._nextcloud_temp_file_check(config, now=now)
-    cached = watchdog_checks._nextcloud_temp_file_check(
+    initial = watchdog_nextcloud_audit._nextcloud_temp_file_check(config, now=now)
+    cached = watchdog_nextcloud_audit._nextcloud_temp_file_check(
         config,
         now=now.replace(minute=1),
     )
-    confirmed = watchdog_checks._nextcloud_temp_file_check(
+    confirmed = watchdog_nextcloud_audit._nextcloud_temp_file_check(
         config,
         now=now + timedelta(hours=6, seconds=1),
     )
@@ -156,6 +157,98 @@ def test_nextcloud_temp_audit_is_cached_and_alerts_on_aged_chunks(
     assert "1 orphaned Nextcloud chunk" in confirmed.summary
 
 
+def _aged_chunk(config: watchdog_contracts.WatchdogConfig) -> None:
+    """Leave one Nextcloud chunk that was last changed two days before the audits."""
+
+    config.nextcloud_roots[0].mkdir()
+    chunk = config.nextcloud_roots[0] / "video.MP4-chunking-123-2-0"
+    chunk.write_bytes(b"chunk")
+    old_epoch = datetime(2026, 8, 26, 12, 0, tzinfo=timezone.utc).timestamp()
+    __import__("os").utime(chunk, (old_epoch, old_epoch))
+
+
+def test_watchdog_reads_the_audit_agent_verdict_without_scanning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report the agent's last verdict each minute, so a tree scan never delays the heartbeat.
+
+    On December 16 the scan ran inside the watchdog and held back its heartbeat for 173 to
+    460 seconds every 6 hours.
+    """
+
+    config = watchdog_config(tmp_path)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: False)
+    _aged_chunk(config)
+    now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
+    candidate = watchdog_nextcloud_audit.run_audit(config, now=now)
+    later = now + timedelta(hours=6, seconds=1)
+    confirmed = watchdog_nextcloud_audit.run_audit(config, now=later)
+
+    def no_scan(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("the watchdog must not scan the Nextcloud trees")
+
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_audit_nextcloud_temp_files", no_scan)
+    read = watchdog_nextcloud_audit.result_check(config, now=later + timedelta(minutes=4))
+
+    assert candidate.ok and "1 aged candidate" in candidate.summary
+    assert not confirmed.ok
+    assert read.name == "nextcloud-temp-files"
+    assert not read.ok
+    assert read.summary == confirmed.summary
+    assert read.details["orphan_file_count"] == 1
+    assert read.details["result_age_seconds"] == 240
+    assert config.nextcloud_temp_audit_result_file.stat().st_mode & 0o777 == 0o600
+    assert config.nextcloud_temp_audit_result_file.parent.stat().st_mode & 0o777 == 0o700
+
+
+def test_watchdog_fails_a_missing_unreadable_or_stale_audit_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Fail when the agent left no verdict, an unreadable one, or one older than its limit."""
+
+    config = watchdog_config(tmp_path)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: False)
+    config.nextcloud_roots[0].mkdir()
+    now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
+
+    missing = watchdog_nextcloud_audit.result_check(config, now=now)
+    config.nextcloud_temp_audit_result_file.write_text("{invalid", encoding="utf-8")
+    unreadable = watchdog_nextcloud_audit.result_check(config, now=now)
+    watchdog_nextcloud_audit.run_audit(config, now=now)
+    fresh = watchdog_nextcloud_audit.result_check(config, now=now + timedelta(seconds=3_600))
+    stale = watchdog_nextcloud_audit.result_check(config, now=now + timedelta(seconds=3_601))
+
+    for result in (missing, unreadable):
+        assert not result.ok
+        assert result.summary == "no readable result from the nextcloud-temp-audit agent"
+    assert fresh.ok
+    assert not stale.ok
+    assert stale.summary.startswith(
+        "the nextcloud-temp-audit result is 3601s old (limit 3600s)"
+    )
+    assert stale.details["last_ok"] is True
+
+
+def test_audit_agent_logs_one_verdict_line_per_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Print one JSON line per agent run, so the agent's own log traces each scan."""
+
+    monkeypatch.setenv("IHV_ARCHIVE_HEARTBEAT_TOKEN", "heartbeat-secret")
+    monkeypatch.setenv("IHV_ARCHIVE_WATCHDOG_STATE_DIRECTORY", str(tmp_path / "state"))
+    monkeypatch.setenv("IHV_NEXTCLOUD_ROOTS", str(tmp_path / "tree"))
+    (tmp_path / "tree").mkdir()
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: False)
+
+    assert watchdog_nextcloud_audit.main() == 0
+
+    (line,) = capsys.readouterr().out.splitlines()
+    record = json.loads(line)
+    assert record["check"]["name"] == "nextcloud-temp-files"
+    assert record["check"]["ok"] is True
+    assert (tmp_path / "state/nextcloud-temp-audit-result.json").exists()
+
+
 @pytest.mark.parametrize("deferral", ["nightly-upload-active", "upload-bisync-active"])
 def test_deferred_nextcloud_audit_keeps_the_last_orphan_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, deferral: str
@@ -163,15 +256,15 @@ def test_deferred_nextcloud_audit_keeps_the_last_orphan_failure(
     """Report the last audit while the tree is busy, so a deferral is not a recovery."""
 
     config = watchdog_config(tmp_path)
-    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: False)
     config.nextcloud_roots[0].mkdir()
     now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
     chunk = config.nextcloud_roots[0] / "video.MP4-chunking-123-2-0"
     chunk.write_bytes(b"chunk")
     old_epoch = datetime(2026, 8, 26, 12, 0, tzinfo=timezone.utc).timestamp()
     __import__("os").utime(chunk, (old_epoch, old_epoch))
-    watchdog_checks._nextcloud_temp_file_check(config, now=now)
-    confirmed = watchdog_checks._nextcloud_temp_file_check(
+    watchdog_nextcloud_audit._nextcloud_temp_file_check(config, now=now)
+    confirmed = watchdog_nextcloud_audit._nextcloud_temp_file_check(
         config, now=now + timedelta(hours=6, seconds=1)
     )
     saved_state = config.nextcloud_temp_audit_state_file.read_text(encoding="utf-8")
@@ -182,9 +275,11 @@ def test_deferred_nextcloud_audit_keeps_the_last_orphan_failure(
             encoding="utf-8",
         )
     else:
-        monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: True)
+        monkeypatch.setattr(
+            watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: True
+        )
 
-    deferred = watchdog_checks._nextcloud_temp_file_check(
+    deferred = watchdog_nextcloud_audit._nextcloud_temp_file_check(
         config, now=now + timedelta(hours=13)
     )
 
@@ -204,13 +299,15 @@ def test_deferred_nextcloud_audit_keeps_the_last_clean_result(
     """Stay healthy through a deferral when the last audit found no orphaned chunks."""
 
     config = watchdog_config(tmp_path)
-    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: False)
     config.nextcloud_roots[0].mkdir()
     now = datetime(2026, 8, 28, 12, 0, tzinfo=timezone.utc)
-    clean = watchdog_checks._nextcloud_temp_file_check(config, now=now)
-    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: True)
+    clean = watchdog_nextcloud_audit._nextcloud_temp_file_check(config, now=now)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: True)
 
-    deferred = watchdog_checks._nextcloud_temp_file_check(config, now=now + timedelta(hours=7))
+    deferred = watchdog_nextcloud_audit._nextcloud_temp_file_check(
+        config, now=now + timedelta(hours=7)
+    )
 
     assert clean.ok and deferred.ok
     assert deferred.summary.startswith(clean.summary)
@@ -225,12 +322,12 @@ def test_unreadable_nextcloud_folder_fails_the_audit_check(
     """Fail when a folder cannot be listed, rather than report it as empty."""
 
     config = watchdog_config(tmp_path)
-    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: False)
     blocked = config.nextcloud_roots[0] / "M3M"
     blocked.mkdir(parents=True)
     blocked.chmod(0)
     try:
-        result = watchdog_checks._nextcloud_temp_file_check(config)
+        result = watchdog_nextcloud_audit._nextcloud_temp_file_check(config)
     finally:
         blocked.chmod(0o755)
 
@@ -246,14 +343,14 @@ def test_nextcloud_temp_audit_defers_while_nightly_upload_uses_tree(
 
     config = watchdog_config(tmp_path)
     monkeypatch.setattr(watchdog_state_checks, "pid_is_alive", lambda _pid: True)
-    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: False)
     config.nextcloud_roots[0].mkdir()
     config.nightly_upload_state_file.write_text(
         json.dumps({"status": "running", "stage": "upload", "pid": 1234}),
         encoding="utf-8",
     )
 
-    result = watchdog_checks._nextcloud_temp_file_check(config)
+    result = watchdog_nextcloud_audit._nextcloud_temp_file_check(config)
 
     assert result.ok
     assert result.details == {
@@ -276,9 +373,9 @@ def test_stale_upload_state_does_not_block_nextcloud_audit(
         encoding="utf-8",
     )
     monkeypatch.setattr(watchdog_state_checks, "pid_is_alive", lambda _pid: False)
-    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: False)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: False)
 
-    result = watchdog_checks._nextcloud_temp_file_check(config)
+    result = watchdog_nextcloud_audit._nextcloud_temp_file_check(config)
 
     assert result.ok
     assert not result.details.get("deferred", False)
@@ -291,9 +388,9 @@ def test_nextcloud_temp_audit_defers_while_local_bisync_uses_tree(
     """Avoid the full tree walk while external-to-NVMe bisync is active."""
 
     config = watchdog_config(tmp_path)
-    monkeypatch.setattr(watchdog_checks, "_upload_bisync_is_running", lambda: True)
+    monkeypatch.setattr(watchdog_nextcloud_audit, "_upload_bisync_is_running", lambda: True)
 
-    result = watchdog_checks._nextcloud_temp_file_check(config)
+    result = watchdog_nextcloud_audit._nextcloud_temp_file_check(config)
 
     assert result.ok
     assert result.details == {"deferred": True, "reason": "upload-bisync-active"}

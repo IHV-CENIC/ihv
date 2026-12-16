@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Purpose: Run one Mac Studio archive watchdog observation.
-# Usage: launchd runs this every minute from com.ihv.chirpstack-archive-watchdog.plist.
+# Purpose: Run one Mac Studio archive watchdog observation, or one Nextcloud audit agent pass.
+# Usage: launchd runs this every minute as run-chirpstack-archive-watchdog.sh from
+#   com.ihv.chirpstack-archive-watchdog.plist, and every 5 minutes as
+#   run-nextcloud-temp-audit.sh from com.ihv.nextcloud-temp-audit.plist. The installed file
+#   name selects the module, so the install preflight of each agent runs its own module.
 # Environment: IHV_ARCHIVE_WATCHDOG_ENV and IHV_ARCHIVE_WATCHDOG_REPO locate the environment
 #   file and the staged repository bundle.
 # Exit: 2 when the watchdog environment file is missing or unreadable, or when
@@ -34,4 +37,8 @@ if [[ ! -x "$python" ]]; then
   exit 2
 fi
 
-exec "$python" -m storage.scripts.mac_watchdog.watchdog "$@"
+case "$(basename "$0")" in
+  run-nextcloud-temp-audit.sh) module=storage.scripts.mac_watchdog.watchdog_nextcloud_audit ;;
+  *) module=storage.scripts.mac_watchdog.watchdog ;;
+esac
+exec "$python" -m "$module" "$@"
