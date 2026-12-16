@@ -119,7 +119,8 @@ def test_east_writer_saves_the_log_of_a_failed_copy():
         "--",
         "python3",
         "-B",
-        "/opt/ihv/shared_media_mirror.py",
+        "-m",
+        "storage.recovery.mirror.shared_media_mirror",
         "copy",
     ]
     env = {entry["name"]: entry.get("value") for entry in mirror["env"]}

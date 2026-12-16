@@ -27,7 +27,7 @@ for w in json.loads((base / "workloads.json").read_text())["items"]:
             else "__INFLUX_RUNTIME_IMAGE__"
         )
         if name == "influxdb-timescaledb-bridge":
-            c["command"] = ["python", "/app/bridge.py"]
+            c["command"] = ["python", "-m", "sensors.influxdb.runtime.bridge"]
             c.pop("args", None)
     if name == "influxdb-timescaledb-bridge":
         s["strategy"] = {"type": "Recreate"}

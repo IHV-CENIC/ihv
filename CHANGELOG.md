@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- The 7 InfluxDB runtime manifests and the 4 shared media mirror manifests now run `python -m`.
+  Their rebuilt images keep the package paths.
 - The in-cluster image builders share one build flow in `k8s/images/k8s_image_build_common.sh`.
   Each builder now keeps only its context, wait timeout, and exports. The runtime, Dagster,
   frontend, I360, and CVAT builders also share the upload, Kaniko Job, wait, and digest step.

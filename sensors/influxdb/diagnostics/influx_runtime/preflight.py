@@ -7,22 +7,26 @@ base = Path("tmp/task-influx-runtime")
 runtime = Path("sensors/influxdb/runtime")
 commands = {
     "influxdb-timescaledb-bridge": (
-        "import json,runpy; m=runpy.run_path('/app/bridge.py',run_name='preflight'); c=m['"
-        "influx'](); targets=m['discover'](c); print(json.dumps({'targets':targets})); c.c"
-        "lose(); p=m['pg'](); cur=p.cursor(); cur.execute('SELECT bucket,watermark,updated"
-        "_at FROM telemetry.bridge_state ORDER BY bucket'); print(json.dumps(cur.fetchall("
-        "),default=str)); p.close()"
+        "import json,runpy; "
+        "m=runpy.run_module('sensors.influxdb.runtime.bridge',run_name='preflight'); "
+        "c=m['influx'](); targets=m['discover'](c); print(json.dumps({'targets':targets})); "
+        "c.close(); p=m['pg'](); cur=p.cursor(); "
+        "cur.execute('SELECT bucket,watermark,updated_at FROM telemetry.bridge_state "
+        "ORDER BY bucket'); print(json.dumps(cur.fetchall(),default=str)); p.close()"
     ),
     "influxdb-metadata-snapshot": (
-        "import runpy; m=runpy.run_path('/app/snapshot_metadata.py',run_name='preflight');"
-        " parts=m['fetch_metadata'](); m['verify_bolt'](parts.get('kv')); print('Metadata "
-        "read and bolt verification passed')"
+        "import runpy; "
+        "m=runpy.run_module('sensors.influxdb.runtime.snapshot_metadata',"
+        "run_name='preflight'); "
+        "parts=m['fetch_metadata'](); m['verify_bolt'](parts.get('kv')); "
+        "print('Metadata read and bolt verification passed')"
     ),
     "influxdb-watchdog": (
-        "import runpy,sys; m=runpy.run_path('/app/watchdog.py',run_name='preflight'); [m[n"
-        "]() for n in ('check_health','check_bolt','check_replication','check_snapshots','"
-        "check_ingest')]; print('Watchdog checks complete without reporting'); sys.exit(bo"
-        "ol(m['problems']))"
+        "import runpy,sys; "
+        "m=runpy.run_module('sensors.influxdb.runtime.watchdog',run_name='preflight'); "
+        "[m[n]() for n in ('check_health','check_bolt','check_replication',"
+        "'check_snapshots','check_ingest')]; "
+        "print('Watchdog checks complete without reporting'); sys.exit(bool(m['problems']))"
     ),
 }
 for p in runtime.glob("influxdb-*.yaml"):

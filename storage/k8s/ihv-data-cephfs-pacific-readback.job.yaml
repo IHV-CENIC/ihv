@@ -24,9 +24,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: readback
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:16658f87375d76aff2320748407cccb243c1f8a564e2f37dee97ffe07f206091
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:4f8152e18feea5497b5140b94486885b5757c208b3647113a75f58e265d0754a
           imagePullPolicy: IfNotPresent
-          command: [python3, -B, /opt/ihv/shared_media_mirror.py, verify]
+          command: [python3, -B, -m, storage.recovery.mirror.shared_media_mirror, verify]
           resources:
             requests:
               cpu: "2"

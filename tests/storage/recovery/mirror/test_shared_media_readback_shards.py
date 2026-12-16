@@ -194,14 +194,15 @@ def test_east_reader_job_runs_one_pod_for_each_shard():
     job = yaml.safe_load(READER.read_text())["spec"]
     (container,) = job["template"]["spec"]["containers"]
     command = container["command"]
-    assert command[:5] == [
+    assert command[:6] == [
         "python3",
         "-B",
-        "/opt/ihv/shared_media_mirror.py",
+        "-m",
+        "storage.recovery.mirror.shared_media_mirror",
         "verify",
         "--shard-count",
     ]
-    count = int(command[5])
+    count = int(command[6])
     assert job["completionMode"] == "Indexed"
     assert job["completions"] == count == 32
     assert job["parallelism"] == 4

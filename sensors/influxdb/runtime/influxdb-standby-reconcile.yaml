@@ -27,7 +27,8 @@ spec:
           containers:
             - command:
                 - python
-                - /app/reconcile_standby.py
+                - -m
+                - sensors.influxdb.runtime.reconcile_standby
               env:
                 - name: PRIMARY_HOST
                   value: http://nrp-thingsboard-influxdb-influxdb2:80
@@ -38,7 +39,7 @@ spec:
                     secretKeyRef:
                       key: admin-token
                       name: nrp-thingsboard-influxdb-influxdb2-auth
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:854f3fd570e479363d1eb9102e857650b0269ab755e4a64f26517ce1a95c94d4
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:a6b4e4bc49a8879fafba0e59ea712c9303d71b1cffdd4d7ea41cbe2cdbd075d0
               imagePullPolicy: IfNotPresent
               name: reconcile
               resources:

@@ -31,7 +31,11 @@ def test_metadata_jobs_have_independent_regional_mount_dependencies() -> None:
         env = {item["name"]: item.get("value") for item in container["env"]}
         assert env["DESTS"] == container["volumeMounts"][0]["mountPath"]
         assert env["RETAIN"] == "192"
-        assert container["command"] == ["python", "/app/snapshot_metadata.py"]
+        assert container["command"] == [
+            "python",
+            "-m",
+            "sensors.influxdb.runtime.snapshot_metadata",
+        ]
         if claim == "influx-backup":
             assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
         else:

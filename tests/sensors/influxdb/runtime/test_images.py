@@ -68,7 +68,11 @@ def test_runtime_manifests_use_images_and_preserve_storage() -> None:
         if manifest["kind"] == "Deployment":
             assert spec["strategy"] == {"type": "Recreate", "rollingUpdate": None}
             assert spec["replicas"] == 1
-            assert pod["containers"][0]["command"] == ["python", "/app/bridge.py"]
+            assert pod["containers"][0]["command"] == [
+                "python",
+                "-m",
+                "sensors.influxdb.runtime.bridge",
+            ]
         container = pod["containers"][0]
         assert "@sha256:" in container["image"]
         assert not any("configMap" in volume for volume in pod.get("volumes", []))
