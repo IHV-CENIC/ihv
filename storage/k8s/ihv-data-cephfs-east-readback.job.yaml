@@ -39,7 +39,16 @@ spec:
         - name: readback
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:4f8152e18feea5497b5140b94486885b5757c208b3647113a75f58e265d0754a
           imagePullPolicy: IfNotPresent
-          command: [python3, -B, -m, storage.recovery.mirror.shared_media_mirror, verify, --shard-count, "32"]
+          command:
+            [
+              python3,
+              -B,
+              -m,
+              storage.recovery.mirror.shared_media_mirror,
+              verify,
+              --shard-count,
+              "32",
+            ]
           resources:
             requests:
               cpu: 500m
