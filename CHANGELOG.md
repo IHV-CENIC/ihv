@@ -6,7 +6,7 @@
   SHA-256 and takes no arguments, so the Dagster, sorter, and I360 MediaSDK Dockerfiles no
   longer repeat them. `python3 -m dev.tools.check_exiftool_pin` compares the pin with the
   newest CPAN production release and prints its SHA-256 and the change notes since our pin. A
-  quarterly TODO item runs it.
+  quarterly TODO item runs it. Pipeline 98188 built the sorter image with the new installer.
 - The map PostGIS TLS check and the CVAT import autoscaler now avoid the haosu hosts where
   their Pods stalled at start until the deadline. The TLS check failed on `k8s-haosu-12`,
   `-03`, and `-23` from December 12 to 16, and it gets its own `map-tls-health` profile with
