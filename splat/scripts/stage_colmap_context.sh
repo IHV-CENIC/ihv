@@ -36,6 +36,8 @@ for relative in \
     mkdir -p "$destination/$(dirname "$relative")"
     cp "$source_root/splat/$relative" "$destination/$relative"
 done
+mkdir -p "$destination/dev/install"
+cp "$source_root/dev/install/install_aws_cli.sh" "$destination/dev/install/install_aws_cli.sh"
 mkdir -p "$destination/python/common/config" "$destination/python/common/io"
 cp "$source_root/common/config/__init__.py" "$destination/python/common/config/__init__.py"
 cp "$source_root/common/io/file_hashes.py" "$destination/python/common/io/file_hashes.py"

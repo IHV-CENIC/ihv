@@ -209,11 +209,10 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
         "sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019 AS build"
         in dockerfile
     )
-    assert "ARG NPM_VERSION=12.0.2" in dockerfile
-    assert 'npm install --global "npm@${NPM_VERSION}"' in dockerfile
+    assert "COPY dev/install/install_npm.sh /usr/local/src/install_npm.sh" in dockerfile
     assert "WORKDIR /workspace" in dockerfile
     assert "COPY map/frontend/package.json map/frontend/package-lock.json ./" in dockerfile
-    assert "&& npm ci" in dockerfile
+    assert "RUN npm ci\n" in dockerfile
     assert "COPY map/frontend/ /frontend-source/" in dockerfile
     assert "RUN cp -a /frontend-source/. /workspace/" in dockerfile
     assert "RUN npm run build" in dockerfile

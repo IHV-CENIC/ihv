@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import subprocess
 
 import pytest
@@ -15,18 +16,54 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 DAGSTER_SOURCES = REPOSITORY_ROOT / "ingestion/dagster/k8s/dagster-sources.list"
 EXIFTOOL_INSTALLER = REPOSITORY_ROOT / "dev/install/install_exiftool.sh"
-EXIFTOOL_IMAGE_DOCKERFILES = (
-    "ingestion/dagster/k8s/Dockerfile.dagster",
-    "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
-    "map/k8s/Dockerfile.i360-media-sdk",
-)
-EXIFTOOL_COPY_STEP = (
-    "COPY dev/install/install_exiftool.sh /usr/local/src/install_exiftool.sh\n"
-)
-EXIFTOOL_RUN_STEP = (
-    "RUN sh /usr/local/src/install_exiftool.sh \\\n"
-    "    && rm -f /usr/local/src/install_exiftool.sh\n"
-)
+# Each shared installer holds its own pin, so an update changes one file. The value names the
+# tools whose calls a stub records, so a refusal test can prove that nothing was downloaded.
+SHARED_INSTALLERS = {
+    "install_aws_cli.sh": ("curl",),
+    "install_exiftool.sh": ("curl",),
+    "install_npm.sh": ("npm",),
+    "install_rclone.sh": ("curl",),
+}
+# The images that run each installer. A Dockerfile outside these sets that repeats a pin as an
+# ARG must repeat it exactly. The Splat trainer does, because its context cannot reach
+# dev/install/.
+INSTALLER_DOCKERFILES = {
+    "install_aws_cli.sh": {
+        "ingestion/dagster/k8s/Dockerfile.dagster",
+        "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+        "splat/images/colmap-runner/Dockerfile",
+    },
+    "install_exiftool.sh": {
+        "ingestion/dagster/k8s/Dockerfile.dagster",
+        "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+        "map/k8s/Dockerfile.i360-media-sdk",
+    },
+    "install_npm.sh": {"map/k8s/Dockerfile.better-auth", "map/k8s/Dockerfile.frontend"},
+    "install_rclone.sh": {"ingestion/sorter/k8s/Dockerfile.sort-unsorted"},
+}
+_INSTALLER_PIN = re.compile(r"^([a-z0-9_]+_(?:version|sha256))=(\S+)$", re.MULTILINE)
+
+
+def _installer_pins(name: str) -> dict[str, str]:
+    """Return the version and SHA-256 lines that one shared installer sets."""
+
+    text = (REPOSITORY_ROOT / "dev/install" / name).read_text(encoding="utf-8")
+    found = _INSTALLER_PIN.findall(text)
+    assert len(found) == len(dict(found)), f"{name} sets a pin twice"
+    return dict(found)
+
+
+def _tracked_dockerfiles() -> list[str]:
+    """Return the tracked Dockerfiles outside temporary task folders."""
+
+    listed = subprocess.run(
+        ["git", "ls-files", "*Dockerfile*", ":!tmp/**"],
+        cwd=REPOSITORY_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    return [path for path in listed if Path(path).name.startswith("Dockerfile")]
 
 
 def test_dagster_copies_the_operator_cli_batch_transport() -> None:
@@ -96,7 +133,7 @@ def test_sam3_mirror_separates_model_download_from_aws_cli_v2() -> None:
 
 
 def test_service_images_share_checksum_verified_exiftool_installer() -> None:
-    """Keep the ExifTool pin, download, and installation in one repo-level owner."""
+    """Keep the ExifTool download on sources that keep every production release."""
 
     installer = EXIFTOOL_INSTALLER.read_text(encoding="utf-8")
 
@@ -106,31 +143,55 @@ def test_service_images_share_checksum_verified_exiftool_installer() -> None:
     assert "https://cpan.metacpan.org/authors/id/E/EX/EXIFTOOL/" in installer
     assert "https://backpan.perl.org/authors/id/E/EX/EXIFTOOL/" in installer
     assert "sourceforge.net" not in installer
-    # The installer sets the one pin, so an update changes one file.
     check_exiftool_pin.read_pin(installer)
-    for relative_path in EXIFTOOL_IMAGE_DOCKERFILES:
-        dockerfile = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
-        assert dockerfile.count(EXIFTOOL_COPY_STEP) == 1, relative_path
-        assert dockerfile.count(EXIFTOOL_RUN_STEP) == 1, relative_path
-        assert "EXIFTOOL_" not in dockerfile, relative_path
     assert "dev/install/install_exiftool.sh" in DAGSTER_SOURCES.read_text(encoding="utf-8")
-    assert "cpanm" not in (REPOSITORY_ROOT / EXIFTOOL_IMAGE_DOCKERFILES[1]).read_text(
-        encoding="utf-8"
-    )
+    assert "cpanm" not in (
+        REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted"
+    ).read_text(encoding="utf-8")
 
 
-def test_exiftool_installer_refuses_arguments_before_any_download(tmp_path: Path) -> None:
+def test_dockerfiles_run_shared_installers_without_repeating_their_pins() -> None:
+    """Keep each third-party tool pin in its installer, not in the Dockerfiles that use it."""
+
+    users: dict[str, set[str]] = {name: set() for name in SHARED_INSTALLERS}
+    for relative_path in _tracked_dockerfiles():
+        dockerfile = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
+        for name in SHARED_INSTALLERS:
+            pins = _installer_pins(name)
+            if f"COPY dev/install/{name} /usr/local/src/{name}\n" in dockerfile:
+                users[name].add(relative_path)
+                run_step = (
+                    f"RUN sh /usr/local/src/{name} \\\n    && rm -f /usr/local/src/{name}\n"
+                )
+                assert dockerfile.count(run_step) == 1, (relative_path, name)
+                for variable in pins:
+                    assert f"ARG {variable.upper()}=" not in dockerfile, (
+                        relative_path,
+                        variable,
+                    )
+            for variable, value in pins.items():
+                for copied in re.findall(rf"^ARG {variable.upper()}=(\S+)$", dockerfile, re.M):
+                    assert copied == value, (relative_path, variable)
+
+    assert users == INSTALLER_DOCKERFILES
+
+
+@pytest.mark.parametrize(("name", "tools"), sorted(SHARED_INSTALLERS.items()))
+def test_shared_installers_refuse_arguments_before_any_download(
+    tmp_path: Path, name: str, tools: tuple[str, ...]
+) -> None:
     """A build that still passes a version must stop, because the installer owns the pin."""
 
     stub_bin = tmp_path / "bin"
     stub_bin.mkdir()
-    curl_calls = tmp_path / "curl-calls"
-    curl = stub_bin / "curl"
-    curl.write_text(f'#!/bin/sh\necho "$@" >> "{curl_calls}"\nexit 1\n', encoding="utf-8")
-    curl.chmod(0o755)
+    calls = tmp_path / "tool-calls"
+    for tool in tools:
+        stub = stub_bin / tool
+        stub.write_text(f'#!/bin/sh\necho "$0 $@" >> "{calls}"\nexit 1\n', encoding="utf-8")
+        stub.chmod(0o755)
 
     result = subprocess.run(
-        ["/bin/sh", str(EXIFTOOL_INSTALLER), "13.59", "0" * 64],
+        ["/bin/sh", str(REPOSITORY_ROOT / "dev/install" / name), "1.0", "0" * 64],
         capture_output=True,
         text=True,
         check=False,
@@ -138,27 +199,32 @@ def test_exiftool_installer_refuses_arguments_before_any_download(tmp_path: Path
         env={"PATH": f"{stub_bin}:/usr/bin:/bin"},
     )
 
-    assert result.returncode == 2
+    assert result.returncode == 2, result.stderr
     assert "takes no arguments" in result.stderr
-    assert not curl_calls.exists()
+    assert not calls.exists()
+    assert _installer_pins(name)
 
 
 def test_service_images_share_checksum_verified_aws_cli_installer() -> None:
-    """Keep common AWS CLI v2 installation and staged build inputs in one owner."""
+    """Keep the AWS CLI v2 download and its staged build inputs in one owner."""
 
     installer = (REPOSITORY_ROOT / "dev/install/install_aws_cli.sh").read_text(
         encoding="utf-8"
     )
-    dagster = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text(
+    colmap_stager = (REPOSITORY_ROOT / "splat/scripts/stage_colmap_context.sh").read_text(
         encoding="utf-8"
     )
-    sorter = (REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text(
+    trainer = (REPOSITORY_ROOT / "splat/images/splat-trainer/Dockerfile").read_text(
         encoding="utf-8"
     )
 
     assert "sha256sum --check --strict" in installer
-    assert dagster.count("dev/install/install_aws_cli.sh") == 1
-    assert sorter.count("dev/install/install_aws_cli.sh") == 1
+    # The COLMAP base can already hold an AWS CLI, so the installer replaces it in place.
+    assert '"${source_path}/install" --update' in installer
+    assert "dev/install/install_aws_cli.sh" in colmap_stager
+    # The trainer builds from its own folder, so it repeats the pin. The rule above keeps the
+    # repeated values equal to the installer's.
+    assert "ARG AWS_CLI_VERSION=" in trainer
 
 
 def test_dagster_uses_rasterio_wheels_without_gdal_build_headers() -> None:
@@ -183,7 +249,6 @@ def test_sorter_uses_checksum_verified_current_rclone_installer() -> None:
     assert "sha256sum --check --strict" in installer
     assert sorter.count("dev/install/install_rclone.sh") == 1
     assert "\n      rclone \\" not in sorter
-    assert "RCLONE_VERSION" not in sorter
 
 
 def test_make_discovers_every_nested_dockerfile() -> None:

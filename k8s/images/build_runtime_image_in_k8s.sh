@@ -99,6 +99,8 @@ write_runtime_context() {
         mkdir -p "${context}/map"
         cp -R "${root}/map/better_auth" "${context}/map/better_auth"
         rm -rf "${context}/map/better_auth/node_modules"
+        mkdir -p "${context}/dev/install"
+        cp "${root}/dev/install/install_npm.sh" "${context}/dev/install/install_npm.sh"
     else
         source_list="${scratch}/sources.txt"
         runtime_context="${context}"

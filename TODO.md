@@ -373,6 +373,16 @@ done.
   `dev/install/install_exiftool.sh`, and build the Dagster and sorter images to qualify it.
   Wait: the next review, about March 16, 2027.
 
+<!-- working-on: Give each dependency pin one owner -->
+
+- [/] Give each dependency pin one owner, so an update changes one file.
+  [Survey and decisions](tmp/tasks/dev/pin-owners-1216/README.md)
+  - [x] Keep the AWS CLI, rclone, and npm pins in their installers, as the ExifTool pin is.
+  - [ ] Replace the pin values in tests with rules. Add a command that updates one image in
+        every file, and a drift report for our own images.
+  - [ ] Install each image's Python packages from one requirements file, with shared
+        constraints where images must agree.
+
 - [x] Carry out our December 16 decisions on the seventh simplify/docs pass.
       [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)
   - [x] Candidate 20: move the Mac Studio watchdog into `storage/scripts/mac_watchdog/` and

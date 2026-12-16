@@ -59,7 +59,8 @@ write_frontend_context() {
         --exclude='map/frontend/node_modules' \
         -czf "$1" \
         -C "${root}" \
-        map/frontend map/k8s/Dockerfile.frontend ingestion/config/boundary_aliases.json
+        map/frontend map/k8s/Dockerfile.frontend ingestion/config/boundary_aliases.json \
+        dev/install/install_npm.sh
 }
 
 k8s_image_build_prepare "${IMAGE_NAME}" write_frontend_context

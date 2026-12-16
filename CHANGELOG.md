@@ -2,6 +2,12 @@
 
 ## 2026-12-16
 
+- The AWS CLI, rclone, and npm pins are each in one file now, as the ExifTool pin is. Each
+  installer in `dev/install/` sets its version and SHA-256 values and takes no arguments. The
+  Dagster, sorter, COLMAP runner, frontend, and better-auth Dockerfiles run the installers and
+  no longer repeat the pins. The COLMAP runner uses the shared AWS CLI installer, not its own
+  copy. The Splat trainer builds from its own folder, so it repeats the AWS CLI pin, and a
+  contract test keeps that copy equal. [Survey](tmp/tasks/dev/pin-owners-1216/README.md)
 - The viewer has the split arm of the wider P July 24 lane-crossing section: 12,000 steps, with
   splitting until step 6,000. It has 1,115,581 Gaussians and held-out LPIPS 0.605, against
   0.736 for the 2k arm on the same views. Its vine rows are continuous, and it has

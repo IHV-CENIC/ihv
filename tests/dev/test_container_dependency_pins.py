@@ -18,9 +18,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             "splat/images/colmap-runner/Dockerfile",
             (
                 "colmap/colmap:20260427.6785@sha256:187ca5ec98e55ed8fbec5f43f9d8f78b7a322b3b7413356634191f7a43c1efcf",
-                "AWS_CLI_VERSION=2.36.25",
-                "AWS_CLI_X86_64_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8",
-                "AWS_CLI_AARCH64_SHA256=f2eb71f9a9412d51670cd7f2f383691262c5c5f0646be60369499e6a9aaa7168",
                 "pyyaml==6.0.3",
                 "numpy==2.5.5",
                 "pillow==13.0.0",
@@ -36,9 +33,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
                 "PIP_VERSION=26.2.1",
                 "SETUPTOOLS_VERSION=84.0.0",
                 "WHEEL_VERSION=0.48.0",
-                "AWS_CLI_VERSION=2.36.25",
-                "AWS_CLI_X86_64_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8",
-                "AWS_CLI_AARCH64_SHA256=f2eb71f9a9412d51670cd7f2f383691262c5c5f0646be60369499e6a9aaa7168",
                 '"opencv-python==4.10.0.84"',
                 '"opencv-python-headless==4.10.0.84"',
                 "pyyaml==6.0.3",
@@ -134,7 +128,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             "map/k8s/Dockerfile.frontend",
             (
                 "node:26.7.0-alpine3.24@sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019",
-                "NPM_VERSION=12.0.2",
                 "nginxinc/nginx-unprivileged:1.30.4-alpine3.24@sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49",
             ),
         ),
@@ -142,7 +135,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             "map/k8s/Dockerfile.better-auth",
             (
                 "node:26.7.0-alpine3.24@sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019",
-                "NPM_VERSION=12.0.2",
             ),
         ),
         (
@@ -159,12 +151,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             (
                 "python:3.14.7-slim-trixie@"
                 "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
-                "AWS_CLI_VERSION=2.36.25",
-                "AWS_CLI_X86_64_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8",
-                "AWS_CLI_AARCH64_SHA256=f2eb71f9a9412d51670cd7f2f383691262c5c5f0646be60369499e6a9aaa7168",
-                "RCLONE_RELEASE=1.75.0",
-                "RCLONE_AMD64_SHA256=aa2804e08f48250e71009c727124b6341cd0288465804a9a09d14663cabafbaa",
-                "RCLONE_ARM64_SHA256=d0ad88ba4c8e285b7c9efa591e0ab643280a91741e13c27f3a9c0957ccfa5203",
             ),
         ),
         (
@@ -172,9 +158,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             (
                 "python:3.14.7-slim-trixie@"
                 "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
-                "AWS_CLI_VERSION=2.36.25",
-                "AWS_CLI_X86_64_SHA256=7c09cb85649d9fafef78993df08cd0672c8615c97f9b9f657c229fa5445f35c8",
-                "AWS_CLI_AARCH64_SHA256=f2eb71f9a9412d51670cd7f2f383691262c5c5f0646be60369499e6a9aaa7168",
             ),
         ),
         (

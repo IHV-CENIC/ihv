@@ -179,9 +179,8 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
         "FROM node:26.7.0-alpine3.24@"
         "sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019" in dockerfile
     )
-    assert "ARG NPM_VERSION=12.0.2" in dockerfile
-    assert 'npm install --global "npm@${NPM_VERSION}"' in dockerfile
-    assert "&& npm ci --omit=dev" in dockerfile
+    assert "COPY dev/install/install_npm.sh /usr/local/src/install_npm.sh" in dockerfile
+    assert "RUN npm ci --omit=dev" in dockerfile
     assert 'app.on(["GET", "POST"], "/api/auth/*"' in server
     assert "create schema if not exists auth" in migration
     assert "prepareAccountIssuerMigration(pool)" in migration

@@ -127,6 +127,13 @@ index.
 
 ## Image dependency installers
 
+Each installer holds its own version and SHA-256 pin and refuses arguments. A Dockerfile copies
+the installer and runs it with no arguments, so a pin update changes one file and the input
+hash of every image that copies it. `tests/dev/test_container_build_contracts.py` checks that
+no Dockerfile that runs an installer repeats its pin. A Dockerfile that cannot reach
+`dev/install/` may repeat a pin only with the same value. The Splat trainer does this for the
+AWS CLI, because it builds from its own folder.
+
 - `install_exiftool.sh`: installs the pinned, checksum-verified ExifTool source release for
   service-image builds. The Dagster, unsorted-media sorter, and I360 MediaSDK images share this
   owner. Its `exiftool_version` and `exiftool_sha256` lines are the one ExifTool pin of the
@@ -141,11 +148,16 @@ index.
   such as GPS, dates, and DJI or Insta360 tracks, before we update the pin. The command exits 1
   when the pin is not a CPAN production release with the same SHA-256.
 
-- `install_aws_cli.sh`: installs one checksum-verified AWS CLI v2 archive for the active Linux
-  architecture. The Dagster and unsorted-media sorter images share this owner.
+- `install_aws_cli.sh`: installs the pinned, checksum-verified AWS CLI v2 archive for the
+  active Linux architecture. The Dagster, unsorted-media sorter, and COLMAP runner images share
+  this owner. It installs with `--update`, so it also replaces an AWS CLI that a base image
+  ships.
 
-- `install_rclone.sh`: installs one checksum-verified upstream rclone binary for the active
-  Linux architecture instead of relying on lagging distribution packages.
+- `install_rclone.sh`: installs the pinned, checksum-verified upstream rclone binary for the
+  active Linux architecture instead of relying on lagging distribution packages.
+
+- `install_npm.sh`: installs the pinned npm release over the npm that the Node base image
+  ships. The frontend and better-auth images share this owner.
 
 ## GitLab HTTPS Push Helper
 

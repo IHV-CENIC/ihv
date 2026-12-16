@@ -1,0 +1,42 @@
+# One owner for each dependency pin (December 16)
+
+The ExifTool pin was in 3 Dockerfiles and 2 tests. We surveyed the tracked files for other pins
+that an update must change in several places. On December 16 we approved items 1, 2, 3, and 5.
+We chose option A for item 4.
+
+## Survey
+
+1. AWS CLI: the version and two SHA-256 values were `ARG` lines in 4 Dockerfiles. These are the
+   Dagster, sorter, COLMAP runner, and Splat trainer files. The pin test had 4 more copies. npm
+   12.0.2 was in the frontend and better-auth Dockerfiles. rclone was in the sorter Dockerfile.
+2. Tests that repeat values: `tests/dev/test_container_dependency_pins.py` repeated 63 values
+   from 24 files. `tests/vision/test_cvat_runtime_image_pins.py` repeats the vision pins.
+3. Third-party images in many files: `python:3.14.7-slim-trixie` is in 14 files.
+   `alpine/k8s:1.34.9` is in 12 files: 8 pull from Docker Hub and 4 from our registry copy.
+   PostGIS and Python Alpine are in 7 files each, and Node is in 5.
+4. Our own image digests: the failure runtime is in 41 places. We use 7 digests of
+   `ihv-operations` and 4 of `ihv-s3-mirror`.
+5. Python packages: boto3 has 4 pins in 9 files. pandas and numpy differ between the sensor
+   reporting requirements and the sensor JupyterHub image.
+
+We left out the SAM3 trial Jobs (our December 9 decision). We also left out the vision shim
+lock files, because each image makes its own.
+
+## Item 4 decision: option A
+
+Our image digests stay written in each manifest. An update command rewrites one image in every
+file. A drift report lists images with more than one digest in use. The report does not fail,
+because a manifest can stay on the build that we qualified it with.
+
+Dagster and the sorter keep `ingestion/deploy/runtime-images.env`. The Dagster image copies all
+of `ingestion/`, with `dagster.yaml` and the sorter manifests. A digest in those files would
+change the input hash of the image itself and start a rebuild loop. The update command and the
+drift report also read the digests in `runtime-images.env`.
+
+## Slices
+
+- Slice 1 (installer pins): each installer in `dev/install/` holds its pin and refuses
+  arguments. The COLMAP runner now uses the shared AWS CLI installer, not its inline copy. The
+  Splat trainer builds from its own folder, so it repeats the AWS CLI pin. A contract test
+  keeps that copy equal. A local Docker run installed AWS CLI 2.36.25, rclone 1.75.0, and npm
+  12.0.2. A second AWS CLI run over the first passed, as on the COLMAP base.
