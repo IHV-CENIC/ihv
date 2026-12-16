@@ -29,9 +29,10 @@ def test_builders_use_shared_registry_digest_resolution(builder: str) -> None:
     """Keep every builder on the shared digest lookup while retaining its own image exports."""
 
     source = (REPO_ROOT / builder).read_text()
-    assert (
-        'image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}"' in source
-    )
+    lookup = 'image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}"'
+    # The shared publish step owns the lookup for every builder that uses it.
+    assert lookup in COMMON_SH.read_text()
+    assert lookup in source or 'k8s_image_build_publish "${root}"' in source
     assert "k8s_image_build_common.sh" in source
     assert "MANIFEST_GET" not in source
     assert "probe_output=" not in source

@@ -29,7 +29,7 @@ def test_field_capture_image_builder_allows_large_gpu_archives_to_publish() -> N
 
     source = Path("k8s/images/build_runtime_image_in_k8s.sh").read_text(encoding="utf-8")
 
-    assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}" k8s_image_run_archive_build' in source
+    assert 'WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}" k8s_image_build_publish' in source
 
 
 def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
@@ -94,7 +94,7 @@ def test_field_capture_images_use_the_shared_kaniko_push() -> None:
         "common/postgres/runtime.py",
         "common/s3/client.py",
     } <= set(sources.splitlines())
-    assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in builder
+    assert 'k8s_image_build_publish "${root}"' in builder
     template = Path("splat/k8s/jobs/build-train-image.job.yaml").read_text(encoding="utf-8")
     renderer = Path("k8s/jobs/manifest_rendering.sh").read_text(encoding="utf-8")
 
@@ -102,7 +102,7 @@ def test_field_capture_images_use_the_shared_kaniko_push() -> None:
     assert "--skip-push-permission-check" not in builder
     assert "KANIKO_OUTPUT_ARGS_BLOCK" not in renderer
     assert "PUSH_CONTAINER_BLOCK" not in renderer
-    assert '"${tmpdir}/context/map/better_auth/node_modules"' in builder
+    assert 'rm -rf "${context}/map/better_auth/node_modules"' in builder
     assert "--tarPath" not in template
     assert "--no-push" not in template
     assert "image-publish" not in template

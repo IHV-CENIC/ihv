@@ -206,8 +206,8 @@ have format-specific checks. [Development guidance](dev/README.md) and the
 
 Default-branch pushes start the [GitLab review-image pipeline](.gitlab-ci.yml). The planner
 hashes canonical build inputs, reuses authenticated registry tags when present, and serializes
-native Kubernetes builds. Builders stage explicit source dependencies and publish through the
-shared archive publisher. Receipts record immutable registry digests for review. Application
+native Kubernetes builds. Builders stage explicit source dependencies, and the shared Kaniko
+build Job pushes each image. Receipts record immutable registry digests for review. Application
 deployment is a separate operation. See [image delivery](k8s/README.md#review-image-pipeline)
 and the [runner configuration](k8s/ci/README.md).
 

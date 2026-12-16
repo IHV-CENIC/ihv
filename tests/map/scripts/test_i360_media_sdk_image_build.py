@@ -65,9 +65,7 @@ def test_i360_mediasdk_build_script_uses_cluster_image_build_contract() -> None:
     assert "i360_metadata_attachment_encoder.py" in source
     assert "i360_stitch_validation.py" in source
     assert "i360_metadata_attachment_codec.py" not in source
-    assert "upload_buildctx_from_archive.sh" in source
-    assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in source
-    assert "k8s_image_registry_digest" in source
+    assert 'k8s_image_build_publish "${root}"' in source
     assert "export MAP_I360_STITCH_IMAGE=${immutable_image}" in source
 
 

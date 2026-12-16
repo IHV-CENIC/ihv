@@ -67,27 +67,15 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="${IHV_IMAGE_BUILD_ROOT:-$(cd "${here}/../.." && pwd)}"
 
 : "${FIELD_CAPTURE_COMPONENT:=api}"
-: "${K8S_NAMESPACE:=ihv-cenic}"
-: "${REGISTRY_REPO:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv}"
-: "${TAG:=$(date +%Y%m%d-%H%M%S)}"
-: "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
-: "${S3_SECRET_NAME:=s3-credentials}"
-: "${S3_CONTEXT_BUCKET:=ihv-cenic}"
-: "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
-: "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
-: "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
 # shellcheck disable=SC1091
 # shellcheck source=../jobs/manifest_rendering.sh
 source "${root}/k8s/jobs/manifest_rendering.sh"
 # shellcheck source=k8s_runtime_images.sh
 source "${root}/k8s/images/k8s_runtime_images.sh"
-# shellcheck disable=SC1091
+# shellcheck source=k8s_image_build_common.sh
 source "${root}/k8s/images/k8s_image_build_common.sh"
 
-k8s_image_require_cmd kubectl
 k8s_image_require_cmd git
-k8s_image_require_cmd python3
-k8s_image_require_cmd tar
 
 component_spec="$(k8s_image_component_spec "${root}/k8s/images/native-image-catalog.tsv" runtime "${FIELD_CAPTURE_COMPONENT}")" || {
     echo "FIELD_CAPTURE_COMPONENT must be a runtime component in native-image-catalog.tsv, got: ${FIELD_CAPTURE_COMPONENT}" >&2
@@ -100,50 +88,26 @@ if [[ "${component_sources_file}" != "-" ]]; then
 fi
 
 dockerfile_path="${root}/${dockerfile_relative_path}"
-template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 [[ -f "${dockerfile_path}" ]] || { echo "Missing ${dockerfile_path}" >&2; exit 2; }
-[[ -f "${template_path}" ]] || { echo "Missing ${template_path}" >&2; exit 2; }
-[[ -f "${root}/k8s/images/upload_buildctx_from_archive.sh" ]] || {
-    echo "Missing ${root}/k8s/images/upload_buildctx_from_archive.sh" >&2
-    exit 2
-}
-[[ -x "${root}/k8s/jobs/wait_job.sh" ]] || {
-    echo "Missing ${root}/k8s/jobs/wait_job.sh" >&2
-    exit 2
-}
 
-TAG="$(k8s_image_sanitize_tag "${TAG}")"
-[[ -n "${TAG}" ]] || { echo "Resolved empty registry tag." >&2; exit 2; }
-
-destination_image="${REGISTRY_REPO}/${image_name}:${TAG}"
-job_name="$(k8s_image_sanitize_k8s_name "build-${image_name}-${TAG}-$(date +%H%M%S)")"
-job_name="${job_name:0:63}"
-job_name="${job_name%-}"
-job_name="$(k8s_image_build_job_name "${job_name}")"
-s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${image_name}-${TAG}.tgz"
-
-mkdir -p "${root}/tmp"
-tmpdir="$(mktemp -d "${root}/tmp/runtime-build-context.XXXXXX")"
-trap 'k8s_image_cleanup_context "${tmpdir}"' EXIT
-if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
-    k8s_image_require_build_context_input
-    archive_path="${BUILD_CONTEXT_INPUT}"
-else
-    mkdir -p "${tmpdir}/context/$(dirname "${dockerfile_relative_path}")"
-    cp "${dockerfile_path}" "${tmpdir}/context/${dockerfile_relative_path}"
+# Stage the Dockerfile and the component's sources in $2/context, then pack them into $1.
+write_runtime_context() {
+    local archive="$1" scratch="$2" context="$2/context" source_list runtime_context
+    mkdir -p "${context}/$(dirname "${dockerfile_relative_path}")"
+    cp "${dockerfile_path}" "${context}/${dockerfile_relative_path}"
     if [[ "${FIELD_CAPTURE_COMPONENT}" == "auth" ]]; then
-        mkdir -p "${tmpdir}/context/map"
-        cp -R "${root}/map/better_auth" "${tmpdir}/context/map/better_auth"
-        rm -rf "${tmpdir}/context/map/better_auth/node_modules"
+        mkdir -p "${context}/map"
+        cp -R "${root}/map/better_auth" "${context}/map/better_auth"
+        rm -rf "${context}/map/better_auth/node_modules"
     else
-        source_list="${tmpdir}/sources.txt"
-        runtime_context="${tmpdir}/context"
+        source_list="${scratch}/sources.txt"
+        runtime_context="${context}"
         : >"${source_list}"
         if [[ " failure-runtime alert-audit-backup s3-mirror " == *" ${FIELD_CAPTURE_COMPONENT} "* ]]; then
-            # shellcheck source=failure_logging_asset_paths.sh
+            # shellcheck source=../failure_logging/failure_logging_asset_paths.sh
             source "${root}/k8s/failure_logging/failure_logging_asset_paths.sh"
-            failure_logging_asset_paths >"${tmpdir}/failure-logging-assets.txt"
-            cat "${tmpdir}/failure-logging-assets.txt" >>"${source_list}"
+            failure_logging_asset_paths >"${scratch}/failure-logging-assets.txt"
+            cat "${scratch}/failure-logging-assets.txt" >>"${source_list}"
         fi
         if [[ -n "${sources_file:-}" ]]; then
             cat "${root}/${sources_file}" >>"${source_list}"
@@ -155,20 +119,14 @@ else
         if [[ "${FIELD_CAPTURE_COMPONENT}" == "failure-runtime" || "${FIELD_CAPTURE_COMPONENT}" == "s3-mirror" ]]; then
             python3 "${root}/k8s/failure_logging/failure_logging_runtime.py" \
                 --source-root "${runtime_context}" \
-                --asset-list "${tmpdir}/failure-logging-assets.txt" \
+                --asset-list "${scratch}/failure-logging-assets.txt" \
                 "${runtime_context}/failure-logging.pyz"
         fi
     fi
-    find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
+    k8s_image_pack_context "${context}" "${archive}"
+}
 
-    archive_path="${tmpdir}/${image_name}-context.tgz"
-    COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .
-fi
-
-if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
-    k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"
-    exit 0
-fi
+k8s_image_build_prepare "${image_name}" write_runtime_context
 
 # The newer Kaniko RUN snapshotter drops the removals that replace the base-image package
 # metadata of the Nerfstudio wrapper, so stale dist-info would reach its published image.
@@ -178,14 +136,9 @@ fi
 
 # CUDA images can spend more than the shared 20-minute default serializing and publishing their
 # archive even after dependency installation succeeds.
-WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}" k8s_image_run_archive_build "${root}" "${archive_path}" \
-    "${s3_context_key}" "${job_name}" "${destination_image}" "${dockerfile_relative_path}" \
-    "${kaniko_memory}"
+WAIT_TIMEOUT="${WAIT_TIMEOUT:-2h}" k8s_image_build_publish "${root}" \
+    "${dockerfile_relative_path}" "${kaniko_memory}"
 
-image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
-    "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"
-
-immutable_image="${REGISTRY_REPO}/${image_name}@${image_digest}"
 echo "Built and pushed immutable runtime image: ${immutable_image}" >&2
 echo "export ${export_name}=${immutable_image}"
 if [[ "${FIELD_CAPTURE_COMPONENT}" == "api" ]]; then

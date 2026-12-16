@@ -2,6 +2,11 @@
 
 ## 2026-12-16
 
+- The in-cluster image builders share one build flow in `k8s/images/k8s_image_build_common.sh`.
+  Each builder now keeps only its context, wait timeout, and exports. The runtime, Dagster,
+  frontend, I360, and CVAT builders also share the upload, Kaniko Job, wait, and digest step.
+  The image contexts stay the same, and the next push pipeline rebuilds each catalog image
+  once.
 - The viewer has the full P July 24 far-hold cohort with the central repairs and a 1 m size
   cap. The cap drops 2,249 of 3,028,886 Gaussians, and the streaks and glows around the field
   are gone from the catalog overview. No holes open in the field.

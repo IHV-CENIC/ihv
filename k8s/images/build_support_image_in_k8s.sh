@@ -46,21 +46,10 @@ source "${root}/k8s/images/k8s_runtime_images.sh"
 # shellcheck source=./k8s_image_build_common.sh
 source "${root}/k8s/images/k8s_image_build_common.sh"
 
-: "${K8S_NAMESPACE:=ihv-cenic}"
-: "${REGISTRY_REPO:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv}"
 : "${IMAGE_NAME:=ihv-sort-unsorted}"
-: "${TAG:=$(date +%Y%m%d-%H%M%S)}"
 : "${DOCKERFILE:=ingestion/sorter/k8s/Dockerfile.sort-unsorted}"
-: "${S3_SECRET_NAME:=s3-credentials}"
-: "${S3_CONTEXT_BUCKET:=ihv-cenic}"
-: "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
-: "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
 : "${SKIP_CONTEXT_UPLOAD:=0}"
 : "${WAIT_FOR_COMPLETION:=1}"
-
-k8s_image_require_cmd kubectl
-k8s_image_require_cmd python3
-k8s_image_require_cmd tar
 
 dockerfile_name="${DOCKERFILE##*/}"
 source_list="${DOCKERFILE%/*}/${dockerfile_name#Dockerfile.}-sources.list"
@@ -83,44 +72,23 @@ fi
 	exit 2
 }
 
-TAG="$(k8s_image_sanitize_tag "${TAG}")"
-[[ -n "${TAG}" ]] || {
-	echo "Resolved empty tag after sanitization." >&2
-	exit 2
-}
-
-destination_image="${REGISTRY_REPO}/${IMAGE_NAME}:${TAG}"
-job_name="$(k8s_image_sanitize_k8s_name "build-${IMAGE_NAME}-${TAG}-$(date +%H%M%S)")"
-job_name="$(k8s_image_build_job_name "${job_name}")"
-s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${IMAGE_NAME}-${TAG}.tgz"
-
-tmpdir="$(mktemp -d)"
-trap 'k8s_image_cleanup_context "${tmpdir}"' EXIT
-
-if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
-    k8s_image_require_build_context_input
-    archive_path="${BUILD_CONTEXT_INPUT}"
-else
-    archive_path="${tmpdir}/support-context.tgz"
-    k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${DOCKERFILE}"
-    k8s_image_stage_source_list "${root}" "${tmpdir}/context" "${root}/${source_list}"
+# Stage the Dockerfile and its source list in $2/context, then pack them into $1.
+write_support_context() {
+    local archive="$1" scratch="$2" context="$2/context"
+    k8s_image_stage_source_file "${root}" "${context}" "${DOCKERFILE}"
+    k8s_image_stage_source_list "${root}" "${context}" "${root}/${source_list}"
     if [[ "${DOCKERFILE}" == "ingestion/sorter/k8s/Dockerfile.sort-unsorted" ]]; then
         # The sorter also carries the failure-logging Python modules. Their owner lists them.
         # shellcheck source=../failure_logging/failure_logging_asset_paths.sh
         source "${root}/k8s/failure_logging/failure_logging_asset_paths.sh"
-        failure_logging_asset_paths | grep '\.py$' >"${tmpdir}/failure-logging-python.list"
-        k8s_image_stage_source_list "${root}" "${tmpdir}/context" \
-            "${tmpdir}/failure-logging-python.list"
+        failure_logging_asset_paths | grep '\.py$' >"${scratch}/failure-logging-python.list"
+        k8s_image_stage_source_list "${root}" "${context}" \
+            "${scratch}/failure-logging-python.list"
     fi
-    find "${tmpdir}/context" -type d -name __pycache__ -prune -exec rm -rf {} +
-    find "${tmpdir}/context" -type f -name '*.pyc' -delete
-    COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .
-fi
+    k8s_image_pack_context "${context}" "${archive}"
+}
 
-if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
-    k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"
-    exit 0
-fi
+k8s_image_build_prepare "${IMAGE_NAME}" write_support_context
 
 if [[ "${SKIP_CONTEXT_UPLOAD}" != "1" ]]; then
 	ARCHIVE_PATH="${archive_path}" \
@@ -133,7 +101,7 @@ else
 	echo "Reusing existing S3 build context: s3://${S3_CONTEXT_BUCKET}/${s3_context_key}" >&2
 fi
 
-job_yaml="${tmpdir}/build-support-image.yaml"
+job_yaml="${build_scratch}/build-support-image.yaml"
 render_placeholder_template \
 	"${root}/k8s/jobs/build-support-image.job.yaml" \
 	JOB_NAME "${job_name}" \

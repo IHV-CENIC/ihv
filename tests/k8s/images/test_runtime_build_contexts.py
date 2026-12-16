@@ -483,13 +483,17 @@ def test_every_builder_archive_leaves_out_macos_metadata():
         capture_output=True,
         text=True,
     ).stdout.split()
+    common = "k8s/images/k8s_image_build_common.sh"
     archive_lines = [
         (builder, line.strip())
-        for builder in builders
+        for builder in (*builders, common)
         for line in (root / builder).read_text().splitlines()
         if "tar " in line and "-czf" in line
     ]
-    assert len(archive_lines) >= 5
+    # The staging builders pack through the shared k8s_image_pack_context.
+    assert common in {builder for builder, _ in archive_lines}
+    packers = [b for b in builders if "k8s_image_pack_context" in (root / b).read_text()]
+    assert len(packers) >= 5
     for builder, line in archive_lines:
         assert line.startswith("COPYFILE_DISABLE=1 tar "), builder
         assert "--exclude='._*'" in line, builder

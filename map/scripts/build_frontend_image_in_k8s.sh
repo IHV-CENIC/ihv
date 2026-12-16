@@ -36,24 +36,11 @@ source "${root}/k8s/images/k8s_runtime_images.sh"
 # shellcheck source=../../k8s/images/k8s_image_build_common.sh
 source "${root}/k8s/images/k8s_image_build_common.sh"
 
-: "${K8S_NAMESPACE:=ihv-cenic}"
-: "${REGISTRY_REPO:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv}"
 : "${IMAGE_NAME:=ihv-map-frontend}"
-: "${TAG:=$(date +%Y%m%d-%H%M%S)}"
-: "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
-: "${S3_SECRET_NAME:=s3-credentials}"
-: "${S3_CONTEXT_BUCKET:=ihv-cenic}"
-: "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
-: "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
-: "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.frontend"
-template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
 frontend_path="${root}/map/frontend"
 
-k8s_image_require_cmd kubectl
-k8s_image_require_cmd python3
-k8s_image_require_cmd tar
 [[ -f "${dockerfile_path}" ]] || { echo "Missing Dockerfile: ${dockerfile_path}" >&2; exit 2; }
 [[ -f "${frontend_path}/package.json" ]] || { echo "Missing frontend package manifest" >&2; exit 2; }
 [[ -f "${frontend_path}/package-lock.json" ]] || {
@@ -61,56 +48,25 @@ k8s_image_require_cmd tar
 	exit 2
 }
 [[ -f "${frontend_path}/nginx.conf" ]] || { echo "Missing frontend Nginx config" >&2; exit 2; }
-[[ -f "${template_path}" ]] || { echo "Missing build template: ${template_path}" >&2; exit 2; }
-[[ -f "${root}/k8s/images/upload_buildctx_from_archive.sh" ]] || {
-	echo "Missing upload helper: ${root}/k8s/images/upload_buildctx_from_archive.sh" >&2
-	exit 2
-}
-[[ -x "${root}/k8s/jobs/wait_job.sh" ]] || {
-	echo "Missing wait helper: ${root}/k8s/jobs/wait_job.sh" >&2
-	exit 2
-}
 
-TAG="$(k8s_image_sanitize_tag "${TAG}")"
-[[ -n "${TAG}" ]] || { echo "Resolved empty tag after sanitization." >&2; exit 2; }
-
-destination_image="${REGISTRY_REPO}/${IMAGE_NAME}:${TAG}"
-job_name="$(k8s_image_sanitize_k8s_name "build-${IMAGE_NAME}-${TAG}-$(date +%H%M%S)")"
-job_name="$(k8s_image_build_job_name "${job_name}")"
-s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${IMAGE_NAME}-${TAG}.tgz"
-
-tmpdir="$(mktemp -d)"
-trap 'rm -rf "${tmpdir}"' EXIT
-
-if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
-    k8s_image_require_build_context_input
-    archive_path="${BUILD_CONTEXT_INPUT}"
-else
-    archive_path="${tmpdir}/map-frontend-context.tgz"
-    # Keep the uploaded context small and deterministic. The local build output and node_modules
-    # are deliberately excluded: the Dockerfile installs from the checked-in lockfile and rebuilds.
+# Pack the context into $1 straight from the checkout. Keep the uploaded context small and
+# deterministic. The local build output and node_modules are deliberately excluded: the
+# Dockerfile installs from the checked-in lockfile and rebuilds.
+write_frontend_context() {
     tar \
         --exclude='map/frontend/.DS_Store' \
         --exclude='map/frontend/dist' \
         --exclude='map/frontend/node_modules' \
-        -czf "${archive_path}" \
+        -czf "$1" \
         -C "${root}" \
         map/frontend map/k8s/Dockerfile.frontend ingestion/config/boundary_aliases.json
-fi
+}
 
-if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
-    k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"
-    exit 0
-fi
+k8s_image_build_prepare "${IMAGE_NAME}" write_frontend_context
 
 # The Kaniko container peaked at 0.28 GiB in the builds before December 13.
-k8s_image_run_archive_build "${root}" "${archive_path}" "${s3_context_key}" "${job_name}" \
-	"${destination_image}" "map/k8s/Dockerfile.frontend" 8Gi
+k8s_image_build_publish "${root}" "map/k8s/Dockerfile.frontend" 8Gi
 
-image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
-    "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"
-
-immutable_image="${REGISTRY_REPO}/${IMAGE_NAME}@${image_digest}"
 echo "Built and pushed immutable frontend image: ${immutable_image}" >&2
 echo "export MAP_FRONTEND_IMAGE=${immutable_image}"
 echo "export MAP_FRONTEND_IMAGE_TAG=${destination_image}"

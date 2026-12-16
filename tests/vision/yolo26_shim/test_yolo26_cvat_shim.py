@@ -190,8 +190,7 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
         "COPY vision/cvat/cvat_shim_routes.py /app/vision/cvat/cvat_shim_routes.py"
         in gateway_dockerfile
     )
-    assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in build_script
-    assert "k8s_image_registry_digest" in build_script
+    assert 'k8s_image_build_publish "${root}"' in build_script
 
 
 def test_detector_activation_requires_a_ready_service_and_gateway_discovery() -> None:

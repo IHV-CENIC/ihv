@@ -94,8 +94,7 @@ def test_runtime_manifests_use_images_and_preserve_storage() -> None:
 
 
 def test_build_archive_excludes_macos_metadata(tmp_path: Path) -> None:
-    """Exercise the builder archive command with source files and AppleDouble metadata."""
-    import os
+    """Exercise the shared archive packing with source files and AppleDouble metadata."""
     import subprocess
     import sys
     import tarfile
@@ -109,14 +108,17 @@ def test_build_archive_excludes_macos_metadata(tmp_path: Path) -> None:
         subprocess.run(
             ["xattr", "-w", "com.apple.metadata:test", "metadata", str(source)], check=True
         )
-    builder = (ROOT / "k8s/images/build_runtime_image_in_k8s.sh").read_text()
-    command = next(
-        line for line in builder.splitlines() if "tar " in line and '"${archive_path}"' in line
-    )
     archive = tmp_path / "context.tgz"
     subprocess.run(
-        ["bash", "-c", command],
-        env={**os.environ, "tmpdir": str(tmp_path), "archive_path": str(archive)},
+        [
+            "bash",
+            "-c",
+            'source "$1"; k8s_image_pack_context "$2" "$3"',
+            "pack",
+            str(ROOT / "k8s/images/k8s_image_build_common.sh"),
+            str(context),
+            str(archive),
+        ],
         check=True,
     )
     with tarfile.open(archive) as packed:

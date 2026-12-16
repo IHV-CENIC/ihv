@@ -6,6 +6,7 @@ import os
 import shlex
 import stat
 import subprocess
+import tarfile
 from pathlib import Path
 
 from tests.support.shell_script_test_support import run_shell
@@ -361,3 +362,76 @@ def test_stage_source_list_stages_each_named_path_and_stops_at_the_first_failure
     )
     assert not proc.stdout.endswith("status=0")
     assert not (folder_context / "pkg" / "one.py").exists()
+
+
+def _prepare_environment(tmp_path: Path, **values: str) -> dict[str, str]:
+    """Return a clean shell environment whose kubectl, python3, and tar checks pass.
+
+    Args:
+        tmp_path: Test directory that holds the call log.
+        **values: Build settings for this run.
+
+    Returns:
+        The environment, with the call log path in ``CALLS``.
+    """
+
+    return {"PATH": os.environ["PATH"], "CALLS": str(tmp_path / "calls.log"), **values}
+
+
+PREPARE_SCRIPT = (
+    'kubectl() { echo kubectl >>"$CALLS"; }\n'
+    "write_context() {\n"
+    '    printf "%s %s\\n" "${1#"$2"/}" "$(ls -A "$2" | wc -l | tr -d " ")" >>"$CALLS"\n'
+    '    mkdir "$2/context"\n'
+    '    printf "payload\\n" >"$2/context/file.txt"\n'
+    '    k8s_image_pack_context "$2/context" "$1"\n'
+    "}\n"
+    "k8s_image_build_prepare demo-image write_context\n"
+    'printf "%s\\n" "$TAG" "$destination_image" "$job_name"\n'
+    'printf "%s\\n" "$s3_context_key" "$archive_path"\n'
+    'printf "%s\\n" "$build_scratch" >>"$CALLS"\n'
+)
+
+
+def test_build_prepare_exports_the_context_before_any_cluster_command(tmp_path: Path) -> None:
+    """Give the context function an empty scratch folder, export, and stop with status 0."""
+
+    output = tmp_path / "exported.tgz"
+    env = _prepare_environment(tmp_path, TAG="release/1:2", BUILD_CONTEXT_OUTPUT=str(output))
+
+    proc = run_shell(PREPARE_SCRIPT, env, sources=[COMMON_SH])
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout == f"Build context: {output}\n"
+    assert (tmp_path / "calls.log").read_text() == "context.tgz 0\n"
+    with tarfile.open(output) as archive:
+        member = archive.extractfile("./file.txt")
+        assert member is not None and member.read() == b"payload\n"
+
+
+def test_build_prepare_settles_identity_and_keeps_a_prepared_archive(tmp_path: Path) -> None:
+    """Skip the context function for a prepared archive, and remove only the scratch folder."""
+
+    prepared = tmp_path / "prepared.tgz"
+    prepared.write_bytes(b"prepared context")
+    env = _prepare_environment(
+        tmp_path,
+        TAG="release/1:2",
+        BUILD_CONTEXT_INPUT=str(prepared),
+        IHV_IMAGE_BUILD_JOB_NAME="build-fixture",
+        REGISTRY_REPO="registry.invalid:5000/group",
+    )
+
+    proc = run_shell(PREPARE_SCRIPT, env, sources=[COMMON_SH])
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines() == [
+        "release-1-2",
+        "registry.invalid:5000/group/demo-image:release-1-2",
+        "build-fixture",
+        "buildctx/demo-image-release-1-2.tgz",
+        str(prepared),
+    ]
+    (scratch,) = (tmp_path / "calls.log").read_text().splitlines()
+    assert not Path(scratch).exists()
+    assert prepared.read_bytes() == b"prepared context"

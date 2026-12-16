@@ -55,7 +55,7 @@ def test_each_component_requests_a_bounded_kaniko_memory():
 def test_each_measured_builder_passes_its_size_to_the_build_run(builder, size):
     """Give the shared build run each builder's size as its last argument."""
     text = (ROOT / builder).read_text()
-    call = re.search(r"k8s_image_run_archive_build (?:[^\n]*\\\n)*[^\n]*", text)
+    call = re.search(r"k8s_image_build_publish (?:[^\n]*\\\n)*[^\n]*", text)
     assert call, builder
     assert call[0].split()[-1] == size
 

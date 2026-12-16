@@ -52,13 +52,11 @@ def test_context_cleanup_handles_late_files_without_hiding_persistent_errors(
         "import errno,json,os,shutil,sys\n"
         "from pathlib import Path\n"
         f"real_rm={real_rm!r}\nstate=Path({str(state)!r})\n"
-        f"scratch=Path({str(scratch)!r})\nproject=Path({str(ROOT)!r})\n"
+        f"scratch=Path({str(scratch)!r})\n"
         f"persistent={persistent!r}\n"
         "args=sys.argv[1:]\n"
         "target=Path(args[-1]) if args else Path('/')\n"
-        "owned=(target.parent==scratch or "
-        "(target.parent==project/'tmp' and "
-        "target.name.startswith('runtime-build-context.')))\n"
+        "owned=target.parent==scratch\n"
         "if args[:1]!=['-rf'] or len(args)!=2 or not owned:\n"
         " os.execv(real_rm,[real_rm,*args])\n"
         "previous=json.loads(state.read_text()) if state.exists() else {'attempts':0}\n"
@@ -101,10 +99,7 @@ def test_context_cleanup_handles_late_files_without_hiding_persistent_errors(
     finally:
         if state.exists():
             stage = Path(json.loads(state.read_text())["target"])
-            assert stage.parent == scratch or (
-                stage.parent == ROOT / "tmp"
-                and stage.name.startswith("runtime-build-context.")
-            )
+            assert stage.parent == scratch
             if stage.exists():
                 shutil.rmtree(stage)
 

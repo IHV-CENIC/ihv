@@ -2,6 +2,8 @@
 
 # Purpose: Validate build inputs, select native recipes, run archive builds, and resolve digests.
 # Usage: Source from an in-cluster image build or rollout script after enabling its shell mode.
+#   A builder supplies its context function to k8s_image_build_prepare, then publishes with
+#   k8s_image_build_publish or with its own Job template.
 # Environment: Callers pass required variable names; sanitizers accept values as arguments.
 # Notes: Validation failures exit with code 2 so callers share one operator-facing contract.
 
@@ -148,6 +150,16 @@ k8s_image_cleanup_context() {
     rm -rf "${context}" || rm -rf "${context}"
 }
 
+# Pack one staged context without Python bytecode or macOS metadata.
+# Args: $1 is the staged context folder and $2 the new archive path.
+# Notes: COPYFILE_DISABLE and the ._* exclusion keep AppleDouble files out of the archive.
+k8s_image_pack_context() {
+    local context="$1" archive="$2"
+    find "${context}" -type d -name __pycache__ -prune -exec rm -rf {} + || return $?
+    find "${context}" -type f -name '*.pyc' -delete || return $?
+    COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive}" -C "${context}" .
+}
+
 # Copy a prepared archive to a new local destination without replacing existing data.
 # Args: $1 is the prepared archive; $2 is the requested output path.
 k8s_image_export_build_context() {
@@ -217,6 +229,84 @@ k8s_image_run_archive_build() {
     fi
     kubectl -n "${K8S_NAMESPACE}" apply -f - <<<"${manifest}" || return $?
     "${root}/k8s/jobs/wait_job.sh" "${job_name}" "${K8S_NAMESPACE}"
+}
+
+# Settle one image build: shared settings, build identity, and the context archive.
+# Args: $1 is the image name under REGISTRY_REPO. $2 names the builder's context function,
+#   which this function calls as `$2 ARCHIVE SCRATCH`. The context function writes the new
+#   ARCHIVE. SCRATCH is an empty private folder that also holds ARCHIVE, so stage the context
+#   in a subfolder. A prepared BUILD_CONTEXT_INPUT archive skips the context function.
+# Environment: Sets the defaults of K8S_NAMESPACE, REGISTRY_REPO, TAG, REGISTRY_SECRET_NAME,
+#   S3_SECRET_NAME, S3_CONTEXT_BUCKET, S3_CONTEXT_KEY_PREFIX, KANIKO_REGISTRY_MIRROR, and
+#   KANIKO_IMAGE_DOWNLOAD_RETRY, and sanitizes TAG. IHV_IMAGE_BUILD_JOB_NAME can name the Job.
+# Sets: destination_image, job_name, s3_context_key, archive_path, and build_scratch. The
+#   EXIT trap removes build_scratch, and replaces any earlier EXIT trap.
+# Exits: 2 for a missing command, an empty tag, a bad Job name, or a bad prepared archive.
+#   0 after it exports the context to BUILD_CONTEXT_OUTPUT, before any cluster command.
+#   Call it as a plain command, so that errexit stays on in the context function.
+k8s_image_build_prepare() {
+    local image_name="$1" write_context="$2"
+    : "${K8S_NAMESPACE:=ihv-cenic}"
+    : "${REGISTRY_REPO:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv}"
+    : "${TAG:=$(date +%Y%m%d-%H%M%S)}"
+    : "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
+    : "${S3_SECRET_NAME:=s3-credentials}"
+    : "${S3_CONTEXT_BUCKET:=ihv-cenic}"
+    : "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
+    : "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
+    : "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
+    k8s_image_require_cmd kubectl
+    k8s_image_require_cmd python3
+    k8s_image_require_cmd tar
+
+    TAG="$(k8s_image_sanitize_tag "${TAG}")"
+    if [[ -z "${TAG}" ]]; then
+        echo "Resolved empty tag after sanitization." >&2
+        exit 2
+    fi
+    destination_image="${REGISTRY_REPO}/${image_name}:${TAG}"
+    job_name="$(k8s_image_sanitize_k8s_name "build-${image_name}-${TAG}-$(date +%H%M%S)")"
+    job_name="$(k8s_image_build_job_name "${job_name}")" || exit 2
+    s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${image_name}-${TAG}.tgz"
+
+    build_scratch="$(mktemp -d)"
+    trap 'k8s_image_cleanup_context "${build_scratch}"' EXIT
+    if [[ -n "${BUILD_CONTEXT_INPUT:-}" ]]; then
+        k8s_image_require_build_context_input
+        archive_path="${BUILD_CONTEXT_INPUT}"
+        return 0
+    fi
+    archive_path="${build_scratch}/context.tgz"
+    "${write_context}" "${archive_path}" "${build_scratch}"
+    if [[ -n "${BUILD_CONTEXT_OUTPUT:-}" ]]; then
+        k8s_image_export_build_context "${archive_path}" "${BUILD_CONTEXT_OUTPUT}"
+        exit 0
+    fi
+}
+
+# Publish the build that k8s_image_build_prepare settled, and resolve its pushed digest.
+# Requires: render_kaniko_job_template is loaded by the calling builder.
+# Args: $1 is the checkout root, $2 the Dockerfile path inside the context, and the optional
+#   $3 the Kaniko memory for this image, as k8s_image_run_archive_build reads it.
+# Environment: The settings of k8s_image_build_prepare, and WAIT_TIMEOUT for the Job wait.
+# Sets: immutable_image, the pushed image by digest.
+# Exits: 2 when the Job template, the upload helper, or the wait helper is missing. Call it as a
+#   plain command, so that errexit stays on through the render of the Job.
+k8s_image_build_publish() {
+    local root="$1" dockerfile="$2" kaniko_memory="${3:-}" image_digest
+    local template="${root}/splat/k8s/jobs/build-train-image.job.yaml"
+    local upload_helper="${root}/k8s/images/upload_buildctx_from_archive.sh"
+    local wait_helper="${root}/k8s/jobs/wait_job.sh"
+    [[ -f "${template}" ]] || { echo "Missing job template: ${template}" >&2; exit 2; }
+    [[ -f "${upload_helper}" ]] || { echo "Missing upload helper: ${upload_helper}" >&2; exit 2; }
+    [[ -x "${wait_helper}" ]] || { echo "Missing wait helper: ${wait_helper}" >&2; exit 2; }
+
+    k8s_image_run_archive_build "${root}" "${archive_path}" "${s3_context_key}" "${job_name}" \
+        "${destination_image}" "${dockerfile}" "${kaniko_memory}"
+    image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
+        "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"
+    # shellcheck disable=SC2034 # The calling builder prints immutable_image.
+    immutable_image="${destination_image%:*}@${image_digest}"
 }
 
 # Select one native image recipe without invoking Python or a cluster command.

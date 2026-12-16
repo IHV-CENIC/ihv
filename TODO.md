@@ -1002,7 +1002,7 @@ done.
         no module. Delete the others.
   - [ ] Candidate 16: keep package paths in the 4 flat-copy folders. Rebuild the InfluxDB
         runtime and s3-mirror images, and switch their 11 manifests to the new commands.
-  - [ ] Candidate 6: give the six in-cluster image builders one build flow.
+  - [x] Candidate 6: give the six in-cluster image builders one build flow.
 
 - [x] Check the December 16 runs of `qdrant-snapshot-east` at 03:43 UTC and
       `direct-odm-state-backup-east` at 04:31 UTC. Both failed on December 15 during the West

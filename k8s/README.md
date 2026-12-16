@@ -7,17 +7,20 @@ outside this directory.
 
 ## Main Entry Points
 
-- `k8s_runtime_images.sh`: owns shared defaults for third-party images and the repo-owned
-  archive publisher reused by short-lived Kubernetes operator checks and rendered image-build
-  jobs. Callers can override exported values. Splat profiles also select the AWS CLI and
-  build-tools images through `K8S_AWS_CLI_IMAGE` and `K8S_BUILD_TOOLS_IMAGE`.
+- `k8s_runtime_images.sh`: owns shared defaults for third-party images reused by short-lived
+  Kubernetes operator checks and rendered image-build jobs. Callers can override exported
+  values. Splat profiles also select the AWS CLI and build-tools images through
+  `K8S_AWS_CLI_IMAGE` and `K8S_BUILD_TOOLS_IMAGE`.
 
-- `k8s_image_build_common.sh`: validates build inputs, normalizes names and tags, stages
-  selected repository files, runs archive builds, and resolves published registry digests. The
-  runtime, Dagster, frontend, I360, and CVAT builders share one run that uploads the context,
-  applies the Kaniko Job, and waits for it. Each builder keeps its own wait timeout and image
-  exports. The support builder keeps its own Job template. It builds the sorter and publisher
-  images and the MCP repository's image. All six builders get the manifest digest from the
+- `k8s_image_build_common.sh`: owns the one build flow of the in-cluster image builders.
+  `k8s_image_build_prepare` sets the shared defaults and the build identity. Then it makes,
+  uses, or exports the context archive. Each builder gives it a function that stages the
+  context of that builder. `k8s_image_pack_context` packs a staged context without Python
+  bytecode or macOS metadata. `k8s_image_build_publish` uploads the context, applies the Kaniko
+  Job, waits for it, and gets the pushed digest. The runtime, Dagster, frontend, I360, and CVAT
+  builders use both steps. Each keeps its own wait timeout and image exports. The support
+  builder uses only the first step and keeps its own Job template. It builds the sorter image
+  and the image of the MCP repository. All six builders get the manifest digest from the
   `k8s.images.gitlab_registry` command and stop when it fails.
 
 - `runtime/k8s_secret_values.sh`: the sourced Bash reader of Kubernetes Secret values.
@@ -401,8 +404,8 @@ FIELD_CAPTURE_COMPONENT=sensor BUILD_CONTEXT_OUTPUT=/tmp/sensor-context.tgz \
   bash k8s/images/build_runtime_image_in_k8s.sh
 ```
 
-The Dagster, MCP, frontend, and CVAT builders accept the same variable. Each exports its actual
-build inputs and refuses to overwrite an existing archive. Use the
+The Dagster, support, frontend, I360, and CVAT builders accept the same variable. Each exports
+its actual build inputs and refuses to overwrite an existing archive. Use the
 [GitLab CI image pipeline](#review-image-pipeline) to publish catalog images.
 
 Set `BUILD_CONTEXT_INPUT` to a readable, nonempty prepared archive to use those exact bytes for
@@ -420,10 +423,9 @@ native build Job publishes the image. CI saves the registry digest as a job arti
 `image_push_pipeline.py` owns the image catalog, input hashes, registry reuse, and receipts.
 Builders own context selection, native build Jobs, publication, and runtime checks. Review CI
 covers the 31 catalog images: the runtime family, Dagster, frontend, the two COLMAP runners,
-sorter, publisher, and the CVAT images. The MCP repository builds its image in its own CI with
-the support builder. The COLMAP runner uses the existing Splat archive and build Job. I360,
-Splat trainer images, other notebook profiles, and the CVAT semantic frontend use separate
-build workflows.
+sorter, and the CVAT images. The MCP repository builds its image in its own CI with the support
+builder. The COLMAP runner uses the existing Splat archive and build Job. I360, Splat trainer
+images, other notebook profiles, and the CVAT semantic frontend use separate build workflows.
 
 Preparation exports one archive and binds it to the image and input hash. Publication passes
 that archive through `BUILD_CONTEXT_INPUT`. The build script uploads it unchanged. The COLMAP

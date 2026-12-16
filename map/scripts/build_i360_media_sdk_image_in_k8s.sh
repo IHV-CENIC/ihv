@@ -23,91 +23,61 @@ set -euo pipefail
 #   S3_SECRET_NAME          Secret used by the build-context upload path.
 #   S3_CONTEXT_BUCKET       Bucket for temporary build-context tarballs.
 #   S3_CONTEXT_KEY_PREFIX   S3 key prefix for uploaded build-context tarballs.
+#   BUILD_CONTEXT_OUTPUT    New path to export the context without upload or publication.
+#   BUILD_CONTEXT_INPUT     Prepared archive to upload in place of a new context. The SDK zip
+#                           checks still run. Do not also set BUILD_CONTEXT_OUTPUT.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
 
 : "${I360_SDK_ZIP_PATH:=/Volumes/ihv-s3/IHV_UPLOAD/_misc/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip}"
-: "${K8S_NAMESPACE:=ihv-cenic}"
-: "${REGISTRY_REPO:=gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv}"
 : "${IMAGE_NAME:=ihv-map-i360-media-sdk}"
-: "${TAG:=$(date +%Y%m%d-%H%M%S)}"
-: "${REGISTRY_SECRET_NAME:=gitlab-registry-push}"
-: "${S3_SECRET_NAME:=s3-credentials}"
-: "${S3_CONTEXT_BUCKET:=ihv-cenic}"
-: "${S3_CONTEXT_KEY_PREFIX:=buildctx}"
-: "${KANIKO_REGISTRY_MIRROR:=mirror.gcr.io}"
-: "${KANIKO_IMAGE_DOWNLOAD_RETRY:=3}"
 
 dockerfile_path="${root}/map/k8s/Dockerfile.i360-media-sdk"
-template_path="${root}/splat/k8s/jobs/build-train-image.job.yaml"
-manifest_rendering_sh="${root}/k8s/jobs/manifest_rendering.sh"
-image_build_common_sh="${root}/k8s/images/k8s_image_build_common.sh"
-upload_helper="${root}/k8s/images/upload_buildctx_from_archive.sh"
 
 # shellcheck source=../../k8s/jobs/manifest_rendering.sh
-source "${manifest_rendering_sh}"
+source "${root}/k8s/jobs/manifest_rendering.sh"
 # shellcheck source=../../k8s/images/k8s_runtime_images.sh
 source "${root}/k8s/images/k8s_runtime_images.sh"
 # shellcheck source=../../k8s/images/k8s_image_build_common.sh
-source "${image_build_common_sh}"
+source "${root}/k8s/images/k8s_image_build_common.sh"
 
-k8s_image_require_cmd kubectl
-k8s_image_require_cmd python3
 k8s_image_require_cmd shasum
-k8s_image_require_cmd tar
 k8s_image_require_cmd unzip
 
 [[ -f "${dockerfile_path}" ]] || { echo "Missing Dockerfile: ${dockerfile_path}" >&2; exit 2; }
-[[ -f "${template_path}" ]] || { echo "Missing job template: ${template_path}" >&2; exit 2; }
-[[ -f "${upload_helper}" ]] || { echo "Missing upload helper: ${upload_helper}" >&2; exit 2; }
-[[ -x "${root}/k8s/jobs/wait_job.sh" ]] || { echo "Missing wait helper: ${root}/k8s/jobs/wait_job.sh" >&2; exit 2; }
 [[ -s "${I360_SDK_ZIP_PATH}" ]] || { echo "Missing non-empty SDK zip: ${I360_SDK_ZIP_PATH}" >&2; exit 2; }
 
 unzip -t "${I360_SDK_ZIP_PATH}" >/dev/null
 
-TAG="$(k8s_image_sanitize_tag "${TAG}")"
-[[ -n "${TAG}" ]] || { echo "Resolved empty registry tag." >&2; exit 2; }
+# Stage the Dockerfile, the Python adapter, and the SDK zip in $2/context, then pack them into $1.
+write_i360_context() {
+    local archive="$1" context="$2/context" source_path
+    mkdir -p \
+      "${context}/map/k8s" \
+      "${context}/sdk"
+    cp "${dockerfile_path}" "${context}/map/k8s/Dockerfile.i360-media-sdk"
+    for source_path in \
+      common/config/__init__.py \
+      common/io/file_hashes.py \
+      common/io/json_helpers.py \
+      map/postgres/__init__.py \
+      ingestion/commands/__init__.py \
+      ingestion/media/i360_media_sdk_adapter.py \
+      ingestion/media/i360_metadata_attachment.py \
+      ingestion/media/i360_metadata_attachment_contracts.py \
+      ingestion/media/i360_metadata_attachment_decoder.py \
+      ingestion/media/i360_metadata_attachment_encoder.py \
+      ingestion/media/i360_stitch_validation.py; do
+      k8s_image_stage_source_file "${root}" "${context}" "${source_path}"
+    done
+    cp "${I360_SDK_ZIP_PATH}" "${context}/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip"
+    k8s_image_pack_context "${context}" "${archive}"
+}
 
-destination_image="${REGISTRY_REPO}/${IMAGE_NAME}:${TAG}"
-job_name="$(k8s_image_sanitize_k8s_name "build-${IMAGE_NAME}-${TAG}-$(date +%H%M%S)")"
-job_name="${job_name:0:63}"
-job_name="${job_name%-}"
-s3_context_key="${S3_CONTEXT_KEY_PREFIX%/}/${IMAGE_NAME}-${TAG}.tgz"
+k8s_image_build_prepare "${IMAGE_NAME}" write_i360_context
+k8s_image_build_publish "${root}" "map/k8s/Dockerfile.i360-media-sdk"
 
-tmpdir="$(mktemp -d)"
-trap 'rm -rf "${tmpdir}"' EXIT
-
-mkdir -p \
-  "${tmpdir}/context/map/k8s" \
-  "${tmpdir}/context/sdk"
-cp "${dockerfile_path}" "${tmpdir}/context/map/k8s/Dockerfile.i360-media-sdk"
-for source_path in \
-  common/config/__init__.py \
-  common/io/file_hashes.py \
-  common/io/json_helpers.py \
-  map/postgres/__init__.py \
-  ingestion/commands/__init__.py \
-  ingestion/media/i360_media_sdk_adapter.py \
-  ingestion/media/i360_metadata_attachment.py \
-  ingestion/media/i360_metadata_attachment_contracts.py \
-  ingestion/media/i360_metadata_attachment_decoder.py \
-  ingestion/media/i360_metadata_attachment_encoder.py \
-  ingestion/media/i360_stitch_validation.py; do
-  k8s_image_stage_source_file "${root}" "${tmpdir}/context" "${source_path}"
-done
-cp "${I360_SDK_ZIP_PATH}" "${tmpdir}/context/sdk/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1.zip"
-
-archive_path="${tmpdir}/${IMAGE_NAME}-context.tgz"
-COPYFILE_DISABLE=1 tar --exclude='._*' --exclude='.DS_Store' -czf "${archive_path}" -C "${tmpdir}/context" .
-
-k8s_image_run_archive_build "${root}" "${archive_path}" "${s3_context_key}" "${job_name}" \
-    "${destination_image}" "map/k8s/Dockerfile.i360-media-sdk"
-
-image_digest="$(k8s_image_registry_digest "${root}" "${destination_image}" \
-    "${K8S_NAMESPACE}" "${REGISTRY_SECRET_NAME}")"
-
-immutable_image="${REGISTRY_REPO}/${IMAGE_NAME}@${image_digest}"
 echo "Built and pushed immutable I360 MediaSDK image: ${immutable_image}" >&2
 echo "export MAP_I360_STITCH_IMAGE=${immutable_image}"
 echo "export MAP_I360_STITCH_BUILD_JOB=${job_name}"

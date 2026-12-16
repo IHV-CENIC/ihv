@@ -71,9 +71,10 @@ def test_builders_run_the_digest_command_from_the_checkout_package() -> None:
     assert expected_path in common
     assert "python3 -m k8s.images.gitlab_registry" in common
     assert "gitlab_registry.py" not in common
+    assert 'image_digest="$(k8s_image_registry_digest "${root}"' in common
     for relative_path in BUILD_DIGEST_SCRIPTS:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "k8s_image_registry_digest" in source
+        assert 'k8s_image_build_publish "${root}"' in source
         assert "REGISTRY_PROBE" not in source
         assert "gitlab_registry_v2_probe.py" not in source
 
@@ -95,6 +96,6 @@ def test_image_build_scripts_use_checked_in_upload_and_wait_owners() -> None:
         assert "WAIT_JOB_HELPER" not in source
     for relative_path in ARCHIVE_BUILD_SCRIPTS:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert 'k8s_image_run_archive_build "${root}" "${archive_path}"' in source
+        assert 'k8s_image_build_publish "${root}"' in source
         assert 'bash "${root}/k8s/images/upload_buildctx_from_archive.sh"' not in source
         assert '"${root}/k8s/jobs/wait_job.sh" "${job_name}"' not in source

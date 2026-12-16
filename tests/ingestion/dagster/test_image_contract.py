@@ -46,10 +46,7 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
     assert (
         "requirements-dagster.txt" in DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
     )
-    assert (
-        'WAIT_TIMEOUT=60m k8s_image_run_archive_build "${root}" "${archive_path}" '
-        in build_script
-    )
+    assert 'WAIT_TIMEOUT=60m k8s_image_build_publish "${root}"' in build_script
 
 
 def test_make_runs_dagster_tests_once_in_the_isolated_environment() -> None:
