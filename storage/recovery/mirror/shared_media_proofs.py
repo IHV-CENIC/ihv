@@ -20,16 +20,12 @@ import json
 import os
 from pathlib import Path
 import stat
-from typing import TYPE_CHECKING, Any
+from typing import Any
 from uuid import uuid4
 
 
-if TYPE_CHECKING or __package__:
-    from storage.recovery.mirror import shared_media_records as records
-    from storage.recovery.mirror import shared_media_verification as verification
-else:
-    import shared_media_records as records
-    import shared_media_verification as verification
+from storage.recovery.mirror import shared_media_records as records
+from storage.recovery.mirror import shared_media_verification as verification
 
 
 STORE = f"{records.CONTROL}/proofs.jsonl"

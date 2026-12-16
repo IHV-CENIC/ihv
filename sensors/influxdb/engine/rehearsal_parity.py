@@ -7,16 +7,11 @@ import io
 import json
 import multiprocessing
 import time
-from typing import TYPE_CHECKING
 import urllib.parse
 import urllib.request
 
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.engine import rehearsal_http as http
-    from sensors.influxdb.engine.rehearsal_rows import parse_csv, point_hashes
-else:
-    import rehearsal_http as http
-    from rehearsal_rows import parse_csv, point_hashes
+from sensors.influxdb.engine import rehearsal_http as http
+from sensors.influxdb.engine.rehearsal_rows import parse_csv, point_hashes
 
 
 def collect_window(arguments):

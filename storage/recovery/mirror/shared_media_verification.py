@@ -16,20 +16,16 @@ import stat
 import subprocess
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import monotonic, sleep
-from typing import TYPE_CHECKING, BinaryIO
+from typing import BinaryIO
 from uuid import uuid4
 
-if TYPE_CHECKING or __package__:
-    from storage.recovery.mirror import shared_media_records as records
-    from storage.recovery.mirror.shared_media_records import (
-        CONTROL,
-        RUN_ID,
-        SHA256,
-        Fingerprint,
-    )
-else:
-    import shared_media_records as records
-    from shared_media_records import CONTROL, RUN_ID, SHA256, Fingerprint
+from storage.recovery.mirror import shared_media_records as records
+from storage.recovery.mirror.shared_media_records import (
+    CONTROL,
+    RUN_ID,
+    SHA256,
+    Fingerprint,
+)
 
 MAX_VERIFICATION_PASSES = 3
 

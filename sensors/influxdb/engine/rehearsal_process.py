@@ -5,13 +5,9 @@ import os
 import signal
 import subprocess
 import time
-from typing import TYPE_CHECKING
 import urllib.error
 
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.engine import rehearsal_http as http
-else:
-    import rehearsal_http as http
+from sensors.influxdb.engine import rehearsal_http as http
 
 
 @contextmanager

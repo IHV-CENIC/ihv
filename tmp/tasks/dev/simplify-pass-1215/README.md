@@ -411,6 +411,18 @@ export and Weather.gov scripts stay when they still work and duplicate no module
     Deleted `verify-exports.py` and `prepare-hub-release.py`, because their input folder
     `tmp/task-sensor-export/` is gone. Deleted `run-hub-notebook.py`, because it reads
     `sensor-data.json`, and the export notebook now writes only CSV by default.
+- Candidate 16, code: the 21 modules import by package path only. The InfluxDB runtime image
+  copies its modules to their package paths under `/app` and sets `PYTHONPATH=/app`. The
+  s3-mirror image does the same under `/opt/ihv`. Both build checks import by module name. The
+  rehearsal and notebook tests now run only the module command. A new test runs both s3-mirror
+  commands from the listed files at their package paths. The 11 manifests keep their old
+  digests and commands, so each one still pairs a command with the image that holds it. Until
+  the switch, the historical-forward procedure in the runtime README needs the new bridge
+  image, because it streams the repository script into the running container.
+- Candidate 16, switch (next): after the shared rebuild, pin the new InfluxDB runtime and
+  s3-mirror digests, change the 11 commands to `python -m`, and update the three
+  `diagnostics/influx_runtime/` scripts that load `/app/bridge.py` and the other programs by
+  path. Then apply the manifests and check one run of each workload.
 
 ## Images and Mac bundles with changed code
 

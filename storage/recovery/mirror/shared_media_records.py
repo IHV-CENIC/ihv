@@ -5,7 +5,8 @@ The writer, the readers, the relay, and the proof store write one compact JSON a
 line, and they read the lines back with the same bounds and shape checks. This module holds
 those rules, so that each stage reads and writes the same format.
 
-The s3-mirror image copies this file flat into `/opt/ihv/`, next to the stage modules.
+The s3-mirror image copies this file to its package path under `/opt/ihv/`, next to the
+stage modules.
 """
 
 from __future__ import annotations

@@ -10,16 +10,10 @@ from pathlib import Path
 import shutil
 import threading
 import time
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.engine import rehearsal_http as http
-    from sensors.influxdb.engine import rehearsal_process as native
-    from sensors.influxdb.engine import rehearsal_parity as proof
-else:
-    import rehearsal_http as http
-    import rehearsal_process as native
-    import rehearsal_parity as proof
+from sensors.influxdb.engine import rehearsal_http as http
+from sensors.influxdb.engine import rehearsal_process as native
+from sensors.influxdb.engine import rehearsal_parity as proof
 
 
 def file_hashes(root):

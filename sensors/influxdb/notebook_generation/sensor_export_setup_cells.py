@@ -1,13 +1,8 @@
 """Authenticated export setup and selection cells."""
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.notebook_generation.sensor_notebook_documents import (
-        render_repo_root_lookup,
-    )
-else:
-    from sensor_notebook_documents import render_repo_root_lookup
+from sensors.influxdb.notebook_generation.sensor_notebook_documents import (
+    render_repo_root_lookup,
+)
 
 
 def cells() -> list[tuple[str, str]]:

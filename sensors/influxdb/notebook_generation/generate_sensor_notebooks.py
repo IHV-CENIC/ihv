@@ -10,29 +10,18 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.notebook_generation import sensor_notebook_documents as documents
-    from sensors.influxdb.notebook_generation.sensor_csv_analysis_notebook import (
-        ANALYSIS_FILENAME,
-        render_analysis_notebook,
-    )
-    from sensors.influxdb.notebook_generation.sensor_export_notebook import (
-        EXPORT_FILENAME,
-        PRIVATE_EXPORT_FILENAME,
-        render_export_notebook,
-        render_private_export_notebook,
-    )
-else:
-    import sensor_notebook_documents as documents
-    from sensor_csv_analysis_notebook import ANALYSIS_FILENAME, render_analysis_notebook
-    from sensor_export_notebook import (
-        EXPORT_FILENAME,
-        PRIVATE_EXPORT_FILENAME,
-        render_export_notebook,
-        render_private_export_notebook,
-    )
+from sensors.influxdb.notebook_generation import sensor_notebook_documents as documents
+from sensors.influxdb.notebook_generation.sensor_csv_analysis_notebook import (
+    ANALYSIS_FILENAME,
+    render_analysis_notebook,
+)
+from sensors.influxdb.notebook_generation.sensor_export_notebook import (
+    EXPORT_FILENAME,
+    PRIVATE_EXPORT_FILENAME,
+    render_export_notebook,
+    render_private_export_notebook,
+)
 
 
 NOTEBOOK_DIR = Path(__file__).resolve().parents[3] / "notebooks/sensor-notebooks"

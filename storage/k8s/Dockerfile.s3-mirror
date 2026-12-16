@@ -1,23 +1,18 @@
 FROM rclone/rclone:1.75.0 AS rclone
 FROM python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc
 
-ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/opt/ihv
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
-COPY storage/recovery/mirror/shared_media_destination.py /opt/ihv/shared_media_destination.py
-COPY storage/recovery/mirror/shared_media_mirror.py /opt/ihv/shared_media_mirror.py
-COPY storage/recovery/mirror/shared_media_proofs.py /opt/ihv/shared_media_proofs.py
-COPY storage/recovery/mirror/shared_media_records.py /opt/ihv/shared_media_records.py
-COPY storage/recovery/mirror/shared_media_verification.py /opt/ihv/shared_media_verification.py
-COPY storage/recovery/mirror/shared_media_writer.py /opt/ihv/shared_media_writer.py
+COPY storage/recovery/mirror/shared_media_destination.py storage/recovery/mirror/shared_media_mirror.py storage/recovery/mirror/shared_media_proofs.py storage/recovery/mirror/shared_media_records.py storage/recovery/mirror/shared_media_verification.py storage/recovery/mirror/shared_media_writer.py storage/recovery/mirror/regional_s3_artifact_repair.py /opt/ihv/storage/recovery/mirror/
 COPY storage/recovery/mirror/regional_s3_artifact_copy.sh storage/recovery/mirror/regional_s3_artifact_readback.sh /opt/ihv/
 COPY storage/recovery/central_s3_redirects.py storage/recovery/s3_exact_version.py /opt/ihv/storage/recovery/
-COPY storage/recovery/mirror/regional_s3_artifact_repair.py /opt/ihv/storage/recovery/mirror/
 COPY failure-logging.pyz /opt/ihv/failure-logging.pyz
 RUN pip install --no-cache-dir boto3==1.43.74
 RUN rclone version \
     && SEND_FAILURE_ALERTS=0 python3 /opt/ihv/failure-logging.pyz -- python3 -c "pass" \
     && python3 -c "import smtplib, ssl; ssl.create_default_context()" \
-    && python3 /opt/ihv/shared_media_mirror.py --help >/dev/null \
-    && PYTHONPATH=/opt/ihv python3 -P -m storage.recovery.mirror.regional_s3_artifact_repair --help >/dev/null \
+    && python3 -P -m storage.recovery.mirror.shared_media_mirror --help >/dev/null \
+    && python3 -P -m storage.recovery.mirror.regional_s3_artifact_repair --help >/dev/null \
     && /bin/ash -n /opt/ihv/regional_s3_artifact_copy.sh \
     && /bin/ash -n /opt/ihv/regional_s3_artifact_readback.sh

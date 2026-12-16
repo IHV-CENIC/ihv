@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- The InfluxDB runtime and s3-mirror images now copy their Python modules to their package
+  paths, so 21 modules drop their second, flat import. The rehearsal and notebook generator run
+  only as modules. The manifests switch to the new images and `python -m` commands after the
+  next build.
 - The viewer has the drone block composed with size caps of 2, 1 and 0.5 m. The 2 m cap drops
   89 of 1,522,197 Gaussians and removes every long streak beyond the block edge. The 1 m cap
   drops 506 and also removes most of the soft blobs at the corners. The 0.5 m cap drops 3,808

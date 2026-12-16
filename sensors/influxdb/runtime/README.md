@@ -251,12 +251,13 @@ The module reads no environment variable. The bridge Deployment supplies `INFLUX
 the CronJobs supply `INFLUX_TOKEN`, so each program keeps its own configuration and passes the
 token it holds.
 
-The image copies every `.py` file in this directory into `/app` and starts each program by
-path. It also copies two shared modules into `/app`: the sensor source contract
-`sensor_notebook_sources.py` and the Kubernetes service-account client
-`k8s_service_account.py`. The watchdog posts its Kubernetes Event through that client, which
-reads the projected token and cluster CA. A runtime program imports these modules by their flat
-names in the image and by their package paths in the repository. Add each new file to
+The image copies every `.py` file in this directory to its package path under `/app`, sets
+`PYTHONPATH=/app`, and starts each program with `python -m`, for example
+`python -m sensors.influxdb.runtime.bridge`. It also copies two shared modules to their package
+paths: the sensor source contract `sensor_notebook_sources.py` and the Kubernetes
+service-account client `k8s_service_account.py`. The watchdog posts its Kubernetes Event
+through that client, which reads the projected token and cluster CA. Each program imports by
+package path, in the image and in the repository alike. Add each new file to
 `image-sources.list`.
 
 ## Independent metadata destinations

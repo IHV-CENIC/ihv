@@ -44,7 +44,8 @@ def test_copy_cli_uses_remote_proofs_and_verifies_its_repairs(tmp_path: Path) ->
     cmd = [
         sys.executable,
         "-B",
-        str(Path(mirror.__file__).resolve()),
+        "-m",
+        "storage.recovery.mirror.shared_media_mirror",
         "copy",
         "--source",
         str(source),
@@ -77,7 +78,14 @@ def test_copy_cli_uses_remote_proofs_and_verifies_its_repairs(tmp_path: Path) ->
                 (destination, "east", "east-uid"),
             )
         ]
-        output = subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=18)
+        output = subprocess.run(
+            cmd,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=18,
+            env={**os.environ, "PYTHONPATH": str(Path(mirror.__file__).resolve().parents[3])},
+        )
         for role in roles:
             role.result(timeout=15)
 

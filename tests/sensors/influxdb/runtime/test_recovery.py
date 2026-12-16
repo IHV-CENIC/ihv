@@ -329,22 +329,27 @@ def test_bridge_proxy_writes_and_watchdog_keep_primary_and_matching_database_set
         assert bridge_env[key] == watchdog_env[key]
 
 
-def test_all_standalone_programs_import_from_image_layout(tmp_path):
-    """Run each standalone program from the flat image file layout without import errors."""
+def test_all_programs_import_from_the_image_package_layout(tmp_path):
+    """Import each program from the listed files at their package paths, as the image does."""
     import sys
 
     root = Path(bridge.__file__).parent
     for relative in (root / "image-sources.list").read_text().splitlines():
         if relative.endswith(".py"):
-            shutil.copy2(root.parents[2] / relative, tmp_path)
+            destination = tmp_path / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(root.parents[2] / relative, destination)
+    outside = tmp_path / "outside"
+    outside.mkdir()
     subprocess.run(
         [
             sys.executable,
+            "-P",
             "-c",
-            "import runpy; [runpy.run_path(name + '.py', run_name='image_check') "
+            "import importlib; [importlib.import_module('sensors.influxdb.runtime.' + name) "
             "for name in ('bridge', 'snapshot_metadata', 'reconcile_standby', 'watchdog')]",
         ],
-        cwd=tmp_path,
+        cwd=outside,
         env={**os.environ, "INFLUX_TOKEN": "test-token", "PYTHONPATH": str(tmp_path)},
         check=True,
         capture_output=True,

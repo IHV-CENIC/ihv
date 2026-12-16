@@ -17,25 +17,19 @@ import re
 import stat
 import sys
 import tempfile
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 
-if TYPE_CHECKING or __package__:
-    from storage.recovery.mirror import shared_media_destination as dest
-    from storage.recovery.mirror import shared_media_verification as verification
-    from storage.recovery.mirror.shared_media_records import (
-        CONTROL,
-        RUN_ID,
-        SHA256,
-        safe_path,
-        scheduled_session,
-    )
-    from storage.recovery.mirror import shared_media_writer as writer
-else:
-    import shared_media_destination as dest
-    import shared_media_verification as verification
-    from shared_media_records import CONTROL, RUN_ID, SHA256, safe_path, scheduled_session
-    import shared_media_writer as writer
+from storage.recovery.mirror import shared_media_destination as dest
+from storage.recovery.mirror import shared_media_verification as verification
+from storage.recovery.mirror.shared_media_records import (
+    CONTROL,
+    RUN_ID,
+    SHA256,
+    safe_path,
+    scheduled_session,
+)
+from storage.recovery.mirror import shared_media_writer as writer
 
 
 def _verified_receipt_bytes(path: Path, digest: str, expected: str | None) -> bytes:

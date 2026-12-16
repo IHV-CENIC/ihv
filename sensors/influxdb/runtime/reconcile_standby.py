@@ -20,12 +20,8 @@ Standard library only.
 import os
 import sys
 
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.runtime.runtime_support import api, log
-else:
-    from runtime_support import api, log
+from sensors.influxdb.runtime.runtime_support import api, log
 
 PRIMARY = os.getenv("PRIMARY_HOST", "http://nrp-thingsboard-influxdb-influxdb2:80")
 STANDBY = os.getenv("STANDBY_HOST", "http://influxdb-standby:80")

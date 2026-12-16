@@ -14,13 +14,10 @@ import hashlib
 import os
 from pathlib import Path
 import subprocess
-from typing import TYPE_CHECKING, Any, NamedTuple, TextIO
+from typing import Any, NamedTuple, TextIO
 
 
-if TYPE_CHECKING or __package__:
-    from storage.recovery.mirror.shared_media_records import CONTROL
-else:
-    from shared_media_records import CONTROL
+from storage.recovery.mirror.shared_media_records import CONTROL
 
 
 @contextmanager

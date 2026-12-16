@@ -8,9 +8,10 @@ COPY sensors/influxdb/runtime/requirements.txt /tmp/requirements.txt
 RUN python -m venv "${VIRTUAL_ENV}" \
     && python -m pip install --disable-pip-version-check --no-cache-dir --requirement /tmp/requirements.txt \
     && python -m pip check
-COPY sensors/influxdb/runtime/*.py /app/
-COPY sensors/influxdb/sensor_notebook_sources.py /app/
-COPY k8s/runtime/k8s_service_account.py /app/
+COPY sensors/influxdb/runtime/*.py /app/sensors/influxdb/runtime/
+COPY sensors/influxdb/sensor_notebook_sources.py /app/sensors/influxdb/
+COPY k8s/runtime/k8s_service_account.py /app/k8s/runtime/
+ENV PYTHONPATH=/app
 WORKDIR /app
 RUN python -m compileall -q /app \
-    && INFLUX_TOKEN=image-build python -c "import runpy; [runpy.run_path('/app/' + name, run_name='image_check') for name in ('bridge.py', 'snapshot_metadata.py', 'reconcile_standby.py', 'watchdog.py')]"
+    && INFLUX_TOKEN=image-build python -c "import importlib; [importlib.import_module('sensors.influxdb.runtime.' + name) for name in ('bridge', 'snapshot_metadata', 'reconcile_standby', 'watchdog')]"

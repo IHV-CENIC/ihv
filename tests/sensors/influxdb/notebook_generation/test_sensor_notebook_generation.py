@@ -72,9 +72,8 @@ def test_later_write_failure_keeps_earlier_write(notebook_dir, monkeypatch):
     }
 
 
-@pytest.mark.parametrize("entrypoint", ["module", "filename"])
-def test_generator_command_uses_isolated_payload(tmp_path, entrypoint):
-    """Generate the exact checked-in suite through either entrypoint outside the repo."""
+def test_generator_command_uses_isolated_payload(tmp_path):
+    """Generate the exact checked-in suite through the module command outside the repo."""
     directory = tmp_path / "sensors/influxdb/notebook_generation"
     directory.mkdir(parents=True)
     for name in (
@@ -94,13 +93,12 @@ def test_generator_command_uses_isolated_payload(tmp_path, entrypoint):
         (directory / name).write_bytes(
             Path("sensors/influxdb/notebook_generation", name).read_bytes()
         )
-    command = (
-        ["-m", "sensors.influxdb.notebook_generation.generate_sensor_notebooks"]
-        if entrypoint == "module"
-        else [str(directory / "generate_sensor_notebooks.py")]
-    )
     result = subprocess.run(
-        [sys.executable, *command],
+        [
+            sys.executable,
+            "-m",
+            "sensors.influxdb.notebook_generation.generate_sensor_notebooks",
+        ],
         cwd=tmp_path,
         env={**os.environ, "PYTHONPATH": ""},
         capture_output=True,

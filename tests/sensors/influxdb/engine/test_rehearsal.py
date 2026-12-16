@@ -134,9 +134,8 @@ def test_token_check_preserves_baseline_denials_but_rejects_new_denials():
             check_tokens("http://127.0.0.1:8099", rows, baseline)
 
 
-@pytest.mark.parametrize("entrypoint", ["file", "module"])
-def test_rehearsal_entrypoints_import_the_complete_isolated_payload(tmp_path, entrypoint):
-    """Load both supported commands from copied owners without starting a rehearsal."""
+def test_rehearsal_command_imports_the_complete_isolated_payload(tmp_path):
+    """Load the module command from copied owners without starting a rehearsal."""
     payload = tmp_path / "payload"
     target = payload / "sensors/influxdb/engine"
     target.mkdir(parents=True)
@@ -150,15 +149,10 @@ def test_rehearsal_entrypoints_import_the_complete_isolated_payload(tmp_path, en
         shutil.copyfile(Path("sensors/influxdb/engine") / name, target / name)
     outside = tmp_path / "outside"
     outside.mkdir()
-    command = (
-        [str(target / "rehearse.py")]
-        if entrypoint == "file"
-        else ["-m", "sensors.influxdb.engine.rehearse"]
-    )
     result = subprocess.run(
-        [sys.executable, *command, "--help"],
+        [sys.executable, "-m", "sensors.influxdb.engine.rehearse", "--help"],
         cwd=outside,
-        env={**os.environ, "PYTHONPATH": str(payload) if entrypoint == "module" else ""},
+        env={**os.environ, "PYTHONPATH": str(payload)},
         capture_output=True,
         text=True,
         timeout=10,

@@ -1,13 +1,8 @@
 """CSV analysis table and response examples."""
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.notebook_generation.sensor_notebook_matric_split import (
-        matric_split_cell,
-    )
-else:
-    from sensor_notebook_matric_split import matric_split_cell
+from sensors.influxdb.notebook_generation.sensor_notebook_matric_split import (
+    matric_split_cell,
+)
 
 
 def cells() -> list[tuple[str, str]]:

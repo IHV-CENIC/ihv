@@ -7,12 +7,8 @@ from datetime import datetime, timedelta
 import io
 import json
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.runtime.active_field_sources import FieldSource
-else:
-    from active_field_sources import FieldSource
+from sensors.influxdb.runtime.active_field_sources import FieldSource
 
 
 def field_query(bucket: str, sources: Sequence[FieldSource]) -> str:

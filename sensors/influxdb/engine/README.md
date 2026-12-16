@@ -117,11 +117,11 @@ native Linux/amd64 Job. Mount the backup read-only and use a new disposable work
 Disable service-account token mounting. Deny external Pod ingress and egress. The database and
 evidence servers listen only on Pod loopback. The fixture creates no Service.
 
-`rehearse.py` owns workflow ordering, backup guards, and evidence handoff. Package it with
-`rehearsal_http.py`, `rehearsal_process.py`, `rehearsal_parity.py`, and `rehearsal_rows.py` in
-the same directory. These owners handle metadata and token checks, native process lifetime, row
-and replication parity, and native row identities. Filename and package commands use the same
-owners.
+`rehearse.py` owns workflow ordering, backup guards, and evidence handoff. Copy it with
+`rehearsal_http.py`, `rehearsal_process.py`, `rehearsal_parity.py`, and `rehearsal_rows.py` to
+`sensors/influxdb/engine/` under one payload folder, and set `PYTHONPATH` to that folder. These
+owners handle metadata and token checks, native process lifetime, row and replication parity,
+and native row identities.
 
 Supply the existing operator token through a namespace Secret reference. Keep token values out
 of controls, logs, and host artifacts. The registry pull reference uses the existing registry
@@ -132,7 +132,7 @@ reference from the prior qualified report. It also accepts pinned server and CLI
 native controls retain their exact hashes. Run the command with these explicit inputs:
 
 ```sh
-python rehearse.py --work /work/rehearsal \
+python -m sensors.influxdb.engine.rehearse --work /work/rehearsal \
   --backup /snapshots/full/CAPTURE --backup-hashes /controls/backup.sha256 \
   --expected /controls/expected.json \
   --stock-influxd /work/bin/influxd-stock \

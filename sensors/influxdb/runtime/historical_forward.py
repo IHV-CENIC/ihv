@@ -16,17 +16,12 @@ import json
 import math
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from influxdb_client import InfluxDBClient
 import psycopg2
 from psycopg2.extras import Json, execute_values
 
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.runtime import bridge_mapping, bridge_store
-else:
-    import bridge_mapping
-    import bridge_store
+from sensors.influxdb.runtime import bridge_mapping, bridge_store
 
 
 TABLE = "telemetry.bridge_points"

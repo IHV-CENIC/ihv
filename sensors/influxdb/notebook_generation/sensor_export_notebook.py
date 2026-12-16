@@ -1,22 +1,14 @@
 """Compose public and authenticated sensor export notebooks."""
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.notebook_generation import (
-        sensor_export_setup_cells,
-        sensor_export_execution_cells,
-        sensor_export_reference_cells,
-    )
-    from sensors.influxdb.notebook_generation.sensor_notebook_documents import (
-        render_cells,
-        render_repo_root_lookup,
-    )
-else:
-    import sensor_export_setup_cells
-    import sensor_export_execution_cells
-    import sensor_export_reference_cells
-    from sensor_notebook_documents import render_cells, render_repo_root_lookup
+from sensors.influxdb.notebook_generation import (
+    sensor_export_setup_cells,
+    sensor_export_execution_cells,
+    sensor_export_reference_cells,
+)
+from sensors.influxdb.notebook_generation.sensor_notebook_documents import (
+    render_cells,
+    render_repo_root_lookup,
+)
 
 
 EXPORT_FILENAME = "influx-sensor-export.ipynb"

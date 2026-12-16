@@ -8,15 +8,12 @@ devices.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import NamedTuple
 
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.sensor_notebook_sources import (
-        sensor_notebook_spec,
-        ATMOS41_RAW_MEASUREMENT,
-    )
-else:
-    from sensor_notebook_sources import sensor_notebook_spec, ATMOS41_RAW_MEASUREMENT
+from sensors.influxdb.sensor_notebook_sources import (
+    sensor_notebook_spec,
+    ATMOS41_RAW_MEASUREMENT,
+)
 
 
 class FieldSource(NamedTuple):

@@ -21,18 +21,13 @@ import gzip
 import shutil
 from datetime import datetime, timezone
 
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING or __package__:
-    from sensors.influxdb.runtime.metadata_payload import (
-        BOLT_MAGIC as BOLT_MAGIC,
-        fetch_metadata,
-        verify_bolt,
-    )
-    from sensors.influxdb.runtime.runtime_support import log
-else:
-    from metadata_payload import BOLT_MAGIC as BOLT_MAGIC, fetch_metadata, verify_bolt
-    from runtime_support import log
+from sensors.influxdb.runtime.metadata_payload import (
+    BOLT_MAGIC as BOLT_MAGIC,
+    fetch_metadata,
+    verify_bolt,
+)
+from sensors.influxdb.runtime.runtime_support import log
 
 HOST = os.getenv("INFLUX_HOST", "http://nrp-thingsboard-influxdb-influxdb2:80")
 TOKEN = os.environ["INFLUX_TOKEN"]
