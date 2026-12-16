@@ -2,7 +2,11 @@
 
 ## 2026-12-16
 
--
+- The viewer has a wider section of the P July 24 lane-crossing walk, trained with the recipe
+  of the flagged splat: 96 positions from 616 to 640 seconds, with DA3 0.50 sky masks. It has
+  591,579 Gaussians and held-out LPIPS 0.736 on its own views. The pose solve breaks at the end
+  of the flagged section, so the section shares only its last 2 seconds.
+  [Release](tmp/tasks/splat/viewer-release-1216-crossing592/README.md)
 - The 7 InfluxDB runtime manifests and the 4 shared media mirror manifests now run `python -m`.
   Their rebuilt images keep the package paths.
 - The in-cluster image builders share one build flow in `k8s/images/k8s_image_build_common.sh`.

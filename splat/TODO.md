@@ -287,8 +287,13 @@ done.
   for review. With splitting until step 6,000, the splat has 627,563 Gaussians and LPIPS 0.489,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda350split6k12k)
   for review. PSNR moves by less than 0.1. One extraction of 592 to 640 seconds gives 192
-  captures and 768 views, and its mask, feature, match and mapping steps run in a chain. A 1280
-  px arm waits for our review, because the sky module of the flagged trainer image reads only
+  captures and 768 views, and its mask, feature, match and mapping steps run in a chain. In
+  that solve the walk breaks at the end of the flagged section, so the longest clean run is the
+  96 positions from 616 to 640 seconds after it. With the flagged recipe, that section trains
+  591,579 Gaussians with held-out LPIPS 0.736 on its own views. It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossing592v1da350)
+  for review. Its arm with splitting until step 6,000 waits for a West GPU. A 1280 px arm waits
+  for our review, because the sky module of the flagged trainer image reads only
   `input/images_2`. [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md)
 
 - [SKIP] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
