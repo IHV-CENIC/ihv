@@ -445,6 +445,15 @@ export and Weather.gov scripts stay when they still work and duplicate no module
   each publish path gave the same uploads, Job manifests, waits, digest lookups, and exports.
   The I360 builder can now export or take a prepared context. The runtime builder now stages in
   the system temporary folder, as the others do.
+- Candidate 6, first build: pipeline 98142 ran the shared flow for all 31 catalog images and
+  built 29 of them. The Dagster builder uploaded its context and started Kaniko, and then the
+  ExifTool step got HTTP 404. SourceForge keeps only the newest ExifTool releases, and our pin,
+  13.59, is gone. The sorter job failed before its build started, because its runner Pod stayed
+  Pending. Neither failure came from the shared flow.
+- ExifTool: the shared installer now downloads from CPAN, then from BackPAN, which keeps every
+  CPAN release. The Dagster, sorter, and I360 MediaSDK images pin 13.68. Next, a Dagster build
+  and a sorter build qualify the new pin. The deployed images keep 13.59 until their next
+  rollout.
 
 ## Images and Mac bundles with changed code
 
@@ -493,5 +502,6 @@ export and Weather.gov scripts stay when they still work and duplicate no module
   modules. The watchdog bundle on the Mac Studio is redeployed.
 - Candidate 6 (December 16): every catalog image hashes `k8s_image_build_common.sh` and its
   builder as recipes, so the next push pipeline rebuilds all 31 catalog images once. The
-  contexts stay the same, except that the Dagster context holds its changed builder.
+  contexts stay the same, except that the Dagster context holds its changed builder. Pipeline
+  98142 built 29 of them. Dagster and sort-unsorted build again with ExifTool 13.68.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.
