@@ -4,8 +4,6 @@ import os
 from pathlib import Path
 import tarfile
 
-import pytest
-
 from k8s.images import image_push_pipeline as pipeline
 from tests.support.shell_script_test_support import write_executable
 
