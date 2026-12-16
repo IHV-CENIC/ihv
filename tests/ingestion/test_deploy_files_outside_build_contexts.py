@@ -8,6 +8,7 @@ it pins, and the next build would publish a new digest to pin again.
 from __future__ import annotations
 
 import re
+import subprocess
 import tarfile
 from pathlib import Path, PurePosixPath
 
@@ -57,3 +58,26 @@ def test_ingestion_contexts_never_name_their_own_image_digest(
 
     assert files
     assert [path for path, content in files.items() if reference.search(content)] == []
+
+
+def test_no_source_list_names_the_deploy_folder() -> None:
+    """No image source list names ``ingestion/deploy/``, a path in it, or a folder above it.
+
+    The export tests above cover two images. This check covers the source list of each image.
+    """
+    lists = subprocess.run(
+        ["git", "ls-files", "*sources.list"],
+        cwd=REPOSITORY_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert "ingestion/deploy/dagster/k8s/dagster-sources.list" in lists
+    deploy = "/".join(DEPLOY_FOLDER) + "/"
+    staged = [
+        f"{source_list}: {entry}"
+        for source_list in lists
+        for entry in (REPOSITORY_ROOT / source_list).read_text(encoding="utf-8").split()
+        if entry.startswith(deploy) or (entry.endswith("/") and deploy.startswith(entry))
+    ]
+    assert staged == []

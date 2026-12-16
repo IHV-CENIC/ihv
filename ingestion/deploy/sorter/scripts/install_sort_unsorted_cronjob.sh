@@ -11,7 +11,7 @@
 #   POSTGRES_HOST, POSTGRES_PORT, POSTGIS_SCHEMA
 #   CRON_SCHEDULE, CRON_TIME_ZONE, SORTER_IMAGE, S3_SECRET_NAME
 #
-# SORTER_IMAGE defaults to the sorter pin in ingestion/deploy/runtime-images.env.
+# SORTER_IMAGE defaults to SORT_UNSORTED_DEFAULT_IMAGE in sort_unsorted_common.sh.
 # Exit behavior: Exits 2 before any kubectl call when it needs that pin and the pin is not valid.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

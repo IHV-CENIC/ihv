@@ -18,6 +18,12 @@
   with no code change. The Dagster build also leaves Markdown out. A contract test exports both
   contexts. It checks that no deploy file, document, or digest of the image itself is in them.
   [Plan](tmp/tasks/dev/pin-owners-1216/README.md)
+- We write the Dagster and sorter digests where we use them again. `dagster.yaml` names the
+  Dagster digest in its three image fields. So `kubectl diff -f` and `kubectl apply -f` work on
+  it, and the live diff is empty. The sorter launchers default to `SORT_UNSORTED_DEFAULT_IMAGE`
+  in `sort_unsorted_common.sh`. We removed `ingestion/deploy/runtime-images.env`, its reader,
+  and the render script. With dummy digests in both files, the two input hashes stayed the
+  same.
 - The AWS CLI, rclone, and npm pins are each in one file now, as the ExifTool pin is. Each
   installer in `dev/install/` sets its version and SHA-256 values and takes no arguments. The
   Dagster, sorter, COLMAP runner, frontend, and better-auth Dockerfiles run the installers and

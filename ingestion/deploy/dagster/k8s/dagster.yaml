@@ -6,11 +6,10 @@
 # The run-pod health CronJob has its own manifest and image rollout:
 # ingestion/deploy/dagster/k8s/dagster-run-pod-health.yaml.
 #
-# Apply into the shared IHV namespace through the renderer. It sets the three image placeholders
-# to the MAP_DAGSTER_IMAGE pin in ingestion/deploy/runtime-images.env, which no build context holds.
-# Do not apply this file directly.
+# Apply into the shared IHV namespace. The run launcher job_image and both Deployments name one
+# image digest. No build context holds this file, so a digest edit rebuilds no image.
 #   bash ingestion/deploy/dagster/scripts/configure_runtime_database.sh
-#   bash ingestion/deploy/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic apply -f -
+#   kubectl -n ihv-cenic apply -f ingestion/deploy/dagster/k8s/dagster.yaml
 #
 # The webserver and daemon use the packaged map Dagster runtime image built from
 # ingestion/deploy/dagster/k8s/Dockerfile.dagster. That image carries ExifTool, ffmpeg/ffprobe, GDAL, procps,
@@ -81,7 +80,7 @@ data:
       config:
         job_namespace: ihv-cenic
         service_account_name: map-dagster
-        job_image: __MAP_DAGSTER_IMAGE__
+        job_image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:295d3fadb13e7eeabf80800b2bbfe452e2234e6059bd6c33f07ab8e14494468d
         image_pull_policy: IfNotPresent
         dagster_home: /dagster-home
         instance_config_map: map-dagster-instance-west-v2
@@ -365,7 +364,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: webserver
-          image: __MAP_DAGSTER_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:295d3fadb13e7eeabf80800b2bbfe452e2234e6059bd6c33f07ab8e14494468d
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -592,7 +591,7 @@ spec:
               mountPath: /queue-code
       containers:
         - name: daemon
-          image: __MAP_DAGSTER_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:295d3fadb13e7eeabf80800b2bbfe452e2234e6059bd6c33f07ab8e14494468d
           imagePullPolicy: IfNotPresent
           env:
             - name: MAP_CAPTURE_GALLERY_URI

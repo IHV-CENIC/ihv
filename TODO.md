@@ -381,9 +381,9 @@ done.
   - [x] Move the Dagster and sorter Dockerfiles, manifests, and operator scripts to
         `ingestion/deploy/`, outside their build contexts. The Dagster build also leaves out
         Markdown.
-  - [ ] Write the Dagster and sorter digests into their manifest and launch default, then
-        remove `ingestion/deploy/runtime-images.env` and its render step. A pin commit must
-        leave both input hashes unchanged.
+  - [x] Write the Dagster and sorter digests into their manifest and launch default, then
+        remove the old pin file and its render step. A digest-only edit left both input hashes
+        unchanged.
   - [ ] Replace the pin values in tests with rules. Add a command that updates one image in
         every file, and a drift report for our own images.
   - [ ] Install each image's Python packages from one requirements file, with shared

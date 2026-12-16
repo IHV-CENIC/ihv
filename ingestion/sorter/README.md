@@ -192,9 +192,9 @@ SORTER_IMAGE="$SUPPORT_IMAGE" \
   bash ingestion/deploy/scripts/trigger_sort_unsorted_job.sh
 ```
 
-Without `SORTER_IMAGE`, both launchers use the `SORTER_IMAGE` pin in
-[runtime-images.env](../deploy/runtime-images.env). Update that pin for a release. No build
-context holds that file, so the pin commit rebuilds no image.
+Without `SORTER_IMAGE`, both launchers use `SORT_UNSORTED_DEFAULT_IMAGE` in
+[sort_unsorted_common.sh](../deploy/sorter/scripts/sort_unsorted_common.sh). Update that pin
+for a release. No build context holds that file, so the pin commit rebuilds no image.
 
 The image installs a current `Image::ExifTool` from CPAN plus `psycopg2-binary` for the PostGIS
 boundary query. It packages the sorter plus its shared common, GIS, and map-ingestion imports.

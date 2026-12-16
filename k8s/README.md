@@ -486,10 +486,11 @@ For a release, open the successful default-branch CI job for the image. Download
 `image-review/<image>.json` from its artifacts. Verify the receipt's `commit` and pin its
 `immutable_image` in the workload manifest. Keep a pin outside every build context. A pin
 inside a context changes the input hash of that image, so the pin commit rebuilds it. For this
-reason, the sorter and Dagster pins live in `ingestion/deploy/runtime-images.env`. Other edits
-under `ingestion/dagster/` and `ingestion/sorter/` still rebuild the Dagster image, for example
-a failure-runtime pin or a node-exclusion sync. Apply the manifest as a separate deployment.
-See the [qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for
-the original validation. The
+reason, the Dagster and sorter Dockerfiles, manifests, and launch scripts are in
+`ingestion/deploy/`, which no source list names. A node-exclusion sync still rebuilds the
+Dagster image, because the image reads `k8s/config/cluster-node-exclusions.json`. Apply the
+manifest as a separate deployment. See the
+[qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for the
+original validation. The
 [completion record](../tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md) tracks
 default-branch activation and live interruption checks.

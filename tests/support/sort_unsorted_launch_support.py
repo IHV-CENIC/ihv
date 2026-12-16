@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import re
 
 from tests.support.shell_script_test_support import copy_executable, write_executable
 
@@ -85,14 +86,15 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         REPO_ROOT / "ingestion/deploy/scripts/trigger_sort_unsorted_job.sh",
         temp_repo / "ingestion/deploy/scripts/trigger_sort_unsorted_job.sh",
     )
-    copy_executable(
-        REPO_ROOT / "ingestion/deploy/scripts/runtime_image_pins.sh",
-        temp_repo / "ingestion/deploy/scripts/runtime_image_pins.sh",
+    common = temp_repo / "ingestion/deploy/sorter/scripts/sort_unsorted_common.sh"
+    source, count = re.subn(
+        r'^SORT_UNSORTED_DEFAULT_IMAGE=".*"$',
+        f'SORT_UNSORTED_DEFAULT_IMAGE="{PINNED_SORTER_IMAGE}"',
+        common.read_text(encoding="utf-8"),
+        flags=re.M,
     )
-    (temp_repo / "ingestion/deploy").mkdir(parents=True, exist_ok=True)
-    (temp_repo / "ingestion/deploy/runtime-images.env").write_text(
-        f"export SORTER_IMAGE={PINNED_SORTER_IMAGE}\n", encoding="utf-8"
-    )
+    assert count == 1
+    common.write_text(source, encoding="utf-8")
 
     (
         temp_repo / "ingestion" / "deploy" / "sorter" / "k8s" / "sort-unsorted-cronjob.yaml"

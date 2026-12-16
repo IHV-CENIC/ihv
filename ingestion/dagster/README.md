@@ -61,10 +61,9 @@ the manifest pins after a source change. Run the normal database bootstrap befor
 service deployment.
 
 - [Service manifest](../deploy/dagster/k8s/dagster.yaml) defines the webserver, daemon,
-  instance configuration, and run launcher.
-- [Image pin](../deploy/runtime-images.env) holds `MAP_DAGSTER_IMAGE`, outside the image build
-  context. [render_dagster_manifest.sh](../deploy/dagster/scripts/render_dagster_manifest.sh)
-  puts it in the service manifest for `kubectl diff` and `kubectl apply`.
+  instance configuration, and run launcher. It names the image by digest in the run launcher
+  `job_image` and in both Deployments, for `kubectl diff` and `kubectl apply`. No build context
+  holds it, so a digest edit rebuilds no image.
 - [Report service](../deploy/dagster/k8s/dagster-pvc-webdav.yaml) exposes retained files
   through authenticated WebDAV.
 - [Regional artifact copies](../../storage/regional-s3-artifacts.md) describe independent

@@ -53,3 +53,10 @@ of the Dagster context. After that move, Dagster and the sorter also use option 
   The Dagster context now holds 530 files: Python, JSON, 4 runtime shell scripts, the
   requirements file, the C source, and its Dockerfile. A new contract test exports both real
   contexts. It checks that no deploy file, document, or digest of the image itself is in them.
+- Slice 3 (literal Dagster and sorter digests): `dagster.yaml` names the Dagster digest in the
+  run launcher `job_image` and in both Deployments, so `kubectl apply -f` works on it. The
+  sorter digest is `SORT_UNSORTED_DEFAULT_IMAGE` in `sort_unsorted_common.sh`, and a caller
+  `SORTER_IMAGE` still wins. The pin file, its reader, and the render script are gone. We
+  replaced each digest with a dummy value and exported both contexts again. The input hashes
+  stayed `6e61e1cf` for Dagster and `5a0d3e8e` for the sorter. The alert release tool now
+  rewrites the three digests in `dagster.yaml`.

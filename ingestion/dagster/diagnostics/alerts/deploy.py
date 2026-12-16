@@ -81,16 +81,11 @@ def main(argv: list[str] | None = None) -> int:
                 {"op": "replace", "path": path, "value": image},
             ],
         )
-    pins_path = Path("ingestion/deploy/runtime-images.env")
-    source = pins_path.read_text()
-    source, count = re.subn(
-        r"^export MAP_DAGSTER_IMAGE=" + re.escape(PREFIX) + r"[a-f0-9]{64}$",
-        lambda _match: "export MAP_DAGSTER_IMAGE=" + image,
-        source,
-        flags=re.M,
-    )
-    assert count == 1
-    pins_path.write_text(source)
+    manifest_path = Path("ingestion/deploy/dagster/k8s/dagster.yaml")
+    source = manifest_path.read_text()
+    source, count = re.subn(re.escape(PREFIX) + r"[a-f0-9]{64}", image, source)
+    assert count == 3
+    manifest_path.write_text(source)
     Path("tmp/alerts-20260910/deployed-image.txt").write_text(image + "\n")
     print(image)
     return 0

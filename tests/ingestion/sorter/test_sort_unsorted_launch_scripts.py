@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import read_lines, write_executable
 from tests.support.sort_unsorted_launch_support import (
     PINNED_SORTER_IMAGE,
+    REPO_ROOT,
     build_env,
     setup_sort_unsorted_repo,
 )
@@ -274,12 +276,10 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
 
 
 def _run_installer_without_sorter_image(
-    tmp_path: Path, pins: str | None = None
+    tmp_path: Path,
 ) -> tuple[subprocess.CompletedProcess[str], Path]:
     """Run the CronJob installer with no caller SORTER_IMAGE and a logging kubectl."""
     temp_repo = setup_sort_unsorted_repo(tmp_path)
-    if pins is not None:
-        (temp_repo / "ingestion/deploy/runtime-images.env").write_text(pins, encoding="utf-8")
     logs_dir = tmp_path / "logs"
     fake_bin = tmp_path / "bin"
     logs_dir.mkdir()
@@ -308,9 +308,9 @@ def _run_installer_without_sorter_image(
 
 
 def test_installer_defaults_to_the_checked_in_sorter_pin(tmp_path: Path) -> None:
-    """Without a caller value, the CronJob gets the checked-in sorter pin.
+    """Without a caller value, the CronJob gets the launcher default image.
 
-    The installer reads ``ingestion/deploy/runtime-images.env`` when ``SORTER_IMAGE`` is unset.
+    The harness sets ``SORT_UNSORTED_DEFAULT_IMAGE`` in its copy to a test digest.
     """
     proc, logs_dir = _run_installer_without_sorter_image(tmp_path)
 
@@ -319,11 +319,17 @@ def test_installer_defaults_to_the_checked_in_sorter_pin(tmp_path: Path) -> None
     assert f"Image: {PINNED_SORTER_IMAGE}" in proc.stdout
 
 
-def test_installer_stops_before_kubectl_without_a_sorter_pin(tmp_path: Path) -> None:
-    """A missing pin fails before any render or apply, and the error names the pin file."""
-    proc, logs_dir = _run_installer_without_sorter_image(tmp_path, pins="# no pins\n")
+def test_checked_in_sorter_default_is_one_immutable_digest() -> None:
+    """The launcher default names the sorter repository by digest, in one line.
 
-    assert proc.returncode == 2
-    assert "runtime-images.env" in proc.stderr
-    assert not (logs_dir / "render.log").exists()
-    assert not (logs_dir / "kubectl.log").exists()
+    The launcher folder is outside every build context, so a pin edit rebuilds no image.
+    """
+    common = REPO_ROOT / "ingestion/deploy/sorter/scripts/sort_unsorted_common.sh"
+    defaults = re.findall(
+        r'^SORT_UNSORTED_DEFAULT_IMAGE="(.*)"$', common.read_text(encoding="utf-8"), re.M
+    )
+    assert len(defaults) == 1
+    assert re.fullmatch(
+        r"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/ihv-sort-unsorted@sha256:[0-9a-f]{64}",
+        defaults[0],
+    )
