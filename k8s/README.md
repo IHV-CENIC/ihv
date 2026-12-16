@@ -90,7 +90,7 @@ outside this directory.
   SSH and rsync options. It copies the named paths into the remote bundle, together with the
   `failure_alert_asset_paths` package and `install_launchagent.sh`. It then runs that installer
   on the Mac and sends the environment file on SSH standard input.
-  `deploy_external_cluster_monitor.sh`, `deploy_local_archive_watchdog.sh`, and
+  `deploy_external_cluster_monitor.sh`, `storage/macos/deploy_mac_watchdog.sh`, and
   `deploy_local_archive.sh` use it. The monitor and watchdog runners use the `upload-venv`
   Python that `storage/macos/install_macos_support.sh` creates, not the macOS Python 3.9.
 

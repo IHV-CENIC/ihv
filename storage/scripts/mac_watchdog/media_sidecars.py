@@ -21,8 +21,8 @@ import re
 from typing import Any
 
 from k8s.monitoring import monitor_checks
-from sensors.chirpstack.local_archive import watchdog_contracts
-from sensors.chirpstack.local_archive.watchdog_state_checks import load_state
+from storage.scripts.mac_watchdog import watchdog_contracts
+from storage.scripts.mac_watchdog.watchdog_state_checks import load_state
 from storage.scripts.nextcloud_temp_files import is_nextcloud_temporary_file
 
 

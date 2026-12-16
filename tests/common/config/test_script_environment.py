@@ -285,7 +285,7 @@ def test_monitoring_entrypoints_do_not_retain_private_environment_parsers() -> N
         prometheus_alert_query,
     )
     from sensors.chirpstack import chirpstack_archive_deadman
-    from sensors.chirpstack.local_archive import watchdog
+    from storage.scripts.mac_watchdog import watchdog
 
     retired_names = {
         watchdog: ("_positive_int", "_required_environment"),

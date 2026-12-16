@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 
 import pytest
 
+from dev.tools.source_closure import unstaged_imports
 from sensors.chirpstack.local_archive import (
     cutover as archive_cutover,
     install as archive_install,
@@ -140,6 +142,20 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     ):
         assert dependency in dockerfile
         assert f"!{dependency}" in dockerignore
+
+
+def test_archive_image_copies_every_module_that_its_code_imports() -> None:
+    """Keep the archive image closed under imports, without the Mac watchdog modules."""
+
+    dockerfile = (REPO_ROOT / "sensors/chirpstack/local_archive/Dockerfile").read_text()
+    copied = [
+        source
+        for source in re.findall(r"^COPY (\S+) /workspace/", dockerfile, re.MULTILINE)
+        if source.endswith((".py", "/"))
+    ]
+
+    assert "sensors/chirpstack/local_archive/" in copied
+    assert unstaged_imports(REPO_ROOT, copied) == set()
 
 
 def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:

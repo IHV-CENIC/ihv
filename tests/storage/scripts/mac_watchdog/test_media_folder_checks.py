@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from sensors.chirpstack.local_archive import media_folder_checks
-from tests.support.chirpstack_watchdog_test_support import watchdog_config
+from storage.scripts.mac_watchdog import media_folder_checks
+from tests.support.mac_watchdog_test_support import watchdog_config
 
 
 NOW = datetime(2026, 12, 15, 3, tzinfo=timezone.utc)

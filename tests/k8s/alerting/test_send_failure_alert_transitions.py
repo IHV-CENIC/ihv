@@ -95,7 +95,7 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
         assert "from k8s.alerting.send_failure_alert import main" not in source
 
     for relative_path in (
-        "sensors/chirpstack/local_archive/watchdog.py",
+        "storage/scripts/mac_watchdog/watchdog.py",
         "k8s/monitoring/external_cluster_monitor.py",
     ):
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
@@ -121,7 +121,7 @@ def test_python_monitors_use_the_structured_transition_boundary() -> None:
     assert "send_transition_with_json_details" in prometheus_source
 
     for relative_path in (
-        "sensors/chirpstack/local_archive/watchdog.py",
+        "storage/scripts/mac_watchdog/watchdog.py",
         "k8s/monitoring/external_cluster_monitor.py",
         "k8s/monitoring/prometheus_alert_email_bridge.py",
     ):

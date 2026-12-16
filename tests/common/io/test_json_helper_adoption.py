@@ -47,7 +47,7 @@ def repository_sources(relative_paths: Iterable[str]) -> Iterator[tuple[str, str
 
 
 REPOSITORY_TOLERANT_MAPPING_CONSUMERS = (
-    "sensors/chirpstack/local_archive/watchdog_compose_checks.py",
+    "storage/scripts/mac_watchdog/watchdog_compose_checks.py",
     "ingestion/dagster/standalone/cluster_smoke_payloads.py",
     "ingestion/dagster/production/guidance.py",
     "ingestion/dagster/reports/media_report_previews.py",

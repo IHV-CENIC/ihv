@@ -406,10 +406,10 @@ credentials.
   - shared PostgreSQL installation execution and live rollout verification
 
   It also owns guarded direct-integration cutover/rollback, canonical shared JSON emission for
-  installer and cutover reports, and continuous replay ownership. Its minute-level Mac Studio
-  watchdog has separate shared contracts, Compose/database checks, host/state collection, and
-  alert orchestration. That watchdog adds an authenticated cluster heartbeat and an independent
-  external dead-man alert.
+  installer and cutover reports, and continuous replay ownership. The minute-level Mac Studio
+  watchdog in `storage/scripts/mac_watchdog/` checks this stack. It has separate shared
+  contracts, Compose/database checks, host/state collection, and alert orchestration. It adds
+  an authenticated cluster heartbeat and an independent external dead-man alert.
 
 - [local-archive-rollout.json](../../tests/fixtures/operational_evidence/sensors/chirpstack/evidence/local-archive-rollout.json)
   and `local-archive-sink-parity.json`: credential-free broker durability, exact

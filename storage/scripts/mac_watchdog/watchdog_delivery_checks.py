@@ -19,7 +19,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, fields
 
 from k8s.monitoring import monitor_checks
-from sensors.chirpstack.local_archive import watchdog_compose_checks, watchdog_contracts
+from storage.scripts.mac_watchdog import watchdog_compose_checks, watchdog_contracts
 from sensors.chirpstack.local_archive.schema import SINKS
 
 WINDOW_SECONDS = 900

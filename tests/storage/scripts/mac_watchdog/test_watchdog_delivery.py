@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 
 from k8s.monitoring import monitor_checks
-from sensors.chirpstack.local_archive import watchdog_delivery_checks
+from storage.scripts.mac_watchdog import watchdog_delivery_checks
 from sensors.chirpstack.local_archive.schema import SINKS
-from tests.support.chirpstack_watchdog_test_support import StaticRunner, watchdog_config
+from tests.support.mac_watchdog_test_support import StaticRunner, watchdog_config
 
 Observation = dict[str, int | str | None]
 

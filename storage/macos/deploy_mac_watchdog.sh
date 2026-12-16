@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Purpose: Deploy the minute-level Mac Studio archive watchdog.
-# Usage: ./sensors/chirpstack/deploy_local_archive_watchdog.sh
+# Usage: ./storage/macos/deploy_mac_watchdog.sh
 # Environment: IHV_CHIRPSTACK_SSH_HOST, _USER, _IDENTITY, and _BIND_ADDRESS select the target
 #   host. IHV_WATCHDOG_SMTP_NAMESPACE and _SECRET name the copied SMTP credential.
 #   IHV_WATCHDOG_HEARTBEAT_NAMESPACE and _SECRET name the heartbeat credential.
@@ -33,7 +33,7 @@ remote_mac_init "$remote_user@$remote_host" "$identity" "$bind_address" "$remote
 
 if [[ -z "$qos_cutoff" ]]; then
   qos_cutoff=$(python3 -c '
-from sensors.chirpstack.local_archive.watchdog_contracts import DEFAULT_QOS_CUTOFF
+from storage.scripts.mac_watchdog.watchdog_contracts import DEFAULT_QOS_CUTOFF
 print(DEFAULT_QOS_CUTOFF)
 ')
 fi
@@ -68,29 +68,29 @@ remote_mac_sync \
   sensors/chirpstack/local_archive/__init__.py \
   sensors/chirpstack/local_archive/schema.py \
   sensors/chirpstack/local_archive/compose_commands.py \
-  sensors/chirpstack/local_archive/watchdog.py \
-  sensors/chirpstack/local_archive/watchdog_checks.py \
-  sensors/chirpstack/local_archive/watchdog_state_checks.py \
-  sensors/chirpstack/local_archive/watchdog_media_landing.py \
-  sensors/chirpstack/local_archive/watchdog_nextcloud_push.py \
-  sensors/chirpstack/local_archive/watchdog_compose_checks.py \
-  sensors/chirpstack/local_archive/watchdog_contracts.py \
-  sensors/chirpstack/local_archive/watchdog_delivery_checks.py \
-  sensors/chirpstack/local_archive/nextcloud_temp_audit.py \
-  sensors/chirpstack/local_archive/media_sidecars.py \
-  sensors/chirpstack/local_archive/media_folder_checks.py \
+  storage/scripts/mac_watchdog/watchdog.py \
+  storage/scripts/mac_watchdog/watchdog_checks.py \
+  storage/scripts/mac_watchdog/watchdog_state_checks.py \
+  storage/scripts/mac_watchdog/watchdog_media_landing.py \
+  storage/scripts/mac_watchdog/watchdog_nextcloud_push.py \
+  storage/scripts/mac_watchdog/watchdog_compose_checks.py \
+  storage/scripts/mac_watchdog/watchdog_contracts.py \
+  storage/scripts/mac_watchdog/watchdog_delivery_checks.py \
+  storage/scripts/mac_watchdog/nextcloud_temp_audit.py \
+  storage/scripts/mac_watchdog/media_sidecars.py \
+  storage/scripts/mac_watchdog/media_folder_checks.py \
   storage/recovery/media-sidecar-findings.md \
-  sensors/chirpstack/local_archive/run_watchdog.sh \
-  sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist \
+  storage/macos/run-mac-watchdog.sh \
+  storage/macos/com.ihv.chirpstack-archive-watchdog.plist \
   common/values/time_helpers.py \
   storage/scripts/nextcloud_temp_files.py
 # The first run before the LaunchAgent loads is a healthy preflight. Its result does not
 # block the install.
 printf '%s\n' "$watchdog_env" | remote_mac_install_launchagent \
   "$remote_env" \
-  sensors/chirpstack/local_archive/run_watchdog.sh \
+  storage/macos/run-mac-watchdog.sh \
   "$remote_runner" \
-  sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist \
+  storage/macos/com.ihv.chirpstack-archive-watchdog.plist \
   --run-first
 
 if [[ ${IHV_WATCHDOG_VALIDATE_EMAIL:-false} == true ]]; then

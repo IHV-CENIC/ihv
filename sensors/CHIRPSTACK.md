@@ -245,6 +245,11 @@ Detailed implementation ownership is recorded in
 
 ### Mac Studio Archive Watchdog
 
+The watchdog code is in `storage/scripts/mac_watchdog/`. Its runner, LaunchAgent file, and
+deployer are in `storage/macos/`, because the watchdog also checks the Mac Studio storage jobs.
+[The storage guide](../storage/README.md) describes those checks. The LaunchAgent label, the
+installed runner, and the environment file keep their `chirpstack` names.
+
 Replay initializes the archive schema once at startup. Health probes only read existing tables.
 Schema initialization retries deadlocks in fresh transactions, with a three-attempt limit.
 
@@ -264,7 +269,7 @@ work. Any blocked delivery or 85% disk use also triggers an alert. A restart-cou
 container replacement alerts once and recovers on the next steady observation. Persistent
 failures remain failing until fixed.
 
-`sensors.chirpstack.local_archive.watchdog_contracts` owns `WatchdogConfig`, which reads the
+`storage.scripts.mac_watchdog.watchdog_contracts` owns `WatchdogConfig`, which reads the
 configuration from the environment, and the command-runner contract. Every check module reads
 that one configuration type. The typed check result comes from `k8s.monitoring.monitor_checks`,
 which the external cluster monitor also uses. `watchdog_compose_checks` owns Compose service
@@ -323,7 +328,7 @@ checksum audit is already failing.
 Deploy or refresh only the watchdog, without recreating any Compose service, with:
 
 ```bash
-sensors/chirpstack/deploy_local_archive_watchdog.sh
+storage/macos/deploy_mac_watchdog.sh
 make thingsboard-influxdb-monitoring-reconcile
 ```
 

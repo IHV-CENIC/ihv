@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from sensors.chirpstack.local_archive import watchdog_compose_checks
-from tests.support.chirpstack_watchdog_test_support import StaticRunner, watchdog_config
+from storage.scripts.mac_watchdog import watchdog_compose_checks
+from tests.support.mac_watchdog_test_support import StaticRunner, watchdog_config
 
 
 def _snapshot(**overrides: float | int) -> dict[str, float | int]:

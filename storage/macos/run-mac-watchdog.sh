@@ -34,4 +34,4 @@ if [[ ! -x "$python" ]]; then
   exit 2
 fi
 
-exec "$python" -m sensors.chirpstack.local_archive.watchdog "$@"
+exec "$python" -m storage.scripts.mac_watchdog.watchdog "$@"

@@ -985,9 +985,24 @@ done.
         We approved all of them on December 13. The follow-up item below owns the work.
 
 - [x] Run a seventh simplify/docs pass of up to 25 slices. It stopped after 21 slices, because
-      the candidates ran out. Candidates 6, 16, and 20 and the deletion candidates wait for our
-      decision. The closing full main suite passed 8,980 tests on a rerun, and the Dagster
-      suite passed 309. [Plan](tmp/tasks/dev/simplify-pass-1215/README.md)
+      the candidates ran out. On December 16 we approved candidates 6, 16, and 20 and the
+      deletions, and the next item carries them out. The closing full main suite passed 8,980
+      tests on a rerun, and the Dagster suite passed 309.
+      [Plan](tmp/tasks/dev/simplify-pass-1215/README.md)
+
+<!-- working-on: Carry out our December 16 decisions on the seventh simplify/docs pass -->
+
+- [/] Carry out our December 16 decisions on the seventh simplify/docs pass.
+  [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)
+  - [x] Candidate 20: move the Mac Studio watchdog into `storage/scripts/mac_watchdog/` and
+        `storage/macos/`, and redeploy it on the Mac Studio.
+  - [ ] Deletions: save the 3 live RBAC objects of the image-archive publisher, then delete
+        them and the publisher files.
+  - [ ] Keep each manual sensor export and Weather.gov script that still works and duplicates
+        no module. Delete the others.
+  - [ ] Candidate 16: keep package paths in the 4 flat-copy folders. Rebuild the InfluxDB
+        runtime and s3-mirror images, and switch their 11 manifests to the new commands.
+  - [ ] Candidate 6: give the six in-cluster image builders one build flow.
 
 - [x] Check the December 16 runs of `qdrant-snapshot-east` at 03:43 UTC and
       `direct-odm-state-backup-east` at 04:31 UTC. Both failed on December 15 during the West

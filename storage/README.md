@@ -212,15 +212,16 @@ workloads.
 
 Each subfolder holds the scripts of one role:
 
-| Folder                 | Role                                                                                         |
-| ---------------------- | -------------------------------------------------------------------------------------------- |
-| `nightly_upload/`      | The Mac nightly upload: the uploader, its metadata selection, baselines, policy, and state   |
-| `preupload/`           | The pre-upload reconcile command and its sorted and unsorted move planners                   |
-| `locks/`               | The S3 operation lock, its store adapters, and the local operation lock                      |
-| `s3_mount/`            | The local rclone S3 mount and unmount scripts                                                |
-| `s3_admin/`            | Bucket creation and copy, the public-read policy, access Secrets, and public-boundary checks |
-| `regional_reports/`    | The regional S3 report copy, batch, and resume scripts that the operations image runs        |
-| `chirpstack_readback/` | The ChirpStack East archive readback, its runner, and the verified Pod file copy             |
+| Folder                 | Role                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `nightly_upload/`      | The Mac nightly upload: the uploader, its metadata selection, baselines, policy, and state                               |
+| `preupload/`           | The pre-upload reconcile command and its sorted and unsorted move planners                                               |
+| `locks/`               | The S3 operation lock, its store adapters, and the local operation lock                                                  |
+| `s3_mount/`            | The local rclone S3 mount and unmount scripts                                                                            |
+| `s3_admin/`            | Bucket creation and copy, the public-read policy, access Secrets, and public-boundary checks                             |
+| `regional_reports/`    | The regional S3 report copy, batch, and resume scripts that the operations image runs                                    |
+| `chirpstack_readback/` | The ChirpStack East archive readback, its runner, and the verified Pod file copy                                         |
+| `mac_watchdog/`        | The minute-level Mac Studio watchdog: the ChirpStack archive, storage job, disk, and Nextcloud checks, and the heartbeat |
 
 The root keeps `common.sh`, the shell library that many scripts and images source. It also
 keeps the single tools: `nextcloud_temp_files.py`, `publish_cog.sh`, and
@@ -790,6 +791,7 @@ local-volume S3 backup agent.
 | `com.ihv.chirpstack-archive-backup.plist.tpl`       | Backs up the ChirpStack archive database daily at 01:00 local time                                             |
 | `com.ihv.chirpstack-core-backup.plist.tpl`          | Backs up the ChirpStack core database daily at 01:10 local time                                                |
 | `com.ihv.chirpstack-service-state-backup.plist.tpl` | Backs up the ChirpStack Redis and MQTT state daily at 01:20 local time                                         |
+| `com.ihv.chirpstack-archive-watchdog.plist`         | Runs the Mac Studio watchdog every minute. `deploy_mac_watchdog.sh` installs it, not `install.sh`              |
 | `ensure-s3-mountpoint.sh`                           | Creates the mountpoint and restarts the user agent when the mount is absent or unhealthy                       |
 | `s3_mount_health.sh`                                | Bounded local `df` probe for stale, zero-capacity, or `Device not configured` FUSE mounts                      |
 | `run-s3-mount.sh`                                   | Called by the s3-mount LaunchAgent                                                                             |
@@ -801,6 +803,8 @@ local-volume S3 backup agent.
 | `run-checksum-audit.sh`                             | Called by the checksum-audit LaunchAgent. Runs `upload_ihv_data.sh` in audit mode and writes its state file    |
 | `run-chirpstack-database-backup.sh`                 | Dumps one ChirpStack database, `archive` or `core`, to encrypted local and West copies                         |
 | `run-chirpstack-service-state-backup.sh`            | Copies Redis and both MQTT persistence files to encrypted backups without stopping the services                |
+| `run-mac-watchdog.sh`                               | Called by the watchdog LaunchAgent. Runs `storage.scripts.mac_watchdog.watchdog` from the deployed bundle      |
+| `deploy_mac_watchdog.sh`                            | Deploys the watchdog over SSH: the bundle, the runner, the environment file, and the LaunchAgent               |
 | `write-chirpstack-backup-state.py`                  | Writes the state receipt of one ChirpStack backup run. The watchdog and local retention read it                |
 | `prune-chirpstack-local-backups.py`                 | Keeps seven UTC days of encrypted Mac backups after a complete daily set                                       |
 | `prune-chirpstack-west-s3.py`                       | Keeps 90 UTC days of ChirpStack ciphertext and every S3 object version in West                                 |

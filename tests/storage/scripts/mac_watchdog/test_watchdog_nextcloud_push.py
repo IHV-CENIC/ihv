@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from sensors.chirpstack.local_archive import watchdog_nextcloud_push
-from sensors.chirpstack.local_archive.watchdog_contracts import WatchdogConfig
-from tests.support.chirpstack_watchdog_test_support import watchdog_config
+from storage.scripts.mac_watchdog import watchdog_nextcloud_push
+from storage.scripts.mac_watchdog.watchdog_contracts import WatchdogConfig
+from tests.support.mac_watchdog_test_support import watchdog_config
 
 
 NOW = datetime(2026, 12, 15, 6, 0, tzinfo=timezone.utc)

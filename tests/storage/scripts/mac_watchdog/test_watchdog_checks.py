@@ -10,12 +10,12 @@ import subprocess
 
 import pytest
 
-from sensors.chirpstack.local_archive import (
+from storage.scripts.mac_watchdog import (
     watchdog_checks,
     watchdog_contracts,
     watchdog_state_checks,
 )
-from tests.support.chirpstack_watchdog_test_support import StaticRunner, watchdog_config
+from tests.support.mac_watchdog_test_support import StaticRunner, watchdog_config
 
 
 def test_restart_check_records_baseline_then_detects_only_increases() -> None:

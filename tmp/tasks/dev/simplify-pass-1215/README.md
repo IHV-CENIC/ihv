@@ -56,10 +56,9 @@ the decision it needs.
 5. [SKIP] One image reference owner for the digest-pin checks (about 20 copies with different
    patterns). Blocker: each copy is a one-line pattern check in its own context. About eight
    images would have to stage one more module for it.
-6. [WAIT] One build flow for the six in-cluster image builders. Each builder repeats its
+6. [ ] One build flow for the six in-cluster image builders. Each builder repeats its
    settings, name, Job, context, digest, and export steps. The image input hash covers these
-   scripts, so the next build pipeline rebuilds each image once. Wait: our decision on that
-   rebuild.
+   scripts, so the next build pipeline rebuilds each image once. We approved it on December 16.
 7. [x] The shared-media record format (slice 3). Six mirror modules took the control-folder
        names and the JSON-line row helpers from `shared_media_verification.py` (694 lines), and
        two of them used its private helpers. `shared_media_records.py` now owns those names and
@@ -92,10 +91,10 @@ the decision it needs.
     copies differ in behavior. The operator helper uses the sensors transport with TLS
     contexts. The runtime helper raises `RuntimeError` and returns `{}` for an empty body. The
     rehearsal helper raises `URLError` and returns `None`. Callers catch these errors.
-16. [WAIT] Keep package paths in the images that copy modules flat (s3-mirror, InfluxDB
+16. [ ] Keep package paths in the images that copy modules flat (s3-mirror, InfluxDB
     runtime, credential containment, notebook generation). Then 37 modules can drop the two-way
-    import (`if TYPE_CHECKING or __package__:` and a flat `import`). Wait: our decision,
-    because each image needs a rebuild and its Jobs and CronJobs need a new command path.
+    import (`if TYPE_CHECKING or __package__:` and a flat `import`). On December 16 we chose
+    all 4 folders in one slice: 21 modules, 2 image rebuilds, and 11 manifest commands.
 17. [x] Remove the dead `"Z"` replacement before `datetime.fromisoformat` (slice 5). Python
         3.11 and later read a final `Z` themselves. Ruff rule FURB162 now guards it. Two files
         keep the replacement: the private sensor-export notebook, which readers can run on an
@@ -108,11 +107,12 @@ the decision it needs.
 19. [x] Split `ingestion/intake/` (29 flat files) by role (slice 6). The 18 unsorted intake
         modules are in `intake/unsorted/`, and the 4 split-candidate modules are in
         `intake/split_candidates/`. Their tests moved with them.
-20. [WAIT] Move the backup Mac watchdog (9 `watchdog_*.py` modules, its runner, and its plist)
+20. [x] Move the backup Mac watchdog (9 `watchdog_*.py` modules, its runner, and its plist)
     out of `sensors/chirpstack/local_archive/`, which also holds the MQTT archive service and
     its installer. The watchdog now checks the media landing, the Nextcloud push, the nightly
     upload, and the disk, not only ChirpStack. Wait: our decision, because the deploy installs
     each file under its repository path, so the move needs a watchdog redeploy on the Mac.
+    Done on December 16. See [December 16 decisions](#december-16-decisions).
 21. [SKIP] Split `ingestion/odm/direct/` (40 files) into batch, retry, and orthophoto folders.
     Blocker: the December 12 split made this folder, and the operations image stages
     `big_sets_tick.py` from it by path.
@@ -375,6 +375,21 @@ and its priority TODO item owns them. [Evidence](../runtime-layer-appledouble-12
 rerun at the same commit passed all 8,980 tests and skipped 9. The Dagster suite passed all 309
 tests.
 
+## December 16 decisions
+
+We approved candidates 6 and 20 and chose all 4 folders for candidate 16. For the deletion
+candidates, we archive what git history cannot restore and delete the rest. The manual sensor
+export and Weather.gov scripts stay when they still work and duplicate no module.
+
+- Candidate 20: the 11 watchdog modules are in `storage/scripts/mac_watchdog/`. The runner
+  (`run-mac-watchdog.sh`), the LaunchAgent file, and the deployer (`deploy_mac_watchdog.sh`) are
+  in `storage/macos/`. The LaunchAgent label, the installed runner, and the environment file
+  keep their names. We redeployed from the slice worktree at 17:15 UTC. The preflight and the
+  next two scheduled runs passed all 27 checks, and both heartbeats returned HTTP 204. The old
+  watchdog copies stay unused in the bundle on the Mac. A new test checks that the ChirpStack
+  archive image copies each module that its code imports. Before the move, that check found 13
+  missing imports, all from the watchdog modules in the archive folder.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -418,4 +433,6 @@ tests.
   stay the same, so the image needs no rebuild before its next routine one.
 - Slice 20 changes no image or Mac bundle. No image list names the integration modules, and
   their two commands run locally.
+- Candidate 20 (December 16): the ChirpStack archive image no longer copies the watchdog
+  modules. The watchdog bundle on the Mac Studio is redeployed.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

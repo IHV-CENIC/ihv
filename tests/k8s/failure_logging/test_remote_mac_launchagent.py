@@ -57,7 +57,7 @@ def _run_library(
 
 MAC_RUNNERS = (
     "k8s/monitoring/run_external_cluster_monitor.sh",
-    "sensors/chirpstack/local_archive/run_watchdog.sh",
+    "storage/macos/run-mac-watchdog.sh",
 )
 
 

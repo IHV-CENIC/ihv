@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from sensors.chirpstack.local_archive import media_sidecars, watchdog_checks
-from sensors.chirpstack.local_archive.media_sidecars import SidecarFinding, SidecarIndex
-from sensors.chirpstack.local_archive.nextcloud_temp_audit import audit_nextcloud_temp_files
-from sensors.chirpstack.local_archive.watchdog_contracts import (
+from storage.scripts.mac_watchdog import media_sidecars, watchdog_checks
+from storage.scripts.mac_watchdog.media_sidecars import SidecarFinding, SidecarIndex
+from storage.scripts.mac_watchdog.nextcloud_temp_audit import audit_nextcloud_temp_files
+from storage.scripts.mac_watchdog.watchdog_contracts import (
     DEFAULT_MEDIA_SIDECAR_FINDINGS_FILE,
 )
-from tests.support.chirpstack_watchdog_test_support import watchdog_config
+from tests.support.mac_watchdog_test_support import watchdog_config
 
 
 NOW = datetime(2026, 12, 15, 3, tzinfo=timezone.utc)

@@ -15,7 +15,7 @@ import pytest
 
 from k8s.failure_logging.failure_logging_runtime import asset_inventory
 from k8s.monitoring import monitor_checks
-from sensors.chirpstack.local_archive import (
+from storage.scripts.mac_watchdog import (
     watchdog,
     watchdog_checks,
     watchdog_compose_checks,
@@ -25,7 +25,7 @@ from sensors.chirpstack.local_archive import (
 )
 from sensors.chirpstack.local_archive.schema import SINKS
 from ingestion.sensors.api_watchdog import METRIC_WATCHDOG_IDS
-from tests.support.chirpstack_watchdog_test_support import watchdog_config
+from tests.support.mac_watchdog_test_support import watchdog_config
 from tests.support.http_response_support import FakeHTTPResponse
 from tests.support.remote_mac_deploy_support import (
     TOKEN,
@@ -38,7 +38,7 @@ from tests.support.remote_mac_deploy_support import (
 )
 
 ROOT = Path(__file__).resolve().parents[4]
-WATCHDOG_DEPLOYER = "sensors/chirpstack/deploy_local_archive_watchdog.sh"
+WATCHDOG_DEPLOYER = "storage/macos/deploy_mac_watchdog.sh"
 
 
 def _deploy_watchdog(tmp_path: Path) -> list[ToolCall]:
@@ -239,12 +239,10 @@ def test_launchagent_and_deployer_contract() -> None:
     secret handling, and which module owns each check helper.
     """
 
-    plist = (
-        ROOT / "sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist"
-    ).read_text(encoding="utf-8")
-    runner = (ROOT / "sensors/chirpstack/local_archive/run_watchdog.sh").read_text(
+    plist = (ROOT / "storage/macos/com.ihv.chirpstack-archive-watchdog.plist").read_text(
         encoding="utf-8"
     )
+    runner = (ROOT / "storage/macos/run-mac-watchdog.sh").read_text(encoding="utf-8")
     asset_owner = (ROOT / "k8s/failure_logging/failure_logging_asset_paths.sh").read_text(
         encoding="utf-8"
     )
@@ -290,9 +288,9 @@ def test_deployer_pairs_private_archive_settings_without_enabling_notifications(
         "/bin/sh",
         f"{bundle}/k8s/failure_logging/install_launchagent.sh",
         "/Users/ihv/.config/ihv/chirpstack-watchdog.env",
-        f"{bundle}/sensors/chirpstack/local_archive/run_watchdog.sh",
+        f"{bundle}/storage/macos/run-mac-watchdog.sh",
         "/Users/ihv/Library/Scripts/ihv/run-chirpstack-archive-watchdog.sh",
-        f"{bundle}/sensors/chirpstack/local_archive/com.ihv.chirpstack-archive-watchdog.plist",
+        f"{bundle}/storage/macos/com.ihv.chirpstack-archive-watchdog.plist",
         "--run-first",
     ]
     environment = environment_lines(install.stdin)
@@ -456,15 +454,15 @@ def test_declared_deployment_bundle_imports_without_repository_sources(tmp_path:
     rsync = next(call for call in _deploy_watchdog(tmp_path) if call.tool == "rsync")
     assets = synced_paths(rsync)
     assert set(asset_inventory("failure_alert_asset_paths")) <= set(assets)
-    for module in (
-        "watchdog_checks",
-        "watchdog_state_checks",
-        "watchdog_compose_checks",
-        "watchdog_contracts",
-        "compose_commands",
-        "nextcloud_temp_audit",
+    for path in (
+        "storage/scripts/mac_watchdog/watchdog_checks.py",
+        "storage/scripts/mac_watchdog/watchdog_state_checks.py",
+        "storage/scripts/mac_watchdog/watchdog_compose_checks.py",
+        "storage/scripts/mac_watchdog/watchdog_contracts.py",
+        "storage/scripts/mac_watchdog/nextcloud_temp_audit.py",
+        "sensors/chirpstack/local_archive/compose_commands.py",
     ):
-        assert f"sensors/chirpstack/local_archive/{module}.py" in assets
+        assert path in assets
     bundle = tmp_path / "bundle"
     for relative_path in set(assets):
         destination = bundle / relative_path
@@ -476,7 +474,7 @@ def test_declared_deployment_bundle_imports_without_repository_sources(tmp_path:
             "-I",
             "-c",
             "import sys; sys.path.insert(0, sys.argv[1]); "
-            "from sensors.chirpstack.local_archive import watchdog, watchdog_checks, "
+            "from storage.scripts.mac_watchdog import watchdog, watchdog_checks, "
             "watchdog_state_checks; "
             "assert watchdog_checks.watchdog_state_checks is watchdog_state_checks; "
             "print('watchdog bundle ready')",

@@ -6,7 +6,7 @@ import json
 from typing import Any, Mapping
 
 from k8s.monitoring import monitor_checks
-from sensors.chirpstack.local_archive import watchdog_contracts
+from storage.scripts.mac_watchdog import watchdog_contracts
 from sensors.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
 )

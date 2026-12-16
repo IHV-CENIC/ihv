@@ -14,18 +14,18 @@ import subprocess
 from typing import Any, Mapping
 
 from k8s.monitoring import monitor_checks
-from sensors.chirpstack.local_archive import watchdog_compose_checks
-from sensors.chirpstack.local_archive import watchdog_contracts
-from sensors.chirpstack.local_archive import watchdog_delivery_checks
-from sensors.chirpstack.local_archive import media_folder_checks
-from sensors.chirpstack.local_archive import media_sidecars
-from sensors.chirpstack.local_archive import watchdog_media_landing
-from sensors.chirpstack.local_archive import watchdog_nextcloud_push
-from sensors.chirpstack.local_archive import watchdog_state_checks
+from storage.scripts.mac_watchdog import watchdog_compose_checks
+from storage.scripts.mac_watchdog import watchdog_contracts
+from storage.scripts.mac_watchdog import watchdog_delivery_checks
+from storage.scripts.mac_watchdog import media_folder_checks
+from storage.scripts.mac_watchdog import media_sidecars
+from storage.scripts.mac_watchdog import watchdog_media_landing
+from storage.scripts.mac_watchdog import watchdog_nextcloud_push
+from storage.scripts.mac_watchdog import watchdog_state_checks
 from sensors.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
 )
-from sensors.chirpstack.local_archive.nextcloud_temp_audit import (
+from storage.scripts.mac_watchdog.nextcloud_temp_audit import (
     audit_nextcloud_temp_files as _audit_nextcloud_temp_files,
 )
 from common.io.json_helpers import (

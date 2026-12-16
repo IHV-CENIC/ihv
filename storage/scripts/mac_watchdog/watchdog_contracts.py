@@ -33,7 +33,7 @@ DEFAULT_MEDIA_HOLD_ROOTS = (
 )
 # The repository bundle that the deploy script syncs holds the tracked findings doc.
 DEFAULT_MEDIA_SIDECAR_FINDINGS_FILE = (
-    Path(__file__).resolve().parents[3] / "storage/recovery/media-sidecar-findings.md"
+    Path(__file__).resolve().parents[2] / "recovery/media-sidecar-findings.md"
 )
 DEFAULT_HEARTBEAT_URL = (
     "https://map-ihv-cenic.nrp-nautilus.io/chirpstack-integration/watchdog-heartbeat"

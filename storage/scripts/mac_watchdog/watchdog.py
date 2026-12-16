@@ -12,10 +12,10 @@ import subprocess
 from typing import Any, Sequence
 import urllib.request
 
-from sensors.chirpstack.local_archive.watchdog_checks import (
+from storage.scripts.mac_watchdog.watchdog_checks import (
     collect_checks as _collect_checks,
 )
-from sensors.chirpstack.local_archive.watchdog_contracts import WatchdogConfig
+from storage.scripts.mac_watchdog.watchdog_contracts import WatchdogConfig
 from k8s.alerting import smtp
 from k8s.monitoring.monitor_checks import (
     CheckResult as _CheckResult,

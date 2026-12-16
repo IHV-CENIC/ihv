@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- Moved the Mac Studio watchdog into `storage/scripts/mac_watchdog/` and its runner,
+  LaunchAgent file, and deployer into `storage/macos/`, because it now checks the Mac storage
+  jobs as well as the ChirpStack archive. We redeployed it, and the next runs passed all 27
+  checks. A new test keeps the archive image closed under imports.
 - The Splat cohort compositor takes an optional `maximum_standard_deviation` in metres. It
   drops each owned Gaussian whose widest axis is larger after the tile transform, and each tile
   row counts them as `oversized`. The drone block and its 4k control show streaks beyond their

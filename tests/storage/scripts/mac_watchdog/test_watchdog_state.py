@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from sensors.chirpstack.local_archive import watchdog_state_checks
-from tests.support.chirpstack_watchdog_test_support import watchdog_config
+from storage.scripts.mac_watchdog import watchdog_state_checks
+from tests.support.mac_watchdog_test_support import watchdog_config
 
 
 def test_nightly_upload_check_alerts_on_failure_and_reconcile_deadline(

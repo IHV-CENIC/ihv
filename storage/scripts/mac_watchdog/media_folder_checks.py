@@ -16,8 +16,8 @@ from pathlib import Path
 from common.io.json_helpers import write_json_object_atomically
 from common.values.time_helpers import parse_aware_rfc3339_utc
 from k8s.monitoring import monitor_checks
-from sensors.chirpstack.local_archive import watchdog_contracts
-from sensors.chirpstack.local_archive.watchdog_state_checks import load_state
+from storage.scripts.mac_watchdog import watchdog_contracts
+from storage.scripts.mac_watchdog.watchdog_state_checks import load_state
 
 
 TRASH = "media-trash"

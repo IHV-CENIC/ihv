@@ -62,7 +62,7 @@ def test_current_utc_report_rendering_has_one_shared_owner() -> None:
     consumers = (
         "sensors/influxdb/management/rotate_operator_read_token.py",
         "sensors/chirpstack/local_archive/install.py",
-        "sensors/chirpstack/local_archive/watchdog.py",
+        "storage/scripts/mac_watchdog/watchdog.py",
         "sensors/thingsboard/audit_public_transport_contract.py",
     )
     for relative_path in consumers:
@@ -75,8 +75,8 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
     """Keep persisted cross-code timestamps on their explicit-offset time owner."""
 
     consumers = (
-        "sensors/chirpstack/local_archive/watchdog.py",
-        "sensors/chirpstack/local_archive/watchdog_checks.py",
+        "storage/scripts/mac_watchdog/watchdog.py",
+        "storage/scripts/mac_watchdog/watchdog_checks.py",
         "sensors/purpleair/atmos41/comparison.py",
         "ingestion/odm/direct/batch_approval.py",
         "ingestion/sorting/approval/manifests.py",
@@ -321,9 +321,9 @@ def test_timezone_qualified_runtime_parsing_has_one_shared_owner() -> None:
         "sensors/replay/dragino_numeric/mutation.py",
         "sensors/chirpstack/device_event_capture.py",
         "sensors/chirpstack/milesight/dr2_pilot/em500_rf_extension_audit.py",
-        "sensors/chirpstack/local_archive/watchdog_contracts.py",
+        "storage/scripts/mac_watchdog/watchdog_contracts.py",
         "sensors/chirpstack/local_archive/cutover.py",
-        "sensors/chirpstack/local_archive/nextcloud_temp_audit.py",
+        "storage/scripts/mac_watchdog/nextcloud_temp_audit.py",
     )
     for relative_path in consumers:
         source = (ROOT / relative_path).read_text(encoding="utf-8")

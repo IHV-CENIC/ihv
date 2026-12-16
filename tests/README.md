@@ -238,10 +238,10 @@ family is easier to follow from the notes below than from one row for each part.
 | `common/values/test_numeric_values.py`                                           | finite/count/percentage values, limits, and direct owners                         |
 | `sensors/chirpstack/milesight/history/test_probe_history.py`                     | confirmed and range-limited history probing                                       |
 | `sensors/chirpstack/test_history_recovery.py`                                    | shared UTC, authenticated RPC, device, history contracts                          |
-| `sensors/chirpstack/local_archive/test_watchdog_compose.py`                      | receipt, QoS, backlog, broker, and snapshot checks                                |
-| `sensors/chirpstack/local_archive/test_watchdog_checks.py`                       | restart, disk, and Nextcloud audits                                               |
-| `sensors/chirpstack/local_archive/test_watchdog_state.py`                        | upload deadlines, backup receipts, and checksum audits                            |
-| `sensors/chirpstack/local_archive/test_watchdog_runtime.py`                      | watchdog command, heartbeat, and LaunchAgent contracts                            |
+| `storage/scripts/mac_watchdog/test_watchdog_compose.py`                      | receipt, QoS, backlog, broker, and snapshot checks                                |
+| `storage/scripts/mac_watchdog/test_watchdog_checks.py`                       | restart, disk, and Nextcloud audits                                               |
+| `storage/scripts/mac_watchdog/test_watchdog_state.py`                        | upload deadlines, backup receipts, and checksum audits                            |
+| `storage/scripts/mac_watchdog/test_watchdog_runtime.py`                      | watchdog command, heartbeat, and LaunchAgent contracts                            |
 | `sensors/chirpstack/integrations/test_influx_token_sync.py`                      | integration command, policy, mutation, and rollback                               |
 | `sensors/chirpstack/milesight/dr2_pilot/test_dr2_pilot.py`                       | DR2 profile, rollback, and ADR plugin contracts                                   |
 | `sensors/chirpstack/test_concurrent_targets.py`                                  | shared concurrent fleet result collection                                         |
@@ -599,7 +599,7 @@ series name with its labels from a mapping.
 The archive watchdog suites separate the owners the watchdog runs through: the checks that read
 the Compose stack, the host checks, the persisted-state checks, and the command that sends
 every result to the alert path. They share one watchdog configuration and one static command
-runner through `chirpstack_watchdog_test_support.py`, so every threshold a check reads stays in
+runner through `support/mac_watchdog_test_support.py`, so every threshold a check reads stays in
 one place.
 
 The EM500-CO2 suites are split by the audit each one protects: the status readback probe with

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from sensors.chirpstack.local_archive import watchdog_contracts
+from storage.scripts.mac_watchdog import watchdog_contracts
 
 __all__ = ["StaticRunner", "watchdog_config"]
 

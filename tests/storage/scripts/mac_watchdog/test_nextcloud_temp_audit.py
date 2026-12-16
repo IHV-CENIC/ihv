@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from sensors.chirpstack.local_archive.nextcloud_temp_audit import (
+from storage.scripts.mac_watchdog.nextcloud_temp_audit import (
     audit_nextcloud_temp_files,
 )
 from ingestion.intake.unsorted.sets import is_intake_object
@@ -116,7 +116,7 @@ def test_audit_skips_a_folder_that_disappears_during_the_walk(
         yield from real_walk(root, onerror=onerror)
 
     monkeypatch.setattr(
-        "sensors.chirpstack.local_archive.nextcloud_temp_audit.os.walk",
+        "storage.scripts.mac_watchdog.nextcloud_temp_audit.os.walk",
         walk_with_vanished_folder,
     )
 
