@@ -65,8 +65,6 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: cvat-autoscaler
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-fiona-mizzou-7.rnet.missouri.edu
-                          - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
                           - bak-hpc2.csub.edu
                           - ry-gpu-15.sdsc.optiputer.net
@@ -75,7 +73,6 @@ spec:
                           - k8s-haosu-15.sdsc.optiputer.net
                           - k8s-haosu-18.sdsc.optiputer.net
                           - gp-argo.usd.edu
-                          - pas.minn.net.internet2.edu
                           - k8s-chase-ci-07.calit2.optiputer.net
                           - prp-gpu-2.t2.ucsd.edu
           securityContext:

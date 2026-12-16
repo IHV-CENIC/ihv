@@ -89,8 +89,6 @@ spec:
                 operator: NotIn
                 values: # node-exclusions: monitoring
                   - k8s-chase-ci-05.calit2.optiputer.net
-                  - gpn-fiona-mizzou-7.rnet.missouri.edu
-                  - pas.hart2.net.internet2.edu
                   - hcc-chase-shor-c4705.unl.edu
                   - nautilus02.hsrn.nyu.edu
                   - bak-hpc1.csub.edu

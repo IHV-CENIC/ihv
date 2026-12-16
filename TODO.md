@@ -689,8 +689,19 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 16, 18, 19, and 22 reviews in the subtasks.
-  - [WAIT] Review the seven records kept on December 9. Wait: their review date, December 16.
+  Wait: the December 18, 19, 22, and 23 reviews in the subtasks.
+  - [x] Review the seven records kept on December 9. Done December 16. Copies on
+        `gpn-fiona-mizzou-7` and `pas.hart2` started in 14 to 72 seconds, so Mizzou left the
+        registry, and `pas.hart2` kept only its PurpleAir, S3 mirror and Hartford holds. The
+        CVAT autoscaler selects us-west nodes only, so its holds on Mizzou, `pas.hart2` and
+        `pas.minn` went too. The CVAT TLS check now avoids `k8s-haosu-03` and `k8s-haosu-07`,
+        where it stalled at container start. 23 live CronJobs took the change at 17:00 UTC. The
+        CNPG Clusters, `map-postgis` and `map-stac-api` take it at their next coordinated
+        restart. [December 16 review](tmp/tasks/dev/node-review-1216/README.md)
+  - [WAIT] Recheck `hcc-chase-shor-c4709`, which was not Ready at 10:55 UTC on December 16.
+    Wait: December 19, 72 hours after that minute.
+  - [WAIT] Review the five other records kept on December 16. Wait: their review date,
+    December 23.
   - [x] Review the 23 rules kept on December 8 for a current fault by December 15. Done
         December 15. Each node still showed its fault, so all 23 rules stay.
         [December 15 review](tmp/tasks/dev/node-review-1215/README.md)
@@ -1249,7 +1260,11 @@ done.
   WAL receipt runs stopped at their limits. Later runs of both passed. The Qdrant snapshot
   failed because the Qdrant restart retried seven times while `ihv-mcp` could not mount West
   CephFS. The December 16 snapshot item owns that follow-up.
-  [Check](tmp/tasks/dev/data-protection-check-1215/README.md) Wait: the December 16 run, after
+  [Check](tmp/tasks/dev/data-protection-check-1215/README.md) The December 16 check at 16:50
+  UTC found only the known manual East mirror failure. No data-protection Job failed after
+  December 15. The CVAT TLS check and the failed-Job archive reached their deadlines on
+  `k8s-haosu-03` and `k8s-haosu-07` during container start, so the TLS check now avoids both.
+  [Check](tmp/tasks/dev/data-protection-check-1216/README.md) Wait: the December 17 run, after
   the Mac Studio backup at 09:20 UTC.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,

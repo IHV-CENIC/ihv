@@ -32,8 +32,6 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: monitoring
                           - k8s-chase-ci-05.calit2.optiputer.net
-                          - gpn-fiona-mizzou-7.rnet.missouri.edu
-                          - pas.hart2.net.internet2.edu
                           - hcc-chase-shor-c4705.unl.edu
                           - nautilus02.hsrn.nyu.edu
                           - bak-hpc1.csub.edu
@@ -50,6 +48,8 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: cvat-tls-cephfs-health
                           - prp-gpu-2.t2.ucsd.edu
+                          - k8s-haosu-07.sdsc.optiputer.net
+                          - k8s-haosu-03.sdsc.optiputer.net
           nodeSelector:
             topology.kubernetes.io/region: us-west
           initContainers:

@@ -2,6 +2,12 @@
 
 ## 2026-12-16
 
+- The December 16 node review released `gpn-fiona-mizzou-7` from the node exclusion registry.
+  `pas.hart2` left four profiles and `pas.minn` left one. Their native copies started in 14 to
+  72 seconds, and the CVAT autoscaler already selects us-west nodes only. The CVAT TLS and
+  CephFS free-space checks now avoid `k8s-haosu-03` and `k8s-haosu-07`, where the TLS check
+  stalled at container start on December 15 and 16. 23 live CronJobs took the change, and a
+  test now pins these decisions. [Review](tmp/tasks/dev/node-review-1216/README.md)
 - The viewer has the 3 by 3 drone detail block around x004-y016 of P July 24 and its 4k
   control, both as SPZ. The `mid12k` block holds 1,522,197 Gaussians in 34.8 MB, and the
   control holds 412,649 in 7.9 MB. From 15 m the block shows separate leaves and trellis wires

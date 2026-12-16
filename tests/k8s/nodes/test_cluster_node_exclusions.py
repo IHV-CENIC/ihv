@@ -115,8 +115,40 @@ def test_december_9_review_releases_only_the_probed_profiles():
         assert node not in data["nodes"]
         assert not _node_profiles(data, node)
     assert _node_profiles(data, "hcc-nrp-sec-c1109.unl.edu") == {"purpleair"}
-    assert "cvat-autoscaler" in _node_profiles(data, "gpn-fiona-mizzou-7.rnet.missouri.edu")
-    assert "cvat-autoscaler" in _node_profiles(data, "pas.minn.net.internet2.edu")
+
+
+def test_december_16_review_releases_probed_and_west_only_profiles():
+    """Release passed copies and autoscaler holds that its region selector already keeps.
+
+    On December 16 the copies on ``gpn-fiona-mizzou-7`` and ``pas.hart2`` started in 14 to 72
+    seconds. The CVAT autoscaler selects us-west nodes only, so its holds on these us-central
+    and us-east nodes have no effect. Holds with no native copy stay. The CVAT TLS check
+    stalled at container start on ``k8s-haosu-03`` and ``k8s-haosu-07``, so it gains both.
+    """
+    data = load_manifest(MANIFEST)
+
+    mizzou = "gpn-fiona-mizzou-7.rnet.missouri.edu"
+    assert mizzou not in data["nodes"]
+    assert not _node_profiles(data, mizzou)
+    assert _node_profiles(data, "pas.hart2.net.internet2.edu") == {
+        "internet2-hartford",
+        "purpleair",
+        "s3-cephfs-mirror",
+    }
+    assert _node_profiles(data, "pas.minn.net.internet2.edu") == {"audit-backup-central"}
+    autoscaler_path = ROOT / "vision/k8s/cvat-import-worker-autoscaler.yaml"
+    (autoscaler,) = [
+        doc
+        for doc in yaml.safe_load_all(autoscaler_path.read_text())
+        if doc and doc["kind"] == "CronJob"
+    ]
+    pod = autoscaler["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-west"
+
+    tls = (ROOT / "vision/k8s/cvat-postgres-tls-health.yaml").read_text()
+    for node in ("k8s-haosu-03.sdsc.optiputer.net", "k8s-haosu-07.sdsc.optiputer.net"):
+        assert node in data["profiles"]["cvat-tls-cephfs-health"]
+        assert node in tls
 
 
 def test_december_8_flapping_node_leaves_the_minute_level_jobs():
@@ -147,9 +179,11 @@ def test_cvat_releases_keep_other_workload_exclusions():
     assert ry16 not in autoscaler
     assert {"monitoring", "dagster-health", "archive-heartbeat"} <= _node_profiles(data, ry16)
 
+    # The December 16 release covers the autoscaler. Holds of workloads with no copy stay.
     hartford = "pas.hart2.net.internet2.edu"
-    assert hartford in data["profiles"]["cvat-autoscaler"]
-    assert hartford in autoscaler
+    assert hartford not in data["profiles"]["cvat-autoscaler"]
+    assert hartford not in autoscaler
+    assert {"purpleair", "s3-cephfs-mirror"} <= _node_profiles(data, hartford)
 
     # The September 29 release covers the CVAT autoscaler. The alert senders hold the node
     # separately, after their own December 5 failures there.
@@ -159,12 +193,16 @@ def test_cvat_releases_keep_other_workload_exclusions():
 
 
 def test_minute_alert_senders_avoid_nodes_where_their_startup_stalled():
-    """Keep only the minute alert senders off the two hosts where their startup stalled."""
+    """Keep alert senders and the CVAT TLS check off the hosts where their start stalled."""
     # The sync check above keeps each sender manifest in step with these profiles.
     data = load_manifest(MANIFEST)
     for host in ("k8s-haosu-07.sdsc.optiputer.net", "k8s-haosu-03.sdsc.optiputer.net"):
         assert host in data["nodes"]
-        assert _node_profiles(data, host) == {"archive-deadman", "email-bridge"}
+        assert _node_profiles(data, host) == {
+            "archive-deadman",
+            "email-bridge",
+            "cvat-tls-cephfs-health",
+        }
 
 
 def _required_hostname_exclusions(affinity: dict) -> set[str]:
