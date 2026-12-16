@@ -92,11 +92,11 @@ the decision it needs.
     copies differ in behavior. The operator helper uses the sensors transport with TLS
     contexts. The runtime helper raises `RuntimeError` and returns `{}` for an empty body. The
     rehearsal helper raises `URLError` and returns `None`. Callers catch these errors.
-16. [ ] Keep package paths in the images that copy modules flat (s3-mirror, InfluxDB runtime,
+16. [x] Keep package paths in the images that copy modules flat (s3-mirror, InfluxDB runtime,
         credential containment, notebook generation). Then 37 modules can drop the two-way
         import (`if TYPE_CHECKING or __package__:` and a flat `import`). On December 16 we
         chose all 4 folders in one slice: 21 modules, 2 image rebuilds, and 11 manifest
-        commands.
+        commands. Done on December 16. See [December 16 decisions](#december-16-decisions).
 17. [x] Remove the dead `"Z"` replacement before `datetime.fromisoformat` (slice 5). Python
         3.11 and later read a final `Z` themselves. Ruff rule FURB162 now guards it. Two files
         keep the replacement: the private sensor-export notebook, which readers can run on an
@@ -418,14 +418,20 @@ export and Weather.gov scripts stay when they still work and duplicate no module
   copies its modules to their package paths under `/app` and sets `PYTHONPATH=/app`. The
   s3-mirror image does the same under `/opt/ihv`. Both build checks import by module name. The
   rehearsal and notebook tests now run only the module command. A new test runs both s3-mirror
-  commands from the listed files at their package paths. The 11 manifests keep their old
-  digests and commands, so each one still pairs a command with the image that holds it. Until
-  the switch, the historical-forward procedure in the runtime README needs the new bridge
-  image, because it streams the repository script into the running container.
-- Candidate 16, switch (next): after the shared rebuild, pin the new InfluxDB runtime and
-  s3-mirror digests, change the 11 commands to `python -m`, and update the three
-  `diagnostics/influx_runtime/` scripts that load `/app/bridge.py` and the other programs by
-  path. Then apply the manifests and check one run of each workload.
+  commands from the listed files at their package paths. The 11 manifests kept their old
+  digests and commands until the switch, so each one paired a command with the image that held
+  it.
+- Candidate 16, switch: pipeline 98142 rebuilt both images. Their build checks import the
+  programs by module name. One commit pins the new digests in the 11 manifests, changes their
+  commands to `python -m`, and moves the three `diagnostics/influx_runtime/` scripts to
+  `runpy.run_module`. We applied the 7 InfluxDB manifests and the 2 mirror CronJobs at 18:22
+  UTC. We did not apply the 2 readback Jobs, because an apply starts a full readback. The
+  bridge rolled out with no restarts and forwarded new points. The first runs of the 6 InfluxDB
+  CronJobs passed: both metadata snapshots stored a verified snapshot, the watchdog reported 8
+  checks with no problem, both snapshot checks verified the newest snapshot, and the standby
+  reconcile found no drift. A one-off Pod ran both mirror commands from the new image. The east
+  mirror runs next at 10:13 UTC on December 17. A new test checks that each module a manifest
+  runs with `python -m` is in its image's source list.
 - Candidate 6: `k8s_image_build_common.sh` now owns the one build flow.
   `k8s_image_build_prepare` sets the shared defaults, the tag, the Job name, and the S3 key.
   Then it makes, uses, or exports the context archive. Each builder gives it one function that
