@@ -451,9 +451,11 @@ export and Weather.gov scripts stay when they still work and duplicate no module
   13.59, is gone. The sorter job failed before its build started, because its runner Pod stayed
   Pending. Neither failure came from the shared flow.
 - ExifTool: the shared installer now downloads from CPAN, then from BackPAN, which keeps every
-  CPAN release. The Dagster, sorter, and I360 MediaSDK images pin 13.68. Next, a Dagster build
-  and a sorter build qualify the new pin. The deployed images keep 13.59 until their next
-  rollout.
+  CPAN release. The Dagster, sorter, and I360 MediaSDK images pin 13.68. Pipeline 98173 built
+  the Dagster image
+  (`ihv-map-dagster@sha256:9f58db02127c63942dd24fa7170c27922e1e9892cd51169cff7b372d52f5580d`),
+  and its build check runs `exiftool -ver`. Next, a sorter build qualifies the pin for
+  sort-unsorted. The deployed images keep 13.59 until their next rollout.
 
 ## Images and Mac bundles with changed code
 
