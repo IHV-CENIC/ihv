@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Added a check that each module a manifest runs with `python -m` is in its image's source
+  list. The check skips a container that loads its modules from a mounted volume.
 - The InfluxDB runtime and s3-mirror images now copy their Python modules to their package
   paths, so 21 modules drop their second, flat import. The rehearsal and notebook generator run
   only as modules. The manifests switch to the new images and `python -m` commands after the

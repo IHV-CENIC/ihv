@@ -13,6 +13,7 @@ import subprocess
 from pathlib import Path, PurePosixPath
 
 import pytest
+import yaml
 from dev.tools.source_closure import import_closure, unstaged_imports
 from k8s.images.native_image_catalog import load_native_image_catalog
 
@@ -260,3 +261,95 @@ def test_every_cvat_image_names_a_source_list() -> None:
         for entry in load_native_image_catalog()
         if entry.family == "cvat" and entry.sources_file is None
     ] == []
+
+
+def _module_commands() -> list[tuple[str, str, str]]:
+    """Return each tracked manifest, image name, and module that a container runs with -m.
+
+    Only containers whose image is a catalog row with a source list count. A Compose file,
+    a placeholder image, or a public base image has no list to check against. A container
+    whose ``PYTHONPATH`` names a mounted volume gets its modules from that volume, as the
+    Dagster run-Pod health check does from its init container, so it does not count either.
+    """
+    lists: dict[str, list[list[str]]] = {}
+    for entry in load_native_image_catalog():
+        if entry.sources_file is None:
+            continue
+        staged = (REPOSITORY_ROOT / entry.sources_file).read_text(encoding="utf-8").split()
+        if entry.component in _failure_logging_components():
+            staged += _failure_logging_asset_paths()
+        lists.setdefault(entry.name, []).append(staged)
+
+    def containers(node: object):
+        if isinstance(node, dict):
+            if isinstance(node.get("image"), str):
+                yield node
+            for value in node.values():
+                yield from containers(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from containers(value)
+
+    manifests = subprocess.run(
+        ["git", "ls-files", "*.yaml", "*.yml", ":!tmp/**"],
+        cwd=REPOSITORY_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    found = []
+    for manifest in manifests:
+        text = (REPOSITORY_ROOT / manifest).read_text(encoding="utf-8")
+        if " -m" not in text and "-m," not in text:
+            continue
+        for document in yaml.safe_load_all(text):
+            for container in containers(document):
+                name = container["image"].rsplit("/", 1)[-1].split("@")[0].split(":")[0]
+                mounts = [mount["mountPath"] for mount in container.get("volumeMounts", [])]
+                python_path = next(
+                    (
+                        str(variable.get("value", ""))
+                        for variable in container.get("env", [])
+                        if variable.get("name") == "PYTHONPATH"
+                    ),
+                    "",
+                )
+                if any(
+                    folder == mount or folder.startswith(mount.rstrip("/") + "/")
+                    for folder in python_path.split(":")
+                    if folder
+                    for mount in mounts
+                ):
+                    continue
+                argv = [
+                    str(word)
+                    for word in [*container.get("command", []), *container.get("args", [])]
+                ]
+                found += [
+                    (manifest, name, argv[index + 1])
+                    for index, word in enumerate(argv[:-1])
+                    if word == "-m" and name in lists
+                ]
+    return [(manifest, module, lists[name]) for manifest, name, module in found]
+
+
+def test_each_manifest_module_command_is_staged_in_its_image() -> None:
+    """A container that runs ``python -m`` finds the module among its image's listed files.
+
+    A module is staged when its file, or its package ``__main__.py``, is a list entry or sits
+    under a listed folder. A typo or a missing list line would otherwise fail only in the Pod.
+    """
+    commands = _module_commands()
+    missing = []
+    for manifest, module, staged_lists in commands:
+        base = module.replace(".", "/")
+        candidates = (f"{base}.py", f"{base}/__main__.py")
+        if not any(
+            entry == candidate or (entry.endswith("/") and candidate.startswith(entry))
+            for staged in staged_lists
+            for entry in staged
+            for candidate in candidates
+        ):
+            missing.append((manifest, module))
+    assert len(commands) > 20
+    assert missing == []
