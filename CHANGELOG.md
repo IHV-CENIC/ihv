@@ -2,6 +2,12 @@
 
 ## 2026-12-16
 
+- The Mac Studio Nextcloud chunk scan runs in its own LaunchAgent,
+  `com.ihv.nextcloud-temp-audit`, every 5 minutes, and the minute watchdog only reads its last
+  verdict. The scan ran inside the watchdog every 6 hours and held back its heartbeat for 173
+  to 460 seconds, so the ChirpStack archive dead-man checks failed at 02:05 and 14:07 UTC. The
+  watchdog check fails when the verdict is older than one hour. Both agents have run on the Mac
+  since 22:37 UTC. [Deploy](tmp/tasks/storage/watchdog-audit-agent-1216/README.md)
 - The ExifTool pin is in one file now. `dev/install/install_exiftool.sh` sets the version and
   SHA-256 and takes no arguments, so the Dagster, sorter, and I360 MediaSDK Dockerfiles no
   longer repeat them. `python3 -m dev.tools.check_exiftool_pin` compares the pin with the

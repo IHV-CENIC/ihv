@@ -11,14 +11,18 @@ in a fresh checkout.
 
 ## Priority
 
-- [ ] Keep the Nextcloud chunk scan from holding back the Mac watchdog heartbeat. The check
-      `nextcloud-temp-files` scans both `IHV-UPLOAD` trees and `IHV` every 6 hours inside the
-      60-second watchdog run, so no heartbeat goes out until the scan ends. The gaps just
-      before 02:00, 08:00, 14:00, and 20:00 UTC lasted 173 to 460 seconds from December 15
-      to 16. Gaps over 180 seconds fail `IHVChirpStackArchiveDeadmanStale`, as at 02:05 and
-      14:07 UTC on December 16. A fix moves the scan out of the heartbeat path, and its Mac
-      Studio deploy needs our approval. The watchdog log on the Mac is also 724 MB.
-      [Evidence](../tmp/tasks/dev/alert-audit-1216/README.md#mac-watchdog-heartbeat-gaps)
+- [WAIT] Keep the Nextcloud chunk scan from holding back the Mac watchdog heartbeat. The check
+  `nextcloud-temp-files` scanned both `IHV-UPLOAD` trees and `IHV` every 6 hours inside the
+  60-second watchdog run, so no heartbeat went out until the scan ended. The gaps just before
+  02:00, 08:00, 14:00, and 20:00 UTC lasted 173 to 460 seconds from December 15 to 16. Gaps
+  over 180 seconds fail `IHVChirpStackArchiveDeadmanStale`, as at 02:05 and 14:07 UTC on
+  December 16. The new LaunchAgent `com.ihv.nextcloud-temp-audit` runs the scan every 5
+  minutes, and the watchdog only reads its last verdict. We deployed both agents at 22:37 UTC
+  on December 16 with our approval. The watchdog log on the Mac is also 727 MB, because it adds
+  one record each minute and nothing rotates it. Wait: the first scan in the new agent, due at
+  about 02:02 UTC on December 17, with no watchdog gap.
+  [Evidence](../tmp/tasks/dev/alert-audit-1216/README.md#mac-watchdog-heartbeat-gaps),
+  [Deploy](../tmp/tasks/storage/watchdog-audit-agent-1216/README.md)
 
 - [x] Restore the daily ChirpStack service-state backup on the Mac Studio. Its run at 09:20 UTC
       on December 8 failed within 55 seconds, before the Redis upload. West S3 has no December
