@@ -2,6 +2,11 @@
 
 ## 2026-12-16
 
+- The viewer has the 3 by 3 drone detail block around x004-y016 of P July 24 and its 4k
+  control, both as SPZ. The `mid12k` block holds 1,522,197 Gaussians in 34.8 MB, and the
+  control holds 412,649 in 7.9 MB. From 15 m the block shows separate leaves and trellis wires
+  where the control shows smears.
+  [Release](tmp/tasks/splat/viewer-release-1216-block9/README.md)
 - The seventh simplify/docs pass stopped after 21 slices, because the candidates ran out. The
   closing full main suite passed 8,980 tests on a rerun, and the Dagster suite passed 309. The
   first run failed the three Splat runtime layer tests on one worker, and their priority TODO

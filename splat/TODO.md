@@ -607,11 +607,16 @@ done.
   would hold about 12 million Gaussians and a dense cohort about 27 million. The middle profile
   now trains on the 3 by 3 block of full-set tiles around x004-y016, with the runtime from the
   trainer image in place of the full-set code ConfigMap. The same nine tiles at 4k compose as
-  the control cohort. Next, compose the middle block with an SPZ copy and compare it with the
-  control in the viewer, at the seams too. The far-hold cohort and the first block tiles used
-  the original central tiles x003-y016 and x003-y017, which keep the seed-point hole of the
-  November 19 diagnosis. With the two November 19 coverage repairs in their place, the central
-  rows of the far-hold SPZ are straight,
+  the control cohort. The middle block composed on December 16 with 1,522,197 Gaussians in a 35
+  MB SPZ, 3.7 times the control. From 15 m it shows separate leaves, trellis wires and grass
+  where the control shows smears, and the rows continue across the x004 to x005 seam. It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailblock9mid12kspz)
+  for review next to the
+  [4k control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailblock9controlrepaired4kspz).
+  It also has brighter streaks beyond the block edge. The far-hold cohort and the first block
+  tiles used the original central tiles x003-y016 and x003-y017, which keep the seed-point hole
+  of the November 19 diagnosis. With the two November 19 coverage repairs in their place, the
+  central rows of the far-hold SPZ are straight,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farholdcentral4kspz)
   for review. The block trains those two tiles again from the repaired inputs. On the four
   held-out views of x004-y016, only 12% to 52% of the pixels fall inside the trained support.
