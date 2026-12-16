@@ -202,6 +202,14 @@ the decision it needs.
         `sensors/chirpstack/integrations/` (slice 20). The sensors folder table now names
         `milesight/`, `integrations/`, and `influxdb/management/`.
 
+43. [SKIP] Move the Prometheus alert and failure-capture helpers in `k8s/monitoring/` into
+    subfolders. Blocker: `failure_logging_asset_paths.sh` stages them for the failure runtime
+    image and for the remote Mac launch agent, so a move needs a Mac redeploy. Two manifests
+    run the digest and the email bridge by module name.
+44. [x] Move `test_alert_audit_recovery.py` from `tests/k8s/nodes/` to `tests/k8s/monitoring/`
+        (slice 21). It tests the alert-audit manifests in `k8s/monitoring/` and only imports
+        the node-exclusion registry.
+
 ### Deletion candidates (need our approval)
 
 - The image-archive publisher path: `push_image_from_pod.sh`, `publish_image_archive.sh`,
@@ -340,6 +348,11 @@ the decision it needs.
   and the tool left them unchanged. A scan for modules that two sibling folders import found
   only layer dependencies, such as `sensors/thingsboard` transports and `ingestion/spatial`, so
   slice 19 was the only sideways case.
+
+- Slice 21: the slice 18 scan compared imports only. A second scan also counted the repository
+  paths that each test reads. It found one more misplaced test, and its other results were
+  contract tests in `tests/dev` and two false positives from `import x as y` lines. A docs
+  drift scan found no module name or path in the Markdown that fails to resolve.
 
 ## Images and Mac bundles with changed code
 
