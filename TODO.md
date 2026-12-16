@@ -65,11 +65,11 @@ done.
       working set. The rule went live at 23:25 UTC, and the replica's critical alert cleared.
       [Change](tmp/tasks/dev/postgres-active-file-1216/README.md)
 
-- [ ] Find why the Splat runtime layer test once saw macOS `._` metadata entries in the layer
-      tar. The full suite at `acdc9b70` failed it once, and no later run could reproduce it.
-      Next step: on the next failure, list the attributes of the stager output before the test
-      removes it. Constraint: change `splat/images/stage_runtime_layer.sh` only after a
-      reproduction. [Evidence](tmp/tasks/dev/runtime-layer-appledouble-1215/README.md)
+- [x] Find why the Splat runtime layer test once saw macOS `._` metadata entries in the layer
+      tar. Done December 16: macOS tar writes a `._` entry for each file with an extended
+      attribute, and macOS tags some new files with `com.apple.provenance`. A new test sets an
+      attribute and failed each time. The stager now runs tar with `COPYFILE_DISABLE=1`.
+      [Evidence](tmp/tasks/dev/runtime-layer-appledouble-1215/README.md)
 
 - [WAIT] Stop the WAL receipt check before its Job deadline, so a slow run keeps its log. On
   December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes

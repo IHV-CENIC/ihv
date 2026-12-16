@@ -287,6 +287,35 @@ def test_runtime_layer_replaces_only_the_contents_of_its_output_folder(tmp_path)
     assert (output / "entrypoint").read_text() == "python3,/opt/a/main.py\n"
 
 
+def _set_extended_attribute(path: Path) -> None:
+    """Give one file an extended attribute, as macOS provenance tracking can at any time."""
+    setxattr = getattr(os, "setxattr", None)
+    if setxattr is not None:
+        setxattr(path, "user.ihv-test", b"1")
+    else:
+        subprocess.run(["xattr", "-w", "com.ihv.test", "1", str(path)], check=True)
+
+
+def test_runtime_layer_holds_no_macos_metadata_entries(tmp_path: Path) -> None:
+    """A source file with an extended attribute adds no ``._`` entry to the layer tar.
+
+    macOS tar writes an AppleDouble ``._`` entry for each file that has an extended attribute.
+    macOS can tag new files with ``com.apple.provenance``, so these entries came and went.
+    """
+    clone = _clone_with_package(
+        tmp_path, 'COPY pkg/ /opt/a/\nENTRYPOINT ["python3", "/opt/a/main.py"]\n'
+    )
+    _set_extended_attribute(clone / "pkg/main.py")
+
+    proc, output, _ = _stage_layer(tmp_path, clone, "Dockerfile")
+
+    assert proc.returncode == 0, proc.stderr
+    with tarfile.open(output / "layer.tar") as archive:
+        names = [PurePosixPath(name) for name in archive.getnames()]
+    assert [name for name in names if name.name.startswith("._")] == []
+    assert PurePosixPath("opt/a/main.py") in names
+
+
 @pytest.mark.parametrize(
     "steps,message",
     [

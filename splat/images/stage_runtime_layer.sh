@@ -86,7 +86,9 @@ find "${rootfs}" -name __pycache__ -type d -prune -exec rm -rf {} +
 find "${rootfs}" -name '*.pyc' -type f -exec rm -f {} +
 chown -R 0:0 "${rootfs}"
 # Name the top-level entries, so that the tar holds no entry for the image root.
-(cd "${rootfs}" && tar -cf "${output}/layer.tar" -- *)
+# macOS tar adds a ._ entry for each file with an extended attribute, and macOS can tag new
+# files with com.apple.provenance. COPYFILE_DISABLE stops those entries. Other tars ignore it.
+(cd "${rootfs}" && COPYFILE_DISABLE=1 tar -cf "${output}/layer.tar" -- *)
 printf '%s\n' "${entrypoint}" >"${output}/entrypoint"
 tar -tvf "${output}/layer.tar"
 echo "Entrypoint: ${entrypoint}"

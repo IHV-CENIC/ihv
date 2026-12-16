@@ -38,3 +38,18 @@ One worker that fails every runtime layer test points at state in that worker pr
 the stager or the source files. A test that ran earlier on the same worker can leave that
 state. Next step: on the next failure, read the order of the tests on the failing worker, for
 example from `--report-log`, and list the stager output attributes with `xattr -lr`.
+
+## Cause and fix (December 16)
+
+The failure came twice more on December 16, in one process with no xdist worker. It came in a
+new worktree at `57f3aec28` and in the slice 1 run of the pin work. A second run in each
+worktree passed. So the cause is not state in one worker.
+
+The stager copies with `cp -a`, which keeps extended attributes on macOS. macOS tar then writes
+an AppleDouble `._` entry for each file or folder with an attribute. macOS tags some new files
+with `com.apple.provenance`, so the entries came and went.
+
+The new test `test_runtime_layer_holds_no_macos_metadata_entries` sets an attribute on one
+source file. It failed with 5 `._` entries before the fix. The stager now runs tar with
+`COPYFILE_DISABLE=1`, as `k8s_image_pack_context` does. Other tar builds ignore the variable.
+After the fix, the test file passed, and three 8-worker runs of `tests/splat/images` passed.

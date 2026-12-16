@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- The Splat runtime layer tests no longer fail now and then with macOS `._` entries in the
+  layer tar. macOS tags some new files with `com.apple.provenance`, and macOS tar writes a `._`
+  entry for each such file. The stager now runs tar with `COPYFILE_DISABLE=1`, and a new test
+  holds it. [Evidence](tmp/tasks/dev/runtime-layer-appledouble-1215/README.md)
 - The AWS CLI, rclone, and npm pins are each in one file now, as the ExifTool pin is. Each
   installer in `dev/install/` sets its version and SHA-256 values and takes no arguments. The
   Dagster, sorter, COLMAP runner, frontend, and better-auth Dockerfiles run the installers and
