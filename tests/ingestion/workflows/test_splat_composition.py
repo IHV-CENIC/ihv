@@ -8,7 +8,7 @@ import pytest
 from ingestion.workflows.splat_composition import compose_gaussian_tiles
 
 
-def ply(path, positions, *, opacity=0.0):
+def ply(path, positions, *, opacity=0.0, scales=None):
     names = [
         "x",
         "y",
@@ -24,6 +24,9 @@ def ply(path, positions, *, opacity=0.0):
     data["opacity"] = opacity
     for i, k in enumerate(["x", "y", "z"]):
         data[k] = np.asarray(positions)[:, i]
+    if scales is not None:
+        for i in range(3):
+            data["scale_" + str(i)] = np.asarray(scales)[:, i]
     data["f_rest_0"] = 0.4
     data["f_rest_10"] = -0.3
     data["f_rest_23"] = 0.2
@@ -528,4 +531,45 @@ def test_coverage_holds_cannot_overlap_a_trained_owner(tmp_path):
     request.write_text(json.dumps(payload))
     with pytest.raises(ValueError, match="ownership"):
         compose_gaussian_tiles(request, tmp_path / "out.ply")
+    assert not (tmp_path / "out.ply").exists()
+
+
+def _capped_request(tmp_path, cap):
+    """Write one doubling tile with three Gaussians and the given size cap."""
+    source = tmp_path / "source.ply"
+    sizes = np.log([[0.1, 0.1, 0.1], [0.05, 0.4, 0.05], [0.05, 0.05, 1.0]])
+    ply(source, [[1, 0, 0], [2, 0, 0], [3, 0, 0]], scales=sizes)
+    transform = np.diag([2.0, 2.0, 2.0, 1.0]).tolist()
+    tile = {
+        "id": "a",
+        "ply": str(source),
+        "transform": transform,
+        "bounds": [0, -10, 100, 10],
+        "last_x": True,
+        "last_y": True,
+    }
+    request = tmp_path / "tiles.json"
+    request.write_text(json.dumps({"maximum_standard_deviation": cap, "tiles": [tile]}))
+    return request
+
+
+def test_size_cap_drops_gaussians_wider_than_the_cap_in_world_metres(tmp_path):
+    """Drop each Gaussian whose widest axis exceeds the cap after the tile similarity.
+
+    The tile doubles its source, so standard deviations of 0.1, 0.4 and 1.0 become 0.2, 0.8
+    and 2.0 metres. A cap of 1 metre keeps the first two and counts the third as oversized.
+    """
+    proof = compose_gaussian_tiles(_capped_request(tmp_path, 1.0), tmp_path / "out.ply")
+    rows = load(tmp_path / "out.ply")
+    assert sorted(rows["x"].tolist()) == [2.0, 4.0]
+    assert proof["gaussians"] == 2
+    assert proof["maximum_standard_deviation"] == 1.0
+    assert proof["tiles"] == [{"id": "a", "source": 3, "retained": 2, "oversized": 1}]
+
+
+@pytest.mark.parametrize("cap", [0, -1.0, float("nan"), "1", True])
+def test_invalid_size_cap_never_publishes(tmp_path, cap):
+    """Refuse a size cap that is not a positive finite number, and write no output."""
+    with pytest.raises(ValueError, match="size cap"):
+        compose_gaussian_tiles(_capped_request(tmp_path, cap), tmp_path / "out.ply")
     assert not (tmp_path / "out.ply").exists()

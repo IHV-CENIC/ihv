@@ -72,4 +72,11 @@ harmonics degree 3. The copy goes to `output_root` and to S3 beside the PLY, as
 of `result.json` records it. The Splat viewer reads version 3. Its renders of a version 3 copy
 from SplatTransform and from the viewer's own Spark encoder differ by a mean of 0.34 levels in
 8 bits. [Record](../../tmp/tasks/splat/drone-detail-1215/README.md#spz-in-the-cohort-step)
+
+An optional `maximum_standard_deviation`, in metres, drops each owned Gaussian whose widest
+axis is larger after the tile transform. Large Gaussians near the edge of a cohort can show as
+streaks far beyond it, because the XY core owns a Gaussian by its center only. Each tile row of
+`result.json` then counts the dropped Gaussians as `oversized`, and the `ownership` text names
+the cap. Without the parameter, the output stays the same.
+
 `hold_tiles(request, tile_ids, reason)` turns named tiles into coverage holds for a variant.

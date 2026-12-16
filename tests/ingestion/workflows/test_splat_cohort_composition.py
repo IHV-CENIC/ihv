@@ -144,6 +144,14 @@ def test_cohort_composes_each_core_once_and_keeps_the_sources(tmp_path):
     assert resources["cpu_seconds"] > 0
 
 
+def test_cohort_passes_its_size_cap_to_the_compositor(tmp_path):
+    """Give the request's size cap to the compositor and report it in the proof."""
+    request = {**_request(tmp_path), "maximum_standard_deviation": 2.0}
+    proof, _ = compose_cohort(request, tmp_path / "scratch")
+    assert proof["maximum_standard_deviation"] == 2.0
+    assert [tile["oversized"] for tile in proof["tiles"]] == [0, 0]
+
+
 def test_held_tile_leaves_its_core_empty(tmp_path):
     """Leave a held tile's core empty and report its area as uncovered."""
     request = hold_tiles(_request(tmp_path), ["right"], "far_one_sided_cameras")

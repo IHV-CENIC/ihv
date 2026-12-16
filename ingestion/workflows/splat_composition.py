@@ -48,14 +48,33 @@ def _xy_bounds(value) -> np.ndarray:
     return bounds
 
 
+def _size_cap(value) -> float | None:
+    """Return the optional cap on each Gaussian's widest standard deviation, in metres."""
+    if value is None:
+        return None
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value <= 0
+    ):
+        raise ValueError("The size cap must be a positive finite number of metres")
+    return float(value)
+
+
 def compose_gaussian_tiles(
     manifest_path: Path, output_path: Path, *, timeout: int = 1800
 ) -> dict:
-    """Validate known similarities and publish one verified SH3 PLY without changing inputs."""
+    """Validate known similarities and publish one verified SH3 PLY without changing inputs.
+
+    An optional ``maximum_standard_deviation`` drops each owned Gaussian whose widest axis is
+    larger, in world metres. Each tile row then counts the dropped Gaussians as ``oversized``.
+    """
     manifest = json.loads(Path(manifest_path).read_text())
     output = Path(output_path).resolve()
     if output.exists():
         raise FileExistsError(output)
+    cap = _size_cap(manifest.get("maximum_standard_deviation"))
     tiles = manifest.get("tiles", [])
     if not tiles or len({v["id"] for v in tiles}) != len(tiles):
         raise ValueError("Unique tile inputs are required")
@@ -137,7 +156,9 @@ def compose_gaussian_tiles(
     scratch = tempfile.TemporaryDirectory(prefix=".splat-compose-", dir=output.parent)
     pending = Path(scratch.name) / "output.ply"
     request = Path(scratch.name) / "request.json"
-    request.write_text(json.dumps({"tiles": tiles, "output": str(pending)}))
+    request.write_text(
+        json.dumps({"tiles": tiles, "output": str(pending), "maximum_standard_deviation": cap})
+    )
     owner = Path(__file__).resolve().parents[2] / "splat/tools/compose_splats.mjs"
     try:
         done = subprocess.run(
@@ -160,7 +181,9 @@ def compose_gaussian_tiles(
             "path": str(output),
             "sources": sources,
             "tool": "@playcanvas/splat-transform@3.11.1",
-            "ownership": "half-open XY cores; no height filter",
+            "ownership": "half-open XY cores; no height filter"
+            + ("" if cap is None else f"; widest axis at most {cap:g} m"),
+            **({} if cap is None else {"maximum_standard_deviation": cap}),
             "similarity_roundoff": roundoff,
             "coverage": {
                 "bounds": domain.tolist(),

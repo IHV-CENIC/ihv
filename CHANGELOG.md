@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- The Splat cohort compositor takes an optional `maximum_standard_deviation` in metres. It
+  drops each owned Gaussian whose widest axis is larger after the tile transform, and each tile
+  row counts them as `oversized`. The drone block and its 4k control show streaks beyond their
+  edges from such Gaussians. Without the parameter, a composition stays the same.
 - The December 16 node review released `gpn-fiona-mizzou-7` from the node exclusion registry.
   `pas.hart2` left four profiles and `pas.minn` left one. Their native copies started in 14 to
   72 seconds, and the CVAT autoscaler already selects us-west nodes only. The CVAT TLS and

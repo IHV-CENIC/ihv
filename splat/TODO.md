@@ -613,10 +613,13 @@ done.
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailblock9mid12kspz)
   for review next to the
   [4k control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailblock9controlrepaired4kspz).
-  It also has brighter streaks beyond the block edge. The far-hold cohort and the first block
-  tiles used the original central tiles x003-y016 and x003-y017, which keep the seed-point hole
-  of the November 19 diagnosis. With the two November 19 coverage repairs in their place, the
-  central rows of the far-hold SPZ are straight,
+  It also has brighter streaks beyond the block edge, and the control has blurred ones. A core
+  owns a Gaussian by its center only, so these must be Gaussians several metres wide. The
+  compositor now takes a `maximum_standard_deviation` cap. Next, compose the block with caps of
+  2, 1 and 0.5 m and review the edges and the ground in the viewer. The far-hold cohort and the
+  first block tiles used the original central tiles x003-y016 and x003-y017, which keep the
+  seed-point hole of the November 19 diagnosis. With the two November 19 coverage repairs in
+  their place, the central rows of the far-hold SPZ are straight,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farholdcentral4kspz)
   for review. The block trains those two tiles again from the repaired inputs. On the four
   held-out views of x004-y016, only 12% to 52% of the pixels fall inside the trained support.

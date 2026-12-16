@@ -17,6 +17,17 @@ const relabel = (source, transform) => ({
   close: () => source.close(),
 });
 const request = JSON.parse(await readBytes(process.argv[2], "utf8"));
+// Optional cap on the widest standard deviation, in world metres after the tile transform.
+const cap = request.maximum_standard_deviation ?? null;
+const sizeActions =
+  cap === null
+    ? []
+    : ["scale_0", "scale_1", "scale_2"].map((columnName) => ({
+        kind: "filterByValue",
+        columnName,
+        comparator: "lte",
+        value: cap,
+      }));
 const pool = createChunkDataPool();
 const sources = [];
 const tileCounts = [];
@@ -67,15 +78,21 @@ try {
       comparator,
       value,
     }));
-    const kept = await processSource(relabel(source, transform), actions, pool);
-    if (kept.meta.numGaussians === 0) {
+    const owned = await processSource(relabel(source, transform), actions, pool);
+    if (owned.meta.numGaussians === 0) {
       await source.close();
       throw Error(`Tile ${tile.id} has no Gaussians in its owned core`);
+    }
+    const kept = cap === null ? owned : await processSource(owned, sizeActions, pool);
+    if (kept.meta.numGaussians === 0) {
+      await source.close();
+      throw Error(`Tile ${tile.id} has no Gaussians within the size cap`);
     }
     tileCounts.push({
       id: tile.id,
       source: source.meta.numGaussians,
       retained: kept.meta.numGaussians,
+      ...(cap === null ? {} : { oversized: owned.meta.numGaussians - kept.meta.numGaussians }),
     });
     const baked = bakeTransform(kept, Transform.IDENTITY);
     sources.push(relabel(baked, Transform.PLY));

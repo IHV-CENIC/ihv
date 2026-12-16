@@ -2,7 +2,8 @@
 
 The request is a parameter file. It names each tile's trained work folder, its half-open XY
 core, the coverage holds, the output domain, the source-to-world similarity, the claim folder,
-and the S3 prefix. An optional `spz_version` adds an SPZ copy that a browser loads quickly. The
+and the S3 prefix. An optional `spz_version` adds an SPZ copy that a browser loads quickly. An
+optional `maximum_standard_deviation` drops Gaussians wider than that many metres. The
 compositor image runs `python -m` on this module.
 """
 
@@ -114,6 +115,7 @@ def compose_cohort(request: dict[str, Any], scratch: Path) -> tuple[dict[str, An
                 "tiles": rows,
                 "uncovered_regions": request.get("uncovered_regions", []),
                 "coordinate_units": request.get("coordinate_units", "metres"),
+                "maximum_standard_deviation": request.get("maximum_standard_deviation"),
             }
         )
     )
