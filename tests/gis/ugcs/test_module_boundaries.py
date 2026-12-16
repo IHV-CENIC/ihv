@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from gis.kmz import kml_tree_mutations
+from gis.common import kml_tree_mutations
 from gis.ugcs import extract_route_boundaries as extract_ugcs_route_boundaries
 from gis.ugcs import extract_route_summaries as extract_ugcs_route_summaries
 from gis.ugcs import route_boundaries as ugcs_route_boundaries

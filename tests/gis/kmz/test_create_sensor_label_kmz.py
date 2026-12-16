@@ -14,7 +14,7 @@ from gis.kmz.create_sensor_label_kmz import (
     DEFAULT_OUTPUT,
     update_kmz,
 )
-from gis.kmz.kml_style_helpers import (
+from gis.common.kml_style_helpers import (
     label_style_scale,
     resolve_style_selector,
     set_label_style_scale,

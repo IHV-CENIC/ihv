@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator, MutableMapping
 from copy import deepcopy
 
-from gis.kmz.kml_tree_mutations import ensure_kml_child, set_child_text
+from gis.common.kml_tree_mutations import ensure_kml_child, set_child_text
 from common.gis.kml_tree_queries import (
     CONTAINER_TAGS,
     KML,

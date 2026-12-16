@@ -12,7 +12,7 @@ from gis.kmz.kmz_command import run_kmz_cli as _run_kmz_cli
 from gis.kmz.kmz_io import rewrite_kmz_tree
 from gis.kmz.kmz_placemark_roles import classify_placemark
 from gis.kmz.kml_text_helpers import sanitize_kml_payload
-from gis.kmz.kml_style_helpers import (
+from gis.common.kml_style_helpers import (
     collect_placemark_style_ids,
     collect_style_dependencies,
     prune_unused_styles,

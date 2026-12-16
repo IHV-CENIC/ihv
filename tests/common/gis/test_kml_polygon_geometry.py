@@ -8,7 +8,8 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from gis.kmz import kml_tree_mutations, polygon_interior_search
+from gis.common import kml_tree_mutations
+from gis.kmz import polygon_interior_search
 from common.gis import kml_polygon_geometry
 from common.gis import kml_tree_queries
 from common.gis.kml_polygon_geometry import coordinate_rings_from_element

@@ -24,7 +24,6 @@ common/values/time_helpers.py
 dev/install/install_aws_cli.sh
 dev/install/install_exiftool.sh
 gis/common/
-gis/kmz/
 gis/sensor_sheet/blocks.py
 gis/sensor_sheet/inventory.py
 gis/sensor_sheet/inventory_names.py

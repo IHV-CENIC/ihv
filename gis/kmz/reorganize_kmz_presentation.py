@@ -12,12 +12,12 @@ import xml.etree.ElementTree as ET
 from functools import partial
 from pathlib import Path
 
-from gis.kmz.kml_style_helpers import (
+from gis.common.kml_style_helpers import (
     clone_style_selector_tree,
     find_style_selector,
     sanitize_identifier,
 )
-from gis.kmz.kml_tree_mutations import (
+from gis.common.kml_tree_mutations import (
     ensure_kml_child,
     remove_kml_elements_by_name,
     set_child_text,

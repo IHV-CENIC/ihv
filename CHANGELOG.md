@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- The shared KML style and tree-edit helpers are in `gis/common/`. The field-capture planning
+  and the UgCS route boundaries no longer import them from `gis/kmz/`. The Dagster image no
+  longer copies `gis/kmz/`, so a KMZ tool edit does not rebuild it. A test now stops one GIS
+  command folder from importing another.
 - Two tests now sit with the modules that they cover:
   `tests/ingestion/review/test_decisions.py` and
   `tests/ingestion/intake/unsorted/test_glasses_i360_matching.py`. Earlier splits in this pass

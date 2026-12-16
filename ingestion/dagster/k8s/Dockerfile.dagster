@@ -88,7 +88,6 @@ COPY sensors/ /workspace/sensors/
 COPY storage/ /workspace/storage/
 COPY gis/sensor_sheet/ /workspace/gis/sensor_sheet/
 COPY gis/ugcs/ /workspace/gis/ugcs/
-COPY gis/kmz/ /workspace/gis/kmz/
 COPY gis/common/ /workspace/gis/common/
 COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/
 
@@ -100,5 +99,5 @@ RUN test -f /workspace/ingestion/dagster/dagster_defs.py \
     && test -f /workspace/common/io/subprocess_helpers.py \
     && test -f /workspace/ingestion/sorter/scan/discovery_policy.py \
     && test -f /workspace/common/gis/kml_tree_queries.py \
-    && test -f /workspace/gis/kmz/kml_tree_mutations.py \
+    && test -f /workspace/gis/common/kml_tree_mutations.py \
     && test -f /workspace/map/fixtures/datasets/i360_h4_20260107.json

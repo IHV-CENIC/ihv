@@ -102,8 +102,8 @@ Generic ElementTree operations also have direct owners:
   reference parsing and GPX sidecars.
 - `common.gis.kml_tree_queries` exposes KML namespaces, normalized names, structural traversal,
   geometry-presence checks, style references, and archive references without mutation.
-- `gis.kmz.kml_tree_mutations` owns child creation, text updates, placemark name/style changes,
-  and scope-selected named-element removal.
+- `gis.common.kml_tree_mutations` owns child creation, text updates, placemark name/style
+  changes, and scope-selected named-element removal.
 
 Presentation replacement selects direct children. Block-label regeneration selects the complete
 descendant tree without a rendering-layer deletion wrapper.
@@ -230,7 +230,7 @@ Shared repository owners support both route commands:
 - `common.values.numeric_values` owns finite-float conversion.
 - `common.values.text_values` owns present optional text stripping shared with map ingestion,
   and sorted unique non-empty strings shared with dashboard-variable aggregation.
-- `gis.kmz.kml_tree_mutations` supplies the namespaced child creation and text mutation that
+- `gis.common.kml_tree_mutations` supplies the namespaced child creation and text mutation that
   the boundary KML renderer uses.
 
 The summary-value owner retains blank, scalar, and separator policy. It uses
@@ -325,10 +325,15 @@ GIS policy that other areas also read. The GIS commands, KMZ tools, field-captur
 ingestion, and the sensor inventory tools import these modules. They import only the repository
 `common` package, and `tests/gis/common/test_gis_common_import_direction.py` guards that rule.
 `ugcs/` and `sensor_sheet/` keep the UgCS route and sensor-sheet commands and the helpers that
-only those commands use.
+only those commands use. No GIS command folder imports another, so a helper that two command
+folders share belongs here. The same test guards that rule.
 
 - `gis_files.py`: names the checked-in GIS files.
 - `text_normalization.py`: placeholder, EUI-hint, and fix-label text policy.
+- `kml_style_helpers.py`: KML style selection and style edits for the KMZ tools and the
+  field-capture planning inputs.
+- `kml_tree_mutations.py`: namespaced KML child creation and text edits for the KMZ tools and
+  the UgCS route boundaries.
 
 The format primitives that ingestion also uses are in the repository `common/gis/` folder:
 coordinate parsing, XML local names, KML tree queries, and KML polygon rings.

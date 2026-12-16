@@ -190,6 +190,11 @@ the decision it needs.
         `review_sheet_decisions` at the `review/` root. Slice 6 left the glasses and i360
         matching test at the `intake/` root, but it covers `intake/unsorted/`.
 
+40. [x] Move the two shared KML helpers into `gis/common/` (slice 19). Field-capture planning
+        imported `kml_style_helpers` from `gis/kmz/`, and the UgCS route boundaries imported
+        `kml_tree_mutations` from it. The Dagster image no longer copies `gis/kmz/`, and the
+        GIS direction test now keeps each command folder to itself.
+
 ### Deletion candidates (need our approval)
 
 - The image-archive publisher path: `push_image_from_pod.sh`, `publish_image_archive.sh`,
@@ -317,6 +322,12 @@ the decision it needs.
   imports. Most of its results were manifest tests that import shared helpers such as
   `k8s/nodes`, which is correct. Two results were our own misplacements from slices 6 and 9.
 
+- Slice 19: only those two imports crossed between GIS command folders. After the move, no
+  module that the Dagster image stages imports `gis.kmz`, so we removed its `COPY`, its list
+  entry, and the contract pin. A KMZ tool edit no longer changes the Dagster input hash. The
+  GIS direction test now finds its command folders on disk, so it also checks `gis.planning`. A
+  probe import of `gis.kmz` in `gis/ugcs/route_points.py` made it fail.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -355,4 +366,7 @@ the decision it needs.
   commands, and no image list or manifest names them.
 - Slice 17 changes no image or Mac bundle. No image list or manifest names the management
   modules, and PurpleAir provisioning and `public_api/provision.py` run locally.
+- Dagster (slice 19): the image no longer copies `gis/kmz/` and copies the two helpers in
+  `gis/common/`. Its build check now tests for `gis/common/kml_tree_mutations.py`. The runs
+  stay the same, so the image needs no rebuild before its next routine one.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

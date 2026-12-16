@@ -54,7 +54,7 @@ from sensors.thingsboard import (
 
 COLLAPSED_TEXT_CONSUMER_MODULES = (
     "gis.kmz.create_sensor_label_kmz",
-    "gis.kmz.kml_style_helpers",
+    "gis.common.kml_style_helpers",
     "gis.kmz.kml_text_helpers",
     "common.gis.kml_tree_queries",
     "gis.kmz.kmz_placemark_roles",

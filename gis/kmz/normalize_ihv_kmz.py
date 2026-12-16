@@ -16,7 +16,7 @@ from gis.kmz.kmz_command import run_kmz_cli as _run_kmz_cli
 from gis.kmz.kmz_io import rewrite_kmz_tree
 from gis.kmz.kmz_placemark_roles import classify_placemark
 from gis.kmz.kml_text_helpers import clean_kml_text, sanitize_kml_payload
-from gis.kmz.kml_tree_mutations import set_child_text, set_placemark_name
+from gis.common.kml_tree_mutations import set_child_text, set_placemark_name
 from common.gis.kml_tree_queries import (
     child_text,
     iter_kml_children,

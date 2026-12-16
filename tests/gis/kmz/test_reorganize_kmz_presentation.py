@@ -12,7 +12,7 @@ from gis.kmz.reorganize_kmz_presentation import (
     BRIGHT_GREEN,
     update_kmz,
 )
-from gis.kmz.kml_style_helpers import resolve_style_selector
+from gis.common.kml_style_helpers import resolve_style_selector
 from common.gis.kml_tree_queries import (
     KML_NS,
     child_text,

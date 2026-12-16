@@ -17,7 +17,7 @@ from pathlib import Path
 
 from gis.kmz.kmz_command import run_kmz_cli as _run_kmz_cli
 from gis.kmz.kmz_io import rewrite_kmz_tree
-from gis.kmz.kml_tree_mutations import (
+from gis.common.kml_tree_mutations import (
     ensure_kml_child,
     set_child_text,
     remove_kml_elements_by_name,

@@ -17,7 +17,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Sequence
 
-from gis.kmz.kml_tree_mutations import set_child_text as _set_child_text
+from gis.common.kml_tree_mutations import set_child_text as _set_child_text
 from common.gis.kml_tree_queries import KML, KML_NS_URI
 from gis.ugcs.route_boundaries import (
     UgcsBoundaryPolygon,

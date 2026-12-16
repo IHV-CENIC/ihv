@@ -13,13 +13,13 @@ from gis.kmz.kmz_io import rewrite_kmz_tree
 from gis.kmz.kmz_placemark_roles import classify_placemark
 from gis.kmz.kml_text_helpers import sanitize_kml_payload
 from gis.kmz.kmz_sensor_description import load_sensor_rows
-from gis.kmz.kml_style_helpers import (
+from gis.common.kml_style_helpers import (
     clone_style_selector_tree,
     label_style_scale,
     set_label_style_scale,
     unique_style_id,
 )
-from gis.kmz.kml_tree_mutations import set_placemark_name, set_placemark_style_id
+from gis.common.kml_tree_mutations import set_placemark_name, set_placemark_style_id
 from common.gis.kml_tree_queries import (
     KML,
     iter_placemarks,
