@@ -168,6 +168,23 @@ the decision it needs.
         stay at the root. The Milesight direction test now also keeps each workflow folder to
         itself.
 
+34. [SKIP] One derived help order for the ingestion CLI. Blocker: `COMMAND_ORDER` in
+    `ingestion/commands/cli_command_registry.py` follows the workflow (`scan-s3`, then
+    `ingest-sorted-s3`, then `metadata-report`), and each command group lists its commands
+    alphabetically. The order is information, not a second copy.
+35. [SKIP] Split `ingestion/sensors/` (21 flat files). Blocker: the reconciliation image stages
+    the backfill modules by path, and two monitoring manifests and one Job run `check_schema`,
+    `migrate`, and `backfill_influx` by module name.
+36. [SKIP] Move the sensor notebook, export, and CSV analysis modules out of the
+    `sensors/influxdb/` root. Blocker: the tracked sensor notebooks and the generated release
+    notebook import them by module name, and readers keep notebook copies in their homes.
+37. [SKIP] Move the 9 InfluxDB Kubernetes YAML files from the `sensors/influxdb/` root into its
+    `k8s/` folder. Blocker: the node-exclusion registry and three incident records name their
+    paths, and a move would rewrite those records.
+38. [x] Move the 11 InfluxDB management API modules into `sensors/influxdb/management/` (slice
+        17). No image stages them. Their 6 tests moved with them and lost the old
+        `test_dashboard_probe_` names.
+
 ### Deletion candidates (need our approval)
 
 - The image-archive publisher path: `push_image_from_pod.sh`, `publish_image_archive.sh`,
@@ -287,6 +304,10 @@ the decision it needs.
   `profile/` would hide the standard `profile` module from a script that runs by path. The 8
   documented `python -m` commands in `sensors/CHIRPSTACK.md` now include the workflow folder.
 
+- Slice 17: `dev.tools.move_paths` moved the 11 modules, 6 tests, and one test helper and
+  rewrote 26 files with no `check` line. The `sensors/influxdb/` README now has a code folders
+  section that states why the root modules keep their paths.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -323,4 +344,6 @@ the decision it needs.
   one.
 - Slice 16 changes no image or Mac bundle. The Milesight modules run only as local `python -m`
   commands, and no image list or manifest names them.
+- Slice 17 changes no image or Mac bundle. No image list or manifest names the management
+  modules, and PurpleAir provisioning and `public_api/provision.py` run locally.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

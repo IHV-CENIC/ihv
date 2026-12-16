@@ -19,17 +19,17 @@ from sensors.inventory.inventory_command import (
 from sensors.inventory.inventory_command import (
     build_variable_inventory_command as _build_variable_inventory_command,
 )
-from sensors.influxdb.influxdb_auth import (
+from sensors.influxdb.management.influxdb_auth import (
     INFLUXDB_CREDENTIALS_PATH,
     InfluxRequestContext,
     load_request_context,
 )
-from sensors.influxdb.influxdb_flux import (
+from sensors.influxdb.management.influxdb_flux import (
     api_flux_query as _api_flux_query,
     measurement_names as _measurement_names,
     parse_annotated_csv_values,
 )
-from sensors.influxdb.influxdb_variable_markdown import (
+from sensors.influxdb.management.influxdb_variable_markdown import (
     render_variables_markdown as _render_variables_markdown,
 )
 

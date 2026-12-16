@@ -6,9 +6,9 @@ from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 
-from sensors.influxdb.bucket_authorization import BucketAuthorization
-from sensors.influxdb.influxdb_api import api_get_json, api_json_request
-from sensors.influxdb.influxdb_auth import InfluxRequestContext
+from sensors.influxdb.management.bucket_authorization import BucketAuthorization
+from sensors.influxdb.management.influxdb_api import api_get_json, api_json_request
+from sensors.influxdb.management.influxdb_auth import InfluxRequestContext
 
 
 # The collector accepts a recoverable token whose permissions include the bucket write.

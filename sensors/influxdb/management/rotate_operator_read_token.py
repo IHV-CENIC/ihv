@@ -11,22 +11,22 @@ import sys
 from typing import Any
 from urllib.parse import urlencode
 
-from sensors.influxdb.influxdb_api import (
+from sensors.influxdb.management.influxdb_api import (
     api_empty_request,
     api_get_json,
     api_json_request,
 )
-from sensors.influxdb.influxdb_auth import (
+from sensors.influxdb.management.influxdb_auth import (
     INFLUXDB_CREDENTIALS_PATH,
     InfluxRequestContext,
     load_config,
     load_request_context,
 )
-from sensors.influxdb.influxdb_flux import (
+from sensors.influxdb.management.influxdb_flux import (
     api_flux_query,
     parse_annotated_csv_values,
 )
-from sensors.influxdb.operator_read_token import (
+from sensors.influxdb.management.operator_read_token import (
     OPERATOR_READ_AUTHORIZATION,
     config_with_read_token,
     matching_authorization_ids,

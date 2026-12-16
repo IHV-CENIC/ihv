@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from sensors.inventory import inventory_command
-from sensors.influxdb import influxdb_variables
+from sensors.influxdb.management import influxdb_variables
 from sensors.thingsboard import thingsboard_variables
 
 

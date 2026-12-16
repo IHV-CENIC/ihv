@@ -6,14 +6,14 @@ from urllib.request import Request
 
 import pytest
 
-from sensors.influxdb import (
+from sensors.influxdb.management import (
     influxdb_auth,
     influxdb_bucket_inventory,
     influxdb_flux,
     influxdb_variables,
 )
 from sensors.transport import http_transport
-from tests.support.dashboard_probe_influxdb_support import request_context
+from tests.support.influxdb_management_support import request_context
 from tests.support.http_response_support import FakeHTTPResponse
 
 

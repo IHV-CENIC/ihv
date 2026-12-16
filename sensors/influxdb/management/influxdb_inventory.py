@@ -11,11 +11,13 @@ from sensors.inventory.inventory_command import (
 from sensors.inventory.inventory_command import (
     build_summary_inventory_command as _build_summary_inventory_command,
 )
-from sensors.influxdb.influxdb_bucket_inventory import (
+from sensors.influxdb.management.influxdb_bucket_inventory import (
     collect_inventory as _collect_inventory,
 )
-from sensors.influxdb.influxdb_inventory_summary import print_summary as _print_summary
-from sensors.influxdb.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
+from sensors.influxdb.management.influxdb_inventory_summary import (
+    print_summary as _print_summary,
+)
+from sensors.influxdb.management.influxdb_auth import INFLUXDB_CREDENTIALS_PATH
 
 
 _parser = argparse.ArgumentParser()

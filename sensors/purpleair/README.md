@@ -171,14 +171,15 @@ never writes it to disk.
 The PurpleAir InfluxDB authorization flow has three owners:
 
 - InfluxDB authorization discovery and creation reuse the authenticated request context and
-  JSON transport in `sensors.influxdb.influxdb_auth` and `sensors.influxdb.influxdb_api`.
+  JSON transport in `sensors.influxdb.management.influxdb_auth` and
+  `sensors.influxdb.management.influxdb_api`.
 - `provisioning/influxdb_authorization.py` owns first-match token reuse, token recovery, and
   least-privilege authorization creation. Its public orchestration returns only the token and a
   flag for whether it created one.
-- `sensors.influxdb.bucket_authorization` yields the active PurpleAir copies by description and
-  checks the bucket-write scope of each copy as the caller reads it. PurpleAir reads only the
-  first copy. The operator-read rotation and the public API provisioner share the same type and
-  require an exact single permission.
+- `sensors.influxdb.management.bucket_authorization` yields the active PurpleAir copies by
+  description and checks the bucket-write scope of each copy as the caller reads it. PurpleAir
+  reads only the first copy. The operator-read rotation and the public API provisioner share
+  the same type and require an exact single permission.
 
 `thingsboard_device.py` owns only the PurpleAir device profile and source attributes. Exact
 lookup, idempotent creation, ID/token access, attribute transport, and Public assignment use

@@ -9,10 +9,10 @@ from urllib.request import Request
 
 import pytest
 
-from sensors.influxdb import influxdb_api, influxdb_auth, influxdb_flux
+from sensors.influxdb.management import influxdb_api, influxdb_auth, influxdb_flux
 from sensors.transport import http_transport
 from sensors.transport.service_config import build_ssl_context
-from tests.support.dashboard_probe_influxdb_support import request_context
+from tests.support.influxdb_management_support import request_context
 from tests.support.http_response_support import FakeHTTPResponse
 
 

@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from sensors.influxdb import (
+from sensors.influxdb.management import (
     influxdb_auth,
     influxdb_variable_markdown,
     influxdb_variables,
 )
-from tests.support.dashboard_probe_influxdb_support import request_context
+from tests.support.influxdb_management_support import request_context
 
 
 def test_variable_probe_reuses_one_loaded_request_context(

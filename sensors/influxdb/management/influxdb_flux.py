@@ -7,7 +7,7 @@ import io
 from typing import Any
 from urllib.parse import urlencode
 
-from sensors.influxdb.influxdb_auth import (
+from sensors.influxdb.management.influxdb_auth import (
     InfluxRequestContext,
     organization_query_params,
 )

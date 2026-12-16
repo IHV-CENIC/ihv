@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from sensors.influxdb import (
+from sensors.influxdb.management import (
     influxdb_bucket_inventory,
     influxdb_inventory,
     influxdb_inventory_summary,
 )
-from tests.support.dashboard_probe_influxdb_support import request_context
+from tests.support.influxdb_management_support import request_context
 
 
 def test_bucket_inventory_reuses_one_loaded_request_context(

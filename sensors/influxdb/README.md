@@ -28,3 +28,14 @@ The September 16 monthly-count discrepancy does not reproduce in the bounded Feb
 October 11. The historical cause remains unproven. The
 [disposition](../../tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md)
 retains the original counts, current evidence, and reopening criteria.
+
+## Code folders
+
+The modules at the folder root are the transports and the sensor notebook, export, and CSV
+analysis modules. Several images stage them by path, and the sensor notebooks import them by
+name, so they keep their paths. `management/` holds the InfluxDB management API tools: the
+credential and request helpers, the Flux queries, the bucket inventory, the dashboard
+variables, the bucket authorization type, and the read-token rotation. No image stages
+`management/`, and we run its three commands locally. `runtime/`, `public_api/`, and
+`notebook_generation/` hold the code for their images, and `diagnostics/` holds investigation
+scripts.

@@ -9,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from sensors.influxdb.bucket_authorization import BucketAuthorization
+from sensors.influxdb.management.bucket_authorization import BucketAuthorization
 
 
 OPERATOR_READ_AUTHORIZATION = BucketAuthorization(

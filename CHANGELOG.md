@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16
+
+- The 11 InfluxDB management API modules are in `sensors/influxdb/management/`. The local
+  commands are now `sensors.influxdb.management.influxdb_inventory`, `influxdb_variables`, and
+  `rotate_operator_read_token`. The transports and the notebook modules stay at the root.
+  Images stage them, and the sensor notebooks import them by name.
+
 ## 2026-12-15
 
 - `sensors/chirpstack/milesight/` has four workflow folders: `history/`, `status/`,

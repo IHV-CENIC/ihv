@@ -676,24 +676,24 @@ credentials.
 - `sensors/thingsboard/thingsboard_inventory.py`: redacted access/dashboard collection and
   summary policy, composed by the shared command owner without re-exporting client internals
 
-- `sensors/influxdb/influxdb_auth.py`: credential loading, token-or-session authentication, TLS
-  setup, organization selection, and authenticated request contexts
+- `sensors/influxdb/management/influxdb_auth.py`: credential loading, token-or-session
+  authentication, TLS setup, organization selection, and authenticated request contexts
 
-- `sensors/influxdb/influxdb_api.py`: generic object-shaped JSON and empty-response InfluxDB
-  API requests through `http_transport`, over the repository strict object validator
+- `sensors/influxdb/management/influxdb_api.py`: generic object-shaped JSON and empty-response
+  InfluxDB API requests through `http_transport`, over the repository strict object validator
 
-- `sensors/influxdb/influxdb_flux.py`: allowlisted annotated-CSV Flux-query transport plus
-  shared measurement and response-value extraction for operator inventories
+- `sensors/influxdb/management/influxdb_flux.py`: allowlisted annotated-CSV Flux-query
+  transport plus shared measurement and response-value extraction for operator inventories
 
-- `sensors/influxdb/bucket_authorization.py`: dedicated single-bucket authorization type that
-  builds the creation request, finds active copies by description, and checks contained or
-  exact scope for the PurpleAir, operator-read, and public API token flows
+- `sensors/influxdb/management/bucket_authorization.py`: dedicated single-bucket authorization
+  type that builds the creation request, finds active copies by description, and checks
+  contained or exact scope for the PurpleAir, operator-read, and public API token flows
 
-- `sensors/influxdb/operator_read_token.py` and `rotate_operator_read_token.py`: exact
-  bucket-read authorization policy. They own dry-run-first, rollback-safe local credential
-  rotation and canonical artifact/stdout JSON emission. Every rotation call, the empty write
-  probe too, uses the TLS context of the run. The shared strict-text owner normalizes their
-  decoded URL, organization, bucket, and authorization fields
+- `sensors/influxdb/management/operator_read_token.py` and `rotate_operator_read_token.py`:
+  exact bucket-read authorization policy. They own dry-run-first, rollback-safe local
+  credential rotation and canonical artifact/stdout JSON emission. Every rotation call, the
+  empty write probe too, uses the TLS context of the run. The shared strict-text owner
+  normalizes their decoded URL, organization, bucket, and authorization fields
 
 - [operator-read-token-rollout.json](../../tmp/tasks/sensors/influxdb/evidence/operator-read-token-rollout.json):
   credential-free authorization scope, token-only local installation, fresh-query,
@@ -779,12 +779,12 @@ this deployment. Restored InfluxDB organizations can invalidate an older passwor
 After an InfluxDB credential or restored-organization rotation, update both authentication
 consumers before treating ingestion as recovered:
 
-1. Run `sensors.influxdb.rotate_operator_read_token` first without `--apply`, passing the
-   primary owner token only through `INFLUXDB_ADMIN_TOKEN`. Apply mode creates one `read`
-   permission scoped to the exact `ihv` bucket. It proves a fresh query and requires the server
-   to reject an empty write. It atomically replaces stale session credentials in the ignored
-   mode-`0600` file. It then revokes the superseded dedicated authorization. It never prints or
-   reports either token.
+1. Run `sensors.influxdb.management.rotate_operator_read_token` first without `--apply`,
+   passing the primary owner token only through `INFLUXDB_ADMIN_TOKEN`. Apply mode creates one
+   `read` permission scoped to the exact `ihv` bucket. It proves a fresh query and requires the
+   server to reject an empty write. It atomically replaces stale session credentials in the
+   ignored mode-`0600` file. It then revokes the superseded dedicated authorization. It never
+   prints or reports either token.
 2. Keep the local probe credential and archive write token independent. The current archive
    worker owns Influx delivery, so do not recreate or update per-application direct
    integrations during an operator-read rotation. The guarded
@@ -1506,15 +1506,16 @@ The last redacted live inventory reports are stored at
 `tmp/tasks/sensors/influxdb/evidence/influxdb_inventory.json` and
 `tmp/tasks/sensors/influxdb/evidence/influxdb_variables.json`. The human-readable variable
 inventory checked into this repo is `sensors/influxdb/VARIABLES`, refreshed by
-`sensors/influxdb/influxdb_variables.py`. That complete owner collects live measurements and
-non-system tag inventories. A private schema window binds authenticated context, bucket, and
-range once, with key/value query choice derived from the requested tag. The real
-`influxdb_variable_markdown` adapter retains report rendering. Common JSON/Markdown output and
-the handled-failure lifecycle are shared with the ThingsBoard variable probe through
-`sensors.inventory.inventory_command`. Likewise, `sensors/influxdb/influxdb_inventory.py`
-composes `influxdb_bucket_inventory` for live bucket, measurement, and field collection with
-`influxdb_inventory_summary` for console output, then uses the same command owner for
-configuration parsing, expected failures, and optional canonical JSON output.
+`sensors/influxdb/management/influxdb_variables.py`. That complete owner collects live
+measurements and non-system tag inventories. A private schema window binds authenticated
+context, bucket, and range once, with key/value query choice derived from the requested tag.
+The real `influxdb_variable_markdown` adapter retains report rendering. Common JSON/Markdown
+output and the handled-failure lifecycle are shared with the ThingsBoard variable probe through
+`sensors.inventory.inventory_command`. Likewise,
+`sensors/influxdb/management/influxdb_inventory.py` composes `influxdb_bucket_inventory` for
+live bucket, measurement, and field collection with `influxdb_inventory_summary` for console
+output, then uses the same command owner for configuration parsing, expected failures, and
+optional canonical JSON output.
 
 ### ChirpStack Outage Recovery
 

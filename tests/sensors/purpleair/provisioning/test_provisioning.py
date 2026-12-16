@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from sensors.influxdb.influxdb_auth import InfluxRequestContext
+from sensors.influxdb.management.influxdb_auth import InfluxRequestContext
 from sensors.purpleair import environment, thingsboard_device
 from sensors.purpleair.provisioning import influxdb_authorization
 from sensors.purpleair.provisioning import provision

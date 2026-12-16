@@ -20,7 +20,7 @@ from sensors.dashboard.thingsboard import (
     thingsboard_dashboard_payloads,
     thingsboard_template_payloads,
 )
-from sensors.influxdb import influxdb_api, rotate_operator_read_token
+from sensors.influxdb.management import influxdb_api, rotate_operator_read_token
 from sensors.purpleair import source as purpleair_source
 from sensors.purpleair.atmos41 import comparison_series as atmos41_comparison_series
 from sensors.purpleair.historical import source as historical_source
@@ -133,7 +133,7 @@ REPOSITORY_CANONICAL_JSON_REPORTERS = (
     "sensors/replay/fleet/backfill_thingsboard.py",
     "sensors/replay/dragino_numeric/rebuild_history.py",
     "sensors/replay/primary_device_window.py",
-    "sensors/influxdb/rotate_operator_read_token.py",
+    "sensors/influxdb/management/rotate_operator_read_token.py",
     "sensors/thingsboard/apogee_uv/backfill.py",
     "ingestion/commands/cli.py",
     "ingestion/sensors/backfill_influx.py",
@@ -141,7 +141,7 @@ REPOSITORY_CANONICAL_JSON_REPORTERS = (
 )
 
 REPOSITORY_ARTIFACT_STDOUT_JSON_REPORTERS = (
-    ("sensors/influxdb/rotate_operator_read_token.py", "report"),
+    ("sensors/influxdb/management/rotate_operator_read_token.py", "report"),
     ("ingestion/sensors/backfill_influx.py", "report"),
     ("ingestion/sensors/merge_backfill_reports.py", "output"),
 )

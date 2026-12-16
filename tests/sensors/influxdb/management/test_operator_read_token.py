@@ -9,14 +9,14 @@ import ssl
 
 import pytest
 
-from sensors.influxdb import influxdb_auth, rotate_operator_read_token
-from sensors.influxdb.operator_read_token import (
+from sensors.influxdb.management import influxdb_auth, rotate_operator_read_token
+from sensors.influxdb.management.operator_read_token import (
     OPERATOR_READ_AUTHORIZATION,
     config_with_read_token,
     matching_authorization_ids,
     write_private_config,
 )
-from tests.support.dashboard_probe_influxdb_support import request_context
+from tests.support.influxdb_management_support import request_context
 
 
 def test_operator_read_token_contract_is_exact_and_replaces_stale_session_auth(
@@ -148,7 +148,7 @@ def test_operator_read_token_rollout_proves_least_privilege_and_fresh_readback()
 
     report = json.loads(
         (
-            Path(__file__).parents[3]
+            Path(__file__).parents[4]
             / (
                 "tests/fixtures/operational_evidence/sensors/influxdb/evidence/"
                 "operator-read-token-rollout.json"

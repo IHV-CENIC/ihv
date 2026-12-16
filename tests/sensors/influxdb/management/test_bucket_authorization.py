@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from sensors.influxdb.bucket_authorization import BucketAuthorization
+from sensors.influxdb.management.bucket_authorization import BucketAuthorization
 
 
 READER = BucketAuthorization(description="reader", action="read")

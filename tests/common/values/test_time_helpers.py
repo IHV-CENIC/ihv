@@ -60,7 +60,7 @@ def test_current_utc_report_rendering_has_one_shared_owner() -> None:
 
     duplicate = 'datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")'
     consumers = (
-        "sensors/influxdb/rotate_operator_read_token.py",
+        "sensors/influxdb/management/rotate_operator_read_token.py",
         "sensors/chirpstack/local_archive/install.py",
         "sensors/chirpstack/local_archive/watchdog.py",
         "sensors/thingsboard/audit_public_transport_contract.py",

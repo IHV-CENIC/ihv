@@ -7,7 +7,7 @@ import secrets
 from urllib.request import Request, urlopen
 
 from common.io import kubectl
-from sensors.influxdb.bucket_authorization import BucketAuthorization
+from sensors.influxdb.management.bucket_authorization import BucketAuthorization
 
 NAMESPACE = "nrp-thingsboard"
 SECRET = "ihv-influx-public-read"

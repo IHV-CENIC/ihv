@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sensors.influxdb import influxdb_auth
+from sensors.influxdb.management import influxdb_auth
 
 __all__ = ["request_context"]
 

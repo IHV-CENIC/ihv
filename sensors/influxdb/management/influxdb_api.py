@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sensors.influxdb.influxdb_auth import InfluxRequestContext
+from sensors.influxdb.management.influxdb_auth import InfluxRequestContext
 from sensors.transport.http_transport import open_http_response, request_json
 from common.io.json_helpers import required_json_container as _required_json_container
 

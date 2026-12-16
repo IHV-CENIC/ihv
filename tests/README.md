@@ -210,14 +210,14 @@ family is easier to follow from the notes below than from one row for each part.
 | `ingestion/catalog/live/test_owners.py`                                          | aggregate, dataset, and shared pgSTAC read surfaces                               |
 | `ingestion/catalog/live/test_catalog.py`                                         | live persistence and SQL integration behavior                                     |
 | `ingestion/spatial/test_postgis_boundaries.py`                                   | shared PostGIS GeoJSON and KMZ export boundaries                                  |
-| `sensors/influxdb/test_dashboard_probe_influxdb_transport.py`                    | Influx auth, request context, and REST transport owners                           |
-| `sensors/influxdb/test_dashboard_probe_influxdb_operator_token.py`               | operator read-token scope, rotation, and rollout proof                            |
-| `sensors/influxdb/test_dashboard_probe_influxdb_flux.py`                         | Flux query paths, org validation, and measurement names                           |
-| `sensors/influxdb/test_dashboard_probe_influxdb_buckets.py`                      | bucket inventory, summary rendering, and report command                           |
-| `sensors/influxdb/test_dashboard_probe_influxdb_variables.py`                    | variable inventory, Markdown, and command boundaries                              |
+| `sensors/influxdb/management/test_api_transport.py`                              | Influx auth, request context, and REST transport owners                           |
+| `sensors/influxdb/management/test_operator_read_token.py`                        | operator read-token scope, rotation, and rollout proof                            |
+| `sensors/influxdb/management/test_flux.py`                                       | Flux query paths, org validation, and measurement names                           |
+| `sensors/influxdb/management/test_bucket_inventory.py`                           | bucket inventory, summary rendering, and report command                           |
+| `sensors/influxdb/management/test_variables.py`                                  | variable inventory, Markdown, and command boundaries                              |
 | `sensors/influxdb/test_influx_query_transport.py`                                | shared Flux request execution and CSV stream ownership                            |
 | `sensors/influxdb/test_influx_write_transport.py`                                | shared Influx mutation POST ownership                                             |
-| `sensors/influxdb/test_influx_bucket_authorization.py`                           | shared dedicated bucket-authorization request, match, and scope rules             |
+| `sensors/influxdb/management/test_bucket_authorization.py`                       | shared dedicated bucket-authorization request, match, and scope rules             |
 | `sensors/influxdb/runtime/test_recovery.py`                                      | PostgreSQL bridge state, repair pages, and progress checks                        |
 | `sensors/influxdb/runtime/test_metadata.py`                                      | metadata parsing and stored snapshot validation                                   |
 | `sensors/influxdb/runtime/test_images.py`                                        | runtime packaging, clients, and field mapping                                     |
@@ -571,7 +571,7 @@ coverage does not hide helper ownership behind a test-only reexport layer.
 The InfluxDB probe suites are split further by the owner under test: transport and auth,
 operator read-token rotation, Flux queries, bucket inventory, and variables. They share one
 canonical authenticated request context and the urllib response shape through
-`dashboard_probe_influxdb_support.py`, so base URL and auth-mode expectations stay in step
+`support/influxdb_management_support.py`, so base URL and auth-mode expectations stay in step
 while each file keeps its own owner-specific assertions.
 
 The ThingsBoard probe suites are split the same way: REST transport and login, the
