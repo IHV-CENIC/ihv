@@ -2,8 +2,6 @@
 # primary, and hibernate it again. The mirrors and their settings come from
 # sensors/thingsboard/regional_postgres.py. A test keeps the --cluster list in step with its
 # HIBERNATED_REGIONS.
-# Not applied yet: the pinned failure runtime predates sensors/thingsboard/mirror_refresh.py.
-# Apply this file with the next failure runtime move, which ships the module.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -86,8 +84,8 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      # Two mirrors, each with 45 minutes to catch up and 5 minutes to stop.
-      activeDeadlineSeconds: 7200
+      # Two mirrors, each with 3 hours to catch up and 5 minutes to stop.
+      activeDeadlineSeconds: 22200
       ttlSecondsAfterFinished: 259200
       template:
         metadata:
@@ -136,6 +134,9 @@ spec:
                 - thingsboard-postgres-south-east
                 - --cluster
                 - thingsboard-postgres-pacific
+                # South-East replays a day of WAL from the archive in 1.5 to 2.5 hours.
+                - --ready-timeout-seconds
+                - "10800"
               env:
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"

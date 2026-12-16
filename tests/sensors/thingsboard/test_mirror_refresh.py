@@ -29,6 +29,9 @@ MANIFEST = "sensors/thingsboard/k8s/thingsboard-mirror-refresh.yaml"
 SETTINGS = RefreshSettings(
     ready_timeout_seconds=600, sleep_timeout_seconds=120, poll_seconds=10
 )
+# South-East needed 8,760 seconds to stream on December 15, while West OSDs were down, and
+# 5,318 seconds on December 16. Pacific needed 1,142 and 767 seconds.
+SLOWEST_CATCH_UP_SECONDS = 8760
 
 
 class FakeClock:
@@ -309,7 +312,11 @@ def test_main_needs_at_least_one_mirror(capsys):
 
 
 def test_cronjob_refreshes_each_hibernated_mirror_with_access_to_only_those_clusters():
-    """Run the module for each hibernated mirror with a Role limited to those clusters."""
+    """Run the module for each hibernated mirror with a Role limited to those clusters.
+
+    The wait for each mirror covers the slowest catch-up we measured, and the Job deadline
+    covers that wait and the stop of every mirror in turn.
+    """
 
     documents = manifest_documents(MANIFEST)
     mirrors = ["thingsboard-postgres-" + region for region in HIBERNATED_REGIONS]
@@ -325,17 +332,21 @@ def test_cronjob_refreshes_each_hibernated_mirror_with_access_to_only_those_clus
         "-m",
         "sensors.thingsboard.mirror_refresh",
     ]
-    assert container["args"] == [
-        argument for mirror in mirrors for argument in ("--cluster", mirror)
+    arguments = container["args"]
+    ready_timeout = float(arguments[arguments.index("--ready-timeout-seconds") + 1])
+    assert arguments == [
+        *(argument for mirror in mirrors for argument in ("--cluster", mirror)),
+        "--ready-timeout-seconds",
+        arguments[-1],
     ]
+    assert ready_timeout >= SLOWEST_CATCH_UP_SECONDS
     assert "/ihv-failure-runtime@sha256:" in container["image"]
     assert cronjob["metadata"]["namespace"] == mirror_refresh.NAMESPACE
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
     job = cronjob["spec"]["jobTemplate"]["spec"]
     assert job["backoffLimit"] == 0
-    settings = RefreshSettings()
     assert job["activeDeadlineSeconds"] >= len(mirrors) * (
-        settings.ready_timeout_seconds + settings.sleep_timeout_seconds
+        ready_timeout + RefreshSettings().sleep_timeout_seconds
     )
 
     role = manifest_resource(documents, "Role", "thingsboard-mirror-refresh")

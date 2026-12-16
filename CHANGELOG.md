@@ -2,6 +2,12 @@
 
 ## 2026-12-16
 
+- The CronJob `thingsboard-mirror-refresh` now gives each hibernated mirror 3 hours to stream,
+  and its Job deadline is 22,200 seconds. South-East needed 5,318 seconds on December 16 and
+  8,760 seconds on December 15, so both runs failed at the old 2,700-second wait. The module
+  default stays, so no runtime image changed. A test checks that the wait covers the slowest
+  catch-up that we measured.
+  [Audit](tmp/tasks/dev/alert-audit-1216/README.md#mirror-refresh-timeout)
 - The shared KML style and tree-edit helpers are in `gis/common/`. The field-capture planning
   and the UgCS route boundaries no longer import them from `gis/kmz/`. The Dagster image no
   longer copies `gis/kmz/`, so a KMZ tool edit does not rebuild it. A test now stops one GIS

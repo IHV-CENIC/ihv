@@ -365,9 +365,13 @@ done.
   memory alerts. On December 15 `IHVWorkloadMemoryCritical` fired for the ThingsBoard replica
   `thingsboard-native-postgres-1`. Its working set was 91.6% of the 16 GiB limit, but its RSS
   was 35 MiB and the estimate without active file cache was 6.0%. The September 9 incident kept
-  the critical rule on the full working set. Wait: our choice between the paired Kafka estimate
-  for these containers and the current rule.
-  [Audit](tmp/tasks/dev/alert-audit-1215b/README.md#decision-for-us)
+  the critical rule on the full working set. On December 16 it fired again for that replica, at
+  91.6% and 6.1% without active file. It also fired for `thingsboard-native-kafka-1` from 06:19
+  to 06:23 UTC, at 90.8% with 41% to 46% RSS, because the Kafka exemption covers only the
+  warning. Wait: our choice between the paired Kafka estimate for these containers, and for the
+  critical Kafka alert, and the current rule.
+  [Audit](tmp/tasks/dev/alert-audit-1215b/README.md#decision-for-us),
+  [December 16](tmp/tasks/dev/alert-audit-1216/README.md#alerts-that-recovered-since-the-last-audit)
 
 - [ ] Find why the Splat runtime layer test once saw macOS `._` metadata entries in the layer
       tar. The full suite at `acdc9b70` failed it once, and no later run could reproduce it.
@@ -662,8 +666,13 @@ done.
     so South-East still replays WAL at about 3.6 segments a minute and hibernates when it
     streams.
     [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md#first-run-december-15)
-    South-East streamed and hibernated at 07:07 UTC on December 15. Wait: the next run at 04:40
-    UTC on December 16.
+    South-East streamed and hibernated at 07:07 UTC on December 15. The second run, on December
+    16, timed out on South-East again, with no Ceph outage. South-East streamed after 5,318
+    seconds and hibernated at 06:09 UTC, and Pacific needed 767 seconds. So the CronJob now
+    passes `--ready-timeout-seconds 10800` with a Job deadline of 22,200 seconds, live at 15:33
+    UTC on December 16. Manual Job `thingsboard-mirror-refresh-manual-1216` started at 15:33
+    UTC. [Audit](tmp/tasks/dev/alert-audit-1216/README.md#mirror-refresh-timeout) Wait: the
+    manual Job and the run at 04:40 UTC on December 17.
 
 - [x] Stop the running ThingsBoard Pacific replica and keep its claims as a data mirror. Done
       December 13. We decided that Pacific needs a data mirror for failover and backup, not a
@@ -970,12 +979,15 @@ done.
   shallow families. Commit each slice after its focused tests pass. Run the full suite at the
   end. [Plan](tmp/tasks/dev/simplify-pass-1215/README.md)
 
-- [WAIT] Check the December 16 runs of `qdrant-snapshot-east` at 03:43 UTC and
-  `direct-odm-state-backup-east` at 04:31 UTC. Both failed on December 15 during the West
-  CephFS stall. The snapshot found Qdrant down, because the Qdrant restart took it down seven
-  times while `ihv-mcp` could not mount West CephFS. The ODM backup mounts West CephFS.
-  [Logs](tmp/tasks/dev/pass6-followups-1213/alert-audit-backup/qdrant-snapshot-east-1215.log)
-  Wait: the runs on December 16.
+- [x] Check the December 16 runs of `qdrant-snapshot-east` at 03:43 UTC and
+      `direct-odm-state-backup-east` at 04:31 UTC. Both failed on December 15 during the West
+      CephFS stall. The snapshot found Qdrant down, because the Qdrant restart took it down
+      seven times while `ihv-mcp` could not mount West CephFS. The ODM backup mounts West
+      CephFS.
+      [Logs](tmp/tasks/dev/pass6-followups-1213/alert-audit-backup/qdrant-snapshot-east-1215.log)
+      Done December 16: Jobs `qdrant-snapshot-east-29956543` and
+      `direct-odm-state-backup-east-29956591` both succeeded, and the stale alert of the ODM
+      backup recovered at 04:37 UTC.
 
 - [x] Do the work we approved after the sixth simplify pass: delete the unused urllib3 adapter,
       split `storage/scripts` and the `sensors/influxdb` notebook modules into subfolders,
