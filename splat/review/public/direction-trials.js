@@ -3471,6 +3471,57 @@ export const directionTrials = {
       Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
     },
   },
+  stitchedfull100farholdcentralcap1m4kspz: {
+    bytes: 59400974,
+    label:
+      "Stitched 100 patches · far-camera tiles held · central rows repaired · size cap 1 m · 4k each · SPZ",
+    steps: "100 × 4,000",
+    psnr: null,
+    ssim: null,
+    size: "56.6",
+    description:
+      "The far-camera variant with the central coverage repairs, with every Gaussian wider than 1 m dropped. The cap counts the widest standard deviation in metres after each tile transform. It dropped 2,249 of 3,028,886 owned Gaussians and kept 3,026,637. Look at the streaks beyond the edges and at the ground between the rows.",
+    warning: "Size cap trial · 1 m · compare with the uncapped central repair",
+    overview: {
+      target: [0.1385544922798246, 0.22085406684364267, -0.11635085101960813],
+      p: [1.9034955677834802, -2.250063438861475, 2.142773725625071],
+    },
+    transform: [
+      0.0007084668248782071, 0.010850440086582234, -0.00025775485575713596, 0,
+      -0.010635420204802163, 0.000745555771930558, 0.0021523002900053216, 0,
+      0.0021647920697986114, 0.00011184542261720182, 0.010658404138336406, 0,
+      -1.4901506638007045e-8, 5.219474045678463e-10, 2.4757903127788083e-9, 1,
+    ],
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-16",
+    splatCreatedAt: "2026-12-16T17:43:06Z",
+    file: "data/experiments/stitchedfull100farholdcentralcap1m4kspz-926062d806dc62befae5bcfe1a9af41895e30e56ef3c298c62d55c2c2241893c.spz",
+    parameters:
+      "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · size cap 1 m",
+    reviewViews: [
+      {
+        p: [0.3192307651042938, 0.0887860506772995, -0.06351616233587265],
+        f: [-0.920924961566925, 0.013258159160614014, -0.3895144760608673],
+        label: "Held-out 1",
+      },
+      {
+        p: [0.3889008164405823, 0.11986972391605377, -0.0853361189365387],
+        f: [-0.9188259840011597, 0.1111556887626648, -0.37868624925613403],
+        label: "Held-out 2",
+      },
+      {
+        p: [0.22542433440685272, 0.11461423337459564, -0.06098846718668938],
+        f: [-0.9171296954154968, -0.09010571241378784, -0.38827070593833923],
+        label: "Held-out 3",
+      },
+    ],
+    publication: "experiment",
+    source: "drone",
+    generation: {
+      Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
+    },
+  },
   pdetailblock9controlrepaired4kspz: {
     bytes: 7881354,
     label: "Drone · 3 × 3 block around x004-y016 · 4k each · central rows repaired · SPZ",

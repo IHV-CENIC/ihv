@@ -623,11 +623,16 @@ done.
   in the viewer for review next to the
   [2 m](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailblock9mid12kcap2mspz) and
   [0.5 m](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailblock9mid12kcap05mspz)
-  rows. [Size cap review](../tmp/tasks/splat/viewer-release-1216-sizecap/README.md) We will use
-  the 1 m cap for the next drone composition. The far-hold cohort and the first block tiles
-  used the original central tiles x003-y016 and x003-y017, which keep the seed-point hole of
-  the November 19 diagnosis. With the two November 19 coverage repairs in their place, the
-  central rows of the far-hold SPZ are straight,
+  rows. [Size cap review](../tmp/tasks/splat/viewer-release-1216-sizecap/README.md) With the 1
+  m cap, the full far-hold cohort with the central repairs drops 2,249 of 3,028,886 Gaussians
+  and shows no streaks from the catalog overview. It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farholdcentralcap1m4kspz)
+  for review next to the uncapped central repair.
+  [Far-hold cap review](../tmp/tasks/splat/viewer-release-1216-farholdcap/README.md) Each new
+  drone composition now uses the 1 m cap. The far-hold cohort and the first block tiles used
+  the original central tiles x003-y016 and x003-y017, which keep the seed-point hole of the
+  November 19 diagnosis. With the two November 19 coverage repairs in their place, the central
+  rows of the far-hold SPZ are straight,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farholdcentral4kspz)
   for review. The block trains those two tiles again from the repaired inputs. On the four
   held-out views of x004-y016, only 12% to 52% of the pixels fall inside the trained support.

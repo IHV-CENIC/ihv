@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- The viewer has the full P July 24 far-hold cohort with the central repairs and a 1 m size
+  cap. The cap drops 2,249 of 3,028,886 Gaussians, and the streaks and glows around the field
+  are gone from the catalog overview. No holes open in the field.
+  [Release](tmp/tasks/splat/viewer-release-1216-farholdcap/README.md)
 - Added a check that each module a manifest runs with `python -m` is in its image's source
   list. The check skips a container that loads its modules from a mounted volume.
 - The InfluxDB runtime and s3-mirror images now copy their Python modules to their package
