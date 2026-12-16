@@ -56,7 +56,11 @@ def test_cephfs_cronjobs_keep_scoped_exclusions_and_west_preference() -> None:
         ],
         "ihv-cephfs-free-space-health": [
             ["pas.hart2.net.internet2.edu"],
-            ["prp-gpu-2.t2.ucsd.edu"],
+            [
+                "prp-gpu-2.t2.ucsd.edu",
+                "k8s-haosu-07.sdsc.optiputer.net",
+                "k8s-haosu-03.sdsc.optiputer.net",
+            ],
         ],
     }
     for name, host_groups in excluded_hosts.items():
