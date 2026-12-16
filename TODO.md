@@ -57,17 +57,13 @@ done.
 
 ### Priority
 
-- [WAIT] Decide whether the CNPG `postgres` containers get an active-file estimate in the
-  memory alerts. On December 15 `IHVWorkloadMemoryCritical` fired for the ThingsBoard replica
-  `thingsboard-native-postgres-1`. Its working set was 91.6% of the 16 GiB limit, but its RSS
-  was 35 MiB and the estimate without active file cache was 6.0%. The September 9 incident kept
-  the critical rule on the full working set. On December 16 it fired again for that replica, at
-  91.6% and 6.1% without active file. It also fired for `thingsboard-native-kafka-1` from 06:19
-  to 06:23 UTC, at 90.8% with 41% to 46% RSS, because the Kafka exemption covers only the
-  warning. Wait: our choice between the paired Kafka estimate for these containers, and for the
-  critical Kafka alert, and the current rule.
-  [Audit](tmp/tasks/dev/alert-audit-1215b/README.md#decision-for-us),
-  [December 16](tmp/tasks/dev/alert-audit-1216/README.md#alerts-that-recovered-since-the-last-audit)
+- [x] Decide whether the CNPG `postgres` containers get an active-file estimate in the memory
+      alerts. On December 15 and 16 `IHVWorkloadMemoryCritical` fired for the ThingsBoard
+      replica `thingsboard-native-postgres-1` at 91.6% of its limit, with 6.0% to 6.1% without
+      active file. On December 16 we chose the Kafka estimate for these containers. It clears
+      the warning and the critical alert below 70%. The Kafka critical alert keeps the full
+      working set. The rule went live at 23:25 UTC, and the replica's critical alert cleared.
+      [Change](tmp/tasks/dev/postgres-active-file-1216/README.md)
 
 - [ ] Find why the Splat runtime layer test once saw macOS `._` metadata entries in the layer
       tar. The full suite at `acdc9b70` failed it once, and no later run could reproduce it.

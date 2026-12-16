@@ -2,6 +2,12 @@
 
 ## 2026-12-16
 
+- The memory alerts give every CNPG `postgres` container the Kafka estimate: the working set
+  minus active file cache. A CNPG Pod is a Pod that runs the `bootstrap-controller` init
+  container. The estimate clears the warning and, for CNPG only, the critical alert below 70%.
+  The ThingsBoard replica `thingsboard-native-postgres-1` raised the critical alert on December
+  15 and 16 at 91.6% of its limit, but only 6% was not file cache. The rule went live at 23:25
+  UTC. [Change](tmp/tasks/dev/postgres-active-file-1216/README.md)
 - The Mac Studio Nextcloud chunk scan runs in its own LaunchAgent,
   `com.ihv.nextcloud-temp-audit`, every 5 minutes, and the minute watchdog only reads its last
   verdict. The scan ran inside the watchdog every 6 hours and held back its heartbeat for 173

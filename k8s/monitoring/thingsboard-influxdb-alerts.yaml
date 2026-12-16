@@ -106,41 +106,57 @@ spec:
             /
             max by (namespace, pod, container)
             (kube_pod_container_resource_limits{namespace="nrp-thingsboard", pod="thingsboard-timescaledb-0", container="postgres", resource="memory", unit="byte"} > 0)
+        # Kafka brokers and CNPG instances read their data through the page cache. CNPG
+        # instance Pods run the bootstrap-controller init container. Spilo TimescaleDB Pods
+        # do not, so they keep the full working set.
+        - record: ihv_nrp_thingsboard:active_file_estimate_container:info
+          expr: >-
+            group by (namespace, pod, container)
+            (container_memory_working_set_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!=""})
+            or
+            label_replace(
+              group by (namespace, pod)
+              (kube_pod_init_container_info{namespace=~"ihv-cenic|nrp-thingsboard", container="bootstrap-controller"}),
+              "container", "postgres", "", ""
+            )
         # Pair metrics before aggregating so one scraper cannot supply another's cache.
-        - record: ihv_nrp_thingsboard:kafka_memory_without_active_file:bytes
+        - record: ihv_nrp_thingsboard:memory_without_active_file:bytes
           expr: >-
             (
-              container_memory_working_set_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!="", id!=""}
-              -
-              container_memory_total_active_file_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!="", id!=""}
-            ) >= 0
-            and
-            (
-              timestamp(container_memory_working_set_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!="", id!=""})
-              ==
-              timestamp(container_memory_total_active_file_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!="", id!=""})
+              (
+                container_memory_working_set_bytes{namespace=~"ihv-cenic|nrp-thingsboard", container=~"kafka|postgres", image!="", id!=""}
+                -
+                container_memory_total_active_file_bytes{namespace=~"ihv-cenic|nrp-thingsboard", container=~"kafka|postgres", image!="", id!=""}
+              ) >= 0
+              and
+              (
+                timestamp(container_memory_working_set_bytes{namespace=~"ihv-cenic|nrp-thingsboard", container=~"kafka|postgres", image!="", id!=""})
+                ==
+                timestamp(container_memory_total_active_file_bytes{namespace=~"ihv-cenic|nrp-thingsboard", container=~"kafka|postgres", image!="", id!=""})
+              )
             )
+            and on (namespace, pod, container) ihv_nrp_thingsboard:active_file_estimate_container:info
         # Require one working-set cgroup and valid cache data for every scrape series.
-        - record: ihv_nrp_thingsboard:kafka_memory_without_active_file:ratio
+        - record: ihv_nrp_thingsboard:memory_without_active_file:ratio
           expr: >-
             (
               max by (namespace, pod, container)
-              (ihv_nrp_thingsboard:kafka_memory_without_active_file:bytes)
+              (ihv_nrp_thingsboard:memory_without_active_file:bytes)
               /
               max by (namespace, pod, container)
-              (kube_pod_container_resource_limits{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", resource="memory", unit="byte"} > 0)
+              (kube_pod_container_resource_limits{namespace=~"ihv-cenic|nrp-thingsboard", container=~"kafka|postgres", resource="memory", unit="byte"} > 0)
             )
             and on (namespace, pod, container)
             (
               count by (namespace, pod, container)
               (group by (namespace, pod, container, id)
-                (container_memory_working_set_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!=""})) == 1
+                (container_memory_working_set_bytes{namespace=~"ihv-cenic|nrp-thingsboard", container=~"kafka|postgres", image!=""})) == 1
             )
             unless on (namespace, pod, container)
             (
-              container_memory_working_set_bytes{namespace="nrp-thingsboard", pod=~"thingsboard-native-kafka-[0-9]+", container="kafka", image!=""}
+              container_memory_working_set_bytes{namespace=~"ihv-cenic|nrp-thingsboard", container=~"kafka|postgres", image!=""}
               unless
-              ihv_nrp_thingsboard:kafka_memory_without_active_file:bytes
+              ihv_nrp_thingsboard:memory_without_active_file:bytes
             )
         - alert: IHVWorkloadMemoryWarning
           expr: >-
@@ -151,7 +167,7 @@ spec:
             (
               ihv_nrp_thingsboard:timescaledb_memory_without_active_file:ratio < 0.70
               or
-              ihv_nrp_thingsboard:kafka_memory_without_active_file:ratio < 0.70
+              ihv_nrp_thingsboard:memory_without_active_file:ratio < 0.70
             )
           for: 5m
           labels:
@@ -163,8 +179,14 @@ spec:
             description: >-
               {{ $labels.pod }}/{{ $labels.container }} has used {{ humanizePercentage $value }}
               of its memory limit for five minutes.
+        # CNPG file cache filled 91.6% of a 16 GiB limit on 2026-12-15 with 35 MiB RSS. The
+        # estimate clears an alert only below the warning threshold, so no band goes silent.
+        # Kafka and TimescaleDB keep the full working set here.
         - alert: IHVWorkloadMemoryCritical
-          expr: ihv_nrp_thingsboard:container_memory_limit_utilization:ratio >= 0.85
+          expr: >-
+            ihv_nrp_thingsboard:container_memory_limit_utilization:ratio >= 0.85
+            unless on (namespace, pod, container)
+            ihv_nrp_thingsboard:memory_without_active_file:ratio{container="postgres"} < 0.70
           for: 2m
           labels:
             runbook: ihv-monitoring

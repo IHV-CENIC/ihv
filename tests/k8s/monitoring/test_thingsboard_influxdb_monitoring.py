@@ -163,7 +163,11 @@ def test_every_alert_has_routing_labels_and_operator_context() -> None:
 
 
 def test_cache_backed_memory_warning_with_real_prometheus(tmp_path: Path) -> None:
-    """Replay cache growth and preserve pressure and missing-metric alerts."""
+    """Replay cache growth and preserve pressure and missing-metric alerts.
+
+    Kafka and CNPG use one paired estimate. It clears the warning for both, and the
+    critical alert only for CNPG. Spilo TimescaleDB standbys keep the full working set.
+    """
     import shutil
     import subprocess
 
@@ -179,6 +183,9 @@ def test_cache_backed_memory_warning_with_real_prometheus(tmp_path: Path) -> Non
     )
     database = "thingsboard-timescaledb-0"
     broker = "thingsboard-native-kafka-1"
+    # CNPG instance Pods run the bootstrap-controller init container. Spilo Pods do not.
+    replica = "thingsboard-native-postgres-1"
+    standby = "thingsboard-timescaledb-east-0"
     cases = [
         ("database cache", database, "postgres", [(0, "a", 6132244480, 4249366528)], 0, 0),
         ("database pressure", database, "postgres", [(0, "a", 6500000000, 100000000)], 1, 0),
@@ -251,13 +258,50 @@ def test_cache_backed_memory_warning_with_real_prometheus(tmp_path: Path) -> Non
             0,
         ),
         ("critical Kafka cache", broker, "kafka", [(0, "a", 2900000000, 950000000)], 0, 1),
+        ("CNPG cache", replica, "postgres", [(0, "a", 6500000000, 4000000000)], 0, 0),
+        ("CNPG pressure", replica, "postgres", [(0, "a", 6500000000, 100000000)], 1, 0),
+        # December 15: 91.6% of the limit, nearly all of it active file cache.
         (
-            "other workload",
-            "thingsboard-native-postgres-0",
+            "critical CNPG cache",
+            replica,
+            "postgres",
+            [(0, "a", 7870000000, 7330000000)],
+            0,
+            0,
+        ),
+        (
+            "critical CNPG pressure",
+            replica,
+            "postgres",
+            [(0, "a", 7870000000, 100000000)],
+            0,
+            1,
+        ),
+        ("critical CNPG no cache", replica, "postgres", [(0, "a", 7870000000, None)], 0, 1),
+        # The estimate clears an alert only below the warning threshold, so no band is silent.
+        (
+            "critical CNPG estimate in the warning band",
+            replica,
+            "postgres",
+            [(0, "a", 7870000000, 1500000000)],
+            0,
+            1,
+        ),
+        (
+            "Spilo standby cache",
+            standby,
             "postgres",
             [(0, "a", 6500000000, 4000000000)],
             1,
             0,
+        ),
+        (
+            "critical Spilo standby cache",
+            standby,
+            "postgres",
+            [(0, "a", 7870000000, 7330000000)],
+            0,
+            1,
         ),
     ]
     tests = []
@@ -286,6 +330,16 @@ def test_cache_backed_memory_warning_with_real_prometheus(tmp_path: Path) -> Non
                 "values": f"{request * 2**30}+0x12",
             },
         ]
+        if pod == replica:
+            series.append(
+                {
+                    "series": (
+                        'kube_pod_init_container_info{namespace="nrp-thingsboard",'
+                        f'pod="{pod}",container="bootstrap-controller"}}'
+                    ),
+                    "values": "1+0x12",
+                }
+            )
         for cgroup, source, working_set, active_file in samples:
             cgroup_labels = f'{labels},image="{container}",id="/{cgroup}",job="{source}"'
             for metric, value in (

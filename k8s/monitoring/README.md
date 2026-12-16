@@ -40,11 +40,14 @@ keeps PostgreSQL shared memory in the estimate. A missing active-file metric ret
 original warning. The 85% critical rule and OOM rules still use their original signals. See the
 [2026-09-09 incident](incidents/2026-09-09-memory-deadman.md) for the measured values.
 
-For the native ThingsBoard Kafka brokers, the warning checks the working set minus active file
-cache. It suppresses a warning below 70% only when one cgroup supplies matching samples from
-every working-set scrape source. Missing, stale, or inconsistent cache data and overlapping
-cgroups leave the original warning eligible. The critical and OOM rules keep their original
-signals.
+The native ThingsBoard Kafka brokers and every CNPG `postgres` container use one estimate: the
+working set minus active file cache. CNPG instance Pods are the Pods that run the
+`bootstrap-controller` init container, so Spilo TimescaleDB Pods do not get it. The estimate
+counts only when one cgroup supplies matching samples from every working-set scrape source.
+Missing, stale, or inconsistent cache data and overlapping cgroups leave the original alerts
+eligible. An estimate below 70% suppresses the warning for both, and the 85% critical alert for
+CNPG only. On December 15, 2026 a CNPG replica's file cache filled 91.6% of its limit with 35
+MiB RSS. The Kafka critical alert and the OOM rules keep their original signals.
 
 Run the memory regression with `promtool` on `PATH`:
 
