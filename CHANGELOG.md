@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- The seventh simplify/docs pass stopped after 21 slices, because the candidates ran out. The
+  closing full main suite passed 8,980 tests on a rerun, and the Dagster suite passed 309. The
+  first run failed the three Splat runtime layer tests on one worker, and their priority TODO
+  item keeps the failure. [Plan](tmp/tasks/dev/simplify-pass-1215/README.md)
 - The ChirpStack application integration syncs are in `sensors/chirpstack/integrations/`. The
   local commands are now `sensors.chirpstack.integrations.sync_postgres_http_integration` and
   `sync_influxdb_integration_token`. The `sensors/README.md` folder table names the new

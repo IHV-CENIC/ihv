@@ -354,6 +354,27 @@ the decision it needs.
   contract tests in `tests/dev` and two false positives from `import x as y` lines. A docs
   drift scan found no module name or path in the Markdown that fails to resolve.
 
+## Closeout
+
+We stopped after 21 slices, because the candidates ran out. Each remaining flat folder is
+pinned in place by an image list, a manifest command, a Mac bundle, or the saved sensor
+notebooks (candidates 20, 21, 35 to 37, 41, and 43), or it is one coherent role folder. Three
+candidates wait for our decision: 6 (one build flow, which rebuilds every image once), 16
+(package paths in the flat-copy images), and 20 (the backup watchdog move, which needs a Mac
+redeploy). The deletion candidates also wait for our approval.
+
+Most slices gave a flat folder role packages: `intake/`, `sorter/`, `review/`, `spatial/`, the
+Field Capture service, the sensor reconciliation, the Milesight workflows, the InfluxDB
+management tools, and the ChirpStack integrations. Slice 8 made every import absolute, so the
+move tool can rewrite each one. Slices 15, 16, and 19 turned folder rules into direction tests
+that find their folders on disk.
+
+The closing full main suite at `9e38a80f` passed 8,977 tests, skipped 9, and failed 3. The 3
+failures are the runtime layer test that sees macOS `._` entries only under full-suite load,
+and its priority TODO item owns them. [Evidence](../runtime-layer-appledouble-1215/README.md) A
+rerun at the same commit passed all 8,980 tests and skipped 9. The Dagster suite passed all 309
+tests.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other

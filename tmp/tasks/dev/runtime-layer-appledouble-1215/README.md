@@ -27,3 +27,14 @@ a slice worktree. Three tests failed. The output that we kept names two of them,
 `test_runtime_layer_replaces_only_the_contents_of_its_output_folder`. We kept no failure text.
 The next full run in the same worktree passed all 8,966 tests, and a folder run of
 `tests/splat/images` with 8 workers passed. The failure comes only with full-suite load.
+
+It failed a third time on December 16 at commit `9e38a80f`, in the closing full main-suite run
+of the seventh simplify pass. The same three tests failed, and each layer tar held `._` entries
+with a `com.apple.provenance` attribute. All three failures ran on one xdist worker, `gw4`. The
+other 8,977 tests passed. The three tests passed alone and with 8 workers right after the run.
+[Failure](failure-9e38a80f.log)
+
+One worker that fails every runtime layer test points at state in that worker process, not at
+the stager or the source files. A test that ran earlier on the same worker can leave that
+state. Next step: on the next failure, read the order of the tests on the failing worker, for
+example from `--report-log`, and list the stager output attributes with `xattr -lr`.
