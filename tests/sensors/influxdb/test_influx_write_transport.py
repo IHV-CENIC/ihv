@@ -183,7 +183,7 @@ def test_all_line_write_consumers_use_the_direct_transport_owner() -> None:
     )
     endpoint_owners = (
         "sensors/replay/atmos41/backfill_influx.py",
-        "sensors/chirpstack/sync_influxdb_integration_token.py",
+        "sensors/chirpstack/integrations/sync_influxdb_integration_token.py",
         "sensors/purpleair/influxdb_sink.py",
     )
     for relative_path in (*bucket_writers, *endpoint_owners):

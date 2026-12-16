@@ -242,7 +242,7 @@ family is easier to follow from the notes below than from one row for each part.
 | `sensors/chirpstack/local_archive/test_watchdog_checks.py`                       | restart, disk, and Nextcloud audits                                               |
 | `sensors/chirpstack/local_archive/test_watchdog_state.py`                        | upload deadlines, backup receipts, and checksum audits                            |
 | `sensors/chirpstack/local_archive/test_watchdog_runtime.py`                      | watchdog command, heartbeat, and LaunchAgent contracts                            |
-| `sensors/chirpstack/test_influx_token_sync.py`                                   | integration command, policy, mutation, and rollback                               |
+| `sensors/chirpstack/integrations/test_influx_token_sync.py`                      | integration command, policy, mutation, and rollback                               |
 | `sensors/chirpstack/milesight/dr2_pilot/test_dr2_pilot.py`                       | DR2 profile, rollback, and ADR plugin contracts                                   |
 | `sensors/chirpstack/test_concurrent_targets.py`                                  | shared concurrent fleet result collection                                         |
 | `sensors/chirpstack/test_retained_uplinks.py`                                    | shared retained-uplink selection and ordering                                     |

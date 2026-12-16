@@ -10,9 +10,11 @@ from sensors.inventory.apogee_uv_contract import (
     THINGSBOARD_DEVICE_NAME,
     UV_FIELD,
 )
-from sensors.chirpstack.application_integrations import ChirpStackIntegrationClient
+from sensors.chirpstack.integrations.application_integrations import (
+    ChirpStackIntegrationClient,
+)
 from sensors.chirpstack.client import ChirpStackSettings
-from sensors.chirpstack.sync_influxdb_integration_token import probe_v2_token
+from sensors.chirpstack.integrations.sync_influxdb_integration_token import probe_v2_token
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
 from sensors.thingsboard.thingsboard_entities import entity_id_from_item
 from sensors.thingsboard.thingsboard_transport import session_request

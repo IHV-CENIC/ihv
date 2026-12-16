@@ -195,6 +195,13 @@ the decision it needs.
         `kml_tree_mutations` from it. The Dagster image no longer copies `gis/kmz/`, and the
         GIS direction test now keeps each command folder to itself.
 
+41. [SKIP] Split `vision/scripts/` into CVAT and SAM3 folders. Blocker: the folder is the
+    vision operator command folder, and the runbooks name its shell commands by path. The SAM3
+    trial scripts stay by our decision.
+42. [x] Move the four ChirpStack application integration modules into
+        `sensors/chirpstack/integrations/` (slice 20). The sensors folder table now names
+        `milesight/`, `integrations/`, and `influxdb/management/`.
+
 ### Deletion candidates (need our approval)
 
 - The image-archive publisher path: `push_image_from_pod.sh`, `publish_image_archive.sh`,
@@ -328,6 +335,12 @@ the decision it needs.
   GIS direction test now finds its command folders on disk, so it also checks `gis.planning`. A
   probe import of `gis.kmz` in `gis/ugcs/route_points.py` made it fail.
 
+- Slice 20: `dev.tools.move_paths` moved the 4 modules and 1 test and rewrote 14 files with no
+  `check` line. Three operational evidence files use `application_integrations` in JSON keys,
+  and the tool left them unchanged. A scan for modules that two sibling folders import found
+  only layer dependencies, such as `sensors/thingsboard` transports and `ingestion/spatial`, so
+  slice 19 was the only sideways case.
+
 ## Images and Mac bundles with changed code
 
 - s3-mirror (slice 3): the image copies the new `shared_media_records.py` next to the other
@@ -369,4 +382,6 @@ the decision it needs.
 - Dagster (slice 19): the image no longer copies `gis/kmz/` and copies the two helpers in
   `gis/common/`. Its build check now tests for `gis/common/kml_tree_mutations.py`. The runs
   stay the same, so the image needs no rebuild before its next routine one.
+- Slice 20 changes no image or Mac bundle. No image list names the integration modules, and
+  their two commands run locally.
 - No Mac bundle: slice 1 keeps the installed Mac files the same, so the Mac needs no reinstall.

@@ -419,9 +419,10 @@ credentials.
   and `dragino-codec-safety-rollout.json`: credential-free complete-profile rollback state,
   exact assignments, live-derived decoder samples, and verified four-profile safety hashes
 
-- `sensors/chirpstack/sync_postgres_http_integration.py`: preflighted, rollback-safe JSON HTTP
-  integration policy bound directly to the shared synchronization command and application
-  transport, with exact post-apply reread and no token material in reports
+- `sensors/chirpstack/integrations/sync_postgres_http_integration.py`: preflighted,
+  rollback-safe JSON HTTP integration policy bound directly to the shared synchronization
+  command and application transport, with exact post-apply reread and no token material in
+  reports
 
 - [postgres-sensor-backfill.json](../../tmp/tasks/sensors/chirpstack/evidence/postgres-sensor-backfill.json)
   and `postgres-sensor-rollout.json`: credential-free source/target history parity and
@@ -788,8 +789,8 @@ consumers before treating ingestion as recovered:
 2. Keep the local probe credential and archive write token independent. The current archive
    worker owns Influx delivery, so do not recreate or update per-application direct
    integrations during an operator-read rotation. The guarded
-   `sensors.chirpstack.sync_influxdb_integration_token` command is retained only for a planned
-   direct-integration rollback. Dashboard collectors and recovery commands share
+   `sensors.chirpstack.integrations.sync_influxdb_integration_token` command is retained only
+   for a planned direct-integration rollback. Dashboard collectors and recovery commands share
    `sensors.influxdb.write_transport` for InfluxDB token policy, media-type policy, and the
    `/api/v2/write` endpoint shape over the canonical dashboard HTTP transport. A caller can
    pass a TLS context for an endpoint with a private CA. Its `write_bucket_lines` also owns the

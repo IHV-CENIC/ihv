@@ -195,7 +195,7 @@ def test_exact_environment_consumers_use_the_shared_owner() -> None:
     """Retire command-local secret and DSN requirement helpers."""
 
     consumers = (
-        Path("sensors/chirpstack/application_integration_command.py"),
+        Path("sensors/chirpstack/integrations/application_integration_command.py"),
         Path("sensors/chirpstack/local_archive/mqtt_archive.py"),
         Path("sensors/chirpstack/local_archive/status.py"),
         Path("sensors/reconciliation/sensor_store_reconciliation_job.py"),

@@ -12,13 +12,15 @@ from typing import Any
 import grpc
 from chirpstack_api.api import application_pb2
 
-from sensors.chirpstack.application_integration_command import (
+from sensors.chirpstack.integrations.application_integration_command import (
     add_integration_sync_arguments as _add_integration_sync_arguments,
 )
-from sensors.chirpstack.application_integration_command import (
+from sensors.chirpstack.integrations.application_integration_command import (
     run_integration_sync_command as _run_integration_sync_command,
 )
-from sensors.chirpstack.application_integrations import ChirpStackIntegrationClient
+from sensors.chirpstack.integrations.application_integrations import (
+    ChirpStackIntegrationClient,
+)
 from sensors.influxdb.write_transport import post_line_protocol
 
 

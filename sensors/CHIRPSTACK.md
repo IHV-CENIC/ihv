@@ -62,8 +62,8 @@ preflight returns HTTP 204, it synchronizes and rereads all applications:
 
 ```bash
 export SENSOR_INGESTION_TOKEN='<same value as the Kubernetes Secret>'
-./.venv/bin/python -m sensors.chirpstack.sync_postgres_http_integration
-./.venv/bin/python -m sensors.chirpstack.sync_postgres_http_integration --apply
+./.venv/bin/python -m sensors.chirpstack.integrations.sync_postgres_http_integration
+./.venv/bin/python -m sensors.chirpstack.integrations.sync_postgres_http_integration --apply
 unset SENSOR_INGESTION_TOKEN
 ```
 
@@ -830,8 +830,8 @@ across all applications:
 
 ```bash
 export CHIRPSTACK_INFLUXDB_TOKEN='use-the-team-secret-store-value'
-PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.sync_influxdb_integration_token
-PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.sync_influxdb_integration_token --apply
+PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.integrations.sync_influxdb_integration_token
+PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.integrations.sync_influxdb_integration_token --apply
 unset CHIRPSTACK_INFLUXDB_TOKEN
 ```
 
@@ -983,7 +983,9 @@ all seven active profile codecs. This does not add an undocumented SE0X history 
 ## Code Map
 
 The shared transport, event, history, and codec modules stay at the top of
-`sensors/chirpstack/`. The Milesight and EM500 device modules, their audits and probes, and the
+`sensors/chirpstack/`. The two application integration syncs, their command runner, and their
+client are in `integrations/`. The syncs set the PostgreSQL HTTP integration and the InfluxDB
+integration token. The Milesight and EM500 device modules, their audits and probes, and the
 pinned EM500 decoder are in `milesight/`. `milesight/` imports the shared modules, and no
 shared module imports `milesight/`. The Dragino modules stay at the top, because the local
 archive image stages them by path.
@@ -1086,20 +1088,21 @@ direction.
   canonical ChirpStack telemetry field shared by runtime auditing and historical replay.
 - `sensors/chirpstack/client.py` owns authenticated settings plus shared application, device,
   tenant, queue, and event transport construction.
-- `sensors/chirpstack/application_integrations.py` owns authenticated tenant application and
-  integration-kind traversal, filtered InfluxDB and HTTP detail inventories, and all
-  integration mutation requests. Runtime probes, audits, backfills, and synchronizers import
-  this direct owner without generic-client compatibility exports.
-- `sensors/chirpstack/application_integration_command.py` owns the synchronizers' shared
-  dry-run arguments, fresh command-specific parser construction, authenticated client
+- `sensors/chirpstack/integrations/application_integrations.py` owns authenticated tenant
+  application and integration-kind traversal, filtered InfluxDB and HTTP detail inventories,
+  and all integration mutation requests. Runtime probes, audits, backfills, and synchronizers
+  import this direct owner without generic-client compatibility exports.
+- `sensors/chirpstack/integrations/application_integration_command.py` owns the synchronizers'
+  shared dry-run arguments, fresh command-specific parser construction, authenticated client
   construction, handled operator errors, and canonical JSON reporting. Exact secret lookup uses
   the repository-wide `common.config.environment` owner. Both protocol commands bind their
   parser and synchronization policy directly to this lifecycle without local command wrappers.
-- `sensors/chirpstack/sync_influxdb_integration_token.py` owns preflighted, all-application
-  InfluxDB v2 token replacement, post-apply authentication checks, and rollback policy.
-- `sensors/chirpstack/sync_postgres_http_integration.py` owns HTTPS preflight, desired JSON
-  integration construction, exact post-apply reread policy, and rollback without serializing
-  the dedicated Bearer token.
+- `sensors/chirpstack/integrations/sync_influxdb_integration_token.py` owns preflighted,
+  all-application InfluxDB v2 token replacement, post-apply authentication checks, and rollback
+  policy.
+- `sensors/chirpstack/integrations/sync_postgres_http_integration.py` owns HTTPS preflight,
+  desired JSON integration construction, exact post-apply reread policy, and rollback without
+  serializing the dedicated Bearer token.
 - `sensors/chirpstack/local_archive/` owns the native integration configuration patch, exact
   application MQTT envelopes, opaque gateway receipts, local archive schema, durable delivery
   ledger, timestamp-safe sink payloads over repository-wide value-preserving finite-number

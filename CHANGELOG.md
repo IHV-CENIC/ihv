@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+- The ChirpStack application integration syncs are in `sensors/chirpstack/integrations/`. The
+  local commands are now `sensors.chirpstack.integrations.sync_postgres_http_integration` and
+  `sync_influxdb_integration_token`. The `sensors/README.md` folder table names the new
+  Milesight, integration, and InfluxDB management folders.
 - The CronJob `thingsboard-mirror-refresh` now gives each hibernated mirror 3 hours to stream,
   and its Job deadline is 22,200 seconds. South-East needed 5,318 seconds on December 16 and
   8,760 seconds on December 15, so both runs failed at the old 2,700-second wait. The module

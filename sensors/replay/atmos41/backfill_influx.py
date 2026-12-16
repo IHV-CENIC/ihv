@@ -25,7 +25,9 @@ from urllib.parse import urlencode
 
 import grpc
 
-from sensors.chirpstack.application_integrations import ChirpStackIntegrationClient
+from sensors.chirpstack.integrations.application_integrations import (
+    ChirpStackIntegrationClient,
+)
 from sensors.chirpstack.client import load_settings
 from sensors.replay.atmos41 import payload_plan as plan
 from sensors.influxdb.write_transport import post_line_protocol

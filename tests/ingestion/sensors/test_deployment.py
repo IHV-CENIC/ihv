@@ -9,8 +9,10 @@ import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
-from sensors.chirpstack import sync_postgres_http_integration as integration_sync
-from sensors.chirpstack.application_integrations import ChirpStackIntegrationClient
+from sensors.chirpstack.integrations import sync_postgres_http_integration as integration_sync
+from sensors.chirpstack.integrations.application_integrations import (
+    ChirpStackIntegrationClient,
+)
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.sensor_ingestion_support import REPO_ROOT
 

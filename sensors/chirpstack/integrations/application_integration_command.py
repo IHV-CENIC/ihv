@@ -14,7 +14,9 @@ from typing import Any
 
 import grpc
 
-from sensors.chirpstack.application_integrations import ChirpStackIntegrationClient
+from sensors.chirpstack.integrations.application_integrations import (
+    ChirpStackIntegrationClient,
+)
 from sensors.chirpstack.client import load_settings
 from common.config.environment import required_raw_env
 from common.io.json_helpers import run_json_report_command
