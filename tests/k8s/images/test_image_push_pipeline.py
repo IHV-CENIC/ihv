@@ -327,7 +327,7 @@ def test_reused_dagster_image_requires_native_import_check(tmp_path, monkeypatch
     prepared = pipeline.PreparedImage(image, tmp_path / "context.tgz", "b" * 64)
     report = tmp_path / "r.json"
     immutable = f"registry.example/tenant/{image.name}@{digest}"
-    script = "ingestion/dagster/verify_dagster_image_in_k8s.sh"
+    script = "ingestion/deploy/dagster/verify_dagster_image_in_k8s.sh"
     monkeypatch.setenv("REGISTRY_REPO", "registry.example/tenant")
     monkeypatch.setattr(pipeline, "registry_digest", lambda reference: digest)
     verified = []
@@ -378,7 +378,7 @@ def test_absent_content_tag_builds_and_requires_readback(tmp_path, monkeypatch):
     assert env["TAG"] == "inputs-" + "b" * 64
     assert env["WAIT_FOR_COMPLETION"] == "1"
     assert env["BUILD_CONTEXT_UPLOAD_MODE"] == "local"
-    assert env["DOCKERFILE"] == "ingestion/sorter/k8s/Dockerfile.sort-unsorted"
+    assert env["DOCKERFILE"] == "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted"
     assert "BUILD_CONTEXT_OUTPUT" not in env
     assert env["BUILD_CONTEXT_INPUT"] == str(tmp_path / "context.tgz")
 

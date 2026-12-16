@@ -310,7 +310,7 @@
     "dtn-sp.testbeds.rnp.br": {
       "reason": "Retain after December 15 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -329,7 +329,7 @@
     "gpu-17.nrp.mghpcc.org": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -348,7 +348,7 @@
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "mcp/k8s/reference-ingest-cronjob.yaml",
         "vision/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/incidents/2026-09-13-alert-investigation.md",
@@ -391,7 +391,7 @@
     "hpc-nrp-g1.nmsu.edu": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -408,7 +408,7 @@
     "k8s-a100-01.suncorridor.org": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -445,7 +445,7 @@
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "vision/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -520,7 +520,7 @@
     "msu-nrp.aglt2.org": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -537,7 +537,7 @@
     "nautilus-ext-gpu01.fullerton.edu": {
       "reason": "Retain after December 15 review. The node carried an NRP issue taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -561,7 +561,7 @@
     "nautilus-it-gpu05.fullerton.edu": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -580,7 +580,7 @@
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. Three November 19 CVAT backup failures share this placement. Hold the affected backups pending a successful workload control on this node.",
       "evidence": [
         "tmp/tasks/k8s/stack-recovery-20261119/historical-pod-metrics.json",
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -619,7 +619,7 @@
     "nrp-c11.nysernet.org": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -636,7 +636,7 @@
     "nrp-c17.nysernet.org": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
@@ -669,7 +669,7 @@
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "sensors/purpleair/k8s/purpleair-sync.yaml",
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "vision/k8s/cvat-import-worker-autoscaler.yaml",
         "storage/k8s/s3-to-cephfs-cronjob.yaml",
         "k8s/monitoring/README.md",
@@ -693,7 +693,7 @@
     "pas.loui.net.internet2.edu": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, The dependency probe exceeded its 180-second deadline. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -710,7 +710,7 @@
     "ren-gp-argo-01.madren.org": {
       "reason": "Retain after December 3 review. No copy of the held workloads runs without side effects. On November 17, Dagster dependency imports and database DNS passed. Original full workload qualification remains incomplete. The linked per-node record preserves prior reasons and current evidence. The live JupyterHub hub also excluded this node with no recorded cause. The jupyterhub-hub profile keeps that hold from December 3 until a hub workload check passes on this node.",
       "evidence": [
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
         "tmp/tasks/k8s/monitoring/evidence/2026-09-17-node-exclusion-review.json",
         "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
@@ -730,7 +730,7 @@
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "vision/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/incidents/2026-09-11-alert-recovery.md",
         "k8s/monitoring/README.md",
@@ -754,7 +754,7 @@
       "evidence": [
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/prometheus-email-bridge.yaml",
-        "ingestion/dagster/k8s/dagster.yaml",
+        "ingestion/deploy/dagster/k8s/dagster.yaml",
         "vision/k8s/cvat-import-worker-autoscaler.yaml",
         "k8s/monitoring/README.md",
         "k8s/monitoring/incidents/2026-09-17-node-exclusion-review.md",
@@ -1288,8 +1288,8 @@
     "k8s/monitoring/prometheus-alert-digest.yaml",
     "sensors/purpleair/k8s/purpleair-sync.yaml",
     "sensors/thingsboard/k8s/native/01-coordination.yaml",
-    "ingestion/dagster/k8s/dagster.yaml",
-    "ingestion/dagster/k8s/dagster-run-pod-health.yaml",
+    "ingestion/deploy/dagster/k8s/dagster.yaml",
+    "ingestion/deploy/dagster/k8s/dagster-run-pod-health.yaml",
     "ingestion/sensors/k8s/sensor-ingestion.yaml",
     "storage/k8s/s3-to-cephfs-cronjob.yaml",
     "storage/k8s/west-shared-media-stage.job.yaml",

@@ -67,7 +67,7 @@ other changes.
 | Deployment  | `cvat-serverless-gateway`          | 0.500 |        512 | 1 replica  | `vision/k8s/cvat-serverless-gateway.yaml`                   |
 | Deployment  | `hub`                              |     1 |       1024 | 1 replica  | `notebooks/k8s/config.yaml`                                 |
 | Deployment  | `ihv-cephfs-webdav`                | 0.500 |        512 | 1 replica  | `storage/k8s/cephfs-webdav.yaml`                            |
-| Deployment  | `ihv-dagster-webdav`               | 0.500 |        512 | 1 replica  | `ingestion/dagster/k8s/dagster-pvc-webdav.yaml`             |
+| Deployment  | `ihv-dagster-webdav`               | 0.500 |        512 | 1 replica  | `ingestion/deploy/dagster/k8s/dagster-pvc-webdav.yaml`      |
 | Deployment  | `map-better-auth`                  | 0.420 |        448 | 1 replica  | `map/k8s/better-auth.yaml`                                  |
 | Deployment  | `map-field-capture-api`            |     1 |       1024 | 1 replica  | `map/k8s/field-capture.yaml`                                |
 | Deployment  | `map-frontend`                     | 0.250 |        256 | 1 replica  | `map/k8s/map-frontend.yaml`                                 |
@@ -78,15 +78,15 @@ other changes.
 | CronJob     | `cephfs-webdav-restart`            | 0.500 |        512 | scheduled  | `storage/k8s/cephfs-webdav-restart.yaml`                    |
 | CronJob     | `cvat-import-worker-autoscaler`    | 0.050 |         64 | scheduled  | `vision/k8s/cvat-import-worker-autoscaler.yaml`             |
 | CronJob     | `cvat-postgres-tls-health`         | 0.100 |        128 | scheduled  | `vision/k8s/cvat-postgres-tls-health.yaml`                  |
-| CronJob     | `dagster-webdav-restart`           | 0.500 |        512 | scheduled  | `ingestion/dagster/k8s/dagster-webdav-restart.yaml`         |
+| CronJob     | `dagster-webdav-restart`           | 0.500 |        512 | scheduled  | `ingestion/deploy/dagster/k8s/dagster-webdav-restart.yaml`  |
 | CronJob     | `ihv-cephfs-free-space-health`     | 0.100 |        128 | scheduled  | `storage/k8s/s3-to-cephfs-cronjob.yaml`                     |
 | CronJob     | `ihv-mcp-restart`                  | 0.500 |        512 | scheduled  | `mcp/k8s/mcp-gpu.yaml`                                      |
 | CronJob     | `ihv-purpleair-sync`               | 0.025 |         32 | scheduled  | `sensors/purpleair/k8s/purpleair-sync.yaml`                 |
 | CronJob     | `ihv-weather-gov-observation-sync` | 0.050 |         64 | scheduled  | `sensors/thingsboard/k8s/weather-gov-observation-sync.yaml` |
 | CronJob     | `jhub-hub-restart`                 | 0.200 |        256 | scheduled  | `notebooks/k8s/jhub-hub-restart.yaml`                       |
 | CronJob     | `jhub-proxy-restart`               | 0.500 |        512 | scheduled  | `notebooks/k8s/jhub-proxy-restart.yaml`                     |
-| CronJob     | `map-dagster-restart`              | 0.500 |        512 | scheduled  | `ingestion/dagster/k8s/dagster-restart.yaml`                |
-| CronJob     | `map-dagster-run-pod-health`       | 0.500 |        768 | scheduled  | `ingestion/dagster/k8s/dagster.yaml`                        |
+| CronJob     | `map-dagster-restart`              | 0.500 |        512 | scheduled  | `ingestion/deploy/dagster/k8s/dagster-restart.yaml`         |
+| CronJob     | `map-dagster-run-pod-health`       | 0.500 |        768 | scheduled  | `ingestion/deploy/dagster/k8s/dagster.yaml`                 |
 | CronJob     | `map-postgis-native-reload-health` | 0.100 |        128 | suspended  | `map/k8s/postgis-tls-health.yaml`                           |
 | CronJob     | `map-postgis-restart`              | 0.500 |        512 | suspended  | `map/k8s/postgis-restart.yaml`                              |
 | CronJob     | `map-postgis-tls-health`           | 0.100 |        128 | scheduled  | `map/k8s/postgis-tls-health.yaml`                           |

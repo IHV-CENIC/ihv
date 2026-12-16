@@ -11,7 +11,7 @@ from tests.support.map_ingestion_dagster_test_support import (
     dagster_manifest_resources,
 )
 
-DAGSTER_SOURCES = Path("ingestion/dagster/k8s/dagster-sources.list")
+DAGSTER_SOURCES = Path("ingestion/deploy/dagster/k8s/dagster-sources.list")
 
 
 def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> None:
@@ -22,8 +22,10 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
         for line in Path("requirements-dagster.txt").read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")
     ]
-    dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
-    build_script = Path("ingestion/dagster/build_dagster_image_in_k8s.sh").read_text(
+    dockerfile = Path("ingestion/deploy/dagster/k8s/Dockerfile.dagster").read_text(
+        encoding="utf-8"
+    )
+    build_script = Path("ingestion/deploy/dagster/build_dagster_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
 
@@ -79,10 +81,10 @@ def test_map_envrc_activates_the_isolated_dagster_environment() -> None:
 
 def test_dagster_image_omits_tls_startup_hook() -> None:
     """Keep the old Kubernetes TLS override out of the Dagster image."""
-    dagster = Path("ingestion/dagster")
-    dockerfile = (dagster / "k8s/Dockerfile.dagster").read_text(encoding="utf-8")
-    build_script = (dagster / "build_dagster_image_in_k8s.sh").read_text(encoding="utf-8")
-    assert not (dagster / "k8s/sitecustomize.py").exists()
+    deploy = Path("ingestion/deploy/dagster")
+    dockerfile = (deploy / "k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    build_script = (deploy / "build_dagster_image_in_k8s.sh").read_text(encoding="utf-8")
+    assert not (deploy / "k8s/sitecustomize.py").exists()
     assert "sitecustomize.py" not in dockerfile
     assert "sitecustomize.py" not in build_script
 
@@ -91,8 +93,10 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
     """Cluster Dagster pods must load every product package from one image revision."""
 
     manifest = DAGSTER_MANIFEST.read_text(encoding="utf-8")
-    dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
-    build_script = Path("ingestion/dagster/build_dagster_image_in_k8s.sh").read_text(
+    dockerfile = Path("ingestion/deploy/dagster/k8s/Dockerfile.dagster").read_text(
+        encoding="utf-8"
+    )
+    build_script = Path("ingestion/deploy/dagster/build_dagster_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
 
@@ -142,7 +146,7 @@ def test_dagster_runtime_bakes_shared_packages_without_source_configmaps() -> No
         "storage/scripts/locks/s3_operation_lock.py",
         "storage/scripts/locks/s3_operation_lock_stores.py",
     } <= set(sources)
-    assert '"${root}/ingestion/dagster/k8s/dagster-sources.list"' in build_script
+    assert '"${root}/ingestion/deploy/dagster/k8s/dagster-sources.list"' in build_script
     assert "import gis.ugcs.route_points" in dockerfile
     assert "import common.gis.xml_namespaces" in dockerfile
     assert (
@@ -162,7 +166,9 @@ def test_dagster_runtime_bakes_ingestion_code_into_the_immutable_image() -> None
     """The product workspace and temporary hotfixes must share one image revision."""
 
     manifest = DAGSTER_MANIFEST.read_text(encoding="utf-8")
-    dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    dockerfile = Path("ingestion/deploy/dagster/k8s/Dockerfile.dagster").read_text(
+        encoding="utf-8"
+    )
 
     assert "map-dagster-ingestion-code" not in manifest
     assert "COPY ingestion/ /workspace/ingestion/" in dockerfile

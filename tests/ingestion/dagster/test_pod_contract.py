@@ -85,7 +85,9 @@ def test_dagster_v6_migration_job_uses_the_recoverable_source_mount() -> None:
     """Keep the one-time CephFS cutover reproducible without direct node assignment."""
 
     migration = yaml.safe_load(
-        Path("ingestion/dagster/k8s/dagster-data-v6-migrate.yaml").read_text(encoding="utf-8")
+        Path("ingestion/deploy/dagster/k8s/dagster-data-v6-migrate.yaml").read_text(
+            encoding="utf-8"
+        )
     )
     pod_spec = pod_spec_of(migration)
     mounts = {mount["name"]: mount for mount in pod_spec["containers"][0]["volumeMounts"]}
@@ -115,7 +117,9 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     """The live Dagster image should support process inspection and capped set fan-out."""
 
     manifest = DAGSTER_MANIFEST.read_text(encoding="utf-8")
-    dockerfile = Path("ingestion/dagster/k8s/Dockerfile.dagster").read_text(encoding="utf-8")
+    dockerfile = Path("ingestion/deploy/dagster/k8s/Dockerfile.dagster").read_text(
+        encoding="utf-8"
+    )
     launcher_config = dagster_instance_config()["run_launcher"]["config"]
 
     assert "procps" in dockerfile
@@ -168,7 +172,9 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
 def test_run_pod_health_cronjob_avoids_known_unstable_nodes() -> None:
     """Keep the checker off nodes with observed startup or completion failures."""
 
-    documents = manifest_documents(Path("ingestion/dagster/k8s/dagster-run-pod-health.yaml"))
+    documents = manifest_documents(
+        Path("ingestion/deploy/dagster/k8s/dagster-run-pod-health.yaml")
+    )
     cronjob = manifest_resource(documents, "CronJob", "map-dagster-run-pod-health")
     pod_spec = pod_spec_of(cronjob)
 
@@ -279,7 +285,7 @@ def test_webdav_and_workers_share_the_recovered_west_directory() -> None:
     """Keep approval URLs attached to the files that workers actually read."""
     launcher = dagster_instance_config()["run_launcher"]["config"]
     webdav = manifest_resource(
-        Path("ingestion/dagster/k8s/dagster-pvc-webdav.yaml"), "Deployment"
+        Path("ingestion/deploy/dagster/k8s/dagster-pvc-webdav.yaml"), "Deployment"
     )
     pod = pod_spec_of(webdav)
     mount = pod["containers"][0]["volumeMounts"][0]

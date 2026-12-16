@@ -3,7 +3,7 @@
 # Launch an ad hoc in-cluster sort job for IHV_UPLOAD/_unsorted.
 #
 # Usage:
-#   ingestion/scripts/trigger_sort_unsorted_job.sh
+#   ingestion/deploy/scripts/trigger_sort_unsorted_job.sh
 #
 # This script uses `sorter/k8s/sort-unsorted-job.yaml` to create a one-off Job with the
 # requested immutable sorter image, streams logs, and leaves the Job for inspection. The Job reads block
@@ -15,14 +15,14 @@
 # Exit behavior: Exits 2 before any kubectl call when it needs that pin and the pin is not valid.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=ingestion/sorter/scripts/sort_unsorted_common.sh
+# shellcheck source=ingestion/deploy/sorter/scripts/sort_unsorted_common.sh
 source "${HERE}/../sorter/scripts/sort_unsorted_common.sh"
-# shellcheck source=ingestion/sorter/scripts/sort_unsorted_manifest.sh
+# shellcheck source=ingestion/deploy/sorter/scripts/sort_unsorted_manifest.sh
 source "${HERE}/../sorter/scripts/sort_unsorted_manifest.sh"
 
 sort_unsorted_load_common_env_defaults || exit $?
 sort_unsorted_require_cmd kubectl || exit 1
-sort_unsorted_resolve_repo_paths "ingestion/sorter/k8s/sort-unsorted-job.yaml"
+sort_unsorted_resolve_repo_paths "ingestion/deploy/sorter/k8s/sort-unsorted-job.yaml"
 
 stamp="$(date -u +%Y%m%d%H%M%S)"
 job_name="ihv-sort-unsorted-${stamp}"

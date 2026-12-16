@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[3]
 @pytest.mark.parametrize("template", ["sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"])
 def test_sorter_keeps_wrapper_credentials_isolated(template: str) -> None:
     """Install the packaged rclone wrapper from one init container with no credentials."""
-    document = yaml.safe_load((ROOT / "ingestion/sorter/k8s" / template).read_text())
+    document = yaml.safe_load((ROOT / "ingestion/deploy/sorter/k8s" / template).read_text())
     pod = pod_spec_of(document)
     [installer] = pod["initContainers"]
     assert installer["name"] == "install-runtime-scripts"

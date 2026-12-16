@@ -31,7 +31,7 @@ def test_trigger_sort_unsorted_job_uses_shared_render_apply_helper(
     proc = subprocess.run(
         [
             "/bin/bash",
-            str(harness.temp_repo / "ingestion/scripts/trigger_sort_unsorted_job.sh"),
+            str(harness.temp_repo / "ingestion/deploy/scripts/trigger_sort_unsorted_job.sh"),
         ],
         check=False,
         capture_output=True,
@@ -43,7 +43,7 @@ def test_trigger_sort_unsorted_job_uses_shared_render_apply_helper(
     assert proc.returncode == 0, proc.stderr
     assert f"Creating Job ihv-sort-unsorted-{SORT_UNSORTED_TRIGGER_RUN_ID}" in proc.stdout
     assert "Streaming logs from pod demo-pod" in proc.stdout
-    template = harness.temp_repo / "ingestion/sorter/k8s/sort-unsorted-job.yaml"
+    template = harness.temp_repo / "ingestion/deploy/sorter/k8s/sort-unsorted-job.yaml"
     assert read_lines(harness.logs_dir / "render.log") == [
         f"template={template}",
         f"JOB_NAME=ihv-sort-unsorted-{SORT_UNSORTED_TRIGGER_RUN_ID}",
@@ -96,7 +96,7 @@ def test_trigger_sort_unsorted_job_can_patch_node_avoidance(
     proc = subprocess.run(
         [
             "/bin/bash",
-            str(harness.temp_repo / "ingestion/scripts/trigger_sort_unsorted_job.sh"),
+            str(harness.temp_repo / "ingestion/deploy/scripts/trigger_sort_unsorted_job.sh"),
         ],
         check=False,
         capture_output=True,
@@ -129,7 +129,7 @@ def test_trigger_sort_unsorted_job_stops_when_manifest_apply_fails(
     proc = subprocess.run(
         [
             "/bin/bash",
-            str(harness.temp_repo / "ingestion/scripts/trigger_sort_unsorted_job.sh"),
+            str(harness.temp_repo / "ingestion/deploy/scripts/trigger_sort_unsorted_job.sh"),
         ],
         check=False,
         capture_output=True,
@@ -158,7 +158,7 @@ def test_trigger_sort_unsorted_job_requires_kubectl(tmp_path: Path) -> None:
     proc = subprocess.run(
         [
             "/bin/bash",
-            str(harness.temp_repo / "ingestion/scripts/trigger_sort_unsorted_job.sh"),
+            str(harness.temp_repo / "ingestion/deploy/scripts/trigger_sort_unsorted_job.sh"),
         ],
         check=False,
         capture_output=True,

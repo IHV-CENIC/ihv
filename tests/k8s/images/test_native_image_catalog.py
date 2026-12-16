@@ -48,7 +48,7 @@ def test_each_component_requests_a_bounded_kaniko_memory():
     [
         ("k8s/images/build_runtime_image_in_k8s.sh", '"${kaniko_memory}"'),
         ("vision/scripts/build_cvat_runtime_image_in_k8s.sh", '"${kaniko_memory}"'),
-        ("ingestion/dagster/build_dagster_image_in_k8s.sh", "12Gi"),
+        ("ingestion/deploy/dagster/build_dagster_image_in_k8s.sh", "12Gi"),
         ("map/scripts/build_frontend_image_in_k8s.sh", "8Gi"),
     ],
 )

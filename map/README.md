@@ -58,8 +58,8 @@ maintains one loopback PostGIS tunnel for the read-only QGIS connection. Dagster
 available from the authenticated WebDAV endpoint rather than through a workstation supervisor.
 
 The reports mount expects
-[Dagster WebDAV manifest](../ingestion/dagster/k8s/dagster-pvc-webdav.yaml) to expose the
-Dagster PVC at `https://ihv-dagster-webdav.nrp-nautilus.io`. It also expects a local rclone
+[Dagster WebDAV manifest](../ingestion/deploy/dagster/k8s/dagster-pvc-webdav.yaml) to expose
+the Dagster PVC at `https://ihv-dagster-webdav.nrp-nautilus.io`. It also expects a local rclone
 remote named `map-dagster-pvc` to point at that endpoint. The editable review sheet is
 `~/mnt/map-dagster-reports/unsorted-media-review-table-decisions.csv`.
 
@@ -2163,9 +2163,9 @@ run-config YAML block. The job ships with defaults for every config field, and t
 shows a readable preview in materialization metadata.
 
 The in-cluster Dagster webserver and daemon scaffold is
-[dagster.yaml](../ingestion/dagster/k8s/dagster.yaml). The run-pod health CronJob has a
-[separate manifest](../ingestion/dagster/k8s/dagster-run-pod-health.yaml) and rollout. On
-September 23, the webserver, daemon, and Kubernetes run launcher used immutable image
+[dagster.yaml](../ingestion/deploy/dagster/k8s/dagster.yaml). The run-pod health CronJob has a
+[separate manifest](../ingestion/deploy/dagster/k8s/dagster-run-pod-health.yaml) and rollout.
+On September 23, the webserver, daemon, and Kubernetes run launcher used immutable image
 `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:8f6f2b848914687e48e49e91b64c297c6f614fee53313f68a06c9f92734c8fa9`.
 
 That digest was published by build Job
@@ -2196,10 +2196,10 @@ their current reports under
 Build the packaged Dagster runtime image whenever `ingestion` product code, a Python package, a
 system package, or an extractor binary changes. The canonical path is an in-cluster Kaniko +
 shared-publisher build through
-[build_dagster_image_in_k8s.sh](../ingestion/dagster/build_dagster_image_in_k8s.sh):
+[build_dagster_image_in_k8s.sh](../ingestion/deploy/dagster/build_dagster_image_in_k8s.sh):
 
 ```bash
-TAG=20260625-exiftool-1359-cache-bump bash ingestion/dagster/build_dagster_image_in_k8s.sh
+TAG=20260625-exiftool-1359-cache-bump bash ingestion/deploy/dagster/build_dagster_image_in_k8s.sh
 ```
 
 Prerequisites for that command:
@@ -2215,17 +2215,18 @@ Prerequisites for that command:
   endpoint. Set `BUILD_CONTEXT_UPLOAD_MODE=k8s` to force the in-cluster `upload-buildctx` Job
   instead. That Job receives the archive on stdin through `kubectl attach`.
 
-The image is built from [Dockerfile.dagster](../ingestion/dagster/k8s/Dockerfile.dagster) and
-carries ExifTool, ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s,
-dagster-postgres, dagster-webserver, `psycopg2-binary`, checksum-pinned AWS CLI v2, the
-complete `ingestion` workspace, shared `common.postgres.json_adapter`, `ihv`, and
-geographic-distance helpers, sorter/GIS packages, and immutable dataset fixtures. The runtime
-owns `/workspace` on `PYTHONPATH`. Its build smoke-imports the spatial boundary-fit path with
-bytecode disabled so the Kaniko new-run snapshot cannot replace the staged source tree with a
-whiteout layer. The live catalog requires that packaged adapter owner and driver for every JSON
-write. It does not silently send raw Python mappings to Postgres. Product Python and fixtures
-must not be overlaid with ConfigMaps: the webserver, daemon, and Kubernetes-launched run pods
-all execute the exact source in one image digest.
+The image is built from
+[Dockerfile.dagster](../ingestion/deploy/dagster/k8s/Dockerfile.dagster) and carries ExifTool,
+ffmpeg/ffprobe, GDAL, procps/`ps`, Rasterio, Dagster, dagster-k8s, dagster-postgres,
+dagster-webserver, `psycopg2-binary`, checksum-pinned AWS CLI v2, the complete `ingestion`
+workspace, shared `common.postgres.json_adapter`, `ihv`, and geographic-distance helpers,
+sorter/GIS packages, and immutable dataset fixtures. The runtime owns `/workspace` on
+`PYTHONPATH`. Its build smoke-imports the spatial boundary-fit path with bytecode disabled so
+the Kaniko new-run snapshot cannot replace the staged source tree with a whiteout layer. The
+live catalog requires that packaged adapter owner and driver for every JSON write. It does not
+silently send raw Python mappings to Postgres. Product Python and fixtures must not be overlaid
+with ConfigMaps: the webserver, daemon, and Kubernetes-launched run pods all execute the exact
+source in one image digest.
 
 `../requirements-dagster.txt` is the single exact-version owner for Dagster, dagster-k8s,
 dagster-postgres, and dagster-webserver in both the dedicated local environment and runtime
@@ -2236,9 +2237,9 @@ image build and rollout. It does not mutate the currently deployed immutable dig
 The build script performs these steps:
 
 1. Creates `map-dagster-context.tgz` with the Dockerfile and each file and folder that
-   [dagster-sources.list](../ingestion/dagster/k8s/dagster-sources.list) names. These include
-   each `ingestion` folder except `ingestion/sensors/`, which runs in its own image, the GIS
-   packages, fixtures, the pinned requirements, and the shared modules.
+   [dagster-sources.list](../ingestion/deploy/dagster/k8s/dagster-sources.list) names. These
+   include each `ingestion` folder except `ingestion/sensors/`, which runs in its own image,
+   the GIS packages, fixtures, the pinned requirements, and the shared modules.
    `tests/dev/test_image_source_lists.py` fails when a staged Python file imports a repository
    module that the list leaves out. To add a module from `common/`, `k8s/`, `sensors/`, or
    `storage/` to the image, add its path to that list. A file from another folder also needs
@@ -2247,21 +2248,21 @@ The build script performs these steps:
 3. Renders
    [../splat/k8s/jobs/build-train-image.job.yaml](../splat/k8s/jobs/build-train-image.job.yaml)
    as a one-off Kaniko Job named `build-ihv-map-dagster-<tag>-<time>`.
-4. Kaniko builds the image from `/workspace/ingestion/dagster/k8s/Dockerfile.dagster` and
-   pushes it to `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:<tag>`.
+4. Kaniko builds the image from `/workspace/ingestion/deploy/dagster/k8s/Dockerfile.dagster`
+   and pushes it to `gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster:<tag>`.
 5. [../k8s/jobs/wait_job.sh](../k8s/jobs/wait_job.sh) waits for the build Job to complete.
 6. The script verifies the pushed manifest and runs the published image in an isolated Job.
    After its sorting imports pass, the script prints immutable `MAP_DAGSTER_IMAGE`, audit-tag
    `MAP_DAGSTER_IMAGE_TAG`, `MAP_DAGSTER_BUILD_JOB`, and `MAP_DAGSTER_VERIFY_JOB` exports.
 
-The isolated check uses `ingestion/dagster/verify_dagster_image_in_k8s.sh`. Its Pod has no
-source mounts and imports the guarded copy owner and receipt module from the published image.
-This checks the final image even when the build context exposes files omitted by `COPY`.
+The isolated check uses `ingestion/deploy/dagster/verify_dagster_image_in_k8s.sh`. Its Pod has
+no source mounts and imports the guarded copy owner and receipt module from the published
+image. This checks the final image even when the build context exposes files omitted by `COPY`.
 
 For a build where we want to keep the emitted variables in the current shell, run:
 
 ```bash
-eval "$(TAG=20260625-exiftool-1359-cache-bump bash ingestion/dagster/build_dagster_image_in_k8s.sh)"
+eval "$(TAG=20260625-exiftool-1359-cache-bump bash ingestion/deploy/dagster/build_dagster_image_in_k8s.sh)"
 kubectl -n ihv-cenic get job "$MAP_DAGSTER_BUILD_JOB"
 ```
 
@@ -2302,8 +2303,8 @@ Known successful evidence:
   `build-ihv-map-dagster-20260611-extractors-231706`, then rolled out to the webserver and
   daemon.
 - `TAG=20260611-k8s-run-launcher` is present in the GitLab registry and was the first live
-  image in [dagster.yaml](../ingestion/dagster/k8s/dagster.yaml) for the webserver, daemon, and
-  Dagster run launcher.
+  image in [dagster.yaml](../ingestion/deploy/dagster/k8s/dagster.yaml) for the webserver,
+  daemon, and Dagster run launcher.
 - `TAG=20260622-sorted-set-pods-ps` built and pushed as
   `build-ihv-map-dagster-20260622-sorted-set-pods-ps-201255`, then rolled out to the webserver,
   daemon, and Dagster run launcher. The live webserver reports `/usr/bin/ps`, the `k8s`
@@ -2316,24 +2317,25 @@ Known successful evidence:
 After the image exists, set `MAP_DAGSTER_IMAGE` in
 [runtime-images.env](../ingestion/deploy/runtime-images.env) to its immutable digest. No build
 context holds that file, so the pin commit rebuilds no image.
-[dagster.yaml](../ingestion/dagster/k8s/dagster.yaml) names the image as
+[dagster.yaml](../ingestion/deploy/dagster/k8s/dagster.yaml) names the image as
 `__MAP_DAGSTER_IMAGE__` in the run launcher `job_image` and in both Deployments.
-[render_dagster_manifest.sh](../ingestion/dagster/scripts/render_dagster_manifest.sh) puts the
-pin in each field. Do not apply `dagster.yaml` directly. Review the live diff before a full
-apply. For an image-only runtime update, patch the two Deployment images and the run launcher's
-`job_image` directly. The health CronJob uses a separate operations image. Review and apply its
-manifest on its own schedule.
+[render_dagster_manifest.sh](../ingestion/deploy/dagster/scripts/render_dagster_manifest.sh)
+puts the pin in each field. Do not apply `dagster.yaml` directly. Review the live diff before a
+full apply. For an image-only runtime update, patch the two Deployment images and the run
+launcher's `job_image` directly. The health CronJob uses a separate operations image. Review
+and apply its manifest on its own schedule.
 
 ```bash
-bash ingestion/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic diff -f -
-bash ingestion/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic apply -f -
+bash ingestion/deploy/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic diff -f -
+bash ingestion/deploy/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic apply -f -
 kubectl -n ihv-cenic rollout status deploy/map-dagster-webserver
 kubectl -n ihv-cenic rollout status deploy/map-dagster-daemon
 ```
 
 When health scripts change, use the `operations` image receipt from
 [GitLab CI](../k8s/README.md#review-image-pipeline). Pin its `immutable_image` in
-`ingestion/dagster/k8s/dagster-run-pod-health.yaml`. Review the diff and apply that manifest.
+`ingestion/deploy/dagster/k8s/dagster-run-pod-health.yaml`. Review the diff and apply that
+manifest.
 
 The daemon evaluates the schedules defined in `ingestion.dagster.dagster_defs`: the full sorted
 metadata report refreshes nightly at `03:00 UTC`, and the full unsorted intake report refreshes
@@ -2458,7 +2460,7 @@ permission to clean up failed step pods after parent run failures or admission e
 
 Dynamic step pods still depend on shared Dagster local artifact storage because discovery
 outputs are loaded by later extraction pods.
-[dagster.yaml](../ingestion/dagster/k8s/dagster.yaml) sets `local_artifact_storage` to
+[dagster.yaml](../ingestion/deploy/dagster/k8s/dagster.yaml) sets `local_artifact_storage` to
 `/var/lib/map-ingestion/dagster-storage` on the `map-dagster-data-west-v1` West CephFS PVC. Do
 not move it back to the default `/dagster-home/storage` emptyDir path unless the job stops
 using dynamic cross-pod inputs. The write-heavy report partials and metadata caches use the S3
@@ -2493,9 +2495,9 @@ from Pacific storage, and its live catalog was intact. A normal batch run succee
 with all candidate records unchanged. Its schedule is running again. See the
 [West recovery record](../tmp/tasks/storage/dagster-startup-isolation.md#west-worker-recovery-during-central-maintenance).
 
-The [restart CronJob](../ingestion/dagster/k8s/dagster-restart.yaml) validates the `Recreate`
-strategy on both deployments. It restarts the webserver and waits for readiness before
-restarting the daemon. It skips deployments with zero desired replicas and never changes
+The [restart CronJob](../ingestion/deploy/dagster/k8s/dagster-restart.yaml) validates the
+`Recreate` strategy on both deployments. It restarts the webserver and waits for readiness
+before restarting the daemon. It skips deployments with zero desired replicas and never changes
 replica counts. A timeout stops the Job without leaving a deployment scaled to zero. Kubernetes
 continues the requested rollout after the Job exits. The Job does not retry. Hostname placement
 changes require a separate assessment of current node constraints.

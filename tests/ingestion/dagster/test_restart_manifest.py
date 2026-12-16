@@ -13,7 +13,7 @@ from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[3]
-MANIFEST = ROOT / "ingestion/dagster/k8s/dagster-restart.yaml"
+MANIFEST = ROOT / "ingestion/deploy/dagster/k8s/dagster-restart.yaml"
 
 
 def test_restart_job_preserves_replica_counts_and_does_not_retry() -> None:

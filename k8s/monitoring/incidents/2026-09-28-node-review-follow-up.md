@@ -26,7 +26,7 @@ namespace Pod snapshots found three Running and Ready Pods on excluded nodes, bu
 exercised those nodes' listed failure paths. This does not qualify their removal.
 
 The initial local registry had one additional render target,
-`ingestion/dagster/k8s/dagster-run-pod-health.yaml`, compared with the deployed review
+`ingestion/deploy/dagster/k8s/dagster-run-pod-health.yaml`, compared with the deployed review
 ConfigMap. The later ConfigMap deployment aligned the target list and node records.
 
 The September 14 cause remains undetermined. Prometheus retained the Job failure and

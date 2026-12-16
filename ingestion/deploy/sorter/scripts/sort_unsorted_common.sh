@@ -9,12 +9,12 @@
 #   pin is not valid.
 
 SORT_UNSORTED_COMMON_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SORT_UNSORTED_REPO_ROOT="$(cd "${SORT_UNSORTED_COMMON_DIR}/../../.." && pwd)"
+SORT_UNSORTED_REPO_ROOT="$(cd "${SORT_UNSORTED_COMMON_DIR}/../../../.." && pwd)"
 
-# shellcheck source=../../../k8s/jobs/manifest_rendering.sh
+# shellcheck source=../../../../k8s/jobs/manifest_rendering.sh
 source "${SORT_UNSORTED_REPO_ROOT}/k8s/jobs/manifest_rendering.sh"
 # shellcheck source=../../scripts/runtime_image_pins.sh
-source "${SORT_UNSORTED_REPO_ROOT}/ingestion/scripts/runtime_image_pins.sh"
+source "${SORT_UNSORTED_REPO_ROOT}/ingestion/deploy/scripts/runtime_image_pins.sh"
 
 # sort_unsorted_require_cmd fails fast when one required local CLI dependency is unavailable.
 # Args:

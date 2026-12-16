@@ -95,7 +95,7 @@ def test_runtime_list_settings_use_the_shared_environment_owner() -> None:
         assert '.split(",")' not in source
 
     for path in (
-        Path("ingestion/dagster/k8s/Dockerfile.dagster"),
+        Path("ingestion/deploy/dagster/k8s/Dockerfile.dagster"),
         Path("map/k8s/Dockerfile.field-capture"),
         Path("map/k8s/Dockerfile.field-capture-stt"),
         Path("ingestion/sensors/k8s/Dockerfile.sensor-ingestion"),

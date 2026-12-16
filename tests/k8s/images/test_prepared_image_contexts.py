@@ -36,7 +36,7 @@ def test_native_builder_uploads_supplied_archive_without_staging(tmp_path, key):
     # Source files used during context staging are deliberately absent.
     for relative in (
         "map/k8s/Dockerfile.field-capture",
-        "ingestion/dagster/k8s/Dockerfile.dagster",
+        "ingestion/deploy/dagster/k8s/Dockerfile.dagster",
         "map/k8s/Dockerfile.frontend",
         "vision/k8s/Dockerfile.cvat-server",
         "requirements.txt",

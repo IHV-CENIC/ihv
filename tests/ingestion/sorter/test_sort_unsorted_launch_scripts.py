@@ -24,7 +24,9 @@ def test_nightly_sorter_keeps_west_preference_with_optional_node_exclusion(
 
     manifest = tmp_path / "sort-unsorted-cronjob.yaml"
     manifest.write_text(
-        Path("ingestion/sorter/k8s/sort-unsorted-cronjob.yaml").read_text(encoding="utf-8"),
+        Path("ingestion/deploy/sorter/k8s/sort-unsorted-cronjob.yaml").read_text(
+            encoding="utf-8"
+        ),
         encoding="utf-8",
     )
     env = os.environ.copy()
@@ -35,8 +37,8 @@ def test_nightly_sorter_keeps_west_preference_with_optional_node_exclusion(
             "-c",
             'source "$1"; source "$2"; sort_unsorted_patch_rendered_manifest "$3"',
             "bash",
-            "ingestion/sorter/scripts/sort_unsorted_common.sh",
-            "ingestion/sorter/scripts/sort_unsorted_manifest.sh",
+            "ingestion/deploy/sorter/scripts/sort_unsorted_common.sh",
+            "ingestion/deploy/sorter/scripts/sort_unsorted_manifest.sh",
             str(manifest),
         ],
         check=False,
@@ -80,7 +82,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     """Keep manual and nightly sorter templates on the live PostGIS source."""
     repo_root = Path(__file__).resolve().parents[3]
     dockerfile = (
-        repo_root / "ingestion" / "sorter" / "k8s" / "Dockerfile.sort-unsorted"
+        repo_root / "ingestion" / "deploy" / "sorter" / "k8s" / "Dockerfile.sort-unsorted"
     ).read_text(encoding="utf-8")
     build_script = (repo_root / "k8s/images/build_support_image_in_k8s.sh").read_text(
         encoding="utf-8"
@@ -89,7 +91,7 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
         encoding="utf-8"
     )
     sorter_sources = set(
-        (repo_root / "ingestion/sorter/k8s/sort-unsorted-sources.list")
+        (repo_root / "ingestion/deploy/sorter/k8s/sort-unsorted-sources.list")
         .read_text(encoding="utf-8")
         .splitlines()
     )
@@ -126,9 +128,9 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "test -f /work/repo/common/gis/kml_tree_queries.py" in dockerfile
     assert "COPY ingestion/ /work/repo/ingestion/" in dockerfile
     for template_name in ("sort-unsorted-job.yaml", "sort-unsorted-cronjob.yaml"):
-        template = (repo_root / "ingestion" / "sorter" / "k8s" / template_name).read_text(
-            encoding="utf-8"
-        )
+        template = (
+            repo_root / "ingestion" / "deploy" / "sorter" / "k8s" / template_name
+        ).read_text(encoding="utf-8")
         assert "ingestion.spatial.postgis_boundaries" not in template
         assert "--boundary-source" not in template
         assert "boundaries.kmz" not in template
@@ -155,15 +157,20 @@ def test_sort_unsorted_launchers_use_the_image_and_manifest_owner() -> None:
 
     repo_root = Path(__file__).resolve().parents[3]
     common = (
-        repo_root / "ingestion" / "sorter" / "scripts" / "sort_unsorted_common.sh"
+        repo_root / "ingestion" / "deploy" / "sorter" / "scripts" / "sort_unsorted_common.sh"
     ).read_text(encoding="utf-8")
     manifest = (
-        repo_root / "ingestion" / "sorter" / "scripts" / "sort_unsorted_manifest.sh"
+        repo_root / "ingestion" / "deploy" / "sorter" / "scripts" / "sort_unsorted_manifest.sh"
     ).read_text(encoding="utf-8")
 
     for launcher in (
-        repo_root / "ingestion/scripts/trigger_sort_unsorted_job.sh",
-        repo_root / "ingestion" / "sorter" / "scripts" / "install_sort_unsorted_cronjob.sh",
+        repo_root / "ingestion/deploy/scripts/trigger_sort_unsorted_job.sh",
+        repo_root
+        / "ingestion"
+        / "deploy"
+        / "sorter"
+        / "scripts"
+        / "install_sort_unsorted_cronjob.sh",
     ):
         text = launcher.read_text(encoding="utf-8")
         assert "sort_unsorted_common.sh" in text
@@ -225,6 +232,7 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
             str(
                 temp_repo
                 / "ingestion"
+                / "deploy"
                 / "sorter"
                 / "scripts"
                 / "install_sort_unsorted_cronjob.sh"
@@ -240,7 +248,7 @@ def test_install_sort_unsorted_cronjob_uses_shared_render_apply_helper(
     assert proc.returncode == 0, proc.stderr
     assert "Installed CronJob: demo-nightly" in proc.stdout
     assert "Schedule: 0 6 * * * (UTC)" in proc.stdout
-    template = temp_repo / "ingestion/sorter/k8s/sort-unsorted-cronjob.yaml"
+    template = temp_repo / "ingestion/deploy/sorter/k8s/sort-unsorted-cronjob.yaml"
     assert read_lines(logs_dir / "render.log") == [
         f"template={template}",
         "CRONJOB_NAME=demo-nightly",
@@ -286,7 +294,9 @@ def _run_installer_without_sorter_image(
     proc = subprocess.run(
         [
             "/bin/bash",
-            str(temp_repo / "ingestion/sorter/scripts/install_sort_unsorted_cronjob.sh"),
+            str(
+                temp_repo / "ingestion/deploy/sorter/scripts/install_sort_unsorted_cronjob.sh"
+            ),
         ],
         check=False,
         capture_output=True,

@@ -13,9 +13,9 @@ from tests.support.shell_script_test_support import run_shell
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 PIN_FILE = "ingestion/deploy/runtime-images.env"
-READER = "ingestion/scripts/runtime_image_pins.sh"
-DAGSTER_RENDERER = "ingestion/dagster/scripts/render_dagster_manifest.sh"
-DAGSTER_MANIFEST = "ingestion/dagster/k8s/dagster.yaml"
+READER = "ingestion/deploy/scripts/runtime_image_pins.sh"
+DAGSTER_RENDERER = "ingestion/deploy/dagster/scripts/render_dagster_manifest.sh"
+DAGSTER_MANIFEST = "ingestion/deploy/dagster/k8s/dagster.yaml"
 REGISTRY = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/"
 PIN_REPOSITORIES = {
     "MAP_DAGSTER_IMAGE": "ihv-map-dagster",
@@ -63,8 +63,8 @@ def test_no_source_list_stages_the_pin_file() -> None:
         text=True,
         check=True,
     ).stdout.split()
-    assert "ingestion/dagster/k8s/dagster-sources.list" in lists
-    assert "ingestion/sorter/k8s/sort-unsorted-sources.list" in lists
+    assert "ingestion/deploy/dagster/k8s/dagster-sources.list" in lists
+    assert "ingestion/deploy/sorter/k8s/sort-unsorted-sources.list" in lists
     staged = [
         f"{source_list}: {entry}"
         for source_list in lists

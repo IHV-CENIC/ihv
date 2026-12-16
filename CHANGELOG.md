@@ -6,6 +6,12 @@
   layer tar. macOS tags some new files with `com.apple.provenance`, and macOS tar writes a `._`
   entry for each such file. The stager now runs tar with `COPYFILE_DISABLE=1`, and a new test
   holds it. [Evidence](tmp/tasks/dev/runtime-layer-appledouble-1215/README.md)
+- The Dagster and sorter Dockerfiles, manifests, and operator scripts are in
+  `ingestion/deploy/` now, outside their build contexts. The Dagster context named whole
+  `ingestion/` folders. Since November 16, 62 of 187 ingestion commits changed its input hash
+  with no code change. The Dagster build also leaves Markdown out. A contract test exports both
+  contexts. It checks that no deploy file, document, or digest of the image itself is in them.
+  [Plan](tmp/tasks/dev/pin-owners-1216/README.md)
 - The AWS CLI, rclone, and npm pins are each in one file now, as the ExifTool pin is. Each
   installer in `dev/install/` sets its version and SHA-256 values and takes no arguments. The
   Dagster, sorter, COLMAP runner, frontend, and better-auth Dockerfiles run the installers and

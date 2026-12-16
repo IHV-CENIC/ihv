@@ -26,11 +26,11 @@ BUILD_DIGEST_SCRIPTS = (
 )
 IMAGE_BUILD_SCRIPTS = (
     "k8s/images/build_support_image_in_k8s.sh",
-    "ingestion/dagster/build_dagster_image_in_k8s.sh",
+    "ingestion/deploy/dagster/build_dagster_image_in_k8s.sh",
     *BUILD_DIGEST_SCRIPTS,
 )
 ARCHIVE_BUILD_SCRIPTS = (
-    "ingestion/dagster/build_dagster_image_in_k8s.sh",
+    "ingestion/deploy/dagster/build_dagster_image_in_k8s.sh",
     *BUILD_DIGEST_SCRIPTS,
     "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
     "vision/scripts/build_cvat_runtime_image_in_k8s.sh",

@@ -121,7 +121,7 @@ Every option needs `install-runtime-scripts` as the first init container and the
 
 Add the `install-runtime-scripts` init container and the wrapper command to our CronJob Pod.
 Copy the init container from a current manifest, such as
-`ingestion/dagster/k8s/dagster-restart.yaml`. That copy keeps the image digest, security
+`ingestion/deploy/dagster/k8s/dagster-restart.yaml`. That copy keeps the image digest, security
 context, and resources.
 
 ```yaml

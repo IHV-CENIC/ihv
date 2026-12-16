@@ -14,7 +14,7 @@ from dev.tools import check_exiftool_pin
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
-DAGSTER_SOURCES = REPOSITORY_ROOT / "ingestion/dagster/k8s/dagster-sources.list"
+DAGSTER_SOURCES = REPOSITORY_ROOT / "ingestion/deploy/dagster/k8s/dagster-sources.list"
 EXIFTOOL_INSTALLER = REPOSITORY_ROOT / "dev/install/install_exiftool.sh"
 # Each shared installer holds its own pin, so an update changes one file. The value names the
 # tools whose calls a stub records, so a refusal test can prove that nothing was downloaded.
@@ -29,17 +29,17 @@ SHARED_INSTALLERS = {
 # dev/install/.
 INSTALLER_DOCKERFILES = {
     "install_aws_cli.sh": {
-        "ingestion/dagster/k8s/Dockerfile.dagster",
-        "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+        "ingestion/deploy/dagster/k8s/Dockerfile.dagster",
+        "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted",
         "splat/images/colmap-runner/Dockerfile",
     },
     "install_exiftool.sh": {
-        "ingestion/dagster/k8s/Dockerfile.dagster",
-        "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+        "ingestion/deploy/dagster/k8s/Dockerfile.dagster",
+        "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted",
         "map/k8s/Dockerfile.i360-media-sdk",
     },
     "install_npm.sh": {"map/k8s/Dockerfile.better-auth", "map/k8s/Dockerfile.frontend"},
-    "install_rclone.sh": {"ingestion/sorter/k8s/Dockerfile.sort-unsorted"},
+    "install_rclone.sh": {"ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted"},
 }
 _INSTALLER_PIN = re.compile(r"^([a-z0-9_]+_(?:version|sha256))=(\S+)$", re.MULTILINE)
 
@@ -68,7 +68,7 @@ def _tracked_dockerfiles() -> list[str]:
 
 def test_dagster_copies_the_operator_cli_batch_transport() -> None:
     """Keep context-only CLI imports consistent with the final image filesystem."""
-    source = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text()
+    source = (REPOSITORY_ROOT / "ingestion/deploy/dagster/k8s/Dockerfile.dagster").read_text()
     staged = DAGSTER_SOURCES.read_text(encoding="utf-8").splitlines()
     assert {"ingestion/kubernetes/kubectl_batch_api.py", "common/io/kubectl.py"} <= set(staged)
     for directory in ("common", "k8s"):
@@ -107,8 +107,8 @@ def test_splat_images_have_no_alternate_github_publisher() -> None:
 @pytest.mark.parametrize(
     "relative_path",
     (
-        "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
-        "ingestion/dagster/k8s/Dockerfile.dagster",
+        "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted",
+        "ingestion/deploy/dagster/k8s/Dockerfile.dagster",
         "splat/images/splat-trainer/Dockerfile",
     ),
 )
@@ -146,7 +146,7 @@ def test_service_images_share_checksum_verified_exiftool_installer() -> None:
     check_exiftool_pin.read_pin(installer)
     assert "dev/install/install_exiftool.sh" in DAGSTER_SOURCES.read_text(encoding="utf-8")
     assert "cpanm" not in (
-        REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted"
+        REPOSITORY_ROOT / "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted"
     ).read_text(encoding="utf-8")
 
 
@@ -230,7 +230,7 @@ def test_service_images_share_checksum_verified_aws_cli_installer() -> None:
 def test_dagster_uses_rasterio_wheels_without_gdal_build_headers() -> None:
     """Keep the service image free of the unnecessary GDAL compiler package."""
 
-    dagster = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text(
+    dagster = (REPOSITORY_ROOT / "ingestion/deploy/dagster/k8s/Dockerfile.dagster").read_text(
         encoding="utf-8"
     )
 
@@ -242,9 +242,9 @@ def test_sorter_uses_checksum_verified_current_rclone_installer() -> None:
     """Keep the sorter independent from Debian's lagging rclone package."""
 
     installer = (REPOSITORY_ROOT / "dev/install/install_rclone.sh").read_text(encoding="utf-8")
-    sorter = (REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text(
-        encoding="utf-8"
-    )
+    sorter = (
+        REPOSITORY_ROOT / "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted"
+    ).read_text(encoding="utf-8")
 
     assert "sha256sum --check --strict" in installer
     assert sorter.count("dev/install/install_rclone.sh") == 1
@@ -287,7 +287,7 @@ def test_make_discovers_every_nested_dockerfile() -> None:
     }
 
     assert paths == expected
-    assert "ingestion/sorter/k8s/Dockerfile.sort-unsorted" in paths
+    assert "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted" in paths
     assert "notebooks/images/Dockerfile.yolo-jupyterhub" in paths
     assert "ingestion/sensors/k8s/Dockerfile.sensor-ingestion" in paths
     assert "map/k8s/Dockerfile.frontend.dockerignore" not in paths
@@ -298,7 +298,7 @@ def test_dagster_workspace_scaffold_creates_moved_package_parents(tmp_path) -> N
     """The real directory setup must permit package marker creation before COPY."""
     import shlex
 
-    source = (REPOSITORY_ROOT / "ingestion/dagster/k8s/Dockerfile.dagster").read_text()
+    source = (REPOSITORY_ROOT / "ingestion/deploy/dagster/k8s/Dockerfile.dagster").read_text()
     instruction = next(
         line.removeprefix("RUN ")
         for line in source.replace("\\\n", " ").splitlines()

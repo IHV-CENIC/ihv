@@ -62,8 +62,8 @@ def test_manifest_consumers_source_only_the_direct_owners_they_need() -> None:
 
     render_only_consumers = (
         "k8s/images/build_support_image_in_k8s.sh",
-        "ingestion/sorter/scripts/sort_unsorted_common.sh",
-        "ingestion/dagster/build_dagster_image_in_k8s.sh",
+        "ingestion/deploy/sorter/scripts/sort_unsorted_common.sh",
+        "ingestion/deploy/dagster/build_dagster_image_in_k8s.sh",
         "k8s/images/build_runtime_image_in_k8s.sh",
         "map/scripts/build_frontend_image_in_k8s.sh",
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
@@ -96,7 +96,7 @@ def test_shared_build_template_consumers_source_the_runtime_image_owner() -> Non
     for relative_path in (
         "k8s/images/build_support_image_in_k8s.sh",
         "k8s/images/build_runtime_image_in_k8s.sh",
-        "ingestion/dagster/build_dagster_image_in_k8s.sh",
+        "ingestion/deploy/dagster/build_dagster_image_in_k8s.sh",
         "map/scripts/build_frontend_image_in_k8s.sh",
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
         "splat/images/build_images_in_k8s.sh",

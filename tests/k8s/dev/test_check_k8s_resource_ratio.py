@@ -41,7 +41,7 @@ def test_default_manifest_dirs_cover_all_maintained_deployment_owners() -> None:
         "coder",
         "dashboard",
         "k8s",
-        "ingestion/sorter/k8s",
+        "ingestion/deploy/sorter/k8s",
         "map/k8s",
         "notebooks",
         "scripts",

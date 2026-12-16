@@ -28,10 +28,14 @@ Our image digests stay written in each manifest. An update command rewrites one 
 file. A drift report lists images with more than one digest in use. The report does not fail,
 because a manifest can stay on the build that we qualified it with.
 
-Dagster and the sorter keep `ingestion/deploy/runtime-images.env`. The Dagster image copies all
-of `ingestion/`, with `dagster.yaml` and the sorter manifests. A digest in those files would
-change the input hash of the image itself and start a rebuild loop. The update command and the
-drift report also read the digests in `runtime-images.env`.
+At first, Dagster and the sorter kept `ingestion/deploy/runtime-images.env`. The Dagster
+context named whole `ingestion/` folders, with `dagster.yaml` and the sorter manifests. A
+digest in those files would change the input hash of the image itself and start a rebuild loop.
+
+No image reads those files at run time. From November 16 to December 16, 62 of 187 ingestion
+commits changed only such files, and each one changed the Dagster input hash. So later on
+December 16 we chose to move the deploy files to `ingestion/deploy/` and to leave Markdown out
+of the Dagster context. After that move, Dagster and the sorter also use option A.
 
 ## Slices
 
@@ -40,3 +44,12 @@ drift report also read the digests in `runtime-images.env`.
   Splat trainer builds from its own folder, so it repeats the AWS CLI pin. A contract test
   keeps that copy equal. A local Docker run installed AWS CLI 2.36.25, rclone 1.75.0, and npm
   12.0.2. A second AWS CLI run over the first passed, as on the COLMAP base.
+
+- Slice 2 (deploy files out of the build contexts): the `dev.tools.move_paths` map moved the
+  Dagster and sorter `k8s/` and `scripts/` folders, the two build scripts, the sorter logging
+  patch, and `ingestion/scripts/` to `ingestion/deploy/`. We fixed by hand three script root
+  paths that the tool does not follow, one source list entry, and two folder lists. The
+  rendered Dagster manifest kept the same objects. Only the paths in 4 comment lines changed.
+  The Dagster context now holds 530 files: Python, JSON, 4 runtime shell scripts, the
+  requirements file, the C source, and its Dockerfile. A new contract test exports both real
+  contexts. It checks that no deploy file, document, or digest of the image itself is in them.

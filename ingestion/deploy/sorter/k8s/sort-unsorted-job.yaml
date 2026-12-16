@@ -5,7 +5,7 @@
 # storage. Block geometry comes from the live PostGIS catalog; S3 is used for report state and
 # artifact upload.
 #
-# Placeholders replaced by ingestion/scripts/trigger_sort_unsorted_job.sh:
+# Placeholders replaced by ingestion/deploy/scripts/trigger_sort_unsorted_job.sh:
 # - __JOB_NAME__
 # - __NAMESPACE__
 # - __SORTER_IMAGE__

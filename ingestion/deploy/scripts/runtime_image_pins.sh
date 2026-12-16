@@ -8,7 +8,7 @@
 # Outputs: Prints the pinned image reference with no trailing newline.
 # Exit behavior: Returns 2 when the file lacks exactly one immutable pin for NAME.
 
-INGESTION_RUNTIME_IMAGES_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/deploy/runtime-images.env"
+INGESTION_RUNTIME_IMAGES_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/runtime-images.env"
 
 # ingestion_runtime_image prints the pinned image for one variable name.
 # Args:

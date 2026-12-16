@@ -224,10 +224,11 @@ The `k8s/diagnostics/alerts/` scripts made the final checks in the Validation se
   and three CronJobs: `thingsboard-native-postgres-backup`, `map-dagster-run-pod-health`, and
   `cvat-import-worker-autoscaler`. Use `kubectl diff -f` with each manifest:
   `sensors/purpleair/k8s/purpleair-sync.yaml`, `sensors/thingsboard/k8s/native/07-backup.yaml`,
-  `ingestion/dagster/k8s/dagster.yaml`, and `vision/k8s/cvat-import-worker-autoscaler.yaml`.
-  The script also confirmed three ready PostgreSQL instances with a CPU request and limit of
-  `1000m`. It also confirmed that Job `nodeodm-a5789c77` was suspended, and it read the firing
-  IHV alerts with the `ALERTS` query above.
+  `ingestion/deploy/dagster/k8s/dagster.yaml`, and
+  `vision/k8s/cvat-import-worker-autoscaler.yaml`. The script also confirmed three ready
+  PostgreSQL instances with a CPU request and limit of `1000m`. It also confirmed that Job
+  `nodeodm-a5789c77` was suspended, and it read the firing IHV alerts with the `ALERTS` query
+  above.
 - `mac-watchdog-evidence.py` read `/Users/ihv/Library/Logs/ihv/chirpstack-archive-watchdog.log`
   on the Mac Studio, over the SSH route in the Archive watchdog section. Each log line is one
   JSON observation with `observed_at`, `healthy`, and `checks`. The script printed the failed

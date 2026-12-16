@@ -124,7 +124,7 @@ Dagster uses `map-dagster-runtime-credentials` and the `ihv_dagster_runtime` dat
 Initialize it with the operator Job before applying the Dagster workload configuration:
 
 ```bash
-bash ingestion/dagster/scripts/configure_runtime_database.sh
+bash ingestion/deploy/dagster/scripts/configure_runtime_database.sh
 ```
 
 The initializer generates or preserves its password inside Kubernetes. It grants runtime

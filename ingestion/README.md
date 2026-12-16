@@ -22,7 +22,7 @@ CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted \
 S3_OUTPUT_PREFIX=_test \
 SAMPLE_DENSITY=10 \
 FOLDER_DENSITY=10 \
-bash ingestion/scripts/trigger_sort_unsorted_job.sh
+bash ingestion/deploy/scripts/trigger_sort_unsorted_job.sh
 ```
 
 The launcher expects the Job template to mount the `ihv-data-cephfs` PVC. It reads unsorted

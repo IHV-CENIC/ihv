@@ -39,7 +39,7 @@ to `ihv_dagster_runtime`, a password-backed role without server administrator pr
 Initialize the runtime role before applying the service manifest:
 
 ```bash
-bash ingestion/dagster/scripts/configure_runtime_database.sh
+bash ingestion/deploy/dagster/scripts/configure_runtime_database.sh
 ```
 
 `DAGSTER_NAMESPACE` selects another project namespace. `IHV_PYTHON` selects our Python
@@ -60,13 +60,13 @@ and daemon copy the queue-count module at startup. Publish a new operations imag
 the manifest pins after a source change. Run the normal database bootstrap before a fresh
 service deployment.
 
-- [Service manifest](k8s/dagster.yaml) defines the webserver, daemon, instance configuration,
-  and run launcher.
+- [Service manifest](../deploy/dagster/k8s/dagster.yaml) defines the webserver, daemon,
+  instance configuration, and run launcher.
 - [Image pin](../deploy/runtime-images.env) holds `MAP_DAGSTER_IMAGE`, outside the image build
-  context. [render_dagster_manifest.sh](scripts/render_dagster_manifest.sh) puts it in the
-  service manifest for `kubectl diff` and `kubectl apply`.
-- [Report service](k8s/dagster-pvc-webdav.yaml) exposes retained files through authenticated
-  WebDAV.
+  context. [render_dagster_manifest.sh](../deploy/dagster/scripts/render_dagster_manifest.sh)
+  puts it in the service manifest for `kubectl diff` and `kubectl apply`.
+- [Report service](../deploy/dagster/k8s/dagster-pvc-webdav.yaml) exposes retained files
+  through authenticated WebDAV.
 - [Regional artifact copies](../../storage/regional-s3-artifacts.md) describe independent
   copies of S3 compute logs and approval archives.
 

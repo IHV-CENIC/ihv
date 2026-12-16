@@ -15,9 +15,9 @@
 # Exit behavior: Exits 2 before any kubectl call when it needs that pin and the pin is not valid.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=ingestion/sorter/scripts/sort_unsorted_common.sh
+# shellcheck source=ingestion/deploy/sorter/scripts/sort_unsorted_common.sh
 source "${HERE}/sort_unsorted_common.sh"
-# shellcheck source=ingestion/sorter/scripts/sort_unsorted_manifest.sh
+# shellcheck source=ingestion/deploy/sorter/scripts/sort_unsorted_manifest.sh
 source "${HERE}/sort_unsorted_manifest.sh"
 
 sort_unsorted_load_common_env_defaults || exit $?
@@ -28,7 +28,7 @@ sort_unsorted_load_common_env_defaults || exit $?
 
 sort_unsorted_require_cmd kubectl || exit 1
 
-sort_unsorted_resolve_repo_paths "ingestion/sorter/k8s/sort-unsorted-cronjob.yaml"
+sort_unsorted_resolve_repo_paths "ingestion/deploy/sorter/k8s/sort-unsorted-cronjob.yaml"
 
 sort_unsorted_build_template_args
 

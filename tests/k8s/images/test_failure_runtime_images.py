@@ -64,11 +64,11 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
     for directory in (
         "k8s/monitoring",
         "map/k8s",
-        "ingestion/dagster/k8s",
+        "ingestion/deploy/dagster/k8s",
         "notebooks/k8s",
         "storage/k8s",
-        "ingestion/sorter",
-        "ingestion/sorter/k8s",
+        "ingestion/deploy/sorter",
+        "ingestion/deploy/sorter/k8s",
     ):
         for path in (ROOT / directory).glob("*.yaml"):
             if path.name.endswith(".configmap.yaml"):
@@ -283,7 +283,7 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
     import subprocess
     import sys
 
-    manifest = ROOT / "ingestion/sorter/k8s/sort-unsorted-cronjob.yaml"
+    manifest = ROOT / "ingestion/deploy/sorter/k8s/sort-unsorted-cronjob.yaml"
     job = manifest_resource(manifest, "CronJob")
     container = pod_spec_of(job)["containers"][0]
     assert container["workingDir"] == "/scripts"
@@ -331,7 +331,9 @@ def test_sorter_selects_the_staged_sender_before_its_baked_package(tmp_path: Pat
     assert stale.returncode != 0
     assert "stale baked sender" in stale.stderr
     patch = yaml.safe_load(
-        (ROOT / "ingestion/sorter/ihv-sort-unsorted-nightly.logging.patch.yaml").read_text()
+        (
+            ROOT / "ingestion/deploy/sorter/ihv-sort-unsorted-nightly.logging.patch.yaml"
+        ).read_text()
     )
     patch_sender = pod_spec_of(patch)["containers"][0]
     assert patch_sender["workingDir"] == container["workingDir"]
@@ -353,7 +355,9 @@ def test_sorter_child_imports_the_image_packages_before_the_runtime(tmp_path: Pa
 
     markers = _runtime_package_markers()
     assert "common/__init__.py" in markers
-    sorter_dockerfile = (ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text()
+    sorter_dockerfile = (
+        ROOT / "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted"
+    ).read_text()
     image_workdir = re.search(r"^WORKDIR (\S+)", sorter_dockerfile, re.MULTILINE)
     assert image_workdir is not None
     image = tmp_path / "work/repo"
@@ -362,7 +366,7 @@ def test_sorter_child_imports_the_image_packages_before_the_runtime(tmp_path: Pa
     # -S keeps the virtual environment's editable install off the path.
     probe = 'exec "$0" -S -c "import common.io.subprocess_helpers as m; print(m.__file__)"'
     for name in ("sort-unsorted-cronjob.yaml", "sort-unsorted-job.yaml"):
-        document = yaml.safe_load((ROOT / "ingestion/sorter/k8s" / name).read_text())
+        document = yaml.safe_load((ROOT / "ingestion/deploy/sorter/k8s" / name).read_text())
         container = pod_spec_of(document)["containers"][0]
         inherited = next(e["value"] for e in container["env"] if e["name"] == "PYTHONPATH")
         runtime = tmp_path / inherited.lstrip("/")

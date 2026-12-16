@@ -66,8 +66,8 @@ IMAGES = {
 IMAGES.update(
     dagster=Image(
         "ihv-map-dagster",
-        "ingestion/dagster/build_dagster_image_in_k8s.sh",
-        reuse_verifier="ingestion/dagster/verify_dagster_image_in_k8s.sh",
+        "ingestion/deploy/dagster/build_dagster_image_in_k8s.sh",
+        reuse_verifier="ingestion/deploy/dagster/verify_dagster_image_in_k8s.sh",
     ),
     frontend=Image("ihv-map-frontend", "map/scripts/build_frontend_image_in_k8s.sh"),
 )
@@ -99,7 +99,7 @@ IMAGES["colmap-runner-caspar"] = _colmap_image(
 IMAGES["sorter"] = Image(
     "ihv-sort-unsorted",
     "k8s/images/build_support_image_in_k8s.sh",
-    (("DOCKERFILE", "ingestion/sorter/k8s/Dockerfile.sort-unsorted"),),
+    (("DOCKERFILE", "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted"),),
 )
 IMAGES.update(
     {

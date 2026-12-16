@@ -1,1 +1,1 @@
-"""Tests for ``ingestion/scripts/``."""
+"""Tests for ``ingestion/deploy/scripts/``."""

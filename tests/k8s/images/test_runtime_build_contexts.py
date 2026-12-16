@@ -228,17 +228,17 @@ def _assert_copy_sources_staged(
         ),
         (
             "dagster",
-            "ingestion/dagster/k8s/Dockerfile.dagster",
+            "ingestion/deploy/dagster/k8s/Dockerfile.dagster",
             "ingestion/dagster/dagster_defs.py",
         ),
         (
             "sorter",
-            "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+            "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted",
             "ingestion/sorter/scan/discovery_policy.py",
         ),
         pytest.param(
             "sorter",
-            "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
+            "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted",
             "k8s/alerting/send_failure_alert.py",
             id="sorter-failure-logging",
         ),
@@ -248,7 +248,7 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
     """The real builder must stage each relocated payload before any network operation."""
 
     builder = (
-        "ingestion/dagster/build_dagster_image_in_k8s.sh"
+        "ingestion/deploy/dagster/build_dagster_image_in_k8s.sh"
         if component == "dagster"
         else "k8s/images/build_support_image_in_k8s.sh"
         if component == "sorter"

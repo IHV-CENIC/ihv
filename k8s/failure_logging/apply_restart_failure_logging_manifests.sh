@@ -21,8 +21,8 @@ root="$(cd "${here}/../.." && pwd)"
 manifest_paths=(
 	"storage/k8s/cephfs-webdav-restart.yaml"
 	"notebooks/k8s/jhub-proxy-restart.yaml"
-	"ingestion/dagster/k8s/dagster-restart.yaml"
-	"ingestion/dagster/k8s/dagster-webdav-restart.yaml"
+	"ingestion/deploy/dagster/k8s/dagster-restart.yaml"
+	"ingestion/deploy/dagster/k8s/dagster-webdav-restart.yaml"
 	"map/k8s/postgis-restart.yaml"
 	"map/k8s/stac-api-restart.yaml"
 )

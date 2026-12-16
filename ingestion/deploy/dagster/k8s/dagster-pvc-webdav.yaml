@@ -9,7 +9,7 @@
 #     --from-literal=WEBDAV_PASS='<strong-password>'
 #
 # Apply:
-#   kubectl -n ihv-cenic apply -f ingestion/dagster/k8s/dagster-pvc-webdav.yaml
+#   kubectl -n ihv-cenic apply -f ingestion/deploy/dagster/k8s/dagster-pvc-webdav.yaml
 ---
 apiVersion: apps/v1
 kind: Deployment

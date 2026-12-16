@@ -55,7 +55,6 @@ ingestion/kubernetes/kubectl_batch_api.py
 ingestion/media/
 ingestion/odm/
 ingestion/review/
-ingestion/scripts/
 ingestion/sorter/
 ingestion/sorting/
 ingestion/spatial/

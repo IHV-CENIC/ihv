@@ -19,7 +19,7 @@ from tests.support.map_ingestion_dagster_test_support import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-HEALTH_MANIFEST = REPO_ROOT / "ingestion/dagster/k8s/dagster-run-pod-health.yaml"
+HEALTH_MANIFEST = REPO_ROOT / "ingestion/deploy/dagster/k8s/dagster-run-pod-health.yaml"
 
 
 def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:

@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 COMMON_SH = REPO_ROOT / "k8s/images/k8s_image_build_common.sh"
 BUILDERS = (
     "k8s/images/build_runtime_image_in_k8s.sh",
-    "ingestion/dagster/build_dagster_image_in_k8s.sh",
+    "ingestion/deploy/dagster/build_dagster_image_in_k8s.sh",
     "map/scripts/build_frontend_image_in_k8s.sh",
     "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
     "k8s/images/build_support_image_in_k8s.sh",

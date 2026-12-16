@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Purpose: Initialize Dagster's scoped database role and Secret inside Kubernetes.
-# Usage: ingestion/dagster/scripts/configure_runtime_database.sh
+# Usage: ingestion/deploy/dagster/scripts/configure_runtime_database.sh
 # Environment: DAGSTER_NAMESPACE selects the project namespace (default ihv-cenic).
 # Side effects: Creates a bounded operator Job and preserves an existing runtime password.
 # Outputs: Reports only the Job name, role name, and number of owned application tables.
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 namespace="${DAGSTER_NAMESPACE:-ihv-cenic}"
 python_bin="${IHV_PYTHON:-$repo_root/.venv/bin/python}"
 mkdir -p "$repo_root/tmp"
 work_dir="$(mktemp -d "$repo_root/tmp/dagster-runtime-role.XXXXXX")"
 trap 'rm -rf "$work_dir"' EXIT
-"$python_bin" - "$repo_root/ingestion/dagster/k8s/runtime-database-role.job.yaml" "$namespace" "$work_dir" <<'PY'
+"$python_bin" - "$repo_root/ingestion/deploy/dagster/k8s/runtime-database-role.job.yaml" "$namespace" "$work_dir" <<'PY'
 from pathlib import Path
 import sys
 import yaml

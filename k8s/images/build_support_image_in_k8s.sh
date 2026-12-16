@@ -11,7 +11,7 @@ set -euo pipefail
 #
 # Sorter runtime image example:
 #   IMAGE_NAME=ihv-sort-unsorted TAG=20260616-rclone2 \
-#     DOCKERFILE=ingestion/sorter/k8s/Dockerfile.sort-unsorted bash k8s/images/build_support_image_in_k8s.sh
+#     DOCKERFILE=ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted bash k8s/images/build_support_image_in_k8s.sh
 #
 # Set BUILD_CONTEXT_OUTPUT to a new path to export the context without upload or publication.
 #
@@ -26,7 +26,7 @@ set -euo pipefail
 #   REGISTRY_REPO            Destination registry repo prefix
 #   IMAGE_NAME               Destination image name (default: ihv-sort-unsorted)
 #   TAG                      Published image tag (default: yyyymmdd-hhmmss)
-#   DOCKERFILE               Dockerfile path in the build context (default: ingestion/sorter/k8s/Dockerfile.sort-unsorted)
+#   DOCKERFILE               Dockerfile path in the build context (default: ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted)
 #                            Its source list must exist unless BUILD_CONTEXT_INPUT is set.
 #   S3_SECRET_NAME           Secret used for S3 build-context upload
 #   S3_CONTEXT_BUCKET        Bucket for the temporary build-context tarball
@@ -47,7 +47,7 @@ source "${root}/k8s/images/k8s_runtime_images.sh"
 source "${root}/k8s/images/k8s_image_build_common.sh"
 
 : "${IMAGE_NAME:=ihv-sort-unsorted}"
-: "${DOCKERFILE:=ingestion/sorter/k8s/Dockerfile.sort-unsorted}"
+: "${DOCKERFILE:=ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted}"
 : "${SKIP_CONTEXT_UPLOAD:=0}"
 : "${WAIT_FOR_COMPLETION:=1}"
 
@@ -77,7 +77,7 @@ write_support_context() {
     local archive="$1" scratch="$2" context="$2/context"
     k8s_image_stage_source_file "${root}" "${context}" "${DOCKERFILE}"
     k8s_image_stage_source_list "${root}" "${context}" "${root}/${source_list}"
-    if [[ "${DOCKERFILE}" == "ingestion/sorter/k8s/Dockerfile.sort-unsorted" ]]; then
+    if [[ "${DOCKERFILE}" == "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted" ]]; then
         # The sorter also carries the failure-logging Python modules. Their owner lists them.
         # shellcheck source=../failure_logging/failure_logging_asset_paths.sh
         source "${root}/k8s/failure_logging/failure_logging_asset_paths.sh"

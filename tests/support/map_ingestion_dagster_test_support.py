@@ -19,7 +19,9 @@ import yaml
 from ingestion.dagster.dagster_defs import load_definitions
 from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 
-DAGSTER_MANIFEST = Path(__file__).resolve().parents[2] / "ingestion/dagster/k8s/dagster.yaml"
+DAGSTER_MANIFEST = (
+    Path(__file__).resolve().parents[2] / "ingestion/deploy/dagster/k8s/dagster.yaml"
+)
 
 
 def dagster_manifest_resources(kind: str) -> list[dict[str, Any]]:

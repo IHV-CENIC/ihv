@@ -13,7 +13,7 @@ set -euo pipefail
 #
 # What this script builds:
 #   - Image: ${REGISTRY_REPO}/${IMAGE_NAME}:${TAG}
-#   - Dockerfile: ingestion/dagster/k8s/Dockerfile.dagster
+#   - Dockerfile: ingestion/deploy/dagster/k8s/Dockerfile.dagster
 #   - Context contents: the Dockerfile, canonical Dagster requirements, every checked-in
 #     Python package, and immutable fixture consumed by the webserver, daemon, and run pods
 #   - Runtime payload: OS/package dependencies, map ingestion, shared helpers, sorter/GIS
@@ -48,10 +48,10 @@ set -euo pipefail
 #     BUILD_CONTEXT_UPLOAD_MODE=local.
 #
 # Usage:
-#   TAG=20260622-sorted-set-pods-ps bash ingestion/dagster/build_dagster_image_in_k8s.sh
+#   TAG=20260622-sorted-set-pods-ps bash ingestion/deploy/dagster/build_dagster_image_in_k8s.sh
 #
 # Useful verification after a successful run:
-#   eval "$(TAG=20260622-sorted-set-pods-ps bash ingestion/dagster/build_dagster_image_in_k8s.sh)"
+#   eval "$(TAG=20260622-sorted-set-pods-ps bash ingestion/deploy/dagster/build_dagster_image_in_k8s.sh)"
 #   kubectl -n ihv-cenic get job "$MAP_DAGSTER_BUILD_JOB"
 #   ./.venv/bin/python -m k8s.dev.gitlab_registry_v2_probe \
 #     --registry-repo ihv-cenic1/ihv/ihv-map-dagster \
@@ -87,11 +87,11 @@ set -euo pipefail
 #     Use `eval "$(...)"` only when you intentionally want those variables in the caller.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${here}/../.." && pwd)"
+root="$(cd "${here}/../../.." && pwd)"
 
 : "${IMAGE_NAME:=ihv-map-dagster}"
 
-dockerfile_path="${root}/ingestion/dagster/k8s/Dockerfile.dagster"
+dockerfile_path="${root}/ingestion/deploy/dagster/k8s/Dockerfile.dagster"
 manifest_rendering_sh="${root}/k8s/jobs/manifest_rendering.sh"
 image_build_common_sh="${root}/k8s/images/k8s_image_build_common.sh"
 
@@ -104,11 +104,11 @@ if [[ ! -f "${image_build_common_sh}" ]]; then
     exit 2
 fi
 
-# shellcheck source=../../k8s/jobs/manifest_rendering.sh
+# shellcheck source=../../../k8s/jobs/manifest_rendering.sh
 source "${manifest_rendering_sh}"
-# shellcheck source=../../k8s/images/k8s_runtime_images.sh
+# shellcheck source=../../../k8s/images/k8s_runtime_images.sh
 source "${root}/k8s/images/k8s_runtime_images.sh"
-# shellcheck source=../../k8s/images/k8s_image_build_common.sh
+# shellcheck source=../../../k8s/images/k8s_image_build_common.sh
 source "${image_build_common_sh}"
 
 [[ -f "${dockerfile_path}" ]] || { echo "Missing Dockerfile: ${dockerfile_path}" >&2; exit 2; }
@@ -117,14 +117,17 @@ source "${image_build_common_sh}"
 write_dagster_context() {
     local archive="$1" context="$2/context"
     k8s_image_stage_source_file "${root}" "${context}" \
-        "ingestion/dagster/k8s/Dockerfile.dagster"
+        "ingestion/deploy/dagster/k8s/Dockerfile.dagster"
     # dagster-sources.list names every other build input: each ingestion/ folder except
-    # ingestion/sensors/, which runs in its own image, and the shared modules under common/,
-    # k8s/, sensors/, and storage/. The Dockerfile copies those four trees whole, so for them
-    # the list is the closure. tests/dev/test_image_source_lists.py checks that each
+    # ingestion/sensors/, which runs in its own image, and ingestion/deploy/, which holds the
+    # manifests and scripts that name this image. It also names the shared modules under
+    # common/, k8s/, sensors/, and storage/. The Dockerfile copies those four trees whole, so
+    # for them the list is the closure. tests/dev/test_image_source_lists.py checks that each
     # staged Python file can import.
     k8s_image_stage_source_list "${root}" "${context}" \
-        "${root}/ingestion/dagster/k8s/dagster-sources.list"
+        "${root}/ingestion/deploy/dagster/k8s/dagster-sources.list"
+    # The image reads no Markdown, so a document edit does not change the input hash.
+    find "${context}" -type f -name '*.md' -delete
     k8s_image_pack_context "${context}" "${archive}"
 }
 
@@ -132,7 +135,7 @@ k8s_image_build_prepare "${IMAGE_NAME}" write_dagster_context
 
 # The Kaniko container peaked at 7.76 GiB in the 20 builds before December 13.
 WAIT_TIMEOUT=60m k8s_image_build_publish "${root}" \
-    "ingestion/dagster/k8s/Dockerfile.dagster" 12Gi
+    "ingestion/deploy/dagster/k8s/Dockerfile.dagster" 12Gi
 
 K8S_NAMESPACE="${K8S_NAMESPACE}" bash "${here}/verify_dagster_image_in_k8s.sh" "${immutable_image}"
 echo "Built and pushed immutable Dagster image: ${immutable_image}" >&2

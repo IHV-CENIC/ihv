@@ -4,16 +4,16 @@
 # The workspace config is embedded below so the webserver and daemon share the same
 # code-location definition.
 # The run-pod health CronJob has its own manifest and image rollout:
-# ingestion/dagster/k8s/dagster-run-pod-health.yaml.
+# ingestion/deploy/dagster/k8s/dagster-run-pod-health.yaml.
 #
 # Apply into the shared IHV namespace through the renderer. It sets the three image placeholders
 # to the MAP_DAGSTER_IMAGE pin in ingestion/deploy/runtime-images.env, which no build context holds.
 # Do not apply this file directly.
-#   bash ingestion/dagster/scripts/configure_runtime_database.sh
-#   bash ingestion/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic apply -f -
+#   bash ingestion/deploy/dagster/scripts/configure_runtime_database.sh
+#   bash ingestion/deploy/dagster/scripts/render_dagster_manifest.sh | kubectl -n ihv-cenic apply -f -
 #
 # The webserver and daemon use the packaged map Dagster runtime image built from
-# ingestion/dagster/k8s/Dockerfile.dagster. That image carries ExifTool, ffmpeg/ffprobe, GDAL, procps,
+# ingestion/deploy/dagster/k8s/Dockerfile.dagster. That image carries ExifTool, ffmpeg/ffprobe, GDAL, procps,
 # Rasterio, Dagster, dagster-k8s, dagster-postgres, dagster-webserver, and AWS CLI v2 so
 # extractor-capable jobs do not install runtime packages during pod startup.
 ---

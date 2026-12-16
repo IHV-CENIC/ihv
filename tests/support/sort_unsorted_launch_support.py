@@ -25,8 +25,8 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
     """Stage the minimal repo layout needed by the sort-unsorted wrapper scripts."""
     temp_repo = tmp_path / "repo"
     for relative_dir in (
-        "ingestion/sorter/scripts",
-        "ingestion/scripts",
+        "ingestion/deploy/sorter/scripts",
+        "ingestion/deploy/scripts",
         "ingestion/spatial",
         "ingestion/commands",
         "common/config",
@@ -37,7 +37,7 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "k8s/failure_logging",
         "k8s/runtime",
         "dev/install",
-        "ingestion/sorter/k8s",
+        "ingestion/deploy/sorter/k8s",
         "common/gis",
         "ingestion",
         "common",
@@ -50,31 +50,53 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         (temp_repo / relative_dir).mkdir(parents=True, exist_ok=True)
 
     copy_executable(
-        REPO_ROOT / "ingestion" / "sorter" / "scripts" / "sort_unsorted_common.sh",
-        temp_repo / "ingestion" / "sorter" / "scripts" / "sort_unsorted_common.sh",
+        REPO_ROOT / "ingestion" / "deploy" / "sorter" / "scripts" / "sort_unsorted_common.sh",
+        temp_repo / "ingestion" / "deploy" / "sorter" / "scripts" / "sort_unsorted_common.sh",
     )
     copy_executable(
-        REPO_ROOT / "ingestion" / "sorter" / "scripts" / "sort_unsorted_manifest.sh",
-        temp_repo / "ingestion" / "sorter" / "scripts" / "sort_unsorted_manifest.sh",
+        REPO_ROOT
+        / "ingestion"
+        / "deploy"
+        / "sorter"
+        / "scripts"
+        / "sort_unsorted_manifest.sh",
+        temp_repo
+        / "ingestion"
+        / "deploy"
+        / "sorter"
+        / "scripts"
+        / "sort_unsorted_manifest.sh",
     )
     copy_executable(
-        REPO_ROOT / "ingestion" / "sorter" / "scripts" / "install_sort_unsorted_cronjob.sh",
-        temp_repo / "ingestion" / "sorter" / "scripts" / "install_sort_unsorted_cronjob.sh",
+        REPO_ROOT
+        / "ingestion"
+        / "deploy"
+        / "sorter"
+        / "scripts"
+        / "install_sort_unsorted_cronjob.sh",
+        temp_repo
+        / "ingestion"
+        / "deploy"
+        / "sorter"
+        / "scripts"
+        / "install_sort_unsorted_cronjob.sh",
     )
     copy_executable(
-        REPO_ROOT / "ingestion/scripts/trigger_sort_unsorted_job.sh",
-        temp_repo / "ingestion/scripts/trigger_sort_unsorted_job.sh",
+        REPO_ROOT / "ingestion/deploy/scripts/trigger_sort_unsorted_job.sh",
+        temp_repo / "ingestion/deploy/scripts/trigger_sort_unsorted_job.sh",
     )
     copy_executable(
-        REPO_ROOT / "ingestion/scripts/runtime_image_pins.sh",
-        temp_repo / "ingestion/scripts/runtime_image_pins.sh",
+        REPO_ROOT / "ingestion/deploy/scripts/runtime_image_pins.sh",
+        temp_repo / "ingestion/deploy/scripts/runtime_image_pins.sh",
     )
     (temp_repo / "ingestion/deploy").mkdir(parents=True, exist_ok=True)
     (temp_repo / "ingestion/deploy/runtime-images.env").write_text(
         f"export SORTER_IMAGE={PINNED_SORTER_IMAGE}\n", encoding="utf-8"
     )
 
-    (temp_repo / "ingestion" / "sorter" / "k8s" / "sort-unsorted-cronjob.yaml").write_text(
+    (
+        temp_repo / "ingestion" / "deploy" / "sorter" / "k8s" / "sort-unsorted-cronjob.yaml"
+    ).write_text(
         "kind: CronJob\n"
         "metadata:\n"
         "  name: __CRONJOB_NAME__\n"
@@ -87,7 +109,9 @@ def setup_sort_unsorted_repo(tmp_path: Path) -> Path:
         "            kubernetes.io/arch: amd64\n",
         encoding="utf-8",
     )
-    (temp_repo / "ingestion" / "sorter" / "k8s" / "sort-unsorted-job.yaml").write_text(
+    (
+        temp_repo / "ingestion" / "deploy" / "sorter" / "k8s" / "sort-unsorted-job.yaml"
+    ).write_text(
         "kind: Job\n"
         "metadata:\n"
         "  name: __JOB_NAME__\n"

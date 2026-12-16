@@ -258,9 +258,16 @@ media job rather than creating a parallel processing queue.
 Dagster webserver, daemon, and run Pods share one built runtime artifact. The canonical
 [Dagster requirements](../requirements-dagster.txt) drive local isolated tests and image
 builds. The image also packages boto3, psycopg2, Rasterio, native GDAL tools, ExifTool, and
-FFmpeg. The [runtime recipe](dagster/k8s/Dockerfile.dagster) owns exact packaging and smoke
-checks. ChirpStack's generated-client dependencies remain in the separate general development
-environment.
+FFmpeg. The [runtime recipe](deploy/dagster/k8s/Dockerfile.dagster) owns exact packaging and
+smoke checks. ChirpStack's generated-client dependencies remain in the separate general
+development environment.
+
+The code folders hold only what an image runs. The Dockerfiles, source lists, manifests, and
+operator scripts of the Dagster and sorter images are in [`deploy/`](deploy/). No source list
+names that folder, so a manifest or pin edit does not change an image input hash. The Dagster
+build also leaves Markdown out of its context, so a document edit does not rebuild it.
+[A contract test](../tests/ingestion/test_deploy_files_outside_build_contexts.py) checks both
+contexts.
 
 The run service account can create and observe its configured Jobs and Pods. Only the daemon's
 separate account can scale the two configured Scout worker/STT Deployments. That permission

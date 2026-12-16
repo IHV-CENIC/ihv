@@ -20,8 +20,8 @@ from k8s.images.native_image_catalog import load_native_image_catalog
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
-DAGSTER_SOURCES = REPOSITORY_ROOT / "ingestion/dagster/k8s/dagster-sources.list"
-SORTER_SOURCES = REPOSITORY_ROOT / "ingestion/sorter/k8s/sort-unsorted-sources.list"
+DAGSTER_SOURCES = REPOSITORY_ROOT / "ingestion/deploy/dagster/k8s/dagster-sources.list"
+SORTER_SOURCES = REPOSITORY_ROOT / "ingestion/deploy/sorter/k8s/sort-unsorted-sources.list"
 
 
 def test_service_image_build_contexts_stage_every_shared_installer() -> None:
@@ -43,14 +43,14 @@ def test_service_image_build_contexts_stage_every_shared_installer() -> None:
 CONTEXT_PREFIXES = {"alert-audit-backup": "runtime/"}
 SOURCE_LISTS = [
     pytest.param(
-        "ingestion/dagster/k8s/Dockerfile.dagster",
-        "ingestion/dagster/k8s/dagster-sources.list",
+        "ingestion/deploy/dagster/k8s/Dockerfile.dagster",
+        "ingestion/deploy/dagster/k8s/dagster-sources.list",
         "",
         id="dagster",
     ),
     pytest.param(
-        "ingestion/sorter/k8s/Dockerfile.sort-unsorted",
-        "ingestion/sorter/k8s/sort-unsorted-sources.list",
+        "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted",
+        "ingestion/deploy/sorter/k8s/sort-unsorted-sources.list",
         "",
         id="sorter",
     ),
@@ -229,9 +229,9 @@ def test_sorter_list_names_the_closure_of_its_entrypoint_and_build_checks() -> N
     file that a Dockerfile ``COPY`` names. The builder adds the failure-logging and alerting
     modules.
     """
-    dockerfile = (REPOSITORY_ROOT / "ingestion/sorter/k8s/Dockerfile.sort-unsorted").read_text(
-        encoding="utf-8"
-    )
+    dockerfile = (
+        REPOSITORY_ROOT / "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted"
+    ).read_text(encoding="utf-8")
     checked = {
         module.replace(".", "/") + ".py"
         for command in re.findall(r'python -c "([^"]+)"', dockerfile)

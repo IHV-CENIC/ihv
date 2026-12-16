@@ -10,10 +10,11 @@ mature, this sorter should call the map-owned APIs. The alternative is to retire
 the Dagster-backed map workflow.
 
 The cluster entrypoint remains
-[../trigger_sort_unsorted_job.sh](../scripts/trigger_sort_unsorted_job.sh). The Python CLI
-entrypoint is [sort_unsorted_media_by_block.py](sort_unsorted_media_by_block.py). Run it from
-the repository root as `./.venv/bin/python -m ingestion.sorter.sort_unsorted_media_by_block`.
-Direct file execution is not supported.
+[../trigger_sort_unsorted_job.sh](../deploy/scripts/trigger_sort_unsorted_job.sh). The Python
+CLI entrypoint is [sort_unsorted_media_by_block.py](sort_unsorted_media_by_block.py). Run it
+from the repository root as
+`./.venv/bin/python -m ingestion.sorter.sort_unsorted_media_by_block`. Direct file execution is
+not supported.
 
 ## What It Does
 
@@ -57,20 +58,20 @@ CEPHFS_SOURCE_PATH=IHV_UPLOAD/_unsorted \
 S3_OUTPUT_PREFIX=_test \
 SAMPLE_DENSITY=10 \
 FOLDER_DENSITY=10 \
-bash ingestion/scripts/trigger_sort_unsorted_job.sh
+bash ingestion/deploy/scripts/trigger_sort_unsorted_job.sh
 ```
 
 The launcher uses:
 
-- Job template: `ingestion/sorter/k8s/sort-unsorted-job.yaml`
-- CronJob template: `ingestion/sorter/k8s/sort-unsorted-cronjob.yaml`
-- CronJob installer: `ingestion/sorter/scripts/install_sort_unsorted_cronjob.sh`
-- sorter image: `ingestion/sorter/k8s/Dockerfile.sort-unsorted`
+- Job template: `ingestion/deploy/sorter/k8s/sort-unsorted-job.yaml`
+- CronJob template: `ingestion/deploy/sorter/k8s/sort-unsorted-cronjob.yaml`
+- CronJob installer: `ingestion/deploy/sorter/scripts/install_sort_unsorted_cronjob.sh`
+- sorter image: `ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted`
 
 To install the nightly CronJob with the default namespace and output prefix:
 
 ```bash
-bash ingestion/sorter/scripts/install_sort_unsorted_cronjob.sh
+bash ingestion/deploy/sorter/scripts/install_sort_unsorted_cronjob.sh
 ```
 
 The CronJob runs at 01:00 Pacific time and follows daylight-saving changes through Kubernetes
@@ -181,14 +182,14 @@ Build and push the sorter image only in Kubernetes:
 
 ```bash
 eval "$(IMAGE_NAME=ihv-sort-unsorted TAG=sorter-<tag> \
-  DOCKERFILE=ingestion/sorter/k8s/Dockerfile.sort-unsorted bash k8s/images/build_support_image_in_k8s.sh)"
+  DOCKERFILE=ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted bash k8s/images/build_support_image_in_k8s.sh)"
 ```
 
 Then pass the emitted immutable digest when launching a Job or installing the CronJob:
 
 ```bash
 SORTER_IMAGE="$SUPPORT_IMAGE" \
-  bash ingestion/scripts/trigger_sort_unsorted_job.sh
+  bash ingestion/deploy/scripts/trigger_sort_unsorted_job.sh
 ```
 
 Without `SORTER_IMAGE`, both launchers use the `SORTER_IMAGE` pin in
@@ -200,11 +201,12 @@ boundary query. It packages the sorter plus its shared common, GIS, and map-inge
 The `PYTHONPATH=/work/repo` value selects those image-owned packages. The Job mounts no source
 ConfigMap.
 
-[sort-unsorted-sources.list](k8s/sort-unsorted-sources.list) names each file that the build
-context holds. These are the import closure of `ingestion.sorter.sort_unsorted_media_by_block`,
-the modules that the Dockerfile build checks import or find, and each file that a Dockerfile
-`COPY` line names. `tests/dev/test_image_source_lists.py` fails when the list differs from that
-set. When the sorter imports another module, add its file to the list. A `COPY` line in
+[sort-unsorted-sources.list](../deploy/sorter/k8s/sort-unsorted-sources.list) names each file
+that the build context holds. These are the import closure of
+`ingestion.sorter.sort_unsorted_media_by_block`, the modules that the Dockerfile build checks
+import or find, and each file that a Dockerfile `COPY` line names.
+`tests/dev/test_image_source_lists.py` fails when the list differs from that set. When the
+sorter imports another module, add its file to the list. A `COPY` line in
 `Dockerfile.sort-unsorted` must also copy that path into the image. The builder also adds the
 failure-logging Python modules that `k8s/failure_logging/failure_logging_asset_paths.sh` lists.
 
