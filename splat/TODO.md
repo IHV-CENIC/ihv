@@ -315,8 +315,11 @@ done.
   pass the timed GPS check in that solve. Its split arm has 746,860 Gaussians and held-out
   LPIPS 0.499. It is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossing632v1da350split6k12k)
-  for review. The two sections do not touch, because 640 to 664 seconds fails the GPS check.
-  Next: find why that part fails, then join the sections.
+  for review. The two sections do not touch. From 640 to 668 seconds COLMAP registers every
+  capture, but its camera jumps across the repeated vine rows, as on B North. An OpenSfM run
+  with a 1 m GPS prior now poses 592 to 680 seconds as one walk. Next: score it against the
+  held-out GPS and both sections, then join the sections in its frame.
+  [OpenSfM record](../tmp/tasks/splat/p-crossing-sfm-1217/README.md)
   [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md#result-of-crossing632v1)
 
 - [SKIP] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
