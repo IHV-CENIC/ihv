@@ -463,6 +463,30 @@ def test_review_cli_exit_status_and_cronjob_contract(tmp_path):
     assert subprocess.run(command, capture_output=True, check=False).returncode != 0
 
 
+def test_we_publish_the_list_to_each_namespace_whose_pods_mount_it():
+    """Publish to each namespace whose Pods mount the list, and keep the archive mountable.
+
+    Pods read the list from ConfigMap ihv-node-exclusions, so that a list change needs one
+    publish and no image build. Our ConfigMap file mounts stay under 16 KiB, so the publisher
+    ships the list gzipped. The same names reach the publisher and every mount.
+    """
+    script = (ROOT / "k8s/nodes/publish_node_exclusions.sh").read_text()
+    published = set(re.search(r"(?m)^namespaces=\(([^)]*)\)$", script)[1].split())
+    files = subprocess.check_output(
+        ["git", "ls-files", "*.yaml", "*.yml", ":!tmp/**"], cwd=ROOT, text=True
+    ).splitlines()
+    consumers = {
+        document["metadata"]["namespace"]
+        for name in files
+        if "ihv-node-exclusions" in (ROOT / name).read_text()
+        for document in manifest_documents(ROOT / name)
+        if "ihv-node-exclusions" in json.dumps(document)
+    }
+    assert consumers == published == {"ihv-cenic", "nrp-thingsboard"}
+    assert "cluster-node-exclusions.json.gz" in script
+    assert len(gzip.compress(MANIFEST.read_bytes(), compresslevel=6, mtime=0)) < 16 * 1024
+
+
 def _capability_node(name, *, resources=None, labels=None, ready=True):
     return {
         "metadata": {"name": name, "labels": labels or {}},

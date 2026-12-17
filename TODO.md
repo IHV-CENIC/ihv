@@ -345,7 +345,9 @@ done.
       17:32 UTC, and each replica streams again.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
 
-- [ ] Give Dagster the node exclusion list in a ConfigMap, so that a list change needs no
+<!-- working-on: Give Dagster the node exclusion list in a ConfigMap -->
+
+- [/] Give Dagster the node exclusion list in a ConfigMap, so that a list change needs no
       Dagster build. Take `k8s/config/cluster-node-exclusions.json` out of the Dagster image.
       Our December 17 decision.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)

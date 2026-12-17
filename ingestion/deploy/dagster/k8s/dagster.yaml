@@ -115,6 +115,8 @@ data:
           - MAP_UNSORTED_I360_REFERENCE_REPORT_PATH=/var/lib/map-ingestion/reports/i360-gps-reference.json
           - POSTGRES_HOST=map-postgis
           - PGCONNECT_TIMEOUT=5
+          # Job placement reads the node exclusion list that we publish to this ConfigMap.
+          - IHV_NODE_EXCLUSIONS_PATH=/etc/ihv/node-exclusions/cluster-node-exclusions.json.gz
           - PYTHONPATH=/workspace
           - PYTHONUNBUFFERED=1
         volume_mounts:
@@ -125,6 +127,10 @@ data:
             mount_path: /workspace/workspace.yaml
             sub_path: workspace.yaml
             read_only: true
+          # No sub_path, so that kubelet replaces the file when we publish a new list.
+          - name: node-exclusions
+            mount_path: /etc/ihv/node-exclusions
+            read_only: true
         volumes:
           - name: dagster-data
             persistent_volume_claim:
@@ -132,6 +138,9 @@ data:
           - name: workspace
             config_map:
               name: map-dagster-workspace
+          - name: node-exclusions
+            config_map:
+              name: ihv-node-exclusions
         labels:
           app: map-dagster-run
         run_k8s_config:
@@ -439,6 +448,8 @@ spec:
               value: map-postgis
             - name: PGCONNECT_TIMEOUT
               value: "5"
+            - name: IHV_NODE_EXCLUSIONS_PATH
+              value: /etc/ihv/node-exclusions/cluster-node-exclusions.json.gz
           envFrom:
             - secretRef:
                 name: map-dagster-runtime-credentials
@@ -516,6 +527,9 @@ spec:
               mountPath: /workspace/workspace.yaml
               subPath: workspace.yaml
               readOnly: true
+            - name: node-exclusions
+              mountPath: /etc/ihv/node-exclusions
+              readOnly: true
       volumes:
         - name: queue-count-code
           emptyDir:
@@ -531,6 +545,9 @@ spec:
         - name: workspace
           configMap:
             name: map-dagster-workspace
+        - name: node-exclusions
+          configMap:
+            name: ihv-node-exclusions
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -684,6 +701,8 @@ spec:
               value: map-postgis
             - name: PGCONNECT_TIMEOUT
               value: "5"
+            - name: IHV_NODE_EXCLUSIONS_PATH
+              value: /etc/ihv/node-exclusions/cluster-node-exclusions.json.gz
           envFrom:
             - secretRef:
                 name: map-dagster-runtime-credentials
@@ -742,6 +761,9 @@ spec:
               mountPath: /workspace/workspace.yaml
               subPath: workspace.yaml
               readOnly: true
+            - name: node-exclusions
+              mountPath: /etc/ihv/node-exclusions
+              readOnly: true
       volumes:
         - name: queue-count-code
           emptyDir:
@@ -757,6 +779,9 @@ spec:
         - name: workspace
           configMap:
             name: map-dagster-workspace
+        - name: node-exclusions
+          configMap:
+            name: ihv-node-exclusions
 ---
 apiVersion: v1
 kind: Service

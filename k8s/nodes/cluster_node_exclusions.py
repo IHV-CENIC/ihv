@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 from copy import deepcopy
 from datetime import date
+import gzip
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -13,6 +15,10 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "k8s/config/cluster-node-exclusions.json"
+# A deployed Pod reads the list from the file that this variable names: the gzip archive in
+# ConfigMap ihv-node-exclusions, which k8s/nodes/publish_node_exclusions.sh writes. A checkout
+# reads MANIFEST.
+REGISTRY_PATH_ENV = "IHV_NODE_EXCLUSIONS_PATH"
 VALUES = re.compile(
     r"(?m)^(?P<indent> *)values:(?: \[\])? *# node-exclusions: "
     r"(?P<profile>[\w-]+)\n(?P<items>(?:(?P=indent)  - [^\n]+\n)*)"
@@ -234,9 +240,26 @@ def matches_capabilities(labels: dict[str, str], selectors: list[dict[str, Any]]
     return True
 
 
-def load_manifest(path: Path) -> dict[str, Any]:
-    """Read the registry and reject unsafe or incomplete entries."""
-    data = json.loads(path.read_text())
+def load_manifest(path: Path | None = None) -> dict[str, Any]:
+    """Read the registry and reject unsafe or incomplete entries.
+
+    Args:
+        path: The registry file. A path that ends in .gz holds the gzip archive that we
+            publish to running Pods. Without a path, read the file that
+            IHV_NODE_EXCLUSIONS_PATH names, or else MANIFEST.
+
+    Returns:
+        The validated registry.
+
+    Raises:
+        FileNotFoundError: If the file is missing, for example a Pod without the ConfigMap
+            mount. Placement then stops, so that no Job starts without its exclusions.
+        ValueError: If an entry is unsafe or incomplete.
+    """
+    if path is None:
+        path = Path(os.environ.get(REGISTRY_PATH_ENV) or MANIFEST)
+    raw = path.read_bytes()
+    data = json.loads(gzip.decompress(raw) if path.suffix == ".gz" else raw)
     if data["schema_version"] != 1 or not data["owner"].strip():
         raise ValueError("Registry requires schema version 1 and an owner")
     interval = data["review_interval_days"]
@@ -302,7 +325,7 @@ def constrain_job_nodes(
     profiles: list[str],
     eligible_nodes: list[str] | None = None,
     avoid_nodes: list[str] | None = None,
-    registry_path: Path = MANIFEST,
+    registry_path: Path | None = None,
     process: str | None = None,
     gpu_process: str | None = None,
     phase: str | None = None,
@@ -310,7 +333,8 @@ def constrain_job_nodes(
 ) -> dict[str, Any]:
     """AND registry exclusions and optional host pools with existing Job placement.
 
-    Read policy on each call so a registry update applies to the next submission.
+    Read policy on each call so a registry update applies to the next submission. Without
+    registry_path, read the list that load_manifest selects for this process.
     Keep workload scopes explicit; registry review deadlines never release nodes.
     Apply gpu_process only to Jobs that reserve a GPU, independent of caller environment.
     The phase selects that process's phase-scoped rules and is checked even when a
@@ -381,7 +405,7 @@ def constrain_cpu_job_nodes(
     profiles: list[str],
     node_inventory: list[dict[str, Any]],
     avoid_nodes: list[str] | None = None,
-    registry_path: Path = MANIFEST,
+    registry_path: Path | None = None,
     process: str | None = None,
     phase: str | None = None,
 ) -> dict[str, Any]:
@@ -446,7 +470,7 @@ def discover_nodes(
     profiles: list[str],
     process: str | None = None,
     phase: str | None = None,
-    registry_path: Path = MANIFEST,
+    registry_path: Path | None = None,
 ) -> list[str]:
     """Select ready hosts through the same process policy used by worker placement."""
     registry = load_manifest(registry_path)

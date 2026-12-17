@@ -60,7 +60,6 @@ ingestion/sorting/
 ingestion/spatial/
 ingestion/storage/
 ingestion/workflows/
-k8s/config/cluster-node-exclusions.json
 k8s/nodes/cluster_node_exclusions.py
 k8s/runtime/incluster_runtime.py
 k8s/runtime/k8s_service_account.py

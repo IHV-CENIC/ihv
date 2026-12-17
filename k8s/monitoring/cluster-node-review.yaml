@@ -111,7 +111,7 @@ spec:
                 sizeLimit: 1Mi
             - name: packed-registry
               configMap:
-                name: ihv-cluster-node-review-registry-gzip
+                name: ihv-node-exclusions
                 items:
                   - key: cluster-node-exclusions.json.gz
                     path: cluster-node-exclusions.json.gz

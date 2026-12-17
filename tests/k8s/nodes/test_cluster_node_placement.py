@@ -1,6 +1,7 @@
 """Require shared exclusions alongside mutable Splat host pools."""
 
 from copy import deepcopy
+import gzip
 import json
 
 import pytest
@@ -117,3 +118,49 @@ def test_workload_scope_and_runtime_pool_changes(tmp_path):
         {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": ["worker-host"]},
         {"key": "kubernetes.io/hostname", "operator": "In", "values": ["new-host"]},
     ]
+
+
+def _excluded_hosts(placed):
+    (term,) = pod_spec_of(placed)["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"]
+    return {
+        host
+        for expression in term["matchExpressions"]
+        if expression["operator"] == "NotIn"
+        for host in expression["values"]
+    }
+
+
+def test_a_deployed_process_reads_the_published_list_again_for_each_job(tmp_path, monkeypatch):
+    """Read the gzip list that IHV_NODE_EXCLUSIONS_PATH names, and see a new list at once.
+
+    Dagster Pods mount this file from a ConfigMap, so a list change needs no image build. A
+    missing file stops the placement, so that no Job starts without its exclusions.
+    """
+    registry = load_manifest(MANIFEST)
+    runs = registry["profiles"]["dagster-runs"]
+    added = sorted(set(registry["nodes"]) - set(runs))[0]
+    published = tmp_path / "cluster-node-exclusions.json.gz"
+    monkeypatch.setenv("IHV_NODE_EXCLUSIONS_PATH", str(published))
+
+    published.write_bytes(gzip.compress(json.dumps(registry).encode()))
+    assert _excluded_hosts(constrain_job_nodes(job(), profiles=["dagster-runs"])) == set(runs)
+
+    changed = deepcopy(registry)
+    changed["profiles"]["dagster-runs"].append(added)
+    published.write_bytes(gzip.compress(json.dumps(changed).encode()))
+    assert _excluded_hosts(constrain_job_nodes(job(), profiles=["dagster-runs"])) == {
+        *runs,
+        added,
+    }
+
+    published.unlink()
+    with pytest.raises(FileNotFoundError):
+        constrain_job_nodes(job(), profiles=["dagster-runs"])
+
+
+def test_a_checkout_reads_the_repository_list_when_no_variable_names_one(monkeypatch):
+    """Use k8s/config/cluster-node-exclusions.json in a checkout, as CI and our scripts do."""
+    monkeypatch.delenv("IHV_NODE_EXCLUSIONS_PATH", raising=False)
+    assert load_manifest() == load_manifest(MANIFEST)

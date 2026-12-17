@@ -15,8 +15,9 @@ review is due on September 14, 2026. We own these records as the IHV cluster ope
 1. Edit the node record and its profile memberships in `cluster-node-exclusions.json`.
 2. Run `make cluster-nodes-sync`.
 3. Inspect the generated diff and run `make all`.
-4. Apply the affected workloads with their existing deployment commands.
-5. Run `make cluster-nodes-deploy` to refresh the scheduled review inputs.
+4. Run `make cluster-nodes-deploy`. It publishes the registry to the Pods that read it at run
+   time, and it refreshes the weekly review.
+5. Apply the affected workloads with their existing deployment commands.
 
 When removing a profile's final node, remove its hostname expression and marker from each
 consumer. For an environment consumer, clear its value and remove the marker. Remove the empty
@@ -27,12 +28,31 @@ remaining markers. Empty affinity profiles are rejected because Kubernetes requi
 Temporary retry overrides, such as `SORT_UNSORTED_AVOID_NODES`, remain available. They are
 operator inputs and do not change the persistent registry.
 
+## Published registry
+
+Dagster code places some Jobs at run time, such as the direct ODM stages and the COLMAP
+recovery. Its Pods read the registry from ConfigMap `ihv-node-exclusions`, not from the Dagster
+image. `k8s/nodes/publish_node_exclusions.sh` writes that ConfigMap in `ihv-cenic` and
+`nrp-thingsboard`. `make cluster-nodes-deploy` runs it. The script first runs `check` on the
+archive, so it stops when a manifest does not match the registry. The ConfigMap holds a gzip
+archive, because our ConfigMap file mounts stay below 16 KiB.
+
+The daemon, the webserver, and each run and step Pod mount the ConfigMap without `subPath`. The
+`IHV_NODE_EXCLUSIONS_PATH` variable names the mounted file. Kubelet replaces the file about a
+minute after a publish, and the next Job placement reads it. For those Jobs, a registry change
+needs no Dagster build or restart. A Pod without the file stops the placement, so no Job starts
+without its exclusions. A checkout without the variable reads `cluster-node-exclusions.json`.
+
+The publish does not change the hostname lists in our manifests, such as the `dagster-runs`,
+`dagster-services`, and `dagster-steps` lists in the Dagster manifest. Those lists still need
+`sync`, an apply, and the restart that the apply causes.
+
 ## Weekly review
 
 `ihv-cluster-node-review` runs each Monday at 16:00 UTC in `nrp-thingsboard`. Deploy it with
-`make cluster-nodes-deploy`. It reads the registry from a data ConfigMap and runs the review
-script from the pinned operations image. It needs no Kubernetes API token or cluster
-permissions.
+`make cluster-nodes-deploy`. It reads the registry from ConfigMap `ihv-node-exclusions` and
+runs the review script from the pinned operations image. It needs no Kubernetes API token or
+cluster permissions.
 
 The job writes a JSON report to its pod log. It fails when a record is due or overdue. It does
 not remove nodes or extend deadlines. Failed runs remain visible through Kubernetes Job status
@@ -92,9 +112,9 @@ python -m k8s.nodes.native_probe --namespace ihv-cenic --cronjob map-postgis-tls
 
 ## Review input and placement
 
-The review ConfigMap contains the registry. Updating that input does not deploy workload
-placement. Each affected workload still needs its documented deployment and qualification.
-Preserve the maintained exclusions and review dates during synchronization.
+A publish changes the Dagster Job placement at the next submission. It does not deploy the
+placement of our other workloads. Each of them still needs its documented deployment and
+qualification. Preserve the maintained exclusions and review dates during synchronization.
 
 The earlier October 10 input update copied all 52 maintained node records and five missing
 profiles. Mounted-file hashes and the exact deadline report passed. Its report found three

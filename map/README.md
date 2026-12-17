@@ -2231,7 +2231,9 @@ The build script performs these steps:
    `tests/dev/test_image_source_lists.py` fails when a staged Python file imports a repository
    module that the list leaves out. To add a module from `common/`, `k8s/`, `sensors/`, or
    `storage/` to the image, add its path to that list. A file from another folder also needs
-   its own `COPY` line in `Dockerfile.dagster`.
+   its own `COPY` line in `Dockerfile.dagster`. `dagster-sources.list` leaves out
+   `k8s/config/cluster-node-exclusions.json`. Dagster Pods read that registry from a ConfigMap,
+   as the [published registry](../k8s/config/README.md#published-registry) describes.
 2. Uploads it to `s3://ihv-cenic/buildctx/ihv-map-dagster-<tag>.tgz`.
 3. Renders
    [../splat/k8s/jobs/build-train-image.job.yaml](../splat/k8s/jobs/build-train-image.job.yaml)
