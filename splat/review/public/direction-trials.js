@@ -1145,6 +1145,38 @@ export const directionTrials = {
     reviewUp: [0.19903206922318306, 0.010283124281175874, 0.9799390250294944],
     cameraFrame: "p-jul24-checked-metric",
   },
+  pdetailx004y016nativefine12kspz: {
+    bytes: 73841903,
+    label: "Drone · checked x004-y016 patch · detail · native frames · fine 12k · SPZ",
+    parameters:
+      "x004-y016 · 3840 × 2160 frames · 12,000 steps · densify threshold 0.0004 · split until 9,000",
+    description:
+      "Detail trial on the same 64 training and 4 evaluation views as the native dense 12k trial, with the same 12,000 steps but half the densify threshold (0.0004 instead of 0.0008). It exports 3,469,336 Gaussians instead of 1,819,240. Measured at 3840 by 2160, held-out PSNR is 10.87 against 10.81, SSIM 0.159 against 0.164 and LPIPS 0.714 against 0.723. The SPZ copy is 73.8 MB instead of the 860.4 MB PLY. Compare it with the native dense 12k and dense 30k trials in the same viewer frame.",
+    steps: "12,000",
+    size: "70.4",
+    psnr: "10.87",
+    ssim: "0.159",
+    warning: "Detail trial for review. SPZ copy of a 3.47 million Gaussian PLY.",
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-17",
+    splatCreatedAt: "2026-12-17T10:38:09Z",
+    file: "data/experiments/pdetailx004y016nativefine12k-d49e1de7a0667bfbb07343bfbad9fa54a230c86dcb94a467f3dd0c82bbe186ce.spz",
+    publication: "experiment",
+    generation: { Format: "SPZ version 3 · spherical harmonics degree 3" },
+    transform: [
+      0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
+      -0.01407981093949279, 0.20552381061098554, -0.04568047305829117, 0.0,
+      -0.04084610676679203, 0.04224613054607096, 0.20266189234675835, 0.0, -0.1556191652555185,
+      0.11858864339398464, 0.03932054937598222, 1.0,
+    ],
+    overview: {
+      target: [-0.2582828685616564, 0.17789209469041328, -0.008136385593952543],
+      p: [0.08015715711129051, 0.3603576090976934, 0.2704952753682938],
+    },
+    reviewUp: [0.19903206922318306, 0.010283124281175874, 0.9799390250294944],
+    cameraFrame: "p-jul24-checked-metric",
+  },
   bnorthdroneeightlegs4k: {
     block: "B North",
     captureDate: "2026-07-13",

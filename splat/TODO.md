@@ -619,9 +619,7 @@ done.
         qualification image. The next `colmap-runner` build carries it.
         [Parity](../tmp/tasks/splat/central-hole-1217/README.md#repo-stage)
 
-<!-- working-on: Raise the detail of the P July 24 drone splats -->
-
-- [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
+- [WAIT] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
   training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000 and
   uses a densification threshold of 0.0016, twice the Splatfacto default. The 8k continuation
   kept that schedule, so it added steps but no new Gaussians. Compare these changes on the
@@ -718,7 +716,11 @@ done.
   improves from 0.723 to 0.595, and PSNR and SSIM fall from 10.81 to 9.75 and 0.164 to 0.120.
   It is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016nativedense30kspz)
-  as SPZ. Next: publish `fine12k` the same way when it trains.
+  as SPZ. `fine12k` exports 3,469,336 Gaussians, but its held-out scores stay near the dense
+  12k arm (LPIPS 0.714, PSNR 10.87, SSIM 0.159). So the longer training gave the LPIPS gain,
+  and the lower threshold did not. It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016nativefine12kspz)
+  as SPZ. Wait: our review of the dense 30k and fine 12k rows chooses the next arm.
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate

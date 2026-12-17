@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- The native fine 12k arm of the checked drone patch x004-y016 trained 12,000 steps with half
+  the densify threshold. It exports 3,469,336 Gaussians, but its held-out scores stay near the
+  native dense 12k arm (LPIPS 0.714 against 0.723). The SPZ row
+  `pdetailx004y016nativefine12kspz` is in the viewer and loads in about 9 seconds.
+  [Record](tmp/tasks/splat/drone-detail-1215/README.md#result-of-native-fine12k),
+  [release](tmp/tasks/splat/viewer-release-1217-fine12k/README.md)
 - The seed fill is a repo stage in `ingestion/workflows/splat_seed_fill.py`. It adds ground
   seed points to the seed gaps that at least six training cameras see, and each rule is a
   policy key with the December 17 values as defaults. On the rebuilt unfilled model of drone
