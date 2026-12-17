@@ -26,7 +26,6 @@ from k8s.nodes.cluster_node_exclusions import MANIFEST, ROOT, load_manifest, rea
 PLURALS = {
     "ConfigMap": "configmaps",
     "CronJob": "cronjobs",
-    "DaemonSet": "daemonsets",
     "Deployment": "deployments",
     "StatefulSet": "statefulsets",
     "Cluster": "clusters",
@@ -115,6 +114,7 @@ def consumer_index(data: dict[str, Any], root: Path) -> dict[str, list[Any]]:
     """
     import yaml
 
+    # Two profiles with the same hosts give the same list, so either name fits it.
     profile_of: dict[frozenset[str], str] = {}
     for profile in sorted(data["profiles"]):
         profile_of.setdefault(frozenset(data["profiles"][profile]), profile)
@@ -228,7 +228,15 @@ def live_drift(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the consumer index, or the live drift report with a failing status for drift."""
+    """Print the consumer index, or the live drift report.
+
+    The report exits 1 on drift, and also when a consumer has no live object. That can mean a
+    stale index: an object that we renamed or removed since the last publish.
+
+    Raises:
+        KubernetesApiError: If the API refuses a read for a reason other than a missing
+            object, for example a missing Role rule.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("index", help="Print the consumer index of our manifests")
@@ -258,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
 
     result = live_drift(load_manifest(args.manifest), read_json(args.consumers), read)
     print(json.dumps(result, indent=2))
-    return int(bool(result["drift"]))
+    return int(bool(result["drift"] or result["absent"]))
 
 
 if __name__ == "__main__":

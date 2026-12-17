@@ -422,45 +422,92 @@ def test_check_detects_drift_and_sync_repairs_it(tmp_path: Path):
 
 
 def test_review_cli_exit_status_and_cronjob_contract(tmp_path):
-    """Exit 1 on due reviews, and give the weekly CronJob only an intact unpacked registry."""
-    result = subprocess.run(
-        [
-            "python3",
-            str(ROOT / "k8s/nodes/cluster_node_exclusions.py"),
-            "review",
-            "--as-of",
-            "9999-12-31",
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
+    """Exit 1 on due reviews, and give the weekly CronJob the published gzip registry."""
+    archive = tmp_path / "cluster-node-exclusions.json.gz"
+    archive.write_bytes(gzip.compress(MANIFEST.read_bytes()))
+    for registry in ([], ["--manifest", str(archive)]):
+        result = subprocess.run(
+            [
+                "python3",
+                str(ROOT / "k8s/nodes/cluster_node_exclusions.py"),
+                "review",
+                "--as-of",
+                "9999-12-31",
+                *registry,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 1
+        assert json.loads(result.stdout)["due"]
+    cronjob = manifest_resource(
+        ROOT / "k8s/monitoring/cluster-node-review.yaml", "CronJob", "ihv-cluster-node-review"
     )
-    assert result.returncode == 1
-    assert json.loads(result.stdout)["due"]
-    cronjob = yaml.safe_load((ROOT / "k8s/monitoring/cluster-node-review.yaml").read_text())
     assert cronjob["spec"]["schedule"] == "0 16 * * 1"
     pod = pod_spec_of(cronjob)
-    assert pod["automountServiceAccountToken"] is False
-    manifest_option, manifest_path = pod["containers"][0]["command"][-2:]
-    assert manifest_option == "--manifest"
-    assert manifest_path == "/review/cluster-node-exclusions.json"
-    (unpacker,) = pod["initContainers"]
-    packed = tmp_path / "packed"
-    packed.mkdir()
-    review_dir = tmp_path / "review"
-    review_dir.mkdir()
-    registry = MANIFEST.read_bytes()
-    archive = packed / "cluster-node-exclusions.json.gz"
-    archive.write_bytes(gzip.compress(registry))
-    command = unpacker["command"] + [
-        arg.replace("/packed/", f"{packed}/").replace("/review/", f"{review_dir}/")
-        for arg in unpacker["args"]
+    assert "initContainers" not in pod
+    review = pod["containers"][0]
+    assert review["name"] == "review"
+    assert review["command"][-2:] == [
+        "--manifest",
+        "/registry/cluster-node-exclusions.json.gz",
     ]
-    subprocess.run(command, check=True)
-    assert (review_dir / Path(manifest_path).name).read_bytes() == registry
 
-    archive.write_bytes(archive.read_bytes()[:-1])
-    assert subprocess.run(command, capture_output=True, check=False).returncode != 0
+
+def test_only_the_drift_container_reads_the_cluster_and_only_what_the_index_names():
+    """Give the drift report a read-only token for the kinds and namespaces of our consumers.
+
+    The Pod mounts no default token. The drift container alone mounts a projected token. Each
+    namespace with a consumer has a Role that may only get each kind of its consumers, and the
+    ConfigMap rule names its ConfigMaps.
+    """
+    from k8s.nodes.live_drift import PLURALS, consumer_index
+
+    path = ROOT / "k8s/monitoring/cluster-node-review.yaml"
+    pod = pod_spec_of(manifest_resource(path, "CronJob", "ihv-cluster-node-review"))
+    assert pod["automountServiceAccountToken"] is False
+    assert pod["serviceAccountName"] == "ihv-cluster-node-review"
+    token_volumes = {v["name"] for v in pod["volumes"] if "projected" in v}
+    mounts = {
+        container["name"]: {m["name"] for m in container["volumeMounts"]}
+        for container in pod["containers"]
+    }
+    assert {name for name, used in mounts.items() if used & token_volumes} == {"drift"}
+    (drift,) = [c for c in pod["containers"] if c["name"] == "drift"]
+    assert drift["command"][-4:] == [
+        "--manifest",
+        "/registry/cluster-node-exclusions.json.gz",
+        "--consumers",
+        "/registry/cluster-node-consumers.json.gz",
+    ]
+
+    index = consumer_index(load_manifest(MANIFEST), ROOT)
+    needed: dict[str, set[tuple[str, str, str | None]]] = {}
+    for entry in index["consumers"]:
+        group = entry["apiVersion"].rpartition("/")[0]
+        name = entry["name"] if entry["kind"] == "ConfigMap" else None
+        needed.setdefault(entry["namespace"], set()).add((group, PLURALS[entry["kind"]], name))
+    granted: dict[str, set[tuple[str, str, str | None]]] = {}
+    for role in [d for d in manifest_documents(path) if d["kind"] == "Role"]:
+        rules = granted.setdefault(role["metadata"]["namespace"], set())
+        for rule in role["rules"]:
+            assert rule["verbs"] == ["get"]
+            for group in rule["apiGroups"]:
+                for resource in rule["resources"]:
+                    for name in rule.get("resourceNames", [None]):
+                        rules.add((group, resource, name))
+    assert granted == needed
+    bindings = [d for d in manifest_documents(path) if d["kind"] == "RoleBinding"]
+    assert {b["metadata"]["namespace"] for b in bindings} == set(needed)
+    for binding in bindings:
+        assert binding["subjects"] == [
+            {
+                "kind": "ServiceAccount",
+                "name": "ihv-cluster-node-review",
+                "namespace": "nrp-thingsboard",
+            }
+        ]
 
 
 def test_we_publish_the_list_to_each_namespace_whose_pods_mount_it():
@@ -484,6 +531,7 @@ def test_we_publish_the_list_to_each_namespace_whose_pods_mount_it():
     }
     assert consumers == published == {"ihv-cenic", "nrp-thingsboard"}
     assert "cluster-node-exclusions.json.gz" in script
+    assert "cluster-node-consumers.json.gz" in script
     assert len(gzip.compress(MANIFEST.read_bytes(), compresslevel=6, mtime=0)) < 16 * 1024
 
 

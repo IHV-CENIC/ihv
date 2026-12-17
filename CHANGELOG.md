@@ -2,6 +2,11 @@
 
 ## 2026-12-17
 
+- The weekly node review reports the live drift from the node exclusion registry. Its new
+  `drift` container reads each live consumer through the Kubernetes API. It fails when a live
+  hostname list differs from the registry, or when a consumer has no live object. The publish
+  writes the consumer index beside the registry. A read-only Role in `ihv-cenic` and in
+  `nrp-thingsboard` limits what it reads. [Weekly review](k8s/config/README.md#weekly-review)
 - The Dagster webserver replaces its pooled storage connection after 60 seconds, with
   `--db-pool-recycle 60`. A map database switchover closes that connection. The next GraphQL
   request then failed with HTTP 500. The run Pod health checks at 16:30 and 17:32 UTC on

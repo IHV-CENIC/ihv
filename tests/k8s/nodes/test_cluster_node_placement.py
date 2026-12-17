@@ -164,3 +164,12 @@ def test_a_checkout_reads_the_repository_list_when_no_variable_names_one(monkeyp
     """Use k8s/config/cluster-node-exclusions.json in a checkout, as CI and our scripts do."""
     monkeypatch.delenv("IHV_NODE_EXCLUSIONS_PATH", raising=False)
     assert load_manifest() == load_manifest(MANIFEST)
+
+
+def test_a_truncated_published_list_stops_the_placement(tmp_path, monkeypatch):
+    """Refuse a damaged archive, so that no Job starts with part of its exclusions."""
+    published = tmp_path / "cluster-node-exclusions.json.gz"
+    published.write_bytes(gzip.compress(MANIFEST.read_bytes())[:-1])
+    monkeypatch.setenv("IHV_NODE_EXCLUSIONS_PATH", str(published))
+    with pytest.raises(EOFError):
+        constrain_job_nodes(job(), profiles=["dagster-runs"])

@@ -35,7 +35,8 @@ recovery. Its Pods read the registry from ConfigMap `ihv-node-exclusions`, not f
 image. `k8s/nodes/publish_node_exclusions.sh` writes that ConfigMap in `ihv-cenic` and
 `nrp-thingsboard`. `make cluster-nodes-deploy` runs it. The script first runs `check` on the
 archive, so it stops when a manifest does not match the registry. The ConfigMap holds a gzip
-archive, because our ConfigMap file mounts stay below 16 KiB.
+archive, because our ConfigMap file mounts stay below 16 KiB. It also holds
+`cluster-node-consumers.json.gz`, the index of live consumers for the weekly drift report.
 
 The daemon, the webserver, and each run and step Pod mount the ConfigMap without `subPath`. The
 `IHV_NODE_EXCLUSIONS_PATH` variable names the mounted file. Kubelet replaces the file about a
@@ -50,14 +51,29 @@ The publish does not change the hostname lists in our manifests, such as the `da
 ## Weekly review
 
 `ihv-cluster-node-review` runs each Monday at 16:00 UTC in `nrp-thingsboard`. Deploy it with
-`make cluster-nodes-deploy`. It reads the registry from ConfigMap `ihv-node-exclusions` and
-runs the review script from the pinned operations image. It needs no Kubernetes API token or
-cluster permissions.
+`make cluster-nodes-deploy`. Its two containers run from the pinned operations image, and each
+reads ConfigMap `ihv-node-exclusions`.
 
-The job writes a JSON report to its pod log. It fails when a record is due or overdue. It does
-not remove nodes or extend deadlines. Failed runs remain visible through Kubernetes Job status
-and the existing CronJob failure monitoring. Two successful and three failed Jobs are kept. Use
-`make cluster-nodes-review` to run the same deadline check locally.
+- The `review` container checks the review deadlines. It has no Kubernetes API token.
+- The `drift` container compares each live consumer with the registry. It reads the consumer
+  index of the publish, and it reads each consumer through the Kubernetes API. Only this
+  container mounts an API token. Its ServiceAccount may only get the kinds that the index
+  names, through a Role in each namespace with a consumer.
+
+`k8s/nodes/live_drift.py` makes the index and the drift report. A hostname list is a
+`kubernetes.io/hostname` `NotIn` list or an `*_AVOID_NODES` value, also in the text of a
+ConfigMap. The index gives the profile of each list in each object of the registry targets.
+
+Each container writes a JSON report to its log. The `review` container fails when a record is
+due or overdue. The `drift` container fails when a live list differs from the registry. Its
+report names the profile of each such list, and the hosts that the live list misses or adds. It
+also fails for a consumer without a live object, which can mean that the index is older than
+our manifests. The report also names each target that no lasting object holds, such as Helm
+values and one-off Jobs, and it does not compare them. To repair drift, apply the consumer with
+its documented deployment command, or publish again after a rename. Neither container removes
+nodes, extends deadlines, or changes a consumer. Failed runs remain visible through Kubernetes
+Job status and the existing CronJob failure monitoring. Two successful and three failed Jobs
+are kept. Use `make cluster-nodes-review` to run the deadline check locally.
 
 For a native diagnostic, copy the live job template's `spec` into a standalone Job. Give it a
 unique name in `nrp-thingsboard` and omit CronJob ownership and schedule annotations. This

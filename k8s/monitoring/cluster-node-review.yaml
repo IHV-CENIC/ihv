@@ -1,3 +1,83 @@
+# The drift container reads each live consumer of the node exclusion registry. It may only
+# get the kinds that k8s/nodes/live_drift.py indexes in each namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ihv-cluster-node-review
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ihv-cluster-node-review-read
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+rules:
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets]
+    verbs: [get]
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ihv-cluster-node-review-read
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+subjects:
+  - kind: ServiceAccount
+    name: ihv-cluster-node-review
+    namespace: nrp-thingsboard
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ihv-cluster-node-review-read
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ihv-cluster-node-review-read
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+rules:
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets]
+    verbs: [get]
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    verbs: [get]
+  - apiGroups: [postgresql.cnpg.io]
+    resources: [clusters]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [map-dagster-instance-west-v2]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ihv-cluster-node-review-read
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+subjects:
+  - kind: ServiceAccount
+    name: ihv-cluster-node-review
+    namespace: nrp-thingsboard
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ihv-cluster-node-review-read
+---
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -19,6 +99,8 @@ spec:
       template:
         spec:
           restartPolicy: Never
+          serviceAccountName: ihv-cluster-node-review
+          # Only the drift container gets an API token, from the api-token volume.
           automountServiceAccountToken: false
           nodeSelector:
             kubernetes.io/arch: amd64
@@ -58,60 +140,75 @@ spec:
             fsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
-          initContainers:
-            - name: unpack-registry
-              image: &review-image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd
-              command: [sh, -ec]
-              args:
-                - gzip -dc /packed/cluster-node-exclusions.json.gz > /review/cluster-node-exclusions.json
+          containers:
+            - name: review
+              image: &review-image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:2363cb24557f2a08336ddf093c900a7fb7f609c36e43a73d737ca6afd48fba3f
+              command:
+                - python3
+                - -B
+                - -m
+                - k8s.nodes.cluster_node_exclusions
+                - review
+                - --manifest
+                - /registry/cluster-node-exclusions.json.gz
               resources:
                 requests:
-                  cpu: 50m
-                  memory: 16Mi
+                  cpu: 100m
+                  memory: 64Mi
                 limits:
-                  cpu: 50m
-                  memory: 16Mi
+                  cpu: 100m
+                  memory: 64Mi
               securityContext: &review-security
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
                 capabilities:
                   drop: [ALL]
               volumeMounts:
-                - name: packed-registry
-                  mountPath: /packed
+                - name: registry
+                  mountPath: /registry
                   readOnly: true
-                - name: review
-                  mountPath: /review
-          containers:
-            - name: review
+            - name: drift
               image: *review-image
               command:
                 - python3
                 - -B
-                - /opt/ihv/node-review/cluster_node_exclusions.py
-                - review
+                - -m
+                - k8s.nodes.live_drift
+                - report
                 - --manifest
-                - /review/cluster-node-exclusions.json
+                - /registry/cluster-node-exclusions.json.gz
+                - --consumers
+                - /registry/cluster-node-consumers.json.gz
+              env:
+                - name: KUBERNETES_SERVICEACCOUNT_DIR
+                  value: /var/run/secrets/ihv-node-review
               resources:
                 requests:
                   cpu: 100m
-                  memory: 64Mi
+                  memory: 128Mi
                 limits:
                   cpu: 100m
-                  memory: 64Mi
+                  memory: 128Mi
               securityContext: *review-security
               volumeMounts:
-                - name: review
-                  mountPath: /review
+                - name: registry
+                  mountPath: /registry
+                  readOnly: true
+                - name: api-token
+                  mountPath: /var/run/secrets/ihv-node-review
                   readOnly: true
           volumes:
-            - name: review
-              emptyDir:
-                medium: Memory
-                sizeLimit: 1Mi
-            - name: packed-registry
+            - name: registry
               configMap:
                 name: ihv-node-exclusions
-                items:
-                  - key: cluster-node-exclusions.json.gz
-                    path: cluster-node-exclusions.json.gz
+            - name: api-token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      expirationSeconds: 600
+                  - configMap:
+                      name: kube-root-ca.crt
+                      items:
+                        - key: ca.crt
+                          path: ca.crt

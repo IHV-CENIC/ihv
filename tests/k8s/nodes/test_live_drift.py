@@ -10,8 +10,18 @@ import yaml
 from k8s.nodes.cluster_node_exclusions import MANIFEST, ROOT, load_manifest
 from k8s.nodes.live_drift import consumer_index, live_drift, resource_path
 
+_RECORD = {
+    "reason": "Example hold.",
+    "evidence": ["tests/k8s/nodes/test_live_drift.py"],
+    "review_due": "2027-01-10",
+    "last_reviewed": "2026-12-17",
+}
 REGISTRY = {
+    "schema_version": 1,
+    "owner": "IHV cluster operators",
+    "review_interval_days": 30,
     "profiles": {"svc": ["a.example", "b.example"], "steps": ["c.example"]},
+    "nodes": {host: _RECORD for host in ("a.example", "b.example", "c.example")},
     "targets": ["app.yaml", "backups.yaml", "values.yaml"],
 }
 
@@ -242,3 +252,39 @@ def test_settings_text_counts_once_and_the_apply_annotation_not_at_all(tmp_path)
         "kubectl.kubernetes.io/last-applied-configuration": json.dumps(settings)
     }
     assert live_drift(registry, index, lambda entry: live)["drift"] == []
+
+
+def test_the_report_fails_on_drift_or_on_a_consumer_without_a_live_object(
+    root, tmp_path, monkeypatch, capsys
+):
+    """Exit 1 on drift or an absent consumer, which can also mean a stale index."""
+    from k8s.nodes import live_drift as module
+    from k8s.runtime import k8s_service_account
+
+    registry = tmp_path / "registry.json.gz"
+    registry.write_bytes(gzip.compress(json.dumps(REGISTRY).encode()))
+    consumers = tmp_path / "consumers.json.gz"
+    consumers.write_bytes(gzip.compress(json.dumps(consumer_index(REGISTRY, root)).encode()))
+    live = {
+        "/apis/apps/v1/namespaces/ns1/deployments/web": _web("a.example", "b.example"),
+        "/apis/batch/v1/namespaces/ns2/cronjobs/backup": _backup("a.example", "b.example"),
+    }
+
+    class FakeClient:
+        def request(self, path):
+            if path not in live:
+                raise k8s_service_account.KubernetesApiError("GET", path, 404, "not found")
+            return live[path]
+
+    monkeypatch.setattr(
+        k8s_service_account.KubernetesServiceAccountClient,
+        "from_environment",
+        classmethod(lambda cls: FakeClient()),
+    )
+    args = ["report", "--manifest", str(registry), "--consumers", str(consumers)]
+    assert module.main(args) == 0
+    assert json.loads(capsys.readouterr().out)["checked"] == 2
+
+    del live["/apis/batch/v1/namespaces/ns2/cronjobs/backup"]
+    assert module.main(args) == 1
+    assert json.loads(capsys.readouterr().out)["absent"] == ["CronJob ns2/backup"]
