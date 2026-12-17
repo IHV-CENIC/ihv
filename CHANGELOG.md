@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+- The first retry of a daily backup other than the East mirror worked. Node remediation on
+  `fiona8.ucsc.edu` deleted the first Pod of the nightly S3 to CephFS sync at 02:47 UTC without
+  a stop signal, so it left no log. The retry Pod took over the lease and finished at 03:53
+  UTC. [Check](tmp/tasks/dev/data-protection-check-1217/README.md)
 - The native dense 30k arm of the checked drone patch x004-y016 trained 30,000 steps with
   splitting until step 15,000. It exports 3,027,947 Gaussians, and its held-out LPIPS improves
   from 0.723 to 0.595 against the native dense 12k arm. The SPZ row

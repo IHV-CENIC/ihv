@@ -36,9 +36,12 @@ done.
 - [WAIT] Confirm the first replacement writer Pod after a failure. Check that it gets the
   destination lock, loads the saved proofs, and continues with the next unproven batch. Record
   the lock wait. Wait: the next failed East writer Pod.
-  - [WAIT] Confirm the first retry of a daily backup other than the East mirror. Save the log
-    of the failed Pod from the `retried` finding of the data-protection check. Wait: the first
-    daily backup Pod that fails.
+  - [x] Confirm the first retry of a daily backup other than the East mirror. On December 17
+        node remediation on `fiona8.ucsc.edu` deleted the first Pod of
+        `ihv-s3-to-cephfs-nightly-29957880` at 02:47 UTC with no log. The retry Pod took over
+        the lease and finished the sync at 03:53 UTC. Prometheus keeps the node taints and Pod
+        phases.
+        [Check](tmp/tasks/dev/data-protection-check-1217/README.md#nightly-s3-to-cephfs-sync-at-0231-utc)
 
 - [WAIT] Create and verify daily East and Pacific mirrors of West ihv-data. Keep the West
   refresh and its writers active. Reuse the existing Pacific claim and paths. Retain replaced
@@ -477,8 +480,11 @@ done.
   UTC found only the known manual East mirror failure. No data-protection Job failed after
   December 15. The CVAT TLS check and the failed-Job archive reached their deadlines on
   `k8s-haosu-03` and `k8s-haosu-07` during container start, so the TLS check now avoids both.
-  [Check](tmp/tasks/dev/data-protection-check-1216/README.md) Wait: the December 17 run, after
-  the Mac Studio backup at 09:20 UTC.
+  [Check](tmp/tasks/dev/data-protection-check-1216/README.md) The December 17 check at 09:30
+  UTC found 3 Jobs to review. Image pulls timed out for one West alert-audit backup, and later
+  runs passed. Node remediation deleted the first nightly S3 to CephFS sync Pod, and its retry
+  passed. [Check](tmp/tasks/dev/data-protection-check-1217/README.md) Wait: the December 18
+  run, after the Mac Studio backup at 09:20 UTC.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in
