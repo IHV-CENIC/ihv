@@ -283,14 +283,16 @@ done.
   [Reproduction recipes](RECIPES.md) Wait: the capture items below, our viewer reviews, and our
   approval of one public viewer variant.
 
-- [WAIT] Expand the P July 24 lane-crossing i360 splat `pi360crossinggroundda3502k`, the best
-  i360 splat so far and the best at sky removal. It trains 2,000 steps at 640 px on 36
-  positions from 608 to 624 seconds of clip 001, with DA3 0.50 sky masks. First train two
-  longer schedules on the same views: 12,000 steps with splitting until step 2,000, and 12,000
-  steps with splitting until step 6,000. Review both in the viewer next to the 2,000-step
-  splat. Then run the same recipe on the neighboring spans of the same walk, 592 to 608 seconds
-  and 624 to 640 seconds at 4 fps, and join the sections. With splitting until step 2,000,
-  12,000 steps keep 231,121 Gaussians and lower held-out LPIPS from 0.656 to 0.542,
+<!-- working-on: Expand the P July 24 lane-crossing i360 splat -->
+
+- [/] Expand the P July 24 lane-crossing i360 splat `pi360crossinggroundda3502k`, the best i360
+  splat so far and the best at sky removal. It trains 2,000 steps at 640 px on 36 positions
+  from 608 to 624 seconds of clip 001, with DA3 0.50 sky masks. First train two longer
+  schedules on the same views: 12,000 steps with splitting until step 2,000, and 12,000 steps
+  with splitting until step 6,000. Review both in the viewer next to the 2,000-step splat. Then
+  run the same recipe on the neighboring spans of the same walk, 592 to 608 seconds and 624 to
+  640 seconds at 4 fps, and join the sections. With splitting until step 2,000, 12,000 steps
+  keep 231,121 Gaussians and lower held-out LPIPS from 0.656 to 0.542,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda35012k)
   for review. With splitting until step 6,000, the splat has 627,563 Gaussians and LPIPS 0.489,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda350split6k12k)
@@ -305,9 +307,12 @@ done.
   near the path. It is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossing592v1da350split6k12k)
   for review. [Release](../tmp/tasks/splat/viewer-release-1216-crossing592split/README.md) A
-  1280 px arm waits for our review, because the sky module of the flagged trainer image reads
-  only `input/images_2`. [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md) Wait:
-  our review of the split arms in the viewer, and our choice on the 1280 px arm.
+  1280 px arm waited for our review, because the sky module of the flagged trainer image reads
+  only `input/images_2`. On December 17 our review chose the split arm as the recipe for i360
+  videos: DA3 0.50 sky masks, 640 px, 12,000 steps with splitting until step 6,000, and no 1280
+  px arm. `run_all.sh` now runs one section from extraction to that arm, and the next section,
+  632 to 680 seconds, runs as `crossing632v1`. Next: publish each section to the viewer, then
+  join the sections. [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md)
 
 - [SKIP] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
   produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
@@ -582,7 +587,21 @@ done.
     [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
-- [WAIT] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
+<!-- working-on: Repair the seed-point hole of tiles x003-y019 and x003-y018 -->
+
+- [/] Repair the seed-point hole of tiles x003-y019 and x003-y018 in
+  `stitchedfull100farholdcentralcap1m4kspz`. On December 17 our review found ground missing
+  from part of a row near the center. The cause is the patch planner fault of the November 19
+  diagnosis: it dropped the views that see a low-texture strip. x003-y019 keeps 2,113 of 10,178
+  qualified parent points in its core, the lowest share of all tiles. The November 19 view rule
+  adds 24 training views to each tile. The inputs and cache code of that repair now ships in
+  two qualification images, with the selection in a parameter ConfigMap. Next: train both tiles
+  at 4k, compose the cohort again with the 1 m cap, and publish it next to the current row.
+  [Record](../tmp/tasks/splat/central-hole-1217/README.md)
+
+<!-- working-on: Raise the detail of the P July 24 drone splats -->
+
+- [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
   training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000 and
   uses a densification threshold of 0.0016, twice the Splatfacto default. The 8k continuation
   kept that schedule, so it added steps but no new Gaussians. Compare these changes on the
@@ -671,9 +690,11 @@ done.
   for review next to
   [the control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016mid12kdepthoff).
   [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md),
-  [Depth prior](../tmp/tasks/splat/drone-depth-prior-1216/README.md) Wait: our review in the
-  viewer of the middle block, the size cap rows and the depth prior rows, which chooses the
-  next detail step.
+  [Depth prior](../tmp/tasks/splat/drone-depth-prior-1216/README.md) On December 17 our review
+  saw little difference between the prior and control rows, and asked for more detail than the
+  native dense arm. Two native arms train next: `dense30k` with 30,000 steps, the default
+  threshold and splitting until step 15,000, and `fine12k` with 12,000 steps, threshold 0.0004
+  and splitting until step 9,000. Next: publish both as SPZ next to the native dense arm.
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate
