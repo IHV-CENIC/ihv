@@ -210,7 +210,10 @@ done.
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingjoineddop03r8)
   for review. Next: our review of the joined row. Then compare the section heights with the
   drone splat of the same day. The camera rises 2.2 m over the first section and falls 1.0 m
-  over the second. That can be a slope of the ground or a vertical bend.
+  over the second. That can be a slope of the ground or a vertical bend. No record links the
+  drone splat to geographic coordinates, and the claim has no ODM terrain model of July 24. So
+  the comparison first needs that link, for example through the December 4 transform of the
+  i360 ground splat into the drone frame.
   [OpenSfM record](../tmp/tasks/splat/p-crossing-sfm-1217/README.md#result-of-the-merge)
   [Release](../tmp/tasks/splat/viewer-release-1217-joined2/README.md)
   [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md#result-of-crossing632v1)
