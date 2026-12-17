@@ -612,6 +612,13 @@ done.
   compose the cohort with all repairs, and publish it next to the hole repair row.
   [Record](../tmp/tasks/splat/central-hole-1217/README.md#holes-under-the-flight-paths)
 
+  - [x] Port the seed fill into `ingestion/workflows/splat_seed_fill.py`, with its policy as
+        parameters, a CLI that reads the training geometry, and a check in the `colmap-runner`
+        image build. The defaults are the December 17 policy. On the rebuilt unfilled model of
+        x003-y011 the CLI writes the same `points3D.bin` (`c31858aa…`) and report as the
+        qualification image. The next `colmap-runner` build carries it.
+        [Parity](../tmp/tasks/splat/central-hole-1217/README.md#repo-stage)
+
 <!-- working-on: Raise the detail of the P July 24 drone splats -->
 
 - [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but

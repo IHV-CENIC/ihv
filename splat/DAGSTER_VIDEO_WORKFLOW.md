@@ -200,6 +200,19 @@ five of six passing held-out views in each held-out direction. Image names give 
 direction, capture and split through the `--name-pattern` option. Every rule is a policy key. A
 held gate writes its report and returns a nonzero exit code.
 
+The seed fill stage [`splat_seed_fill.py`](../ingestion/workflows/splat_seed_fill.py) adds
+ground seed points to a binary model before training. Splatfacto only clones and splits the
+Gaussians that it starts with, so ground far from every seed can stay empty. The stage tests a
+0.25 m lattice in world metres inside the context bounds. A lattice point gets a seed when it
+is more than 0.45 m from every seed, has seeds in all four quadrants and at least 8 seeds
+within 2 m, and at least 6 training views see it 16 px inside the image. The new point takes
+the 10th percentile of the nearby seed heights and the median colour of the seeds at or below
+the 25th percentile height. It has no track, so the screens and the loss masks do not change.
+Run the stage after the camera-registration screen, because the screen needs a track for each
+point. The `--geometry` file gives the similarity to world metres and the context bounds. Every
+rule is a policy key. The stage stops with the model unchanged when it would add more than 25
+percent of the seed count.
+
 These native preparation checks do not qualify camera registration, splat training or live
 Dagster execution. The active [run record](../tmp/tasks/splat/video-e2e-2026-11-13/README.md)
 tracks those gates and the selected image digests.

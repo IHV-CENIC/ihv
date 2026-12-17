@@ -98,6 +98,7 @@ RUN python3 -m splat.scripts.extract_video_frames --help >/dev/null \
     && python3 -m ingestion.workflows.splat_holdout_audit --help >/dev/null \
     && python3 -m ingestion.workflows.splat_ground_admission --help >/dev/null \
     && python3 -m ingestion.workflows.splat_ground_phases --help >/dev/null \
+    && python3 -m ingestion.workflows.splat_seed_fill --help >/dev/null \
     && python3 -c "import PIL.Image" \
     && python3 -c "import ctypes, os; assert ctypes.CDLL(os.environ['SPLAT_PROJECTION_LIBRARY']).splat_projection_abi() == 1"
 

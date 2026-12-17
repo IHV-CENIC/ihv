@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- The seed fill is a repo stage in `ingestion/workflows/splat_seed_fill.py`. It adds ground
+  seed points to the seed gaps that at least six training cameras see, and each rule is a
+  policy key with the December 17 values as defaults. On the rebuilt unfilled model of drone
+  tile x003-y011 its CLI writes the same model bytes and report as the qualification image.
+  `stage_colmap_context.sh` stages it, and the `colmap-runner` build runs its CLI.
+  [Parity](tmp/tasks/splat/central-hole-1217/README.md#repo-stage)
 - The first retry of a daily backup other than the East mirror worked. Node remediation on
   `fiona8.ucsc.edu` deleted the first Pod of the nightly S3 to CephFS sync at 02:47 UTC without
   a stop signal, so it left no log. The retry Pod took over the lease and finished at 03:53
