@@ -25,6 +25,7 @@ from ingestion.media.i360_stitch_transfer_jobs import (
     i360_stitch_transfer_job_name,
 )
 from ingestion.media.i360_stitch_runner import build_i360_stitch_kubernetes_list
+from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import pod_spec_of
 
 
@@ -105,10 +106,8 @@ def test_i360_stitch_jobs_split_transfers_from_media_sdk_processing() -> None:
         "ephemeral-storage": "2Gi",
     }
     assert stitcher["image"] == PROCESS_IMAGE
-    assert all(
-        container["image"] == "docker.io/rclone/rclone:1.75.0"
-        for container in (downloader, publisher)
-    )
+    for container in (downloader, publisher):
+        assert_pinned(container["image"], "docker.io/rclone/rclone", r"1\.\d+\.\d+")
     assert "rclone copy" not in stitcher["args"][0]
     assert "--filter '+ *.insv'" in downloader["args"][0]
     assert "--filter '- derivatives/**'" in downloader["args"][0]

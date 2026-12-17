@@ -35,7 +35,7 @@ def test_batch_job_renderers_use_direct_kubernetes_support_owners() -> None:
     ):
         assert "def _job_manifest" not in source
         assert "def _rclone_config_script" not in source
-        assert '"image": "docker.io/rclone/rclone:1.75.0"' not in source
+        assert "docker.io/rclone/rclone:" not in source
         assert "def _resources" not in source
         assert "def _mounts" not in source
         assert "def _profile_labels" not in source

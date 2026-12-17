@@ -2,7 +2,7 @@ name: map
 
 services:
   postgis:
-    image: postgis/postgis:18-3.6-alpine
+    image: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
     restart: "no"
     environment:
       POSTGRES_DB: ihv-cenic
@@ -68,7 +68,7 @@ services:
           - map-stac-api
 
   titiler:
-    image: ghcr.io/developmentseed/titiler:2.2.1
+    image: ghcr.io/developmentseed/titiler:2.2.1@sha256:bf753ccf0fe0f231bc51a0ddbaebf7c0c82253a26db8ab25d1c30ea417e704ff
     restart: "no"
     environment:
       AWS_REGION: us-east-1

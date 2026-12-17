@@ -11,6 +11,7 @@ from ingestion.odm.direct.metadata_job import (
     build_odm_metadata_job,
     odm_metadata_job_name,
 )
+from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import pod_spec_of
 
 
@@ -32,7 +33,7 @@ def test_metadata_job_uses_pinned_dataset_stage_before_large_resources() -> None
     job = build_odm_metadata_job(_entry(), batch_id="test")
     pod = pod_spec_of(job)
     container = pod["containers"][0]
-    assert container["image"] == "docker.io/opendronemap/odm:3.6.2"
+    assert_pinned(container["image"], "docker.io/opendronemap/odm", r"3\.\d+\.\d+")
     assert container["resources"]["requests"]["cpu"] == "1"
     assert container["resources"]["requests"]["memory"] == "2Gi"
     assert container["resources"]["requests"]["ephemeral-storage"] == "512Mi"

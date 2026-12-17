@@ -23,7 +23,7 @@ spec:
       restartPolicy: Never
       initContainers:
         - name: fetch-sorted-source
-          image: amazon/aws-cli:2.36.25
+          image: amazon/aws-cli:2.36.25@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00
           imagePullPolicy: IfNotPresent
           command: ["sh", "-ceu"]
           args:
@@ -54,7 +54,7 @@ spec:
             - name: work
               mountPath: /work
         - name: transcode
-          image: jrottenberg/ffmpeg:8.1-alpine
+          image: jrottenberg/ffmpeg:8.1-alpine@sha256:1f57c40642562f5e1fa9e011bc7d8a83cf11cfa17b8103f69e2627a7dd38cb0a
           imagePullPolicy: IfNotPresent
           command: ["sh", "-ceu"]
           args:
@@ -96,7 +96,7 @@ spec:
               mountPath: /work
       containers:
         - name: publish
-          image: amazon/aws-cli:2.36.25
+          image: amazon/aws-cli:2.36.25@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00
           imagePullPolicy: IfNotPresent
           command: ["sh", "-ceu"]
           args:

@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- Each third-party image that our files set now names a digest. 18 images had a tag-only
+  reference, and a rule in `tests/dev/test_image_pins.py` now requires the digest. A Compose
+  service that builds its image on the host and the SAM3 trial Jobs keep their tags.
+  `image_pins update` also reads a `${NAME:-image}` shell default. 23 tests that copied a
+  tag-only value now check the image by rule.
+  [Slice 10](tmp/tasks/dev/pin-owners-1216/README.md#follow-ups)
 - The semantic GPU Jobs install zstandard 0.26.0, the version of the semantic launcher image. A
   test keeps the two versions equal.
 - `python3 -m dev.tools.image_pins update` now releases the failure runtime image. We deleted

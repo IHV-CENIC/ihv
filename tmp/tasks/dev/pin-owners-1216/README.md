@@ -119,19 +119,39 @@ tag-only reference, use one zstandard version for the semantic launcher, and del
 `k8s/images/update_failure_runtime_image.py`. The s3-mirror image can keep its unlocked boto3
 dependencies while `pip check` passes.
 
-The two sensor images keep their digests in `sensors/config/runtime-images.env`. Neither image
-stages that file, so a digest edit does not rebuild an image. We have two options:
+- Slice 8 (one update command): `k8s/images/update_failure_runtime_image.py` is gone.
+  `python3 -m dev.tools.image_pins update` releases the failure runtime, and the runtime test
+  counts its 41 references.
+- Slice 9 (one zstandard version): the semantic launcher GPU Jobs install zstandard 0.26.0, as
+  the launcher image does. A test requires the launcher's version in the Jobs.
+- Slice 10 (tag-only digests): 18 third-party images had a tag-only reference. Each one now
+  names the digest that its tag had on December 16, or the digest that another file of ours
+  already used. The `postgis/postgis:18-3.6-alpine` tag now points to `c53a483fc274`, and we
+  kept `ffcf0c4b904e`, which our other PostGIS manifests already named. The running TiTiler,
+  Qdrant, ODM, kaniko, and AWS CLI Pods had the same digests that we pinned.
+  `image_pins update` now also reads a `${NAME:-image}` shell default. A rule requires a digest
+  on each image that our files set. Two cases keep a tag: a Compose service that builds its
+  image on the host, and the SAM3 trial Jobs. 23 tests copied a tag-only value. They now check
+  the image by rule with `assert_pinned`, and two fixtures no longer hold an image value.
+  `GPU_IMAGE` in `vision/semantic_launcher/jobs.py` is now one string, so the report reads it.
 
-- Option A: write the digests into the four manifests, as for Dagster and the sorter. The env
-  file, its `sed` render step, and the variable check in `map/scripts/deploy_map_stack.sh` go
-  away, and `kubectl apply -f` works on each manifest.
-- Option B: keep the env file. `python3 -m dev.tools.image_pins` already reads it.
+The two sensor images keep their digests in `sensors/config/runtime-images.env`, and a `sed`
+step writes them into four manifests at apply time. Our December 16 decision for our own images
+(option A) puts each digest in its manifest, with no render at apply time. Two findings change
+the work for the sensor images:
 
-Open items before the decisions:
+- The sensor source list stages all of `ingestion/sensors/`, so it stages
+  `ingestion/sensors/k8s/sensor-ingestion.yaml` and `sensor-schema-migration.yaml`. In a probe
+  on December 16, a one-line edit to the first manifest changed the sensor image input hash
+  from `ac0f3fdda4b9` to `6c784f0a1744`. A digest in that manifest would start the rebuild loop
+  that the Dagster move ended. The two manifests must move out of the context first. The two
+  reconciliation Job manifests are outside their image context, and the same probe left that
+  hash unchanged.
+- `map/scripts/deploy_map_stack.sh` fills six images from variables at apply time: the sensor
+  image and five map images (frontend, Better Auth, and the field capture API, STT, and
+  worker). Git has no record of the map digests that run. The field capture source list does
+  not stage `map/k8s/`. The frontend and Better Auth contexts need the same probe before we
+  write their digests.
 
-- The nerfstudio notebook base has a release tag and no digest. Pinning it is a deploy choice,
-  as for the other tag-only references.
-- `tests/splat/images/test_gsplat_extension.py` repeats the gsplat extension SHA-256. That is
-  an extension hash, not a package version, so slice 7 left it.
-- The semantic launcher Jobs install zstandard 0.25.0 at run time, and the launcher image pins
-  0.26.0.
+Open item: `tests/splat/images/test_gsplat_extension.py` repeats the gsplat extension SHA-256.
+That is an extension hash, not a package version, so slice 7 left it.

@@ -12,8 +12,8 @@ set -euo pipefail
 #   K8S_NAMESPACE, S3_BUCKET, S3_PREFIX_IN
 # Optional:
 #   RUN_ID, S3_SECRET_NAME, SECRET_SOURCE_NAMESPACE, S3_PREFIX_DATASET_IN
-#   NERFSTUDIO_IMAGE (default: ghcr.io/nerfstudio-project/nerfstudio:1.1.5)
-#   AWS_CLI_IMAGE (default: public.ecr.aws/aws-cli/aws-cli:2.36.25)
+#   NERFSTUDIO_IMAGE (default: ghcr.io/nerfstudio-project/nerfstudio:1.1.5@sha256:b59b8e1012d7a43679d3234b3de9c8416a4b8435fcbf21b9d8c4494b8563f19e)
+#   AWS_CLI_IMAGE (default: public.ecr.aws/aws-cli/aws-cli:2.36.25@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00)
 #   VIEWER_PORT (default: 7007)
 #   NERFSTUDIO_GPU_COUNT, NERFSTUDIO_CPU_REQUEST, NERFSTUDIO_CPU_LIMIT
 #   NERFSTUDIO_MEMORY_REQUEST, NERFSTUDIO_MEMORY_LIMIT

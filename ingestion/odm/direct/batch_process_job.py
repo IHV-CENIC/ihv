@@ -29,7 +29,7 @@ from ingestion.kubernetes.kubernetes_job_manifest import (
 )
 from common.values.text_values import identifier_slug as _identifier_slug
 
-DIRECT_ODM_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.6.2"
+DIRECT_ODM_PROCESS_IMAGE = "docker.io/opendronemap/odm:3.6.2@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7"  # noqa: E501
 
 
 def build_direct_odm_job(

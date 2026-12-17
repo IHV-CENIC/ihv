@@ -63,7 +63,7 @@ spec:
                     values: ["8", "9", "10", "12"]
       initContainers:
         - name: sync-sam3-model
-          image: amazon/aws-cli:2.36.25
+          image: amazon/aws-cli:2.36.25@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00
           imagePullPolicy: IfNotPresent
           command: ["sh", "-c"]
           args:
@@ -100,7 +100,7 @@ spec:
             - name: sam3-model
               mountPath: /models/sam3
         - name: check-cephfs-access
-          image: busybox:1.37.0
+          image: busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
           imagePullPolicy: IfNotPresent
           command:
             - sh

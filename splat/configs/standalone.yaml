@@ -3,8 +3,8 @@ env:
   K8S_NAMESPACE: ihv-cenic
   S3_SECRET_NAME: s3-credentials
   SECRET_SOURCE_NAMESPACE: ""
-  NERFSTUDIO_IMAGE: ghcr.io/nerfstudio-project/nerfstudio:1.1.5
-  AWS_CLI_IMAGE: public.ecr.aws/aws-cli/aws-cli:2.36.25
+  NERFSTUDIO_IMAGE: ghcr.io/nerfstudio-project/nerfstudio:1.1.5@sha256:b59b8e1012d7a43679d3234b3de9c8416a4b8435fcbf21b9d8c4494b8563f19e
+  AWS_CLI_IMAGE: public.ecr.aws/aws-cli/aws-cli:2.36.25@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00
   NS_INPUT_KIND: images
   NS_METHOD: nerfacto
   S3_SYNC_INCLUDE: "*.JPG,*.jpg,*.JPEG,*.jpeg"

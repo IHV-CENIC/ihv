@@ -1,4 +1,4 @@
-FROM nvidia/cuda:11.7.1-devel-ubuntu22.04
+FROM nvidia/cuda:11.7.1-devel-ubuntu22.04@sha256:18aade8cf02eede9d4db5d8a8a73d4505bb2322e91cd54e4c601e5ae100ed691
 
 ENV DEBIAN_FRONTEND=noninteractive \
     I360_MEDIASDK_MODEL_ROOT=/opt/insta360/mediasdk/models \

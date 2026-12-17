@@ -10,6 +10,7 @@ import sys
 import pytest
 import yaml
 
+from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import (
     read_lines,
@@ -24,6 +25,8 @@ SCENE_IDENTITY_SH = REPO_ROOT / "splat" / "scripts" / "scene_identity.sh"
 MANIFEST_RENDERING_SH = REPO_ROOT / "k8s" / "jobs" / "manifest_rendering.sh"
 KUBERNETES_MANIFEST_JOBS_SH = REPO_ROOT / "k8s" / "jobs" / "kubernetes_manifest_jobs.sh"
 RUNTIME_IMAGES_SH = REPO_ROOT / "k8s/images/k8s_runtime_images.sh"
+KANIKO = "gcr.io/kaniko-project/executor"
+AWS_CLI = "public.ecr.aws/aws-cli/aws-cli"
 
 
 @pytest.mark.parametrize("template", ["build-colmap-image", "build-train-image"])
@@ -44,7 +47,10 @@ def test_splat_build_templates_select_configured_executor(template, custom_image
     spec = pod_spec_of(yaml.safe_load(proc.stdout))
     (builder,) = spec["containers"]
     assert builder["name"] == "kaniko-build"
-    assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
+    if custom_image:
+        assert builder["image"] == custom_image
+    else:
+        assert_pinned(builder["image"], KANIKO, r"v1\.\d+\.\d+-slim")
 
 
 @pytest.mark.parametrize(
@@ -135,17 +141,18 @@ def test_public_builders_propagate_executor_before_cluster_apply(
     spec = pod_spec_of(yaml.safe_load(manifest.read_text()))
     (builder,) = spec["containers"]
     assert builder["name"] == "kaniko-build"
-    assert builder["image"] == (custom_image or "gcr.io/kaniko-project/executor:v1.24.0-slim")
+    if custom_image:
+        assert builder["image"] == custom_image
+    else:
+        assert_pinned(builder["image"], KANIKO, r"v1\.\d+\.\d+-slim")
     stages = {c["name"]: c for c in spec["initContainers"]}
     legacy = entrypoint == "k8s/images/build_support_image_in_k8s.sh"
-    assert stages["fetch-context"]["image"] == (
-        "public.ecr.aws/aws-cli/aws-cli:2.36.25"
-        if legacy
-        else "registry.example/test/aws-cli:custom"
-    )
-    assert stages["extract-context"]["image"] == (
-        "alpine:3.24" if legacy else "registry.example/test/build-tools:custom"
-    )
+    if legacy:
+        assert_pinned(stages["fetch-context"]["image"], AWS_CLI, r"2\.\d+\.\d+")
+        assert_pinned(stages["extract-context"]["image"], "alpine", r"3\.\d+")
+    else:
+        assert stages["fetch-context"]["image"] == "registry.example/test/aws-cli:custom"
+        assert stages["extract-context"]["image"] == "registry.example/test/build-tools:custom"
     for section in ["requests", "limits"]:
         assert builder["resources"][section]["cpu"] == ("4" if legacy else "700m")
         if not legacy:

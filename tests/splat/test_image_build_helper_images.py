@@ -1,4 +1,4 @@
-"""Freeze build helper images and exercise tenant choices through the shared renderer."""
+"""Check build helper images by rule and bind tenant choices through the shared renderer."""
 
 import json
 import os
@@ -8,6 +8,7 @@ import subprocess
 import pytest
 import yaml
 
+from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import pod_spec_of
 
 
@@ -68,9 +69,9 @@ def test_build_helper_defaults_and_tenant_choices(kind, tenant):
         for group in ["initContainers", "containers"]
         for c in spec[group]
     }
-    expected = DEFAULTS[kind].copy()
-    if tenant:
-        expected.update(
-            (name, overrides[key]) for name, key in HELPERS.items() if name in expected
-        )
-    assert actual == expected
+    assert actual.keys() == DEFAULTS[kind].keys()
+    for container, (image, tag) in DEFAULTS[kind].items():
+        if tenant and container in HELPERS:
+            assert actual[container] == overrides[HELPERS[container]]
+        else:
+            assert_pinned(actual[container], image, tag)

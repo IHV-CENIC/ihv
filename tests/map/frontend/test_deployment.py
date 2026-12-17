@@ -20,6 +20,7 @@ from tests.support.map_frontend_nginx_support import running_frontend_nginx
 from tests.support.map_frontend_support import read_stylesheet
 
 ROOT = Path(__file__).parents[3]
+TITILER = "ghcr.io/developmentseed/titiler"
 
 
 def test_local_map_stack_serves_the_vite_build_with_the_existing_catalog_services() -> None:
@@ -27,7 +28,9 @@ def test_local_map_stack_serves_the_vite_build_with_the_existing_catalog_service
     compose = yaml.safe_load((ROOT / "map/deployment/docker-compose.yml").read_text())
     services = compose["services"]
 
-    assert services["titiler"]["image"] == "ghcr.io/developmentseed/titiler:2.2.1"
+    assert_pinned(services["titiler"]["image"], TITILER, r"2\.\d+\.\d+")
+    titiler = manifest_resource(manifest_documents("map/k8s/titiler.yaml"), "Deployment")
+    assert services["titiler"]["image"] == pod_spec_of(titiler)["containers"][0]["image"]
     assert services["frontend"]["ports"] == ["127.0.0.1:4173:8080"]
     assert "../frontend/dist:/usr/share/nginx/html:ro" in services["frontend"]["volumes"]
     assert (
@@ -49,7 +52,7 @@ def test_titiler_manifest_keeps_the_internal_service_without_private_credentials
     container = pod_spec_of(deployment)["containers"][0]
     env = {item["name"]: item for item in container["env"]}
 
-    assert container["image"] == "ghcr.io/developmentseed/titiler:2.2.1"
+    assert_pinned(container["image"], TITILER, r"2\.\d+\.\d+")
     assert service["metadata"]["name"] == "map-titiler"
     assert service["spec"]["ports"][0]["port"] == 8000
     assert env["AWS_NO_SIGN_REQUEST"]["value"] == "YES"

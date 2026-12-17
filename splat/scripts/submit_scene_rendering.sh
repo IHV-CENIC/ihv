@@ -130,7 +130,7 @@ append_scene_render_placeholder_pairs_for_mode() {
             RUN_TRAIN "${RUN_TRAIN}"
             COLMAP_JOB_MANIFEST "${COLMAP_JOB_MANIFEST:-}"
             TRAIN_JOB_MANIFEST "${TRAIN_JOB_MANIFEST:-}"
-			KUBECTL_IMAGE "${KUBECTL_IMAGE:-alpine/k8s:1.34.9}"
+			KUBECTL_IMAGE "${KUBECTL_IMAGE:-alpine/k8s:1.34.9@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3}"
 		)
 		;;
 	*)

@@ -38,7 +38,8 @@ SKIPPED = re.compile(r"^(?:CHANGELOG|tmp/|k8s/archive/|tests/)|\.md$")
 _COMPONENT = r"[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*"
 _NAME = rf"(?:{_COMPONENT}(?::[0-9]+)?/)?{_COMPONENT}(?:/{_COMPONENT})*"
 _TAG = r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}"
-_START = r"(?<![\w./:@-])"
+# A reference starts after a separator or after the ``:-`` of a ``${NAME:-image}`` default.
+_START = r"(?:(?<=:-)|(?<![\w./:@-]))"
 _END = r"(?![\w.@/-])"
 REFERENCE = re.compile(
     rf"^(?P<name>{_NAME})(?::(?P<tag>{_TAG}))?(?:@(?P<digest>sha256:[0-9a-f]{{64}}))?$"

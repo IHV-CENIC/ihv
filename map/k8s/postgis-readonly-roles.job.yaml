@@ -67,7 +67,7 @@ spec:
       restartPolicy: Never
       initContainers:
         - name: credentials
-          image: alpine/k8s:1.34.9
+          image: alpine/k8s:1.34.9@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3
           imagePullPolicy: IfNotPresent
           command:
             - sh
@@ -115,7 +115,7 @@ spec:
               memory: 64Mi
       containers:
         - name: reconcile
-          image: postgis/postgis:18-3.6-alpine
+          image: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
           imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:

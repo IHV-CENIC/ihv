@@ -17,10 +17,7 @@ NAMESPACE = os.environ.get("POD_NAMESPACE", "ihv-cenic")
 IMAGE = os.environ["SEMANTIC_LAUNCHER_IMAGE"]
 IMAGE_WORKER_SOURCE = "launcher-image"
 IMAGE_WORKER_PATH = "/app/semantic-worker/worker.py"
-GPU_IMAGE = (
-    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub"
-    "@sha256:28c38cc185b4436a6a427be5f861ef225ce923de87c18e6b6c42325b7db8e1c7"
-)
+GPU_IMAGE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:28c38cc185b4436a6a427be5f861ef225ce923de87c18e6b6c42325b7db8e1c7"  # noqa: E501
 RUNTIME_KEY = "_cvat/tests/sam3/semantic-i360-p-20260724/runtime/sam3-runtime-2345a4ad.tar.gz"
 MODEL_KEY = "_cvat/models/sam3/sam3.pt"
 
@@ -306,7 +303,7 @@ export STREAM_INDEX SEGMENT_START SEGMENT_END EXPECTED_SEGMENTS
         "initContainers": [
             {
                 "name": "fetch-runtime-and-model",
-                "image": "amazon/aws-cli:2.36.25",
+                "image": "amazon/aws-cli:2.36.25@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00",  # noqa: E501
                 "command": ["sh", "-ceu"],
                 "args": [
                     f"""aws --endpoint-url "$S3_ENDPOINT_URL" s3 cp \

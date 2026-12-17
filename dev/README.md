@@ -210,10 +210,11 @@ python3 -m dev.tools.image_pins update rclone/rclone:1.75.0@sha256:<digest> --dr
 
 The scan reads tracked files. It leaves out records of the past and tests: CHANGELOG files,
 `tmp/`, `k8s/archive/`, Markdown, and `tests/`. Tests check images by rule, not by value.
-`tests/dev/test_image_pins.py` requires a digest on each of our images, a version on each
-third-party image, and one digest for each third-party tag. Other tests use
-`tests/support/image_pin_support.py` to require an image name, a version family such as Python
-3.14, and a digest. So an update changes deploy files and no test.
+`tests/dev/test_image_pins.py` requires a digest on each image and one digest for each
+third-party tag. A Compose service that builds its image on the host keeps a local tag, and the
+SAM3 trial Jobs stay as we ran them. Other tests use `tests/support/image_pin_support.py` to
+require an image name, a version family such as Python 3.14, and a digest. So an update changes
+deploy files and no test.
 
 ## GitLab HTTPS Push Helper
 

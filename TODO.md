@@ -408,11 +408,14 @@ done.
         failure runtime, and the runtime test counts its references.
   - [x] Give the semantic launcher image and its GPU Jobs one zstandard version. The Jobs now
         install 0.26.0, and a test requires the launcher's version in the Job.
-  - [ ] Pin a digest on each tag-only image reference, and require a digest by rule.
+  - [x] Pin a digest on each tag-only image reference, and require a digest by rule. 18
+        third-party images now name a digest, and 23 tests check images by rule.
+  - [WAIT] Write the sensor digests into their manifests, as our December 16 option A does for
+    our other images. The two sensor ingestion manifests sit in the sensor image build context,
+    so they must move out first, as the Dagster files did. Wait: our choice between the sensor
+    images only and the whole map stack.
   - [ ] Build the images that changed, deploy them, and verify each one. Check that s3-mirror
         passes `pip check` with its unlocked boto3 dependencies.
-  - [WAIT] Choose how the two sensor images keep their digests: in their manifests, or in
-    `sensors/config/runtime-images.env`. Wait: our choice between the two options.
 
 - [x] Carry out our December 16 decisions on the seventh simplify/docs pass.
       [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)

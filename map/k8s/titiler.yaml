@@ -51,7 +51,7 @@ spec:
               mountPath: /reader
       containers:
         - name: titiler
-          image: ghcr.io/developmentseed/titiler:2.2.1
+          image: ghcr.io/developmentseed/titiler:2.2.1@sha256:bf753ccf0fe0f231bc51a0ddbaebf7c0c82253a26db8ab25d1c30ea417e704ff
           imagePullPolicy: IfNotPresent
           command:
             - uvicorn

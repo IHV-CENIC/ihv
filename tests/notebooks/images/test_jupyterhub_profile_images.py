@@ -228,9 +228,10 @@ def test_nerfstudio_profile_pins_upstream_and_jupyter_releases() -> None:
 
     dockerfile = _dockerfile("nerfstudio")
 
-    # The base has a release tag and no digest yet.
-    assert re.fullmatch(
-        r"ghcr\.io/nerfstudio-project/nerfstudio:\d+\.\d+\.\d+", from_images(dockerfile)[0][0]
+    assert_pinned(
+        from_images(dockerfile)[0][0],
+        "ghcr.io/nerfstudio-project/nerfstudio",
+        r"\d+\.\d+\.\d+",
     )
     assert {
         "jupyterhub",

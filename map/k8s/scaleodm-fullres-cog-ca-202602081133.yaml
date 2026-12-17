@@ -19,7 +19,7 @@ spec:
       restartPolicy: Never
       initContainers:
         - name: download
-          image: docker.io/rclone/rclone:1.75.0
+          image: docker.io/rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
           command:
             - /bin/sh
             - -c
@@ -60,7 +60,7 @@ spec:
               mountPath: /config/rclone
       containers:
         - name: cog
-          image: docker.io/opendronemap/odm:3.6.2
+          image: docker.io/opendronemap/odm:3.6.2@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7
           command:
             - /bin/bash
             - -c
@@ -131,7 +131,7 @@ spec:
             - name: rclone-config
               mountPath: /config/rclone
         - name: upload
-          image: docker.io/rclone/rclone:1.75.0
+          image: docker.io/rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
           command:
             - /bin/sh
             - -c

@@ -12,6 +12,7 @@ import yaml
 
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
 from k8s.dev.k8s_resource_ratio import find_ratio_violations
+from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
@@ -257,6 +258,9 @@ def test_artifact_upload_resource_configuration(tmp_path, scenario):
             },
         }
     expected = constrain_job_nodes(expected, profiles=["dagster-runs"])
+    assert_pinned(
+        pod_spec_of(actual)["containers"][0].pop("image"), "amazon/aws-cli", r"2\.\d+\.\d+"
+    )
     assert actual == expected
     assert find_ratio_violations(tmp_path, 1.2, [], ["artifact-upload.yaml"]) == []
     assert find_ratio_violations(tmp_path, 1.0, [], ["artifact-upload.yaml"])

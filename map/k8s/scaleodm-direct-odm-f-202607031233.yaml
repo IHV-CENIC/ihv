@@ -26,7 +26,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: process
-          image: docker.io/opendronemap/odm:3.6.2-gpu
+          image: docker.io/opendronemap/odm:3.6.2-gpu@sha256:4588fbf8b3574752dce9903345ecfb98d71b20c7834d376a84bfce2f8315ef28
           command:
             - /bin/bash
             - -c
@@ -80,7 +80,7 @@ spec:
             - name: workspace
               mountPath: /workspace
         - name: upload
-          image: docker.io/rclone/rclone:1.75.0
+          image: docker.io/rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
           command:
             - /bin/sh
             - -c
@@ -119,7 +119,7 @@ spec:
               mountPath: /config/rclone
       initContainers:
         - name: download
-          image: docker.io/rclone/rclone:1.75.0
+          image: docker.io/rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
           command:
             - /bin/sh
             - -c

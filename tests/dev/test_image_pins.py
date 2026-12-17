@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from dev.tools import image_pins
 
@@ -13,6 +14,7 @@ OURS = image_pins.OUR_REGISTRY + "ihv-operations"
 A, B, C = ("sha256:" + letter * 64 for letter in "abc")
 # The GitLab Runner chart takes its tag, with the digest, from a sibling `tag:` key.
 SPLIT_IMAGE_VALUES = {"k8s/ci/runner-values.yaml"}
+SAM3_TRIALS = "vision/k8s/sam3-i360-p-"
 
 
 def _repo(tmp_path: Path, files: dict[str, str]) -> Path:
@@ -91,6 +93,28 @@ def test_update_from_one_digest_keeps_the_other_builds(tmp_path: Path) -> None:
     assert _text(root, "a.yaml") == _text(root, "b.yaml") == f"image: {OURS}@{A}\n"
 
 
+def test_update_reads_a_shell_default_after_colon_dash(tmp_path: Path) -> None:
+    """A ``${NAME:-image}`` default is a reference, with a digest or with only a tag."""
+    root = _repo(
+        tmp_path,
+        {
+            "a.sh": f'IMAGE="${{IMAGE:-{OURS}@{A}}}"\n',
+            "b.sh": 'pairs=(KUBECTL_IMAGE "${KUBECTL_IMAGE:-alpine/k8s:1.34.9}")\n',
+        },
+    )
+
+    assert [ref.text for ref in image_pins.references(root)] == [
+        f"{OURS}@{A}",
+        "alpine/k8s:1.34.9",
+    ]
+    image_pins.update(f"{OURS}@{B}", root=root)
+    image_pins.update(f"alpine/k8s:1.34.9@{C}", root=root)
+    assert _text(root, "a.sh") == f'IMAGE="${{IMAGE:-{OURS}@{B}}}"\n'
+    assert _text(root, "b.sh") == (
+        f'pairs=(KUBECTL_IMAGE "${{KUBECTL_IMAGE:-alpine/k8s:1.34.9@{C}}}")\n'
+    )
+
+
 def test_update_dry_run_writes_nothing(tmp_path: Path) -> None:
     """With ``write=False`` the changes come back and each file stays the same."""
     root = _repo(tmp_path, {"a.yaml": f"image: {OURS}@{A}\n"})
@@ -159,30 +183,46 @@ def test_each_third_party_tag_has_one_digest() -> None:
     assert image_pins.digests_by_tag(ref for ref in refs if not ref.ours) == {}
 
 
-def test_each_image_that_our_files_set_names_a_version() -> None:
-    """Our images name a digest. A third-party image names a digest or a tag other than latest.
+def _compose_builds(path: str, text: str) -> set[str]:
+    """Return the images that a Compose service builds from source on the host."""
+    if "compose" not in Path(path).name or Path(path).suffix not in {".yml", ".yaml"}:
+        return set()
+    services = (yaml.safe_load(text) or {}).get("services") or {}
+    return {
+        service["image"]
+        for service in services.values()
+        if isinstance(service, dict) and "build" in service and "image" in service
+    }
+
+
+def test_each_image_that_our_files_set_names_a_digest() -> None:
+    """Each image names a digest, so a moved tag cannot change what a manifest runs.
 
     The scan covers YAML ``image:`` values, Dockerfile ``FROM`` lines, and image values in
-    Python, shell, and ``.env`` files.
+    Python, shell, and ``.env`` files. A Compose service that builds its image on the host
+    keeps a local tag, and the SAM3 trial Jobs stay as we ran them.
     """
     root = image_pins.REPOSITORY_ROOT
     found = 0
-    unversioned = []
+    unpinned = []
     for path in image_pins.scanned_files(root):
-        if path in SPLIT_IMAGE_VALUES or not (root / path).is_file():
+        if path in SPLIT_IMAGE_VALUES or path.startswith(SAM3_TRIALS):
+            continue
+        if not (root / path).is_file():
             continue
         try:
             text = (root / path).read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
+        local = _compose_builds(path, text)
         for line, written in image_pins.image_fields(path, text):
             found += 1
             try:
                 ref = image_pins.parse(written)
             except ValueError:
-                unversioned.append(f"{path}:{line}: {written}")
+                unpinned.append(f"{path}:{line}: {written}")
                 continue
-            if not ref.digest and (ref.ours or ref.tag in ("", "latest")):
-                unversioned.append(f"{path}:{line}: {written}")
+            if not ref.digest and written not in local:
+                unpinned.append(f"{path}:{line}: {written}")
     assert found > 300
-    assert unversioned == []
+    assert unpinned == []

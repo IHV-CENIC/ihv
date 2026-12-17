@@ -177,7 +177,7 @@ def build_rclone_container(
     configuration = rclone_config_script() if bootstrap_config else ""
     return {
         "name": name,
-        "image": "docker.io/rclone/rclone:1.75.0",
+        "image": "docker.io/rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548",  # noqa: E501
         "command": ["/bin/sh", "-c"],
         "args": [configuration + script],
         "envFrom": [{"secretRef": {"name": "scaleodm-secrets"}}],

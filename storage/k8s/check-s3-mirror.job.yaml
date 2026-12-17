@@ -8,7 +8,7 @@ spec:
     spec:
       containers:
         - name: tools
-          image: public.ecr.aws/aws-cli/aws-cli:2.36.25
+          image: public.ecr.aws/aws-cli/aws-cli:2.36.25@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00
           command: ["aws", "s3", "ls", "s3://ihv-cenic/IHV_UPLOAD/"]
           env:
             - name: AWS_ACCESS_KEY_ID
