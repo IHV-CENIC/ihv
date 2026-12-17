@@ -339,12 +339,14 @@ done.
         so that the first splat approval takes effect.
         [Rollout](tmp/tasks/dev/pin-owners-1216/README.md#rollout-of-the-held-builds-december-17)
 
-- [ ] Make the node exclusion lists of our database clusters match our manifests. The live CVAT
-      replicas and the regional map clusters exclude 10 hosts that our manifests do not, and
-      our manifests add 2 hosts. The live West map cluster excludes 4 more hosts, and the live
-      alert-audit West cluster has no exclusion. On December 17 we patched only their images
-      for this reason. Next: find the change that set each live list, then apply the manifests.
-      [Notes](tmp/tasks/dev/pin-owners-1216/README.md#rollout-of-the-held-builds-december-17)
+- [WAIT] Make the node exclusion lists of our database clusters match our manifests. The live
+  CVAT replicas and the regional map clusters exclude 10 hosts that our manifests do not, and
+  our manifests add 2 hosts. The live West map cluster excludes 4 more hosts, and the live
+  alert-audit West cluster has no exclusion. On December 17 we patched only their images for
+  this reason. Next: find the change that set each live list, then apply the manifests. Wait:
+  our choice of the correct list for each cluster, because applying the manifests restarts 6
+  database clusters (2 CVAT replicas, 3 map clusters, and alert-audit West).
+  [Notes](tmp/tasks/dev/pin-owners-1216/README.md#rollout-of-the-held-builds-december-17)
 
 - [x] Let `python3 -m dev.tools.image_pins` read an image that Helm values split into
       `repository` and `tag`, as `vision/k8s/cvat-postgres-regional-source-values.yaml` does.
