@@ -50,7 +50,7 @@ metadata:
 spec:
   instances: 1
   # Same archive image as West, so a failover writer can archive WAL with the same data owner.
-  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-postgres:18.7-ihv.1@sha256:461c0cb1cfc3557dacf82436bd847e04f9fe684772b163487728de5ffd7dd1b8
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-postgres:18.7-ihv.1@sha256:74479a54f34789e9dc12651a9c9daf9ad3626b8f5bec630d8efb6a55a91721c1
   postgresUID: 70
   postgresGID: 70
   enableSuperuserAccess: false

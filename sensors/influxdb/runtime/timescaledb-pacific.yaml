@@ -35,7 +35,7 @@ metadata:
 spec:
   teamId: thingsboard
   numberOfInstances: 1
-  dockerImage: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:24357db5c7dc897112174f9d5c8bac4db14c4d16dba9db73ecb33e6d5dbd8648
+  dockerImage: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:15d8de56cb6e683882543e979759edd622c1c709c4d261640e390115a071d7ef
   postgresql:
     version: "16"
     parameters:
