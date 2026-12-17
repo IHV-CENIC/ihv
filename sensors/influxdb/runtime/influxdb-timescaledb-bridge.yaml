@@ -81,7 +81,7 @@ spec:
               value: "1000"
             - name: MAX_WINDOWS_PER_CYCLE
               value: "40"
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:a6b4e4bc49a8879fafba0e59ea712c9303d71b1cffdd4d7ea41cbe2cdbd075d0
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-runtime@sha256:eab07485eb13522e8786e43feee99a82517f449077db8de55b5280db6c5f4e20
           imagePullPolicy: IfNotPresent
           name: bridge
           resources:

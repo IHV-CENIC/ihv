@@ -37,7 +37,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: readback
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:4f8152e18feea5497b5140b94486885b5757c208b3647113a75f58e265d0754a
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:b2b294c63075426050bd2f5e437486bb67f3021a070801bb2c14cc6b92ecb804
           imagePullPolicy: IfNotPresent
           command:
             [

@@ -148,7 +148,7 @@ spec:
                   memory: 307Mi
           containers:
             - name: sync
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:105b7333ef3e878b1f39ccdc35eb7f05bd1f1e48e895d16ee8adbbb5686ff7fb
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:b2b294c63075426050bd2f5e437486bb67f3021a070801bb2c14cc6b92ecb804
               imagePullPolicy: IfNotPresent
               command:
                 [

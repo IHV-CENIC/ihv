@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- We deployed the s3-mirror, Influx runtime, and Influx public API builds of pipeline 98265.
+  The s3-mirror build passes `pip check` with its unlocked boto3 dependencies.
 - The DA3 depth prior does not raise drone detail. On the P July 24 core x004-y016, the middle
   arm with the prior gains 0.93 dB of held-out PSNR over its control on the same trainer image,
   but inside the trained support its PSNR is 14.58 against 14.50 and the sharpness ratio stays
