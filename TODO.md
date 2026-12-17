@@ -339,14 +339,25 @@ done.
         so that the first splat approval takes effect.
         [Rollout](tmp/tasks/dev/pin-owners-1216/README.md#rollout-of-the-held-builds-december-17)
 
-- [WAIT] Make the node exclusion lists of our database clusters match our manifests. The live
-  CVAT replicas and the regional map clusters exclude 10 hosts that our manifests do not, and
-  our manifests add 2 hosts. The live West map cluster excludes 4 more hosts, and the live
-  alert-audit West cluster has no exclusion. On December 17 we patched only their images for
-  this reason. Next: find the change that set each live list, then apply the manifests. Wait:
-  our choice of the correct list for each cluster, because applying the manifests restarts 6
-  database clusters (2 CVAT replicas, 3 map clusters, and alert-audit West).
-  [Notes](tmp/tasks/dev/pin-owners-1216/README.md#rollout-of-the-held-builds-december-17)
+- [x] Make the node exclusion lists of our database clusters match our manifests. Our December
+      17 choice: the manifests, which `k8s/config/cluster-node-exclusions.json` writes. The 6
+      live lists were the list from before December 3. Each cluster restarted from 17:21 to
+      17:32 UTC, and each replica streams again.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
+
+- [ ] Give Dagster the node exclusion list in a ConfigMap, so that a list change needs no
+      Dagster build. Take `k8s/config/cluster-node-exclusions.json` out of the Dagster image.
+      Our December 17 decision.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
+
+- [ ] Report the live drift from the node exclusion list. Compare the node rules of each live
+      consumer with the list, and run the comparison in the weekly node review Job. Our
+      December 17 decision.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
+
+- [ ] Find why Dagster GraphQL answers HTTP 500 after a map database switchover. The run Pod
+      health checks at 16:30 and 17:32 UTC on December 17 failed after the two switchovers, and
+      the next checks passed. Dagster reaches the database through the `map-postgis` Service.
 
 - [x] Let `python3 -m dev.tools.image_pins` read an image that Helm values split into
       `repository` and `tag`, as `vision/k8s/cvat-postgres-regional-source-values.yaml` does.

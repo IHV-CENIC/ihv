@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+- The 6 database clusters with an old node exclusion list run with the list of our manifests.
+  The live lists were the list from before December 3. Each cluster restarted from 17:21 to
+  17:32 UTC, and each replica streams again.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
 - `python3 -m dev.tools.image_pins` reads Helm values that split an image into `registry`,
   `repository` or `image`, `tag`, and `digest` keys as one reference. `update` rewrites their
   values in place, so the CVAT Postgres values move with the replicas manifest, and the scan no

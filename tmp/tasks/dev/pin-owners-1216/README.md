@@ -276,3 +276,36 @@ Notes:
 - Logs: [CVAT revision 43](rollout-1217/cvat-deploy-r43.log),
   [CVAT revision 44](rollout-1217/cvat-deploy-r44.log), and
   [runner revision 7](rollout-1217/runner-upgrade-r7.log)
+
+## Node exclusion lists of the databases (December 17)
+
+`k8s/config/cluster-node-exclusions.json` is the one source of each node exclusion list.
+`python3 -m k8s.nodes.cluster_node_exclusions sync` writes each list into the manifest lines
+that end in `# node-exclusions: <profile>`, and `check` passes on `main`. The 6 live database
+clusters held the list from before December 3, the day we released the Cisco nodes and held the
+UC Merced node. Nothing applied the database manifests after that change, because each apply
+restarts the database.
+
+Our choice: the manifests. Before the apply, no database Pod was on a node that the new lists
+exclude. We applied the manifests from `main` one at a time. Times are UTC.
+
+| Cluster | Restart | Check |
+| --- | --- | --- |
+| `cvat-postgres18-east`, `cvat-postgres18-pacific` | 17:21 to 17:22 | Both stream. |
+| `map-postgis-east-recovery-20261116`, `map-postgis-pacific-recovery-20261116` | 17:22 to 17:23 | Both stream. |
+| `ihv-alert-audit-postgres` | 17:23 to 17:27 | It archives WAL, and the East replica streams. Its Certificate kept its December 2 issue. |
+| `map-postgis-west-recovery-20261002` | 17:27 to 17:32 | The primary switched from instance 1 to instance 3. It archives WAL, and 3 replicas stream. The map site, API, auth, and STAC answer 200. |
+
+After the apply, `kubectl diff` of the four manifests shows no change.
+
+The run Pod health check failed at 17:32, because Dagster GraphQL returned HTTP 500. The check at
+17:34 passed. It is the second such failure after a map switchover on this day.
+
+Our decisions for the list:
+
+1. Dagster reads the list from a ConfigMap, so a list change needs no Dagster build. The ODM
+   batch Jobs and the COLMAP recovery read the list when they start a Pod. Today the list is in
+   the Dagster image, so each list edit changes the image input hash.
+2. A drift report compares the node rules of each live consumer with the list, in the weekly node
+   review Job. The scheduler reads node rules only from a Pod spec, so the manifests keep their
+   written lists.
