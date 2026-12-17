@@ -201,6 +201,8 @@ files in the running Pod match our files, and the Pod has npm 12.0.2.
 
 We did not deploy the builds below. Their source changes do not reach the image, or the
 workload is a database or our CI runner.
+We rolled them out on December 17, in the
+[rollout](#rollout-of-the-held-builds-december-17) below.
 
 - No change: alert-audit-backup, failure-runtime, and the CVAT gateway.
 - Folder rename only: the CVAT server, semantic frontend, and CVAT Postgres images.
@@ -221,3 +223,56 @@ Notes:
   field capture API.
 - The last step of `map/scripts/deploy_map_stack.sh` checks the CILogon callback. It fails, as
   before, because CILogon has not registered the map callback. `map/TODO.md` tracks it.
+
+## Rollout of the held builds (December 17)
+
+On December 17 we rolled out the held builds above and checked each one. A peer session asked us
+to add a Dagster build, so that the first splat approval takes effect. Times are UTC.
+
+| Image | Build | Rollout | Check |
+| --- | --- | --- | --- |
+| failure-runtime | `0421e1c4c6b2` | 39 CronJobs and the sorter installer at 15:38, the two MCP restart CronJobs by guarded patch | The [qualification](../failure-runtime-qualify-1217/README.md) passed. |
+| alert-audit-backup | `64c15abd184f` | Its CronJobs at 15:38 | The backups at 16:11, 16:21, and 16:31 and the WAL receipt checks passed. |
+| CVAT gateway | `db6b5f2ff5b4` | Deployment at 15:38 | `/healthz` answers, and the CVAT check passes. |
+| Better Auth | `d71eb1bd4df5` | Deployment at 15:38 | `/api/auth/ok` answers 200, and the stack check matches. |
+| operations | `5cb177484e4b` | ZooKeeper init image by guarded patch at 15:49, CVAT ClickHouse and Redis init images in Helm revision 43 | The quorum came back with the same zxid `0x5b0000000e`. ClickHouse and Redis are ready. |
+| CVAT server | `28924c28a28a` | Helm revision 43 at 15:57 | The migration Job passed. The CVAT check passes, and the public API answers 200. |
+| CVAT Postgres | `c3e146f25431` | Helm revision 44 at 16:02, the East and Pacific replicas by guarded patch at 16:05 and 16:11 | The database is ready, and both replicas stream. |
+| postgres-tls | `acab97cefb66` | The CVAT database sidecar in revision 44, the map and CVAT TLS health CronJobs | Manual and scheduled TLS health runs pass. |
+| influx-restore | `a31c39278050` | The restore drill CronJobs at 15:38 | A manual run of each drill passed at 15:58. Each restored 1 org, 3 users, 6 tokens, and 4 buckets. |
+| alert-audit-postgres | `74479a54f347` | Guarded patch, East at 16:12 and West at 16:17 | The West primary archives WAL, and the East replica streams. |
+| map-postgis | `bb47baad633c` | Guarded patch, West from 16:17 to 16:23, East at 16:24 | CloudNativePG switched the primary from instance 3 to instance 1. It archives WAL, and 3 replicas stream. The map site, API, auth, and STAC answer 200. |
+| timescaledb-spilo | `15d8de56cb6e` | Guarded patch, East at 16:25 and Pacific at 16:26 | Both standbys stream. |
+| frontend | `c9633e22aac0` | Pipeline 98380 built it from `427c2e72`. Applied at 16:36. | The page and its script bundles answer 200, and the stack check matches. |
+| Dagster | `8d22c8f57176` | Pipeline 98382 built it from `f19a11ed`. Applied at 16:41. | The run Pod health check passes. The image holds the approval record. |
+| gitlab-runner | `096424f91582` | Helm revision 7 at 16:43, with the runner paused | The runner came back online. In pipeline 98383, job 211197 ran on it and reused `0421e1c4c6b2` for the unchanged failure runtime input `29e3ff7c51be`. |
+
+We did not roll out these builds:
+
+- The semantic frontend has no CI build. The in-cluster builder makes it, and no new build exists.
+- No manifest names splat-compositor.
+- The seed fill commit `404b3e98` changed both COLMAP runner inputs after pipeline 98265. The peer
+  session that owns that change builds them.
+
+Notes:
+
+- Of the 45 CronJobs on the new images, 17 passed after the apply. 4 are suspended. The other 24
+  run daily, every two days, or weekly.
+- `map-dagster-run-pod-health` failed once at 16:30, because Dagster GraphQL returned HTTP 500.
+  That was 8 minutes after the map switchover. The runs at 16:40 and 16:42 passed.
+- `cvat-opa` restarted once during revision 43. Its `/health` answered 500 while the backend that
+  serves its policy bundle restarted.
+- Revision 43 also applied repository changes that were not live: West-only placement and the
+  `ry-gpu-06` exclusion for the CVAT workers, kvrocks, ClickHouse, and Redis. The quality-reports
+  worker moved from East to West. [Release diff](rollout-1217/cvat-r43-vs-r42.txt)
+- The Helm record listed three ConfigMaps that the cluster no longer had, so revision 43 removed
+  nothing live.
+- The pin tool does not read the split `repository` and `tag` fields of the Bitnami values in
+  `vision/k8s/cvat-postgres-regional-source-values.yaml`. We moved that tag by hand.
+- We patched only the image field of each database. The node exclusion lists of the live clusters
+  differ from our manifests in both directions, so a full apply would also move those lists.
+- The live runner ran `caf2e752f1d4`, which no tracked file named. The README pin
+  `99f86e8b536f` was older.
+- Logs: [CVAT revision 43](rollout-1217/cvat-deploy-r43.log),
+  [CVAT revision 44](rollout-1217/cvat-deploy-r44.log), and
+  [runner revision 7](rollout-1217/runner-upgrade-r7.log)

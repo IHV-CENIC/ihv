@@ -2,6 +2,13 @@
 
 ## 2026-12-17
 
+- The held builds of pipeline 98265 run in the cluster, and each one passes its check: the
+  failure runtime, backup, gateway, Better Auth, operations, CVAT server, CVAT Postgres,
+  postgres-tls, and influx-restore images, the alert-audit, map PostGIS, and TimescaleDB
+  databases, and the GitLab runner. New builds of the map frontend and of Dagster, with the
+  first splat approval, run too. Guarded patches moved only the image of each database, because
+  their live node exclusion lists differ from our manifests.
+  [Rollout](tmp/tasks/dev/pin-owners-1216/README.md#rollout-of-the-held-builds-december-17)
 - The approval registry has its first record: the flight-path hole repair cohort becomes the P
   July 24 drone splat, in place of the November 19 composition. The Dagster publication step
   publishes it when a Dagster image with the record rolls out. Four workflow tests ran the

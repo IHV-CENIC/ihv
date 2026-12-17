@@ -312,8 +312,8 @@ done.
   - [x] Replace the package values in `tests/dev/test_container_dependency_pins.py` and the
         vision pin tests with rules.
 
-- [WAIT] Carry out our December 16 pin follow-up decisions. Wait: our decision on the held
-  builds below. [Follow-ups](tmp/tasks/dev/pin-owners-1216/README.md#follow-ups)
+- [x] Carry out our December 16 pin follow-up decisions.
+      [Follow-ups](tmp/tasks/dev/pin-owners-1216/README.md#follow-ups)
   - [x] Delete `k8s/images/update_failure_runtime_image.py`. `image_pins update` releases the
         failure runtime, and the runtime test counts its references.
   - [x] Give the semantic launcher image and its GPU Jobs one zstandard version. The Jobs now
@@ -333,9 +333,22 @@ done.
         passes `pip check` with its unlocked boto3 dependencies.
         [Deploy](tmp/tasks/dev/pin-owners-1216/README.md#deploy-of-pipeline-98265) Each changed
         build runs and passes its check, the first scheduled sorter run included.
-  - [WAIT] Decide whether to roll out the builds with no source change, the databases, and the
-    stateful consumers of the operations image. The next frontend build is one of them, because
-    only a builder comment changed its input hash. Wait: our decision.
+  - [x] Roll out the builds with no source change, the databases, the stateful consumers of the
+        operations image, and a new frontend build. Our December 17 request: roll out the
+        builds and confirm they work. Each build runs and passes its check. Dagster also moved,
+        so that the first splat approval takes effect.
+        [Rollout](tmp/tasks/dev/pin-owners-1216/README.md#rollout-of-the-held-builds-december-17)
+
+- [ ] Make the node exclusion lists of our database clusters match our manifests. The live CVAT
+      replicas and the regional map clusters exclude 10 hosts that our manifests do not, and
+      our manifests add 2 hosts. The live West map cluster excludes 4 more hosts, and the live
+      alert-audit West cluster has no exclusion. On December 17 we patched only their images
+      for this reason. Next: find the change that set each live list, then apply the manifests.
+      [Notes](tmp/tasks/dev/pin-owners-1216/README.md#rollout-of-the-held-builds-december-17)
+
+- [ ] Let `python3 -m dev.tools.image_pins` read an image that Helm values split into
+      `repository` and `tag`, as `vision/k8s/cvat-postgres-regional-source-values.yaml` does.
+      The tool skips it, so on December 17 we moved the CVAT Postgres tag there by hand.
 
 - [/] Deploy the reconciler fix that keeps an earlier quarantine copy in place, so the nightly
   pre-upload reconciler stops moving the same two files each day. On December 12 to 17 it moved
