@@ -8,6 +8,7 @@ import json
 import pytest
 
 from k8s.runtime.incluster_runtime import require_incluster_runtime
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
@@ -74,6 +75,11 @@ def test_reconciliation_job_uses_cluster_dns_and_fail_closed_apply() -> None:
     assert env["TB_PG_HOST"]["value"].endswith(".svc.cluster.local")
     assert env["POSTGRES_HOST"]["value"].endswith(".svc.cluster.local")
     assert container["securityContext"]["readOnlyRootFilesystem"] is True
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-sensor-store-reconciliation")
+    backfill = manifest_documents(
+        "sensors/reconciliation/k8s/sensor-history-backfill.job.yaml"
+    )[0]
+    assert pod_spec_of(backfill)["containers"][0]["image"] == container["image"]
 
 
 def test_cross_namespace_secret_sync_is_exactly_scoped() -> None:

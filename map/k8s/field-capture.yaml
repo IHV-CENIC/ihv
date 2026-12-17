@@ -5,11 +5,10 @@
 # Only /healthz and the public-visibility-gated /v1/public/scout/ reads are unauthenticated;
 # media bytes go directly to S3 using server-generated, short-lived URLs.
 #
-# Build and push map/k8s/Dockerfile.field-capture, resolve its manifest digest, then render this
-# template with the digest. Never apply a mutable image tag:
-#   MAP_FIELD_CAPTURE_IMAGE='registry.example/ihv-map-field-capture@sha256:...'
-#   sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
-#     map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
+# The API names its build by digest. The media worker in field-capture-stt.yaml and the schema
+# Job in field-capture-schema-migration.yaml name the same digest. Move all three with
+#   python3 -m dev.tools.image_pins update NEW --from OLD
+# and deploy with map/scripts/deploy_map_stack.sh. Never apply a mutable image tag.
 #
 # Create the runtime Secret separately. Do not put Better Auth settings or STT keys in this
 # manifest. The existing s3-credentials and map-postgis-credentials Secrets are also required;
@@ -78,7 +77,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: __MAP_FIELD_CAPTURE_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture@sha256:d9dc9ad2568d53885ce12631d8592a60eb95787607c991ea015e2cd304a70605
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

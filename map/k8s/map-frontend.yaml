@@ -1,12 +1,8 @@
 # MapLibre frontend deployment for the first imagery UI slice.
 #
-# The deployment helper replaces __MAP_FRONTEND_IMAGE__ with an immutable image reference
-# returned by map/scripts/build_frontend_image_in_k8s.sh. Do not apply this template directly.
-#
-#   eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
-#   MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
-#     MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
-#     bash map/scripts/deploy_map_stack.sh
+# The nginx container names the frontend build by digest. Move it with
+#   python3 -m dev.tools.image_pins update NEW --from OLD
+# and deploy with map/scripts/deploy_map_stack.sh.
 #
 # Public UI: https://map-ihv-cenic.nrp-nautilus.io
 ---
@@ -57,7 +53,7 @@ spec:
                       - ry-gpu-06.sdsc.optiputer.net
       containers:
         - name: nginx
-          image: __MAP_FRONTEND_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:823d75de98f6db3707102881491a987d03b00a19bc041308221a25ccfe0489a8
           imagePullPolicy: IfNotPresent
           env:
             # Start one nginx worker for each CPU of the limit, not one for each node CPU.

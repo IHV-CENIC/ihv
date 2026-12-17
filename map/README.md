@@ -366,13 +366,10 @@ lookup continues to select its partial expression index as ingestion grows.
 Historical backfill runs with the in-cluster sensor reconciliation image and rejects
 workstation execution before opening either database:
 
-Use the released image exports to render the manual backfill Job:
+The manual backfill Job names the reconciliation image by digest:
 
 ```bash
-source sensors/config/runtime-images.env
-sed "s|__SENSOR_STORE_RECONCILIATION_IMAGE__|$SENSOR_STORE_RECONCILIATION_IMAGE|g" \
-  sensors/reconciliation/k8s/sensor-history-backfill.job.yaml | \
-  kubectl -n ihv-cenic apply -f -
+kubectl -n ihv-cenic apply -f sensors/reconciliation/k8s/sensor-history-backfill.job.yaml
 ```
 
 The command defaults to the checked-in read-only Influx route, persists a credential-free
@@ -435,30 +432,14 @@ Existing account values remain unchanged. Unexpected index definitions stop the 
 Fresh installations use the normal Better Auth schema. Migration and runtime startup share one
 auth policy, without starting the broker during migration.
 
-To deploy the published sensor image, run `source sensors/config/runtime-images.env`. The
-following build commands return image exports for a new release. Before applying the Field
-Capture manifest, complete the explicit schema Job procedure in the full stack release
-instructions below. Direct manifest application requires the same completed migration.
-
-Build and push only through the checked-in in-cluster workflow: Kaniko builds the image and
-pushes it to the private registry with the namespace registry Secret. The package-owned
-`k8s.images.gitlab_registry` command resolves its immutable digest. Do not use a local Docker
-build or a hand-written Kaniko Job.
-
-```bash
-eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
-  k8s/images/build_runtime_image_in_k8s.sh)"
-eval "$(FIELD_CAPTURE_COMPONENT=api TAG=field-capture-api bash \
-  k8s/images/build_runtime_image_in_k8s.sh)"
-eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=sensor-ingestion bash \
-  k8s/images/build_runtime_image_in_k8s.sh)"
-sed "s|__MAP_BETTER_AUTH_IMAGE__|$MAP_BETTER_AUTH_IMAGE|g" \
-  map/k8s/better-auth.yaml | kubectl -n ihv-cenic apply -f -
-sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
-  map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
-sed "s|__MAP_SENSOR_INGESTION_IMAGE__|$MAP_SENSOR_INGESTION_IMAGE|g" \
-  ingestion/deploy/sensors/k8s/sensor-ingestion.yaml | kubectl -n ihv-cenic apply -f -
-```
+Each stack manifest names its image by digest. Build images through the
+[review image pipeline](../k8s/README.md#review-image-pipeline) or the in-cluster build helpers
+in [Service image builds](#service-image-builds). The pipeline runs the same in-cluster build
+helpers. Kaniko builds the image and pushes it to the private registry with the namespace
+registry Secret. Do not use a local Docker build or a hand-written Kaniko Job. To release a
+build, follow [Deploy the serving stack](#deploy-the-serving-stack). It completes the explicit
+schema Job before it applies the Field Capture manifest. Direct manifest application requires
+the same completed migration.
 
 Before deployment, create `map-better-auth-runtime`, the broker-only `map-better-auth-email`,
 `map-field-capture-runtime`, and `map-sensor-ingestion-runtime` Secrets as documented in their
@@ -713,35 +694,42 @@ repository root in the pinned TiTiler image. These tests skip when the image dep
 absent from the local Python environment.
 
 The deployment reads the dedicated `s3-readonly-credentials` Secret when it needs private S3
-access. Published HTTPS COGs work without exposing credentials to the browser. Build and push
-the frontend, then apply its immutable manifest digest with:
+access. Published HTTPS COGs work without exposing credentials to the browser.
+
+Each stack manifest names its image by digest. The
+[review image pipeline](../k8s/README.md#review-image-pipeline) builds each changed image.
+Verify the receipt's `commit`. Then write its `immutable_image` into each manifest that names
+the image. Set `NEW_IMAGE` to the `immutable_image`, and `IMAGE_NAME` to the same reference
+without its tag and digest:
 
 ```bash
-eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=20260718-field-capture-auth bash \
-  k8s/images/build_runtime_image_in_k8s.sh)"
-eval "$(FIELD_CAPTURE_COMPONENT=api TAG=20260718-field-capture-api bash \
-  k8s/images/build_runtime_image_in_k8s.sh)"
-eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=20260718-field-capture-stt bash \
-  k8s/images/build_runtime_image_in_k8s.sh)"
-eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=20260820-sensor bash \
-  k8s/images/build_runtime_image_in_k8s.sh)"
-eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
+python3 -m dev.tools.image_pins update "$NEW_IMAGE" --from "$IMAGE_NAME"
+```
+
+Run the update once for each changed build. The API update also moves the media worker and the
+schema Job. The sensor update also moves the sensor migration Job and the alert audit API. For
+a manual build, the in-cluster build helpers print the digest of the build.
+
+Commit and push the pins. Then release the stack. The first command checks the pins before the
+schema Job changes the database:
+
+```bash
+python3 -m map.scripts.map_stack_images check
 export MAP_FIELD_CAPTURE_MIGRATION_JOB=map-field-capture-schema-release-1
-sed -e "s|__MAP_FIELD_CAPTURE_IMAGE__|${MAP_FIELD_CAPTURE_IMAGE}|g" \
-  -e "s|generateName: map-field-capture-schema-|name: ${MAP_FIELD_CAPTURE_MIGRATION_JOB}|" \
+sed "s|generateName: map-field-capture-schema-|name: ${MAP_FIELD_CAPTURE_MIGRATION_JOB}|" \
   map/k8s/field-capture-schema-migration.yaml > field-capture-schema-release.yaml
 kubectl -n ihv-cenic create -f field-capture-schema-release.yaml
 kubectl -n ihv-cenic wait --for=condition=complete \
   "job/$MAP_FIELD_CAPTURE_MIGRATION_JOB" --timeout=60s
-MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
-  MAP_FIELD_CAPTURE_STT_IMAGE="$MAP_FIELD_CAPTURE_STT_IMAGE" \
-  MAP_FIELD_CAPTURE_WORKER_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
-  MAP_SENSOR_INGESTION_IMAGE="$MAP_SENSOR_INGESTION_IMAGE" \
-  MAP_SENSOR_MIGRATION_JOURNAL="$PWD/tmp/sensor-migration-release-1" \
-  MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
+MAP_SENSOR_MIGRATION_JOURNAL="$PWD/tmp/sensor-migration-release-1" \
   direnv exec . bash map/scripts/deploy_map_stack.sh
 curl -fsS https://map-ihv-cenic.nrp-nautilus.io/healthz
 ```
+
+Before any cluster change, `deploy_map_stack.sh` refuses an image without a digest. It also
+refuses a migration on another image than the containers that it gates. After the rollouts, it
+confirms that each Deployment runs the digest of its manifest.
+`map/scripts/map_stack_images.py` holds both checks.
 
 Choose a unique field-capture migration Job name for each release. Retain its rendered manifest
 and name before creation. If creation has an uncertain response, inspect that named Job before
@@ -2735,7 +2723,8 @@ the repository root. Local-development steps change directories explicitly.
 
 ### Service image builds
 
-Use the checked-in helpers rather than a local Docker build or a hand-written Kaniko Job:
+Build with the review image pipeline or the in-cluster build helpers. Do not use a local Docker
+build or a hand-written Kaniko Job. Each helper prints the immutable digest of its build:
 
 ```bash
 eval "$(FIELD_CAPTURE_COMPONENT=auth TAG=field-capture-auth bash \
@@ -2747,14 +2736,10 @@ eval "$(FIELD_CAPTURE_COMPONENT=stt TAG=field-capture-stt bash \
 eval "$(FIELD_CAPTURE_COMPONENT=sensor TAG=sensor-ingestion bash \
   k8s/images/build_runtime_image_in_k8s.sh)"
 eval "$(TAG=map-frontend bash map/scripts/build_frontend_image_in_k8s.sh)"
-MAP_BETTER_AUTH_IMAGE="$MAP_BETTER_AUTH_IMAGE" \
-  MAP_FIELD_CAPTURE_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
-  MAP_FIELD_CAPTURE_STT_IMAGE="$MAP_FIELD_CAPTURE_STT_IMAGE" \
-  MAP_FIELD_CAPTURE_WORKER_IMAGE="$MAP_FIELD_CAPTURE_IMAGE" \
-  MAP_SENSOR_INGESTION_IMAGE="$MAP_SENSOR_INGESTION_IMAGE" \
-  MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" \
-  bash map/scripts/deploy_map_stack.sh
 ```
+
+Then pin and release each digest as [Deploy the serving stack](#deploy-the-serving-stack)
+shows.
 
 ### Workstation runtime policy
 

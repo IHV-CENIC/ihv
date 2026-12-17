@@ -7,12 +7,14 @@ set -euo pipefail
 # Build, push, and resolve the immutable MapLibre frontend image inside Kubernetes.
 #
 # The build context contains only the checked-in frontend sources, dependency lockfile, and
-# Dockerfile. Kaniko builds the image and pushes it through the namespace's registry Secret. The resulting digest, rather than the mutable tag, is printed
-# for map/scripts/deploy_map_stack.sh.
+# Dockerfile. Kaniko builds the image and pushes it through the namespace's registry Secret.
+# The script prints the resulting digest, rather than the mutable tag, for
+# `python3 -m dev.tools.image_pins update`.
 #
 # Usage:
 #   eval "$(TAG=20260716-frontend-image bash map/scripts/build_frontend_image_in_k8s.sh)"
-#   MAP_FRONTEND_IMAGE="$MAP_FRONTEND_IMAGE" bash map/scripts/deploy_map_stack.sh
+#   python3 -m dev.tools.image_pins update "$MAP_FRONTEND_IMAGE" \
+#     --from gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend
 #
 # Optional environment:
 #   K8S_NAMESPACE            Namespace for upload/build Jobs (default: ihv-cenic).

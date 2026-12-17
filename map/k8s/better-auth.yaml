@@ -2,10 +2,9 @@
 #
 # It is reached only through the same-origin `/api/auth/` proxy on the map frontend. The auth
 # database tables live in the isolated Postgres `auth` schema; `migrate` creates them before the
-# broker accepts requests. Build an immutable image with FIELD_CAPTURE_COMPONENT=auth, then:
-#   MAP_BETTER_AUTH_IMAGE='registry.example/ihv-map-better-auth@sha256:...'
-#   sed "s|__MAP_BETTER_AUTH_IMAGE__|$MAP_BETTER_AUTH_IMAGE|g" map/k8s/better-auth.yaml | \
-#     kubectl -n ihv-cenic apply -f -
+# broker accepts requests. Both containers name the auth build by digest. Move it with
+#   python3 -m dev.tools.image_pins update NEW --from OLD
+# and deploy with map/scripts/deploy_map_stack.sh.
 #
 # Create `map-better-auth-runtime` separately. It contains the Better Auth secret and public
 # CILogon client ID; no credential belongs in this manifest. The existing JupyterHub
@@ -80,7 +79,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: __MAP_BETTER_AUTH_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:5b5b03cd6b5cdb2b3c02c7ad9baa2d45968b910380d09f3835f9bd78f23d1a7a
           imagePullPolicy: IfNotPresent
           command: ["node", "src/migrate.js"]
           envFrom:
@@ -117,7 +116,7 @@ spec:
               memory: 256Mi
       containers:
         - name: auth
-          image: __MAP_BETTER_AUTH_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:5b5b03cd6b5cdb2b3c02c7ad9baa2d45968b910380d09f3835f9bd78f23d1a7a
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

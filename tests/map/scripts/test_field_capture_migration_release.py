@@ -13,11 +13,7 @@ from tests.support.k8s_manifest_support import pod_spec_of
 
 def completed_job() -> tuple[dict[str, Any], dict[str, Any]]:
     """Return a rendered release and its completed admitted Job."""
-    expected = yaml.safe_load(
-        Path("map/k8s/field-capture-schema-migration.yaml")
-        .read_text()
-        .replace("__MAP_FIELD_CAPTURE_IMAGE__", "registry/api@sha256:" + "a" * 64)
-    )
+    expected = yaml.safe_load(Path("map/k8s/field-capture-schema-migration.yaml").read_text())
     actual = deepcopy(expected)
     actual["metadata"]["name"] = "map-field-capture-schema-release-1"
     actual["metadata"]["uid"] = "owned-job"
@@ -92,4 +88,4 @@ def test_stack_checks_completed_migration_before_mutations() -> None:
     check = script.index("-m map.scripts.verify_field_capture_migration")
     assert check < script.index("-m k8s.migrations.sensor_migration_deploy")
     assert check < script.index('"$repo_root/map/scripts/deploy_titiler.sh"')
-    assert check < script.index('apply -f "$rendered_field_capture_manifest"')
+    assert check < script.index('apply -f "$repo_root/$field_capture_manifest"')

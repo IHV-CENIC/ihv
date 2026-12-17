@@ -85,7 +85,7 @@ retired root paths.
 | `k8s/`       | `alerting/`, `failure_logging/`, `images/`, `jobs/`, `migrations/`, `monitoring/`, `nodes/`, `runtime/`, `waggle/`                                     |
 | `map/`       | `postgres/`, `deployment/`, `environment/` and the existing application folders                                                                        |
 | `notebooks/` | `generators/`, `images/`, `k8s/`, `scripts/`, `workflows/`                                                                                             |
-| `sensors/`   | `inventory/`, `replay/`, `transport/`, `config/`, `data/` and the existing integration folders                                                         |
+| `sensors/`   | `inventory/`, `replay/`, `transport/`, `data/` and the existing integration folders                                                                    |
 | `storage/`   | `config/`, `diagnostics/` and the existing recovery and platform folders                                                                               |
 | `vision/`    | `cvat/`, `config/` and the existing model and deployment folders                                                                                       |
 | `gis/`       | `planning/`, `maps/`, `data/` and the existing GIS tool folders                                                                                        |

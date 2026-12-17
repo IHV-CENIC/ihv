@@ -13,6 +13,7 @@ from sensors.chirpstack.integrations import sync_postgres_http_integration as in
 from sensors.chirpstack.integrations.application_integrations import (
     ChirpStackIntegrationClient,
 )
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.sensor_ingestion_support import REPO_ROOT
 
@@ -27,7 +28,6 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     build_script = (REPO_ROOT / "k8s/images/build_runtime_image_in_k8s.sh").read_text()
     deploy_script = (REPO_ROOT / "map/scripts/deploy_map_stack.sh").read_text()
 
-    assert manifest.count("image: __MAP_SENSOR_INGESTION_IMAGE__") == 2
     assert "name: map-sensor-ingestion-runtime" in manifest
     assert "name: map-postgis-credentials" in manifest
     assert "path: /chirpstack-integration" in manifest
@@ -37,6 +37,9 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     assert len(startup) == 1
     assert startup[0]["name"] == "check-schema"
     assert startup[0]["command"] == ["python", "-m", "ingestion.sensors.check_schema"]
+    images = {item["image"] for item in startup + pod_spec_of(deployment)["containers"]}
+    assert len(images) == 1
+    assert_pinned(images.pop(), OUR_REGISTRY + "ihv-map-sensor-ingestion")
     assert deployment["spec"]["strategy"] == {
         "type": "RollingUpdate",
         "rollingUpdate": {"maxSurge": 2, "maxUnavailable": 0},
@@ -92,8 +95,9 @@ def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
     ):
         assert dependency in dockerfile
         assert dependency in sensor_sources
-    assert "MAP_SENSOR_INGESTION_IMAGE" in deploy_script
-    assert "sensor-ingestion.yaml" in deploy_script
+    assert "sensor_ingestion_manifest=ingestion/deploy/sensors/k8s/sensor-ingestion.yaml" in (
+        deploy_script
+    )
 
 
 class _FakeSynchronizer:
@@ -170,7 +174,10 @@ def test_migration_job_finishes_before_application_rollout() -> None:
     assert not pod["automountServiceAccountToken"]
     assert pod["restartPolicy"] == "Never"
     assert "volumes" not in pod
-    assert pod["containers"][0]["image"] == "__MAP_SENSOR_INGESTION_IMAGE__"
+    api = pod_spec_of(manifest_resource(SENSOR_INGESTION_MANIFEST, "Deployment"))[
+        "containers"
+    ][0]
+    assert pod["containers"][0]["image"] == api["image"]
     assert pod["containers"][0]["command"] == ["python", "-m", "ingestion.sensors.migrate"]
     identity = next(
         item
@@ -180,6 +187,6 @@ def test_migration_job_finishes_before_application_rollout() -> None:
     assert identity["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.uid"
     deploy = (REPO_ROOT / "map/scripts/deploy_map_stack.sh").read_text()
     wait = deploy.index("-m k8s.migrations.sensor_migration_deploy")
-    apply = deploy.index('apply -f "$rendered_sensor_ingestion_manifest"')
+    apply = deploy.index('apply -f "$repo_root/$sensor_ingestion_manifest"')
     assert wait < apply
     assert "MAP_SENSOR_MIGRATION_JOURNAL:?" in deploy

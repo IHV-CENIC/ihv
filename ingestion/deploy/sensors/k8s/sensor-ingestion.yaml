@@ -7,9 +7,9 @@
 #     --from-literal=SENSOR_INGESTION_TOKEN="$SENSOR_INGESTION_TOKEN" \
 #     --dry-run=client -o yaml | kubectl apply -f -
 #
-# Render the immutable image emitted by the in-cluster build workflow:
-#   sed "s|__MAP_SENSOR_INGESTION_IMAGE__|$MAP_SENSOR_INGESTION_IMAGE|g" \
-#     ingestion/deploy/sensors/k8s/sensor-ingestion.yaml | kubectl -n ihv-cenic apply -f -
+# Both containers name the sensor build by digest, as the migration Job does. Move all three with
+#   python3 -m dev.tools.image_pins update NEW --from OLD
+# and deploy with map/scripts/deploy_map_stack.sh.
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -71,7 +71,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: check-schema
-          image: __MAP_SENSOR_INGESTION_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-sensor-ingestion@sha256:f34d1773fbdd5601b0c3b3faec665e898bef875bdff2f6435e131f7af3092cea
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "ingestion.sensors.check_schema"]
           envFrom:
@@ -114,7 +114,7 @@ spec:
               memory: 576Mi
       containers:
         - name: api
-          image: __MAP_SENSOR_INGESTION_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-sensor-ingestion@sha256:f34d1773fbdd5601b0c3b3faec665e898bef875bdff2f6435e131f7af3092cea
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

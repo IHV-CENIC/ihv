@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- The sensor ingestion, sensor reconciliation, frontend, Better Auth, and field capture API and
+  STT manifests now name their image digests, so `sensors/config/runtime-images.env` and the
+  render steps are gone. `map/scripts/map_stack_images.py` checks the pins before the deploy
+  script changes the cluster, and compares each Deployment with its manifest after the
+  rollouts. The frontend rebuilds once, because its builder script got a new usage comment.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md)
 - The two sensor ingestion manifests moved from `ingestion/sensors/k8s/` to
   `ingestion/deploy/sensors/k8s/`, outside the sensor image build context. The move changes the
   sensor input hash once. After it, an edit to a moved manifest leaves the hash unchanged, so

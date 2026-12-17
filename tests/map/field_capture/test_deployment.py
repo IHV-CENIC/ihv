@@ -10,12 +10,13 @@ from urllib.parse import urlencode
 import pytest
 import yaml
 from map.field_capture.stt.runtime import CANARY_QWEN_MODEL
+from map.scripts.map_stack_images import DEPLOYMENTS
 from map.scripts.verify_cilogon_callback import (
     CallbackVerificationError,
     verify_cilogon_callback,
 )
 
-from tests.support.image_pin_support import assert_pinned, from_images
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned, from_images
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -37,7 +38,8 @@ def test_field_capture_manifest_wires_secrets_and_explicit_migration() -> None:
 
     assert deployment["metadata"]["name"] == "map-field-capture-api"
     assert migration_container["command"] == ["python", "-m", "map.field_capture.migrate"]
-    assert migration_container["image"] == "__MAP_FIELD_CAPTURE_IMAGE__"
+    assert_pinned(api["image"], OUR_REGISTRY + "ihv-map-field-capture")
+    assert migration_container["image"] == api["image"]
     assert api["readinessProbe"]["httpGet"]["path"] == "/healthz"
     assert pod_spec["automountServiceAccountToken"] is False
     assert not pod_spec.get("initContainers")
@@ -113,6 +115,10 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     documents = manifest_documents(Path("map/k8s/better-auth.yaml"))
     deployment = manifest_resource(documents, "Deployment")
     service = manifest_resource(documents, "Service")
+    pod = pod_spec_of(deployment)
+    images = {item["image"] for item in pod["initContainers"] + pod["containers"]}
+    assert len(images) == 1
+    assert_pinned(images.pop(), OUR_REGISTRY + "ihv-map-better-auth")
     auth = Path("map/better_auth/src/auth_options.js").read_text()
     bootstrap = Path("map/better_auth/src/auth.js").read_text()
     config = Path("map/better_auth/src/config.js").read_text()
@@ -276,8 +282,9 @@ def test_stack_deployment_runs_live_cilogon_callback_verification() -> None:
 
     assert 'python3 "$repo_root/map/scripts/verify_cilogon_callback.py"' in deploy
     assert '--base-url "${MAP_PUBLIC_URL:-https://map-ihv-cenic.nrp-nautilus.io}"' in deploy
-    assert deploy.index("verify_cilogon_callback.py") > deploy.index(
-        "map-field-capture-api rollout did not retain requested image digest"
+    verify = deploy.index("-m map.scripts.map_stack_images verify")
+    assert (
+        deploy.rindex("rollout status") < verify < deploy.index("verify_cilogon_callback.py")
     )
 
 
@@ -285,14 +292,12 @@ def test_stack_deployment_updates_scaled_to_zero_field_capture_images() -> None:
     """The release path must update dormant workers before Dagster scales them."""
 
     deploy = Path("map/scripts/deploy_map_stack.sh").read_text()
+    verified = {(item.manifest, item.workload) for item in DEPLOYMENTS}
 
-    assert '"${MAP_FIELD_CAPTURE_STT_IMAGE:?' in deploy
-    assert '"${MAP_FIELD_CAPTURE_WORKER_IMAGE:?' in deploy
     assert "map/k8s/field-capture-stt.yaml" in deploy
-    assert "MAP_FIELD_CAPTURE_STT_IMAGE must be an immutable image digest" in deploy
-    assert "MAP_FIELD_CAPTURE_WORKER_IMAGE must be an immutable image digest" in deploy
-    assert "map-field-capture-stt did not retain requested image digest" in deploy
-    assert "map-field-capture-media-worker did not retain requested image digest" in deploy
+    assert 'apply -f "$repo_root/$field_capture_stt_manifest"' in deploy
+    assert ("map/k8s/field-capture-stt.yaml", "map-field-capture-stt") in verified
+    assert ("map/k8s/field-capture-stt.yaml", "map-field-capture-media-worker") in verified
 
 
 def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
@@ -311,7 +316,11 @@ def test_canary_manifest_is_gpu_backed_and_has_no_public_ingress() -> None:
     }
     assert deployment["metadata"]["name"] == "map-field-capture-stt"
     assert deployment["spec"]["replicas"] == 0
-    assert container["image"] == "__MAP_FIELD_CAPTURE_STT_IMAGE__"
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-map-field-capture-stt")
+    api = manifest_resource(
+        manifest_documents(Path("map/k8s/field-capture.yaml")), "Deployment"
+    )
+    assert worker_container["image"] == pod_spec_of(api)["containers"][0]["image"]
     assert container["resources"]["requests"]["nvidia.com/gpu"] == "1"
     stt_env = {item["name"]: item for item in container["env"]}
     assert stt_env["FIELD_CAPTURE_STT_MODEL"]["value"] == CANARY_QWEN_MODEL

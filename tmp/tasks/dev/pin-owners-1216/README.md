@@ -156,6 +156,21 @@ the work for the sensor images:
 Open item: `tests/splat/images/test_gsplat_extension.py` repeats the gsplat extension SHA-256.
 That is an extension hash, not a package version, so slice 7 left it.
 
+Our December 16 choice: the whole map stack. Two slices carried it out.
+
+- The two sensor ingestion manifests moved to `ingestion/deploy/sensors/k8s/`. The move changed
+  the sensor input hash once. After it, a probe edit to a moved manifest left the hash unchanged.
+- The sensor ingestion, sensor reconciliation, frontend, Better Auth, and field capture API and
+  STT manifests now name the running digests. `map/scripts/deploy_map_stack.sh` applies the
+  checked-in files. `sensors/config/runtime-images.env` is gone. The old render step put one
+  image into the API, the media worker, and the schema Job. `map/scripts/map_stack_images.py`
+  now keeps that rule. Before any cluster change, its `check` refuses a tag and a group on two
+  images. The groups are the API, worker, and schema Job, the sensor API, schema check, and
+  migration, and the Better Auth app and its init migration. After the rollouts, its `verify`
+  compares each Deployment with its manifest. `kubectl diff` of the five stack manifests shows
+  no change. The input hashes of five images did not change. The frontend hash changed once,
+  because its build script, a recipe input, got a new usage comment.
+
 ## Deploy of pipeline 98265
 
 Pipeline 98265 built each image from commit 881ea3f5 on December 16. We deployed each build

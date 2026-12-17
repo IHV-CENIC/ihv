@@ -7,10 +7,11 @@ now use the released sensor image.
 
 ## Published images and consumers
 
-The [image exports](../../../sensors/config/runtime-images.env) contain immutable registry
-digests. The sensor image serves `map-sensor-ingestion` and `ihv-alert-audit`. Their API and
-schema-check containers use the new digest. The maintained alert API and schema manifests use
-the same image. Sensor deployment and schema templates retain their image placeholders.
+The image exports (`sensors/config/runtime-images.env`, removed on December 16) contain
+immutable registry digests. The sensor image serves `map-sensor-ingestion` and
+`ihv-alert-audit`. Their API and schema-check containers use the new digest. The maintained
+alert API and schema manifests use the same image. Sensor deployment and schema templates
+retain their image placeholders.
 
 The reconciliation image contains the history backfill, fleet replay, PurpleAir verification,
 and sensor-store audit readers. Its manual Job templates retain their image placeholders. The

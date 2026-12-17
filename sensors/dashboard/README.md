@@ -1265,14 +1265,12 @@ guards.
 
 ### In-cluster sensor-store reconciliation
 
-Load the released image before rendering a manual reconciliation Job. Keep its apply flag false
-for an audit.
+The manual reconciliation Job names its image by digest. Keep its apply flag false for an
+audit.
 
 ```bash
-source sensors/config/runtime-images.env
-sed "s|__SENSOR_STORE_RECONCILIATION_IMAGE__|$SENSOR_STORE_RECONCILIATION_IMAGE|g" \
-  sensors/reconciliation/k8s/sensor-store-reconciliation.job.yaml | \
-  kubectl -n ihv-cenic create --dry-run=server -f -
+kubectl -n ihv-cenic create --dry-run=server \
+  -f sensors/reconciliation/k8s/sensor-store-reconciliation.job.yaml
 ```
 
 Production parity scans and repairs have one executable owner:

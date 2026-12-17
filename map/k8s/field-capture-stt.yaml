@@ -2,12 +2,10 @@
 # in the cluster can resolve map-field-capture-stt. The caller's FIELD_CAPTURE_STT_URL must be
 # http://map-field-capture-stt:8080/v1/audio/transcriptions.
 #
-# Build and push map/k8s/Dockerfile.field-capture-stt and map/k8s/Dockerfile.field-capture,
-# resolve both manifest digests, then pass them to map/scripts/deploy_map_stack.sh as:
-#   MAP_FIELD_CAPTURE_STT_IMAGE='registry.example/ihv-map-field-capture-stt@sha256:...'
-#   MAP_FIELD_CAPTURE_WORKER_IMAGE='registry.example/ihv-map-field-capture@sha256:...'
-# The deployer rejects tags, renders both placeholders, applies this manifest, and confirms
-# that the scaled-to-zero Deployments retained those immutable digests.
+# The STT names its build by digest, and the media worker names the API build of
+# field-capture.yaml. Move a digest with `python3 -m dev.tools.image_pins update NEW --from OLD`.
+# map/scripts/deploy_map_stack.sh applies this manifest and confirms that the scaled-to-zero
+# Deployments kept the digests that it names.
 #
 # nvidia/canary-qwen-2.5b is public, so HF_TOKEN is optional. If Hugging Face requires an
 # authenticated download, load the existing local .env token into this narrowly scoped Secret:
@@ -49,7 +47,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: stt
-          image: __MAP_FIELD_CAPTURE_STT_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture-stt@sha256:1bb5db0272ad59358a88afc3b3378071d1f05b8aa58f683b9217ae27c72bb6a7
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -173,7 +171,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: worker
-          image: __MAP_FIELD_CAPTURE_WORKER_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture@sha256:d9dc9ad2568d53885ce12631d8592a60eb95787607c991ea015e2cd304a70605
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "map.field_capture.worker"]
           envFrom:

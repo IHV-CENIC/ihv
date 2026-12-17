@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 
 import yaml
 
-from tests.support.image_pin_support import assert_pinned, from_images
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned, from_images
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -75,7 +75,7 @@ def test_frontend_manifest_uses_an_immutable_image_and_proxies_one_origin() -> N
     pod_spec = pod_spec_of(deployment)
     nginx_conf = (ROOT / "map/frontend/nginx.conf").read_text()
 
-    assert container["image"] == "__MAP_FRONTEND_IMAGE__"
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-map-frontend")
     assert container["imagePullPolicy"] == "IfNotPresent"
     assert "volumes" not in pod_spec
     assert pod_spec["imagePullSecrets"] == [{"name": "gitlab-registry-push"}]
@@ -195,7 +195,6 @@ def test_react_vite_frontend_keeps_the_static_deployment_contract() -> None:
     assert "persistUiState" in app_state
     assert "draggable" in controls
     assert "map.moveLayer(dataset.layerId, beforeLayerId)" in catalog_sync
-    assert "MAP_FRONTEND_IMAGE" in deploy
     assert "map/k8s/map-frontend.yaml" in deploy
 
 
@@ -223,17 +222,17 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
     assert "REGISTRY_PROBE" not in image_build
     assert "gitlab_registry_v2_probe.py" not in image_build
     assert "export MAP_FRONTEND_IMAGE=${immutable_image}" in image_build
-    assert "MAP_FRONTEND_IMAGE must be an immutable image digest" in deploy
-    assert "__MAP_FRONTEND_IMAGE__" in deploy
+    assert "__MAP_" not in deploy
+    check = deploy.index("-m map.scripts.map_stack_images check")
+    assert check < deploy.index("-m map.scripts.verify_field_capture_migration")
+    assert check < deploy.index("kubectl")
     assert "rollout restart deployment/map-frontend" not in deploy
     assert "create configmap map-frontend-static" not in deploy
-    assert 'kubectl -n "$namespace" apply -f "$rendered_auth_manifest"' in deploy
-    assert 'kubectl -n "$namespace" apply -f "$rendered_field_capture_manifest"' in deploy
-    assert 'kubectl -n "$namespace" apply -f "$rendered_frontend_manifest"' in deploy
-    assert "MAP_BETTER_AUTH_IMAGE must be an immutable image digest" in deploy
-    assert "MAP_FIELD_CAPTURE_IMAGE must be an immutable image digest" in deploy
-    assert deploy.index('apply -f "$rendered_field_capture_manifest"') < deploy.index(
-        'apply -f "$rendered_frontend_manifest"'
+    assert 'kubectl -n "$namespace" apply -f "$repo_root/$auth_manifest"' in deploy
+    assert 'kubectl -n "$namespace" apply -f "$repo_root/$field_capture_manifest"' in deploy
+    assert 'kubectl -n "$namespace" apply -f "$repo_root/$frontend_manifest"' in deploy
+    assert deploy.index('apply -f "$repo_root/$field_capture_manifest"') < deploy.index(
+        'apply -f "$repo_root/$frontend_manifest"'
     )
 
 
