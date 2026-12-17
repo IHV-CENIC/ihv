@@ -361,18 +361,16 @@ done.
       `ihv-node-exclusions`, and no object in the namespace or the repository names the old
       ConfigMap.
 
-<!-- working-on: Find why Dagster GraphQL answers HTTP 500 after a map database switchover -->
-
-- [/] Find why Dagster GraphQL answers HTTP 500 after a map database switchover. The run Pod
-  health checks at 16:30 and 17:32 UTC on December 17 failed after the two switchovers, and the
-  next checks passed. Dagster reaches the database through the `map-postgis` Service. Cause:
-  the webserver keeps one pooled storage connection for up to one hour, and a switchover closes
-  it. The first request after the switchover fails, and the next one gets a new connection. The
-  16:30 check came 8 minutes after the 16:22 switchover. Fix: `--db-pool-recycle 60` in
-  `dagster.yaml`, and the check now logs the failed field and error classes of a GraphQL error.
-  The run Pod health CronJob runs the new check from 18:07 UTC on operations build `aa41c338`.
-  Next: apply `dagster.yaml` with the node exclusion ConfigMap change.
-  [Record](tmp/tasks/dev/dagster-graphql-500-1217/README.md)
+- [x] Find why Dagster GraphQL answers HTTP 500 after a map database switchover. The run Pod
+      health checks at 16:30 and 17:32 UTC on December 17 failed after the two switchovers, and
+      the next checks passed. Dagster reaches the database through the `map-postgis` Service.
+      Cause: the webserver keeps one pooled storage connection for up to one hour, and a
+      switchover closes it. The first request after the switchover fails, and the next one gets
+      a new connection. The 16:30 check came 8 minutes after the 16:22 switchover. Fix:
+      `--db-pool-recycle 60` in `dagster.yaml`, and the check now logs the failed field and
+      error classes of a GraphQL error. The run Pod health CronJob runs the new check from
+      18:07 UTC on operations build `aa41c338`. Done December 17: the webserver runs with the
+      flag from 18:24 UTC. [Record](tmp/tasks/dev/dagster-graphql-500-1217/README.md)
 
 - [x] Let `python3 -m dev.tools.image_pins` read an image that Helm values split into
       `repository` and `tag`, as `vision/k8s/cvat-postgres-regional-source-values.yaml` does.

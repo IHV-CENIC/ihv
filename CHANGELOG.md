@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- The Dagster webserver replaces its pooled storage connection after 60 seconds, with
+  `--db-pool-recycle 60`. A map database switchover closes that connection. The next GraphQL
+  request then failed with HTTP 500. The run Pod health checks at 16:30 and 17:32 UTC on
+  December 17 failed this way. The health check now names the failed field and error classes of
+  a GraphQL failure, and keeps no message. It runs from operations build `aa41c338`.
+  [Record](tmp/tasks/dev/dagster-graphql-500-1217/README.md)
 - Some Dagster code places Jobs at run time, such as the direct ODM stages. That code reads the
   node exclusion registry from ConfigMap `ihv-node-exclusions`, not from the Dagster image. A
   registry change for those Jobs thus needs no Dagster build or restart. The new
