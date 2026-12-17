@@ -258,10 +258,21 @@ def test_launchagent_and_deployer_contract() -> None:
     assert "/Library/Scripts/ihv/run-nextcloud-temp-audit.sh</string>" in audit_plist
     assert "/Library/Logs/ihv/nextcloud-temp-audit.log</string>" in audit_plist
     assert (
-        "run-nextcloud-temp-audit.sh) module=storage.scripts.mac_watchdog."
-        "watchdog_nextcloud_audit ;;" in runner
+        "  run-nextcloud-temp-audit.sh)\n"
+        "    module=storage.scripts.mac_watchdog.watchdog_nextcloud_audit\n"
+        "    log_name=nextcloud-temp-audit.log\n" in runner
     )
-    assert "*) module=storage.scripts.mac_watchdog.watchdog ;;" in runner
+    assert (
+        "  *)\n    module=storage.scripts.mac_watchdog.watchdog\n"
+        "    log_name=chirpstack-archive-watchdog.log\n" in runner
+    )
+    assert "/Library/Logs/ihv/chirpstack-archive-watchdog.log</string>" in plist
+    assert "log_dir=${IHV_WATCHDOG_LOG_DIR:-/Users/ihv/Library/Logs/ihv}" in runner
+    assert (
+        '"$python" -m storage.scripts.mac_watchdog.log_rotation "$log_dir/$log_name" ||\n'
+        '  echo "Log rotation failed for $log_dir/$log_name" >&2\n'
+        'exec "$python" -m "$module" "$@"' in runner
+    )
     assert (ROOT / WATCHDOG_DEPLOYER).stat().st_mode & 0o111
     assert "common/config/environment.py" in asset_owner
     assert "common/io/json_helpers.py" in asset_owner
@@ -494,6 +505,7 @@ def test_declared_deployment_bundle_imports_without_repository_sources(tmp_path:
         "storage/scripts/mac_watchdog/watchdog_contracts.py",
         "storage/scripts/mac_watchdog/nextcloud_temp_audit.py",
         "storage/scripts/mac_watchdog/watchdog_nextcloud_audit.py",
+        "storage/scripts/mac_watchdog/log_rotation.py",
         "storage/macos/com.ihv.nextcloud-temp-audit.plist",
         "sensors/chirpstack/local_archive/compose_commands.py",
     ):
@@ -510,7 +522,7 @@ def test_declared_deployment_bundle_imports_without_repository_sources(tmp_path:
             "-c",
             "import sys; sys.path.insert(0, sys.argv[1]); "
             "from storage.scripts.mac_watchdog import watchdog, watchdog_checks, "
-            "watchdog_state_checks, watchdog_nextcloud_audit; "
+            "watchdog_state_checks, watchdog_nextcloud_audit, log_rotation; "
             "assert watchdog_checks.watchdog_state_checks is watchdog_state_checks; "
             "print('watchdog bundle ready')",
             str(bundle),

@@ -607,6 +607,15 @@ orphaned only after its path, byte size, and nanosecond mtime remain unchanged. 
 must be at least six hours apart. A resumed or growing Nextcloud transfer therefore resets
 confirmation.
 
+Both agents log through `run-mac-watchdog.sh`, and each log starts again each month (UTC).
+Before the agent module runs, `storage.scripts.mac_watchdog.log_rotation` moves a log that
+began in an earlier month to `~/Library/Logs/ihv/archive/`, named with its first and last day,
+such as `chirpstack-archive-watchdog.2026-11-01_to_2026-12-01.log`. launchd then creates a new
+log at the next start. A later run compresses the moved log to `.log.gz`, because the agent
+that was running still writes into it. No archived month is deleted. `LOG.started` holds the
+first day of the current log. A failed rotation writes one error line and does not stop the
+check.
+
 The audit records intended-file groups, bytes, age, and whether a complete canonical
 counterpart exists. It never opens files for write, moves, or deletes. A full audit scan is
 also deferred while the nightly uploader or the separate external-to-NVMe bisync wrapper is
@@ -783,44 +792,44 @@ these guards and the native execution evidence.
 Automounts S3 and CephFS on login on the backup Mac and optionally installs the nightly
 local-volume S3 backup agent.
 
-| File                                                | Purpose                                                                                                        |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `install.sh`                                        | Canonical CLI for all agent modes. Selects agents, loads settings, and invokes installation owners             |
-| `install_env_scaffolds.sh`                          | Sourced by `install.sh` to create the mode-specific credential/configuration scaffold                          |
-| `install_macos_support.sh`                          | Direct owner for prerequisite checks, copied payloads, launchd rendering, filesystem setup, and agent loading  |
-| `install_macos_summary.sh`                          | Direct owner for the mode-specific post-install operator guidance                                              |
-| `com.ihv.s3-mountpoint.plist.tpl`                   | Root LaunchDaemon that restores and health-checks `/Volumes/ihv-s3` after reboot, sleep, or `/Volumes` cleanup |
-| `com.ihv.s3-mount.plist.tpl`                        | Mounts `s3://ihv-cenic` at `/Volumes/ihv-s3` on login                                                          |
-| `com.ihv.cephfs-mount.plist.tpl`                    | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                                            |
-| `com.ihv.nightly-upload.plist.tpl`                  | Backs up `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly                          |
-| `com.ihv.media-landing.plist.tpl`                   | Copies each new `IHV-UPLOAD` file to `s3://ihv-cenic/IHV_UPLOAD/` every 5 minutes                              |
-| `com.ihv.nextcloud-push.plist.tpl`                  | Pushes the trees one way to the Nextcloud shares every 10 minutes, and holds what the Mac removes              |
-| `com.ihv.ihv-upload-bisync.plist.tpl`               | Runs the `IHV-UPLOAD` bisync wrapper every 15 minutes                                                          |
-| `com.ihv.checksum-audit.plist.tpl`                  | Runs the read-only checksum audit on Sunday at 04:00 local time                                                |
-| `com.ihv.chirpstack-archive-backup.plist.tpl`       | Backs up the ChirpStack archive database daily at 01:00 local time                                             |
-| `com.ihv.chirpstack-core-backup.plist.tpl`          | Backs up the ChirpStack core database daily at 01:10 local time                                                |
-| `com.ihv.chirpstack-service-state-backup.plist.tpl` | Backs up the ChirpStack Redis and MQTT state daily at 01:20 local time                                         |
-| `com.ihv.chirpstack-archive-watchdog.plist`         | Runs the Mac Studio watchdog every minute. `deploy_mac_watchdog.sh` installs it, not `install.sh`              |
-| `ensure-s3-mountpoint.sh`                           | Creates the mountpoint and restarts the user agent when the mount is absent or unhealthy                       |
-| `s3_mount_health.sh`                                | Bounded local `df` probe for stale, zero-capacity, or `Device not configured` FUSE mounts                      |
-| `run-s3-mount.sh`                                   | Called by the s3-mount LaunchAgent                                                                             |
-| `run-cephfs-mount.sh`                               | Called by the cephfs-mount LaunchAgent                                                                         |
-| `run-nightly-upload.sh`                             | Called by the nightly-upload LaunchAgent. Runs pre-upload reconcile, then `upload_ihv_data.sh`                 |
-| `run-ihv-upload-bisync.sh`                          | Backup-Mac-only two-way `IHV-UPLOAD` sync between the external staging volume and NVMe                         |
-| `run-media-landing.sh`                              | Called by the media-landing LaunchAgent. Runs `storage.scripts.landing.media_landing`                          |
-| `run-nextcloud-push.sh`                             | Called by the nextcloud-push LaunchAgent. Runs `storage.scripts.landing.nextcloud_push`                        |
-| `run-checksum-audit.sh`                             | Called by the checksum-audit LaunchAgent. Runs `upload_ihv_data.sh` in audit mode and writes its state file    |
-| `run-chirpstack-database-backup.sh`                 | Dumps one ChirpStack database, `archive` or `core`, to encrypted local and West copies                         |
-| `run-chirpstack-service-state-backup.sh`            | Copies Redis and both MQTT persistence files to encrypted backups without stopping the services                |
-| `run-mac-watchdog.sh`                               | Called by the watchdog LaunchAgent. Runs `storage.scripts.mac_watchdog.watchdog` from the deployed bundle      |
-| `deploy_mac_watchdog.sh`                            | Deploys the watchdog over SSH: the bundle, the runner, the environment file, and the LaunchAgent               |
-| `write-chirpstack-backup-state.py`                  | Writes the state receipt of one ChirpStack backup run. The watchdog and local retention read it                |
-| `prune-chirpstack-local-backups.py`                 | Keeps seven UTC days of encrypted Mac backups after a complete daily set                                       |
-| `prune-chirpstack-west-s3.py`                       | Keeps 90 UTC days of ChirpStack ciphertext and every S3 object version in West                                 |
-| `mirror_backup_volume.sh`                           | Mirrors the source NVMe onto the Studio external backup volume                                                 |
-| `mirror.sh`                                         | Copies one folder into another with rsync. It deletes nothing by default                                       |
-| `volume_guards.sh`                                  | Shared `diskutil` identity check both destructive volume workflows source before touching a disk               |
-| `payloads/<agent>.list`                             | Repository files that one agent payload imports from its installed copy. The installer copies each list        |
+| File                                                | Purpose                                                                                                                                         |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install.sh`                                        | Canonical CLI for all agent modes. Selects agents, loads settings, and invokes installation owners                                              |
+| `install_env_scaffolds.sh`                          | Sourced by `install.sh` to create the mode-specific credential/configuration scaffold                                                           |
+| `install_macos_support.sh`                          | Direct owner for prerequisite checks, copied payloads, launchd rendering, filesystem setup, and agent loading                                   |
+| `install_macos_summary.sh`                          | Direct owner for the mode-specific post-install operator guidance                                                                               |
+| `com.ihv.s3-mountpoint.plist.tpl`                   | Root LaunchDaemon that restores and health-checks `/Volumes/ihv-s3` after reboot, sleep, or `/Volumes` cleanup                                  |
+| `com.ihv.s3-mount.plist.tpl`                        | Mounts `s3://ihv-cenic` at `/Volumes/ihv-s3` on login                                                                                           |
+| `com.ihv.cephfs-mount.plist.tpl`                    | Mounts CephFS WebDAV at `~/mnt/ihv-cephfs` on login                                                                                             |
+| `com.ihv.nightly-upload.plist.tpl`                  | Backs up `/Volumes/ihv-studio-ext/IHV-UPLOAD` to `s3://ihv-cenic/IHV_UPLOAD/` nightly                                                           |
+| `com.ihv.media-landing.plist.tpl`                   | Copies each new `IHV-UPLOAD` file to `s3://ihv-cenic/IHV_UPLOAD/` every 5 minutes                                                               |
+| `com.ihv.nextcloud-push.plist.tpl`                  | Pushes the trees one way to the Nextcloud shares every 10 minutes, and holds what the Mac removes                                               |
+| `com.ihv.ihv-upload-bisync.plist.tpl`               | Runs the `IHV-UPLOAD` bisync wrapper every 15 minutes                                                                                           |
+| `com.ihv.checksum-audit.plist.tpl`                  | Runs the read-only checksum audit on Sunday at 04:00 local time                                                                                 |
+| `com.ihv.chirpstack-archive-backup.plist.tpl`       | Backs up the ChirpStack archive database daily at 01:00 local time                                                                              |
+| `com.ihv.chirpstack-core-backup.plist.tpl`          | Backs up the ChirpStack core database daily at 01:10 local time                                                                                 |
+| `com.ihv.chirpstack-service-state-backup.plist.tpl` | Backs up the ChirpStack Redis and MQTT state daily at 01:20 local time                                                                          |
+| `com.ihv.chirpstack-archive-watchdog.plist`         | Runs the Mac Studio watchdog every minute. `deploy_mac_watchdog.sh` installs it, not `install.sh`                                               |
+| `ensure-s3-mountpoint.sh`                           | Creates the mountpoint and restarts the user agent when the mount is absent or unhealthy                                                        |
+| `s3_mount_health.sh`                                | Bounded local `df` probe for stale, zero-capacity, or `Device not configured` FUSE mounts                                                       |
+| `run-s3-mount.sh`                                   | Called by the s3-mount LaunchAgent                                                                                                              |
+| `run-cephfs-mount.sh`                               | Called by the cephfs-mount LaunchAgent                                                                                                          |
+| `run-nightly-upload.sh`                             | Called by the nightly-upload LaunchAgent. Runs pre-upload reconcile, then `upload_ihv_data.sh`                                                  |
+| `run-ihv-upload-bisync.sh`                          | Backup-Mac-only two-way `IHV-UPLOAD` sync between the external staging volume and NVMe                                                          |
+| `run-media-landing.sh`                              | Called by the media-landing LaunchAgent. Runs `storage.scripts.landing.media_landing`                                                           |
+| `run-nextcloud-push.sh`                             | Called by the nextcloud-push LaunchAgent. Runs `storage.scripts.landing.nextcloud_push`                                                         |
+| `run-checksum-audit.sh`                             | Called by the checksum-audit LaunchAgent. Runs `upload_ihv_data.sh` in audit mode and writes its state file                                     |
+| `run-chirpstack-database-backup.sh`                 | Dumps one ChirpStack database, `archive` or `core`, to encrypted local and West copies                                                          |
+| `run-chirpstack-service-state-backup.sh`            | Copies Redis and both MQTT persistence files to encrypted backups without stopping the services                                                 |
+| `run-mac-watchdog.sh`                               | Called by the watchdog and Nextcloud audit LaunchAgents. Starts a new agent log each month, then runs the agent module from the deployed bundle |
+| `deploy_mac_watchdog.sh`                            | Deploys the watchdog over SSH: the bundle, the runner, the environment file, and the LaunchAgent                                                |
+| `write-chirpstack-backup-state.py`                  | Writes the state receipt of one ChirpStack backup run. The watchdog and local retention read it                                                 |
+| `prune-chirpstack-local-backups.py`                 | Keeps seven UTC days of encrypted Mac backups after a complete daily set                                                                        |
+| `prune-chirpstack-west-s3.py`                       | Keeps 90 UTC days of ChirpStack ciphertext and every S3 object version in West                                                                  |
+| `mirror_backup_volume.sh`                           | Mirrors the source NVMe onto the Studio external backup volume                                                                                  |
+| `mirror.sh`                                         | Copies one folder into another with rsync. It deletes nothing by default                                                                        |
+| `volume_guards.sh`                                  | Shared `diskutil` identity check both destructive volume workflows source before touching a disk                                                |
+| `payloads/<agent>.list`                             | Repository files that one agent payload imports from its installed copy. The installer copies each list                                         |
 
 The `run-*.sh` wrappers document their `launchctl` entrypoints, env-file contract, and failure
 modes inline. We can therefore debug LaunchAgent issues from the script headers without chasing

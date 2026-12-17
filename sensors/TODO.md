@@ -28,11 +28,13 @@ in a fresh checkout.
       [Deploy](../tmp/tasks/storage/watchdog-audit-agent-1216/README.md)
 
 - [WAIT] Rotate the Mac Studio watchdog logs. `chirpstack-archive-watchdog.log` was 727 MB on
-  December 16, because launchd adds one record each minute and nothing rotates it. The runner
-  `storage/macos/run-mac-watchdog.sh` can rename a log over a size limit before each run,
-  because launchd opens the log path again at each start. Choices: compress the old parts and
-  keep all of them, or keep a fixed count and delete the oldest. Wait: our choice, and our
-  approval of a Mac Studio deploy.
+  December 16, because launchd adds one record each minute and nothing rotates it. On December
+  17 we chose a new log each month, with the old months kept compressed. Before each agent
+  module, `storage/macos/run-mac-watchdog.sh` now runs
+  `storage.scripts.mac_watchdog.log_rotation`. It moves a log that began in an earlier month to
+  `~/Library/Logs/ihv/archive/`, and a later run compresses it. The first run after the deploy
+  moves the 727 MB log. Wait: our approval of a Mac Studio deploy with
+  `storage/macos/deploy_mac_watchdog.sh`.
 
 - [x] Restore the daily ChirpStack service-state backup on the Mac Studio. Its run at 09:20 UTC
       on December 8 failed within 55 seconds, before the Redis upload. West S3 has no December

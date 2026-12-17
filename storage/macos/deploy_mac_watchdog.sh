@@ -82,6 +82,7 @@ remote_mac_sync \
   storage/scripts/mac_watchdog/nextcloud_temp_audit.py \
   storage/scripts/mac_watchdog/media_sidecars.py \
   storage/scripts/mac_watchdog/media_folder_checks.py \
+  storage/scripts/mac_watchdog/log_rotation.py \
   storage/recovery/media-sidecar-findings.md \
   storage/macos/run-mac-watchdog.sh \
   storage/macos/com.ihv.chirpstack-archive-watchdog.plist \

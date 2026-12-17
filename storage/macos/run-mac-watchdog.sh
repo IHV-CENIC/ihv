@@ -4,8 +4,10 @@
 #   com.ihv.chirpstack-archive-watchdog.plist, and every 5 minutes as
 #   run-nextcloud-temp-audit.sh from com.ihv.nextcloud-temp-audit.plist. The installed file
 #   name selects the module, so the install preflight of each agent runs its own module.
+#   Before the module runs, the log of the agent starts again each month, and the old month
+#   moves to ~/Library/Logs/ihv/archive, compressed (storage.scripts.mac_watchdog.log_rotation).
 # Environment: IHV_ARCHIVE_WATCHDOG_ENV and IHV_ARCHIVE_WATCHDOG_REPO locate the environment
-#   file and the staged repository bundle.
+#   file and the staged repository bundle. IHV_WATCHDOG_LOG_DIR holds the agent logs.
 # Exit: 2 when the watchdog environment file is missing or unreadable, or when
 #   the project venv is missing.
 
@@ -37,8 +39,19 @@ if [[ ! -x "$python" ]]; then
   exit 2
 fi
 
+# Each name and log path must match the StandardOutPath of its LaunchAgent plist.
 case "$(basename "$0")" in
-  run-nextcloud-temp-audit.sh) module=storage.scripts.mac_watchdog.watchdog_nextcloud_audit ;;
-  *) module=storage.scripts.mac_watchdog.watchdog ;;
+  run-nextcloud-temp-audit.sh)
+    module=storage.scripts.mac_watchdog.watchdog_nextcloud_audit
+    log_name=nextcloud-temp-audit.log
+    ;;
+  *)
+    module=storage.scripts.mac_watchdog.watchdog
+    log_name=chirpstack-archive-watchdog.log
+    ;;
 esac
+log_dir=${IHV_WATCHDOG_LOG_DIR:-/Users/ihv/Library/Logs/ihv}
+# A failed rotation must not stop the check, so it only writes an error line to the log.
+"$python" -m storage.scripts.mac_watchdog.log_rotation "$log_dir/$log_name" ||
+  echo "Log rotation failed for $log_dir/$log_name" >&2
 exec "$python" -m "$module" "$@"

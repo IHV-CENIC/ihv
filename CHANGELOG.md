@@ -2,6 +2,11 @@
 
 ## 2026-12-17
 
+- The Mac Studio watchdog and Nextcloud audit agents start a new log each month (UTC).
+  `run-mac-watchdog.sh` runs `storage.scripts.mac_watchdog.log_rotation` before the agent
+  module. It moves a log that began in an earlier month to `~/Library/Logs/ihv/archive/`, named
+  with its first and last day, and a later run compresses it to `.log.gz`. No month is deleted.
+  Before, nothing rotated the watchdog log, and it reached 727 MB.
 - The first Nextcloud chunk scan in the Mac Studio LaunchAgent `com.ihv.nextcloud-temp-audit`
   ran at 02:02 UTC and took about 5 minutes. The watchdog kept its one-minute heartbeat during
   the scan: the longest gap was 66 seconds, where the old scan inside the watchdog left gaps of
