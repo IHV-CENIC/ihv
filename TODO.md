@@ -135,7 +135,8 @@ done.
 
 - [WAIT] Make the ThingsBoard South-East copy a backup mirror too, and keep the hibernated
   mirrors current. We decided on December 13: East keeps running, South-East becomes a
-  hibernated mirror like Pacific, and both mirrors stay current.
+  hibernated mirror like Pacific, and both mirrors stay current. Wait: the first-run check in
+  the last subtask.
   - [x] Hibernate `thingsboard-postgres-south-east` and keep its claims. Remove it from the
         regional alerts. Done December 13. Its Pod stopped at 17:34 UTC, both claims stay
         Bound, and the regional alerts watch only East.
