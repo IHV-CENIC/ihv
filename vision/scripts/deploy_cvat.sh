@@ -8,7 +8,7 @@ RELEASE="${RELEASE:-cvat}"
 CHART_VERSION="${CHART_VERSION:-2.84.0}"
 CHART_REF="${CHART_REF:-oci://registry-1.docker.io/cvat/cvat}"
 CVAT_PUBLIC_HOST="${CVAT_PUBLIC_HOST:-cvat-ihv-cenic.nrp-nautilus.io}"
-CVAT_DATABASE_SCRIPTS_IMAGE="${CVAT_DATABASE_SCRIPTS_IMAGE:-gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:4b4f458f4e3519746b2c7703150e28e491202a3d58012876819f4cc03dcb9ce5}"
+CVAT_DATABASE_SCRIPTS_IMAGE="${CVAT_DATABASE_SCRIPTS_IMAGE:-gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd}"
 # The direct gateway combines SAM3 interactive annotation with parked YOLO26
 # detector services. Native function building is intentionally unsupported;
 # repository-owned images use the shared in-cluster archive publisher.

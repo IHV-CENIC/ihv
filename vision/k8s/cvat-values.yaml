@@ -11,7 +11,7 @@ imagePullSecrets:
 
 cvat:
   backend:
-    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-server-ihv@sha256:f4cd5d345afe7684384b43729a8bc3654b7e9b7989a8ccb36cd4e861e3be8ff6
+    image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-server-ihv@sha256:28924c28a28afbac34e9f465201fcbcef35642d4fe3c7ef7ba4f74a01f40c9db
     tag: ""
     imagePullPolicy: IfNotPresent
     affinity: &westRequired

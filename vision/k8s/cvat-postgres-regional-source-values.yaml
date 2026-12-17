@@ -5,7 +5,7 @@ postgresql:
     registry: gitlab-registry.nrp-nautilus.io
     repository: ihv-cenic1/ihv/ihv-cvat-postgres
     # Keep the full suffix. Bitnami uses the digest field in place of the tag.
-    tag: 18.6-ihv.1@sha256:a5e79f8a455d7a0d3124a03fb50f7061a5e5e33bfa9352e0ad5c3f4399f2df92
+    tag: 18.6-ihv.1@sha256:c3e146f254310a2eadd22d89b80311dabea349228834605d84a0f3cff021dbe0
     digest: ""
   postgresqlDataDir: /bitnami/postgresql/data18
   # Use explicit PostgreSQL TLS settings. The image's TLS CA option would force
@@ -54,7 +54,7 @@ postgresql:
         memory: 1920Mi
     sidecars:
       - name: tls-reload
-        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b1629f3375cb36d2c3965f00679004fc2f8ea1485f13027268403b05300e3809
+        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:acab97cefb664d2ec91df77157a7e066db724e2084295bb59e6e0e4dd94772ee
         args:
           - python
           - -m

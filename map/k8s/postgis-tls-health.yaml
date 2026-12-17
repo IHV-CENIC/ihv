@@ -56,7 +56,7 @@ spec:
                           - k8s-haosu-23.sdsc.optiputer.net
           containers:
             - name: tls-health
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b1629f3375cb36d2c3965f00679004fc2f8ea1485f13027268403b05300e3809
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:acab97cefb664d2ec91df77157a7e066db724e2084295bb59e6e0e4dd94772ee
               command:
                 - python
                 - -m
@@ -144,7 +144,7 @@ spec:
             topology.kubernetes.io/region: us-west
           containers:
             - name: tls-health
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:b1629f3375cb36d2c3965f00679004fc2f8ea1485f13027268403b05300e3809
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:acab97cefb664d2ec91df77157a7e066db724e2084295bb59e6e0e4dd94772ee
               command:
                 - python
                 - -c

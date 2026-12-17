@@ -97,7 +97,7 @@ spec:
               topologyKey: kubernetes.io/hostname
       initContainers:
         - name: install-zookeeper-startup
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:05fc05821dcd1afd8a5eaddaf81bbcf8227478d2addd6b05c4d81dcd81f8335d
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd
           imagePullPolicy: IfNotPresent
           command: [cp, /opt/ihv/zookeeper/start-node.sh, /ihv-startup/start-node.sh]
           resources:
