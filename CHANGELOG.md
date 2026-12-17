@@ -2,6 +2,13 @@
 
 ## 2026-12-17
 
+- The central hole of the size cap 1 m far-hold cohort is repaired. New coverage repairs of
+  x003-y018 and x003-y019 add 24 training views each, so the low-texture strip between the rows
+  gets seed points. The top-down map finds no low-opacity part in either tile, against nine
+  before. The row `stitchedfull100holerepaircap1m4kspz` is in the viewer next to the cap 1 m
+  row, and both open the place with the "Central hole" views.
+  [Record](tmp/tasks/splat/central-hole-1217/README.md),
+  [release](tmp/tasks/splat/viewer-release-1217-holerepair/README.md)
 - We deployed the rest of pipeline 98265: the field capture API, worker, and STT, the sensor
   ingestion build for its API and the alert audit API, and the sorter. The schema Job and the
   sensor migration passed, and each service answers its health check. Better Auth and the map

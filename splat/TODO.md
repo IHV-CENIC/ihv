@@ -587,17 +587,27 @@ done.
     [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
-<!-- working-on: Repair the seed-point hole of tiles x003-y019 and x003-y018 -->
+- [x] Repair the seed-point hole of tiles x003-y019 and x003-y018 in
+      `stitchedfull100farholdcentralcap1m4kspz`. On December 17 our review found ground missing
+      from part of a row near the center. The cause is the patch planner fault of the November
+      19 diagnosis: it dropped the views that see a low-texture strip. x003-y019 kept 2,113 of
+      10,178 qualified parent points in its core, the lowest share of all tiles. Done
+      December 17. The November 19 view rule added 24 training views to each tile, both tiles
+      trained 4,000 steps, and the cohort composed again with the 1 m cap. The top-down map
+      finds no low-opacity part in either tile, against nine parts and 7.2 m² before, and the
+      rows continue through both tiles. It is
+      [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100holerepaircap1m4kspz)
+      for review next to the cap 1 m row. In both rows, the "Central hole" views open the
+      place. [Record](../tmp/tasks/splat/central-hole-1217/README.md),
+      [release](../tmp/tasks/splat/viewer-release-1217-holerepair/README.md)
 
-- [/] Repair the seed-point hole of tiles x003-y019 and x003-y018 in
-  `stitchedfull100farholdcentralcap1m4kspz`. On December 17 our review found ground missing
-  from part of a row near the center. The cause is the patch planner fault of the November 19
-  diagnosis: it dropped the views that see a low-texture strip. x003-y019 keeps 2,113 of 10,178
-  qualified parent points in its core, the lowest share of all tiles. The November 19 view rule
-  adds 24 training views to each tile. The inputs and cache code of that repair now ships in
-  two qualification images, with the selection in a parameter ConfigMap. Next: train both tiles
-  at 4k, compose the cohort again with the 1 m cap, and publish it next to the current row.
-  [Record](../tmp/tasks/splat/central-hole-1217/README.md)
+<!-- working-on: Repair the seed-point holes of x002-y020 and x003-y008 -->
+
+- [/] Repair the seed-point holes of x002-y020 and x003-y008, the next tiles by seed-hole cells
+  (18 and 13), with the same view rule. Their inputs and caches passed on December 17: 13,509
+  of 14,824 and 1,094 of 1,243 target points are now seeds. Next: train both, compose the
+  cohort with all four repairs, and publish it next to the hole repair row.
+  [Record](../tmp/tasks/splat/central-hole-1217/README.md#more-tiles)
 
 <!-- working-on: Raise the detail of the P July 24 drone splats -->
 
@@ -926,7 +936,9 @@ done.
   dark blurred patch,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farholdcentral4kspz)
   for review. Next, qualify the general selector of commit `40156541`, so that a new cohort
-  does not take the hole again.
+  does not take the hole again. On December 17 new coverage repairs of x003-y018 and x003-y019
+  removed a hole that this cause left in the cap 1 m row.
+  [Hole record](../tmp/tasks/splat/central-hole-1217/README.md)
   [Central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/)
   [Release](../tmp/tasks/splat/viewer-release-1215-farholdcentral/README.md)
 

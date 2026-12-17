@@ -3623,19 +3623,70 @@ export const directionTrials = {
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · size cap 1 m",
     reviewViews: [
       {
+        p: [-0.455363, 0.001014, 0.167952],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Central hole",
+      },
+      {
+        p: [-0.536494, 0.004592, 0.095598],
+        f: [-0.871949, 0.045352, -0.487491],
+        label: "Central hole close",
+      },
+      {
         p: [0.3192307651042938, 0.0887860506772995, -0.06351616233587265],
         f: [-0.920924961566925, 0.013258159160614014, -0.3895144760608673],
         label: "Held-out 1",
       },
+    ],
+    publication: "experiment",
+    source: "drone",
+    generation: {
+      Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
+    },
+  },
+  stitchedfull100holerepaircap1m4kspz: {
+    bytes: 59936588,
+    label:
+      "Stitched 100 patches · far-camera tiles held · central rows repaired · hole tiles repaired · size cap 1 m · 4k each · SPZ",
+    steps: "100 × 4,000",
+    psnr: null,
+    ssim: null,
+    size: "57.2",
+    description:
+      "The size cap 1 m cohort with new coverage repairs of tiles x003-y018 and x003-y019, where the ground was missing for part of a row near the centre. Each repair adds 24 training views, so more parent points become seed points. The cap dropped 2,244 Gaussians and kept 3,055,997. Look at the ground between the rows near the centre.",
+    warning: "Hole repair trial · compare with the size cap 1 m row",
+    overview: {
+      target: [0.1385544922798246, 0.22085406684364267, -0.11635085101960813],
+      p: [1.9034955677834802, -2.250063438861475, 2.142773725625071],
+    },
+    transform: [
+      0.0007084668248782071, 0.010850440086582234, -0.00025775485575713596, 0,
+      -0.010635420204802163, 0.000745555771930558, 0.0021523002900053216, 0,
+      0.0021647920697986114, 0.00011184542261720182, 0.010658404138336406, 0,
+      -1.4901506638007045e-8, 5.219474045678463e-10, 2.4757903127788083e-9, 1,
+    ],
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-17",
+    splatCreatedAt: "2026-12-17T07:15:43Z",
+    file: "data/experiments/stitchedfull100holerepaircap1m4kspz-d00b9cef95d0902aa242ce05ed418cb265f36413e87bce5f1d0217b9ff110638.spz",
+    parameters:
+      "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x003-y018 and x003-y019 · size cap 1 m",
+    reviewViews: [
       {
-        p: [0.3889008164405823, 0.11986972391605377, -0.0853361189365387],
-        f: [-0.9188259840011597, 0.1111556887626648, -0.37868624925613403],
-        label: "Held-out 2",
+        p: [-0.455363, 0.001014, 0.167952],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Central hole",
       },
       {
-        p: [0.22542433440685272, 0.11461423337459564, -0.06098846718668938],
-        f: [-0.9171296954154968, -0.09010571241378784, -0.38827070593833923],
-        label: "Held-out 3",
+        p: [-0.536494, 0.004592, 0.095598],
+        f: [-0.871949, 0.045352, -0.487491],
+        label: "Central hole close",
+      },
+      {
+        p: [0.3192307651042938, 0.0887860506772995, -0.06351616233587265],
+        f: [-0.920924961566925, 0.013258159160614014, -0.3895144760608673],
+        label: "Held-out 1",
       },
     ],
     publication: "experiment",
