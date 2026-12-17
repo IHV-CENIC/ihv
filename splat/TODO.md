@@ -231,10 +231,15 @@ done.
         B North holds out every tenth capture from the fourth. The batch plan holds the global
         held-out list, and a plan without the rule keeps its binding.
 
-  <!-- working-on: Compare the 45 degree right face with the 90 degree face -->
-  - [/] Compare the 45 degree right face with the 90 degree face under the native
-    `balanced_video` preset before changing the default faces.
-    [Record](../tmp/tasks/splat/face-yaw-native-1217/README.md)
+  - [x] Compare the 45 degree right face with the 90 degree face under the native
+        `balanced_video` preset before changing the default faces. On a GPU the 45 degree face
+        keeps 162 of the 182 tried pairs within five steps as calibrated pairs, against 117 for
+        the production face, with median inliers of 641.5 against 327. The native ranking
+        agrees with the December 14 test.
+        [Record](../tmp/tasks/splat/face-yaw-native-1217/README.md#result-of-v8)
+  - [WAIT] Use yaw 45 for the right face of new i360 batches, and test yaw -45 for the left
+    face. The change applies to every new i360 batch and to the split recipe. Wait: our choice
+    to change the default faces.
   - [x] Native admission from `prepare_ground_geometry.py` in
         `ingestion/workflows/splat_ground_admission.py`. It screens the candidate, prunes
         unsupported views with COLMAP's image deleter until the subset passes, and holds when a

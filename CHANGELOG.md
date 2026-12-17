@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- With the native `balanced_video` preset on a GPU, the 45 degree right face of B North clip
+  001 keeps 162 of 182 tried pairs within five steps as calibrated pairs, against 117 for the
+  production 90 degree face, and about twice the median inliers. The CPU tries had run out of
+  memory, and the first GPU tries got no driver, because the match container kept
+  `NVIDIA_VISIBLE_DEVICES=void` from its CPU base Job.
+  [Record](tmp/tasks/splat/face-yaw-native-1217/README.md#result-of-v8)
 - The Mac Studio runs the reconciler fix that keeps an earlier quarantine copy in place. A dry
   run after the install keeps both files that each nightly run moved since December 12 and
   plans no move. The install also ships the full import paths to the nightly payload.
