@@ -240,6 +240,12 @@ def matches_capabilities(labels: dict[str, str], selectors: list[dict[str, Any]]
     return True
 
 
+def read_json(path: Path) -> Any:
+    """Read a JSON file, or the gzip archive of one when the path ends in .gz."""
+    raw = path.read_bytes()
+    return json.loads(gzip.decompress(raw) if path.suffix == ".gz" else raw)
+
+
 def load_manifest(path: Path | None = None) -> dict[str, Any]:
     """Read the registry and reject unsafe or incomplete entries.
 
@@ -258,8 +264,7 @@ def load_manifest(path: Path | None = None) -> dict[str, Any]:
     """
     if path is None:
         path = Path(os.environ.get(REGISTRY_PATH_ENV) or MANIFEST)
-    raw = path.read_bytes()
-    data = json.loads(gzip.decompress(raw) if path.suffix == ".gz" else raw)
+    data = read_json(path)
     if data["schema_version"] != 1 or not data["owner"].strip():
         raise ValueError("Registry requires schema version 1 and an owner")
     interval = data["review_interval_days"]

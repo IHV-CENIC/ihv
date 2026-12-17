@@ -10,7 +10,7 @@ COPY map/tiler/ihv_titiler.py map/tiler/public_sources.py /opt/ihv/tiler/map/til
 COPY map/scripts/pgstac_migrate.py /opt/ihv/pgstac/pgstac_migrate.py
 COPY ingestion/dagster/upload_watcher/scaling.py /opt/ihv/dagster/upload_watcher_scaling.py
 COPY ingestion/dagster/runtime_database_role.py /opt/ihv/dagster/
-COPY k8s/nodes/cluster_node_exclusions.py /opt/ihv/node-review/cluster_node_exclusions.py
+COPY k8s/nodes/cluster_node_exclusions.py k8s/nodes/live_drift.py /opt/ihv/k8s/nodes/
 COPY map/postgres/writer_guard/ /opt/ihv/postgis-writer-guard/
 COPY ingestion/odm/direct/big_sets_tick.py /opt/ihv/direct-odm/tick.py
 COPY sensors/thingsboard/k8s/native/zookeeper/start-node.sh /opt/ihv/zookeeper/start-node.sh
@@ -24,7 +24,8 @@ RUN chmod 755 /map-health/check_run_pods.sh \
     && python3 -c "import runpy; runpy.run_path('/opt/ihv/autoscaler.py', run_name='image_check')" \
     && python3 /map-health/run_pod_health_cli.py --help >/dev/null \
     && python3 /map-health/application_health.py --help >/dev/null \
-    && python3 /opt/ihv/node-review/cluster_node_exclusions.py review --help >/dev/null \
+    && python3 -m k8s.nodes.cluster_node_exclusions review --help >/dev/null \
+    && python3 -m k8s.nodes.live_drift report --help >/dev/null \
     && sh -n /opt/ihv/postgis-writer-guard/common.sh \
     && sh -n /opt/ihv/postgis-writer-guard/probe.sh \
     && sh -n /opt/ihv/postgis-writer-guard/start.sh \

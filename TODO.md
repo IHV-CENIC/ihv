@@ -351,10 +351,12 @@ done.
       since 18:24 UTC, and `make cluster-nodes-deploy` publishes it.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-registry-in-a-configmap-december-17)
 
-- [ ] Report the live drift from the node exclusion list. Compare the node rules of each live
-      consumer with the list, and run the comparison in the weekly node review Job. Our
-      December 17 decision.
-      [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
+<!-- working-on: Report the live drift from the node exclusion list -->
+
+- [/] Report the live drift from the node exclusion list. Compare the node rules of each live
+  consumer with the list, and run the comparison in the weekly node review Job. Our December 17
+  decision.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
 
 - [ ] Delete ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`, after our
       OK for that object. Since December 17, the weekly node review reads
