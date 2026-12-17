@@ -203,9 +203,9 @@ done.
   seconds COLMAP registers every capture, but its camera jumps across the repeated vine rows,
   as on B North. An OpenSfM run with a 1 m GPS prior poses 592 to 680 seconds as one walk
   without jumps, and both sections fit it. But its path bends up to 3 m sideways where the GPS
-  stays straight. A run with a 0.3 m prior tests a straighter path. Next: join the sections in
-  a frame that follows the GPS.
-  [OpenSfM record](../tmp/tasks/splat/p-crossing-sfm-1217/README.md)
+  stays straight. A run with a 0.3 m prior bends the same way, within 0.2 m. Next: join the
+  sections in the frame of the 0.3 m run with the B North cubic GPS offset,
+  `merge_windows.py --gps`. [OpenSfM record](../tmp/tasks/splat/p-crossing-sfm-1217/README.md)
   [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md#result-of-crossing632v1)
 
 - [SKIP] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
