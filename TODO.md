@@ -346,9 +346,12 @@ done.
       for this reason. Next: find the change that set each live list, then apply the manifests.
       [Notes](tmp/tasks/dev/pin-owners-1216/README.md#rollout-of-the-held-builds-december-17)
 
-- [ ] Let `python3 -m dev.tools.image_pins` read an image that Helm values split into
+- [x] Let `python3 -m dev.tools.image_pins` read an image that Helm values split into
       `repository` and `tag`, as `vision/k8s/cvat-postgres-regional-source-values.yaml` does.
-      The tool skips it, so on December 17 we moved the CVAT Postgres tag there by hand.
+      The tool skips it, so on December 17 we moved the CVAT Postgres tag there by hand. Done
+      December 17: the scan joins the keys into one reference, and `update` rewrites the tag
+      and digest values in place. A dry run moves the CVAT Postgres values with the replicas
+      manifest, and the runner values no longer need a test exception.
 
 - [/] Deploy the reconciler fix that keeps an earlier quarantine copy in place, so the nightly
   pre-upload reconciler stops moving the same two files each day. On December 12 to 17 it moved

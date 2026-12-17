@@ -18,7 +18,9 @@ The scan reads tracked files. It leaves out records of the past and test files: 
 files, ``tmp/``, ``k8s/archive/``, the SAM3 trial Jobs in ``vision/k8s/sam3-i360-p-*``,
 Markdown, and ``tests/``. A digest reference counts in any
 scanned file. A tag-only reference counts only where a file sets an image, as
-``image_fields`` lists, so a ``name:tag`` text there is an image for sure.
+``image_fields`` lists, so a ``name:tag`` text there is an image for sure. Helm values that
+split an image into ``registry``, ``repository`` or ``image``, ``tag``, and ``digest`` keys
+count as one reference, and ``update`` rewrites their ``tag`` and ``digest`` values in place.
 """
 
 from __future__ import annotations
@@ -63,6 +65,11 @@ _CODE_IMAGES = (
     ),
 )
 _CODE_SUFFIXES = {".env", ".py", ".sh"}
+# One key of a Helm image block, such as ``tag: "1.75.0"``. The value has no spaces.
+_SPLIT_KEY = re.compile(
+    r"^(?P<indent>[ \t]*)(?P<key>registry|repository|image|tag|digest):[ \t]*"
+    r"(?P<quote>[\"']?)(?P<value>[^\s\"'#]*)(?P=quote)[ \t]*(?:#.*)?$"
+)
 
 
 def normal_name(name: str) -> str:
@@ -128,6 +135,96 @@ def _line(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
+@dataclass(frozen=True)
+class SplitImage:
+    """One image that Helm values split into keys of one mapping.
+
+    The keys are ``registry``, ``repository`` or ``image``, ``tag``, and ``digest``.
+
+    ``text`` joins the keys as ``registry/repository:tag[@digest]``. ``spans`` maps each key
+    to the offsets of its value in the file, without quotes, so an update keeps the layout.
+    """
+
+    line: int
+    name: str
+    tag: str
+    digest: str
+    spans: dict[str, tuple[int, int]]
+
+    @property
+    def text(self) -> str:
+        """Return the joined reference, with the digest from either key."""
+        return f"{self.name}:{self.tag}{'@' + self.digest if self.digest else ''}"
+
+
+def _block_lines(lines: Sequence[str], index: int, indent: str) -> list[int]:
+    """Return the lines of the mapping that holds ``lines[index]`` at exactly ``indent``.
+
+    The search runs both ways from ``index`` over blank lines, comments, and deeper lines. It
+    stops at the first line with less indent or at a list item with the same indent.
+    """
+    found = [index]
+    for step in (-1, 1):
+        other = index + step
+        while 0 <= other < len(lines):
+            body = lines[other].strip()
+            depth = len(lines[other]) - len(lines[other].lstrip(" \t"))
+            if body and not body.startswith("#"):
+                if depth < len(indent) or (depth == len(indent) and body.startswith("-")):
+                    break
+                if depth == len(indent):
+                    found.append(other)
+            other += step
+    return sorted(found)
+
+
+def split_images(path: str, text: str) -> list[SplitImage]:
+    """Return the images that YAML values split into keys, such as Bitnami and GitLab charts.
+
+    A mapping with a ``tag`` and a ``repository`` or ``image`` value is one image. Its optional
+    ``registry`` prefixes the name, and its digest comes from the tag, as Bitnami charts write
+    it, or from a ``digest`` key.
+    """
+    if Path(path).suffix not in {".yaml", ".yml"}:
+        return []
+    lines = text.splitlines(keepends=True)
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line))
+    found = []
+    for index, line in enumerate(lines):
+        tag = _SPLIT_KEY.match(line.rstrip("\r\n"))
+        if tag is None or tag["key"] != "tag" or not tag["value"]:
+            continue
+        values: dict[str, str] = {}
+        spans: dict[str, tuple[int, int]] = {}
+        for other in _block_lines(lines, index, tag["indent"]):
+            key = _SPLIT_KEY.match(lines[other].rstrip("\r\n"))
+            if key is not None and key["indent"] == tag["indent"]:
+                values[key["key"]] = key["value"]
+                spans[key["key"]] = (
+                    starts[other] + key.start("value"),
+                    starts[other] + key.end("value"),
+                )
+        repository = values.get("repository") or values.get("image")
+        if not repository:
+            continue
+        name = f"{values['registry']}/{repository}" if values.get("registry") else repository
+        version, _, in_tag = values["tag"].partition("@")
+        image = SplitImage(index + 1, name, version, in_tag or values.get("digest", ""), spans)
+        if REFERENCE.fullmatch(image.text):
+            found.append(image)
+    return found
+
+
+def _inside(offset: int, spans: Iterable[tuple[int, int]]) -> bool:
+    return any(start <= offset < end for start, end in spans)
+
+
+def _split_spans(images: Iterable[SplitImage]) -> list[tuple[int, int]]:
+    return [span for image in images for span in image.spans.values()]
+
+
 def image_fields(path: str, text: str) -> list[tuple[int, str]]:
     """Return the line and text of each image that one file sets.
 
@@ -136,12 +233,20 @@ def image_fields(path: str, text: str) -> list[tuple[int, str]]:
     ``*IMAGE`` names and ``"image"`` keys and the defaults of ``${*IMAGE:=…}`` and
     ``${*IMAGE:-…}``. A value that holds a template, a ``REPLACE_ME/`` example, or a YAML
     anchor, alias, or mapping is left out, such as ``__SORTER_IMAGE__``, ``${BASE}``,
-    ``*review-image``, or ``registry:``. Helm values that split an image into ``registry``,
-    ``image``, and ``tag`` keys are not one reference.
+    ``*review-image``, or ``registry:``. Helm values that split an image into keys give one
+    image at their ``tag`` line, as ``split_images`` joins them, in place of their parts.
     """
     suffix = Path(path).suffix
+    split: list[tuple[int, str]] = []
     if suffix in {".yaml", ".yml"}:
-        fields: Iterable[re.Match[str]] = _IMAGE_FIELD.finditer(text)
+        images = split_images(path, text)
+        parts = _split_spans(images)
+        split = [(image.line, image.text) for image in images]
+        fields: Iterable[re.Match[str]] = (
+            match
+            for match in _IMAGE_FIELD.finditer(text)
+            if not _inside(match.start("ref"), parts)
+        )
     elif "Dockerfile" in Path(path).name:
         fields = _DOCKERFILE_IMAGE.finditer(text)
     elif suffix in _CODE_SUFFIXES:
@@ -156,18 +261,29 @@ def image_fields(path: str, text: str) -> list[tuple[int, str]]:
     else:
         return []
     return sorted(
-        (_line(text, match.start("ref")), match["ref"])
-        for match in fields
-        if not re.search(r"\$|__|\{\{|^[*&]|:$|^REPLACE_ME/", match["ref"])
+        [
+            (_line(text, match.start("ref")), match["ref"])
+            for match in fields
+            if not re.search(r"\$|__|\{\{|^[*&]|:$|^REPLACE_ME/", match["ref"])
+        ]
+        + split
     )
 
 
 def file_references(path: str, text: str) -> list[Reference]:
-    """Return the digest references and the tag-only image references in one file."""
+    """Return the digest references and the tag-only image references in one file.
+
+    A split Helm image counts once, as its joined reference, and not as the ``tag@digest``
+    text of its ``tag`` key.
+    """
+    images = split_images(path, text)
+    parts = _split_spans(images)
     found = [
         parse(match["ref"], path, _line(text, match.start()))
         for match in _DIGEST_REFERENCE.finditer(text)
+        if not _inside(match.start("ref"), parts)
     ]
+    found += [parse(image.text, path, image.line) for image in images if image.digest]
     for line, ref in image_fields(path, text):
         if "@" not in ref and REFERENCE.fullmatch(ref) and ":" in ref.rsplit("/", 1)[-1]:
             found.append(parse(ref, path, line))
@@ -269,6 +385,31 @@ def _matches(text: str, old: Reference) -> Iterable[re.Match[str]]:
         yield from re.finditer(pattern, text)
 
 
+def _split_edits(
+    image: SplitImage, old: Reference, new: Reference
+) -> tuple[str, list[tuple[int, int, str]]] | None:
+    """Return the new joined text and the value edits that move one split image to ``new``.
+
+    The image must have the name and tag of ``old`` and the digest of ``old`` when it names
+    one. A split image keeps its name keys, so it moves only to a ``new`` of the same name. The
+    digest stays in the key that holds it: a filled ``digest`` key, or else the tag.
+    """
+    ref = parse(image.text)
+    if (ref.name, ref.tag) != (old.name, old.tag) or old.digest not in ("", ref.digest):
+        return None
+    if new.name != ref.name:
+        return None
+    version = new.tag or image.tag
+    moved = SplitImage(image.line, image.name, version, new.digest, image.spans)
+    if moved.text == image.text:
+        return None
+    tag_start, tag_end = image.spans["tag"]
+    digest_span = image.spans.get("digest")
+    if digest_span is not None and digest_span[0] < digest_span[1]:
+        return moved.text, [(tag_start, tag_end, version), (*digest_span, new.digest)]
+    return moved.text, [(tag_start, tag_end, f"{version}@{new.digest}")]
+
+
 def update(
     new_text: str,
     old_text: str | None = None,
@@ -290,16 +431,24 @@ def update(
         text = _read(root, path)
         if text is None:
             continue
-        spans = sorted({(m.start("ref"), m.end("ref")) for m in _matches(text, old)})
-        if not spans:
-            continue
-        updated = text
-        for start, end in reversed(spans):
+        images = split_images(path, text)
+        parts = _split_spans(images)
+        edits: list[tuple[int, int, str]] = []
+        spans = {(match.start("ref"), match.end("ref")) for match in _matches(text, old)}
+        for start, end in sorted(spans):
             written = text[start:end]
             replacement = _replacement(written, new)
-            if replacement != written:
+            if not _inside(start, parts) and replacement != written:
                 changes.append(Change(path, _line(text, start), written, replacement))
-                updated = updated[:start] + replacement + updated[end:]
+                edits.append((start, end, replacement))
+        for image in images:
+            image_edits = _split_edits(image, old, new)
+            if image_edits:
+                changes.append(Change(path, image.line, image.text, image_edits[0]))
+                edits += image_edits[1]
+        updated = text
+        for start, end, replacement in sorted(edits, reverse=True):
+            updated = updated[:start] + replacement + updated[end:]
         if write and updated != text:
             (root / path).write_text(updated, encoding="utf-8")
     return sorted(changes, key=lambda change: (change.path, change.line))

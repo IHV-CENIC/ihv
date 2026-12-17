@@ -203,6 +203,11 @@ step.
   Without `--from`, it rewrites each reference with the name and tag of `NEW`. `OLD` can name a
   version, such as `rclone/rclone:1.75.0`, or one build, such as `…/ihv-operations@sha256:…`.
   The command prints each change and exits 1 when no reference matches.
+- Helm values that split an image into `registry`, `repository` or `image`, `tag`, and `digest`
+  keys count as one reference at the `tag` line, as in
+  `vision/k8s/cvat-postgres-regional-source-values.yaml` and `k8s/ci/runner-values.yaml`.
+  `update` rewrites the values in place, and the digest stays in the key that holds it: a
+  filled `digest` key, or else the tag, as Bitnami charts write it.
 
 ```sh
 python3 -m dev.tools.image_pins update rclone/rclone:1.75.0@sha256:<digest> --dry-run

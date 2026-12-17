@@ -2,6 +2,11 @@
 
 ## 2026-12-17
 
+- `python3 -m dev.tools.image_pins` reads Helm values that split an image into `registry`,
+  `repository` or `image`, `tag`, and `digest` keys as one reference. `update` rewrites their
+  values in place, so the CVAT Postgres values move with the replicas manifest, and the scan no
+  longer counts the `tag@digest` text as an image of its own. The GitLab runner values lose
+  their test exception. [Image references](dev/README.md#image-references)
 - The held builds of pipeline 98265 run in the cluster, and each one passes its check: the
   failure runtime, backup, gateway, Better Auth, operations, CVAT server, CVAT Postgres,
   postgres-tls, and influx-restore images, the alert-audit, map PostGIS, and TimescaleDB

@@ -12,8 +12,6 @@ from dev.tools import image_pins
 
 OURS = image_pins.OUR_REGISTRY + "ihv-operations"
 A, B, C = ("sha256:" + letter * 64 for letter in "abc")
-# The GitLab Runner chart takes its tag, with the digest, from a sibling `tag:` key.
-SPLIT_IMAGE_VALUES = {"k8s/ci/runner-values.yaml"}
 # A SAM3 trial Job stays as we ran it, so the scan leaves it out.
 TRIAL = "vision/k8s/sam3-i360-p-20260724-dense.yaml"
 
@@ -155,6 +153,82 @@ def test_command_prints_each_change_and_exits_1_when_no_reference_matches(
     assert "0 references in 0 files." in capsys.readouterr().out
 
 
+def test_references_join_a_split_helm_image_into_one_reference(tmp_path: Path) -> None:
+    """Helm values that split an image into keys give one reference at the ``tag`` line."""
+    root = _repo(
+        tmp_path,
+        {
+            "bitnami.yaml": (
+                "postgresql:\n  image:\n    registry: gitlab-registry.nrp-nautilus.io\n"
+                "    repository: ihv-cenic1/ihv/ihv-cvat-postgres\n"
+                "    # Bitnami takes the digest in the tag.\n"
+                f'    tag: 18.6-ihv.1@{A}\n    digest: ""\n  postgresqlDataDir: /data\n'
+            ),
+            "runner.yaml": (
+                "image:\n  registry: registry.gitlab.com\n  image: gitlab-org/gitlab-runner\n"
+                f"  tag: alpine-v19.5.4@{B}\nreplicas: 1\n"
+            ),
+            "chart.yaml": 'image:\n  repository: rclone/rclone\n  tag: "1.75.0"\n',
+            "pinned.yaml": f"image: rclone/rclone:1.75.0@{C}\n",
+        },
+    )
+
+    refs = image_pins.references(root)
+
+    runner = "registry.gitlab.com/gitlab-org/gitlab-runner"
+    assert sorted((ref.path, ref.line, ref.name, ref.tag, ref.digest) for ref in refs) == [
+        ("bitnami.yaml", 6, image_pins.OUR_REGISTRY + "ihv-cvat-postgres", "18.6-ihv.1", A),
+        ("chart.yaml", 3, "rclone/rclone", "1.75.0", ""),
+        ("pinned.yaml", 1, "rclone/rclone", "1.75.0", C),
+        ("runner.yaml", 4, runner, "alpine-v19.5.4", B),
+    ]
+    assert [ref.path for ref in image_pins.unpinned(refs)] == ["chart.yaml"]
+
+
+def test_update_rewrites_the_tag_and_digest_keys_of_a_split_helm_image(tmp_path: Path) -> None:
+    """A split image keeps its keys, quotes, and comments, and its digest stays in its key."""
+    root = _repo(
+        tmp_path,
+        {
+            "in-tag.yaml": (
+                "image:\n  registry: docker.io\n  repository: rclone/rclone\n"
+                f'  tag: 1.75.0@{A}  # Bitnami\n  digest: ""\n'
+            ),
+            "in-digest.yaml": (
+                f'image:\n  repository: rclone/rclone\n  tag: "1.75.0"\n  digest: "{A}"\n'
+            ),
+            "no-digest.yaml": "image:\n  repository: rclone/rclone\n  tag: '1.75.0'\n",
+            "other-tag.yaml": f"image:\n  repository: rclone/rclone\n  tag: 1.74.0@{A}\n",
+        },
+    )
+
+    changes = image_pins.update(f"rclone/rclone:1.75.0@{B}", root=root)
+
+    assert [(change.path, change.line, change.old, change.new) for change in changes] == [
+        ("in-digest.yaml", 3, f"rclone/rclone:1.75.0@{A}", f"rclone/rclone:1.75.0@{B}"),
+        (
+            "in-tag.yaml",
+            4,
+            f"docker.io/rclone/rclone:1.75.0@{A}",
+            f"docker.io/rclone/rclone:1.75.0@{B}",
+        ),
+        ("no-digest.yaml", 3, "rclone/rclone:1.75.0", f"rclone/rclone:1.75.0@{B}"),
+    ]
+    assert _text(root, "in-tag.yaml") == (
+        "image:\n  registry: docker.io\n  repository: rclone/rclone\n"
+        f'  tag: 1.75.0@{B}  # Bitnami\n  digest: ""\n'
+    )
+    assert _text(root, "in-digest.yaml") == (
+        f'image:\n  repository: rclone/rclone\n  tag: "1.75.0"\n  digest: "{B}"\n'
+    )
+    assert _text(root, "no-digest.yaml") == (
+        f"image:\n  repository: rclone/rclone\n  tag: '1.75.0@{B}'\n"
+    )
+    assert _text(root, "other-tag.yaml") == (
+        f"image:\n  repository: rclone/rclone\n  tag: 1.74.0@{A}\n"
+    )
+
+
 def test_report_lists_drift_tag_spread_and_tag_only_references(tmp_path: Path) -> None:
     """The report names each kind of finding with its files, and Docker Hub spellings join."""
     root = _repo(
@@ -209,8 +283,6 @@ def test_each_image_that_our_files_set_names_a_digest() -> None:
     found = 0
     unpinned = []
     for path in image_pins.scanned_files(root):
-        if path in SPLIT_IMAGE_VALUES:
-            continue
         if not (root / path).is_file():
             continue
         try:
