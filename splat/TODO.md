@@ -208,8 +208,15 @@ done.
         `ingestion/workflows/splat_ground_phases.py`. Each phase publishes a folder with a
         status file, and a rerun returns it. A hold or a failure keeps its work and reason in a
         `<phase>-held-<time>` or `<phase>-failed-<time>` folder.
-  - [ ] Qualify the phase runner on B North with the new `colmap-runner` image, from the
-        persisted mapping model and database.
+  - [x] Qualify the phase runner on B North with the new `colmap-runner` image, from the
+        persisted mapping model and database. Done December 17. Each phase gives the December
+        14 result: 128 guided pairs and 39,748 matches with equal geometry rows, unchanged
+        poses and point tracks, 251 admitted views with the same names and 24,073 points, and
+        the same 12 held-out rows with a passing gate. The check found two admission gaps, and
+        the repo now fixes both. The `admit` phase deletes the failing held-out views first,
+        and the deletion runs on the model without its rig. The next `colmap-runner` build
+        carries the fixes.
+        [Qualification](../tmp/tasks/splat/ground-phase-runner-qualify-1217/README.md)
   - [WAIT] Add the four phases to the Dagster COLMAP phase chain when the plan has a patch
     spec. Dispatch them from `run_colmap_phase.sh`. Pass the held-out rule of the patch spec to
     the projection, so the screen reads each split and capture from the image name. Wait: on
@@ -223,8 +230,11 @@ done.
         is named like `view-01/eval_capture_010378.jpg`, and each frame row carries its split.
         B North holds out every tenth capture from the fourth. The batch plan holds the global
         held-out list, and a plan without the rule keeps its binding.
-  - [ ] Compare the 45 degree right face with the 90 degree face under the native
-        `balanced_video` preset before changing the default faces.
+
+  <!-- working-on: Compare the 45 degree right face with the 90 degree face -->
+  - [/] Compare the 45 degree right face with the 90 degree face under the native
+    `balanced_video` preset before changing the default faces.
+    [Record](../tmp/tasks/splat/face-yaw-native-1217/README.md)
   - [x] Native admission from `prepare_ground_geometry.py` in
         `ingestion/workflows/splat_ground_admission.py`. It screens the candidate, prunes
         unsupported views with COLMAP's image deleter until the subset passes, and holds when a
@@ -272,8 +282,6 @@ done.
   Qualify automatic execution on an independent capture for each source.
   [Reproduction recipes](RECIPES.md) Wait: the capture items below, our viewer reviews, and our
   approval of one public viewer variant.
-
-<!-- working-on: Expand the P July 24 lane-crossing i360 splat -->
 
 - [WAIT] Expand the P July 24 lane-crossing i360 splat `pi360crossinggroundda3502k`, the best
   i360 splat so far and the best at sky removal. It trains 2,000 steps at 640 px on 36

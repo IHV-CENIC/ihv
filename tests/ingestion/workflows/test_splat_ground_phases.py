@@ -11,6 +11,11 @@ from ingestion.workflows import splat_ground_phases as phases
 from tests.support.colmap_model_test_support import write_camera, write_images
 
 SPEC = {"guided_directions": [], "holdout_directions": ["view-00"]}
+AUDIT = {
+    "directions": {
+        "view-00": {"holdouts": {"view-00/eval_capture_000002.jpg": {"passes": True}}}
+    }
+}
 
 
 def write_model(root, *, shift=0.0):
@@ -139,6 +144,39 @@ def test_phases_run_in_order(tmp_path):
         run("admit", base, root, prepared)
 
 
+def test_admission_drops_the_held_out_views_that_fail_the_audit(tmp_path, monkeypatch):
+    """Audit the triangulated model first, and reject each failing held-out view."""
+    base, root, prepared = write_base(tmp_path)
+    for phase in ("guided", "triangulate"):
+        (root / phase).mkdir(parents=True)
+        (root / phase / "status.json").write_text("{}")
+    failing = {"view-00/eval_capture_000002.jpg": {"passes": False}}
+    audits = []
+
+    def audit(model, roles, policy):
+        audits.append((model, sorted(roles)))
+        return {"directions": {"view-00": {"holdouts": failing}}}
+
+    seen = {}
+
+    def admit(candidate, rows, destination, **options):
+        seen.update(options)
+        return {"status": "ground_geometry_admitted"}
+
+    monkeypatch.setattr(phases, "audit_holdouts", audit)
+    monkeypatch.setattr(phases, "admit_ground_patch", admit)
+    status = run("admit", base, root, prepared)
+
+    assert seen["rejected_views"] == ["view-00/eval_capture_000002.jpg"]
+    assert audits == [
+        (
+            root / "triangulate/model",
+            ["view-00/eval_capture_000002.jpg", "view-00/train_capture_000001.jpg"],
+        )
+    ]
+    assert status["failed_holdouts"] == ["view-00/eval_capture_000002.jpg"]
+
+
 def test_admission_hold_and_screen_gate_reach_the_cli(tmp_path, monkeypatch):
     """Exit 1 on an admission hold, then pass the screen with the admitted views."""
     base, root, prepared = write_base(tmp_path)
@@ -150,6 +188,7 @@ def test_admission_hold_and_screen_gate_reach_the_cli(tmp_path, monkeypatch):
         raise phases.AdmissionHold("too few captures")
 
     monkeypatch.setattr(phases, "admit_ground_patch", hold)
+    monkeypatch.setattr(phases, "audit_holdouts", lambda model, roles, policy: AUDIT)
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps(SPEC))
     arguments = ["--base", str(base), "--root", str(root), "--prepared", str(prepared)]
@@ -164,7 +203,6 @@ def test_admission_hold_and_screen_gate_reach_the_cli(tmp_path, monkeypatch):
         json.dumps([{"name": "view-00/eval_capture_000002.jpg"}])
     )
     seen = {}
-    monkeypatch.setattr(phases, "audit_holdouts", lambda model, roles, policy: {"rows": 1})
 
     def gate(audit, roles, supported, *, holdout_directions, policy):
         seen.update(supported=supported, directions=holdout_directions)

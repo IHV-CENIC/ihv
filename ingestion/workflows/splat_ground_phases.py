@@ -116,9 +116,36 @@ def _triangulate(
     return {"source_model": str(model), "pose_change": change}
 
 
+def _holdout_audit(
+    root: Path, expected: Path, spec: Mapping[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Audit the held-out views of the triangulated model, and return the roles and audit."""
+    names = [row["name"] for row in json.loads(expected.read_text())]
+    roles = view_roles_from_names(names, spec.get("name_pattern", DEFAULT_NAME_PATTERN))
+    policy = spec.get("audit_policy", {})
+    audit = audit_holdouts(
+        root / "triangulate/model",
+        roles,
+        policy={key: policy[key] for key in policy if key in DEFAULT_AUDIT_POLICY},
+    )
+    return roles, audit
+
+
 def _admit(
     root: Path, work: Path, expected: Path, spec: Mapping[str, Any], colmap: str
 ) -> dict:
+    """Reject the held-out views that fail the audit, then admit the rest of the model.
+
+    A failing held-out view has too few or too poor training observations to judge the
+    splat from. The December 14 native run deleted these views before admission.
+    """
+    _, audit = _holdout_audit(root, expected, spec)
+    rejected = sorted(
+        name
+        for direction in spec["holdout_directions"]
+        for name, row in audit["directions"][direction]["holdouts"].items()
+        if not row["passes"]
+    )
     policy = spec.get("admission_policy", {})
     try:
         summary = admit_ground_patch(
@@ -128,23 +155,18 @@ def _admit(
             screen_policy=policy.get("screen"),
             subset_policy=policy.get("subset"),
             pose_tolerance=policy.get("pose"),
+            rejected_views=rejected,
             colmap=colmap,
         )
     except AdmissionHold as hold:
         raise PhaseHold(str(hold)) from hold
-    return summary
+    return {**summary, "failed_holdouts": rejected}
 
 
 def _screen(root: Path, expected: Path, spec: Mapping[str, Any]) -> dict:
-    names = [row["name"] for row in json.loads(expected.read_text())]
     admitted = json.loads((root / "admit/admitted/pilot/expected-images.json").read_text())
-    roles = view_roles_from_names(names, spec.get("name_pattern", DEFAULT_NAME_PATTERN))
+    roles, audit = _holdout_audit(root, expected, spec)
     policy = spec.get("audit_policy", {})
-    audit = audit_holdouts(
-        root / "triangulate/model",
-        roles,
-        policy={key: policy[key] for key in policy if key in DEFAULT_AUDIT_POLICY},
-    )
     gate = assess_holdout_gate(
         audit,
         roles,

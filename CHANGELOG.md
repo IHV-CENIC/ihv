@@ -2,6 +2,17 @@
 
 ## 2026-12-17
 
+- The ground-patch `admit` phase audits the triangulated model first, and deletes each held-out
+  view of the spec's held-out directions that fails the audit before the native admission. Its
+  status lists these as `failed_holdouts`, and `admit_ground_patch` records the views it
+  removed as `rejected_views`. The deletion runs on a copy of `cameras.bin`, `images.bin` and
+  `points3D.bin` only, as the support pruning does. On the triangulated model with `rigs.bin`
+  and `frames.bin`, COLMAP's image deleter removed all four views of the capture. On the
+  persisted B North data the phase runner now gives the December 14 result in each phase: 128
+  guided pairs and 39,748 matches, unchanged poses, 251 admitted views with the same names and
+  24,073 points, and the same 12 held-out rows. Before, it admitted 252 views, because it
+  audited the held-out views only after the admission.
+  [Qualification](tmp/tasks/splat/ground-phase-runner-qualify-1217/README.md)
 - `python3 -m dev.tools.image_pins` reports image drift and rewrites one image in every tracked
   deploy file. `update NEW --from OLD` moves one version or one build, and `report` lists our
   images with more than one digest in use. Tests now check images by rule. Each of our images

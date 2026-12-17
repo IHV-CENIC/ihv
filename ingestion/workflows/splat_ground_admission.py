@@ -14,7 +14,7 @@ copies each admitted view and writes its loss mask, the person mask times the su
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 import json
 from pathlib import Path
 import shutil
@@ -78,6 +78,17 @@ def _save(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n")
 
 
+def _copy_model(source: Path, target: Path) -> None:
+    """Copy a model's cameras, images and points into a new folder, without its rig.
+
+    The image deleter keeps the stored poses of independent frames, as in the native run.
+    On a model with ``rigs.bin`` and ``frames.bin`` it works on whole frames instead.
+    """
+    target.mkdir()
+    for name in ("cameras.bin", "images.bin", "points3D.bin"):
+        shutil.copyfile(source / name, target / name)
+
+
 def admit_ground_patch(
     candidate: Path,
     expected_images: Sequence[Mapping[str, Any]],
@@ -86,19 +97,45 @@ def admit_ground_patch(
     screen_policy: Mapping[str, Any] | None = None,
     subset_policy: Mapping[str, Any] | None = None,
     pose_tolerance: Mapping[str, float] | None = None,
+    rejected_views: Collection[str] = (),
     colmap: str = "colmap",
 ) -> dict[str, Any]:
     """Screen, prune and check one candidate model, then publish its training geometry.
 
     ``expected_images`` holds rows with name, source_id, physical_capture_id and split.
     ``destination`` must not exist. Raise ``AdmissionHold`` for a patch that cannot pass.
+    Each registered view in ``rejected_views``, such as a held-out view that failed the
+    audit, leaves the candidate before the screen, as the image deleter of the native run
+    removed it.
     """
     candidate, destination = Path(candidate), Path(destination)
     registered_names = set(read_fixed_poses(candidate))
     if not registered_names <= {row["name"] for row in expected_images}:
         raise ValueError("the candidate registers images outside the expected views")
     destination.mkdir(parents=True)
-    rows = [dict(row) for row in expected_images if row["name"] in registered_names]
+    rejected = sorted(registered_names & set(rejected_views))
+    if rejected:
+        listing = destination / "rejected-views.txt"
+        listing.write_text("".join(f"{view}\n" for view in rejected))
+        staged = destination / "rejection-input"
+        _copy_model(candidate, staged)
+        (destination / "rejected").mkdir()
+        _colmap(
+            colmap,
+            "image_deleter",
+            "--input_path",
+            str(staged),
+            "--output_path",
+            str(destination / "rejected"),
+            "--image_names_path",
+            str(listing),
+        )
+        candidate = destination / "rejected"
+    rows = [
+        dict(row)
+        for row in expected_images
+        if row["name"] in registered_names and row["name"] not in rejected
+    ]
     text = destination / "qualification/text"
     text.mkdir(parents=True)
     _colmap(
@@ -116,10 +153,7 @@ def admit_ground_patch(
     if registration["status"] != "registration_screen_passed":
         raise AdmissionHold("the candidate does not pass the registration screen")
     original = destination / "original"
-    original.mkdir()
-    # Image deletion keeps the stored poses of independent frames, as in the native run.
-    for name in ("cameras.bin", "images.bin", "points3D.bin"):
-        shutil.copyfile(candidate / name, original / name)
+    _copy_model(candidate, original)
     context = xy_bounds(text / "points3D.txt")
     floor = registration["policy"]["min_source_fraction"]
     inputs = capture_counts(rows)
@@ -180,6 +214,7 @@ def admit_ground_patch(
     summary = {
         "status": "ground_geometry_admitted",
         "candidate_images": len(registered_names),
+        "rejected_views": rejected,
         "retained_images": len(rows),
         "retained_captures_by_split": capture_counts(rows),
         "support_pruning": pruning,

@@ -1,6 +1,7 @@
 """Admit a fixed-pose candidate through the registration screen and support pruning."""
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -101,6 +102,55 @@ def test_unsupported_view_is_pruned_and_the_patch_admitted(tmp_path):
     assert (scene / "test_list.txt").read_text() == (scene / "val_list.txt").read_text()
     status = json.loads((tmp_path / "admitted/status.json").read_text())
     assert status == summary
+
+
+def test_rejected_views_leave_before_the_screen_and_pruning(tmp_path):
+    """Delete each rejected view that the candidate registers, then admit the rest."""
+    rows = write_candidate(tmp_path / "candidate")
+    summary = admission.admit_ground_patch(
+        tmp_path / "candidate",
+        rows,
+        tmp_path / "admitted",
+        screen_policy=SCREEN,
+        subset_policy=SUBSET,
+        rejected_views=[name(1), "view-01/eval_capture_000099.jpg"],
+    )
+    assert summary["rejected_views"] == [name(1)]
+    assert summary["candidate_images"] == 6
+    assert summary["retained_captures_by_split"] == {"train": 3, "eval": 1}
+    admitted = json.loads((tmp_path / "admitted/pilot/expected-images.json").read_text())
+    assert [row["name"] for row in admitted] == [name(c) for c in (0, 2, 3, 5)]
+    assert (tmp_path / "admitted/rejected-views.txt").read_text().split() == [name(1)]
+
+
+def test_rejection_deletes_from_the_model_without_its_rig(tmp_path, monkeypatch):
+    """Delete a rejected view from the three model files only, as the pruning does.
+
+    COLMAP's deleter is rig-aware: on a model with ``rigs.bin`` and ``frames.bin`` it does
+    not delete only the named view.
+    """
+    rows = write_candidate(tmp_path / "candidate")
+    for name_ in ("rigs.bin", "frames.bin"):
+        (tmp_path / "candidate" / name_).write_bytes(b"rig")
+    inputs = []
+
+    def deleter_without_rig(command, *, check, timeout=None):
+        if command[1] == "image_deleter":
+            source = Path(command[command.index("--input_path") + 1])
+            inputs.append(sorted(path.name for path in source.iterdir()))
+        colmap_stand_in(command, check=check, timeout=timeout)
+
+    monkeypatch.setattr(admission.subprocess, "run", deleter_without_rig)
+    summary = admission.admit_ground_patch(
+        tmp_path / "candidate",
+        rows,
+        tmp_path / "admitted",
+        screen_policy=SCREEN,
+        subset_policy=SUBSET,
+        rejected_views=[name(1)],
+    )
+    assert summary["rejected_views"] == [name(1)]
+    assert inputs[0] == ["cameras.bin", "images.bin", "points3D.bin"]
 
 
 def test_pruning_below_the_capture_floor_holds_the_patch(tmp_path):
