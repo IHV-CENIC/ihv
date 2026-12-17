@@ -203,9 +203,16 @@ done.
   seconds COLMAP registers every capture, but its camera jumps across the repeated vine rows,
   as on B North. An OpenSfM run with a 1 m GPS prior poses 592 to 680 seconds as one walk
   without jumps, and both sections fit it. But its path bends up to 3 m sideways where the GPS
-  stays straight. A run with a 0.3 m prior bends the same way, within 0.2 m. Next: join the
-  sections in the frame of the 0.3 m run with the B North cubic GPS offset,
-  `merge_windows.py --gps`. [OpenSfM record](../tmp/tasks/splat/p-crossing-sfm-1217/README.md)
+  stays straight. A run with a 0.3 m prior bends the same way, within 0.2 m. In its frame one
+  cubic GPS offset, as in `merge_windows.py --gps`, joins the sections. Their GPS error falls
+  from 1.60 to 0.64 m and from 1.57 to 0.26 m RMS. The joined splat has 1,843,610 Gaussians and
+  a 32.6 m gap along the walk. It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingjoineddop03r8)
+  for review. Next: our review of the joined row. Then compare the section heights with the
+  drone splat of the same day. The camera rises 2.2 m over the first section and falls 1.0 m
+  over the second. That can be a slope of the ground or a vertical bend.
+  [OpenSfM record](../tmp/tasks/splat/p-crossing-sfm-1217/README.md#result-of-the-merge)
+  [Release](../tmp/tasks/splat/viewer-release-1217-joined2/README.md)
   [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md#result-of-crossing632v1)
 
 - [SKIP] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches

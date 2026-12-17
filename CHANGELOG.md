@@ -2,6 +2,14 @@
 
 ## 2026-12-17
 
+- The two reviewed P July 24 i360 sections are joined in one splat,
+  `pi360crossingjoineddop03r8`. They fit an OpenSfM run of 592 to 680 seconds with 0.24 m and
+  0.10 m RMS. That run has a 0.3 m GPS prior. One cubic GPS offset straightens the bend of that
+  run. The GPS error of the sections falls from 1.60 to 0.64 m and from 1.57 to 0.26 m RMS.
+  Each Gaussian stays in the section with the nearest frame within 8 m, which keeps 1,843,610
+  of 1,862,441. The SPZ row is in the viewer for our review. The sections lie 32.6 m apart
+  along the walk. [Record](tmp/tasks/splat/p-crossing-sfm-1217/README.md#result-of-the-merge),
+  [release](tmp/tasks/splat/viewer-release-1217-joined2/README.md)
 - The 6 database clusters with an old node exclusion list run with the list of our manifests.
   The live lists were the list from before December 3. Each cluster restarted from 17:21 to
   17:32 UTC, and each replica streams again.

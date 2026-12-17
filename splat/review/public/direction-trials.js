@@ -751,6 +751,37 @@ export const directionTrials = {
       "Capture interval": "616.1–640.0 seconds",
     },
   },
+  pi360crossingjoineddop03r8: {
+    bytes: 38918550,
+    label: "i360 · both lane-crossing sections joined · GPS bend fit · 8 m reach · SPZ",
+    steps: "12,000",
+    size: "37.1",
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-17",
+    splatCreatedAt: "2026-12-17T17:27:21Z",
+    file: "data/experiments/pi360crossingjoineddop03r8-9bd8b26c8301c624835ce6bfa8033f49df1d106f87a944da7d767b3fc9f5ccfb.spz",
+    parameters:
+      "i360 · the two reviewed sections · OpenSfM 0.3 m GPS prior · similarity fit · cubic GPS bend fit · nearest-camera merge within 8 m",
+    publication: "experiment",
+    description:
+      "The two reviewed sections of the walk in one frame: 616.1 to 640.0 seconds and 664.2 to 676.0 seconds. An OpenSfM run of all 352 panoramas from 592 to 680 seconds with a 0.3 m GPS prior poses the walk without jumps, and the sections fit it with 0.24 m and 0.10 m RMS. Its path bends where the GPS stays straight, so one cubic GPS offset straightens it. Over the two sections the GPS error falls from 1.60 to 0.64 m and from 1.57 to 0.26 m RMS. The sections lie 32.6 m apart along the walk, because no section covers 640 to 664 seconds. Heights stay as OpenSfM gives them: the camera rises 2.2 m over the first section and falls 1.0 m over the second, which can be a slope of the ground or a vertical bend. The 8 m reach removes 18,831 of 1,862,441 Gaussians, 1.0%.",
+    warning: "Join for review · check the rows, the 33 m gap, and the height of each section",
+    cameraFrame: "pi360crossingjoined",
+    overview: {
+      p: [59.9, 10.3, 56.9],
+      target: [-0.09, 8.16, 1.92],
+    },
+    source: "i360",
+    generation: {
+      Poses: "OpenSfM 0.3 m GPS prior over 592 to 680 seconds · COLMAP model of each section",
+      "Sky mask": "DA3 Metric Large 0.50",
+      Training: "12,000 steps at 640 px for each section, splitting until step 6,000",
+      Merge:
+        "Similarity fit to the OpenSfM poses through the view rig · cubic GPS bend fit · nearest camera position in XY within 8 m",
+      Format: "SPZ version 3 · spherical harmonics degree 3",
+    },
+  },
   pi360crossing592v1da350: {
     bytes: 146713185,
     label: "i360 · walk after the lane crossing · DA3 0.50 · 640 px · 2k",
