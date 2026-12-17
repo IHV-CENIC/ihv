@@ -2,6 +2,9 @@
 
 ## 2026-12-17
 
+- `python3 -m dev.tools.image_pins update` now releases the failure runtime image. We deleted
+  `k8s/images/update_failure_runtime_image.py`, which rewrote the same 41 references from a
+  fixed list of folders. The runtime test still counts the references.
 - The Mac Studio watchdog and Nextcloud audit agents start a new log each month (UTC).
   `run-mac-watchdog.sh` runs `storage.scripts.mac_watchdog.log_rotation` before the agent
   module. It moves a log that began in an earlier month to `~/Library/Logs/ihv/archive/`, named

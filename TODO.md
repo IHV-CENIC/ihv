@@ -400,10 +400,18 @@ done.
   - [x] Replace the package values in `tests/dev/test_container_dependency_pins.py` and the
         vision pin tests with rules.
 
-- [WAIT] Decide on the pin follow-ups: digests for the 34 tag-only image references, such as
-  the nerfstudio notebook base, and one zstandard version for the semantic launcher image and
-  its GPU Jobs. [Follow-ups](tmp/tasks/dev/pin-owners-1216/README.md#follow-ups) Wait: our
-  decision, because each change alters a deployed image or Job.
+<!-- working-on: Carry out our December 16 pin follow-up decisions -->
+
+- [/] Carry out our December 16 pin follow-up decisions.
+  [Follow-ups](tmp/tasks/dev/pin-owners-1216/README.md#follow-ups)
+  - [x] Delete `k8s/images/update_failure_runtime_image.py`. `image_pins update` releases the
+        failure runtime, and the runtime test counts its references.
+  - [ ] Give the semantic launcher image and its GPU Jobs one zstandard version.
+  - [ ] Pin a digest on each tag-only image reference, and require a digest by rule.
+  - [ ] Build the images that changed, deploy them, and verify each one. Check that s3-mirror
+        passes `pip check` with its unlocked boto3 dependencies.
+  - [WAIT] Choose how the two sensor images keep their digests: in their manifests, or in
+    `sensors/config/runtime-images.env`. Wait: our choice between the two options.
 
 - [x] Carry out our December 16 decisions on the seventh simplify/docs pass.
       [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)

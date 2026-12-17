@@ -114,6 +114,21 @@ On December 16 we chose two things for the Python packages:
 
 ## Follow-ups
 
+Our December 16 decisions: deploy the rebuilt images and verify them, pin a digest on each
+tag-only reference, use one zstandard version for the semantic launcher, and delete
+`k8s/images/update_failure_runtime_image.py`. The s3-mirror image can keep its unlocked boto3
+dependencies while `pip check` passes.
+
+The two sensor images keep their digests in `sensors/config/runtime-images.env`. Neither image
+stages that file, so a digest edit does not rebuild an image. We have two options:
+
+- Option A: write the digests into the four manifests, as for Dagster and the sorter. The env
+  file, its `sed` render step, and the variable check in `map/scripts/deploy_map_stack.sh` go
+  away, and `kubectl apply -f` works on each manifest.
+- Option B: keep the env file. `python3 -m dev.tools.image_pins` already reads it.
+
+Open items before the decisions:
+
 - The nerfstudio notebook base has a release tag and no digest. Pinning it is a deploy choice,
   as for the other tag-only references.
 - `tests/splat/images/test_gsplat_extension.py` repeats the gsplat extension SHA-256. That is

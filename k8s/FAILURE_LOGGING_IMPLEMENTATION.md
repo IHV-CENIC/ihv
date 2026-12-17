@@ -243,11 +243,14 @@ Failure-log wrappers map the `s3-credentials` Secret's `S3_ENDPOINT_URL` key dir
    its two restart senders and its test digest separately.
 
    ```bash
-   python3 -m k8s.images.update_failure_runtime_image "$FAILURE_RUNTIME_IMAGE"
+   python3 -m dev.tools.image_pins update "$FAILURE_RUNTIME_IMAGE"
    ```
 
-   Add `--check` to verify a release without writing files. The command preserves volume names,
-   init order, comments, and formatting. It rejects invalid digests and incomplete inventories.
+   Add `--dry-run` to list each change without writing files. The command changes only the
+   image values, so volume names, init order, comments, and formatting stay. It rejects an
+   image without a full digest and exits 1 when no reference matches.
+   `tests/k8s/images/test_failure_runtime_images.py` counts the references, so a missed
+   consumer fails the suite.
 
    Apply the affected workload manifests. This init container copies the package to an
    `emptyDir` volume before other init containers and application containers start. Application

@@ -13,6 +13,21 @@ from tests.support.k8s_manifest_support import (
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def _runtime_manifests() -> list[Path]:
+    """Return our tracked YAML files that name the failure runtime image."""
+    import subprocess
+
+    listed = subprocess.check_output(
+        ["git", "ls-files", "*.yaml", "*.yml"], cwd=ROOT, text=True
+    ).splitlines()
+    return [
+        ROOT / name
+        for name in listed
+        if not name.startswith(("tmp/", "tests/", "k8s/archive/"))
+        and IMAGE_REPOSITORY in (ROOT / name).read_text()
+    ]
+
+
 def _runtime_package_markers() -> list[str]:
     """Return the package markers that the failure runtime image creates."""
     import re
@@ -21,6 +36,9 @@ def _runtime_package_markers() -> list[str]:
     return re.findall(r"/opt/ihv-runtime/(\S+/__init__\.py)", dockerfile)
 
 
+IMAGE_REPOSITORY = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime"
+# A new consumer changes this count, so a release cannot miss one.
+IMAGE_REFERENCE_COUNT = 41
 # Every managed consumer runs this runtime. A release moves the failure-alert senders too, so
 # qualify the Bash, Python, and rclone sender paths on a new digest before changing it here.
 QUALIFIED_RUNTIME_IMAGE = (
@@ -113,55 +131,6 @@ def test_runtime_code_is_initialized_before_consumers() -> None:
     assert count == 22
 
 
-def test_release_update_preserves_every_other_byte(tmp_path: Path) -> None:
-    """A release changes only image values and can be repeated without changes."""
-    import shutil
-
-    from k8s.images.update_failure_runtime_image import (
-        DIRECTORIES,
-        IMAGE_REPOSITORY,
-        update_image,
-    )
-
-    before = {}
-    for directory in DIRECTORIES:
-        shutil.copytree(ROOT / directory, tmp_path / directory, dirs_exist_ok=True)
-        for path in (tmp_path / directory).glob("*.yaml"):
-            before[path] = path.read_text()
-    image = IMAGE_REPOSITORY + "@sha256:" + "a" * 64
-    files = sum(IMAGE_REPOSITORY in source for source in before.values())
-    assert update_image(image, root=tmp_path, check=True) == files
-    assert all(path.read_text() == source for path, source in before.items())
-    assert update_image(image, root=tmp_path) == files
-    for path, source in before.items():
-        import re
-
-        expected = re.sub(re.escape(IMAGE_REPOSITORY) + r"@sha256:[0-9a-f]{64}", image, source)
-        assert path.read_text() == expected
-    assert update_image(image, root=tmp_path) == 0
-
-
-def test_release_update_rejects_invalid_or_missing_references(tmp_path: Path) -> None:
-    """Invalid release inputs and incomplete inventories fail before writes."""
-    import pytest
-
-    from k8s.images.update_failure_runtime_image import IMAGE_REPOSITORY, update_image
-
-    with pytest.raises(ValueError, match="full sha256"):
-        update_image(IMAGE_REPOSITORY + ":latest", root=tmp_path)
-    directory = tmp_path / "map/k8s"
-    directory.mkdir(parents=True)
-    path = directory / "one.yaml"
-    original = "image: " + IMAGE_REPOSITORY + "@sha256:" + "b" * 64 + "\n"
-    path.write_text(original)
-    with pytest.raises(ValueError, match="found 1"):
-        update_image(IMAGE_REPOSITORY + "@sha256:" + "a" * 64, root=tmp_path)
-    assert path.read_text() == original
-    path.write_text(original.replace("b" * 64, "invalid"))
-    with pytest.raises(ValueError, match="Unexpected"):
-        update_image(IMAGE_REPOSITORY + "@sha256:" + "a" * 64, root=tmp_path)
-
-
 def test_runtime_image_makes_copied_shell_entrypoints_executable(tmp_path: Path) -> None:
     """Reproduce Docker COPY modes and execute a shell entrypoint after its RUN permissions."""
     import re
@@ -240,38 +209,35 @@ def test_s3_to_cephfs_lease_steps_use_the_failure_runtime() -> None:
 
 def test_audited_consumers_pair_the_sender_runtime_with_archive_settings() -> None:
     """Keep all thirteen core consumers able to archive a future enabled notification."""
-    from k8s.images.update_failure_runtime_image import DIRECTORIES
-
     expected = set(SENDER_CRONJOBS)
     found = set()
-    for directory in DIRECTORIES:
-        for path in (ROOT / directory).glob("*.yaml"):
-            if path.name.endswith(".configmap.yaml"):
+    for path in _runtime_manifests():
+        if path.name.endswith(".configmap.yaml"):
+            continue
+        for document in manifest_documents(path):
+            if not isinstance(document, dict) or document.get("kind") != "CronJob":
                 continue
-            for document in manifest_documents(path):
-                if not isinstance(document, dict) or document.get("kind") != "CronJob":
-                    continue
-                name = document["metadata"]["name"]
-                if name not in expected:
-                    continue
-                assert name not in found, path
-                found.add(name)
-                pod = pod_spec_of(document)
-                sender = pod["containers"][0]
-                env = {entry["name"]: entry for entry in sender["env"]}
-                assert env["FAILURE_ALERT_AUDIT_URL"]["value"] == (
-                    "http://ihv-alert-audit.ihv-cenic.svc:8080/"
-                    "chirpstack-integration?event=alert_delivery"
-                ), path
-                namespace = document["metadata"].get("namespace")
-                secret = (
-                    "ihv-chirpstack-archive-deadman-token"
-                    if namespace == "nrp-thingsboard"
-                    else "map-sensor-ingestion-runtime"
-                )
-                assert env["FAILURE_ALERT_AUDIT_TOKEN"]["valueFrom"] == {
-                    "secretKeyRef": {"name": secret, "key": "SENSOR_INGESTION_TOKEN"}
-                }, path
+            name = document["metadata"]["name"]
+            if name not in expected:
+                continue
+            assert name not in found, path
+            found.add(name)
+            pod = pod_spec_of(document)
+            sender = pod["containers"][0]
+            env = {entry["name"]: entry for entry in sender["env"]}
+            assert env["FAILURE_ALERT_AUDIT_URL"]["value"] == (
+                "http://ihv-alert-audit.ihv-cenic.svc:8080/"
+                "chirpstack-integration?event=alert_delivery"
+            ), path
+            namespace = document["metadata"].get("namespace")
+            secret = (
+                "ihv-chirpstack-archive-deadman-token"
+                if namespace == "nrp-thingsboard"
+                else "map-sensor-ingestion-runtime"
+            )
+            assert env["FAILURE_ALERT_AUDIT_TOKEN"]["valueFrom"] == {
+                "secretKeyRef": {"name": secret, "key": "SENSOR_INGESTION_TOKEN"}
+            }, path
     assert found == expected
 
 
@@ -388,42 +354,14 @@ def test_sorter_child_imports_the_image_packages_before_the_runtime(tmp_path: Pa
         assert Path(result.stdout.strip()) == image / "common/io/subprocess_helpers.py", name
 
 
-def test_the_runtime_updater_reads_every_manifest_that_names_the_runtime() -> None:
-    """A manifest outside the updater's folders keeps an old runtime digest after a move."""
-    import subprocess
-
-    from k8s.images.update_failure_runtime_image import DIRECTORIES, IMAGE_REPOSITORY
-
-    files = subprocess.check_output(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.yaml", "*.yml"],
-        cwd=ROOT,
-        text=True,
-    ).splitlines()
-    missed = [
-        name
-        for name in files
-        if not name.startswith("tmp/")
-        and IMAGE_REPOSITORY in (ROOT / name).read_text()
-        and (Path(name).suffix != ".yaml" or str(Path(name).parent) not in DIRECTORIES)
-    ]
-    assert missed == []
-
-
 def test_managed_consumers_share_one_runtime_pin() -> None:
     """Every managed consumer, sender or not, runs the qualified failure runtime digest."""
     import re
 
-    from k8s.images.update_failure_runtime_image import (
-        DIRECTORIES,
-        IMAGE_REFERENCE_COUNT,
-        IMAGE_REPOSITORY,
-    )
-
     pattern = re.compile(re.escape(IMAGE_REPOSITORY) + r"@sha256:[0-9a-f]{64}")
     references = [
         reference
-        for directory in DIRECTORIES
-        for path in (ROOT / directory).glob("*.yaml")
+        for path in _runtime_manifests()
         for reference in pattern.findall(path.read_text())
     ]
     assert len(references) == IMAGE_REFERENCE_COUNT
