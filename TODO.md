@@ -364,8 +364,9 @@ done.
   it. The first request after the switchover fails, and the next one gets a new connection. The
   16:30 check came 8 minutes after the 16:22 switchover. Fix: `--db-pool-recycle 60` in
   `dagster.yaml`, and the check now logs the failed field and error classes of a GraphQL error.
-  Next: apply `dagster.yaml` with the node exclusion ConfigMap change, and roll out a failure
-  runtime image with the new check. [Record](tmp/tasks/dev/dagster-graphql-500-1217/README.md)
+  Next: apply `dagster.yaml` with the node exclusion ConfigMap change, and move the run Pod
+  health CronJob to an operations image with the new check.
+  [Record](tmp/tasks/dev/dagster-graphql-500-1217/README.md)
 
 - [x] Let `python3 -m dev.tools.image_pins` read an image that Helm values split into
       `repository` and `tag`, as `vision/k8s/cvat-postgres-regional-source-values.yaml` does.
