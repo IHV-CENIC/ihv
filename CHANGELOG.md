@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- The semantic GPU Jobs install zstandard 0.26.0, the version of the semantic launcher image. A
+  test keeps the two versions equal.
 - `python3 -m dev.tools.image_pins update` now releases the failure runtime image. We deleted
   `k8s/images/update_failure_runtime_image.py`, which rewrote the same 41 references from a
   fixed list of folders. The runtime test still counts the references.

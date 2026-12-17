@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from tests.support.image_pin_support import assert_pinned, from_images
-from tests.support.python_pin_support import image_packages
+from tests.support.python_pin_support import image_packages, pip_packages
 
 GATEWAY_DOCKERFILE = "vision/k8s/Dockerfile.cvat-serverless-gateway"
 LAUNCHER_DOCKERFILE = "vision/k8s/Dockerfile.cvat-semantic-launcher"
@@ -78,3 +78,6 @@ def test_launcher_runs_exact_pins_on_the_gateway_python_base() -> None:
         "zstandard",
         "pillow",
     } <= packages.keys()
+    # The GPU Jobs write zstd masks that the launcher reads, so both install one version.
+    job_packages = pip_packages("vision/semantic_launcher/jobs.py")
+    assert job_packages["zstandard"] == f"zstandard=={packages['zstandard']}"

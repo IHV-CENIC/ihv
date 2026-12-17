@@ -406,7 +406,8 @@ done.
   [Follow-ups](tmp/tasks/dev/pin-owners-1216/README.md#follow-ups)
   - [x] Delete `k8s/images/update_failure_runtime_image.py`. `image_pins update` releases the
         failure runtime, and the runtime test counts its references.
-  - [ ] Give the semantic launcher image and its GPU Jobs one zstandard version.
+  - [x] Give the semantic launcher image and its GPU Jobs one zstandard version. The Jobs now
+        install 0.26.0, and a test requires the launcher's version in the Job.
   - [ ] Pin a digest on each tag-only image reference, and require a digest by rule.
   - [ ] Build the images that changed, deploy them, and verify each one. Check that s3-mirror
         passes `pip check` with its unlocked boto3 dependencies.

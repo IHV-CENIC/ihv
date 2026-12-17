@@ -252,7 +252,7 @@ python -m pip install --no-cache-dir --no-deps /work/runtime
 python -m pip install --no-cache-dir --no-deps \
   'timm==1.0.30' 'ftfy==6.1.1' 'iopath==0.1.10' \
   'einops==0.8.2' 'pycocotools==2.0.11' \
-  'zstandard==0.25.0' 'portalocker==4.4.0' \
+  'zstandard==0.26.0' 'portalocker==4.4.0' \
   'setuptools==81.0.0'
 read -r STREAM_INDEX SEGMENT_START SEGMENT_END EXPECTED_SEGMENTS < <(
   python -c 'import json,os
