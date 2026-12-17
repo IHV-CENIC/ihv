@@ -3,8 +3,10 @@
 Usage: python3 depth_prior_prepare.py SCENE OUTPUT WEIGHTS [--image-root input/images]
   [--long-side 1008]
 
-The trainer image keeps Depth Anything 3 and its weights in ``/opt/splat/sky-foundation``.
-Put ``$root/da3/src`` and ``$root/vendor`` on ``PYTHONPATH`` and set ``HF_HUB_OFFLINE=1``.
+The runtime image has no Depth Anything 3. Run this script in the sky worker image
+``splat-trainer@sha256:b4258939``, which keeps DA3 and its weights in
+``/opt/splat/sky-foundation``. Put ``$root/da3/src`` and ``$root/vendor`` on ``PYTHONPATH``
+and set ``HF_HUB_OFFLINE=1``.
 Each view is resized to fit ``--long-side`` on the 14 px patch grid, with its aspect kept.
 The output holds one float16 depth array per training view under ``depth/`` and a
 ``ready.json`` that ``depth_prior.read_overlay`` checks. The script writes into a new folder
