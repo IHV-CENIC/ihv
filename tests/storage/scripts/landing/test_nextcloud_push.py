@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+import gzip
 import json
 from pathlib import Path
 import sqlite3
@@ -29,9 +30,16 @@ class FakeRclone:
         self.fail_sync: set[str] = set()
         self.fail_copy = False
         self.listings: list[tuple[str, list[str]]] = []
+        self.log_lines = [
+            "2026/12/15 12:03:00 DEBUG : pacer: low level retry 1/10 (error 504)",
+            "2026/12/15 12:03:09 ERROR : big.mp4: Failed to copy: 403 Forbidden",
+        ]
 
     def __call__(self, command: Sequence[str]) -> None:
         self.commands.append(list(command))
+        if "--log-file" in command:
+            log = Path(command[command.index("--log-file") + 1])
+            log.write_text("".join(f"{line}\n" for line in self.log_lines))
         if command[1] == "copy":
             listing = Path(command[command.index("--files-from-raw") + 1])
             self.listings.append((command[2], listing.read_text().split()))
@@ -64,6 +72,7 @@ def _settings(tmp_path: Path, **changes: object) -> nextcloud_push.PushSettings:
         landing_ledger=tmp_path / "state/media-landing.sqlite",
         database=tmp_path / "state/nextcloud-push.sqlite",
         state_file=tmp_path / "state/nextcloud-push-state.json",
+        rclone_log_dir=tmp_path / "logs/nextcloud-push-rclone",
     )
     return nextcloud_push.PushSettings(**{**settings.__dict__, **changes})
 
@@ -147,8 +156,8 @@ def test_server_only_files_are_the_held_files_that_the_mac_never_had(tmp_path: P
     assert later["last_sync_at"] == (NOW + timedelta(days=1)).isoformat()
 
 
-def test_a_failed_sync_waits_a_day_and_keeps_its_server_only_files(tmp_path: Path) -> None:
-    """Stay failing until the next attempt, merge server-only files, and keep known paths."""
+def test_a_failed_sync_retries_after_an_hour_then_waits_twice_as_long(tmp_path: Path) -> None:
+    """Retry a failed share soon, double each wait, and merge server-only files meanwhile."""
 
     settings = _settings(tmp_path)
     rclone = FakeRclone()
@@ -157,20 +166,119 @@ def test_a_failed_sync_waits_a_day_and_keeps_its_server_only_files(tmp_path: Pat
     rclone.reports["IHV-UPLOAD"] = ["- stray.mov"]
     rclone.fail_sync.add("IHV-UPLOAD")
     failed = _push(settings, rclone, now=NOW + timedelta(days=1))
+    early = _push(settings, rclone, now=NOW + timedelta(days=1, minutes=59))
+    failed_again = _push(settings, rclone, now=NOW + timedelta(days=1, hours=1))
     rclone.fail_sync.clear()
-    waiting = _push(settings, rclone, now=NOW + timedelta(days=1, hours=1))
+    waiting = _push(settings, rclone, now=NOW + timedelta(days=1, hours=2, minutes=59))
     rclone.reports["IHV-UPLOAD"] = ["- a.mp4", "- other.mov"]
-    retried = _push(settings, rclone, now=NOW + timedelta(days=2))
+    retried = _push(settings, rclone, now=NOW + timedelta(days=1, hours=3))
 
     assert "IHV-UPLOAD: rclone sync failed" in failed["reason"]
-    assert failed["shares"]["IHV-UPLOAD"]["server_only"] == ["stray.mov"]
-    assert waiting["status"] == "failing"
-    assert len(rclone.of("sync")) == 6
+    assert failed["shares"]["IHV-UPLOAD"]["failed_attempts"] == 1
+    assert early["status"] == waiting["status"] == "failing"
+    assert failed_again["shares"]["IHV-UPLOAD"]["failed_attempts"] == 2
+    assert [command[3] for command in rclone.of("sync")].count("nextcloud:IHV-UPLOAD") == 4
     upload = retried["shares"]["IHV-UPLOAD"]
     assert retried["status"] == "ok"
+    assert "failed_attempts" not in upload
     assert upload["server_only"] == ["stray.mov", "other.mov"]
     assert upload["server_only_count"] == 2
-    assert upload["last_sync_at"] == (NOW + timedelta(days=2)).isoformat()
+    assert upload["last_sync_at"] == (NOW + timedelta(days=1, hours=3)).isoformat()
+
+
+def test_retry_waits_never_pass_the_sync_interval(tmp_path: Path) -> None:
+    """Cap the doubled wait at the daily interval, so a share still syncs once a day."""
+
+    settings = _settings(tmp_path, retry_interval_seconds=3600 * 16)
+    rclone = FakeRclone()
+    rclone.fail_sync.add("IHV")
+    _push(settings, rclone)
+    _push(settings, rclone, now=NOW + timedelta(hours=16))
+    _push(settings, rclone, now=NOW + timedelta(hours=16 + 23, minutes=29))
+    _push(settings, rclone, now=NOW + timedelta(hours=16 + 23, minutes=30))
+
+    assert [command[3] for command in rclone.of("sync")].count("nextcloud:IHV") == 3
+
+
+def test_a_failed_sync_keeps_its_debug_log_and_names_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Keep rclone's low-level retries of a failed sync, which its normal output leaves out."""
+
+    settings = _settings(tmp_path)
+    rclone = FakeRclone()
+    rclone.fail_sync.add("IHV-UPLOAD")
+
+    state = _push(settings, rclone)
+
+    kept = settings.rclone_log_dir / "sync-IHV-UPLOAD-20261215T120000Z.log.gz"
+    assert all(
+        command[command.index("--log-level") + 1] == "DEBUG" for command in rclone.of("sync")
+    )
+    assert [path.name for path in settings.rclone_log_dir.iterdir()] == [kept.name]
+    assert "low level retry 1/10" in gzip.decompress(kept.read_bytes()).decode()
+    assert f"rclone log kept at {kept}" in state["shares"]["IHV-UPLOAD"]["error"]
+    printed = capsys.readouterr().err
+    assert "403 Forbidden" in printed
+    assert "low level retry" not in printed
+
+
+def test_a_failed_landing_push_keeps_its_debug_log(tmp_path: Path) -> None:
+    """Keep the log of a failed landing copy, which sends the largest new files."""
+
+    settings = _settings(tmp_path)
+    upload = settings.shares[0].sources[0]
+    _land(settings.landing_ledger, upload, ["old.mp4"], 1)
+    rclone = FakeRclone()
+    _push(settings, rclone)
+    _land(settings.landing_ledger, upload, ["new.mp4"], 2)
+    rclone.fail_copy = True
+
+    state = _push(settings, rclone, now=NOW + timedelta(minutes=10))
+
+    kept = settings.rclone_log_dir / "push-IHV-UPLOAD-20261215T121000Z.log.gz"
+    assert kept.is_file()
+    assert f"rclone log kept at {kept}" in state["reason"]
+
+
+def test_a_log_that_cannot_be_kept_still_reports_the_failure(tmp_path: Path) -> None:
+    """Report the rclone failure and sync the next share when the log folder is unusable."""
+
+    blocker = tmp_path / "logs-file"
+    blocker.write_text("not a folder")
+    settings = _settings(tmp_path, rclone_log_dir=blocker / "nextcloud-push-rclone")
+    rclone = FakeRclone()
+    rclone.fail_sync.add("IHV-UPLOAD")
+
+    state = _push(settings, rclone)
+
+    assert "rclone log not kept" in state["shares"]["IHV-UPLOAD"]["error"]
+    assert state["shares"]["IHV"]["last_sync_at"] == NOW.isoformat()
+
+
+def test_many_failures_in_a_row_keep_the_daily_wait(tmp_path: Path) -> None:
+    """Keep the wait at the sync interval however long a share keeps failing."""
+
+    settings = _settings(tmp_path)
+    record = {"failed_attempts": 5000, "last_attempt_at": NOW.isoformat()}
+
+    assert not nextcloud_push._sync_due(settings, record, NOW + timedelta(hours=23))
+    assert nextcloud_push._sync_due(settings, record, NOW + timedelta(hours=23.5))
+
+
+def test_only_the_newest_rclone_logs_stay(tmp_path: Path) -> None:
+    """Drop the oldest kept logs, so a share that keeps failing cannot fill the disk."""
+
+    settings = _settings(tmp_path, kept_rclone_logs=2)
+    rclone = FakeRclone()
+    rclone.fail_sync.add("IHV")
+    for hours in (0, 1, 3):
+        _push(settings, rclone, now=NOW + timedelta(hours=hours))
+
+    assert sorted(path.name for path in settings.rclone_log_dir.iterdir()) == [
+        "sync-IHV-20261215T130000Z.log.gz",
+        "sync-IHV-20261215T150000Z.log.gz",
+    ]
 
 
 def test_a_sync_that_reaches_the_move_cap_waits_for_a_forced_run(tmp_path: Path) -> None:

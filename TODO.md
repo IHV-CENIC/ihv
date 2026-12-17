@@ -14,10 +14,13 @@ done.
   folder, and S3 never held it. We approved phases 1 and 2 on December 14: land new media in S3
   within 15 minutes, check every Mac Studio tree, and stop every sync and cleanup tool from
   deleting or replacing media. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
-  - [ ] Find why Nextcloud answers 403 when it finishes a 3.5 GiB chunked upload. On December
-        15 the first sync counted that error, but the file was whole on the server. A share
-        sync that fails waits one day for its next attempt, and the watchdog check fails until
-        then.
+  - [WAIT] Find why Nextcloud answers 403 when it finishes a 3.5 GiB chunked upload. On
+    December 15 the first sync counted that error, but the file was whole on the server. Our
+    guess is a finish that timed out while the server joined the chunks, and a retry that found
+    them gone. rclone shows such a retry only at debug level. The push now keeps the compressed
+    debug log of each failed rclone command in `~/Library/Logs/ihv/nextcloud-push-rclone/`, and
+    a failed share tries again after one hour, not one day. Wait: our approval for the Mac
+    Studio deploy with `storage/macos/install.sh --only-nextcloud-push`, and then the next 403.
   - [ ] Alert when a daily sync replaces a server file version that the Mac never had. Today
         the sync holds the old server version of a changed file without an alert. The known
         paths need each version's size and modification time for this check.
@@ -419,7 +422,7 @@ done.
   it moved `DJI_202512131639_004_Timestamp.MRK` and `DJI_20260219124908_0001_D_point0.MP4` from
   its last quarantine folder into a new one. The repo fix writes a `kept_in_quarantine` row
   instead. After the deploy, check that the next report has no `moved` row for them. Wait: our
-  approval for the Mac Studio deploy with `storage/macos/install_macos_support.sh`.
+  approval for the Mac Studio deploy with `storage/macos/install.sh --only-nightly`.
   [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles) and
   [moves](tmp/tasks/dev/pass6-followups-1213/mac/reconcile-moves-1215.log)
 

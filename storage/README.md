@@ -982,14 +982,21 @@ server file that the Mac no longer has, and the old version of each file that it
 or unmounted tree stops its share before rclone runs. A sync stops after it holds
 `NEXTCLOUD_PUSH_MAX_MOVES` files (default 2,000), and then its share waits until we run
 `run-nextcloud-push.sh --sync-now` by hand. So a lost or replaced drive cannot empty a share. A
-failed sync tries again one day later, and the state stays `failing` until then.
+failed sync tries again one hour later. Each further failure doubles the wait, up to one day,
+and the state stays `failing` until a sync passes.
+
+rclone writes the log of each command at debug level, because only that level shows low-level
+retries. The job keeps the compressed log of a failed command in
+`~/Library/Logs/ihv/nextcloud-push-rclone/` and names it in the error. The folder keeps the
+newest 20 logs. The error lines of the log also go to `nextcloud-push.log`.
 
 A held file that no earlier sync or push saw on the Mac is a server-only file. The job records
 the paths that the Mac has after each sync in
 `~/Library/Application Support/IHV/nextcloud-push.sqlite`. The state file
 `~/Library/Application Support/IHV/nextcloud-push-state.json` lists the server-only files of
 the last sync of each share. After a failed sync, the next sync adds to that list, because the
-failed one may have held files that later syncs cannot see.
+failed one may have held files that later syncs cannot see. A path counts once, because a sync
+with IO errors holds nothing, and its retry lists the same files again.
 
 The job refuses to run while the Nextcloud client runs, and it checks again before each sync.
 The client would see each held file as a server delete and remove its local copy. An error from

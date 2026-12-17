@@ -17,6 +17,9 @@ these, and the Mac archive watchdog alerts on them.
 
 The job refuses to run while the Nextcloud client runs. The client would see each held file
 as a server delete and remove the local copy.
+
+rclone writes each command's log at debug level, because only that level shows low-level
+retries. The job keeps the compressed log of a failed command and deletes the others.
 """
 
 from __future__ import annotations
@@ -26,10 +29,13 @@ from collections.abc import Callable, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import gzip
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 from typing import Any
 
@@ -38,6 +44,7 @@ from common.values.time_helpers import parse_aware_rfc3339_utc
 
 
 STATE_DIRECTORY = Path.home() / "Library/Application Support/IHV"
+LOG_DIRECTORY = Path.home() / "Library/Logs/ihv"
 # Client and macOS bookkeeping files, in rclone pattern syntax. These match the bisync
 # filters in storage/macos/run-ihv-upload-bisync.sh plus the client's own logs.
 EXCLUDES = (
@@ -85,10 +92,14 @@ class PushSettings:
         max_moves: Largest number of server files that one sync of one share can hold.
         dry_run: Report what a sync would do, and change nothing on the server.
         sync_interval_seconds: Shortest time between two syncs of a share.
+        retry_interval_seconds: Wait after the first failed sync of a share. The wait
+            doubles after each further failure, up to ``sync_interval_seconds``.
         landing_ledger: Media-landing ledger that lists each file landed in S3.
         database: This job's record of known server paths and the landing push mark.
         state_file: JSON state read by the Mac archive watchdog.
         rclone: rclone executable. launchd grants removable-volume access to this binary.
+        rclone_log_dir: Folder for the compressed debug logs of failed rclone commands.
+        kept_rclone_logs: Number of the newest logs that ``rclone_log_dir`` keeps.
     """
 
     shares: tuple[Share, ...]
@@ -98,10 +109,13 @@ class PushSettings:
     max_moves: int = 2000
     dry_run: bool = False
     sync_interval_seconds: float = 23.5 * 3600
+    retry_interval_seconds: float = 3600.0
     landing_ledger: Path = STATE_DIRECTORY / "media-landing.sqlite"
     database: Path = STATE_DIRECTORY / "nextcloud-push.sqlite"
     state_file: Path = STATE_DIRECTORY / "nextcloud-push-state.json"
     rclone: str = "rclone"
+    rclone_log_dir: Path = LOG_DIRECTORY / "nextcloud-push-rclone"
+    kept_rclone_logs: int = 20
 
 
 def rclone_runner(command: Sequence[str]) -> None:
@@ -136,9 +150,10 @@ def run_push(
 ) -> dict[str, Any]:
     """Run one push: send newly landed files, then sync each share that is due.
 
-    A share is due one sync interval after its last attempt, so a failed sync waits a day
-    before it tries again. A sync that reaches the move cap blocks its share until a run
-    with ``force_sync``. The state stays ``failing`` while a share's last attempt failed.
+    A share is due one sync interval after its last sync. After a failed attempt it is due
+    one retry interval later, and the wait doubles after each further failure, up to the
+    sync interval. A sync that reaches the move cap blocks its share until a run with
+    ``force_sync``. The state stays ``failing`` while a share's last attempt failed.
 
     A dry run only reports. It skips the landing push, ignores the client, and writes no
     state or database, so it can run before the cutover.
@@ -261,9 +276,11 @@ def _push_landed(
             errors.append(f"{root}: tree missing or not mounted, so its landed files wait")
             break
         try:
-            _copy_files(settings, run, Path(root), paths, destination, hold)
-        except (subprocess.CalledProcessError, OSError) as exc:
-            errors.append(f"{root}: push to {destination} failed: {exc}")
+            failure = _copy_files(settings, run, Path(root), paths, destination, hold, started)
+        except OSError as exc:
+            failure = str(exc)
+        if failure:
+            errors.append(f"{root}: push to {destination} failed: {failure}")
             break
         database.executemany("INSERT OR IGNORE INTO pushed VALUES (?, ?, ?, ?)", versions)
         _remember(database, share, paths)
@@ -293,12 +310,32 @@ def _sync(
     record: dict[str, Any],
     report_dir: Path | None,
 ) -> None:
+    """Sync one share, and count its failed attempts in a row for the retry wait."""
+
+    _attempt_sync(settings, database, share, started, run, record, report_dir)
+    if record["error"]:
+        record["failed_attempts"] = int(record.get("failed_attempts", 0)) + 1
+    else:
+        record.pop("failed_attempts", None)
+
+
+def _attempt_sync(
+    settings: PushSettings,
+    database: sqlite3.Connection,
+    share: Share,
+    started: datetime,
+    run: RunCommand,
+    record: dict[str, Any],
+    report_dir: Path | None,
+) -> None:
     """Sync one share with holding, and update its state record.
 
     The record keeps the counts and the server-only files of the last attempt that read a
     report. After a failed attempt, the next report adds to the server-only list, because
-    the failed sync may already have held files that later reports cannot see. A
-    successful sync sets ``last_sync_at`` and replaces the share's known paths.
+    the failed sync may already have held files that later reports cannot see. A path that
+    the list already has is not counted again: a sync with IO errors holds nothing, so its
+    retry lists the same files. A successful sync sets ``last_sync_at`` and replaces the
+    share's known paths.
     """
 
     earlier_failed = bool(record.get("error"))
@@ -326,19 +363,20 @@ def _sync(
             *_transfer_flags(),
             *(["--dry-run"] if settings.dry_run else []),
         ]
-        try:
-            run(command)
-        except (subprocess.CalledProcessError, OSError) as exc:
-            record["error"] = f"rclone sync failed: {exc}"
+        failure = _run_logged(settings, run, command, f"sync-{share.name}", started)
+        if failure:
+            record["error"] = f"rclone sync failed: {failure}"
         if not report.exists():
             record["error"] = record["error"] or "rclone wrote no report"
             return
         lines = report.read_text(encoding="utf-8").splitlines()
     counts, server_only, on_mac = _read_report(lines, _known(database, share.name))
     if earlier_failed or record["error"]:
-        carried = [path for path in record.get("server_only", []) if path not in server_only]
+        previous = list(record.get("server_only", []))
+        carried = [path for path in previous if path not in server_only]
+        fresh = [path for path in server_only if path not in previous]
         server_only = carried + server_only
-        count = int(record.get("server_only_count", 0)) + len(server_only) - len(carried)
+        count = int(record.get("server_only_count", 0)) + len(fresh)
     else:
         count = len(server_only)
     record.update(
@@ -406,11 +444,17 @@ def _copy_files(
     paths: Sequence[str],
     destination: str,
     hold: str,
-) -> None:
+    started: datetime,
+) -> str:
+    """Copy the listed files of one tree, and return the failure, or an empty string."""
+
+    share = destination.removeprefix(settings.remote)
     with tempfile.TemporaryDirectory(prefix="ihv-nextcloud-push-") as temporary:
         listing = Path(temporary) / "files.txt"
         listing.write_text("".join(f"{path}\n" for path in paths), encoding="utf-8")
-        run(
+        return _run_logged(
+            settings,
+            run,
             [
                 settings.rclone,
                 "copy",
@@ -422,8 +466,61 @@ def _copy_files(
                 "--backup-dir",
                 hold,
                 *_transfer_flags(),
-            ]
+            ],
+            f"push-{share}",
+            started,
         )
+
+
+def _run_logged(
+    settings: PushSettings,
+    run: RunCommand,
+    command: Sequence[str],
+    name: str,
+    started: datetime,
+) -> str:
+    """Run one rclone command with a debug log, and keep the log only when it fails.
+
+    The log file takes rclone's output from the launchd log, so a failure prints its error
+    lines there again. A finish of a chunked upload that times out and is retried shows
+    only in the debug lines.
+
+    Returns:
+        An empty string, or the failure and the path of the kept log.
+    """
+
+    with tempfile.TemporaryDirectory(prefix="ihv-nextcloud-push-log-") as temporary:
+        log = Path(temporary) / "rclone.log"
+        try:
+            run([*command, "--log-file", str(log), "--log-level", "DEBUG"])
+        except (subprocess.CalledProcessError, OSError) as exc:
+            if not log.is_file():
+                return str(exc)
+            try:
+                kept = _keep_log(settings, log, name, started)
+            except OSError as keep_error:
+                return f"{exc}; rclone log not kept: {keep_error}"
+            return f"{exc}; rclone log kept at {kept}"
+    return ""
+
+
+def _keep_log(settings: PushSettings, log: Path, name: str, started: datetime) -> Path:
+    """Compress a failed command's log into the log folder and drop the oldest logs."""
+
+    with log.open(encoding="utf-8", errors="replace") as lines:
+        errors = [line for line in lines if " ERROR " in line]
+    sys.stderr.writelines(errors[-20:])
+    folder = settings.rclone_log_dir
+    folder.mkdir(parents=True, exist_ok=True)
+    kept = folder / f"{name}-{started:%Y%m%dT%H%M%SZ}.log.gz"
+    with log.open("rb") as source, gzip.open(kept, "wb") as target:
+        shutil.copyfileobj(source, target)
+    logs = sorted(
+        folder.glob("*.log.gz"), key=lambda path: (path.stat().st_mtime_ns, path.name)
+    )
+    for old in logs[: max(len(logs) - settings.kept_rclone_logs, 0)]:
+        old.unlink()
+    return kept
 
 
 def _transfer_flags() -> list[str]:
@@ -446,7 +543,11 @@ def _tree_ready(root: Path) -> bool:
 
 
 def _sync_due(settings: PushSettings, record: dict[str, Any], now: datetime) -> bool:
-    """Return whether a share is due: not blocked, and one interval after its last attempt."""
+    """Return whether a share is due: not blocked, and one wait after its last attempt.
+
+    The wait is the sync interval, or after failed attempts the retry interval doubled for
+    each failure after the first, up to the sync interval.
+    """
 
     if record.get("blocked"):
         return False
@@ -455,7 +556,11 @@ def _sync_due(settings: PushSettings, record: dict[str, Any], now: datetime) -> 
         last_at = parse_aware_rfc3339_utc(str(last))
     except ValueError:
         return True
-    return (now - last_at).total_seconds() >= settings.sync_interval_seconds
+    wait = settings.sync_interval_seconds
+    failures = int(record.get("failed_attempts", 0))
+    if failures:
+        wait = min(wait, settings.retry_interval_seconds * 2 ** min(failures - 1, 32))
+    return (now - last_at).total_seconds() >= wait
 
 
 def _ensure_schema(database: sqlite3.Connection) -> None:

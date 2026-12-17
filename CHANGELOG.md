@@ -14,6 +14,12 @@
   quarantine folder into a new one, because their canonical copy differed or the copy report
   had no safe destination for them. A copy below the upload root still moves into the
   quarantine folder of the run.
+- The Nextcloud push gives each rclone command a debug log, because only that level shows
+  low-level retries. It keeps the compressed log of a failed command in
+  `~/Library/Logs/ihv/nextcloud-push-rclone/`, names it in the error, and keeps the newest 20.
+  A failed share sync tries again after one hour, and each further failure doubles the wait up
+  to the daily interval. Before, a failed sync waited one day. A server-only path that a retry
+  lists again now counts once.
 
 ## 2026-12-16
 
