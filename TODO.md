@@ -348,14 +348,19 @@ done.
 <!-- working-on: Give Dagster the node exclusion list in a ConfigMap -->
 
 - [/] Give Dagster the node exclusion list in a ConfigMap, so that a list change needs no
-      Dagster build. Take `k8s/config/cluster-node-exclusions.json` out of the Dagster image.
-      Our December 17 decision.
-      [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
+  Dagster build. Take `k8s/config/cluster-node-exclusions.json` out of the Dagster image. Our
+  December 17 decision.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
 
 - [ ] Report the live drift from the node exclusion list. Compare the node rules of each live
       consumer with the list, and run the comparison in the weekly node review Job. Our
       December 17 decision.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
+
+- [ ] Delete ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`, after our
+      OK for that object. Since December 17, the weekly node review reads
+      `ihv-node-exclusions`, and no object in the namespace or the repository names the old
+      ConfigMap.
 
 <!-- working-on: Find why Dagster GraphQL answers HTTP 500 after a map database switchover -->
 
