@@ -651,8 +651,11 @@ done.
   mostly scores pixels outside the support. No drone run has used DA3 or SegFormer: the drone
   loss mask is the support of the retained geometry. With the gimbal at -35 degrees, the frame
   tops show far terrain more than sky. A DA3 depth prior or a far-field mask is a candidate for
-  more detail, and it needs a depth loss in the trainer.
-  [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md)
+  more detail, and it needs a depth loss in the trainer. The trainer runtime now has an opt-in
+  DA3 depth prior, `runtime/depth_prior.py`. Next: build the runtime image, write the DA3
+  priors of x004-y016, and train the middle arm with and without the prior on the new image.
+  [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md),
+  [Depth prior](../tmp/tasks/splat/drone-depth-prior-1216/README.md)
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate

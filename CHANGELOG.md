@@ -2,6 +2,12 @@
 
 ## 2026-12-16
 
+- The Splat trainer runtime has an opt-in depth prior. With `SPLAT_DEPTH_PRIOR_JSON` and
+  `--pipeline.model.output-depth-during-training True`, `ns-train` adds one minus the Pearson
+  correlation of the rendered depth and a monocular prior, over the RGB loss mask and the
+  covered pixels of each view. Pearson correlation ignores scale and shift. Each prior is bound
+  to the scene manifest by SHA-256. `depth_prior_prepare.py` writes the priors with DA3 Metric
+  Large from the trainer image.
 - The East map copy `map-postgis-east-recovery-20261116` runs on `service-02.nrp.mghpcc.org`.
   `service-01` reports `too many open files in system` at container start, and the copy had
   restarted 273 times there since December 15. The writer no longer kept the WAL that the copy
