@@ -351,12 +351,26 @@ done.
       since 18:24 UTC, and `make cluster-nodes-deploy` publishes it.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-registry-in-a-configmap-december-17)
 
-<!-- working-on: Report the live drift from the node exclusion list -->
+- [x] Report the live drift from the node exclusion list. Compare the node rules of each live
+      consumer with the list, and run the comparison in the weekly node review Job. Our
+      December 17 decision. Done December 17: the review CronJob runs the `drift` container
+      since 18:46 UTC. The first report found 7 of 57 consumers that differ from the list.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17)
 
-- [/] Report the live drift from the node exclusion list. Compare the node rules of each live
-  consumer with the list, and run the comparison in the weekly node review Job. Our December 17
-  decision.
-  [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
+- [WAIT] Make the 7 drifted consumers match the node exclusion list, or take them out of the
+  registry targets, before the weekly report on Monday December 21 at 16:00 UTC. Each report
+  fails until then.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17) Wait: our
+  choice for the valkey StatefulSet and for the 4 superseded map database files.
+  - An apply of `thingsboard-native-valkey-v3` restarts its 1 Pod.
+  - An apply of a failed Cluster can start an old instance again. A delete of a Cluster removes
+    its claims and volumes, and needs our OK for each object.
+
+- [ ] Make the live drift report stricter. Limit each Role rule to the names in the index.
+      Check the live objects of the Helm values files. Report the other consumers when one read
+      fails. Name a Job that has only a `generateName` by its prefix. Give each list its own
+      profile when two lists in one object both drift.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17)
 
 - [ ] Delete ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`, after our
       OK for that object. Since December 17, the weekly node review reads

@@ -338,3 +338,47 @@ removal waits for our OK.
 
 a0a61da50 is a separate repair. The scan for unmarked hostname lists read the Pod records of the
 December 17 qualification under `tmp/`, and it skips `tmp/` now.
+
+## Live drift report (December 17)
+
+Decision 2 is live. Times are UTC.
+
+- 9a6995675 adds `k8s/nodes/live_drift.py`. Its `index` command reads the registry targets and
+  writes one entry for each live consumer: the API version, kind, namespace, name, and profiles.
+  Its `report` command reads each consumer through the Kubernetes API and compares each hostname
+  list with the registry. Pipeline 98403 built the first operations image with it.
+- 972825a66 adds the `drift` container to the review CronJob, a ServiceAccount, and a read-only
+  Role in `ihv-cenic` and in `nrp-thingsboard`. The Roles allow only the kinds that the index
+  names. Pipeline 98405 built `ihv-operations@sha256:238dd53c3f59`, and 37301eb7c moved the
+  review CronJob to it.
+- At 18:46, `make cluster-nodes-deploy` published both keys of `ihv-node-exclusions` in both
+  namespaces. It created the ServiceAccount, the 2 Roles, and the 2 RoleBindings. Each copy of
+  `cluster-node-consumers.json.gz` holds 1,399 gzip bytes and unpacks to the output of
+  `python3 -m k8s.nodes.live_drift index` (SHA-256 `27332730511f`). The registry key did not
+  change.
+- Diagnostic Job `ihv-node-review-diagnostic-20261217-1848` ran both containers in 27 s. Its
+  `drift` command printed the exit status and did not fail the Job. The review found 0 due
+  records. The report checked 57 consumers, found 0 absent, and listed 15 unchecked targets. It
+  exited 1, because 7 consumers differ from the registry.
+
+| Consumer | Profile | Missing hosts | Extra hosts | Live state |
+| --- | --- | --- | --- | --- |
+| StatefulSet `nrp-thingsboard/thingsboard-native-valkey-v3` | `core-services` | `ry-gpu-06.sdsc.optiputer.net` | none | 1 Pod, on `knuron.calit2.optiputer.net` |
+| StatefulSet `ihv-cenic/map-postgis` | `monitoring` | `ucm-fiona01.ucmerced.edu` | 6 | 0 replicas |
+| Clusters `map-postgis-east`, `map-postgis-pacific` | `monitoring` | `gdc-mren-dtn.scidmz.northwestern.edu`, `ucm-fiona01.ucmerced.edu` | 10 | Unrecoverable, 0 ready |
+| Clusters `map-postgis-east-recovery-20261012`, `map-postgis-pacific-recovery-20261012` | `monitoring` | The same 2 hosts | 10 | 0 ready |
+| Cluster `map-postgis-west` | `monitoring` | The same 2 hosts | 10 | Unable to create required cluster objects, 0 ready |
+
+The extra hosts come from the list before December 3, such as the 2 `gpn-cisco` nodes. The 5
+Clusters and the StatefulSet come from `map/k8s/postgis-pgstac.yaml`,
+`map/k8s/postgis-regional-replicas.yaml`, `map/k8s/postgis-regional-recovery-20261012.yaml`, and
+`map/k8s/postgis-west-replica.yaml`. The `-recovery-20261116` Clusters and
+`map-postgis-west-recovery-20261002` replace them. The valkey manifest is
+`sensors/thingsboard/k8s/native/01-coordination.yaml`.
+
+The first weekly report runs on Monday December 21 at 16:00. It fails until each of the 7
+consumers matches the registry or leaves the targets.
+
+The unchecked targets are 4 Helm values files and 11 one-off Jobs. The Job of
+`k8s/monitoring/alert-audit-schema.yaml` shows as `ihv-cenic/None`, because it has only a
+`generateName`.

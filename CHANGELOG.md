@@ -6,7 +6,10 @@
   `drift` container reads each live consumer through the Kubernetes API. It fails when a live
   hostname list differs from the registry, or when a consumer has no live object. The publish
   writes the consumer index beside the registry. A read-only Role in `ihv-cenic` and in
-  `nrp-thingsboard` limits what it reads. [Weekly review](k8s/config/README.md#weekly-review)
+  `nrp-thingsboard` limits what it reads. The first report at 18:48 UTC on December 17 checked
+  57 consumers and found 7 that differ, such as 5 superseded map database Clusters.
+  [Weekly review](k8s/config/README.md#weekly-review)
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17)
 - The Dagster webserver replaces its pooled storage connection after 60 seconds, with
   `--db-pool-recycle 60`. A map database switchover closes that connection. The next GraphQL
   request then failed with HTTP 500. The run Pod health checks at 16:30 and 17:32 UTC on
