@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+- The Mac Studio runs the reconciler fix that keeps an earlier quarantine copy in place. A dry
+  run after the install keeps both files that each nightly run moved since December 12 and
+  plans no move. The install also ships the full import paths to the nightly payload.
+  [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)
 - The flight-path hole repair of the stitched P July 24 drone cohort closes 17 of the 18 small
   holes under the drone flight paths. Two tiles got coverage repairs and eight got the new seed
   fill, and the held-out scores of the filled tiles stay level. One part of 0.51 m² stays in

@@ -1,0 +1,13 @@
+Nightly payload compared with commit e53872760 before the December 17 install (31 files):
+changed common/values/time_helpers.py
+changed storage/scripts/nightly_upload/upload_baseline_carry.py
+changed storage/scripts/nightly_upload/upload_baseline_plan.py
+changed storage/scripts/nightly_upload/upload_metadata.py
+changed storage/scripts/preupload/preupload_reconcile_local.py
+changed storage/scripts/preupload/preupload_reconcile_reports.py
+changed storage/scripts/preupload/preupload_reconcile_sorted.py
+changed storage/scripts/preupload/preupload_reconcile_unsorted_candidates.py
+changed storage/scripts/preupload/preupload_reconcile_unsorted_execution.py
+changed storage/scripts/preupload/preupload_reconcile_unsorted_report.py
+changed storage/scripts/preupload/reconcile_backup_before_upload.py
+same=20 changed=11 new=0

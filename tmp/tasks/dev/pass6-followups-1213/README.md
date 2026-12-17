@@ -145,6 +145,22 @@ The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed 
   source of both moves was the quarantine folder of December 14. So no later step moves them
   back. The reconciler moves its own last quarantine copy again.
   [Moves](mac/reconcile-moves-1215.log)
+- We deployed the reconciler fix of `912169c63` at 15:28 UTC on December 17, after we approved
+  it. Both agents were idle. The Mac checkout moved from `429a1ac84` to `e53872760`, and
+  `storage/macos/install.sh --only-nightly` exited 0. Before the install, we saved the payload,
+  both plists, and the venv package list in
+  `/Users/ihv/.local/share/ihv/backups/reinstall-20261217-nightly/` on the Mac.
+  [Install log](mac/nightly-install-1217.log)
+- The install changed 11 of the 31 payload files. Besides the fix, they carry the full import
+  paths of `ea7c0b56d` and the removal of a `Z` replacement before `fromisoformat` in
+  `common/values/time_helpers.py`. Each Mac Python runner uses Python 3.14, which reads `Z`.
+  After the install, all 31 files match `e53872760`, the plists and venv packages stay the
+  same, and 30 modules of the nightly, media landing, and Nextcloud push payloads import.
+  [Payload](mac/nightly-payload-diff-1217.txt)
+- A dry run of the reconciler at 15:29 UTC counts `kept_in_quarantine=2` where the December 14
+  dry run counted `dry_run=2`. The two rows are the two files, and no move is planned. The
+  10:00 UTC run that morning, on the old code, had moved both into the quarantine folder
+  `20261217T100010Z`. [Dry run](mac/nightly-reconcile-dry-run-1217.txt)
 - The first three-tree audit at 07:59 UTC on December 15 found the chunk from August 20 and 10
   more. [Chunks](../../storage/no-media-loss-1214/chunks/README.md#eleven-more-chunk-files)
 
