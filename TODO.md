@@ -382,10 +382,8 @@ done.
   `dev/install/install_exiftool.sh`, and build the Dagster and sorter images to qualify it.
   Wait: the next review, about March 16, 2027.
 
-<!-- working-on: Give each dependency pin one owner -->
-
-- [/] Give each dependency pin one owner, so an update changes one file.
-  [Survey and decisions](tmp/tasks/dev/pin-owners-1216/README.md)
+- [x] Give each dependency pin one owner, so an update changes one file.
+      [Survey and decisions](tmp/tasks/dev/pin-owners-1216/README.md)
   - [x] Keep the AWS CLI, rclone, and npm pins in their installers, as the ExifTool pin is.
   - [x] Move the Dagster and sorter Dockerfiles, manifests, and operator scripts to
         `ingestion/deploy/`, outside their build contexts. The Dagster build also leaves out
@@ -399,8 +397,13 @@ done.
         notebook images from requirements files.
   - [x] Move s3-mirror to boto3 1.44.19 and the sensor reporting venv to pandas 3.1.2 and
         polars 2.2.0.
-  - [ ] Replace the package values in `tests/dev/test_container_dependency_pins.py` and the
+  - [x] Replace the package values in `tests/dev/test_container_dependency_pins.py` and the
         vision pin tests with rules.
+
+- [WAIT] Decide on the pin follow-ups: digests for the 34 tag-only image references, such as
+  the nerfstudio notebook base, and one zstandard version for the semantic launcher image and
+  its GPU Jobs. [Follow-ups](tmp/tasks/dev/pin-owners-1216/README.md#follow-ups) Wait: our
+  decision, because each change alters a deployed image or Job.
 
 - [x] Carry out our December 16 decisions on the seventh simplify/docs pass.
       [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)

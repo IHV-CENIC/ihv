@@ -18,6 +18,7 @@ from tests.support.map_ingestion_dagster_test_support import (
     dagster_manifest_resource,
     dagster_manifest_resources,
 )
+from tests.support.python_pin_support import pip_packages
 
 
 def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> None:
@@ -123,8 +124,9 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     launcher_config = dagster_instance_config()["run_launcher"]["config"]
 
     assert "procps" in dockerfile
-    assert "boto3>=1.43.74" in dockerfile
-    assert '"psycopg2-binary>=2.9.12,<3"' in dockerfile
+    assert {"boto3", "psycopg2-binary"} <= pip_packages(
+        "ingestion/deploy/dagster/k8s/Dockerfile.dagster"
+    ).keys()
     assert "import boto3" in dockerfile
     assert "ps -o pid= -p 1" in dockerfile
     assert manifest.count("command -v ps >/dev/null") == 2

@@ -8,7 +8,11 @@ from pathlib import Path
 import pytest
 
 from tests.support.image_pin_support import assert_pinned, from_images
-from tests.support.python_pin_support import image_packages
+from tests.support.python_pin_support import (
+    image_packages,
+    pip_requirements,
+    requirement_name,
+)
 from vision.sam3_shim import backends as sam3_backends
 from vision.sam3_shim import cvat
 from vision.yolo26_shim import backends as yolo26_backends
@@ -115,10 +119,8 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     sam3_app = Path("vision/sam3_shim/app.py").read_text(encoding="utf-8")
     yolo26_app = Path("vision/yolo26_shim/app.py").read_text(encoding="utf-8")
     sam3_dockerfile = Path("vision/k8s/Dockerfile.sam3-shim").read_text(encoding="utf-8")
-    sam3_pins = [
-        f"{name}=={version}"
-        for name, version in image_packages("vision/k8s/Dockerfile.sam3-shim").items()
-    ]
+    sam3_packages = image_packages("vision/k8s/Dockerfile.sam3-shim")
+    sam3_installs = pip_requirements("vision/k8s/Dockerfile.sam3-shim")
     yolo26_dockerfile = Path("vision/k8s/Dockerfile.cvat-yolo26-shim").read_text(
         encoding="utf-8"
     )
@@ -189,22 +191,17 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     )
     # transformers 5.25.0 and later need huggingface-hub 2 and kernels. Pin both. The model
     # packages come from dev/install/constraints/sam3.txt, which the SAM3 notebook also uses.
-    for pin in (
-        "torch==2.15.0",
-        "torchvision==0.29.2",
-        "kernels==0.19.1",
-        "fastapi==0.165.2",
-        "uvicorn==0.55.0",
-    ):
-        assert pin in sam3_pins
+    assert {"torch", "torchvision", "kernels", "fastapi", "uvicorn"} <= sam3_packages.keys()
     assert sam3_dockerfile.startswith("FROM ")
     assert_pinned(from_images(sam3_dockerfile)[0][0], "python", r"3\.14\.\d+-slim-trixie")
     assert sam3_dockerfile.count("RUN pip install --no-cache-dir --no-deps") == 5
-    assert "nvidia-cublas==13.4.1.3" in sam3_dockerfile
-    assert "nvidia-cudnn-cu13==9.26.0.51" in sam3_dockerfile
-    assert "nvidia-nccl-cu13==2.30.7" in sam3_dockerfile
-    assert "cuda-toolkit==13.2.2" in sam3_dockerfile
-    assert "triton==3.9.0" in sam3_dockerfile
+    # The --no-deps layers install the CUDA wheels of the torch release at exact versions.
+    installed = {requirement_name(requirement) for requirement in sam3_installs}
+    assert {"nvidia-cublas", "nvidia-cudnn-cu13", "nvidia-nccl-cu13", "cuda-toolkit"} <= (
+        installed
+    )
+    assert "triton" in installed
+    assert all("==" in requirement for requirement in sam3_installs), sam3_installs
     # torch 2.15.0 no longer needs nvidia-curand.
     assert "nvidia-curand" not in sam3_dockerfile
     # torch keeps its own layer, at the version in the shim's requirements file.

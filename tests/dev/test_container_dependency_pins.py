@@ -1,57 +1,107 @@
-"""Regression coverage for reviewed third-party container dependency versions."""
+"""Rules for the package, tool, and chart versions in our builds, manifests, and scripts.
+
+Each version lives in one owner file, so these rules check its form, not its value. Every pip
+install names a version, the build arguments for versions, commits, and checksums have full
+values, and the copies of the kubectl version agree. Image references follow the rules in
+tests/dev/test_image_pins.py.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import subprocess
 
+from packaging.requirements import Requirement
 import pytest
 
+from tests.support.python_pin_support import pip_requirements
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+_INSTALL_FILE = re.compile(r"(?:^|/)Dockerfile[^/]*$|\.(?:ya?ml|sh|py)$")
+# Tests and task records quote installs as data. The SAM3 trial Jobs stay as we ran them.
+_NOT_OURS = ("tests/", "tmp/", "vision/k8s/sam3-i360-p-")
+_ARG_PIN = re.compile(
+    r"^ARG (?P<name>\w+_(?P<kind>VERSION|GIT_REF|COMMIT|SHA256))(?:=(?P<value>\S*))?$", re.M
+)
+_ARG_VALUE = {
+    "VERSION": r"\d+(?:\.\d+)+(?:\+\w+)?",
+    "GIT_REF": r"[0-9a-f]{40}",
+    "COMMIT": r"[0-9a-f]{40}",
+    "SHA256": r"[0-9a-f]{64}",
+}
 
 
-# Image references follow the rules in tests/dev/test_image_pins.py, so this list holds only
-# package, tool, and chart versions and the build placeholders that a launcher fills.
+def _tracked(pattern: re.Pattern[str]) -> list[str]:
+    """Return our tracked files whose path matches a pattern."""
+    listed = subprocess.run(
+        ["git", "ls-files"], cwd=REPOSITORY_ROOT, check=True, capture_output=True, text=True
+    ).stdout.splitlines()
+    return [path for path in listed if pattern.search(path) and not path.startswith(_NOT_OURS)]
+
+
+def _read(relative_path: str) -> str:
+    """Return the text of one of our files."""
+    return (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
+
+
+def test_each_pip_install_names_a_version() -> None:
+    """Each package that an image, Job, or script installs names ==, >=, or a file pin."""
+    unversioned = [
+        f"{path}: {requirement}"
+        for path in _tracked(_INSTALL_FILE)
+        for requirement in pip_requirements(path)
+        if not {spec.operator for spec in Requirement(requirement).specifier}
+        & {"==", "===", ">="}
+    ]
+
+    assert unversioned == []
+
+
+def test_build_arguments_give_full_versions_commits_and_checksums() -> None:
+    """A version is numeric, a commit has 40 hex digits, and a SHA-256 has 64."""
+    arguments = [
+        (path, match)
+        for path in _tracked(re.compile(r"(?:^|/)Dockerfile[^/]*$"))
+        for match in _ARG_PIN.finditer(_read(path))
+    ]
+
+    assert {match["kind"] for _, match in arguments} == set(_ARG_VALUE)
+    for path, match in arguments:
+        value = match["value"] or ""
+        assert re.fullmatch(_ARG_VALUE[match["kind"]], value), f"{path}: {match[0]}"
+
+
+def test_kubectl_installs_use_the_runtime_version() -> None:
+    """An image that installs kubectl uses the default of k8s/runtime/kubectl_runtime.sh."""
+    runtime = _read("k8s/runtime/kubectl_runtime.sh")
+    default = re.search(r'kubectl_version="\$\{KUBECTL_VERSION:-(v\d+\.\d+\.\d+)\}"', runtime)
+    assert default is not None
+    copies = [
+        version
+        for path in _tracked(re.compile(r"(?:^|/)Dockerfile[^/]*$"))
+        for version in re.findall(r'kubectl_version="(v[^"]*)"', _read(path))
+    ]
+
+    assert copies
+    assert set(copies) == {default[1]}
+
+
+def test_chart_and_model_versions_are_exact() -> None:
+    """The JupyterHub chart names a release, and the SAM3 mirror names a model commit."""
+    deploy = _read("notebooks/scripts/deploy_jupyterhub.sh")
+    mirror = _read("vision/k8s/sam3-mirror-job.yaml")
+
+    assert re.search(r'^CHART_VERSION="\d+\.\d+\.\d+"$', deploy, re.M)
+    assert deploy.count('--version "${CHART_VERSION}"') == 2
+    # Pin facebook/sam3 to a commit, not to main.
+    assert re.search(r"- name: MODEL_REVISION\n\s+value: [0-9a-f]{40}\n", mirror)
+
+
+# A launcher fills these build placeholders from k8s/images/k8s_runtime_images.sh.
 @pytest.mark.parametrize(
     ("relative_path", "expected_fragments"),
     [
-        (
-            "splat/images/colmap-runner/Dockerfile",
-            ("pyyaml==6.0.3", "numpy==2.5.5", "pillow==13.0.0"),
-        ),
-        (
-            "splat/images/splat-trainer/Dockerfile",
-            (
-                "NERFSTUDIO_GIT_REF=6b60855003011b2ca23c2fe3f8e2ca6314c69924",
-                "TORCH_VERSION=2.1.2+cu118",
-                "TORCHVISION_VERSION=0.16.2+cu118",
-                "NUMPY_VERSION=1.26.4",
-                "PIP_VERSION=26.2.1",
-                "SETUPTOOLS_VERSION=84.0.0",
-                "WHEEL_VERSION=0.48.0",
-                '"opencv-python==4.10.0.84"',
-                '"opencv-python-headless==4.10.0.84"',
-                "pyyaml==6.0.3",
-            ),
-        ),
-        (
-            "splat/k8s/jobs/train-3dgs.job.yaml",
-            ("setuptools==84.0.0",),
-        ),
-        (
-            "vision/k8s/sam3-mirror-job.yaml",
-            (
-                "huggingface-hub==2.6.0",
-                # Pin facebook/sam3 to its November 20, 2025 commit, not to main.
-                "value: 3c879f39826c281e95690f02c7821c4de09afae7",
-            ),
-        ),
-        ("k8s/runtime/kubectl_runtime.sh", ("v1.34.10",)),
-        (
-            "notebooks/scripts/deploy_jupyterhub.sh",
-            ('CHART_VERSION="4.5.0"', '--version "${CHART_VERSION}"'),
-        ),
         ("k8s/jobs/build-support-image.job.yaml", ("__KANIKO_IMAGE__",)),
         (
             "k8s/images/build_support_image_in_k8s.sh",
@@ -69,36 +119,31 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             "splat/k8s/jobs/build-runtime-image.job.yaml",
             ("__K8S_GIT_CLONE_IMAGE__", "__K8S_BUILD_TOOLS_IMAGE__", "__CRANE_IMAGE__"),
         ),
-        (
-            "map/k8s/Dockerfile.field-capture-stt",
-            ("huggingface-hub==1.28.0", "nemo_toolkit[asr]==3.0.0", "peft==0.20.0"),
-        ),
     ],
 )
-def test_container_dependencies_use_reviewed_stable_versions(
+def test_build_jobs_use_the_shared_image_placeholders(
     relative_path: str,
     expected_fragments: tuple[str, ...],
 ) -> None:
-    """Keep package installs, tool versions, and build placeholders reproducible."""
-
-    source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
+    """Keep the build Job images in one place, where the launcher fills them."""
+    source = _read(relative_path)
 
     for fragment in expected_fragments:
         assert fragment in source
 
 
-def test_python_dependency_roots_match_the_reviewed_stable_floors() -> None:
-    """Keep root dependency upgrades and upstream compatibility holds explicit."""
+def test_python_dependency_roots_keep_floors_and_upstream_holds() -> None:
+    """Development roots name a floor, Dagster roots are exact, and each hold is explained."""
+    development = _read("requirements-dev.txt")
+    dagster = _read("requirements-dagster.txt")
 
-    development = (REPOSITORY_ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
-    dagster = (REPOSITORY_ROOT / "requirements-dagster.txt").read_text(encoding="utf-8")
-
-    assert "mypy>=2.3.1" in development
-    assert "types-psycopg2>=2.9.21.20260724" in development
-    assert "httpx2>=2.12.0" in development
-    assert "coloredlogs <=14" in dagster
-    assert "grpcio-health-checking <1.82" in dagster
-    assert "Protobuf <7" in dagster
+    for text, operators in ((development, {">=", "=="}), (dagster, {"=="})):
+        for line in text.splitlines():
+            if line and not line.startswith("#"):
+                specifiers = Requirement(line).specifier
+                assert {spec.operator for spec in specifiers} & operators, line
+    for hold in (r"coloredlogs <=\d+", r"grpcio-health-checking <\d", r"Protobuf <\d"):
+        assert re.search(hold, dagster), hold
 
 
 def test_superseded_helper_image_versions_are_absent() -> None:
@@ -142,6 +187,7 @@ def test_superseded_helper_image_versions_are_absent() -> None:
         "node:24." + "19.0-alpine3.24",
         "python:3.12." + "14-alpine3.24",
         "python:3.12." + "14-slim-trixie",
+        "pypgstac[psycopg]==0." + "9.11",
     )
 
     result = subprocess.run(

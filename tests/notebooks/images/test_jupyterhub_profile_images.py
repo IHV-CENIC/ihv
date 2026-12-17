@@ -22,7 +22,12 @@ from tests.support.jupyterhub_profile_test_support import (
     custom_profile_image,
 )
 from tests.support.k8s_manifest_support import pod_spec_of
-from tests.support.python_pin_support import distribution, image_packages
+from tests.support.python_pin_support import (
+    distribution,
+    image_packages,
+    pip_requirements,
+    requirement_name,
+)
 from tests.support.shell_script_test_support import write_executable
 
 YOLO_CONTEXT_FILES = (
@@ -33,7 +38,6 @@ YOLO_CONTEXT_FILES = (
     "vineyard_semantic_dataset.py",
 )
 BUILT_PROFILES = ("yolo", "sam3", "nerfstudio")
-PIN_PATTERN = r"""["']([A-Za-z0-9][\w.-]*)==([^"'\s]+)["']"""
 
 
 def _dockerfile(profile_name: str) -> str:
@@ -52,16 +56,19 @@ def _check_pod_path(profile_name: str) -> Path:
 def _pins(profile_name: str) -> dict[str, str]:
     """Return the versions that one built notebook image installs, by normalized name.
 
-    The versions come from quoted ``name==version`` arguments in the Dockerfile and from the
-    requirements and constraints files that it copies.
+    The versions come from the ``pip install`` arguments of the Dockerfile and from the
+    requirements and constraints files that it copies. The check Pod compares exact
+    versions, so each package names ``==``.
     """
 
-    dockerfile = _dockerfile(profile_name)
-    pins = re.findall(PIN_PATTERN, dockerfile)
-    # Fail on a pin that PIN_PATTERN skips, such as an unquoted pin or a pin with extras.
-    assert len(pins) == dockerfile.count("=="), "write each pin as a quoted name==version"
-    copied = image_packages(f"notebooks/images/Dockerfile.{profile_name}-jupyterhub")
-    return {distribution(name): version for name, version in pins} | copied
+    path = f"notebooks/images/Dockerfile.{profile_name}-jupyterhub"
+    image_packages(path)
+    pins: dict[str, str] = {}
+    for requirement in pip_requirements(path):
+        version = requirement.partition("==")[2]
+        assert re.fullmatch(r"[\w.+!]+", version), f"{path}: {requirement}"
+        pins[requirement_name(requirement)] = version
+    return pins
 
 
 def _expected_versions(check_pod: dict[str, Any]) -> dict[str, str]:
@@ -152,7 +159,8 @@ def test_yolo_image_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
         "quay.io/jupyter/pytorch-notebook",
         r"cuda13-\d{4}-\d{2}-\d{2}",
     )
-    assert 'kubectl_version="v1.34.10"' in dockerfile
+    # tests/dev/test_container_dependency_pins.py checks the kubectl version.
+    assert 'kubectl_version="v' in dockerfile
     packages = _pins("yolo")
     assert {
         "ultralytics",
@@ -220,23 +228,24 @@ def test_nerfstudio_profile_pins_upstream_and_jupyter_releases() -> None:
 
     dockerfile = _dockerfile("nerfstudio")
 
-    assert "nerfstudio:1.1.5" in dockerfile
-    for pin in (
-        "jupyterhub==5.5.1",
-        "jupyter_server_terminals==0.5.4",
-        "jupyterlab==4.6.3",
-        "notebook==7.6.2",
-        "jupyter_server==2.20.0",
-        "jupyterlab_server==2.28.0",
-        "jupyter_builder==1.2.2",
-        "typing_extensions==4.16.0",
-        "ninja==1.13.0",
-        "pip==26.2.1",
-    ):
-        assert pin in dockerfile
+    # The base has a release tag and no digest yet.
+    assert re.fullmatch(
+        r"ghcr\.io/nerfstudio-project/nerfstudio:\d+\.\d+\.\d+", from_images(dockerfile)[0][0]
+    )
+    assert {
+        "jupyterhub",
+        "jupyter-server-terminals",
+        "jupyterlab",
+        "notebook",
+        "jupyter-server",
+        "jupyterlab-server",
+        "jupyter-builder",
+        "typing-extensions",
+        "ninja",
+        "pip",
+    } <= _pins("nerfstudio").keys()
     assert "python -m pip check" in dockerfile
-    assert 'kubectl_version="v1.34.10"' in dockerfile
-    assert "nerfstudio:latest" not in dockerfile
+    assert 'kubectl_version="v' in dockerfile
 
 
 @pytest.mark.parametrize(

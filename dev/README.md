@@ -174,6 +174,21 @@ both images.
 pair in that test. After a version change, we rebuild both images and update the
 `expected_versions` of each notebook check Pod.
 
+## Package versions
+
+Tests check package versions by rule, not by value.
+`tests/dev/test_container_dependency_pins.py` reads each `pip install` in our tracked
+Dockerfiles, manifests, shell scripts, and Python files. Each package must name `==` or `>=`,
+or take its version from a copied requirements or constraints file. The rule leaves out
+`tests/`, `tmp/`, and the SAM3 trial Jobs. Notebook cells install into a person's own kernel,
+so the rule does not read `.ipynb` files.
+
+Smaller rules check other versions. A build argument for a version, commit, or SHA-256 needs a
+full value. Each kubectl copy matches the default in `k8s/runtime/kubectl_runtime.sh`. The
+JupyterHub chart names a release, and the SAM3 mirror names a model commit. Other tests check
+package names with `tests/support/python_pin_support.py`. So a version update changes its owner
+file and no test.
+
 ## Image references
 
 Our image digests stay in each manifest that uses them, so each manifest shows the exact build

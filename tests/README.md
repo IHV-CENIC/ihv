@@ -30,6 +30,13 @@ and a full digest, such as `python` with `3\.14\.\d+-slim-trixie`. `from_images(
 returns the image and stage name of each `FROM` line. A test does not repeat a digest, so
 `python3 -m dev.tools.image_pins update` moves a pin with no test edit.
 
+`support/python_pin_support.py` reads package versions. `pip_requirements(path)` returns each
+requirement of the `pip install` commands in a file. It takes versions from `ARG` defaults and
+from copied requirements and constraints files. `pip_packages(path)` returns them by package
+name, so a test checks what an image needs and leaves the version to its owner file.
+`image_packages(dockerfile)` checks the link between a requirements file and its constraints
+file.
+
 `run_shell` in `support/shell_script_test_support.py` runs a Bash snippet with
 `--noprofile --norc`, so no profile or rc file changes the result. With `sources=[...]`, the
 snippet first runs `set -euo pipefail` and then sources each library in order. A library that

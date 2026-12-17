@@ -11,6 +11,7 @@ from tests.support.map_ingestion_dagster_test_support import (
     dagster_instance_config,
     dagster_manifest_resources,
 )
+from tests.support.python_pin_support import requirement_name
 
 DAGSTER_SOURCES = Path("ingestion/deploy/dagster/k8s/dagster-sources.list")
 
@@ -30,14 +31,20 @@ def test_local_and_image_dagster_dependencies_share_one_pinned_contract() -> Non
         encoding="utf-8"
     )
 
-    assert requirements == [
-        "dagster==1.13.18",
-        "dagster-aws==0.29.18",
-        "dagster-k8s==0.29.18",
-        "dagster-postgres==0.29.18",
-        "dagster-webserver==1.13.18",
-        "SQLAlchemy==2.0.52",
+    assert [requirement_name(line) for line in requirements] == [
+        "dagster",
+        "dagster-aws",
+        "dagster-k8s",
+        "dagster-postgres",
+        "dagster-webserver",
+        "sqlalchemy",
     ]
+    # Dagster releases its libraries with each core release, at the same patch number.
+    versions = dict(line.split("==") for line in requirements)
+    core_patch = versions["dagster"].rsplit(".", 1)[1]
+    for library in ("dagster-aws", "dagster-k8s", "dagster-postgres"):
+        assert versions[library].rsplit(".", 1)[1] == core_patch, library
+    assert versions["dagster-webserver"] == versions["dagster"]
     assert "COPY requirements-dagster.txt /tmp/requirements-dagster.txt" in dockerfile
     assert "--requirement /tmp/requirements-dagster.txt" in dockerfile
     assert '"${VIRTUAL_ENV}/bin/pip" check' in dockerfile

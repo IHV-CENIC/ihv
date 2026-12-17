@@ -27,6 +27,7 @@ from sensors.chirpstack.local_archive.installation_config import (
 )
 from sensors.chirpstack.local_archive.replay import ReplaySettings
 from tests.support.chirpstack_local_archive_support import REPO_ROOT
+from tests.support.python_pin_support import file_pins
 
 
 def test_config_edits_are_idempotent_and_keep_replay_disabled_by_default() -> None:
@@ -107,15 +108,15 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     """Pin the runtime dependencies and keep both publishers read-only."""
 
     root = REPO_ROOT / "sensors/chirpstack/local_archive"
-    requirements = (root / "requirements.txt").read_text()
     compose = (root / "docker-compose.local-archive.yml").read_text()
     dockerfile = (root / "Dockerfile").read_text()
     dockerignore = (root / "Dockerfile.dockerignore").read_text()
     broker_dockerfile = (root / "Dockerfile.mosquitto-archive").read_text()
     archive_broker = (root / "mosquitto-archive.conf").read_text()
 
-    assert "paho-mqtt==2.1.0" in requirements
-    assert "psycopg2-binary==2.9.12" in requirements
+    pins = file_pins("sensors/chirpstack/local_archive/requirements.txt")
+    assert {"paho-mqtt", "psycopg2-binary"} <= pins.keys()
+    assert all(pins.values()), pins
     assert "chirpstack-local-archive:" in compose
     assert "chirpstack-local-replay:" in compose
     assert "mosquitto-archive:" in compose

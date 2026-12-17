@@ -10,6 +10,7 @@ from pathlib import Path
 import yaml
 
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.python_pin_support import pip_packages
 from tests.support.shell_script_test_support import read_lines, write_executable
 from tests.support.sort_unsorted_launch_support import (
     PINNED_SORTER_IMAGE,
@@ -117,7 +118,9 @@ def test_sort_unsorted_templates_use_postgis_and_retry_failed_jobs() -> None:
     assert "failure_logging_asset_paths" in build_script
     assert "common/io/json_helpers.py" in asset_owner
     assert "k8s/alerting/send_failure_alert.py" in asset_owner
-    assert "psycopg2-binary>=2.9.12,<3" in dockerfile
+    assert "psycopg2-binary" in pip_packages(
+        "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted"
+    )
     # test_image_source_lists.py checks that the list names the import closure.
     assert {
         "common/values/numeric_values.py",

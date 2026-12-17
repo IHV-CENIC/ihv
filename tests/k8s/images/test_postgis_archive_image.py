@@ -60,7 +60,6 @@ def test_archive_image_installs_barman_by_hash_and_checks_each_tool():
     for line in lines:
         assert re.fullmatch(r"[a-z0-9-]+==[0-9a-z.]+ --hash=sha256:[0-9a-f]{64}", line), line
     assert {line.split("==")[0] for line in lines} >= {"barman", "boto3", "s3transfer"}
-    assert any(line.startswith("barman==3.20.1 ") for line in lines)
     # The builder stages only the files in the sources list.
     staged = (ROOT / str(_catalog_entry().sources_file)).read_text().split()
     text = DOCKERFILE.read_text()

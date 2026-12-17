@@ -99,3 +99,24 @@ On December 16 we chose two things for the Python packages:
   no psycopg2 passed. The sensor reporting venv pins pandas 3.1.2 and polars 2.2.0, as the
   sensor JupyterHub image does, and keeps NumPy 2.5.4. In a new venv from that file,
   `pip check` passed and the 14 reporting tests passed on Python 3.14.8.
+- Slice 7 (package rules): `tests/support/python_pin_support.py` now reads each `pip install`
+  command of a tracked Dockerfile, manifest, shell script, or Python file. It reads a command
+  only at the start of a line or after `&&` or `;`, so a sentence about pip does not count. It
+  fills `${NAME}` from `ARG` defaults and joins copied requirements and constraints files. On
+  December 16 it read 227 requirements in 28 of 1,887 files. Only the two SAM3 trial Jobs
+  installed a package with no version. A new rule requires `==` or `>=` on each package and
+  leaves out tests, `tmp/`, and the trial Jobs. Notebook cells install into a person's own
+  kernel, so the rule does not read `.ipynb` files. Small rules check the `ARG` versions,
+  commits, and SHA-256 values, the kubectl copies, the JupyterHub chart, and the SAM3 model
+  commit. The pin test and 11 other test files now check package names or rules, such as one
+  pypgstac pin in Compose and the cluster. Each of 21 mutations to an owner file or to the
+  reader failed a test.
+
+## Follow-ups
+
+- The nerfstudio notebook base has a release tag and no digest. Pinning it is a deploy choice,
+  as for the other tag-only references.
+- `tests/splat/images/test_gsplat_extension.py` repeats the gsplat extension SHA-256. That is
+  an extension hash, not a package version, so slice 7 left it.
+- The semantic launcher Jobs install zstandard 0.25.0 at run time, and the launcher image pins
+  0.26.0.

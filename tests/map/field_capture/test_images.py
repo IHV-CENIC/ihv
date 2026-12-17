@@ -2,20 +2,29 @@
 
 from pathlib import Path
 
+from tests.support.image_pin_support import assert_pinned, from_images
+from tests.support.python_pin_support import pip_packages
+
+STT_DOCKERFILE = "map/k8s/Dockerfile.field-capture-stt"
+
 
 def test_canary_image_installs_only_the_required_nemo_asr_extra() -> None:
     """Avoid NeMo TTS dependencies that need a compiler in the runtime image."""
 
-    dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text(encoding="utf-8")
+    dockerfile = Path(STT_DOCKERFILE).read_text(encoding="utf-8")
+    packages = pip_packages(STT_DOCKERFILE)
 
-    assert "pytorch/pytorch:2.13.0-cuda12.6-cudnn9-runtime@sha256:" in dockerfile
-    assert '"huggingface-hub==1.28.0"' in dockerfile
-    assert '"nemo_toolkit[asr]==3.0.0"' in dockerfile
-    assert '"peft==0.20.0"' in dockerfile
+    assert len(from_images(dockerfile)) == 1
+    assert_pinned(
+        from_images(dockerfile)[0][0],
+        "pytorch/pytorch",
+        r"\d+\.\d+\.\d+-cuda[\d.]+-cudnn\d+-runtime",
+    )
+    assert {"huggingface-hub", "peft", "setuptools"} <= packages.keys()
+    assert packages["nemo-toolkit"].startswith("nemo_toolkit[asr]==")
     assert "git+https://github.com/NVIDIA/NeMo.git" not in dockerfile
     assert "python3 -m venv /opt/venv" in dockerfile
     assert "--system-site-packages" not in dockerfile
-    assert "setuptools==84.0.0" in dockerfile
     assert "global_site=/usr/local/lib/python3.12/dist-packages" in dockerfile
     assert "for pattern in cuda 'cuda_*' nvidia 'nvidia_*' torch 'torch-*'" in dockerfile
     assert "spin" not in dockerfile.lower()
@@ -39,12 +48,10 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     api = Path("map/field_capture/api/app.py").read_text()
     media_routes = Path("map/field_capture/api/authenticated_media_routes.py").read_text()
 
-    assert '"fastapi>=0.141.1,<1"' in dockerfile
-    assert '"PyJWT[crypto]>=2.13.0,<3"' in dockerfile
-    assert '"psycopg2-binary>=2.9.12,<3"' in dockerfile
-    assert '"boto3>=1.43.74,<2"' in dockerfile
-    assert '"requests>=2.34.2,<3"' in dockerfile
-    assert '"uvicorn[standard]>=0.52.3,<1"' in dockerfile
+    packages = pip_packages("map/k8s/Dockerfile.field-capture")
+    assert {"fastapi", "psycopg2-binary", "boto3", "requests"} <= packages.keys()
+    assert packages["pyjwt"].startswith("PyJWT[crypto]")
+    assert packages["uvicorn"].startswith("uvicorn[standard]")
     assert (
         "COPY common/config/environment.py /workspace/common/config/environment.py"
         in dockerfile
@@ -62,9 +69,9 @@ def test_field_capture_image_has_only_its_runtime_dependencies() -> None:
     assert 'app.get("/healthz"' in api
     assert "openapi_url=None" in api
 
-    stt_dockerfile = Path("map/k8s/Dockerfile.field-capture-stt").read_text()
+    stt_dockerfile = Path(STT_DOCKERFILE).read_text()
     stt_server = Path("map/field_capture/stt/server.py").read_text()
-    assert "nemo_toolkit[asr]==3.0.0" in stt_dockerfile
+    assert "nemo-toolkit" in pip_packages(STT_DOCKERFILE)
     assert (
         "COPY common/config/environment.py /workspace/common/config/environment.py"
         in stt_dockerfile

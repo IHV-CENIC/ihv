@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from importlib import import_module
 from pathlib import Path
@@ -15,18 +16,19 @@ from map.field_capture.worker import MediaWorkerError, MediaWorkerSettings
 from common.config import environment
 from ingestion.dagster.sorted import media_defaults
 from tests.support.field_capture_settings_test_support import field_capture_settings_values
+from tests.support.python_pin_support import pip_packages
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_pgstac_migration_pins_match_the_latest_stable_runtime() -> None:
-    """Keep local and cluster migrations on one reviewed pypgstac release."""
+    """Keep local and cluster migrations on one exact pypgstac release."""
 
-    expected_package = "pypgstac[psycopg]==0.10.0"
-    for relative_path in ("map/deployment/docker-compose.yml", "map/k8s/postgis-pgstac.yaml"):
-        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert expected_package in source
-        assert "pypgstac[psycopg]==0.9.11" not in source
+    local = pip_packages("map/deployment/docker-compose.yml")["pypgstac"]
+    cluster = pip_packages("map/k8s/postgis-pgstac.yaml")["pypgstac"]
+
+    assert local == cluster
+    assert re.fullmatch(r"pypgstac\[psycopg\]==\d+\.\d+\.\d+", cluster)
 
 
 def test_shared_environment_owner_preserves_map_reader_contracts(

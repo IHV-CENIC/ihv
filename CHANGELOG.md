@@ -2,6 +2,11 @@
 
 ## 2026-12-17
 
+- Tests check package versions by rule, not by value. So a version update changes only its
+  owner file. Each `pip install` in our Dockerfiles, manifests, and scripts must name `==` or
+  `>=`. A copied requirements or constraints file can also give the version. Smaller rules
+  check build argument versions, the kubectl copies, the JupyterHub chart, and the SAM3 model
+  commit. [Slice 7](tmp/tasks/dev/pin-owners-1216/README.md#slices)
 - The s3-mirror image installs boto3 1.44.19, the version of our other images. The sensor
   reporting venv pins pandas 3.1.2 and polars 2.2.0, as the sensor JupyterHub image does. Its
   14 tests passed in a new venv from that file, and the mirror tests passed with boto3 1.44.19.
