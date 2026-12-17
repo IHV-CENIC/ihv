@@ -5,11 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-from k8s.monitoring import prometheus_alert_contract
 from k8s.monitoring.prometheus_alert_scope import AlertScope
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
 from k8s.nodes.cluster_node_exclusions import load_manifest
+
+from k8s.monitoring import prometheus_alert_contract
+from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -111,10 +112,7 @@ def test_bridge_manifest_is_minimally_privileged_and_guaranteed() -> None:
             "values": profiles["email-bridge"],
         },
     ]
-    assert container["image"] == (
-        "python:3.14.7-slim-trixie@"
-        "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"
-    )
+    assert_pinned(container["image"], "python", r"3\.14\.\d+-slim-trixie")
     assert container["resources"]["requests"] == container["resources"]["limits"]
     assert container["resources"]["limits"] == {"cpu": "1", "memory": "256Mi"}
     assert environment["PROMETHEUS_ALERT_QUERY"]["value"] == (

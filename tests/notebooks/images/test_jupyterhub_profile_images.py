@@ -4,20 +4,22 @@ from __future__ import annotations
 
 import ast
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
+from pathlib import Path
 from typing import Any
 
 import pytest
-
 from k8s.images.native_image_catalog import load_native_image_catalog
+
+from tests.support.image_pin_support import assert_pinned, from_images
 from tests.support.jupyterhub_profile_test_support import (
-    CUSTOM_PROFILE_IMAGES,
+    CUSTOM_PROFILES,
     REPO_ROOT,
     _load_yaml,
     _profile,
+    custom_profile_image,
 )
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import write_executable
@@ -79,7 +81,7 @@ def test_shared_builder_publishes_each_profile_image_repository() -> None:
     """Build each profile image from its tracked Dockerfile into the repository it runs."""
 
     entries = {entry.component: entry for entry in load_native_image_catalog()}
-    for display_name, image in CUSTOM_PROFILE_IMAGES.items():
+    for display_name in CUSTOM_PROFILES:
         entry = entries[f"{display_name.lower()}-notebook"]
 
         assert entry.family == "runtime"
@@ -87,7 +89,7 @@ def test_shared_builder_publishes_each_profile_image_repository() -> None:
             entry.dockerfile
             == f"notebooks/images/Dockerfile.{display_name.lower()}-jupyterhub"
         )
-        assert image.startswith(
+        assert custom_profile_image(display_name).startswith(
             f"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/{entry.name}@"
         )
 
@@ -104,12 +106,12 @@ def test_env_checks_expect_every_dockerfile_pin() -> None:
 def test_custom_profiles_and_smoke_pods_share_immutable_release_images() -> None:
     """Keep each check pod on the exact image selected by its production profile."""
 
-    for profile_name, expected_image in CUSTOM_PROFILE_IMAGES.items():
-        profile = _profile(profile_name)["kubespawner_override"]
+    for profile_name in CUSTOM_PROFILES:
         check_pod = _load_yaml(_check_pod_path(profile_name.lower()))
 
-        assert profile["image_spec"] == expected_image
-        assert check_pod["spec"]["containers"][0]["image"] == expected_image
+        assert check_pod["spec"]["containers"][0]["image"] == custom_profile_image(
+            profile_name
+        )
 
 
 def test_custom_images_start_from_the_upstream_profile_snapshots() -> None:
@@ -143,9 +145,11 @@ def test_yolo_image_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
     assert [Path(path).name for path in copied.group(1).split()] == list(YOLO_CONTEXT_FILES)
     assert "ln -sfnT /usr/local/share/ihv-notebooks /home/jovyan/ihv-notebooks" in dockerfile
     # Pin the digest, so a rebuild uses the same base even if the tag moves.
-    assert dockerfile.startswith(
-        "FROM quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07@"
-        "sha256:29a3153db6aecbf3576f72cc233a1a8bc49895c9d2d4049d06b7907598c5175b\n"
+    assert dockerfile.startswith("FROM ")
+    assert_pinned(
+        from_images(dockerfile)[0][0],
+        "quay.io/jupyter/pytorch-notebook",
+        r"cuda13-\d{4}-\d{2}-\d{2}",
     )
     assert 'kubectl_version="v1.34.10"' in dockerfile
     for pin in (

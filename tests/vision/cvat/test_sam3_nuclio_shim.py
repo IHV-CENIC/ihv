@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.support.image_pin_support import assert_pinned, from_images
 from vision.sam3_shim import backends as sam3_backends
 from vision.sam3_shim import cvat
 from vision.yolo26_shim import backends as yolo26_backends
@@ -197,10 +198,8 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
         "pillow==13.0.0",
     ):
         assert pin in sam3_pins
-    assert sam3_dockerfile.startswith(
-        "FROM python:3.14.10-slim-trixie@"
-        "sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604\n"
-    )
+    assert sam3_dockerfile.startswith("FROM ")
+    assert_pinned(from_images(sam3_dockerfile)[0][0], "python", r"3\.14\.\d+-slim-trixie")
     assert sam3_dockerfile.count("RUN pip install --no-cache-dir --no-deps") == 6
     assert "nvidia-cublas==13.4.1.3" in sam3_dockerfile
     assert "nvidia-cudnn-cu13==9.26.0.51" in sam3_dockerfile

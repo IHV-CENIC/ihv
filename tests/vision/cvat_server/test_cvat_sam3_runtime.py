@@ -7,6 +7,7 @@ from typing import Any
 
 import yaml
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -164,9 +165,7 @@ def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None
         "COPY vision/cvat_server/sitecustomize.py /opt/ihv-cvat/sitecustomize.py" in dockerfile
     )
     assert "ENV PYTHONPATH=/opt/ihv-cvat:/home/django" in dockerfile
-    assert backend["image"].endswith(
-        "/cvat-server-ihv@sha256:f4cd5d345afe7684384b43729a8bc3654b7e9b7989a8ccb36cd4e861e3be8ff6"
-    )
+    assert_pinned(backend["image"], OUR_REGISTRY + "cvat-server-ihv")
     assert backend["tag"] == ""
     assert _cvat_values()["imagePullSecrets"] == [{"name": "gitlab-registry-push"}]
     assert "cvat-insv-mime" not in volumes

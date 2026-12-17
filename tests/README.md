@@ -24,6 +24,12 @@ spec of a CronJob, Job, Deployment, StatefulSet, DaemonSet, or job template. Bot
 return the document's own objects, so a test can change a manifest before it renders or applies
 it.
 
+`support/image_pin_support.py` checks an image reference by rule.
+`assert_pinned(text, name, tag)` requires the image name, a tag that matches the `tag` pattern,
+and a full digest, such as `python` with `3\.14\.\d+-slim-trixie`. `from_images(dockerfile)`
+returns the image and stage name of each `FROM` line. A test does not repeat a digest, so
+`python3 -m dev.tools.image_pins update` moves a pin with no test edit.
+
 `run_shell` in `support/shell_script_test_support.py` runs a Bash snippet with
 `--noprofile --norc`, so no profile or rc file changes the result. With `sources=[...]`, the
 snippet first runs `set -euo pipefail` and then sources each library in order. A library that
@@ -149,9 +155,9 @@ shell doubles, local files, and collision, retry, and source-retention assertion
 test cases.
 
 JupyterHub profile tests follow configuration, image, and notebook workflow contracts in the
-`notebooks/test_jupyterhub_profile_*` family. Shared YAML loading and pinned images live in
-`jupyterhub_profile_test_support.py`. Storage merging and Dockerfile normalization stay with
-their only suite.
+`notebooks/test_jupyterhub_profile_*` family. Shared YAML loading and the custom profile image
+check live in `jupyterhub_profile_test_support.py`. Storage merging and Dockerfile
+normalization stay with their only suite.
 
 Direct ODM metadata tests follow processor admission, source inventories, and multispectral
 families in `ingestion/odm/direct/test_metadata_*`. Fresh source entries stay with admission.

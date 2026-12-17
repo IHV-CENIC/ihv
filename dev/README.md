@@ -159,6 +159,32 @@ AWS CLI, because it builds from its own folder.
 - `install_npm.sh`: installs the pinned npm release over the npm that the Node base image
   ships. The frontend and better-auth images share this owner.
 
+## Image references
+
+Our image digests stay in each manifest that uses them, so each manifest shows the exact build
+that it runs. `python3 -m dev.tools.image_pins` keeps those copies and the third-party pins in
+step.
+
+- `report` lists our images with more than one digest in use, third-party tags with more than
+  one digest, third-party images with more than one tag, and tag-only references whose tag has
+  a digest in another file. A manifest can stay on the build that we qualified it with, so the
+  report does not fail.
+- `update NEW [--from OLD] [--dry-run]` rewrites references to `NEW`, which must name a digest.
+  Without `--from`, it rewrites each reference with the name and tag of `NEW`. `OLD` can name a
+  version, such as `rclone/rclone:1.75.0`, or one build, such as `…/ihv-operations@sha256:…`.
+  The command prints each change and exits 1 when no reference matches.
+
+```sh
+python3 -m dev.tools.image_pins update rclone/rclone:1.75.0@sha256:<digest> --dry-run
+```
+
+The scan reads tracked files. It leaves out records of the past and tests: CHANGELOG files,
+`tmp/`, `k8s/archive/`, Markdown, and `tests/`. Tests check images by rule, not by value.
+`tests/dev/test_image_pins.py` requires a digest on each of our images, a version on each
+third-party image, and one digest for each third-party tag. Other tests use
+`tests/support/image_pin_support.py` to require an image name, a version family such as Python
+3.14, and a digest. So an update changes deploy files and no test.
+
 ## GitLab HTTPS Push Helper
 
 Use `gitlab_push_https.sh` to push this repo to the NRP GitLab project over HTTPS. It uses a

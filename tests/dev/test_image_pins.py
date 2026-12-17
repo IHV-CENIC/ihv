@@ -1,0 +1,188 @@
+"""Behavior of ``dev.tools.image_pins`` and the image rules that it checks in our files."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from dev.tools import image_pins
+
+OURS = image_pins.OUR_REGISTRY + "ihv-operations"
+A, B, C = ("sha256:" + letter * 64 for letter in "abc")
+# The GitLab Runner chart takes its tag, with the digest, from a sibling `tag:` key.
+SPLIT_IMAGE_VALUES = {"k8s/ci/runner-values.yaml"}
+
+
+def _repo(tmp_path: Path, files: dict[str, str]) -> Path:
+    """Write ``files`` under ``tmp_path`` and add them to a new Git index."""
+    for path, text in files.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    return tmp_path
+
+
+def _text(root: Path, path: str) -> str:
+    return (root / path).read_text(encoding="utf-8")
+
+
+def test_update_pins_one_tag_in_every_spelling_and_keeps_other_tags(tmp_path: Path) -> None:
+    """A digest refresh reaches digest, tag-only, and code spellings, and skips records."""
+    root = _repo(
+        tmp_path,
+        {
+            "a.yaml": f"image: docker.io/rclone/rclone:1.75.0@{A}\n",
+            "b.yaml": "image: rclone/rclone:1.75.0\n",
+            "c.py": 'RCLONE_IMAGE = "rclone/rclone:1.75.0"\n',
+            "d.yaml": f"image: rclone/rclone:1.74.0@{A}\n",
+            "e.yaml": "image: rclone/rclone:1.75.01\n",
+            "README.md": f"image: rclone/rclone:1.75.0@{A}\n",
+            "tests/f.py": f'IMAGE = "rclone/rclone:1.75.0@{A}"\n',
+        },
+    )
+
+    changes = image_pins.update(f"rclone/rclone:1.75.0@{B}", root=root)
+
+    assert [change.path for change in changes] == ["a.yaml", "b.yaml", "c.py"]
+    assert _text(root, "a.yaml") == f"image: docker.io/rclone/rclone:1.75.0@{B}\n"
+    assert _text(root, "b.yaml") == f"image: rclone/rclone:1.75.0@{B}\n"
+    assert _text(root, "c.py") == f'RCLONE_IMAGE = "rclone/rclone:1.75.0@{B}"\n'
+    assert _text(root, "d.yaml") == f"image: rclone/rclone:1.74.0@{A}\n"
+    assert _text(root, "e.yaml") == "image: rclone/rclone:1.75.01\n"
+    assert _text(root, "README.md") == f"image: rclone/rclone:1.75.0@{A}\n"
+    assert _text(root, "tests/f.py") == f'IMAGE = "rclone/rclone:1.75.0@{A}"\n'
+
+
+def test_update_from_a_tag_moves_every_reference_to_the_new_version(tmp_path: Path) -> None:
+    """``--from name:tag`` replaces that version, digest or not, with the new reference."""
+    root = _repo(
+        tmp_path,
+        {
+            "a.yaml": f"image: docker.io/library/python:3.14.7-slim@{A}\n",
+            "Dockerfile.x": "FROM python:3.14.7-slim\n",
+            "b.yaml": f"image: python:3.14.8-slim@{C}\n",
+        },
+    )
+
+    changes = image_pins.update(f"python:3.15.0-slim@{B}", "python:3.14.7-slim", root=root)
+
+    assert len(changes) == 2
+    assert _text(root, "a.yaml") == f"image: docker.io/library/python:3.15.0-slim@{B}\n"
+    assert _text(root, "Dockerfile.x") == f"FROM python:3.15.0-slim@{B}\n"
+    assert _text(root, "b.yaml") == f"image: python:3.14.8-slim@{C}\n"
+
+
+def test_update_from_one_digest_keeps_the_other_builds(tmp_path: Path) -> None:
+    """``--from name@digest`` moves only that build. Without it, every build moves."""
+    root = _repo(
+        tmp_path, {"a.yaml": f"image: {OURS}@{A}\n", "b.yaml": f"image: {OURS}@{B}\n"}
+    )
+
+    image_pins.update(f"{OURS}@{C}", f"{OURS}@{A}", root=root)
+    assert (_text(root, "a.yaml"), _text(root, "b.yaml")) == (
+        f"image: {OURS}@{C}\n",
+        f"image: {OURS}@{B}\n",
+    )
+
+    image_pins.update(f"{OURS}@{A}", root=root)
+    assert _text(root, "a.yaml") == _text(root, "b.yaml") == f"image: {OURS}@{A}\n"
+
+
+def test_update_dry_run_writes_nothing(tmp_path: Path) -> None:
+    """With ``write=False`` the changes come back and each file stays the same."""
+    root = _repo(tmp_path, {"a.yaml": f"image: {OURS}@{A}\n"})
+
+    changes = image_pins.update(f"{OURS}@{B}", root=root, write=False)
+
+    assert [(change.old, change.new) for change in changes] == [(f"{OURS}@{A}", f"{OURS}@{B}")]
+    assert _text(root, "a.yaml") == f"image: {OURS}@{A}\n"
+
+
+@pytest.mark.parametrize("new", ["rclone/rclone:1.75.0", f"rclone/rclone:1.75.0@{A[:20]}"])
+def test_update_refuses_a_new_reference_without_a_full_digest(
+    tmp_path: Path, new: str
+) -> None:
+    """A tag or a short digest cannot pin an image."""
+    root = _repo(tmp_path, {"a.yaml": "image: rclone/rclone:1.75.0\n"})
+
+    with pytest.raises(ValueError):
+        image_pins.update(new, root=root)
+    assert _text(root, "a.yaml") == "image: rclone/rclone:1.75.0\n"
+
+
+def test_command_prints_each_change_and_exits_1_when_no_reference_matches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The command scans the repository root. A typing error in the name fails it."""
+    root = _repo(tmp_path, {"a.yaml": f"image: {OURS}@{A}\n"})
+    monkeypatch.setattr(image_pins, "REPOSITORY_ROOT", root)
+
+    assert image_pins.main(["update", f"{OURS}@{B}", "--dry-run"]) == 0
+    assert capsys.readouterr().out == (
+        f"a.yaml:1: {OURS}@{A} -> {OURS}@{B}\n1 references in 1 files.\n"
+    )
+    assert image_pins.main(["update", f"{OURS}-typo@{B}"]) == 1
+    assert "0 references in 0 files." in capsys.readouterr().out
+
+
+def test_report_lists_drift_tag_spread_and_tag_only_references(tmp_path: Path) -> None:
+    """The report names each kind of finding with its files, and Docker Hub spellings join."""
+    root = _repo(
+        tmp_path,
+        {
+            "a.yaml": f"image: {OURS}@{A}\n",
+            "b.yaml": f"image: {OURS}@{B}\n",
+            "c.yaml": f"image: docker.io/library/python:3.14@{A}\n",
+            "d.yaml": f"image: python:3.14@{B}\n",
+            "e.yaml": "image: python:3.15\n",
+            "f.sh": ': "${HELPER_IMAGE:=python:3.14}"\n',
+        },
+    )
+
+    text = image_pins.report(image_pins.references(root))
+
+    assert "Our images with more than one digest in use: 1" in text
+    assert "Third-party tags with more than one digest: 1" in text
+    assert f"    {B[7:19]} in 1: b.yaml" in text
+    assert "  python: 3.14, 3.15" in text
+    assert "Tag-only references with a digest in another file: 1" in text
+    assert "  f.sh:1: python:3.14" in text
+
+
+def test_each_third_party_tag_has_one_digest() -> None:
+    """Our files pin each third-party tag to one digest, so one update reaches every copy."""
+    refs = image_pins.references()
+
+    assert image_pins.digests_by_tag(ref for ref in refs if not ref.ours) == {}
+
+
+def test_each_image_that_our_files_set_names_a_version() -> None:
+    """Our images name a digest. A third-party image names a digest or a tag other than latest.
+
+    The scan covers YAML ``image:`` values, Dockerfile ``FROM`` lines, and image values in
+    Python, shell, and ``.env`` files.
+    """
+    root = image_pins.REPOSITORY_ROOT
+    found = 0
+    unversioned = []
+    for path in image_pins.scanned_files(root):
+        if path in SPLIT_IMAGE_VALUES or not (root / path).is_file():
+            continue
+        try:
+            text = (root / path).read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        for line, written in image_pins.image_fields(path, text):
+            found += 1
+            try:
+                ref = image_pins.parse(written)
+            except ValueError:
+                unversioned.append(f"{path}:{line}: {written}")
+                continue
+            if not ref.digest and (ref.ours or ref.tag in ("", "latest")):
+                unversioned.append(f"{path}:{line}: {written}")
+    assert found > 300
+    assert unversioned == []

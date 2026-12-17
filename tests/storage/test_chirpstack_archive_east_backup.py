@@ -1,13 +1,13 @@
 """Contracts for the independent East ChirpStack ciphertext copy."""
 
-from pathlib import Path
 import re
 import subprocess
+from pathlib import Path
 
 import yaml
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
-
 
 ROOT = Path(__file__).resolve().parents[2]
 COPY_MANIFEST = ROOT / "storage/k8s/chirpstack-archive-backup-east.yaml"
@@ -104,9 +104,7 @@ def test_readback_uses_only_the_east_claim() -> None:
     }
     assert container["volumeMounts"][0]["readOnly"] is True
     assert job["spec"]["activeDeadlineSeconds"] == 900
-    assert container["image"].endswith(
-        "@sha256:60da34398b3d5b3364a6bd9bd6fbebd2f8f3044147ed50212d0f3833448cf719"
-    )
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-alert-audit-backup")
     assert container["command"] == [
         "python3",
         "-B",

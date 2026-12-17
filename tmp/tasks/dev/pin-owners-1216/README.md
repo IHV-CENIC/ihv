@@ -60,3 +60,16 @@ of the Dagster context. After that move, Dagster and the sorter also use option 
   replaced each digest with a dummy value and exported both contexts again. The input hashes
   stayed `6e61e1cf` for Dagster and `5a0d3e8e` for the sorter. The alert release tool now
   rewrites the three digests in `dagster.yaml`.
+- Slice 4 (image rules and the update command): `python3 -m dev.tools.image_pins` reports drift
+  and rewrites one image in every tracked deploy file. The scan reads YAML `image:` and
+  `*IMAGE:` values, Dockerfile `FROM` and `ARG *IMAGE=` lines, and image values in Python,
+  shell, and `.env` files. On December 16 it found 360 references to 102 images. 7 of our
+  images had more than one digest in use, and no third-party tag had two digests. 6 third-party
+  images had more than one tag. 34 tag-only references had a digest in another file. Pinning
+  them is a deploy choice, so the report only lists them. Two rules replace the image values in
+  the pin test: each of our images names a digest, and each third-party image names a digest or
+  a tag other than `latest`. A third rule allows one digest for each third-party tag. In 10
+  other test files, 14 lines repeated a digest. These now check the image name, a version
+  family, and a digest with `tests/support/image_pin_support.py`. A test that compares two
+  files, such as a check Pod and its profile, still compares them directly. The pin test keeps
+  its package, tool, chart, and placeholder values for item 5.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-17
+
+- `python3 -m dev.tools.image_pins` reports image drift and rewrites one image in every tracked
+  deploy file. `update NEW --from OLD` moves one version or one build, and `report` lists our
+  images with more than one digest in use. Tests now check images by rule. Each of our images
+  names a digest, and each third-party image names a digest or a tag other than `latest`. Each
+  third-party tag has one digest. 14 test lines that repeated a digest now check the image
+  name, a version family, and a digest, so a pin update changes no test.
+
 ## 2026-12-16
 
 - The Splat trainer runtime has an opt-in depth prior. With `SPLAT_DEPTH_PRIOR_JSON` and

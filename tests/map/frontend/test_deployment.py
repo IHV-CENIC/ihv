@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+from pathlib import Path
 from urllib.request import Request, urlopen
 
-from pathlib import Path
+import yaml
 
+from tests.support.image_pin_support import assert_pinned, from_images
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -16,9 +18,6 @@ from tests.support.k8s_manifest_support import (
 )
 from tests.support.map_frontend_nginx_support import running_frontend_nginx
 from tests.support.map_frontend_support import read_stylesheet
-
-import yaml
-
 
 ROOT = Path(__file__).parents[3]
 
@@ -35,10 +34,9 @@ def test_local_map_stack_serves_the_vite_build_with_the_existing_catalog_service
         "../frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
         in services["frontend"]["volumes"]
     )
-    assert services["frontend"]["image"] == (
-        "nginxinc/nginx-unprivileged:1.30.4-alpine3.24@"
-        "sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49"
-    )
+    # The local stack serves the build through the nginx image of the release.
+    release = (ROOT / "map/k8s/Dockerfile.frontend").read_text()
+    assert services["frontend"]["image"] == from_images(release)[-1][0]
     assert "stac-api" in services["frontend"]["depends_on"]
     assert "titiler" in services["frontend"]["depends_on"]
 
@@ -204,11 +202,10 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
     image_build = (ROOT / "map/scripts/build_frontend_image_in_k8s.sh").read_text()
     dockerfile = (ROOT / "map/k8s/Dockerfile.frontend").read_text()
 
-    assert (
-        "FROM node:26.7.0-alpine3.24@"
-        "sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019 AS build"
-        in dockerfile
-    )
+    (build, build_stage), (runtime, runtime_stage) = from_images(dockerfile)
+    assert (build_stage, runtime_stage) == ("build", "")
+    assert_pinned(build, "node", r"26\.\d+\.\d+-alpine3\.\d+")
+    assert_pinned(runtime, "nginxinc/nginx-unprivileged", r"1\.\d+\.\d+-alpine3\.\d+")
     assert "COPY dev/install/install_npm.sh /usr/local/src/install_npm.sh" in dockerfile
     assert "WORKDIR /workspace" in dockerfile
     assert "COPY map/frontend/package.json map/frontend/package-lock.json ./" in dockerfile
@@ -216,10 +213,6 @@ def test_frontend_release_builds_an_image_and_deploys_its_digest() -> None:
     assert "COPY map/frontend/ /frontend-source/" in dockerfile
     assert "RUN cp -a /frontend-source/. /workspace/" in dockerfile
     assert "RUN npm run build" in dockerfile
-    assert (
-        "FROM nginxinc/nginx-unprivileged:1.30.4-alpine3.24@"
-        "sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49" in dockerfile
-    )
     assert "map/frontend/nginx.conf /etc/nginx/conf.d/default.conf" in dockerfile
     assert "map/frontend/node_modules" in image_build
     assert "map/frontend/dist" in image_build

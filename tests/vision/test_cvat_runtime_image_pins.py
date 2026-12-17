@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
+
+from tests.support.image_pin_support import assert_pinned, from_images
 
 GATEWAY_DOCKERFILE = "vision/k8s/Dockerfile.cvat-serverless-gateway"
 LAUNCHER_DOCKERFILE = "vision/k8s/Dockerfile.cvat-semantic-launcher"
@@ -56,10 +58,8 @@ def test_image_adds_pinned_packages_to_the_notebook_base() -> None:
 def test_gateway_runs_exact_pins_on_the_newest_stable_python() -> None:
     """Keep the gateway on Python 3.15, because its compiled packages ship 3.15 wheels."""
     dockerfile = Path(GATEWAY_DOCKERFILE).read_text(encoding="utf-8")
-    assert dockerfile.startswith(
-        "FROM python:3.15.2-slim-trixie@"
-        "sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e\n"
-    )
+    assert dockerfile.startswith("FROM ")
+    assert_pinned(from_images(dockerfile)[0][0], "python", r"3\.15\.\d+-slim-trixie")
     pins = _pinned_install(GATEWAY_DOCKERFILE, "vision/serverless_gateway/requirements.txt")
     for pin in ("fastapi==0.165.2", "starlette==1.10.0", "uvicorn==0.55.0", "uvloop==0.23.0"):
         assert pin in pins

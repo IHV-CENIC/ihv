@@ -11,17 +11,14 @@ import pytest
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
+# Image references follow the rules in tests/dev/test_image_pins.py, so this list holds only
+# package, tool, and chart versions and the build placeholders that a launcher fills.
 @pytest.mark.parametrize(
     ("relative_path", "expected_fragments"),
     [
         (
             "splat/images/colmap-runner/Dockerfile",
-            (
-                "colmap/colmap:20260427.6785@sha256:187ca5ec98e55ed8fbec5f43f9d8f78b7a322b3b7413356634191f7a43c1efcf",
-                "pyyaml==6.0.3",
-                "numpy==2.5.5",
-                "pillow==13.0.0",
-            ),
+            ("pyyaml==6.0.3", "numpy==2.5.5", "pillow==13.0.0"),
         ),
         (
             "splat/images/splat-trainer/Dockerfile",
@@ -43,47 +40,19 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             ("setuptools==84.0.0",),
         ),
         (
-            "k8s/images/k8s_runtime_images.sh",
-            (
-                "curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13",
-                "alpine/git:2.54.0@sha256:a299a963fbe31628ab481ca42907bcf0691d004f86734c02638abdf513691d42",
-            ),
-        ),
-        (
             "vision/k8s/sam3-mirror-job.yaml",
             (
-                "python:3.14.10-slim-trixie@"
-                "sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604",
                 "huggingface-hub==2.6.0",
                 # Pin facebook/sam3 to its November 20, 2025 commit, not to main.
                 "value: 3c879f39826c281e95690f02c7821c4de09afae7",
-                "public.ecr.aws/aws-cli/aws-cli:2.36.25@"
-                "sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00",
             ),
         ),
         ("k8s/runtime/kubectl_runtime.sh", ("v1.34.10",)),
-        ("splat/configs/scene.yaml", ("alpine/k8s:1.34.9",)),
-        ("splat/scripts/submit_scene_rendering.sh", ("alpine/k8s:1.34.9",)),
         (
             "notebooks/scripts/deploy_jupyterhub.sh",
             ('CHART_VERSION="4.5.0"', '--version "${CHART_VERSION}"'),
         ),
-        (
-            "k8s/jobs/build-support-image.job.yaml",
-            (
-                "public.ecr.aws/aws-cli/aws-cli:2.36.25",
-                "alpine:3.24",
-                "__KANIKO_IMAGE__",
-            ),
-        ),
-        (
-            "k8s/images/k8s_runtime_images.sh",
-            (
-                "gcr.io/kaniko-project/executor:v1.24.0-slim",
-                "gcr.io/go-containerregistry/crane/debug:v0.22.1@"
-                "sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b",
-            ),
-        ),
+        ("k8s/jobs/build-support-image.job.yaml", ("__KANIKO_IMAGE__",)),
         (
             "k8s/images/build_support_image_in_k8s.sh",
             ('source "${root}/k8s/images/k8s_runtime_images.sh"',),
@@ -101,85 +70,8 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
             ("__K8S_GIT_CLONE_IMAGE__", "__K8S_BUILD_TOOLS_IMAGE__", "__CRANE_IMAGE__"),
         ),
         (
-            "splat/k8s/jobs/debug/debug-pvc.pod.yaml",
-            (
-                "ubuntu:26.04@sha256:678c6550cc43645e08669028bc177f50be4e7c5b8cca677067b1914d4afc7a03",
-            ),
-        ),
-        ("ingestion/kubernetes/kubernetes_rclone_container.py", ("rclone/rclone:1.75.0",)),
-        (
-            "sensors/k8s/Dockerfile.collectors",
-            (
-                "python:3.14.7-alpine3.24@"
-                "sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc",
-            ),
-        ),
-        (
-            "vision/k8s/cvat-sam3-shim.yaml",
-            ("amazon/aws-cli:2.36.25", "busybox:1.37.0"),
-        ),
-        (
-            "ingestion/odm/direct/batch_process_job.py",
-            ("opendronemap/odm:3.6.2",),
-        ),
-        ("map/k8s/scaleodm-direct-odm-job.yaml", ("opendronemap/odm:3.6.2-gpu",)),
-        ("vision/k8s/i360-two-stream-transcode.yaml", ("jrottenberg/ffmpeg:8.1-alpine",)),
-        (
-            "map/k8s/Dockerfile.frontend",
-            (
-                "node:26.7.0-alpine3.24@sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019",
-                "nginxinc/nginx-unprivileged:1.30.4-alpine3.24@sha256:44e36330f74d4f3a1d4e222acca9e23b401fb87811a7597024502bb759c4dd49",
-            ),
-        ),
-        (
-            "map/k8s/Dockerfile.better-auth",
-            (
-                "node:26.7.0-alpine3.24@sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019",
-            ),
-        ),
-        (
             "map/k8s/Dockerfile.field-capture-stt",
-            (
-                "pytorch/pytorch:2.13.0-cuda12.6-cudnn9-runtime@sha256:6acf597eeb8e376a96580dde4952f37cc017fef732bb40bfc73f28f25e3f64b4",
-                "huggingface-hub==1.28.0",
-                "nemo_toolkit[asr]==3.0.0",
-                "peft==0.20.0",
-            ),
-        ),
-        (
-            "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted",
-            (
-                "python:3.14.7-slim-trixie@"
-                "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
-            ),
-        ),
-        (
-            "ingestion/deploy/dagster/k8s/Dockerfile.dagster",
-            (
-                "python:3.14.7-slim-trixie@"
-                "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
-            ),
-        ),
-        (
-            "map/k8s/postgis-pgstac.yaml",
-            (
-                "python:3.14.7-slim-trixie@"
-                "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
-            ),
-        ),
-        (
-            "map/deployment/docker-compose.yml",
-            (
-                "python:3.14.7-slim-trixie@"
-                "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
-            ),
-        ),
-        (
-            "storage/k8s/notebook-cephfs-transfer-pod.yaml",
-            (
-                "python:3.14.7-slim-trixie@"
-                "sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4",
-            ),
+            ("huggingface-hub==1.28.0", "nemo_toolkit[asr]==3.0.0", "peft==0.20.0"),
         ),
     ],
 )
@@ -187,31 +79,12 @@ def test_container_dependencies_use_reviewed_stable_versions(
     relative_path: str,
     expected_fragments: tuple[str, ...],
 ) -> None:
-    """Keep non-manifest package installs and helper images reproducible."""
+    """Keep package installs, tool versions, and build placeholders reproducible."""
 
     source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
 
     for fragment in expected_fragments:
         assert fragment in source
-
-
-def test_third_party_runtime_images_do_not_use_unreviewed_latest_tags() -> None:
-    """Retain rolling tags only for first-party images published by this repository."""
-
-    paths = (
-        "notebooks/images/Dockerfile.nerfstudio-jupyterhub",
-        "splat/scripts/submit_nerfstudio_job.sh",
-        "splat/scripts/submit_nerfstudio_viewer_job.sh",
-        "splat/k8s/jobs/debug/nerfstudio-h4-images.pod.yaml",
-        "splat/scripts/submit_scene_rendering.sh",
-        "splat/configs/scene.yaml",
-    )
-
-    for relative_path in paths:
-        source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "qdrant/qdrant:latest" not in source
-        assert "nerfstudio-project/nerfstudio:latest" not in source
-        assert "bitnami/kubectl:latest" not in source
 
 
 def test_python_dependency_roots_match_the_reviewed_stable_floors() -> None:

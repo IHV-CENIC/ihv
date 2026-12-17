@@ -9,12 +9,13 @@ from urllib.parse import urlencode
 
 import pytest
 import yaml
-
 from map.field_capture.stt.runtime import CANARY_QWEN_MODEL
 from map.scripts.verify_cilogon_callback import (
     CallbackVerificationError,
     verify_cilogon_callback,
 )
+
+from tests.support.image_pin_support import assert_pinned, from_images
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -175,10 +176,8 @@ def test_better_auth_broker_owns_same_origin_sessions_and_jwks() -> None:
     assert "coreOAuthCallbackUrl(context.req.url, config.baseURL)" in server
     assert "REGISTERED_CALLBACK_PREFIX" in oauth_callback
     assert "WORKDIR /app" in dockerfile
-    assert (
-        "FROM node:26.7.0-alpine3.24@"
-        "sha256:aadf416b2cdce311a8811ba3f0608a61b77dbf997500e2eafe781b51f6a0b019" in dockerfile
-    )
+    ((base, _stage),) = from_images(dockerfile)
+    assert_pinned(base, "node", r"26\.\d+\.\d+-alpine3\.\d+")
     assert "COPY dev/install/install_npm.sh /usr/local/src/install_npm.sh" in dockerfile
     assert "RUN npm ci --omit=dev" in dockerfile
     assert 'app.on(["GET", "POST"], "/api/auth/*"' in server

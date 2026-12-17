@@ -7,10 +7,10 @@ from typing import Any
 import yaml
 
 from tests.support.jupyterhub_profile_test_support import (
-    CUSTOM_PROFILE_IMAGES,
     REPO_ROOT,
     _load_yaml,
     _profile,
+    custom_profile_image,
 )
 
 
@@ -188,7 +188,7 @@ def test_yolo_profile_uses_public_data_and_personal_exports() -> None:
     """Keep private CVAT exports in the user home instead of the backend volume."""
     override = _profile("YOLO")["kubespawner_override"]
 
-    assert override["image_spec"] == CUSTOM_PROFILE_IMAGES["YOLO"]
+    assert override["image_spec"] == custom_profile_image("YOLO")
     assert override["image_pull_secrets"] == ["gitlab-registry-push"]
     assert override["extra_resource_limits"]["nvidia.com/gpu"] == "1"
     assert override["extra_resource_guarantees"]["nvidia.com/gpu"] == "1"
@@ -218,7 +218,7 @@ def test_sam3_profile_mounts_data_without_a_shared_hf_token() -> None:
     """Keep shared data available without exposing the operator's provider token."""
     override = _profile("SAM3")["kubespawner_override"]
 
-    assert override["image_spec"] == CUSTOM_PROFILE_IMAGES["SAM3"]
+    assert override["image_spec"] == custom_profile_image("SAM3")
     assert override["image_pull_secrets"] == ["gitlab-registry-push"]
     assert override["extra_resource_limits"]["nvidia.com/gpu"] == "1"
     assert override["extra_resource_guarantees"]["nvidia.com/gpu"] == "1"

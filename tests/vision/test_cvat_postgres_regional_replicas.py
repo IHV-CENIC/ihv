@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents
 
 
@@ -46,8 +47,8 @@ def test_regions_keep_source_as_only_writer_with_independent_storage():
             assert int(parameters[name]) >= minimum
         assert parameters["max_slot_wal_keep_size"] == "1GB"
         assert spec["postgresUID"] == spec["postgresGID"] == 1001
-        assert spec["imageName"].endswith(
-            "@sha256:a5e79f8a455d7a0d3124a03fb50f7061a5e5e33bfa9352e0ad5c3f4399f2df92"
+        assert_pinned(
+            spec["imageName"], OUR_REGISTRY + "ihv-cvat-postgres", r"18\.\d+-ihv\.\d+"
         )
     assert seen == {"east", "pacific"}
 
