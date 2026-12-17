@@ -707,7 +707,11 @@ done.
   saw little difference between the prior and control rows, and asked for more detail than the
   native dense arm. Two native arms train next: `dense30k` with 30,000 steps, the default
   threshold and splitting until step 15,000, and `fine12k` with 12,000 steps, threshold 0.0004
-  and splitting until step 9,000. Next: publish both as SPZ next to the native dense arm.
+  and splitting until step 9,000. `dense30k` exports 3,027,947 Gaussians. Its held-out LPIPS
+  improves from 0.723 to 0.595, and PSNR and SSIM fall from 10.81 to 9.75 and 0.164 to 0.120.
+  It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016nativedense30kspz)
+  as SPZ. Next: publish `fine12k` the same way when it trains.
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate

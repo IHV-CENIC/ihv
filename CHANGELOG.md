@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- The native dense 30k arm of the checked drone patch x004-y016 trained 30,000 steps with
+  splitting until step 15,000. It exports 3,027,947 Gaussians, and its held-out LPIPS improves
+  from 0.723 to 0.595 against the native dense 12k arm. The SPZ row
+  `pdetailx004y016nativedense30kspz` is in the viewer and loads in about 9 seconds.
+  [Record](tmp/tasks/splat/drone-detail-1215/README.md#result-of-native-dense30k),
+  [release](tmp/tasks/splat/viewer-release-1217-dense30k/README.md)
 - The sensor ingestion, sensor reconciliation, frontend, Better Auth, and field capture API and
   STT manifests now name their image digests, so `sensors/config/runtime-images.env` and the
   render steps are gone. `map/scripts/map_stack_images.py` checks the pins before the deploy
