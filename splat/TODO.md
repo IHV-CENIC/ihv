@@ -601,13 +601,16 @@ done.
       place. [Record](../tmp/tasks/splat/central-hole-1217/README.md),
       [release](../tmp/tasks/splat/viewer-release-1217-holerepair/README.md)
 
-<!-- working-on: Repair the seed-point holes of x002-y020 and x003-y008 -->
+<!-- working-on: Repair the holes under the drone flight paths -->
 
-- [/] Repair the seed-point holes of x002-y020 and x003-y008, the next tiles by seed-hole cells
-  (18 and 13), with the same view rule. Their inputs and caches passed on December 17: 13,509
-  of 14,824 and 1,094 of 1,243 target points are now seeds. Next: train both, compose the
-  cohort with all four repairs, and publish it next to the hole repair row.
-  [Record](../tmp/tasks/splat/central-hole-1217/README.md#more-tiles)
+- [/] Repair the holes under the drone flight paths in the hole repair row. In ten tiles, 18
+  low-opacity parts (13.7 m²) remain within 10 m of a camera. They are seed gaps in the deep
+  vine shadows, where the parent model has few points. The size cap is not the cause. x002-y020
+  and x003-y008 get the coverage repair with the same view rule. Their inputs and caches passed
+  on December 17, and both now train. The other eight tiles get a new seed fill step. It adds
+  ground seeds in the seed gaps that at least six training cameras see. Next: train all ten,
+  compose the cohort with all repairs, and publish it next to the hole repair row.
+  [Record](../tmp/tasks/splat/central-hole-1217/README.md#holes-under-the-flight-paths)
 
 <!-- working-on: Raise the detail of the P July 24 drone splats -->
 
