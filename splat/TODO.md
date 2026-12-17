@@ -498,8 +498,9 @@ done.
   17 our review approved it in place of the November 19 composition of the `drone-crossgrid`
   set. `ingestion/config/approved_splats.json` holds its record, with the composed PLY
   (768,358,418 bytes, `089c8c1f…`) as source. Next: read the publication report, then add the
-  published row to the catalog and mark the November 19 row as an experiment. Wait: a Dagster
-  image rollout that carries the approval.
+  published row to the catalog and mark the November 19 row as an experiment. The Dagster image
+  with the record runs from 16:41 UTC on December 17. Wait: the next run of
+  `map_splat_workflow_job`, which the splat sensors start (the last one at 03:24 UTC).
   [Record](../tmp/tasks/splat/publish-approval-1217/README.md)
 
 - [WAIT] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
