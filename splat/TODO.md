@@ -319,11 +319,13 @@ done.
   632 to 680 seconds, runs as `crossing632v1`. Only 42 positions from 664.2 to 676.0 seconds
   pass the timed GPS check in that solve. Its split arm has 746,860 Gaussians and held-out
   LPIPS 0.499. It is
-  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossing632v1da350split6k12k)
-  for review. The two sections do not touch. From 640 to 668 seconds COLMAP registers every
-  capture, but its camera jumps across the repeated vine rows, as on B North. An OpenSfM run
-  with a 1 m GPS prior now poses 592 to 680 seconds as one walk. Next: score it against the
-  held-out GPS and both sections, then join the sections in its frame.
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossing632v1da350split6k12k),
+  and our December 17 review found it good. The two sections do not touch. From 640 to 668
+  seconds COLMAP registers every capture, but its camera jumps across the repeated vine rows,
+  as on B North. An OpenSfM run with a 1 m GPS prior poses 592 to 680 seconds as one walk
+  without jumps, and both sections fit it. But its path bends up to 3 m sideways where the GPS
+  stays straight. A run with a 0.3 m prior tests a straighter path. Next: join the sections in
+  a frame that follows the GPS.
   [OpenSfM record](../tmp/tasks/splat/p-crossing-sfm-1217/README.md)
   [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md#result-of-crossing632v1)
 
@@ -614,18 +616,18 @@ done.
       place. [Record](../tmp/tasks/splat/central-hole-1217/README.md),
       [release](../tmp/tasks/splat/viewer-release-1217-holerepair/README.md)
 
-- [WAIT] Repair the holes under the drone flight paths in the hole repair row. In ten tiles, 18
-  low-opacity parts (13.7 m²) remained within 10 m of a camera. They were seed gaps in the deep
-  vine shadows, where the parent model has few points. The size cap is not the cause. x002-y020
-  and x003-y008 got the coverage repair with the same view rule. The other eight tiles got a
-  new seed fill step, which adds ground seeds in the seed gaps that at least six training
-  cameras see. The cohort with all 12 repairs closes 17 of the 18 parts. One part of 0.51 m²
-  stays in x003-y011, where training faded 15 seeds that 20 to 22 cameras see. The held-out
-  scores of the filled tiles stay level. The row is
-  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100holefillcap1m4kspz)
-  for review next to the hole repair row. Wait: our review of the flight-path hole repair row.
-  [Record](../tmp/tasks/splat/central-hole-1217/README.md#final-cohort-and-viewer-row),
-  [release](../tmp/tasks/splat/viewer-release-1217-holefill/README.md)
+- [x] Repair the holes under the drone flight paths in the hole repair row. In ten tiles, 18
+      low-opacity parts (13.7 m²) remained within 10 m of a camera. They were seed gaps in the
+      deep vine shadows, where the parent model has few points. The size cap is not the cause.
+      x002-y020 and x003-y008 got the coverage repair with the same view rule. The other eight
+      tiles got a new seed fill step, which adds ground seeds in the seed gaps that at least
+      six training cameras see. The cohort with all 12 repairs closes 17 of the 18 parts. One
+      part of 0.51 m² stays in x003-y011, where training faded 15 seeds that 20 to 22 cameras
+      see. The held-out scores of the filled tiles stay level. The row is
+      [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100holefillcap1m4kspz)
+      next to the hole repair row. Done December 17: our review found the row good.
+      [Record](../tmp/tasks/splat/central-hole-1217/README.md#final-cohort-and-viewer-row),
+      [release](../tmp/tasks/splat/viewer-release-1217-holefill/README.md)
 
   - [x] Port the seed fill into `ingestion/workflows/splat_seed_fill.py`, with its policy as
         parameters, a CLI that reads the training geometry, and a check in the `colmap-runner`
