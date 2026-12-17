@@ -311,8 +311,13 @@ done.
   only `input/images_2`. On December 17 our review chose the split arm as the recipe for i360
   videos: DA3 0.50 sky masks, 640 px, 12,000 steps with splitting until step 6,000, and no 1280
   px arm. `run_all.sh` now runs one section from extraction to that arm, and the next section,
-  632 to 680 seconds, runs as `crossing632v1`. Next: publish each section to the viewer, then
-  join the sections. [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md)
+  632 to 680 seconds, runs as `crossing632v1`. Only 42 positions from 664.2 to 676.0 seconds
+  pass the timed GPS check in that solve. Its split arm has 746,860 Gaussians and held-out
+  LPIPS 0.499. It is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossing632v1da350split6k12k)
+  for review. The two sections do not touch, because 640 to 664 seconds fails the GPS check.
+  Next: find why that part fails, then join the sections.
+  [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md#result-of-crossing632v1)
 
 - [SKIP] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches
   produced 2,260 of 2,261 requested captures at 2 fps and 9,040 views. MediaSDK skipped the
@@ -601,16 +606,18 @@ done.
       place. [Record](../tmp/tasks/splat/central-hole-1217/README.md),
       [release](../tmp/tasks/splat/viewer-release-1217-holerepair/README.md)
 
-<!-- working-on: Repair the holes under the drone flight paths -->
-
-- [/] Repair the holes under the drone flight paths in the hole repair row. In ten tiles, 18
-  low-opacity parts (13.7 m²) remain within 10 m of a camera. They are seed gaps in the deep
+- [WAIT] Repair the holes under the drone flight paths in the hole repair row. In ten tiles, 18
+  low-opacity parts (13.7 m²) remained within 10 m of a camera. They were seed gaps in the deep
   vine shadows, where the parent model has few points. The size cap is not the cause. x002-y020
-  and x003-y008 get the coverage repair with the same view rule. Their inputs and caches passed
-  on December 17, and both now train. The other eight tiles get a new seed fill step. It adds
-  ground seeds in the seed gaps that at least six training cameras see. Next: train all ten,
-  compose the cohort with all repairs, and publish it next to the hole repair row.
-  [Record](../tmp/tasks/splat/central-hole-1217/README.md#holes-under-the-flight-paths)
+  and x003-y008 got the coverage repair with the same view rule. The other eight tiles got a
+  new seed fill step, which adds ground seeds in the seed gaps that at least six training
+  cameras see. The cohort with all 12 repairs closes 17 of the 18 parts. One part of 0.51 m²
+  stays in x003-y011, where training faded 15 seeds that 20 to 22 cameras see. The held-out
+  scores of the filled tiles stay level. The row is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100holefillcap1m4kspz)
+  for review next to the hole repair row. Wait: our review of the flight-path hole repair row.
+  [Record](../tmp/tasks/splat/central-hole-1217/README.md#final-cohort-and-viewer-row),
+  [release](../tmp/tasks/splat/viewer-release-1217-holefill/README.md)
 
   - [x] Port the seed fill into `ingestion/workflows/splat_seed_fill.py`, with its policy as
         parameters, a CLI that reads the training geometry, and a check in the `colmap-runner`

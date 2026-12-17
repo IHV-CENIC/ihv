@@ -2,6 +2,20 @@
 
 ## 2026-12-17
 
+- The flight-path hole repair of the stitched P July 24 drone cohort closes 17 of the 18 small
+  holes under the drone flight paths. Two tiles got coverage repairs and eight got the new seed
+  fill, and the held-out scores of the filled tiles stay level. One part of 0.51 m² stays in
+  x003-y011, where training faded the added seeds. The SPZ row
+  `stitchedfull100holefillcap1m4kspz` is in the viewer next to the hole repair row, with two
+  views of former holes.
+  [Record](tmp/tasks/splat/central-hole-1217/README.md#final-cohort-and-viewer-row),
+  [release](tmp/tasks/splat/viewer-release-1217-holefill/README.md)
+- The second P July 24 i360 section, `crossing632v1`, trained with the split recipe on 42
+  positions from 664.2 to 676.0 seconds. It has 746,860 Gaussians and held-out LPIPS 0.499, and
+  its row `pi360crossing632v1da350split6k12k` is in the viewer. The section watch now reads
+  only a NotFound error as a deleted Job, after one short `kubectl` failure stopped the section
+  after its train passed.
+  [Record](tmp/tasks/splat/p-crossing-expand-1215/README.md#result-of-crossing632v1)
 - The native fine 12k arm of the checked drone patch x004-y016 trained 12,000 steps with half
   the densify threshold. It exports 3,469,336 Gaussians, but its held-out scores stay near the
   native dense 12k arm (LPIPS 0.714 against 0.723). The SPZ row

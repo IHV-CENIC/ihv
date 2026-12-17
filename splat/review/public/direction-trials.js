@@ -691,6 +691,36 @@ export const directionTrials = {
       "Capture interval": "608.0–617.9 seconds",
     },
   },
+  pi360crossing632v1da350split6k12k: {
+    bytes: 185222873,
+    label: "i360 · walk after the lane crossing · DA3 0.50 · 640 px · 12k · split to 6k",
+    steps: "12,000",
+    psnr: "12.14",
+    ssim: "0.317",
+    size: "176.6",
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-17",
+    splatCreatedAt: "2026-12-17T11:13:18Z",
+    file: "data/experiments/pi360crossing632v1da350split6k12k-0cf8d40194da77abff8bfc23e9642c4eaef5be983e581c3142f37c2546157be3.ply",
+    parameters:
+      "Ground-only walk after the lane crossing · DA3 Metric Large 0.50 · 640 px · 12k · split to 6k",
+    publication: "experiment",
+    description:
+      "The recipe of the flagged lane-crossing splat on a later part of the same walk: 42 camera positions from 664.2 to 676.0 seconds, 145 training views and 14 held-out views, against 36 positions, 128 and 16 in the flagged splat. 746,860 Gaussians. Held-out LPIPS 0.499. This part starts 46 seconds after the end of the flagged section and shares none of its captures.",
+    warning: "Later section of the same walk · compare with the flagged lane-crossing splat",
+    cameraFrame: "pi360crossing632v1",
+    overview: {
+      p: [3.9434104323387147, -4.688130149245262, 2.998654696941376],
+      target: [0.1348838210105896, -0.1655047982931137, -0.23859292268753052],
+    },
+    source: "i360",
+    generation: {
+      "Sky mask": "DA3 Metric Large 0.50",
+      Training: "12,000 steps at 640 px, splitting until step 6,000",
+      "Capture interval": "664.2–676.0 seconds",
+    },
+  },
   pi360crossing592v1da350split6k12k: {
     bytes: 276665682,
     label: "i360 · walk after the lane crossing · DA3 0.50 · 640 px · 12k · split to 6k",
@@ -3737,6 +3767,67 @@ export const directionTrials = {
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x003-y018 and x003-y019 · size cap 1 m",
     reviewViews: [
+      {
+        p: [-0.455363, 0.001014, 0.167952],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Central hole",
+      },
+      {
+        p: [-0.536494, 0.004592, 0.095598],
+        f: [-0.871949, 0.045352, -0.487491],
+        label: "Central hole close",
+      },
+      {
+        p: [0.3192307651042938, 0.0887860506772995, -0.06351616233587265],
+        f: [-0.920924961566925, 0.013258159160614014, -0.3895144760608673],
+        label: "Held-out 1",
+      },
+    ],
+    publication: "experiment",
+    source: "drone",
+    generation: {
+      Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
+    },
+  },
+  stitchedfull100holefillcap1m4kspz: {
+    bytes: 60737760,
+    label:
+      "Stitched 100 patches · far-camera tiles held · central rows repaired · flight-path holes repaired · size cap 1 m · 4k each · SPZ",
+    steps: "100 × 4,000",
+    psnr: null,
+    ssim: null,
+    size: "57.9",
+    description:
+      "The hole repair cohort with repairs of the small holes under the drone flight paths. Tiles x002-y020 and x003-y008 get coverage repairs with 24 more training views. Tiles x003-y007, x003-y010, x003-y011, x004-y009, x004-y012, x004-y014, x005-y010 and x005-y011 get a seed fill, which adds ground seed points in seed gaps wider than 0.45 m that at least 6 training cameras see. The cap dropped 2,240 Gaussians and kept 3,098,213. Look at the ground between the vine rows under the flight paths.",
+    warning: "Flight-path hole repair trial · compare with the hole tile repair row",
+    overview: {
+      target: [0.1385544922798246, 0.22085406684364267, -0.11635085101960813],
+      p: [1.9034955677834802, -2.250063438861475, 2.142773725625071],
+    },
+    transform: [
+      0.0007084668248782071, 0.010850440086582234, -0.00025775485575713596, 0,
+      -0.010635420204802163, 0.000745555771930558, 0.0021523002900053216, 0,
+      0.0021647920697986114, 0.00011184542261720182, 0.010658404138336406, 0,
+      -1.4901506638007045e-8, 5.219474045678463e-10, 2.4757903127788083e-9, 1,
+    ],
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-17",
+    splatCreatedAt: "2026-12-17T15:21:20Z",
+    file: "data/experiments/stitchedfull100holefillcap1m4kspz-839229e45fac86abb6196b89016dd082d1a11d71cd836b2a8f03bffb53069fbc.spz",
+    parameters:
+      "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x002-y020, x003-y008, x003-y018 and x003-y019 · seed fill of 8 tiles · size cap 1 m",
+    reviewViews: [
+      {
+        p: [1.103687, -0.086245, -0.206834],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Flight-path hole x003-y007",
+      },
+      {
+        p: [0.572234, -0.035615, -0.018177],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Flight-path holes x003-y010 and x003-y011",
+      },
       {
         p: [-0.455363, 0.001014, 0.167952],
         f: [-0.787477, 0.036802, -0.615244],
