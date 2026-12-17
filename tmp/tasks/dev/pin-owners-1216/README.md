@@ -309,3 +309,32 @@ Our decisions for the list:
 2. A drift report compares the node rules of each live consumer with the list, in the weekly node
    review Job. The scheduler reads node rules only from a Pod spec, so the manifests keep their
    written lists.
+
+## Node exclusion registry in a ConfigMap (December 17)
+
+Decision 1 is live. Times are UTC.
+
+- 6220168ea gives Dagster the registry from ConfigMap `ihv-node-exclusions`. The daemon, the
+  webserver, and each run and step Pod mount it without `subPath`, and
+  `IHV_NODE_EXCLUSIONS_PATH` names the file. `load_manifest` reads that file, or the repository
+  file in a checkout, and it reads a `.gz` path as gzip. The Dagster image no longer carries the
+  registry. The weekly review reads the same ConfigMap.
+- At 18:08, `make cluster-nodes-deploy` published the ConfigMap in `ihv-cenic` and
+  `nrp-thingsboard`. Each copy holds 8,967 gzip bytes, and each unpacks to the repository file
+  (SHA-256 `663c433e22d7`). The review CronJob now names `ihv-node-exclusions`. A standalone
+  review Job at 18:10 succeeded with 0 due records.
+- A push without a build carried 6220168ea to `main`, so 74065a882 started the build. Pipeline
+  98399 built `ihv-map-dagster@sha256:3285c4b79184`. It also carries the 60 s webserver
+  connection recycle of 71ad589bd. 557d9197f moved the 3 Dagster pins.
+- The live diff of `dagster.yaml` held only the images, the variable, the mounts, and the
+  recycle. The daemon and the webserver rolled out from 18:23:52 to 18:24:28, with no run active.
+- In the new daemon, the image has no registry copy, and the mounted file links to
+  `..data/cluster-node-exclusions.json.gz`. `load_manifest()` reads 36 profiles and 62 nodes,
+  and a placed Job excludes the 15 `dagster-runs` hosts. The run launcher carries the variable,
+  the mount, and the volume. A manual `map-dagster-run-pod-health` Job passed at 18:25.
+
+The old ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard` has no user. Its
+removal waits for our OK.
+
+a0a61da50 is a separate repair. The scan for unmarked hostname lists read the Pod records of the
+December 17 qualification under `tmp/`, and it skips `tmp/` now.

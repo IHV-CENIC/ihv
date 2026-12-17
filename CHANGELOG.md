@@ -6,8 +6,9 @@
   node exclusion registry from ConfigMap `ihv-node-exclusions`, not from the Dagster image. A
   registry change for those Jobs thus needs no Dagster build or restart. The new
   `k8s/nodes/publish_node_exclusions.sh` publishes the registry in `ihv-cenic` and
-  `nrp-thingsboard`, and `make cluster-nodes-deploy` runs it.
-  [Published registry](k8s/config/README.md#published-registry)
+  `nrp-thingsboard`, and `make cluster-nodes-deploy` runs it. Dagster runs on it since 18:24
+  UTC. [Published registry](k8s/config/README.md#published-registry),
+  [rollout](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-registry-in-a-configmap-december-17)
 - The scan for unmarked node exclusion lists skips the task records under `tmp/`, as our other
   manifest scans do. The Pod records of the December 17 qualification made it fail.
 - The two reviewed P July 24 i360 sections are joined in one splat,
