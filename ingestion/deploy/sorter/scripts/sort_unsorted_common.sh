@@ -13,7 +13,7 @@ SORT_UNSORTED_REPO_ROOT="$(cd "${SORT_UNSORTED_COMMON_DIR}/../../../.." && pwd)"
 source "${SORT_UNSORTED_REPO_ROOT}/k8s/jobs/manifest_rendering.sh"
 
 # The sorter image that each launcher uses when the caller sets no SORTER_IMAGE.
-SORT_UNSORTED_DEFAULT_IMAGE="gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sort-unsorted@sha256:8e7d7062ddfc8ccc8c281ecf19c24345ca073416505076f09939fda6b1df2aad"
+SORT_UNSORTED_DEFAULT_IMAGE="gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sort-unsorted@sha256:add6150d354e8144a1bded466ec0a3140daacd843095482bd4ba00b4cfe317c9"
 
 # sort_unsorted_require_cmd fails fast when one required local CLI dependency is unavailable.
 # Args:

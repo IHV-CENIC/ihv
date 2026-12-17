@@ -417,8 +417,13 @@ done.
     our other images. The two sensor ingestion manifests sit in the sensor image build context,
     so they must move out first, as the Dagster files did. Wait: our choice between the sensor
     images only and the whole map stack.
-  - [ ] Build the images that changed, deploy them, and verify each one. Check that s3-mirror
-        passes `pip check` with its unlocked boto3 dependencies.
+  - [/] Build the images that changed, deploy them, and verify each one. Check that s3-mirror
+    passes `pip check` with its unlocked boto3 dependencies.
+    [Deploy](tmp/tasks/dev/pin-owners-1216/README.md#deploy-of-pipeline-98265) Each changed
+    build runs and passes its check. Next: check the first sorter run on its new build, at
+    01:00 PT on December 17.
+  - [WAIT] Decide whether to roll out the builds with no source change, the databases, and the
+    stateful consumers of the operations image. Wait: our decision.
 
 - [x] Carry out our December 16 decisions on the seventh simplify/docs pass.
       [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)

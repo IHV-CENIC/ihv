@@ -155,3 +155,54 @@ the work for the sensor images:
 
 Open item: `tests/splat/images/test_gsplat_extension.py` repeats the gsplat extension SHA-256.
 That is an extension hash, not a package version, so slice 7 left it.
+
+## Deploy of pipeline 98265
+
+Pipeline 98265 built each image from commit 881ea3f5 on December 16. We deployed each build
+whose sources changed since its running build, and we checked each one.
+
+| Image | Build | Check |
+| --- | --- | --- |
+| s3-mirror | `b2b294c63075` | `pip check` finds no broken requirements. boto3 is 1.44.19. |
+| Influx runtime | `eab07485eb13` | The bridge runs forward cycles with no gaps in 168 hours. |
+| Influx public API | `139a23b8c363` | 2 of 2 replicas are ready. |
+| operations | `5cb177484e4b` | 2 autoscaler runs pass, and TiTiler rolled out. |
+| Dagster | `4296609dcaa2` | The verifier Job passes, and the webserver answers 200. |
+| collectors | `b260a2566bbd` | A PurpleAir cycle passes. The Weather.gov image passes its entry check. |
+| CVAT launcher | `85dca999567d` | It answers 200 and has zstandard 0.26.0. |
+| CVAT SAM3 and YOLO26 shims | `b8297f16472d`, `d38447de7320` | They keep 0 replicas with new templates. |
+| sensor notebook | `bc7b24e1b4f0` | Hub revision 64 answers 200. |
+| field capture API and worker | `d9dc9ad2568d` | The schema Job passes, and `/healthz` answers 200. The worker keeps 0 replicas. |
+| field capture STT | `1bb5db0272ad` | Its server module imports. It keeps 0 replicas. |
+| sensor ingestion | `f34d1773fbdd` | The migration passes, and both Pods accept ChirpStack uplinks. |
+| alert audit API | `f34d1773fbdd` | Its schema check passes, and `/readyz` answers 200. |
+| sorter | `add6150d354e` | The image has ExifTool 13.68, AWS CLI 2.36.25, and rclone 1.75.0. |
+
+The sensor reconciliation build `d66b04b37cc4` is in its Job manifests. Both Job modules import.
+
+Better Auth and the map frontend keep their running builds. Since those builds, their only input
+change moves the npm 12.0.2 pin into `dev/install/install_npm.sh`. The 11 Better Auth source
+files in the running Pod match our files, and the Pod has npm 12.0.2.
+
+We did not deploy the builds below. Their source changes do not reach the image, or the
+workload is a database or our CI runner.
+
+- No change: alert-audit-backup, failure-runtime, and the CVAT gateway.
+- Folder rename only: the CVAT server, semantic frontend, and CVAT Postgres images.
+- Source list order only: postgres-tls and influx-restore.
+- Databases: alert-audit-postgres, map-postgis, and timescaledb-spilo.
+- CI: gitlab-runner.
+- Stateful consumers of the operations image: the ThingsBoard ZooKeeper StatefulSet and the
+  CVAT ClickHouse and Redis release.
+- No workload: splat-compositor and both COLMAP runners.
+
+Notes:
+
+- The first cvat-sam3 build failed on a registry blob upload. The retry passed.
+- The JupyterHub upgrade took over one init image field from an earlier `kubectl patch`. It
+  uses `--force-conflicts`, as `vision/scripts/deploy_cvat.sh` does.
+- We checked the Weather.gov image after we applied its CronJob, then added its fixture entry.
+- The map deploy also applied the December 12 `ry-gpu-06` node exclusion to Better Auth and the
+  field capture API.
+- The last step of `map/scripts/deploy_map_stack.sh` checks the CILogon callback. It fails, as
+  before, because CILogon has not registered the map callback. `map/TODO.md` tracks it.

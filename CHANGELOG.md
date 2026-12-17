@@ -2,6 +2,11 @@
 
 ## 2026-12-17
 
+- We deployed the rest of pipeline 98265: the field capture API, worker, and STT, the sensor
+  ingestion build for its API and the alert audit API, and the sorter. The schema Job and the
+  sensor migration passed, and each service answers its health check. Better Auth and the map
+  frontend keep their running builds, because their only input change moves the npm pin into a
+  shared installer. [Deploy](tmp/tasks/dev/pin-owners-1216/README.md#deploy-of-pipeline-98265)
 - We deployed the Dagster, operations, collector, CVAT shim and launcher, sensor notebook, and
   sensor reconciliation builds of pipeline 98265. Stateful consumers of the operations image
   stay on their builds for now.
