@@ -115,8 +115,8 @@ def admit_ground_patch(
     destination.mkdir(parents=True)
     rejected = sorted(registered_names & set(rejected_views))
     if rejected:
-        listing = destination / "rejected-views.txt"
-        listing.write_text("".join(f"{view}\n" for view in rejected))
+        rejected_list = destination / "rejected-views.txt"
+        rejected_list.write_text("".join(f"{view}\n" for view in rejected))
         staged = destination / "rejection-input"
         _copy_model(candidate, staged)
         (destination / "rejected").mkdir()
@@ -128,7 +128,7 @@ def admit_ground_patch(
             "--output_path",
             str(destination / "rejected"),
             "--image_names_path",
-            str(listing),
+            str(rejected_list),
         )
         candidate = destination / "rejected"
     rows = [
