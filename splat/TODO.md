@@ -582,7 +582,7 @@ done.
     [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
-- [/] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
+- [WAIT] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
   training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000 and
   uses a densification threshold of 0.0016, twice the Splatfacto default. The 8k continuation
   kept that schedule, so it added steps but no new Gaussians. Compare these changes on the
@@ -659,11 +659,21 @@ done.
   mostly scores pixels outside the support. No drone run has used DA3 or SegFormer: the drone
   loss mask is the support of the retained geometry. With the gimbal at -35 degrees, the frame
   tops show far terrain more than sky. A DA3 depth prior or a far-field mask is a candidate for
-  more detail, and it needs a depth loss in the trainer. The trainer runtime now has an opt-in
-  DA3 depth prior, `runtime/depth_prior.py`. Next: build the runtime image, write the DA3
-  priors of x004-y016, and train the middle arm with and without the prior on the new image.
+  more detail, and it needs a depth loss in the trainer. The trainer runtime has an opt-in DA3
+  depth prior, `runtime/depth_prior.py`. On December 17 the middle arm with the prior gains
+  0.93 dB of held-out PSNR over its control on the same image, with LPIPS 0.619 against 0.632,
+  but inside the support its PSNR is 14.58 against 14.50 and the sharpness ratio stays at
+  0.131. The renders show the gain at the tile edges: the control has a dark band of large
+  Gaussians beyond the trained tile, and the prior has a clean edge. Core ownership and the 1 m
+  size cap already drop that debris in a cohort, so we keep the middle profile without the
+  prior. Both arms are
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016mid12kda3depth)
+  for review next to
+  [the control](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pdetailx004y016mid12kdepthoff).
   [Detail record](../tmp/tasks/splat/drone-detail-1215/README.md),
-  [Depth prior](../tmp/tasks/splat/drone-depth-prior-1216/README.md)
+  [Depth prior](../tmp/tasks/splat/drone-depth-prior-1216/README.md) Wait: our review in the
+  viewer of the middle block, the size cap rows and the depth prior rows, which chooses the
+  next detail step.
 
 - [WAIT] Qualify a combined P July 24 drone and i360 patch at the lane crossing. Three shorter
   windows and two lane-facing solves failed. Each direct reprojection trial left a candidate

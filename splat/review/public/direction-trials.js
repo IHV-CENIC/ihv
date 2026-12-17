@@ -988,6 +988,68 @@ export const directionTrials = {
     reviewUp: [0.19903206922318306, 0.010283124281175874, 0.9799390250294944],
     cameraFrame: "p-jul24-checked-metric",
   },
+  pdetailx004y016mid12kda3depth: {
+    bytes: 189076793,
+    label: "Drone · checked x004-y016 patch · detail · mid 12k · DA3 depth prior",
+    parameters:
+      "x004-y016 · 12,000 steps · densify threshold 0.0012 · split until 6,000 · DA3 depth prior",
+    description:
+      "The mid 12k recipe with a DA3 Metric Large depth prior on each of the 64 training views. The trainer adds a loss on the correlation of the rendered depth and the prior. It exports 762,400 Gaussians. Held-out PSNR is 11.58, SSIM 0.169 and LPIPS 0.619. Its control on the same trainer image, without the prior, has PSNR 10.65 and LPIPS 0.632. Inside the trained support, PSNR is 14.58 against 14.50 and the sharpness ratio is the same, so the gain lies outside the support, in the far terrain. Compare it with the control in the same viewer frame.",
+    steps: "12,000",
+    warning: "Depth prior trial for review.",
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-17",
+    size: "180.3",
+    psnr: "11.58",
+    ssim: "0.169",
+    splatCreatedAt: "2026-12-17T01:42:31Z",
+    file: "data/experiments/pdetailx004y016mid12kda3depth-5feaf0a8532dfb0754e77418c74394b9fbdcd3a4f570b1307be3d383737aa33f.ply",
+    publication: "experiment",
+    transform: [
+      0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
+      -0.01407981093949279, 0.20552381061098554, -0.04568047305829117, 0.0,
+      -0.04084610676679203, 0.04224613054607096, 0.20266189234675835, 0.0, -0.1556191652555185,
+      0.11858864339398464, 0.03932054937598222, 1.0,
+    ],
+    overview: {
+      target: [-0.2582828685616564, 0.17789209469041328, -0.008136385593952543],
+      p: [0.08015715711129051, 0.3603576090976934, 0.2704952753682938],
+    },
+    reviewUp: [0.19903206922318306, 0.010283124281175874, 0.9799390250294944],
+    cameraFrame: "p-jul24-checked-metric",
+  },
+  pdetailx004y016mid12kdepthoff: {
+    bytes: 191685009,
+    label: "Drone · checked x004-y016 patch · detail · mid 12k · depth prior control",
+    parameters:
+      "x004-y016 · 12,000 steps · densify threshold 0.0012 · split until 6,000 · no depth prior",
+    description:
+      "The control of the DA3 depth prior trial: the mid 12k recipe on the same trainer image, without the prior. It exports 772,917 Gaussians. Held-out PSNR is 10.65, SSIM 0.158 and LPIPS 0.632. The earlier mid 12k trial on the older image has the same LPIPS and PSNR 11.03, so runs differ by about 0.4 dB outside the trained support. Compare it with the depth prior trial in the same viewer frame.",
+    steps: "12,000",
+    warning: "Depth prior trial for review.",
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-17",
+    size: "182.8",
+    psnr: "10.65",
+    ssim: "0.158",
+    splatCreatedAt: "2026-12-17T04:10:52Z",
+    file: "data/experiments/pdetailx004y016mid12kdepthoff-af35ae81b3456287a7b70f787365cca45aa2805e7dbb9814e8c174c8d668082f.ply",
+    publication: "experiment",
+    transform: [
+      0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
+      -0.01407981093949279, 0.20552381061098554, -0.04568047305829117, 0.0,
+      -0.04084610676679203, 0.04224613054607096, 0.20266189234675835, 0.0, -0.1556191652555185,
+      0.11858864339398464, 0.03932054937598222, 1.0,
+    ],
+    overview: {
+      target: [-0.2582828685616564, 0.17789209469041328, -0.008136385593952543],
+      p: [0.08015715711129051, 0.3603576090976934, 0.2704952753682938],
+    },
+    reviewUp: [0.19903206922318306, 0.010283124281175874, 0.9799390250294944],
+    cameraFrame: "p-jul24-checked-metric",
+  },
   pdetailx004y016nativesteps12k: {
     bytes: 45973105,
     label:

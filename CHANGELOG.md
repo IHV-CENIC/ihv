@@ -2,6 +2,14 @@
 
 ## 2026-12-17
 
+- The DA3 depth prior does not raise drone detail. On the P July 24 core x004-y016, the middle
+  arm with the prior gains 0.93 dB of held-out PSNR over its control on the same trainer image,
+  but inside the trained support its PSNR is 14.58 against 14.50 and the sharpness ratio stays
+  at 0.131. The gain comes from cleaner tile edges, which core ownership and the 1 m size cap
+  already give a cohort. So the drone profile stays without the prior. Both arms are in the
+  viewer, image `ihv-splat-review@sha256:3a287dde…`.
+  [Trial](tmp/tasks/splat/drone-depth-prior-1216/README.md#result),
+  [release](tmp/tasks/splat/viewer-release-1217-depthprior/README.md)
 - `python3 -m dev.tools.image_pins` now leaves out the SAM3 trial Jobs, so neither its report
   nor `update` changes a trial record. Nine trial manifests are back to the image text that
   their trials ran with.
