@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- The scan for unmarked node exclusion lists skips the task records under `tmp/`, as our other
+  manifest scans do. The Pod records of the December 17 qualification made it fail.
 - The two reviewed P July 24 i360 sections are joined in one splat,
   `pi360crossingjoineddop03r8`. They fit an OpenSfM run of 592 to 680 seconds with 0.24 m and
   0.10 m RMS. That run has a 0.3 m GPS prior. One cubic GPS offset straightens the bend of that

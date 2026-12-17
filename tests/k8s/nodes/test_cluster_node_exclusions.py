@@ -32,11 +32,23 @@ def _node_profiles(data: dict, node: str) -> set[str]:
 
 
 def test_checked_in_outputs_and_all_static_exclusions_are_managed():
-    """Keep outputs in sync and every hostname NotIn list marked in a registry target."""
+    """Keep outputs in sync and every hostname NotIn list marked in a registry target.
+
+    Task records under tmp/ keep Pods as the cluster rendered them, so the scan skips them.
+    """
     data = load_manifest(MANIFEST)
     assert sync(data, ROOT, write=False) == []
     files = subprocess.check_output(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.yaml", "*.yml"],
+        [
+            "git",
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "*.yaml",
+            "*.yml",
+            ":!tmp/**",
+        ],
         cwd=ROOT,
         text=True,
     ).splitlines()
