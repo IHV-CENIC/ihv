@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- The two ChirpStack archive deadman CronJobs no longer run on `prp-gpu-2.t2.ucsd.edu`. Both of
+  their failures on December 17 came from that node: a Pod start fault at 03:02 UTC and a
+  not-Ready period near 04:58 UTC. The node was already out of the email bridge and CVAT CephFS
+  health profiles for the same kind of fault. The `archive-deadman` profile now holds it, and
+  the registry sync wrote it into both CronJobs.
+  [Alert audit](tmp/tasks/dev/alert-audit-1217/README.md#at-0600-utc)
 - We deployed the s3-mirror, Influx runtime, and Influx public API builds of pipeline 98265.
   The s3-mirror build passes `pip check` with its unlocked boto3 dependencies.
 - The DA3 depth prior does not raise drone detail. On the P July 24 core x004-y016, the middle

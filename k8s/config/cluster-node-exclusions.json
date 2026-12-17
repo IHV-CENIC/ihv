@@ -125,7 +125,8 @@
       "k8s-chase-ci-07.calit2.optiputer.net",
       "ucm-fiona01.ucmerced.edu",
       "k8s-haosu-07.sdsc.optiputer.net",
-      "k8s-haosu-03.sdsc.optiputer.net"
+      "k8s-haosu-03.sdsc.optiputer.net",
+      "prp-gpu-2.t2.ucsd.edu"
     ],
     "cvat-tls-cephfs-health": [
       "prp-gpu-2.t2.ucsd.edu",
@@ -1143,7 +1144,8 @@
         "tmp/tasks/dev/alert-email-deadline-1208/failed-job-nodes.txt",
         "tmp/tasks/dev/alert-email-deadline-1208/prp-gpu-2-pods.txt",
         "tmp/tasks/dev/node-review-1209/README.md",
-        "tmp/tasks/dev/node-review-1216/README.md"
+        "tmp/tasks/dev/node-review-1216/README.md",
+        "tmp/tasks/dev/alert-audit-1217/README.md"
       ],
       "last_reviewed": "2026-12-16",
       "review_due": "2026-12-23"

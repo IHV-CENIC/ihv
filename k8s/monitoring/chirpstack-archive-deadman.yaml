@@ -108,6 +108,7 @@ spec:
                           - ucm-fiona01.ucmerced.edu
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-03.sdsc.optiputer.net
+                          - prp-gpu-2.t2.ucsd.edu
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

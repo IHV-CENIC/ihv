@@ -99,8 +99,21 @@ def test_december_3_probe_releases_keep_unprobed_holds():
     assert _node_profiles(data, patternlab) == {"reference-ingest"}
     assert patternlab not in bridge
     prp_gpu_2 = _node_profiles(data, "prp-gpu-2.t2.ucsd.edu")
-    assert "archive-deadman" not in prp_gpu_2
     assert {"cvat-tls-cephfs-health", "thingsboard-kafka", "core-services"} <= prp_gpu_2
+
+
+def test_december_17_deadman_faults_hold_prp_gpu_2_again():
+    """Hold prp-gpu-2 from the archive deadman Jobs after its two faults on December 17.
+
+    The December 3 probe released it. On December 17 a Pod start fault at 03:02 UTC and a
+    not-Ready period near 04:58 UTC each failed a deadman Job there, so both CronJobs avoid it.
+    """
+    data = load_manifest(MANIFEST)
+    node = "prp-gpu-2.t2.ucsd.edu"
+    assert "archive-deadman" in _node_profiles(data, node)
+    assert "tmp/tasks/dev/alert-audit-1217/README.md" in data["nodes"][node]["evidence"]
+    for name in ("chirpstack-archive-deadman.yaml", "chirpstack-archive-backup-deadman.yaml"):
+        assert node in (ROOT / "k8s/monitoring" / name).read_text()
 
 
 def test_december_9_review_releases_only_the_probed_profiles():
