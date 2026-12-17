@@ -838,9 +838,14 @@ done.
   shows straight central rows from the same top view, where the original far-hold SPZ shows a
   dark blurred patch,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100farholdcentral4kspz)
-  for review. Next, qualify the general selector of commit `40156541`, so that a new cohort
-  does not take the hole again. On December 17 new coverage repairs of x003-y018 and x003-y019
-  removed a hole that this cause left in the cap 1 m row.
+  for review. On December 17 new coverage repairs of x003-y018 and x003-y019 removed a hole
+  that this cause left in the cap 1 m row. A planning check of the general selector of commit
+  `40156541` on all 250 tiles gives three selected training views to 86% of the qualified core
+  points of the 100 tiles, against 70% on November 18, and to 92% with 88 views. The hole tiles
+  gain the most, but x003-y019 and x003-y020 stay near 71% even with 88 views. Next: train
+  x003-y019 from the maintained selection with 88 views and compare it with its December 17
+  repair. Then choose the selection rule for new cohorts.
+  [Selector record](../tmp/tasks/splat/selector-qualify-1217/README.md)
   [Hole record](../tmp/tasks/splat/central-hole-1217/README.md)
   [Central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/)
   [Release](../tmp/tasks/splat/viewer-release-1215-farholdcentral/README.md)
