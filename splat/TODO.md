@@ -12,56 +12,6 @@ done.
 
 ## Priority Tasks
 
-- [x] Turn the splat camera in place on left-drag. Verified look direction, scroll travel,
-      reload, and reset in the public viewer.
-
-- [x] Keep lateral pan responsive near the orbit point and scale scroll travel by speed. Verify
-      both controls in the public viewer.
-
-- [x] Show export hours and minutes in the Splat date column. Verify display and chronological
-      sorting on all 63 public catalog entries.
-
-- [x] Make viewer zoom move the camera and orbit target together. Verify travel past the old
-      target in both directions, lateral pan, and camera restore. Verified in the public
-      viewer.
-
-- [x] Scroll the viewer table to the active splat when opening a splat or reloading the page.
-      Restore the active row after the panel layout settles. Verified in the public viewer.
-
-- [x] Place the six checked P preview tiles in the published flight's metric viewer frame.
-      Restore the source-to-metre transform between inverse trainer normalization and the
-      published display transform. Set the overview above the terrain and give the tiles a
-      shared camera frame. The public viewer serves the updated catalog and the original PLY
-      byte ranges.
-      [Corrected P tile](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=puncappedbalancedx004y0164k)
-
-- [x] Compare PaGeR and DA3 Metric Large sky masks on the B North July 13 compact i360 patch.
-      Train and publish four DA3 trials and three PaGeR trials with fixed camera poses, initial
-      points, capture split, and trainer settings. Evaluate all seven on the same 19 held-out
-      views. Keep the earlier verified i360 training recipe and record the trade-offs for
-      review. [Results and settings](SKY_MASK_TRIALS.md)
-
-- [x] Compare raw DA3, raw PaGeR, and SegFormer on the adjacent 144-position i360 walk. Publish
-      all three matched 2k exports and compare the same 52 held-out views.
-      [Adjacent walk results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
-
-- [x] Train the adjacent walk with the DA3 0.90 cutoff from the compact pilot. Keep the
-      cameras, initial points, split, and training schedule fixed. The higher cutoff retains
-      more skyline foliage and leaves more sky opacity. Keep both controls.
-      [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
-
-- [x] Select PaGeR 0.95 on the 496 adjacent-walk training masks, train and publish the 2k
-      export, and score the same 52 held-out views. The higher cutoff preserves more protected
-      skyline and leaves more sky opacity.
-      [Matched results](SKY_MASK_TRIALS.md#adjacent-walk-transfer)
-
-- [x] Restore or replace the 43 absent Splat evidence folders that open items link. Done
-      December 14. We copied the folders back from a MacBook copy whose newest file is from
-      December 6 at 22:24 UTC. All 43 targets exist again, and the 26 records written since
-      December 12 stay unchanged. Notes written in the restored folders between December 7 and
-      12 are not in the copy.
-      [Search record](../tmp/tasks/splat/evidence-missing-1212/README.md)
-
 - [SKIP] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
   panorama, and calibration checks qualify reuse of 548 score maps per model. Run the pinned
   inference images on the remaining 173 views across 46 new positions. Both DA3 masks now cover
@@ -129,62 +79,6 @@ done.
   All trials are published. On December 15 we chose the DA3 0.50 sky masks for i360 splats and
   stopped the B North i360 work, so this comparison ends here. Blocker: our December 15 choice
   to expand the P lane-crossing splat in place of the B North i360 sections.
-
-- [x] Diagnose high floaters in the 190-position B North i360 DA3 boundary splat. The aligned
-      seeds and source observations identify distant treeline tracks with small triangulation
-      angles. The replay measures high-center growth at steps 500, 1,000, 1,500, and 1,999. The
-      qualified 10 m walking-corridor model retains the original poses and all 190 positions.
-      The 10 GiB retry exports 294,830 Gaussians with zero high centers above 6 m. On 71 common
-      holdout views, foreground PSNR stays at 14.07 dB and sky-edge opacity increases to
-      27.15%.
-      [Floater diagnosis and COLMAP validation](SKY_MASK_TRIALS.md#high-floaters-in-the-da3-boundary-trial)
-      [Corridor viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360corridor2k)
-
-- [x] Continue the B North i360 corridor splat to 4,000 steps. The run resumes the 2,000-step
-      checkpoint with the same COLMAP model, views, DA3 masks, and split cutoff. On 71 matched
-      views, sky-edge opacity falls from 27.15% to 13.45%. Fine-texture retention falls from
-      16.43% to 13.64%. The export has zero visible high centers above 6 m.
-      [4k viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=bnorthi360corridor4k)
-      [Comparison](SKY_MASK_TRIALS.md#corridor-continuation-to-4000-steps)
-
-- [x] Add a directional coverage screen and test it on the compact B North i360 input. Verify
-      all 252 RGB views. Apply the native per-image support check to recover 20 right-facing
-      views. The right-facing gap falls from 13 positions to one. The trial is held because 3
-      of 6 independent right-facing views pass.
-      [Native evidence](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/)
-
-- [x] Improve geometric matching on the compact B North i360 right side before retraining. Keep
-      the source frames, poses and reserved captures fixed for the first comparison. Local
-      calibrated pair counts are 139 of 300 on the right and 203 of 300 on the left. Of the 161
-      right-facing pairs that fail verification, 150 have tentative matches. Require the
-      directional coverage screen and independent checks on both sides.
-      [Match audit](../tmp/tasks/splat/bnorth-compact-input-qualification-20261205/evidence/match-pair-verification-audit.json)
-      Done December 14. Matching the saved descriptors along the fixed-pose epipolar lines
-      added 128 right-face pairs with 39,748 matches. A rig rotation correction did not help.
-      Fixed-pose triangulation with the new pairs passes the December 5 directional gate. The
-      right side has 62 of 63 supported views and 5 of 6 held-out views, and the left side
-      keeps 63 of 63 and 6 of 6. The geometry is in `001-colmap/checkpoints/right-guided-v1` on
-      the West scratch claim. [Record](../tmp/tasks/splat/bnorth-right-matching-1214/README.md)
-
-- [x] Retrain the compact B North i360 patch on the guided geometry in
-      `001-colmap/checkpoints/right-guided-v1`. Use the skyline control recipe in
-      [RECIPES.md](RECIPES.md#insta360-reference) with the new 228 training and 23 evaluation
-      views. Compare held-out sky opacity and protected foliage coverage with
-      `bnorthi360compactskysil2k`. On December 15 we asked for every result under review to be
-      in the viewer. Done December 15. On the 19 held-out views that both splits share, the
-      right face gains foreground: opacity rises from 0.860 to 0.927 and PSNR from 15.74 to
-      16.86 dB. Sky opacity rises a little, from 0.044 to 0.051 on the right face, and
-      protected skyline coverage does not change. The viewer row `bnorthi360compactguidedsil2k`
-      shares the control's camera frame.
-      [Comparison](../tmp/tasks/splat/bnorth-right-matching-1214/README.md#held-out-comparison-with-the-control)
-
-- [x] Test oblique side faces in the i360 extraction on the same compact window. With CPU SIFT,
-      32,768 features and pairs within five capture steps, the 45 degree right face at -20
-      degrees gives 241 of 300 calibrated pairs and a median of 551 inliers. The current 90
-      degree face gives 213 and 64. A level pitch is worse (102 at 90 degrees), and 8 fps does
-      not raise the calibrated fraction. This matcher does not reproduce the native side
-      ranking: the left face gets 149 here and 203 with the native preset.
-      [Result](../tmp/tasks/splat/bnorth-right-matching-1214/README.md#oblique-test-result)
 
 <!-- working-on: Move the i360 ground-patch steps into parameterized repo stages -->
 
@@ -266,21 +160,6 @@ done.
         and the variant. Give its trainer Job a scheduling wait apart from the run deadline.
         Set the sky loss `image_root` to the folder that `ns-train` reads, such as
         `input/images_2` at downscale factor 2.
-
-- [x] Separate the scheduling wait from the run deadline of Splat Jobs, so that time in the GPU
-      queue does not shorten a run. The Pod deadline bounds the run from the Pod's start on a
-      node. The Job deadline is the wait plus the run, as an outer cap.
-  - [x] Add `scheduling_wait_seconds` to `build_kubernetes_job_manifest`. Callers without it
-        keep one Job deadline.
-  - [x] Give the Dagster COLMAP phase Jobs a 1,800-second default wait, with a per-stage
-        override in the plan.
-  - [x] Use the same split in the GPU preflight Jobs of `submit_scene.sh`, with
-        `GPU_PREFLIGHT_SCHEDULING_WAIT_SECONDS` and a 1,800-second default.
-
-- [x] Add generation details, persistent public comments, block and source filters, and
-      browser-local visibility to the standalone viewer. Serve published and experimental PLYs
-      and verify catalog entries against public range reads.
-      [Viewer contract](review/README.md)
 
 - [WAIT] Promote verified drone and Insta360 settings into the shared ingestion workflow.
   Preserve source identity, effective parameters, artifact metadata, and checkpoint recovery.
@@ -602,20 +481,6 @@ done.
     [SLAM record](../tmp/tasks/splat/whole-i360-slam-1215/README.md)
     [OpenSfM record](../tmp/tasks/splat/whole-i360-sfm-1215/README.md)
 
-- [x] Repair the seed-point hole of tiles x003-y019 and x003-y018 in
-      `stitchedfull100farholdcentralcap1m4kspz`. On December 17 our review found ground missing
-      from part of a row near the center. The cause is the patch planner fault of the November
-      19 diagnosis: it dropped the views that see a low-texture strip. x003-y019 kept 2,113 of
-      10,178 qualified parent points in its core, the lowest share of all tiles. Done
-      December 17. The November 19 view rule added 24 training views to each tile, both tiles
-      trained 4,000 steps, and the cohort composed again with the 1 m cap. The top-down map
-      finds no low-opacity part in either tile, against nine parts and 7.2 m² before, and the
-      rows continue through both tiles. It is
-      [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100holerepaircap1m4kspz)
-      for review next to the cap 1 m row. In both rows, the "Central hole" views open the
-      place. [Record](../tmp/tasks/splat/central-hole-1217/README.md),
-      [release](../tmp/tasks/splat/viewer-release-1217-holerepair/README.md)
-
 - [x] Repair the holes under the drone flight paths in the hole repair row. In ten tiles, 18
       low-opacity parts (13.7 m²) remained within 10 m of a camera. They were seed gaps in the
       deep vine shadows, where the parent model has few points. The size cap is not the cause.
@@ -636,13 +501,6 @@ done.
   published row to the catalog and mark the November 19 row as an experiment. Wait: a Dagster
   image rollout that carries the approval.
   [Record](../tmp/tasks/splat/publish-approval-1217/README.md)
-
-  - [x] Port the seed fill into `ingestion/workflows/splat_seed_fill.py`, with its policy as
-        parameters, a CLI that reads the training geometry, and a check in the `colmap-runner`
-        image build. The defaults are the December 17 policy. On the rebuilt unfilled model of
-        x003-y011 the CLI writes the same `points3D.bin` (`c31858aa…`) and report as the
-        qualification image. The next `colmap-runner` build carries it.
-        [Parity](../tmp/tasks/splat/central-hole-1217/README.md#repo-stage)
 
 - [WAIT] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
   training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000 and
@@ -962,13 +820,6 @@ done.
     Wait: the two quality tracks of December 15, a larger P lane-crossing i360 splat and more
     detail in the P drone splats.
 
-- [x] Move the remaining Splat CPU workers and Dagster execution from code ConfigMaps to
-      digest-pinned images. The Splat workflow modules ship in the Dagster image, and scene
-      runs use the pinned `colmap-runner` and `splat-trainer` images. The only Splat ConfigMap
-      holds COLMAP settings. The nine retained maps and their suspended Jobs were gone after
-      the approved December 4 deletion. On December 12 we archived and deleted four missed
-      build-context maps. [Check](../tmp/tasks/splat/configmap-item-check-1212/README.md)
-
 - [/] Repair the central distorted rows in the accepted full stitched capture. Review the
   targeted 71-view replacement in the full composition from the same camera. Check neighboring
   seams and seed support. Preserve the accepted artifact and qualify the general selector
@@ -1098,15 +949,6 @@ done.
   quality tracks of December 15, a larger P lane-crossing i360 splat and more detail in the P
   drone splats.
 
-- [x] Diagnose the outer wisps visible in the 33-patch and full-set previews. Trace affected
-      output rows back to their source tile, checkpoint and retained seed support. Compare
-      depth, camera bearings and Gaussian scales before choosing a new constraint. Preserve the
-      current references and the no-height-filter policy. Done December 13. The wisps are
-      large, nearly opaque Gaussians more than 2 m from SfM support: 2,377 of 3,067,960
-      full-set rows. They come mostly from boundary cells whose cameras are all far away and on
-      one side, with few supported core points. Every checkpoint reached step 3999.
-      [Record](../tmp/tasks/splat/outer-wisps-1213/README.md)
-
 - [WAIT] Review the far-camera variant `full100farhold-v1` in the viewer next to `full100-v1`.
   It holds the 16 boundary tiles whose median horizontal camera distance is above 40 m. That
   removes 65% of the full-set rows more than 4 m from support and loses 1.6% of rows. The
@@ -1125,18 +967,6 @@ done.
   exclusion. Preserve the full-set coverage holds and source files. See the
   [full-set qualification](BASELINE.md#complete-capture-patch-qualification-november-19). Both
   are in the public viewer catalog. Wait: our viewer review.
-
-- [x] Extend measured planner and compositor resource qualification to larger captures. The
-      100-patch composition completes with a measured memory peak near 8.0 GB. Replace dense
-      tile-by-image scoring and full-row audit allocations if larger inputs require it. Retain
-      explicit coverage holds and distinguish source footprint from whole-block coverage. See
-      the
-      [pilot resource follow-up](../tmp/tasks/splat/stitch-pilot-20261118/standards-review-v2.md).
-      Done December 13. The planner peaks below 200 MB on H4, with 2,510 images and 1,026
-      cells. The compositor resident memory grows linearly with the source size, to 4.09 GB for
-      5.59 GB of source splats. Neither needs a new data structure. The
-      [memory rule](tools/README.md#memory) sizes the compositor.
-      [Record](../tmp/tasks/splat/composition-scale-1213/README.md)
 
 - [WAIT] Use measured batch costs to refine resource sizing and input reuse. The full CPU
   compositor reached a cgroup peak near 8.0 GB on 2.86 GB of source splats. Its resident memory
@@ -1188,26 +1018,6 @@ done.
   naturally rejected Splat Job and a real delegated Splat run.
   [Check](../tmp/tasks/dev/waits-check-1212/README.md#splat-pre-pod-monitoring)
 
-- [x] Connect approved splat promotion to the existing ingestion workflow. Use the existing
-      approved splat publisher and list new splats after it verifies the public receipt. Keep
-      experiments under `IHV/EXPERIMENTS/SPLATS/PUBLIC/`. The Dagster asset
-      `map_splat_04_publication` publishes each record of
-      `ingestion/config/approved_splats.json` and lists it after its public receipt verifies. A
-      read-only run against the published P July 24 splat listed its receipt. Done December 14.
-      The nightly run on Dagster image `5de23696` ran `map_splat_04_publication`, and its
-      `publication.json` in S3 says `no_approvals`. A promotion starts when we add a record to
-      `approved_splats.json`.
-      [Record](../tmp/tasks/splat/splat-publication-asset-1213/README.md)
-
-- [x] Add published splat visualization to the Map web app after the standalone viewer is
-      established. Reuse the published catalog and immutable object references. Done
-      December 13. [Record](../tmp/tasks/splat/map-splat-panel-1213/README.md)
-  - [x] Add a **3D splats** top-bar menu. It imports the viewer catalog, lists each published
-        record with a SHA-256 export by block, and opens it in the viewer in a new tab.
-  - [x] Deploy the frontend image with the menu. Frontend `823d75de` from pipeline #365 is live
-        from 15:45 UTC on December 13. The live menu lists the P splat of July 24, and its
-        viewer link answers HTTP 200.
-
 - [WAIT] Use the accepted small training extent while completing the stitched-capture pipeline.
   Use overlapping patches and a complete-set stitched output. Validate seams as separate layers
   before Gaussian fusion. Keep the existing ingestion, placement, checkpoint and monitoring
@@ -1234,40 +1044,6 @@ done.
   [Next tests](../tmp/tasks/splat/floater-cause-2026-11-15/next-options-primary-sources-20261118.md)
   Wait: the two quality tracks of December 15, a larger P lane-crossing i360 splat and more
   detail in the P drone splats.
-
-- [x] Promote qualified automatic GPU selection and efficient phase profiles through the
-      existing placement and ingestion owners. Keep effective init requests, compatibility
-      checks, fault exclusions, and saved checkpoints. Reservation tolerations require
-      approval. The phase profile and GPU idle-limit items below are done. NRP nodes carry
-      `nvidia.com/gpu.memory` in MiB, and the placement owner takes a train-phase requirement
-      with a `Gt` selector. Training peaks range from 0.2 GB on small guarded scenes to 8.9 GB
-      on v7 and past 11 GB on the full-resolution trainers. Done December 14. Each scene
-      profile sets or inherits `TRAIN_GPU_MEMORY_MIB`, 12000 by default from the v7 peak. The
-      scene node policy turns it into the train-stage selector
-      `nvidia.com/gpu.memory Gt <need - 1>`. A CPU probe with the rendered v7 train affinity
-      ran on an RTX 3090. [Record](../tmp/tasks/splat/gpu-memory-selection-1214/README.md)
-  - [x] Log the peak GPU memory of each guarded allocation and each Nerfstudio command, since a
-        selection by GPU memory needs it. Done December 14. The `gpu_allocation` record keeps
-        the peak used memory of the `nvidia-smi` trace, and each `phase_profile` record keeps
-        the allocator peaks. The two-scene run on the runtime from `b413243d` logged a train
-        peak of 130 and 206 MB reserved.
-        [Record](../tmp/tasks/splat/gpu-memory-peak-1214/README.md)
-
-- [x] Record Splat node exclusions with the failure reason, phase, runtime and memory needs.
-      Process policies list their phases, and a rule with `phases` applies only to those
-      phases. The new `capacity` kind requires its phases, runtime, and GPU or host memory
-      needs. Scene submissions and COLMAP recovery name their phase. Both current faults still
-      apply to every phase. We add no capacity record until we qualify one.
-      [Record](../tmp/tasks/splat/node-exclusion-phases-1212/README.md)
-
-- [x] Profile remaining Python track processing, hashing and sorting before a larger native
-      rewrite. Preserve complete independent validation. Amortize redundant fingerprint reads
-      only through verified immutable staging receipts. Include hashing cost in performance
-      results. Bake the qualified projection helper into the next runner image through existing
-      build owners. Done December 13. Projection is 1% of the H4 audit, and hashing is 5%. We
-      start no larger native rewrite and add no fingerprint cache. `COLMAP_IMAGE` pins
-      `colmap-runner@sha256:a511874a…` with the baked helper.
-      [Record](../tmp/tasks/splat/projection-profile-1213/README.md)
 
 - [WAIT] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
   shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
@@ -1311,50 +1087,6 @@ done.
     seconds. Wait: a guarded run that stages a large tree. The B North DA3 and PaGeR comparison
     ended on December 15, so no large tree is due now.
     [Record](../tmp/tasks/splat/startup-io-1213/README.md#staging-copy-on-cpu)
-
-- [x] Profile durable checkpoint I/O, parsing, metrics, and PNG encoding separately before
-      changing evaluation or export phase boundaries. Use local scratch and existing
-      publication owners for qualified changes. Preserve optimizer state, checkpoint recovery
-      and quality. Promote complete PLY payload checks through required export owners. See the
-      [completed GPU profiles](../tmp/tasks/splat/shared-pose-direction-20261118/completed-gpu-profiles.json).
-      Done December 13. We keep the phase boundaries, because checkpoint I/O does not justify a
-      change. In guarded run b each checkpoint read, restore, and write and the PLY write took
-      0.11 seconds or less. Evaluation spent 5.2 seconds on render and 2.1 seconds on PNG
-      encoding for 3 images.
-  - [x] Log one `phase_profile` record for each guarded Nerfstudio command. It keeps checkpoint
-        reads, restores and writes, render, metrics, PNG encoding and PLY writes apart.
-        [Record](../tmp/tasks/splat/phase-profile-1213/README.md)
-  - [x] Read the phase profiles of one guarded run of the next runtime before changing a phase
-        boundary. Done December 13 with run b.
-        [Phase profiles](../tmp/tasks/splat/guarded-runtime-1213/README.md#run-b-a-complete-guarded-run)
-  - [x] Promote complete PLY payload checks through the required export owners. Done
-        December 13. The guarded worker runs the compositor's SH3 audit on `exports/splat.ply`
-        before it writes `result.json`, and keeps the audit as `gaussian_ply`. The scene
-        trainer keeps its best-effort exports.
-        [Record](../tmp/tasks/splat/ply-audit-1213/README.md)
-
-- [x] Enforce GPU idle limits before the container starts through existing monitoring and
-      ingestion owners. The worker clock cannot observe image pulls or volume mounts before
-      Python starts. Keep the 300-second soft and 900-second hard policy across the whole GPU
-      allocation. Record the storage mount delay and preserve checkpoints when releasing
-      stalled allocations. The `ihv-gpu-startup` rules are live. They warn at 300 seconds after
-      scheduling and page two minutes after 900 seconds. The Dagster executor and the COLMAP
-      recovery release a GPU Pod whose main container has not started at 900 seconds. They
-      count init containers and record the wait and the mount time. Done December 13. The
-      Dagster image `ihv-map-dagster@sha256:71bb0c0b…`, pinned in `443eac18`, ships the release
-      code, and the running daemon has it.
-      [Record](../tmp/tasks/splat/gpu-startup-idle-1212/README.md)
-
-- [x] Carry the GPU startup wait into the worker idle clock, so that one 300-second soft and
-      900-second hard budget spans the whole allocation. The guarded trainer reads its own Pod
-      as `splat-gpu-worker`. It credits the wait since scheduling and logs the wait and the
-      mount delay. The ServiceAccount and its get-only Role are live. A failed read keeps the
-      clock that starts with Python. COLMAP receipts record an attempt that starts after 300
-      seconds. The executor logs the GPU wait of a mount retry. On December 13 the guarded
-      runtime `splat-trainer@sha256:813b8bbf…` logged its wait as `splat-gpu-worker`. Done
-      December 13. Guarded run b of `46c9ffdb` credited a 446-second wait, and its idle span
-      started at scheduling. The executor and COLMAP changes ship in the Dagster image
-      `71bb0c0b…`. [Record](../tmp/tasks/splat/gpu-worker-clock-1212/README.md)
 
 - [WAIT] Recover all four comparisons independently. Keep both verified perpendicular
   checkpoints, the 902-camera Adaptive parallel checkpoint, and the accepted ODM parallel
@@ -1448,31 +1180,6 @@ done.
   promotion item above.
   [Nightly run](../tmp/tasks/dev/splat-discovery-eviction-1213/README.md#nightly-run-of-december-14)
 
-- [x] Qualify frame selection for partial-field drone routes before 3DGS training. GPS points
-      inside a field can be transit footage. Select clip intervals and camera views that
-      actually cover the sensor rows. Keep the full source lineage and compare recording
-      breaks. Done December 14, with the first planning run on Dagster image `5de23696`.
-      [Record](../tmp/tasks/splat/route-frames-1213/README.md)
-  - [x] Select the sensor-covering intervals of a route from its DJI SRT records. Done
-        December 13. `splat_route_frames.py` treats a level camera as transit, joins covering
-        frames into padded clip intervals with their source keys and hashes, and tells file
-        splits from recording breaks. On B-North July 23 it keeps 3,682 of 53,311 frames in 19
-        intervals. On Ca-Cc July 14 it keeps 15 Ca passes and no Cc frame, because the drone
-        never came within 59.8 m of a Cc sensor. Sample frames show row views in the intervals
-        and the horizon in the excluded ferry legs.
-  - [x] Bind the interval report into the drone worker requests of `map_splat_workflow_job`,
-        with the SRT sidecars read from S3. Done December 13. `map_splat_02_reconstruction`
-        reads the `.SRT` next to each drone `.MP4` and the live PostGIS sensors of the source
-        blocks. Each drone request stores `route_intervals` by source version. A request
-        without selected intervals gets the `route_intervals_required` hold. The live catalog
-        has 41 sensors in 7 blocks, so a drone source in another block gets that hold.
-  - [x] Check `route_intervals` in the first planning run on the next Dagster image: the
-        statuses by source, the step time and the peak memory. Done December 14. The nightly
-        run on `5de23696` gave 118 drone sources: 22 `selected`, 57 `no_covering_intervals`, 33
-        `no_sensors` and 6 `no_sidecars`. The selected sources keep 54,107 of 871,247 frames.
-        The step took 217 seconds, and the Pod peaked at 1.97 GiB.
-        [Record](../tmp/tasks/splat/route-frames-1213/README.md#first-planning-run)
-
 - [WAIT] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline.
   Verify each input contract, runtime, weights and export quality. Record InfiniSplat project
   registration before organizational activation. Keep larger capture-date differences disabled
@@ -1481,90 +1188,3 @@ done.
 
 The process and capability scope enhancement belongs to the
 [shared node-policy queue](../TODO.md#priority).
-
-- [x] Qualify trainer publication and promote the qualified Splat images.
-  - Build the thin trainer layer against a selected base image using an explicit Git ref or
-    approved trainer archive. Use unique image tags and Job prefixes.
-  - Run the trainer CLI from its exact digest. Verify scripts, work and scratch paths, and
-    native invalid-ref and base-build failure controls. Retain logs and image IDs.
-  - After both images pass, pin `COLMAP_IMAGE` and `TRAIN_IMAGE` together in `scene.yaml` and
-    the three real profiles. Render the Jobs before the dataset trial.
-  - Build the guarded runtime from `Dockerfile.runtime` on the qualified thin layer, with
-    `TRAIN_CONTEXT_SUBPATH=.` and the same Git ref. No repository script builds it yet. The
-    earlier runtime images appended unlabeled layers with `crane`. Verify that one guarded run
-    logs its `gpu_startup` record as `splat-gpu-worker`.
-  - Preserve workloads and storage. Remove only qualification-owned Jobs after recording their
-    UIDs. [Native qualification](../tmp/tasks/splat/native-qualification-2026-10-19/README.md)
-  - Done December 13. `TRAIN_IMAGE` is `splat-trainer@sha256:1bb2b7a7d2a9…` and `COLMAP_IMAGE`
-    is `colmap-runner@sha256:df8a6a4b4732…` in `scene.yaml` and the three real profiles. The
-    guarded runtime `splat-trainer@sha256:813b8bbf…` logged its `gpu_startup` record as
-    `splat-gpu-worker`. [Record](../tmp/tasks/splat/trainer-publication-1212/README.md)
-
-- [x] Install the qualified gsplat CUDA extension in a repository-built Splat runtime.
-      `training-worker.sh` requires a prebuilt `_backend._C` with SHA-256 `90505a67…` and
-      refuses JIT compilation. The thin trainer digest and the earlier pin have no compiled
-      gsplat extension, and no repository Dockerfile installs one. Find the source of the
-      qualified wheel, install it through `Dockerfile.runtime`, and verify the GPU preflight in
-      one guarded run.
-      [Trainer CLI record](../tmp/tasks/splat/trainer-publication-1212/README.md#trainer-cli)
-  - Done December 13. The runtime `splat-trainer@sha256:a8b719394a1a…` installs the gsplat
-    v1.4.0 release wheel after a SHA-256 check. Its guarded check passed on a V100 without JIT.
-    The wheel has code for compute capability 7.0 to 9.0 only, so the node registry keeps the
-    train and evaluation phases on those GPUs.
-    [Record](../tmp/tasks/splat/gsplat-runtime-1213/README.md)
-
-- [x] Qualify a fresh native Splat run and verify its S3 outputs. Recheck the retained dataset
-      and output for `20260403-230752`. Select an explicit dataset, isolated paths, exact image
-      digests, and an approved West workspace under the regional storage policy. Preserve
-      existing claims and inputs. Done December 14. Run `20261213-native-v7` passed, and run
-      `20261214-cancel-v8` checked cancellation.
-      [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md)
-  - [x] Verify preprocessing, cache files, GPU training, export, S3 readback, and cancellation.
-        Preserve logs for COLMAP version, matching method, and measured GPU activity. Done
-        December 14. COLMAP 4.2.1 with exhaustive matching posed 193 of 202 images. A Tesla
-        V100 trained 30,000 steps at 83.7% mean GPU use. The S3 `splat.ply` holds 3,383,258
-        Gaussians. In run v8, `cleanup_scene.sh` removed the run while its COLMAP Pod ran, the
-        runner made no later Job, and S3 got no object.
-  - [x] Keep the original missing-frame failure open until the same dataset reaches training
-        with every referenced cached image, including `images_4/frame_00006.JPG`. Done
-        December 14. Run v7 cached every image at downscale factor 4, and its sparse model
-        registers the source of `frame_00006`.
-  - [x] Recheck the retained run and keep a run in an isolated claim folder. Run
-        `20260403-230752` keeps only its COLMAP database, sparse model, and logs in S3. The
-        input has 202 JPG images. `PVC_SUB_PATH` now mounts one claim folder in the COLMAP,
-        trainer, and upload Jobs, and local submission no longer applies the claim template to
-        an existing claim. [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md)
-  - [x] Stage COLMAP images on scratch only after the S3 download. The first isolated run,
-        `20261213-native-v1`, waited 2.7 hours for a West GPU and then failed at once. The
-        runner copied the empty input folder to scratch before it downloaded the images. In a
-        reused folder the same order gave COLMAP the earlier run's images. Done December 13.
-        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#first-run)
-  - [x] Give GPU mapping a runner with the GPU solver, and drop the trainer option that
-        nerfstudio 1.1.5 lacks. Done December 14. Run v2 failed at mapping, because the plain
-        `colmap-runner` has no solver probe and the scene defaults turn on GPU mapping. Run v3
-        used `colmap-runner-caspar` and passed COLMAP with 193 of 202 images posed. Its
-        training stopped on `--pipeline.model.max-gs-num`, which the P profile no longer
-        passes. The COLMAP GPU preflight now runs the solver probe when GPU mapping is on.
-        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#third-run)
-  - [x] Give each GPU preflight attempt time for a cold image pull. Done December 14. Run v4
-        stopped at the train preflight. Its first attempt still pulled the 9.8 GB trainer image
-        at the fixed 300-second deadline, and the submitter blamed that node. Each attempt now
-        has `GPU_PREFLIGHT_DEADLINE_SECONDS`, 900 by default, and a failed attempt prints its
-        Pod events.
-        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#preflight-deadline-fix)
-  - [x] Keep COLMAP on GPUs that its build supports. Done December 14. SIFT failed all 202
-        images with no kernel image on a GTX 1080 Ti (6.1) in run v5 and on a Tesla V100 (7.0)
-        in run v6. The pinned COLMAP binary has code for compute capability 7.5 to 9.0 only.
-        The node registry now requires the GPU family `turing`, `ampere`, `ada-lovelace` or
-        `hopper` in the `colmap` phase.
-        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#architecture-check)
-  - [x] Name the GPU node of each passing preflight in the submit log. Done December 14. Runs
-        v5 and v6 passed the COLMAP preflight and then failed SIFT, and the submit log did not
-        name the preflight node. A passing attempt now prints its node and its check output,
-        with the GPU name from `nvidia-smi`.
-        [Record](../tmp/tasks/splat/fresh-native-run-1213/README.md#preflight-node-report)
-  - [x] Pin `colmap-runner-caspar@sha256:d50f357b…` in `scene.yaml` and the three real
-        profiles, because each one turns on GPU mapping and the pinned plain runner cannot map
-        on the GPU. Done December 14, after run v7 passed. The caspar runner comes from the
-        same Dockerfile, so it keeps the projection helper. A test now requires the caspar
-        runner in each profile that maps on the GPU.

@@ -68,20 +68,6 @@ done.
 
 ### Priority
 
-- [x] Decide whether the CNPG `postgres` containers get an active-file estimate in the memory
-      alerts. On December 15 and 16 `IHVWorkloadMemoryCritical` fired for the ThingsBoard
-      replica `thingsboard-native-postgres-1` at 91.6% of its limit, with 6.0% to 6.1% without
-      active file. On December 16 we chose the Kafka estimate for these containers. It clears
-      the warning and the critical alert below 70%. The Kafka critical alert keeps the full
-      working set. The rule went live at 23:25 UTC, and the replica's critical alert cleared.
-      [Change](tmp/tasks/dev/postgres-active-file-1216/README.md)
-
-- [x] Find why the Splat runtime layer test once saw macOS `._` metadata entries in the layer
-      tar. Done December 16: macOS tar writes a `._` entry for each file with an extended
-      attribute, and macOS tags some new files with `com.apple.provenance`. A new test sets an
-      attribute and failed each time. The stager now runs tar with `COPYFILE_DISABLE=1`.
-      [Evidence](tmp/tasks/dev/runtime-layer-appledouble-1215/README.md)
-
 - [WAIT] Stop the WAL receipt check before its Job deadline, so a slow run keeps its log. On
   December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes
   deleted the Pods, so no log stayed, and each failure paged.
@@ -136,68 +122,15 @@ done.
   only the NRP admins can read the CSI node plugin and Ceph logs. We must report the answer
   from the admins.
 
-- [x] Make the ThingsBoard South-East copy a backup mirror too, and keep the hibernated mirrors
-      current. We decided on December 13: East keeps running, South-East becomes a hibernated
-      mirror like Pacific, and both mirrors stay current. Done December 17.
-  - [x] Hibernate `thingsboard-postgres-south-east` and keep its claims. Remove it from the
-        regional alerts. Done December 13. Its Pod stopped at 17:34 UTC, both claims stay
-        Bound, and the regional alerts watch only East.
-        [Record](tmp/tasks/dev/thingsboard-south-east-mirror-1213/README.md)
-  - [x] Give each hibernated mirror the West WAL archive as a second WAL source. The primary
-        keeps only about 4 hours of WAL. Done December 13. Woken for one minute, Pacific
-        restored nine segments from the archive, streamed again with 0 lag, and hibernated
-        again. [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md)
-  - [x] Write a daily job that wakes each hibernated mirror, waits until it streams, and
-        hibernates it again. Done December 13. `sensors/thingsboard/mirror_refresh.py` runs
-        from the CronJob `thingsboard-mirror-refresh`, and the CronJob alert rules watch it.
-        Each mirror's readiness probe now uses the `streaming` strategy, so its Pod is Ready
-        only when it streams. Run from the repository with a kubectl client, the module
-        refreshed South-East in 172 seconds and hibernated it again.
-        [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md)
-  - [x] Check the first run of the CronJob `thingsboard-mirror-refresh`. We applied it at 09:21
-        UTC on December 14, after the move to runtime `5774be45`, which ships
-        `sensors/thingsboard/mirror_refresh.py`. The CronJob alert rules that name it are live
-        from 07:20 UTC on December 14.
-        [Apply](tmp/tasks/dev/pass6-followups-1213/README.md#7-failure-runtime) The first run
-        failed at 05:51 UTC on December 15. Pacific streamed after 1,142 seconds and hibernated
-        again. South-East did not stream within 2,700 seconds, during the West Ceph outage.
-        CloudNativePG holds the hibernation of a cluster that is not healthy
-        (`WaitingForHealthy`), so South-East still replays WAL at about 3.6 segments a minute
-        and hibernates when it streams.
-        [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md#first-run-december-15)
-        South-East streamed and hibernated at 07:07 UTC on December 15. The second run, on
-        December 16, timed out on South-East again, with no Ceph outage. South-East streamed
-        after 5,318 seconds and hibernated at 06:09 UTC, and Pacific needed 767 seconds. So the
-        CronJob now passes `--ready-timeout-seconds 10800` with a Job deadline of 22,200
-        seconds, live at 15:33 UTC on December 16. Manual Job
-        `thingsboard-mirror-refresh-manual-1216` started at 15:33 UTC.
-        [Audit](tmp/tasks/dev/alert-audit-1216/README.md#mirror-refresh-timeout) The manual Job
-        refreshed both mirrors and hibernated them again by 16:23:56 UTC: South-East after
-        2,561 seconds and Pacific after 394 seconds. The scheduled run at 04:40 UTC on December
-        17 passed with the longer timeout: South-East streamed after 3,037 seconds and Pacific
-        after 481 seconds, and the Job completed at 05:40:23 UTC with both mirrors hibernated.
-        [Run](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md#run-of-december-17)
-
 - [WAIT] Review overdue node exclusions against their original workloads. Use standalone Jobs
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
   Wait: the December 18, 19, 22, and 23 reviews in the subtasks.
-  - [x] Review the seven records kept on December 9. Done December 16. Copies on
-        `gpn-fiona-mizzou-7` and `pas.hart2` started in 14 to 72 seconds, so Mizzou left the
-        registry, and `pas.hart2` kept only its PurpleAir, S3 mirror and Hartford holds. The
-        CVAT autoscaler selects us-west nodes only, so its holds on Mizzou, `pas.hart2` and
-        `pas.minn` went too. The CVAT TLS check now avoids `k8s-haosu-03` and `k8s-haosu-07`,
-        where it stalled at container start. 23 live CronJobs took the change at 17:00 UTC. The
-        CNPG Clusters, `map-postgis` and `map-stac-api` take it at their next coordinated
-        restart. [December 16 review](tmp/tasks/dev/node-review-1216/README.md)
   - [WAIT] Recheck `hcc-chase-shor-c4709`, which was not Ready at 10:55 UTC on December 16.
     Wait: December 19, 72 hours after that minute.
   - [WAIT] Review the five other records kept on December 16. Wait: their review date,
     December 23.
-  - [x] Review the 23 rules kept on December 8 for a current fault by December 15. Done
-        December 15. Each node still showed its fault, so all 23 rules stay.
-        [December 15 review](tmp/tasks/dev/node-review-1215/README.md)
   - [WAIT] Recheck `nrp-01.laccd.edu`, which had 30 not-Ready minutes in seven days on
     December 15. Wait: December 19, when they leave the seven-day window.
   - [WAIT] Review the 22 other rules kept on December 15. Wait: their review date, December 22.
@@ -208,27 +141,6 @@ done.
     side effects.
     [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md#registry-result)
     Wait: their review date, January 2.
-  - [x] Recheck the `starlightdtn108` and `gdc-mren-dtn` CoreDNS paths on December 11 with the
-        Northwestern native Jobs. On December 4 `starlightdtn108`, and on December 8
-        `gdc-mren-dtn`, could not reach the CoreDNS Pod on `ps-sdmz.southalabama.edu` over UDP
-        or TCP, and the control node could.
-        [December 4 check](tmp/tasks/dev/northwestern-dns-1204/README.md) and
-        [December 8 check](tmp/tasks/dev/node-review-1208/README.md#gdc-mren-dtn-dns-probe) At
-        05:02 UTC on December 11 both nodes still timed out to that Pod in all 10 rounds, and
-        the control node passed all 450 checks. Their holds stay until December 18.
-        [December 11 check](tmp/tasks/dev/node-review-1211/README.md#northwestern-dns-probe)
-  - [x] Review the `core-services` profile on December 11 with a new seven-day boot count. Four
-        of the moved services now share `exp-19-11.sdsc.optiputer.net`. Count
-        `k8s-haosu-07.sdsc.optiputer.net` too. It booted 4 times in seven days, the last at
-        10:59 UTC on December 4. In the next 80 minutes, two short-deadline Jobs on it failed
-        while the node went not Ready. On December 5 three alert senders on it and two on
-        `k8s-haosu-03.sdsc.optiputer.net` failed by deadline, after image pulls waited 1 to 9
-        minutes in the node queue. [Failures](tmp/tasks/dev/haosu07-deadlines-1204/README.md)
-        On December 11 `ucm-fiona01` booted 44 times in seven days, `ry-gpu-08` 33, and
-        `k8s-chase-ci-07` 26, so the profile keeps its nine nodes. `exp-19-11` and
-        `k8s-haosu-07` booted once each, so `k8s-haosu-07` does not join it. The hub now uses
-        the profile too.
-        [Boots](tmp/tasks/dev/node-review-1211/README.md#core-services-profile)
   - [WAIT] Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five
     CNPG Cluster consumers at their next coordinated restart. An affinity change restarts their
     instances. On December 3 an affinity-only patch added the exclusion to the four CronJobs
@@ -376,12 +288,6 @@ done.
       ConfigMaps outside Helm now hold only parameters or are gone.
       [Inventory](tmp/tasks/dev/configmap-code-inventory-1209/README.md)
 
-- [x] Run a seventh simplify/docs pass of up to 25 slices. It stopped after 21 slices, because
-      the candidates ran out. On December 16 we approved candidates 6, 16, and 20 and the
-      deletions, and the next item carries them out. The closing full main suite passed 8,980
-      tests on a rerun, and the Dagster suite passed 309.
-      [Plan](tmp/tasks/dev/simplify-pass-1215/README.md)
-
 - [WAIT] Review the ExifTool pin each quarter. Run `python3 -m dev.tools.check_exiftool_pin`.
   When CPAN has a newer production release, read its change notes for tags that our code reads,
   such as GPS, dates, and DJI or Insta360 tracks. Then set the new version and SHA-256 in
@@ -430,30 +336,6 @@ done.
   - [WAIT] Decide whether to roll out the builds with no source change, the databases, and the
     stateful consumers of the operations image. The next frontend build is one of them, because
     only a builder comment changed its input hash. Wait: our decision.
-
-- [x] Carry out our December 16 decisions on the seventh simplify/docs pass.
-      [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)
-  - [x] Candidate 20: move the Mac Studio watchdog into `storage/scripts/mac_watchdog/` and
-        `storage/macos/`, and redeploy it on the Mac Studio.
-  - [x] Deletions: save the 3 live RBAC objects of the image-archive publisher, then delete
-        them and the publisher files.
-  - [x] Keep each manual sensor export and Weather.gov script that still works and duplicates
-        no module. Delete the others.
-  - [x] Candidate 16: keep package paths in the 4 flat-copy folders. Rebuild the InfluxDB
-        runtime and s3-mirror images, and switch their 11 manifests to the new commands.
-  - [x] Candidate 6: give the six in-cluster image builders one build flow.
-  - [x] Pin an ExifTool release that stays downloadable. The Dagster build in pipeline 98142,
-        the first run of the shared build flow, failed: SourceForge and exiftool.org keep only
-        the 10 newest releases, and the pinned 13.59 is gone from both. It was a development
-        release, so CPAN never had it, and BackPAN has no copy. So no Dagster, sorter, or I360
-        MediaSDK image could build. The fix pins 13.68, the newest CPAN release, which BackPAN
-        keeps for good. The installer tries CPAN, then BackPAN, and the I360 image now uses it
-        too. Three upstream sources gave the same SHA-256 for 13.68. Changes since 13.59 that
-        touch our inputs: timed GPS for more DJI models (13.60), DJI `NRSetting` renamed to
-        `NoiseReduction` (13.61, which no code reads), and Insta360 X6 trailer patches (13.64).
-        No cache keys on the ExifTool version, so a rebuild reprocesses no media. Pipelines
-        98173 and 98185 built the Dagster and sort-unsorted images with the new pin. The
-        deployed images keep 13.59 until their next rollout.
 
 - [/] Deploy the reconciler fix that keeps an earlier quarantine copy in place, so the nightly
   pre-upload reconciler stops moving the same two files each day. On December 12 to 17 it moved
@@ -517,38 +399,3 @@ done.
   the East claim. A proof stays valid until a file changes, so a person who writes to East can
   edit a file and its proof line together. The independent reader then passes. Wait: a threat
   model that must cover deliberate edits on the East claim.
-
-- [WAIT] Repeat the alert-audit create-only PUT in code if Central read timeouts recur. On
-  December 3 one Central run failed after three 30-second read timeouts. Botocore's own retry
-  handler ends a timeout after three requests, so the retry hook cannot extend it. The HTTP 412
-  check makes a repeated create safe.
-  [Read-timeout limit](tmp/tasks/dev/alert-audit-day-1203/README.md#longer-wait-for-central-http-503)
-  At 22:21 UTC on December 4 one Central run stored and verified its archive, then failed the
-  anonymous privacy check with a refused connection. That check repeats only HTTP 503. The next
-  two runs passed. If this recurs, also repeat a refused connection in that check.
-  [Log](tmp/tasks/dev/data-protection-check-1205/README.md) Wait: another Central read timeout
-  or refused connection failure.
-
-- [WAIT] Wrap the Central InfluxDB snapshot and check CronJobs if a started command loses its
-  log again. 17 active CronJobs run no failure-logging wrapper, so the failed-Job sweeper is
-  their only capture. A deadline failure deletes the running Pod, so the bundle keeps only
-  events. In the seven days to December 4, 8 of 54 deadline failures started their command and
-  lost its log. Seven were Central InfluxDB Jobs during the December 3 mount stall. Every
-  failure since the sweeper started on December 2 has a bundle. A wrapper needs a new S3
-  credential in `nrp-thingsboard` and a grace of about 42 seconds, up from 30.
-  [Audit](tmp/tasks/dev/unwrapped-cronjobs-1204/README.md) Wait: another started command that
-  loses its log.
-
-- [WAIT] Move the JupyterHub chart to its first stable 5.x release, so the hub and the user
-  servers run the same major version. The December 7 notebook images run JupyterHub 6.2.0 in
-  the user server, and the hub runs 5.5.5. A local test passed that pair, and only a version
-  warning differs.
-  [Version check](tmp/tasks/dev/jupyter-profile-move-1207/README.md#hub-and-single-user-versions)
-  If the chart's two hub Python files change, the deploy script stops. Then update the copies
-  in `notebooks/hub_chart_scripts/` and their `NOTICE`, rebuild the operations image, and pin
-  its new digest. Remove the schema overlay when the new hub image ships the string version.
-  Wait: a stable chart with JupyterHub 6. On December 7 the chart repository lists only 5.0.0
-  development builds with JupyterHub 6.2.0. Check the repository once a week. At 17:05 UTC on
-  December 11 it still listed only 5.0.0 development builds, the newest
-  `5.0.0-0.dev.git.7653.h13bce12d`. The newest stable chart is 4.5.0 with JupyterHub 5.5.5,
-  which the hub runs.
