@@ -244,6 +244,20 @@ def test_dagster_postgres_connect_timeout_covers_services_and_run_pods() -> None
         assert env["PGCONNECT_TIMEOUT"] == "5"
 
 
+def test_dagster_webserver_replaces_its_pooled_database_connection_within_a_minute() -> None:
+    """A map database switchover must not fail the first GraphQL request after it.
+
+    The webserver keeps one pooled storage connection. A switchover closes it, and with the
+    default recycle of one hour the next request fails once with HTTP 500.
+    """
+
+    deployment = dagster_manifest_resource("Deployment", "map-dagster-webserver")
+    words = pod_spec_of(deployment)["containers"][0]["command"][-1].split()
+    assert "dagster-webserver" in " ".join(words)
+    recycle = int(words[words.index("--db-pool-recycle") + 1])
+    assert 0 < recycle <= 60
+
+
 def test_dagster_step_executor_has_required_rbac() -> None:
     """The Kubernetes step executor needs status reads and cleanup permissions."""
 

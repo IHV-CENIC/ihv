@@ -144,6 +144,78 @@ def test_application_cli_accepts_an_empty_persisted_run_table(capsys):
     assert "persisted run read" in capsys.readouterr().out
 
 
+def resolver_error(path, *classes):
+    """Build a Dagster resolver error whose packed error chain names the given classes."""
+    info = None
+    for name in reversed(classes):
+        info = {
+            "__class__": "SerializableErrorInfo",
+            "message": "connection to private-db-host failed",
+            "stack": ["private stack line"],
+            "cls_name": name,
+            "cause": info,
+            "context": None,
+        }
+    return {
+        "message": "connection to private-db-host failed",
+        "path": path,
+        "extensions": {"errorInfo": info},
+    }
+
+
+@pytest.mark.parametrize(
+    "status,expected",
+    [
+        (
+            500,
+            "Dagster GraphQL returned HTTP 500 (runsOrError: OperationalError from "
+            "AdminShutdown; repositoriesOrError: OperationalError).",
+        ),
+        (
+            200,
+            "Dagster GraphQL reported errors (runsOrError: OperationalError from "
+            "AdminShutdown; repositoriesOrError: OperationalError).",
+        ),
+    ],
+)
+def test_application_errors_name_the_failed_fields_and_error_classes(status, expected, capsys):
+    """A failed check keeps the field and error classes of each resolver error in its log.
+
+    A switchover failure then leaves a trace, but no message, host or stack line.
+    """
+    payload = {
+        "data": None,
+        "errors": [
+            resolver_error(
+                ["runsOrError"], "OperationalError", "OperationalError", "AdminShutdown"
+            ),
+            resolver_error(["repositoriesOrError"], "OperationalError"),
+        ],
+    }
+    with graphql_server(payload, status) as (url, _):
+        assert main(["--url", url, "--timeout", "1"]) == 1
+    error = capsys.readouterr().err.strip()
+    assert error == expected
+    assert "private" not in error
+
+
+def test_application_error_summary_drops_names_that_are_not_identifiers(capsys):
+    """A class name or path part that could carry message text never reaches the log."""
+    payload = {
+        "errors": [
+            resolver_error(["runsOrError", "host=private-db-host"], "bad name; private"),
+            *[resolver_error([f"field{index}"], "OperationalError") for index in range(4)],
+        ]
+    }
+    with graphql_server(payload, 500) as (url, _):
+        assert main(["--url", url, "--timeout", "1"]) == 1
+    error = capsys.readouterr().err.strip()
+    assert error == (
+        "Dagster GraphQL returned HTTP 500 (runsOrError; field0: OperationalError; "
+        "field1: OperationalError; and 2 more)."
+    )
+
+
 def test_application_connection_failure_is_redacted(capsys):
     """An unreachable endpoint names the error class but no connection details."""
     with graphql_server(HEALTHY) as (url, _):

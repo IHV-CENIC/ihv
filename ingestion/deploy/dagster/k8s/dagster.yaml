@@ -468,9 +468,14 @@ spec:
               export PATH="$VENV/bin:$PATH"
               export MAP_AWS_CLI=/usr/local/bin/aws
               cd /workspace
+              # The webserver keeps one pooled storage connection, and a map database
+              # switchover closes it. With a 60 s recycle, a request replaces a pooled
+              # connection older than 60 s, so the first request after a quiet minute
+              # does not fail with HTTP 500.
               exec "$VENV/bin/dagster-webserver" \
                 -h 0.0.0.0 \
-                -p 3000
+                -p 3000 \
+                --db-pool-recycle 60
           startupProbe:
             tcpSocket:
               port: http

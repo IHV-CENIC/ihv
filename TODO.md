@@ -355,9 +355,17 @@ done.
       December 17 decision.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#node-exclusion-lists-of-the-databases-december-17)
 
-- [ ] Find why Dagster GraphQL answers HTTP 500 after a map database switchover. The run Pod
-      health checks at 16:30 and 17:32 UTC on December 17 failed after the two switchovers, and
-      the next checks passed. Dagster reaches the database through the `map-postgis` Service.
+<!-- working-on: Find why Dagster GraphQL answers HTTP 500 after a map database switchover -->
+
+- [/] Find why Dagster GraphQL answers HTTP 500 after a map database switchover. The run Pod
+  health checks at 16:30 and 17:32 UTC on December 17 failed after the two switchovers, and the
+  next checks passed. Dagster reaches the database through the `map-postgis` Service. Cause:
+  the webserver keeps one pooled storage connection for up to one hour, and a switchover closes
+  it. The first request after the switchover fails, and the next one gets a new connection. The
+  16:30 check came 8 minutes after the 16:22 switchover. Fix: `--db-pool-recycle 60` in
+  `dagster.yaml`, and the check now logs the failed field and error classes of a GraphQL error.
+  Next: apply `dagster.yaml` with the node exclusion ConfigMap change, and roll out a failure
+  runtime image with the new check. [Record](tmp/tasks/dev/dagster-graphql-500-1217/README.md)
 
 - [x] Let `python3 -m dev.tools.image_pins` read an image that Helm values split into
       `repository` and `tag`, as `vision/k8s/cvat-postgres-regional-source-values.yaml` does.
