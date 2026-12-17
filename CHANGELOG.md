@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+- The two sensor ingestion manifests moved from `ingestion/sensors/k8s/` to
+  `ingestion/deploy/sensors/k8s/`, outside the sensor image build context. The move changes the
+  sensor input hash once. After it, an edit to a moved manifest leaves the hash unchanged, so
+  the next slice can write the sensor digest there.
 - The central hole of the size cap 1 m far-hold cohort is repaired. New coverage repairs of
   x003-y018 and x003-y019 add 24 training views each, so the low-texture strip between the rows
   gets seed points. The top-down map finds no low-opacity part in either tile, against nine

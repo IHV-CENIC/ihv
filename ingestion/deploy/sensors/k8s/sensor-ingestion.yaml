@@ -9,7 +9,7 @@
 #
 # Render the immutable image emitted by the in-cluster build workflow:
 #   sed "s|__MAP_SENSOR_INGESTION_IMAGE__|$MAP_SENSOR_INGESTION_IMAGE|g" \
-#     ingestion/sensors/k8s/sensor-ingestion.yaml | kubectl -n ihv-cenic apply -f -
+#     ingestion/deploy/sensors/k8s/sensor-ingestion.yaml | kubectl -n ihv-cenic apply -f -
 ---
 apiVersion: apps/v1
 kind: Deployment

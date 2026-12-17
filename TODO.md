@@ -413,10 +413,14 @@ done.
         install 0.26.0, and a test requires the launcher's version in the Job.
   - [x] Pin a digest on each tag-only image reference, and require a digest by rule. 18
         third-party images now name a digest, and 23 tests check images by rule.
-  - [WAIT] Write the sensor digests into their manifests, as our December 16 option A does for
-    our other images. The two sensor ingestion manifests sit in the sensor image build context,
-    so they must move out first, as the Dagster files did. Wait: our choice between the sensor
-    images only and the whole map stack.
+  - [/] Write the sensor and map digests into their manifests, as our December 16 option A does
+    for our other images. Our December 16 choice: the whole map stack, so the sensor ingestion,
+    sensor reconciliation, frontend, Better Auth, and field capture API and STT images.
+    - [x] Move the two sensor ingestion manifests out of the sensor image build context, to
+          `ingestion/deploy/sensors/k8s/`, as the Dagster files did.
+    - [ ] Write the 6 image digests into their manifests. Stop the render step in
+          `map/scripts/deploy_map_stack.sh` and in the reconciliation docs, and remove
+          `sensors/config/runtime-images.env`.
   - [/] Build the images that changed, deploy them, and verify each one. Check that s3-mirror
     passes `pip check` with its unlocked boto3 dependencies.
     [Deploy](tmp/tasks/dev/pin-owners-1216/README.md#deploy-of-pipeline-98265) Each changed

@@ -16,7 +16,7 @@ from sensors.chirpstack.integrations.application_integrations import (
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.sensor_ingestion_support import REPO_ROOT
 
-SENSOR_INGESTION_MANIFEST = "ingestion/sensors/k8s/sensor-ingestion.yaml"
+SENSOR_INGESTION_MANIFEST = "ingestion/deploy/sensors/k8s/sensor-ingestion.yaml"
 
 
 def test_deployment_uses_dedicated_image_secrets_and_ingress() -> None:
@@ -161,7 +161,7 @@ def test_migration_job_finishes_before_application_rollout() -> None:
     """Run bounded DDL separately and gate deployment on the matching image's Job."""
 
     job = yaml.safe_load(
-        (REPO_ROOT / "ingestion/sensors/k8s/sensor-schema-migration.yaml").read_text()
+        (REPO_ROOT / "ingestion/deploy/sensors/k8s/sensor-schema-migration.yaml").read_text()
     )
     assert job["metadata"]["generateName"] == "map-sensor-schema-"
     assert job["spec"]["backoffLimit"] == 0

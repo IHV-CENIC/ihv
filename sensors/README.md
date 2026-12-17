@@ -127,7 +127,8 @@ rows delayed for another hour.
 The sensor receiver excludes `bak-hpc2.csub.edu`. Kubelet stalls on that node caused repeated
 heartbeat API liveness failures. Remove that quarantine only after independent node health
 verification. The [node registry](../k8s/config/cluster-node-exclusions.json) and
-[receiver manifest](../ingestion/sensors/k8s/sensor-ingestion.yaml) retain the exclusion.
+[receiver manifest](../ingestion/deploy/sensors/k8s/sensor-ingestion.yaml) retain the
+exclusion.
 
 ## Analysis reports
 

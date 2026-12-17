@@ -275,10 +275,10 @@ used. Its `operator_audit_path` gives each action audit one name rule under
 The sensor API and Influx backfill check existing columns without schema changes. Their checks
 use bounded database waits. Initialize a new destination before starting either process.
 
-`map/scripts/deploy_map_stack.sh` runs a Job from `sensors/k8s/sensor-schema-migration.yaml`
-before applying the sensor Deployment. The Job and API use the same pinned image. A failed Job
-stops deployment and remains available for inspection. The Job has an eleven-minute deadline
-and no automatic retry.
+`map/scripts/deploy_map_stack.sh` runs a Job from
+`deploy/sensors/k8s/sensor-schema-migration.yaml` before applying the sensor Deployment. The
+Job and API use the same pinned image. A failed Job stops deployment and remains available for
+inspection. The Job has an eleven-minute deadline and no automatic retry.
 
 The migration holds one session advisory lock. Another migration fails before it can acquire
 table locks. DDL commits before statistics refresh starts. DDL statements have a thirty-second

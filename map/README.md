@@ -341,8 +341,8 @@ direct write owner. Its historical aggregate readers share one half-open Influx-
 and optional device scope while retaining independent projections and result normalization.
 Build its immutable image with
 `FIELD_CAPTURE_COMPONENT=sensor k8s/images/build_runtime_image_in_k8s.sh`, create the dedicated
-runtime token Secret documented in `ingestion/sensors/k8s/sensor-ingestion.yaml`, and deploy
-the rendered manifest. The public path accepts only the configured Bearer token. The
+runtime token Secret documented in `ingestion/deploy/sensors/k8s/sensor-ingestion.yaml`, and
+deploy the rendered manifest. The public path accepts only the configured Bearer token. The
 ClusterIP-only `/livez` endpoint proves that the HTTP process can serve requests without
 touching PostgreSQL.
 
@@ -457,7 +457,7 @@ sed "s|__MAP_BETTER_AUTH_IMAGE__|$MAP_BETTER_AUTH_IMAGE|g" \
 sed "s|__MAP_FIELD_CAPTURE_IMAGE__|$MAP_FIELD_CAPTURE_IMAGE|g" \
   map/k8s/field-capture.yaml | kubectl -n ihv-cenic apply -f -
 sed "s|__MAP_SENSOR_INGESTION_IMAGE__|$MAP_SENSOR_INGESTION_IMAGE|g" \
-  ingestion/sensors/k8s/sensor-ingestion.yaml | kubectl -n ihv-cenic apply -f -
+  ingestion/deploy/sensors/k8s/sensor-ingestion.yaml | kubectl -n ihv-cenic apply -f -
 ```
 
 Before deployment, create `map-better-auth-runtime`, the broker-only `map-better-auth-email`,

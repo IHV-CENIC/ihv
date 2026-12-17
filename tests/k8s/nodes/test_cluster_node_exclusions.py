@@ -292,7 +292,9 @@ def test_core_services_avoid_the_unstable_west_hosts():
             "thingsboard-native-valkey-v3",
         ),
         "sensor ingestion": _pod_affinity(
-            "ingestion/sensors/k8s/sensor-ingestion.yaml", "Deployment", "map-sensor-ingestion"
+            "ingestion/deploy/sensors/k8s/sensor-ingestion.yaml",
+            "Deployment",
+            "map-sensor-ingestion",
         ),
         "clickhouse": cvat["clickhouse"]["affinity"],
     }

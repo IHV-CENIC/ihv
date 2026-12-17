@@ -71,7 +71,7 @@ other changes.
 | Deployment  | `map-better-auth`                  | 0.420 |        448 | 1 replica  | `map/k8s/better-auth.yaml`                                  |
 | Deployment  | `map-field-capture-api`            |     1 |       1024 | 1 replica  | `map/k8s/field-capture.yaml`                                |
 | Deployment  | `map-frontend`                     | 0.250 |        256 | 1 replica  | `map/k8s/map-frontend.yaml`                                 |
-| Deployment  | `map-sensor-ingestion`             |     1 |       1024 | 2 replicas | `ingestion/sensors/k8s/sensor-ingestion.yaml`               |
+| Deployment  | `map-sensor-ingestion`             |     1 |       1024 | 2 replicas | `ingestion/deploy/sensors/k8s/sensor-ingestion.yaml`        |
 | Deployment  | `map-stac-api`                     |     1 |       1024 | 1 replica  | `map/k8s/postgis-pgstac.yaml`                               |
 | Deployment  | `proxy`                            |     1 |       1024 | 1 replica  | `notebooks/k8s/config.yaml`                                 |
 | StatefulSet | `cvat-redis-master`                | 0.500 |       1024 | 1 replica  | `vision/k8s/cvat-values.yaml`                               |

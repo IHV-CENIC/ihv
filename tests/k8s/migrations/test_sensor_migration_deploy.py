@@ -16,7 +16,7 @@ from tests.support.k8s_manifest_support import pod_spec_of
 def scenario(tmp_path, monkeypatch):
     """Provide a tenant API with stable resource identities and a completed migration."""
     manifest = yaml.safe_load(
-        Path("ingestion/sensors/k8s/sensor-schema-migration.yaml").read_text()
+        Path("ingestion/deploy/sensors/k8s/sensor-schema-migration.yaml").read_text()
     )
     pod_spec_of(manifest)["containers"][0]["image"] = "example@sha256:" + "a" * 64
     source = tmp_path / "manifest.yaml"
