@@ -2,6 +2,11 @@
 
 ## 2026-12-17
 
+- The first Nextcloud chunk scan in the Mac Studio LaunchAgent `com.ihv.nextcloud-temp-audit`
+  ran at 02:02 UTC and took about 5 minutes. The watchdog kept its one-minute heartbeat during
+  the scan: the longest gap was 66 seconds, where the old scan inside the watchdog left gaps of
+  173 to 460 seconds.
+  [Record](tmp/tasks/storage/watchdog-audit-agent-1216/README.md#first-scan-december-17)
 - Tests check package versions by rule, not by value. So a version update changes only its
   owner file. Each `pip install` in our Dockerfiles, manifests, and scripts must name `==` or
   `>=`. A copied requirements or constraints file can also give the version. Smaller rules

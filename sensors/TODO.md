@@ -11,18 +11,21 @@ in a fresh checkout.
 
 ## Priority
 
-- [WAIT] Keep the Nextcloud chunk scan from holding back the Mac watchdog heartbeat. The check
-  `nextcloud-temp-files` scanned both `IHV-UPLOAD` trees and `IHV` every 6 hours inside the
-  60-second watchdog run, so no heartbeat went out until the scan ended. The gaps just before
-  02:00, 08:00, 14:00, and 20:00 UTC lasted 173 to 460 seconds from December 15 to 16. Gaps
-  over 180 seconds fail `IHVChirpStackArchiveDeadmanStale`, as at 02:05 and 14:07 UTC on
-  December 16. The new LaunchAgent `com.ihv.nextcloud-temp-audit` runs the scan every 5
-  minutes, and the watchdog only reads its last verdict. We deployed both agents at 22:37 UTC
-  on December 16 with our approval. The watchdog log on the Mac is also 727 MB, because it adds
-  one record each minute and nothing rotates it. Wait: the first scan in the new agent, due at
-  about 02:02 UTC on December 17, with no watchdog gap.
-  [Evidence](../tmp/tasks/dev/alert-audit-1216/README.md#mac-watchdog-heartbeat-gaps),
-  [Deploy](../tmp/tasks/storage/watchdog-audit-agent-1216/README.md)
+- [x] Keep the Nextcloud chunk scan from holding back the Mac watchdog heartbeat. The check
+      `nextcloud-temp-files` scanned both `IHV-UPLOAD` trees and `IHV` every 6 hours inside the
+      60-second watchdog run, so no heartbeat went out until the scan ended. The gaps just
+      before 02:00, 08:00, 14:00, and 20:00 UTC lasted 173 to 460 seconds from December 15
+      to 16. Gaps over 180 seconds fail `IHVChirpStackArchiveDeadmanStale`, as at 02:05 and
+      14:07 UTC on December 16. The new LaunchAgent `com.ihv.nextcloud-temp-audit` runs the
+      scan every 5 minutes, and the watchdog only reads its last verdict. We deployed both
+      agents at 22:37 UTC on December 16 with our approval. The watchdog log on the Mac is also
+      727 MB, because it adds one record each minute and nothing rotates it. Done December 17.
+      The first fresh scan in the new agent started at 02:02:34 UTC with `"cached": false` and
+      ended at about 02:07 UTC. It found no orphaned chunks. From 01:40 to 02:08 UTC the
+      longest gap between watchdog runs was 66 seconds, and `IHVChirpStackArchiveDeadmanStale`
+      did not fire.
+      [Evidence](../tmp/tasks/dev/alert-audit-1216/README.md#mac-watchdog-heartbeat-gaps),
+      [Deploy](../tmp/tasks/storage/watchdog-audit-agent-1216/README.md)
 
 - [WAIT] Rotate the Mac Studio watchdog logs. `chirpstack-archive-watchdog.log` was 727 MB on
   December 16, because launchd adds one record each minute and nothing rotates it. The runner
