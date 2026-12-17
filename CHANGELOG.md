@@ -2,10 +2,6 @@
 
 ## 2026-12-17
 
-- The node registry excludes `gpu-06.nrp.mghpcc.org` from the `video-splat-gpu` process until
-  its review on December 24. On December 17 the container of a COLMAP GPU Job there got no
-  NVIDIA driver, and feature extraction stopped with an insufficient-driver error.
-  [Record](tmp/tasks/splat/face-yaw-native-1217/README.md#v6-result-and-v7)
 - The native fine 12k arm of the checked drone patch x004-y016 trained 12,000 steps with half
   the densify threshold. It exports 3,469,336 Gaussians, but its held-out scores stay near the
   native dense 12k arm (LPIPS 0.714 against 0.723). The SPZ row
