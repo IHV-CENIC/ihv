@@ -2,6 +2,11 @@
 
 ## 2026-12-17
 
+- The approval registry has its first record: the flight-path hole repair cohort becomes the P
+  July 24 drone splat, in place of the November 19 composition. The Dagster publication step
+  publishes it when a Dagster image with the record rolls out. Four workflow tests ran the
+  whole Splat job on the tracked registry, so they now give the publication step an empty
+  registry. [Record](tmp/tasks/splat/publish-approval-1217/README.md)
 - With the native `balanced_video` preset on a GPU, the 45 degree right face of B North clip
   001 keeps 162 of 182 tried pairs within five steps as calibrated pairs, against 117 for the
   production 90 degree face, and about twice the median inliers. The CPU tries had run out of

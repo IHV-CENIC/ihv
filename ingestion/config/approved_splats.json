@@ -1,4 +1,18 @@
 {
   "schema_version": 1,
-  "approvals": []
+  "approvals": [
+    {
+      "block": "P",
+      "capture_date": "2026-07-24",
+      "set_name": "drone-crossgrid",
+      "splat_date": "2026-12-17",
+      "sha256": "089c8c1f750c686935ff947bda4cb034a2f79c96deb75166b32ede6a3552fac1",
+      "bytes": 768358418,
+      "gaussians": 3098213,
+      "patch_count": 100,
+      "source_key": "IHV/EXPERIMENTS/SPLATS/COMPOSITIONS/P/2026-07-24/full-set-20261118/full100holefill-cap1m-v1-spz3/stitched-089c8c1f750c6869.ply",
+      "source_etag": "\"82edf8d79b5fd7879127c5463a14059b-46\"",
+      "reason": "Our December 17 review approved the flight-path hole repair cohort full100holefill-cap1m-v1-spz3, catalog row stitchedfull100holefillcap1m4kspz, as the P July 24 drone splat. It replaces the November 19 composition bd81b133 of the same set."
+    }
+  ]
 }

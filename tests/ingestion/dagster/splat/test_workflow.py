@@ -15,6 +15,16 @@ SIDECAR = "IHV/SORTED/BLOCKS/H4/2026-06-01/drone/a/a.SRT"
 SURVEY = srt_text([(north, -35.0, 0.0) for north in range(-60, 61, 2)]).encode()
 
 
+def _empty_registry(tmp_path):
+    """Return the publication op config of an empty approval registry under TMP_PATH.
+
+    The tracked registry holds real approvals, so a job run in a test reads this one instead.
+    """
+    registry = tmp_path / "approved_splats.json"
+    registry.write_text(json.dumps({"schema_version": 1, "approvals": []}))
+    return {"map_splat_04_publication": {"config": {"approvals_registry_path": str(registry)}}}
+
+
 def test_dagster_splat_job_materializes_requests_without_gpu_submission(tmp_path, monkeypatch):
     """The splat job writes combined requests that wait for verification."""
     _serve_routes(monkeypatch, {SIDECAR: SURVEY})
@@ -29,6 +39,7 @@ def test_dagster_splat_job_materializes_requests_without_gpu_submission(tmp_path
                 "ops": {
                     "map_splat_01_discovery": {"config": {"report_paths": [str(path)]}},
                     "map_splat_02_reconstruction": {"config": {"backend": "infinisplat_v3"}},
+                    **_empty_registry(tmp_path),
                 }
             },
             tags={"splat/output-root": str(tmp_path / "out")},
@@ -143,6 +154,7 @@ def test_dagster_drone_variants_stay_separate_unless_grouping_evidence_passes(tm
                             else "",
                         }
                     },
+                    **_empty_registry(tmp_path),
                 }
             },
             tags={"splat/output-root": str(tmp_path / "out")},
@@ -196,6 +208,7 @@ def test_dagster_colmap_failure_leaves_phase_receipts(tmp_path, monkeypatch):
                         "prepared_colmap_plan_path": str(execution),
                     }
                 },
+                **_empty_registry(tmp_path),
             }
         },
         tags={"splat/output-root": str(tmp_path / "out")},
@@ -246,7 +259,8 @@ def _reconstruction_requests(tmp_path):
         .execute_in_process(
             run_config={
                 "ops": {
-                    "map_splat_01_discovery": {"config": {"report_paths": [str(input_path)]}}
+                    "map_splat_01_discovery": {"config": {"report_paths": [str(input_path)]}},
+                    **_empty_registry(tmp_path),
                 }
             },
             tags={"splat/output-root": str(tmp_path / "out")},

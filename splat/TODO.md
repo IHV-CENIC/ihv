@@ -629,6 +629,14 @@ done.
       [Record](../tmp/tasks/splat/central-hole-1217/README.md#final-cohort-and-viewer-row),
       [release](../tmp/tasks/splat/viewer-release-1217-holefill/README.md)
 
+- [WAIT] Publish the flight-path hole repair cohort as the P July 24 drone splat. On December
+  17 our review approved it in place of the November 19 composition of the `drone-crossgrid`
+  set. `ingestion/config/approved_splats.json` holds its record, with the composed PLY
+  (768,358,418 bytes, `089c8c1f…`) as source. Next: read the publication report, then add the
+  published row to the catalog and mark the November 19 row as an experiment. Wait: a Dagster
+  image rollout that carries the approval.
+  [Record](../tmp/tasks/splat/publish-approval-1217/README.md)
+
   - [x] Port the seed fill into `ingestion/workflows/splat_seed_fill.py`, with its policy as
         parameters, a CLI that reads the training geometry, and a check in the `colmap-runner`
         image build. The defaults are the December 17 policy. On the rebuilt unfilled model of
