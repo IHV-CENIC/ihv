@@ -190,7 +190,9 @@ The receiver uses FastAPI and psycopg2. Influx workflows use `influxdb-client`, 
 and openpyxl where required. Dashboard exports are ThingsBoard artifacts. The root
 [development requirements](../requirements-dev.txt) support testing across those boundaries.
 Component Dockerfiles and [runtime requirements](influxdb/runtime/requirements.txt) own
-deployed package sets. Secrets remain outside source, reports, and public responses.
+deployed package sets. The runtime image and the sensor JupyterHub image take `influxdb-client`
+from one [constraints file](../dev/install/constraints/influxdb.txt). Secrets remain outside
+source, reports, and public responses.
 
 ## Related guides
 

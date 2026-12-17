@@ -1,4 +1,6 @@
+dev/install/constraints/yolo.txt
 notebooks/generators/vineyard_semantic_dataset.py
+notebooks/images/yolo-jupyterhub-requirements.txt
 notebooks/workflows/ultralytics_yolov8_quickstart_workflow.ipynb
 notebooks/workflows/yolo26_vineyard_semantic_workflow.ipynb
 notebooks/workflows/yolo_training_inference_workflow.ipynb

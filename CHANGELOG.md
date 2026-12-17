@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- Three pairs of images take their shared Python packages from one constraints file in
+  `dev/install/constraints/`. The YOLO notebook and the YOLO26 CVAT shim share Ultralytics and
+  OpenCV. The SAM3 notebook and the SAM3 CVAT shim share the model packages. The sensor
+  notebook and the InfluxDB runtime share `influxdb-client`. Both images of a pair install the
+  file with `pip -c`, so a version change edits one file. No version changed. A test checks
+  that each image stages the file, installs with it, and pins no shared package itself.
 - The ground-patch `admit` phase audits the triangulated model first, and deletes each held-out
   view of the spec's held-out directions that fails the audit before the native admission. Its
   status lists these as `failed_holdouts`, and `admit_ground_patch` records the views it

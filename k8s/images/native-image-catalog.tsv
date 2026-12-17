@@ -5,7 +5,7 @@ runtime	auth	map/k8s/Dockerfile.better-auth	ihv-map-better-auth	MAP_BETTER_AUTH_
 runtime	sensor	ingestion/sensors/k8s/Dockerfile.sensor-ingestion	ihv-map-sensor-ingestion	MAP_SENSOR_INGESTION_IMAGE	k8s/images/sensor-ingestion-sources.list	sensor	8Gi
 runtime	sensor-notebook	notebooks/images/Dockerfile.sensor-jupyterhub	ihv-sensor-jupyterhub	SENSOR_NOTEBOOK_IMAGE	notebooks/images/sensor-image-sources.list	sensor-notebook	12Gi
 runtime	yolo-notebook	notebooks/images/Dockerfile.yolo-jupyterhub	yolo-jupyterhub	YOLO_NOTEBOOK_IMAGE	notebooks/images/yolo-image-sources.list	-	48Gi
-runtime	sam3-notebook	notebooks/images/Dockerfile.sam3-jupyterhub	sam3-jupyterhub	SAM3_NOTEBOOK_IMAGE	-	-	48Gi
+runtime	sam3-notebook	notebooks/images/Dockerfile.sam3-jupyterhub	sam3-jupyterhub	SAM3_NOTEBOOK_IMAGE	notebooks/images/sam3-image-sources.list	-	48Gi
 runtime	nerfstudio-notebook	notebooks/images/Dockerfile.nerfstudio-jupyterhub	nerfstudio-jupyterhub	NERFSTUDIO_NOTEBOOK_IMAGE	-	-	48Gi
 runtime	collectors	sensors/k8s/Dockerfile.collectors	ihv-environmental-collectors	ENVIRONMENTAL_COLLECTORS_IMAGE	sensors/k8s/collector-sources.list	collectors	8Gi
 runtime	operations	k8s/images/Dockerfile.operations	ihv-operations	IHV_OPERATIONS_IMAGE	k8s/images/operations-sources.list	operations	8Gi

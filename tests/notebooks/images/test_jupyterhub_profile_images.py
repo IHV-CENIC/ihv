@@ -22,6 +22,7 @@ from tests.support.jupyterhub_profile_test_support import (
     custom_profile_image,
 )
 from tests.support.k8s_manifest_support import pod_spec_of
+from tests.support.python_pin_support import distribution, image_packages
 from tests.support.shell_script_test_support import write_executable
 
 YOLO_CONTEXT_FILES = (
@@ -48,19 +49,19 @@ def _check_pod_path(profile_name: str) -> Path:
     return REPO_ROOT / f"notebooks/k8s/check-{profile_name}-jupyterhub-env.pod.yaml"
 
 
-def _distribution(name: str) -> str:
-    """Normalize a distribution name as pip does, so two spellings compare equal."""
+def _pins(profile_name: str) -> dict[str, str]:
+    """Return the versions that one built notebook image installs, by normalized name.
 
-    return re.sub(r"[-_.]+", "-", name).lower()
+    The versions come from quoted ``name==version`` arguments in the Dockerfile and from the
+    requirements and constraints files that it copies.
+    """
 
-
-def _pins(dockerfile: str) -> dict[str, str]:
-    """Return the quoted ``name==version`` pins of a Dockerfile by normalized name."""
-
+    dockerfile = _dockerfile(profile_name)
     pins = re.findall(PIN_PATTERN, dockerfile)
     # Fail on a pin that PIN_PATTERN skips, such as an unquoted pin or a pin with extras.
     assert len(pins) == dockerfile.count("=="), "write each pin as a quoted name==version"
-    return {_distribution(name): version for name, version in pins}
+    copied = image_packages(f"notebooks/images/Dockerfile.{profile_name}-jupyterhub")
+    return {distribution(name): version for name, version in pins} | copied
 
 
 def _expected_versions(check_pod: dict[str, Any]) -> dict[str, str]:
@@ -73,7 +74,7 @@ def _expected_versions(check_pod: dict[str, Any]) -> dict[str, str]:
             getattr(target, "id", None) for target in node.targets
         ] == ["expected_versions"]:
             versions = ast.literal_eval(node.value)
-            return {_distribution(name): version for name, version in versions.items()}
+            return {distribution(name): version for name, version in versions.items()}
     raise AssertionError("the env check Pod must assign expected_versions")
 
 
@@ -100,7 +101,7 @@ def test_env_checks_expect_every_dockerfile_pin() -> None:
     for profile_name in BUILT_PROFILES:
         check_pod = _load_yaml(_check_pod_path(profile_name))
 
-        assert _expected_versions(check_pod) == _pins(_dockerfile(profile_name))
+        assert _expected_versions(check_pod) == _pins(profile_name)
 
 
 def test_custom_profiles_and_smoke_pods_share_immutable_release_images() -> None:
@@ -152,15 +153,15 @@ def test_yolo_image_stages_tracked_notebooks_for_a_visible_home_symlink() -> Non
         r"cuda13-\d{4}-\d{2}-\d{2}",
     )
     assert 'kubectl_version="v1.34.10"' in dockerfile
-    for pin in (
-        "ultralytics==8.4.229",
-        "opencv-python==5.1.0.95",
-        "boto3==1.44.19",
-        "python-dotenv==1.2.4",
-        "numpy==2.5.5",
-    ):
-        assert pin in dockerfile
-    assert "opencv-python-headless" not in dockerfile
+    packages = _pins("yolo")
+    assert {
+        "ultralytics",
+        "opencv-python",
+        "boto3",
+        "python-dotenv",
+        "numpy",
+    } <= packages.keys()
+    assert "opencv-python-headless" not in packages
 
 
 def test_yolo_check_manifest_uses_profile_image_and_mounts() -> None:
@@ -190,14 +191,10 @@ def test_sam3_check_manifest_uses_profile_image_mounts_and_token() -> None:
     """Keep the SAM3 check manifest aligned with the JupyterHub profile image."""
     check_pod = _load_yaml(_check_pod_path("sam3"))
 
-    dockerfile = _dockerfile("sam3")
-    for pin in (
-        "transformers==5.26.0",
-        "huggingface-hub==2.6.0",
-        "accelerate==1.16.0",
-        "opencv-python-headless==5.1.0.95",
-    ):
-        assert pin in dockerfile
+    packages = _pins("sam3")
+    assert {"transformers", "huggingface-hub", "accelerate", "opencv-python-headless"} <= (
+        packages.keys()
+    )
 
     check_container = check_pod["spec"]["containers"][0]
     assert check_container["image"] == _profile("SAM3")["kubespawner_override"]["image_spec"]

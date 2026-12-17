@@ -10,6 +10,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY vision/sam3_shim/requirements.txt /tmp/requirements.txt
+# The SAM3 notebook image runs the same model, so both images take the model packages from one
+# constraints file.
+COPY dev/install/constraints/sam3.txt /tmp/constraints.txt
 # Keep the CUDA/PyTorch payload below the registry's per-request upload limit.
 # Installing the complete requirements set in one step creates a single 5+ GiB
 # layer that the GitLab registry cannot finalize, even with serialized uploads.
@@ -37,8 +40,10 @@ RUN pip install --no-cache-dir --no-deps \
     cuda-pathfinder==1.9.1 \
     cuda-toolkit==13.2.2 \
     triton==3.9.0
-RUN pip install --no-cache-dir --no-deps torch==2.15.0
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+# Install torch in its own layer at the version in requirements.txt.
+RUN grep -x 'torch==.*' /tmp/requirements.txt > /tmp/torch.txt && \
+    pip install --no-cache-dir --no-deps -r /tmp/torch.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt -c /tmp/constraints.txt
 
 COPY vision/cvat/cvat_shim_support.py /app/vision/cvat/cvat_shim_support.py
 COPY vision/cvat/cvat_shim_contracts.py /app/vision/cvat/cvat_shim_contracts.py

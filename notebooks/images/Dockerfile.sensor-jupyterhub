@@ -1,13 +1,14 @@
 # Use the snapshot of the Scipy profile in notebooks/k8s/config.yaml.
 FROM quay.io/jupyter/scipy-notebook:2026-12-07@sha256:f0e5673fea90aeef9e25b8740bca9966cc9e773eed171ff5c4bb27c4eb640f21
 
+# The InfluxDB runtime image reads the same InfluxDB, so both images take influxdb-client from
+# one constraints file.
+COPY notebooks/images/sensor-jupyterhub-requirements.txt /tmp/requirements.txt
+COPY dev/install/constraints/influxdb.txt /tmp/constraints.txt
+
 USER ${NB_UID}
 
-RUN python -m pip install --no-cache-dir \
-      "influxdb-client==1.50.0" \
-      "pandas==3.1.2" \
-      "openpyxl==3.1.5" \
-      "polars==2.2.0"
+RUN python -m pip install --no-cache-dir -r /tmp/requirements.txt -c /tmp/constraints.txt
 
 USER root
 

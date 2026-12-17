@@ -1,17 +1,18 @@
 # The cuda13 Jupyter base supplies Python, torch, torchvision, NumPy, Pillow, pydantic, httpx,
 # and the other dependencies. The Dockerfile installs these exact versions with --no-deps, then
-# runs pip check.
+# runs pip check. dev/install/constraints/yolo.txt sets the versions of the packages listed here
+# without one.
 annotated-doc==0.0.7
 fastapi==0.165.2
 httptools==0.9.0
 nvidia-ml-py==13.615.71
-opencv-python==5.1.0.95
+opencv-python
 opentelemetry-api==1.46.1
 polars==2.2.0
 polars-runtime-32==2.2.0
 python-dotenv==1.2.4
 starlette==1.10.0
-ultralytics==8.4.229
+ultralytics
 ultralytics-platform==0.1.139
 ultralytics-thop==2.2.5
 uvicorn==0.55.0

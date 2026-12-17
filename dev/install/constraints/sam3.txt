@@ -1,0 +1,9 @@
+# The SAM3 notebook image also runs the semantic launcher's GPU Jobs, and the SAM3 CVAT shim
+# runs the same model. Both images install these versions with pip -c:
+# Dockerfile.sam3-jupyterhub and Dockerfile.sam3-shim.
+accelerate==1.16.0
+huggingface-hub==2.6.0
+numpy==2.5.5
+pillow==13.0.0
+safetensors==0.8.0
+transformers==5.26.0

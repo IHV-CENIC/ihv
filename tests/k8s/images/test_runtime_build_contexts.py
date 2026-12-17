@@ -78,13 +78,18 @@ def test_runtime_context_excludes_changing_finder_metadata(
 # GPU notebook images hold only their Dockerfile and the payload that it copies.
 NOTEBOOK_CONTEXTS = {
     "yolo-notebook": (
+        "dev/install/constraints/yolo.txt",
+        "notebooks/images/yolo-jupyterhub-requirements.txt",
         "notebooks/workflows/ultralytics_yolov8_quickstart_workflow.ipynb",
         "notebooks/workflows/yolo_training_inference_workflow.ipynb",
         "notebooks/workflows/yolov8_custom_object_detection_workflow.ipynb",
         "notebooks/workflows/yolo26_vineyard_semantic_workflow.ipynb",
         "notebooks/generators/vineyard_semantic_dataset.py",
     ),
-    "sam3-notebook": (),
+    "sam3-notebook": (
+        "dev/install/constraints/sam3.txt",
+        "notebooks/images/sam3-jupyterhub-requirements.txt",
+    ),
     "nerfstudio-notebook": (),
 }
 

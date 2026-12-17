@@ -1,5 +1,7 @@
+# Dockerfile.python installs these with --constraint dev/install/constraints/influxdb.txt,
+# which sets the version of influxdb-client.
 certifi==2026.7.22
-influxdb-client==1.50.0
+influxdb-client
 psycopg2-binary==2.9.12
 python-dateutil==2.9.0.post0
 reactivex==5.1.0

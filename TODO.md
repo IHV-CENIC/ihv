@@ -394,9 +394,12 @@ done.
         unchanged.
   - [x] Replace the image values in tests with rules. Add a command that updates one image in
         every file, and a drift report for our own images.
-  - [ ] Install each image's Python packages from one requirements file, with shared
-        constraints where images must agree. Then replace the package values in
-        `tests/dev/test_container_dependency_pins.py` and the vision pin tests with rules.
+  - [x] Give the three image pairs that must agree one constraints file each, and install the
+        notebook images from requirements files.
+  - [ ] Move s3-mirror to boto3 1.44.19 and the sensor reporting venv to pandas 3.1.2 and
+        polars 2.2.0.
+  - [ ] Replace the package values in `tests/dev/test_container_dependency_pins.py` and the
+        vision pin tests with rules.
 
 - [x] Carry out our December 16 decisions on the seventh simplify/docs pass.
       [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)

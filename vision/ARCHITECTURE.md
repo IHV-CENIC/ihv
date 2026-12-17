@@ -148,7 +148,9 @@ storage, SMTP, and replica handling.
 FastAPI adapters expose SAM3/YOLO runtimes. PyTorch, Transformers, OpenCV, and Ultralytics
 supply model execution. [SAM3 requirements](sam3_shim/requirements.txt),
 [YOLO requirements](yolo26_shim/requirements.txt), and component Dockerfiles own package sets.
-JupyterHub images supply the separate training and exploration environments.
+Each shim takes its model packages from a [constraints file](../dev/install/constraints/) that
+the matching JupyterHub image also installs. JupyterHub images supply the separate training and
+exploration environments.
 
 GPU Jobs release devices when they finish. Persistent controls and artifact markers survive
 individual Job lifetimes. Shared Kubernetes tools own image building, registry publication,

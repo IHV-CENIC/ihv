@@ -11,11 +11,13 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # The notebook image that trains the models uses the same base. requirements.txt lists the
-# packages that the shim adds to it.
+# packages that the shim adds to it. Both images take ultralytics and OpenCV from one
+# constraints file.
 COPY vision/yolo26_shim/requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt && \
+COPY dev/install/constraints/yolo.txt /tmp/constraints.txt
+RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt -c /tmp/constraints.txt && \
     pip check && \
-    python -c "import cv2, fastapi, uvicorn, ultralytics; from ultralytics import YOLO; assert ultralytics.__version__ == '8.4.229'"
+    python -c "import cv2, fastapi, uvicorn, ultralytics; from ultralytics import YOLO"
 
 COPY common/config/__init__.py /app/common/config/__init__.py
 COPY common/io/file_hashes.py /app/common/io/file_hashes.py

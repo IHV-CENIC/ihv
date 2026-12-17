@@ -5,8 +5,12 @@ ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 COPY sensors/influxdb/runtime/requirements.txt /tmp/requirements.txt
+# The sensor notebook reads the same InfluxDB, so both images take influxdb-client from one
+# constraints file.
+COPY dev/install/constraints/influxdb.txt /tmp/constraints.txt
 RUN python -m venv "${VIRTUAL_ENV}" \
-    && python -m pip install --disable-pip-version-check --no-cache-dir --requirement /tmp/requirements.txt \
+    && python -m pip install --disable-pip-version-check --no-cache-dir \
+        --requirement /tmp/requirements.txt --constraint /tmp/constraints.txt \
     && python -m pip check
 COPY sensors/influxdb/runtime/*.py /app/sensors/influxdb/runtime/
 COPY sensors/influxdb/sensor_notebook_sources.py /app/sensors/influxdb/

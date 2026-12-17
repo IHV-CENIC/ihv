@@ -1,11 +1,13 @@
+# Dockerfile.sam3-shim installs these with -c dev/install/constraints/sam3.txt, which sets the
+# versions of the packages listed here without one.
 fastapi==0.165.2
 uvicorn[standard]==0.55.0
-pillow==13.0.0
-numpy==2.5.5
+pillow
+numpy
 torch==2.15.0
 torchvision==0.29.2
-accelerate==1.16.0
-safetensors==0.8.0
-transformers==5.26.0
-huggingface-hub==2.6.0
+accelerate
+safetensors
+transformers
+huggingface-hub
 kernels==0.19.1

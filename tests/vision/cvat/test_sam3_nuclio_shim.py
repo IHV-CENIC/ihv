@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from tests.support.image_pin_support import assert_pinned, from_images
+from tests.support.python_pin_support import image_packages
 from vision.sam3_shim import backends as sam3_backends
 from vision.sam3_shim import cvat
 from vision.yolo26_shim import backends as yolo26_backends
@@ -114,9 +115,10 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     sam3_app = Path("vision/sam3_shim/app.py").read_text(encoding="utf-8")
     yolo26_app = Path("vision/yolo26_shim/app.py").read_text(encoding="utf-8")
     sam3_dockerfile = Path("vision/k8s/Dockerfile.sam3-shim").read_text(encoding="utf-8")
-    sam3_pins = (
-        Path("vision/sam3_shim/requirements.txt").read_text(encoding="utf-8").splitlines()
-    )
+    sam3_pins = [
+        f"{name}=={version}"
+        for name, version in image_packages("vision/k8s/Dockerfile.sam3-shim").items()
+    ]
     yolo26_dockerfile = Path("vision/k8s/Dockerfile.cvat-yolo26-shim").read_text(
         encoding="utf-8"
     )
@@ -185,22 +187,19 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
         "COPY vision/cvat/cvat_shim_http.py /app/vision/cvat/cvat_shim_http.py"
         in yolo26_dockerfile
     )
-    # transformers 5.25.0 and later need huggingface-hub 2 and kernels. Pin both.
+    # transformers 5.25.0 and later need huggingface-hub 2 and kernels. Pin both. The model
+    # packages come from dev/install/constraints/sam3.txt, which the SAM3 notebook also uses.
     for pin in (
         "torch==2.15.0",
         "torchvision==0.29.2",
-        "transformers==5.26.0",
-        "accelerate==1.16.0",
-        "huggingface-hub==2.6.0",
         "kernels==0.19.1",
         "fastapi==0.165.2",
-        "uvicorn[standard]==0.55.0",
-        "pillow==13.0.0",
+        "uvicorn==0.55.0",
     ):
         assert pin in sam3_pins
     assert sam3_dockerfile.startswith("FROM ")
     assert_pinned(from_images(sam3_dockerfile)[0][0], "python", r"3\.14\.\d+-slim-trixie")
-    assert sam3_dockerfile.count("RUN pip install --no-cache-dir --no-deps") == 6
+    assert sam3_dockerfile.count("RUN pip install --no-cache-dir --no-deps") == 5
     assert "nvidia-cublas==13.4.1.3" in sam3_dockerfile
     assert "nvidia-cudnn-cu13==9.26.0.51" in sam3_dockerfile
     assert "nvidia-nccl-cu13==2.30.7" in sam3_dockerfile
@@ -208,6 +207,8 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     assert "triton==3.9.0" in sam3_dockerfile
     # torch 2.15.0 no longer needs nvidia-curand.
     assert "nvidia-curand" not in sam3_dockerfile
-    assert "RUN pip install --no-cache-dir --no-deps torch==2.15.0" in sam3_dockerfile
+    # torch keeps its own layer, at the version in the shim's requirements file.
+    assert "RUN grep -x 'torch==.*' /tmp/requirements.txt > /tmp/torch.txt" in sam3_dockerfile
+    assert "pip install --no-cache-dir --no-deps -r /tmp/torch.txt" in sam3_dockerfile
     # The shim serves the mirrored model and must not fetch model or kernel code at runtime.
     assert "ENV HF_HUB_OFFLINE=1" in sam3_dockerfile

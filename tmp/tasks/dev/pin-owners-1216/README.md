@@ -37,6 +37,18 @@ commits changed only such files, and each one changed the Dagster input hash. So
 December 16 we chose to move the deploy files to `ingestion/deploy/` and to leave Markdown out
 of the Dagster context. After that move, Dagster and the sorter also use option A.
 
+## Item 5 decisions
+
+On December 16 we chose two things for the Python packages:
+
+- Three pairs of images must run one version of some packages. The YOLO notebook trains the
+  models that the YOLO26 shim serves. The SAM3 notebook runs the semantic launcher's GPU Jobs,
+  and the SAM3 shim runs the same model. The sensor notebook and the InfluxDB runtime read the
+  same InfluxDB. Each pair shares a constraints file that both images install with `pip -c`.
+- Where files differ, we move to the newer version. s3-mirror gets boto3 1.44.19, and the
+  sensor reporting venv gets pandas 3.1.2 and polars 2.2.0. NumPy stays as it is in each file,
+  because the notebook base supplies its own.
+
 ## Slices
 
 - Slice 1 (installer pins): each installer in `dev/install/` holds its pin and refuses
@@ -73,3 +85,11 @@ of the Dagster context. After that move, Dagster and the sorter also use option 
   family, and a digest with `tests/support/image_pin_support.py`. A test that compares two
   files, such as a check Pod and its profile, still compares them directly. The pin test keeps
   its package, tool, chart, and placeholder values for item 5.
+- Slice 5 (pair constraints): `dev/install/constraints/` holds `yolo.txt`, `sam3.txt`, and
+  `influxdb.txt`. Each of the six images copies its file through its source list and installs
+  with `-c`. Its requirements file names the shared packages with no version. The three
+  notebook images install from new requirements files, and the SAM3 notebook got a source list.
+  The SAM3 shim reads its torch version from its own requirements file. A pip dry run gave the
+  same package set as before for the InfluxDB runtime and the YOLO26 shim. No version changed,
+  so the check Pods still match their images. A new test checks each pair: the source list
+  stages the file, the install uses it, and no requirements file pins a shared package again.

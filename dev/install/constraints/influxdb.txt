@@ -1,0 +1,3 @@
+# The sensor notebook and the InfluxDB runtime image read the same InfluxDB. Both images install
+# this version with pip -c: Dockerfile.sensor-jupyterhub and Dockerfile.python.
+influxdb-client==1.50.0

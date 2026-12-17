@@ -1,6 +1,8 @@
 common/config/__init__.py
 common/io/file_hashes.py
 common/values/time_helpers.py
+dev/install/constraints/influxdb.txt
+notebooks/images/sensor-jupyterhub-requirements.txt
 notebooks/images/start-sensor-notebook.sh
 notebooks/sensor-notebooks/influx-sensor-export.ipynb
 notebooks/sensor-notebooks/sensor-data-analysis.ipynb

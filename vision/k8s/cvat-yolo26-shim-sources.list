@@ -1,5 +1,6 @@
 common/config/__init__.py
 common/io/file_hashes.py
+dev/install/constraints/yolo.txt
 vision/cvat/cvat_shim_contracts.py
 vision/cvat/cvat_shim_http.py
 vision/cvat/cvat_shim_routes.py

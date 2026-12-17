@@ -11,18 +11,11 @@ RUN apt-get update && \
     curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${kubectl_version}/bin/linux/${arch}/kubectl" && \
     chmod 0755 /usr/local/bin/kubectl
 
-RUN python -m pip install --no-cache-dir \
-      "pillow==13.0.0" \
-      "numpy==2.5.5" \
-      "accelerate==1.16.0" \
-      "safetensors==0.8.0" \
-      "transformers==5.26.0" \
-      "huggingface-hub==2.6.0" \
-      "boto3==1.44.19" \
-      "python-dotenv==1.2.4" \
-      "opencv-python-headless==5.1.0.95" \
-      "pandas==3.1.2" \
-      "matplotlib==3.11.2" && \
+# The SAM3 CVAT shim runs the same model, so both images take the model packages from one
+# constraints file.
+COPY notebooks/images/sam3-jupyterhub-requirements.txt /tmp/requirements.txt
+COPY dev/install/constraints/sam3.txt /tmp/constraints.txt
+RUN python -m pip install --no-cache-dir -r /tmp/requirements.txt -c /tmp/constraints.txt && \
     mkdir -p /usr/local/etc/jupyter/jupyter_server_config.d && \
     printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true, "jupyter_server_terminals": true}}}\n' \
       > /usr/local/etc/jupyter/jupyter_server_config.d/jupyterlab.json

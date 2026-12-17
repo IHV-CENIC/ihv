@@ -159,6 +159,21 @@ AWS CLI, because it builds from its own folder.
 - `install_npm.sh`: installs the pinned npm release over the npm that the Node base image
   ships. The frontend and better-auth images share this owner.
 
+`constraints/` holds the Python package versions that two images must share. Each file names
+its two images in a comment. Both images copy the file into their source list and install with
+`pip -c`, and their requirements files name those packages with no version. So one edit moves
+both images.
+
+- `yolo.txt`: the YOLO JupyterHub image trains models that the YOLO26 CVAT shim serves.
+- `sam3.txt`: the SAM3 JupyterHub image runs the semantic launcher's GPU Jobs, and the SAM3
+  CVAT shim runs the same model.
+- `influxdb.txt`: the sensor JupyterHub image and the InfluxDB runtime image read the same
+  InfluxDB.
+
+`tests/dev/test_python_pin_constraints.py` checks each pair. A new constraints file needs its
+pair in that test. After a version change, we rebuild both images and update the
+`expected_versions` of each notebook check Pod.
+
 ## Image references
 
 Our image digests stay in each manifest that uses them, so each manifest shows the exact build

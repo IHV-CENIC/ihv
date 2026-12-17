@@ -1,0 +1,11 @@
+# Dockerfile.yolo-jupyterhub installs these with -c dev/install/constraints/yolo.txt, which
+# sets the versions of the packages listed here without one.
+boto3==1.44.19
+matplotlib==3.11.2
+numpy==2.5.5
+opencv-python
+pandas==3.1.2
+pillow==13.0.0
+pycocotools==2.0.11
+python-dotenv==1.2.4
+ultralytics

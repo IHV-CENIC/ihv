@@ -11,16 +11,11 @@ RUN apt-get update && \
     curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/${kubectl_version}/bin/linux/${arch}/kubectl" && \
     chmod 0755 /usr/local/bin/kubectl
 
-RUN python -m pip install --no-cache-dir \
-      "pillow==13.0.0" \
-      "numpy==2.5.5" \
-      "ultralytics==8.4.229" \
-      "boto3==1.44.19" \
-      "python-dotenv==1.2.4" \
-      "pycocotools==2.0.11" \
-      "opencv-python==5.1.0.95" \
-      "pandas==3.1.2" \
-      "matplotlib==3.11.2" && \
+# The YOLO26 CVAT shim serves the models that this image trains, so both images take
+# ultralytics and OpenCV from one constraints file.
+COPY notebooks/images/yolo-jupyterhub-requirements.txt /tmp/requirements.txt
+COPY dev/install/constraints/yolo.txt /tmp/constraints.txt
+RUN python -m pip install --no-cache-dir -r /tmp/requirements.txt -c /tmp/constraints.txt && \
     mkdir -p /usr/local/etc/jupyter/jupyter_server_config.d && \
     printf '{"ServerApp": {"jpserver_extensions": {"jupyterlab": true, "jupyter_server_terminals": true}}}\n' \
       > /usr/local/etc/jupyter/jupyter_server_config.d/jupyterlab.json
