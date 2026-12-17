@@ -53,7 +53,7 @@ spec:
                       - ry-gpu-06.sdsc.optiputer.net
       containers:
         - name: nginx
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:823d75de98f6db3707102881491a987d03b00a19bc041308221a25ccfe0489a8
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:c9633e22aac03258e9dad20ed0cd67be2b678262a89f414d23dbd454836de616
           imagePullPolicy: IfNotPresent
           env:
             # Start one nginx worker for each CPU of the limit, not one for each node CPU.

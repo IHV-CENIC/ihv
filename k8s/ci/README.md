@@ -102,7 +102,7 @@ verified `immutable_image` from its GitLab CI receipt. Run the command from the 
 with the repository Python environment.
 
 ```sh
-RUNNER_IMAGE='gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-gitlab-runner@sha256:99f86e8b536f42e1cae4917087b73eedd2aa6d1bfc3fa98aca0576b0e3ae9741'
+RUNNER_IMAGE='gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-gitlab-runner@sha256:096424f9158280abd887ec03f7a30e18d9cbc498658e0e9084b1ab7e07993f20'
 PATH="$PWD/.venv/bin:$PATH" HELM_PLUGINS="$PWD/k8s/ci" \
   helm upgrade --install ihv-image-runner gitlab-runner \
   --repo https://charts.gitlab.io --version 0.94.4 \
