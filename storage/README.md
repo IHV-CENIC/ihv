@@ -464,7 +464,9 @@ file keeps its path below `IHV-UPLOAD` and its modification time. A historical c
 path below `IHV-UPLOAD-QUARANTINE/`. The audit row says `duplicate_held` and gives the hold
 path. When the hold path exists or the rename fails, the row says `hold_failed` and the source
 stays in place. A dry run only names the hold path. A timestamped quarantine sibling holds only
-unsafe report rows or differing destination conflicts.
+unsafe report rows or differing destination conflicts. A conflicting copy that is already in an
+earlier quarantine folder stays there, and its row says `kept_in_quarantine`. Thus each night
+does not move the same file into a new quarantine folder.
 
 After local moves, `upload_baseline_plan.py` binds the request and validates saved receipts and
 local snapshots. `upload_baseline_carry.py` verifies fresh remote identities and carries

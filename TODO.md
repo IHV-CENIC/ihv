@@ -414,13 +414,14 @@ done.
         98173 and 98185 built the Dagster and sort-unsorted images with the new pin. The
         deployed images keep 13.59 until their next rollout.
 
-- [ ] Find what moves two files back each day, so the nightly pre-upload reconciler stops
-      moving them again. On December 12, 13, and 14 it moved the same two files,
-      `DJI_202512131639_004_Timestamp.MRK` and `DJI_20260219124908_0001_D_point0.MP4`, into
-      `probably dupes - m3m/`. On December 15 the source of both moves was the quarantine
-      folder of December 14, so the reconciler moves its own last quarantine copy again.
-      [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles) and
-      [moves](tmp/tasks/dev/pass6-followups-1213/mac/reconcile-moves-1215.log)
+- [WAIT] Deploy the reconciler fix that keeps an earlier quarantine copy in place, so the
+  nightly pre-upload reconciler stops moving the same two files each day. On December 12 to 15
+  it moved `DJI_202512131639_004_Timestamp.MRK` and `DJI_20260219124908_0001_D_point0.MP4` from
+  its last quarantine folder into a new one. The repo fix writes a `kept_in_quarantine` row
+  instead. After the deploy, check that the next report has no `moved` row for them. Wait: our
+  approval for the Mac Studio deploy with `storage/macos/install_macos_support.sh`.
+  [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles) and
+  [moves](tmp/tasks/dev/pass6-followups-1213/mac/reconcile-moves-1215.log)
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. Earlier checks:

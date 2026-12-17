@@ -415,6 +415,91 @@ def test_execute_processed_unsorted_plans_quarantines_conflicting_destination(
     assert not source.exists()
 
 
+def _historical_conflict_fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
+    """Create one earlier quarantine copy whose canonical sorted copy has other bytes."""
+
+    local_root = tmp_path / "IHV-UPLOAD"
+    sorted_root = tmp_path / "IHV/SORTED/BLOCKS"
+    quarantined = tmp_path / "IHV-UPLOAD-QUARANTINE/20260712T010203Z/_unsorted/I360"
+    quarantined /= "capture.insv"
+    destination = sorted_root / "H4/capture.insv"
+    quarantined.parent.mkdir(parents=True)
+    destination.parent.mkdir(parents=True)
+    quarantined.write_bytes(b"new")
+    destination.write_bytes(b"existing")
+    return local_root, sorted_root, quarantined
+
+
+@pytest.mark.parametrize(
+    "destination_relatives",
+    [(Path("H4/capture.insv"),), (None,)],
+    ids=["canonical-destination-differs", "no-safe-destination"],
+)
+def test_historical_quarantine_conflict_stays_in_its_quarantine_folder(
+    tmp_path: Path,
+    destination_relatives: tuple[Path | None, ...],
+) -> None:
+    """A quarantined copy stays put, so each night does not move it to a new quarantine."""
+
+    local_root, sorted_root, quarantined = _historical_conflict_fixture(tmp_path)
+    runner = RecordingRcloneMoveRunner()
+    plans = (
+        ProcessedUnsortedSourcePlan(
+            source_relative=Path("_unsorted/I360/capture.insv"),
+            destination_relatives=destination_relatives,
+        ),
+    )
+    context = _execution_context(
+        tmp_path, local_root=local_root, sorted_root=sorted_root, runner=runner
+    )
+    next_night = dataclasses.replace(
+        context,
+        conflict_quarantine_root=tmp_path / "IHV-UPLOAD-QUARANTINE/20260714T010203Z",
+    )
+
+    first = execute_processed_unsorted_plans(plans, context)
+    second = execute_processed_unsorted_plans(plans, next_night)
+
+    assert [row.action for row in first + second] == ["kept_in_quarantine"] * 2
+    assert all(row.source == str(quarantined) for row in first + second)
+    assert runner.calls == []
+    assert quarantined.read_bytes() == b"new"
+    assert (sorted_root / "H4/capture.insv").read_bytes() == b"existing"
+
+
+def test_current_source_conflict_moves_while_its_quarantined_copy_stays(
+    tmp_path: Path,
+) -> None:
+    """Only the copy below the upload root moves into this run's quarantine folder."""
+
+    local_root, sorted_root, quarantined = _historical_conflict_fixture(tmp_path)
+    source = local_root / "_unsorted/I360/capture.insv"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"newer")
+    plans = (
+        ProcessedUnsortedSourcePlan(
+            source_relative=Path("_unsorted/I360/capture.insv"),
+            destination_relatives=(Path("H4/capture.insv"), None),
+        ),
+    )
+
+    rows = execute_processed_unsorted_plans(
+        plans,
+        _execution_context(
+            tmp_path,
+            local_root=local_root,
+            sorted_root=sorted_root,
+            runner=RecordingRcloneMoveRunner(),
+        ),
+    )
+
+    current = tmp_path / "IHV-UPLOAD-QUARANTINE/20260713T010203Z/_unsorted/I360"
+    assert [row.action for row in rows] == ["moved", "kept_in_quarantine"]
+    assert (current / "capture.insv").read_bytes() == b"newer"
+    assert quarantined.read_bytes() == b"new"
+    assert not source.exists()
+
+
 def test_no_gps_move_reconciles_inside_upload_root_and_is_idempotent(tmp_path: Path) -> None:
     """Manual backlog moves survive the next nightly upload without source resurrection."""
     local_root = tmp_path / "IHV-UPLOAD"

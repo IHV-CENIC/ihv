@@ -8,6 +8,12 @@
   names a digest, and each third-party image names a digest or a tag other than `latest`. Each
   third-party tag has one digest. 14 test lines that repeated a digest now check the image
   name, a version family, and a digest, so a pin update changes no test.
+- The nightly pre-upload reconciler keeps a conflicting copy where it is when the copy is
+  already in an earlier `IHV-UPLOAD-QUARANTINE/` folder. Its audit row says
+  `kept_in_quarantine`. Before, each night moved the same two M3M files from the last
+  quarantine folder into a new one, because their canonical copy differed or the copy report
+  had no safe destination for them. A copy below the upload root still moves into the
+  quarantine folder of the run.
 
 ## 2026-12-16
 

@@ -127,15 +127,10 @@ class _ProcessedSourceReconciler:
             )
             return
         self._rows.append(
-            self._move(
+            self._quarantine(
                 candidate,
-                _unique_path(
-                    self._execution.conflict_quarantine_root / self._plan.source_relative
-                ),
-                reason=(
-                    "processed source quarantined because the copy report has no safe "
-                    "sorted destination"
-                ),
+                "",
+                reason="the copy report has no safe sorted destination",
             )
         )
         self._handled_source = True
@@ -189,15 +184,10 @@ class _ProcessedSourceReconciler:
             self._drain_identical_candidates(destination)
         else:
             self._rows.append(
-                self._move(
+                self._quarantine(
                     candidate,
-                    _unique_path(
-                        self._execution.conflict_quarantine_root / self._plan.source_relative
-                    ),
-                    reason=(
-                        "processed source quarantined because the canonical local destination "
-                        "differs"
-                    ),
+                    str(destination),
+                    reason="the canonical local destination differs",
                 )
             )
         self._handled_source = True
@@ -247,6 +237,36 @@ class _ProcessedSourceReconciler:
         """Pop the next current or historical source candidate when one remains."""
 
         return self._candidates.pop(0) if self._candidates else None
+
+    def _quarantine(self, candidate: _Path, conflict: str, *, reason: str) -> _MoveResult:
+        """Quarantine a current source, or keep a historical copy where it already is.
+
+        A copy below the quarantine root is already quarantined. Moving it again would put
+        the same file into each new run's folder.
+
+        Args:
+            candidate: Current or historical source copy.
+            conflict: Canonical destination that differs, or empty when none is safe.
+            reason: Why the source cannot go to canonical storage.
+
+        Returns:
+            A ``kept_in_quarantine`` row for a historical copy, else the move row.
+        """
+
+        if candidate.is_relative_to(self._execution.quarantine_root):
+            return _MoveResult(
+                "kept_in_quarantine",
+                str(candidate),
+                conflict,
+                f"historical quarantine copy kept in place because {reason}",
+            )
+        return self._move(
+            candidate,
+            _unique_path(
+                self._execution.conflict_quarantine_root / self._plan.source_relative
+            ),
+            reason=f"processed source quarantined because {reason}",
+        )
 
     def _move(self, source: _Path, destination: _Path, *, reason: str) -> _MoveResult:
         """Move one candidate with the shared execution context."""

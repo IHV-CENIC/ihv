@@ -24,7 +24,7 @@ class MoveResult:
 
     Attributes:
         action: Audit status such as ``moved``, ``duplicate_held``, ``hold_failed``,
-            ``dry_run``, or ``missing``.
+            ``kept_in_quarantine``, ``dry_run``, or ``missing``.
         source: Local source path.
         destination: Local destination or quarantine path.
         reason: Operator-facing explanation for the action.
