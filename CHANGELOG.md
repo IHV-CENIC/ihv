@@ -14,7 +14,7 @@
   not-Ready period near 04:58 UTC. The node was already out of the email bridge and CVAT CephFS
   health profiles for the same kind of fault. The `archive-deadman` profile now holds it, and
   the registry sync wrote it into both CronJobs.
-  [Alert audit](tmp/tasks/dev/alert-audit-1217/README.md#at-0600-utc)
+  [Alert audit](tmp/tasks/dev/alert-audit-1217/README.md#at-0530-utc)
 - We deployed the s3-mirror, Influx runtime, and Influx public API builds of pipeline 98265.
   The s3-mirror build passes `pip check` with its unlocked boto3 dependencies.
 - The DA3 depth prior does not raise drone detail. On the P July 24 core x004-y016, the middle
