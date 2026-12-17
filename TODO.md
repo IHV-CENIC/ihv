@@ -8,12 +8,11 @@ done.
 
 ### Urgent
 
-<!-- working-on: Stop media loss on the Mac Studio -->
-
-- [/] Stop media loss on the Mac Studio. Each lost original existed only in a two-way sync
+- [WAIT] Stop media loss on the Mac Studio. Each lost original existed only in a two-way sync
   folder, and S3 never held it. We approved phases 1 and 2 on December 14: land new media in S3
   within 15 minutes, check every Mac Studio tree, and stop every sync and cleanup tool from
-  deleting or replacing media. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md)
+  deleting or replacing media. [Plan](tmp/tasks/storage/no-media-loss-1214/README.md) Wait: the
+  subitems.
   - [WAIT] Find why Nextcloud answers 403 when it finishes a 3.5 GiB chunked upload. On
     December 15 the first sync counted that error, but the file was whole on the server. Our
     guess is a finish that timed out while the server joined the chunks, and a retry that found
@@ -28,9 +27,11 @@ done.
     after the deploy has no versions yet, so each file that it replaces alerts. Wait: our
     approval for the Mac Studio deploy with `storage/macos/install.sh --only-nextcloud-push`
     and `storage/macos/deploy_mac_watchdog.sh`.
-  - [ ] Find why the server lists chunk-named pieces in place of a finished upload. It happened
-        with client 4.0.8 in March and July, and with client 34.0.2 in August. The rclone push
-        makes this less urgent.
+  - [SKIP] Find why the server lists chunk-named pieces in place of a finished upload. It
+    happened with client 4.0.8 in March and July, and with client 34.0.2 in August. Blocker: no
+    client sync log covers those days, and the Nextcloud client has not run on the Mac Studio
+    since December 15. The rclone push replaced it, so no new case can occur there.
+    [Record](tmp/tasks/dev/pass6-followups-1213/mac/nextcloud-originals-1214.md)
 
 - [WAIT] Confirm the first replacement writer Pod after a failure. Check that it gets the
   destination lock, loads the saved proofs, and continues with the next unproven batch. Record
