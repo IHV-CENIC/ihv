@@ -60,6 +60,17 @@
           ],
           "last_reviewed": "2026-12-15",
           "review_due": "2026-12-22"
+        },
+        {
+          "hostname": "gpu-06.nrp.mghpcc.org",
+          "kind": "fault",
+          "reason": "On December 17 COLMAP feature extraction stopped with \"CUDA driver version is insufficient for CUDA runtime version\", and nvidia-smi was missing in the container, although the node labels driver 620.70 with CUDA 13.5. The container got no NVIDIA driver.",
+          "evidence": [
+            "tmp/tasks/splat/face-yaw-native-1217/video-splat-bnorth-face45-native-v6-match.log",
+            "tmp/tasks/splat/face-yaw-native-1217/video-splat-bnorth-face45-native-v6-pod.yaml"
+          ],
+          "last_reviewed": "2026-12-17",
+          "review_due": "2026-12-24"
         }
       ]
     }
