@@ -403,10 +403,8 @@ done.
   - [x] Replace the package values in `tests/dev/test_container_dependency_pins.py` and the
         vision pin tests with rules.
 
-<!-- working-on: Carry out our December 16 pin follow-up decisions -->
-
-- [/] Carry out our December 16 pin follow-up decisions.
-  [Follow-ups](tmp/tasks/dev/pin-owners-1216/README.md#follow-ups)
+- [WAIT] Carry out our December 16 pin follow-up decisions. Wait: our decision on the held
+  builds below. [Follow-ups](tmp/tasks/dev/pin-owners-1216/README.md#follow-ups)
   - [x] Delete `k8s/images/update_failure_runtime_image.py`. `image_pins update` releases the
         failure runtime, and the runtime test counts its references.
   - [x] Give the semantic launcher image and its GPU Jobs one zstandard version. The Jobs now
@@ -422,13 +420,13 @@ done.
     - [x] Write the 6 image digests into their manifests. Stop the render step in
           `map/scripts/deploy_map_stack.sh` and in the reconciliation docs, and remove
           `sensors/config/runtime-images.env`.
-  - [/] Build the images that changed, deploy them, and verify each one. Check that s3-mirror
-    passes `pip check` with its unlocked boto3 dependencies.
-    [Deploy](tmp/tasks/dev/pin-owners-1216/README.md#deploy-of-pipeline-98265) Each changed
-    build runs and passes its check. Next: check the first sorter run on its new build, at
-    01:00 PT on December 17.
+  - [x] Build the images that changed, deploy them, and verify each one. Check that s3-mirror
+        passes `pip check` with its unlocked boto3 dependencies.
+        [Deploy](tmp/tasks/dev/pin-owners-1216/README.md#deploy-of-pipeline-98265) Each changed
+        build runs and passes its check, the first scheduled sorter run included.
   - [WAIT] Decide whether to roll out the builds with no source change, the databases, and the
-    stateful consumers of the operations image. Wait: our decision.
+    stateful consumers of the operations image. The next frontend build is one of them, because
+    only a builder comment changed its input hash. Wait: our decision.
 
 - [x] Carry out our December 16 decisions on the seventh simplify/docs pass.
       [Decisions](tmp/tasks/dev/simplify-pass-1215/README.md#december-16-decisions)

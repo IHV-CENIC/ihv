@@ -191,7 +191,7 @@ whose sources changed since its running build, and we checked each one.
 | field capture STT | `1bb5db0272ad` | Its server module imports. It keeps 0 replicas. |
 | sensor ingestion | `f34d1773fbdd` | The migration passes, and both Pods accept ChirpStack uplinks. |
 | alert audit API | `f34d1773fbdd` | Its schema check passes, and `/readyz` answers 200. |
-| sorter | `add6150d354e` | The image has ExifTool 13.68, AWS CLI 2.36.25, and rclone 1.75.0. |
+| sorter | `add6150d354e` | The image has ExifTool 13.68, AWS CLI 2.36.25, and rclone 1.75.0. Its first scheduled run, at 01:00 PT on December 17, passed. It reused all 102 sets, so no new media went through ExifTool. |
 
 The sensor reconciliation build `d66b04b37cc4` is in its Job manifests. Both Job modules import.
 
