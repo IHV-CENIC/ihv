@@ -30,7 +30,7 @@ spec:
                       name: nrp-thingsboard-influxdb-influxdb2-auth
                 - name: SNAP_POOLS
                   value: /snapshots
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-restore@sha256:32a27e1d26f96a54aa7fb863a38ebbefadc45fb62ebbeb818e88e1def9c4b56d
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-influx-restore@sha256:a31c39278050417a98b84326161cc6cf826dccb5cd0f9529dbdd5cfc152c62f0
               imagePullPolicy: IfNotPresent
               name: drill
               resources:

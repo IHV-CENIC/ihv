@@ -39,7 +39,7 @@ spec:
         - name: gitlab-registry-push
       containers:
         - name: gateway
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-serverless-gateway@sha256:d7f536a346ea3f6127fcd211a22664688fd9d8a82be6cfa84bdac99aaacd907a
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-serverless-gateway@sha256:db6b5f2ff5b4373569c87f410b43ad233b92d4d828c52beca732edfeb1cce010
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
