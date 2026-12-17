@@ -133,10 +133,9 @@ done.
   only the NRP admins can read the CSI node plugin and Ceph logs. We must report the answer
   from the admins.
 
-- [WAIT] Make the ThingsBoard South-East copy a backup mirror too, and keep the hibernated
-  mirrors current. We decided on December 13: East keeps running, South-East becomes a
-  hibernated mirror like Pacific, and both mirrors stay current. Wait: the first-run check in
-  the last subtask.
+- [x] Make the ThingsBoard South-East copy a backup mirror too, and keep the hibernated mirrors
+      current. We decided on December 13: East keeps running, South-East becomes a hibernated
+      mirror like Pacific, and both mirrors stay current. Done December 17.
   - [x] Hibernate `thingsboard-postgres-south-east` and keep its claims. Remove it from the
         regional alerts. Done December 13. Its Pod stopped at 17:34 UTC, both claims stay
         Bound, and the regional alerts watch only East.
@@ -152,25 +151,29 @@ done.
         only when it streams. Run from the repository with a kubectl client, the module
         refreshed South-East in 172 seconds and hibernated it again.
         [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md)
-  - [WAIT] Check the first run of the CronJob `thingsboard-mirror-refresh`. We applied it at
-    09:21 UTC on December 14, after the move to runtime `5774be45`, which ships
-    `sensors/thingsboard/mirror_refresh.py`. The CronJob alert rules that name it are live from
-    07:20 UTC on December 14.
-    [Apply](tmp/tasks/dev/pass6-followups-1213/README.md#7-failure-runtime) The first run
-    failed at 05:51 UTC on December 15. Pacific streamed after 1,142 seconds and hibernated
-    again. South-East did not stream within 2,700 seconds, during the West Ceph outage.
-    CloudNativePG holds the hibernation of a cluster that is not healthy (`WaitingForHealthy`),
-    so South-East still replays WAL at about 3.6 segments a minute and hibernates when it
-    streams.
-    [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md#first-run-december-15)
-    South-East streamed and hibernated at 07:07 UTC on December 15. The second run, on December
-    16, timed out on South-East again, with no Ceph outage. South-East streamed after 5,318
-    seconds and hibernated at 06:09 UTC, and Pacific needed 767 seconds. So the CronJob now
-    passes `--ready-timeout-seconds 10800` with a Job deadline of 22,200 seconds, live at 15:33
-    UTC on December 16. Manual Job `thingsboard-mirror-refresh-manual-1216` started at 15:33
-    UTC. [Audit](tmp/tasks/dev/alert-audit-1216/README.md#mirror-refresh-timeout) The manual
-    Job refreshed both mirrors and hibernated them again by 16:23:56 UTC: South-East after
-    2,561 seconds and Pacific after 394 seconds. Wait: the run at 04:40 UTC on December 17.
+  - [x] Check the first run of the CronJob `thingsboard-mirror-refresh`. We applied it at 09:21
+        UTC on December 14, after the move to runtime `5774be45`, which ships
+        `sensors/thingsboard/mirror_refresh.py`. The CronJob alert rules that name it are live
+        from 07:20 UTC on December 14.
+        [Apply](tmp/tasks/dev/pass6-followups-1213/README.md#7-failure-runtime) The first run
+        failed at 05:51 UTC on December 15. Pacific streamed after 1,142 seconds and hibernated
+        again. South-East did not stream within 2,700 seconds, during the West Ceph outage.
+        CloudNativePG holds the hibernation of a cluster that is not healthy
+        (`WaitingForHealthy`), so South-East still replays WAL at about 3.6 segments a minute
+        and hibernates when it streams.
+        [Record](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md#first-run-december-15)
+        South-East streamed and hibernated at 07:07 UTC on December 15. The second run, on
+        December 16, timed out on South-East again, with no Ceph outage. South-East streamed
+        after 5,318 seconds and hibernated at 06:09 UTC, and Pacific needed 767 seconds. So the
+        CronJob now passes `--ready-timeout-seconds 10800` with a Job deadline of 22,200
+        seconds, live at 15:33 UTC on December 16. Manual Job
+        `thingsboard-mirror-refresh-manual-1216` started at 15:33 UTC.
+        [Audit](tmp/tasks/dev/alert-audit-1216/README.md#mirror-refresh-timeout) The manual Job
+        refreshed both mirrors and hibernated them again by 16:23:56 UTC: South-East after
+        2,561 seconds and Pacific after 394 seconds. The scheduled run at 04:40 UTC on December
+        17 passed with the longer timeout: South-East streamed after 3,037 seconds and Pacific
+        after 481 seconds, and the Job completed at 05:40:23 UTC with both mirrors hibernated.
+        [Run](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md#run-of-december-17)
 
 - [WAIT] Review overdue node exclusions against their original workloads. Use standalone Jobs
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when

@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+- The ThingsBoard mirror refresh passed its first scheduled run with the three-hour ready
+  timeout. On December 17 South-East streamed after 3,037 seconds and Pacific after 481
+  seconds, and both hibernated again by 05:40 UTC. So both hibernated mirrors now stay current
+  each day. [Run](tmp/tasks/dev/thingsboard-mirror-refresh-1213/README.md#run-of-december-17)
 - The two ChirpStack archive deadman CronJobs no longer run on `prp-gpu-2.t2.ucsd.edu`. Both of
   their failures on December 17 came from that node: a Pod start fault at 03:02 UTC and a
   not-Ready period near 04:58 UTC. The node was already out of the email bridge and CVAT CephFS
