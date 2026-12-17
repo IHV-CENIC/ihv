@@ -2,6 +2,9 @@
 
 ## 2026-12-17
 
+- `python3 -m dev.tools.image_pins` now leaves out the SAM3 trial Jobs, so neither its report
+  nor `update` changes a trial record. Nine trial manifests are back to the image text that
+  their trials ran with.
 - Each third-party image that our files set now names a digest. 18 images had a tag-only
   reference, and a rule in `tests/dev/test_image_pins.py` now requires the digest. A Compose
   service that builds its image on the host and the SAM3 trial Jobs keep their tags.

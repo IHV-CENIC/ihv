@@ -14,7 +14,8 @@ OURS = image_pins.OUR_REGISTRY + "ihv-operations"
 A, B, C = ("sha256:" + letter * 64 for letter in "abc")
 # The GitLab Runner chart takes its tag, with the digest, from a sibling `tag:` key.
 SPLIT_IMAGE_VALUES = {"k8s/ci/runner-values.yaml"}
-SAM3_TRIALS = "vision/k8s/sam3-i360-p-"
+# A SAM3 trial Job stays as we ran it, so the scan leaves it out.
+TRIAL = "vision/k8s/sam3-i360-p-20260724-dense.yaml"
 
 
 def _repo(tmp_path: Path, files: dict[str, str]) -> Path:
@@ -43,6 +44,7 @@ def test_update_pins_one_tag_in_every_spelling_and_keeps_other_tags(tmp_path: Pa
             "e.yaml": "image: rclone/rclone:1.75.01\n",
             "README.md": f"image: rclone/rclone:1.75.0@{A}\n",
             "tests/f.py": f'IMAGE = "rclone/rclone:1.75.0@{A}"\n',
+            TRIAL: "image: rclone/rclone:1.75.0\n",
         },
     )
 
@@ -56,6 +58,7 @@ def test_update_pins_one_tag_in_every_spelling_and_keeps_other_tags(tmp_path: Pa
     assert _text(root, "e.yaml") == "image: rclone/rclone:1.75.01\n"
     assert _text(root, "README.md") == f"image: rclone/rclone:1.75.0@{A}\n"
     assert _text(root, "tests/f.py") == f'IMAGE = "rclone/rclone:1.75.0@{A}"\n'
+    assert _text(root, TRIAL) == "image: rclone/rclone:1.75.0\n"
 
 
 def test_update_from_a_tag_moves_every_reference_to_the_new_version(tmp_path: Path) -> None:
@@ -206,7 +209,7 @@ def test_each_image_that_our_files_set_names_a_digest() -> None:
     found = 0
     unpinned = []
     for path in image_pins.scanned_files(root):
-        if path in SPLIT_IMAGE_VALUES or path.startswith(SAM3_TRIALS):
+        if path in SPLIT_IMAGE_VALUES:
             continue
         if not (root / path).is_file():
             continue
