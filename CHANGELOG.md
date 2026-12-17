@@ -2,6 +2,9 @@
 
 ## 2026-12-17
 
+- We deployed the Dagster, operations, collector, CVAT shim and launcher, sensor notebook, and
+  sensor reconciliation builds of pipeline 98265. Stateful consumers of the operations image
+  stay on their builds for now.
 - The ThingsBoard mirror refresh passed its first scheduled run with the three-hour ready
   timeout. On December 17 South-East streamed after 3,037 seconds and Pacific after 481
   seconds, and both hibernated again by 05:40 UTC. So both hibernated mirrors now stay current
