@@ -8,7 +8,7 @@ COPY storage/recovery/mirror/shared_media_destination.py storage/recovery/mirror
 COPY storage/recovery/mirror/regional_s3_artifact_copy.sh storage/recovery/mirror/regional_s3_artifact_readback.sh /opt/ihv/
 COPY storage/recovery/central_s3_redirects.py storage/recovery/s3_exact_version.py /opt/ihv/storage/recovery/
 COPY failure-logging.pyz /opt/ihv/failure-logging.pyz
-RUN pip install --no-cache-dir boto3==1.43.74
+RUN pip install --no-cache-dir boto3==1.44.19
 RUN rclone version \
     && SEND_FAILURE_ALERTS=0 python3 /opt/ihv/failure-logging.pyz -- python3 -c "pass" \
     && python3 -c "import smtplib, ssl; ssl.create_default_context()" \

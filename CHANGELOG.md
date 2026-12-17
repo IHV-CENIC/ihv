@@ -2,6 +2,9 @@
 
 ## 2026-12-17
 
+- The s3-mirror image installs boto3 1.44.19, the version of our other images. The sensor
+  reporting venv pins pandas 3.1.2 and polars 2.2.0, as the sensor JupyterHub image does. Its
+  14 tests passed in a new venv from that file, and the mirror tests passed with boto3 1.44.19.
 - Three pairs of images take their shared Python packages from one constraints file in
   `dev/install/constraints/`. The YOLO notebook and the YOLO26 CVAT shim share Ultralytics and
   OpenCV. The SAM3 notebook and the SAM3 CVAT shim share the model packages. The sensor

@@ -93,3 +93,9 @@ On December 16 we chose two things for the Python packages:
   same package set as before for the InfluxDB runtime and the YOLO26 shim. No version changed,
   so the check Pods still match their images. A new test checks each pair: the source list
   stages the file, the install uses it, and no requirements file pins a shared package again.
+- Slice 6 (newer versions): s3-mirror installs boto3 1.44.19. A pip dry run for its Alpine
+  Python 3.14 base resolved botocore 1.44.23 and s3transfer 0.19.4. The image does not lock
+  those, as before. In a venv with boto3 1.44.19, the 566 mirror and recovery tests that need
+  no psycopg2 passed. The sensor reporting venv pins pandas 3.1.2 and polars 2.2.0, as the
+  sensor JupyterHub image does, and keeps NumPy 2.5.4. In a new venv from that file,
+  `pip check` passed and the 14 reporting tests passed on Python 3.14.8.

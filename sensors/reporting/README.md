@@ -14,8 +14,8 @@ python3 -m venv tmp/sensor-report-venv
 tmp/sensor-report-venv/bin/python -m pip install -r sensors/reporting/requirements.txt
 ```
 
-The recorded versions were tested with Python 3.14.10. The workflow uses Pandas, NumPy, Polars,
-and Matplotlib. The public export needs no account or API token.
+The reporting tests pass with the recorded versions on Python 3.14.8. The workflow uses Pandas,
+NumPy, Polars, and Matplotlib. The public export needs no account or API token.
 
 The workbook builder uses openpyxl from the reporting requirements.
 
