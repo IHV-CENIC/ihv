@@ -998,6 +998,12 @@ the last sync of each share. After a failed sync, the next sync adds to that lis
 failed one may have held files that later syncs cannot see. A path counts once, because a sync
 with IO errors holds nothing, and its retry lists the same files again.
 
+The database also keeps the size and the modification time of each path, as the last sync or
+landing push saw it on the Mac. After a sync that replaced server files, the job lists the held
+old versions with `rclone lsjson`. A held version with another size, or a time more than one
+second away, is a server version that the Mac never had. The state lists these paths as
+`server_replaced`. When the listing fails, every replaced path counts.
+
 The job refuses to run while the Nextcloud client runs, and it checks again before each sync.
 The client would see each held file as a server delete and remove its local copy. An error from
 the check counts as a running client. To review a sync before the cutover, run the wrapper with
@@ -1008,9 +1014,10 @@ The Mac Studio archive watchdog reads the state file as the `nextcloud-push` che
 run, an unknown status, or no successful run fails the check. So a running client fails it
 within 10 minutes. It also fails when the last success is more than 60 minutes old, or when a
 share has no sync, has not synced for 36 hours, or waits at the move cap. A sync that held
-server-only files keeps the check failing until the next sync of that share, so each batch
-gives one alert. `IHV_NEXTCLOUD_PUSH_MAX_AGE_SECONDS` and
-`IHV_NEXTCLOUD_PUSH_SYNC_MAX_AGE_SECONDS` set the two limits.
+server-only files, or replaced versions that the Mac never had, keeps the check failing until
+the next sync of that share. So each batch gives one alert.
+`IHV_NEXTCLOUD_PUSH_MAX_AGE_SECONDS` and `IHV_NEXTCLOUD_PUSH_SYNC_MAX_AGE_SECONDS` set the two
+limits.
 
 ### Install only the local S3 mount
 

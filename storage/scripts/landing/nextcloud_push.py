@@ -12,8 +12,9 @@ version of each file that it replaces, into a dated holding folder on the server
 deletes a server file. ``--max-delete`` stops a sync that would hold more files than expected,
 such as after a drive goes missing.
 
-A held server file that no sync or push saw on the Mac is a server-only file. The state lists
-these, and the Mac archive watchdog alerts on them.
+A held server file that no sync or push saw on the Mac is a server-only file. A replaced
+server version that differs from the last version a sync or push saw on the Mac is a version
+that the Mac never had. The state lists both, and the Mac archive watchdog alerts on them.
 
 The job refuses to run while the Nextcloud client runs. The client would see each held file
 as a server delete and remove the local copy.
@@ -25,11 +26,12 @@ retries. The job keeps the compressed log of a failed command and deletes the ot
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import gzip
+import json
 import os
 from pathlib import Path
 import shutil
@@ -64,6 +66,8 @@ LANDED_SOURCE_PREFIX = "landed:"
 REPORT_SIGNS = {"=": "unchanged", "+": "uploaded", "*": "replaced", "-": "held", "!": "errors"}
 
 RunCommand = Callable[[Sequence[str]], None]
+ListCommand = Callable[[Sequence[str]], str]
+Version = tuple[int | None, int | None]
 ClientRunning = Callable[[], bool]
 
 
@@ -124,6 +128,12 @@ def rclone_runner(command: Sequence[str]) -> None:
     subprocess.run(list(command), check=True)
 
 
+def rclone_lister(command: Sequence[str]) -> str:
+    """Run one rclone listing command and return its standard output."""
+
+    return subprocess.run(list(command), check=True, capture_output=True, text=True).stdout
+
+
 def nextcloud_client_running() -> bool:
     """Return whether the Nextcloud desktop client may be running.
 
@@ -144,6 +154,7 @@ def run_push(
     *,
     now: datetime | None = None,
     run: RunCommand = rclone_runner,
+    list_json: ListCommand = rclone_lister,
     client_running: ClientRunning = nextcloud_client_running,
     force_sync: bool = False,
     report_dir: Path | None = None,
@@ -162,6 +173,7 @@ def run_push(
         settings: Shares, remote, and internal-disk files.
         now: Run start. Defaults to the current UTC time.
         run: rclone command runner. Defaults to :func:`rclone_runner`.
+        list_json: rclone listing runner. Defaults to :func:`rclone_lister`.
         client_running: Probe for the Nextcloud desktop client.
         force_sync: Sync every share now, whatever its last attempt, even a blocked one.
         report_dir: Folder that keeps each sync's rclone ``--combined`` report.
@@ -192,7 +204,15 @@ def run_push(
                     if not settings.dry_run and client_running():
                         errors.append(client)
                         break
-                    _sync(settings, database, share, started, run, record, report_dir)
+                    _sync(
+                        settings,
+                        database,
+                        share,
+                        started,
+                        (run, list_json),
+                        record,
+                        report_dir,
+                    )
     except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as exc:
         errors.append(f"push stopped: {type(exc).__name__}: {exc}")
     errors += [f"{name}: {r['error']}" for name, r in shares.items() if r.get("error")]
@@ -283,7 +303,11 @@ def _push_landed(
             errors.append(f"{root}: push to {destination} failed: {failure}")
             break
         database.executemany("INSERT OR IGNORE INTO pushed VALUES (?, ?, ?, ?)", versions)
-        _remember(database, share, paths)
+        _remember(
+            database,
+            share,
+            ((path, size, mtime_ns // 1_000_000_000) for path, size, mtime_ns, _ in versions),
+        )
         pushed += len(paths)
     else:
         if rows:
@@ -306,13 +330,13 @@ def _sync(
     database: sqlite3.Connection,
     share: Share,
     started: datetime,
-    run: RunCommand,
+    commands: tuple[RunCommand, ListCommand],
     record: dict[str, Any],
     report_dir: Path | None,
 ) -> None:
     """Sync one share, and count its failed attempts in a row for the retry wait."""
 
-    _attempt_sync(settings, database, share, started, run, record, report_dir)
+    _attempt_sync(settings, database, share, started, commands, record, report_dir)
     if record["error"]:
         record["failed_attempts"] = int(record.get("failed_attempts", 0)) + 1
     else:
@@ -324,7 +348,7 @@ def _attempt_sync(
     database: sqlite3.Connection,
     share: Share,
     started: datetime,
-    run: RunCommand,
+    commands: tuple[RunCommand, ListCommand],
     record: dict[str, Any],
     report_dir: Path | None,
 ) -> None:
@@ -334,10 +358,12 @@ def _attempt_sync(
     report. After a failed attempt, the next report adds to the server-only list, because
     the failed sync may already have held files that later reports cannot see. A path that
     the list already has is not counted again: a sync with IO errors holds nothing, so its
-    retry lists the same files. A successful sync sets ``last_sync_at`` and replaces the
-    share's known paths.
+    retry lists the same files. The replaced versions that the Mac never had follow the same
+    rule. A successful sync sets ``last_sync_at`` and replaces the share's known paths and
+    versions.
     """
 
+    run, list_json = commands
     earlier_failed = bool(record.get("error"))
     record.update(error="", last_attempt_at=started.isoformat())
     record.pop("blocked", None)
@@ -370,19 +396,24 @@ def _attempt_sync(
             record["error"] = record["error"] or "rclone wrote no report"
             return
         lines = report.read_text(encoding="utf-8").splitlines()
-    counts, server_only, on_mac = _read_report(lines, _known(database, share.name))
-    if earlier_failed or record["error"]:
-        previous = list(record.get("server_only", []))
-        carried = [path for path in previous if path not in server_only]
-        fresh = [path for path in server_only if path not in previous]
-        server_only = carried + server_only
-        count = int(record.get("server_only_count", 0)) + len(fresh)
-    else:
-        count = len(server_only)
+    counts, server_only, on_mac, replaced = _read_report(lines, _known(database, share.name))
+    server_replaced: list[str] = []
+    record.pop("server_replaced_check_error", None)
+    if replaced and not settings.dry_run:
+        hold = f"{settings.remote}{settings.hold_folder}/{share.name}/{stamp}"
+        versions = {path: _known_version(database, share.name, path) for path in replaced}
+        server_replaced, check_error = _versions_the_mac_never_had(
+            settings, list_json, hold, replaced, versions
+        )
+        if check_error:
+            record["server_replaced_check_error"] = check_error
+    merge = earlier_failed or bool(record["error"])
+    for key, paths in (("server_only", server_only), ("server_replaced", server_replaced)):
+        merged, count = _merged_paths(record, key, paths, merge=merge)
+        record.update({key: merged[:20], f"{key}_count": count})
     record.update(
         counts=counts,
-        server_only_count=count,
-        server_only=server_only[:20],
+        server_replaced_hold=f"{settings.hold_folder}/{share.name}/",
         report_at=started.isoformat(),
     )
     if record["error"] and counts["held"] >= settings.max_moves:
@@ -393,25 +424,28 @@ def _attempt_sync(
     if not record["error"] and not settings.dry_run:
         record["last_sync_at"] = started.isoformat()
         database.execute("DELETE FROM known WHERE share = ?", (share.name,))
-        _remember(database, share.name, on_mac)
+        _remember(database, share.name, _local_versions(share.sources, on_mac))
         database.commit()
 
 
 def _read_report(
     lines: Sequence[str], known: set[str]
-) -> tuple[dict[str, int], list[str], list[str]]:
+) -> tuple[dict[str, int], list[str], list[str], list[str]]:
     """Count an rclone ``--combined`` report and sort its paths.
 
-    rclone marks a path only on the source with ``+`` and one only on the destination with
-    ``-``. A ``-`` path that no earlier sync or push saw on the Mac is server-only.
+    rclone marks a path only on the source with ``+``, one only on the destination with
+    ``-``, and a replaced one with ``*``. A ``-`` path that no earlier sync or push saw on
+    the Mac is server-only.
 
     Returns:
-        The counts by outcome, the server-only paths, and every path that the Mac has.
+        The counts by outcome, the server-only paths, every path that the Mac has, and the
+        replaced paths.
     """
 
     counts = dict.fromkeys(REPORT_SIGNS.values(), 0)
     server_only: list[str] = []
     on_mac: list[str] = []
+    replaced: list[str] = []
     for line in lines:
         sign, _, path = line.partition(" ")
         if sign not in REPORT_SIGNS:
@@ -421,7 +455,82 @@ def _read_report(
             server_only.append(path)
         elif sign in "=+*":
             on_mac.append(path)
-    return counts, server_only, on_mac
+        if sign == "*":
+            replaced.append(path)
+    return counts, server_only, on_mac, replaced
+
+
+def _merged_paths(
+    record: dict[str, Any], key: str, paths: list[str], *, merge: bool
+) -> tuple[list[str], int]:
+    """Return a share's path list and count, added to the last ones after a failure.
+
+    A path that the last list already has is not counted again.
+    """
+
+    if not merge:
+        return paths, len(paths)
+    previous = list(record.get(key, []))
+    carried = [path for path in previous if path not in paths]
+    fresh = [path for path in paths if path not in previous]
+    return carried + paths, int(record.get(f"{key}_count", 0)) + len(fresh)
+
+
+def _versions_the_mac_never_had(
+    settings: PushSettings,
+    list_json: ListCommand,
+    hold: str,
+    replaced: Sequence[str],
+    known: dict[str, Version | None],
+) -> tuple[list[str], str]:
+    """Return the replaced paths whose held server version is not the Mac's last version.
+
+    A version is a size and a modification time in whole seconds. Nextcloud keeps whole
+    seconds, so the times can differ by one second. A path with no known version counts.
+
+    Returns:
+        The paths, and an empty string. When the hold folder cannot be listed, every
+        replaced path and the listing error.
+    """
+
+    command = [settings.rclone, "lsjson", hold, "--recursive", "--files-only", "--no-mimetype"]
+    try:
+        held = {
+            str(entry["Path"]): (int(entry["Size"]), _epoch_seconds(str(entry["ModTime"])))
+            for entry in json.loads(list_json(command))
+        }
+    except (subprocess.CalledProcessError, OSError, ValueError, KeyError, TypeError) as exc:
+        return list(replaced), f"{type(exc).__name__}: {exc}"
+    return [
+        path for path in replaced if not _same_version(held.get(path), known.get(path))
+    ], ""
+
+
+def _same_version(held: tuple[int, int] | None, known: Version | None) -> bool:
+    if held is None or known is None or known[0] is None or known[1] is None:
+        return False
+    return held[0] == known[0] and abs(held[1] - known[1]) <= 1
+
+
+def _epoch_seconds(value: str) -> int:
+    return int(parse_aware_rfc3339_utc(value).timestamp())
+
+
+def _local_versions(
+    sources: Sequence[Path], paths: Sequence[str]
+) -> Iterator[tuple[str, int | None, int | None]]:
+    """Yield each path with the size and whole-second time of the first tree that has it."""
+
+    for path in paths:
+        version: Version = (None, None)
+        for root in sources:
+            try:
+                status = os.stat(root / path)
+            except OSError:
+                continue
+            version = (status.st_size, status.st_mtime_ns // 1_000_000_000)
+            break
+        yield path, *version
 
 
 def source_path(sources: Sequence[Path]) -> str:
@@ -566,8 +675,12 @@ def _sync_due(settings: PushSettings, record: dict[str, Any], now: datetime) -> 
 def _ensure_schema(database: sqlite3.Connection) -> None:
     database.execute(
         "CREATE TABLE IF NOT EXISTS known (share TEXT NOT NULL, path TEXT NOT NULL, "
-        "PRIMARY KEY (share, path)) WITHOUT ROWID"
+        "size INTEGER, mtime_s INTEGER, PRIMARY KEY (share, path)) WITHOUT ROWID"
     )
+    columns = {row[1] for row in database.execute("PRAGMA table_info(known)")}
+    for column in ("size", "mtime_s"):
+        if column not in columns:
+            database.execute(f"ALTER TABLE known ADD COLUMN {column} INTEGER")
     database.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
     database.execute(
         "CREATE TABLE IF NOT EXISTS pushed (path TEXT NOT NULL, size INTEGER NOT NULL, "
@@ -583,9 +696,23 @@ def _known(database: sqlite3.Connection, share: str) -> set[str]:
     }
 
 
-def _remember(database: sqlite3.Connection, share: str, paths: Sequence[str]) -> None:
+def _known_version(database: sqlite3.Connection, share: str, path: str) -> Version | None:
+    row = database.execute(
+        "SELECT size, mtime_s FROM known WHERE share = ? AND path = ?", (share, path)
+    ).fetchone()
+    return None if row is None else (row[0], row[1])
+
+
+def _remember(
+    database: sqlite3.Connection,
+    share: str,
+    versions: Iterable[tuple[str, int | None, int | None]],
+) -> None:
     database.executemany(
-        "INSERT OR IGNORE INTO known VALUES (?, ?)", ((share, path) for path in paths)
+        "INSERT INTO known (share, path, size, mtime_s) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT (share, path) DO UPDATE SET size = excluded.size, "
+        "mtime_s = excluded.mtime_s",
+        ((share, *version) for version in versions),
     )
 
 
@@ -664,7 +791,10 @@ def summary(state: dict[str, Any]) -> str:
         parts[0] += " (dry run)"
     for name, record in state["shares"].items():
         counts = " ".join(f"{key}={value}" for key, value in record.get("counts", {}).items())
-        parts.append(f"{name}[{counts} server_only={record.get('server_only_count', 0)}]")
+        parts.append(
+            f"{name}[{counts} server_only={record.get('server_only_count', 0)} "
+            f"server_replaced={record.get('server_replaced_count', 0)}]"
+        )
     if state["reason"]:
         parts.append(state["reason"])
     return " ".join(parts)

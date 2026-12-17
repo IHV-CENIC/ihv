@@ -7,6 +7,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import gzip
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -34,6 +35,8 @@ class FakeRclone:
             "2026/12/15 12:03:00 DEBUG : pacer: low level retry 1/10 (error 504)",
             "2026/12/15 12:03:09 ERROR : big.mp4: Failed to copy: 403 Forbidden",
         ]
+        self.held: dict[str, list[dict[str, object]]] = {}
+        self.fail_list = False
 
     def __call__(self, command: Sequence[str]) -> None:
         self.commands.append(list(command))
@@ -52,6 +55,14 @@ class FakeRclone:
         report.write_text("".join(f"{line}\n" for line in self.reports.get(share, [])))
         if share in self.fail_sync:
             raise subprocess.CalledProcessError(7, list(command))
+
+    def lsjson(self, command: Sequence[str]) -> str:
+        """Record one listing and return the held files that a test supplies for its folder."""
+
+        self.commands.append(list(command))
+        if self.fail_list:
+            raise subprocess.CalledProcessError(3, list(command))
+        return json.dumps(self.held.get(command[2], []))
 
     def of(self, verb: str) -> list[list[str]]:
         return [command for command in self.commands if command[1] == verb]
@@ -86,8 +97,34 @@ def _push(
     **kwargs: object,
 ) -> dict[str, object]:
     return nextcloud_push.run_push(
-        settings, now=now, run=rclone, client_running=lambda: client, **kwargs
+        settings,
+        now=now,
+        run=rclone,
+        list_json=rclone.lsjson,
+        client_running=lambda: client,
+        **kwargs,
     )
+
+
+def _write(path: Path, data: bytes, mtime: int) -> None:
+    """Write one local file with a set modification time."""
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    os.utime(path, (mtime, mtime))
+
+
+def _held(path: str, size: int, mtime: int) -> dict[str, object]:
+    """Return one ``rclone lsjson`` entry for a held server version."""
+
+    moment = datetime.fromtimestamp(mtime, timezone.utc)
+    return {
+        "Path": path,
+        "Name": Path(path).name,
+        "Size": size,
+        "ModTime": moment.strftime("%Y-%m-%dT%H:%M:%S.000000000Z"),
+        "IsDir": False,
+    }
 
 
 def _land(ledger: Path, root: Path, paths: Sequence[str], at_ns: int) -> None:
@@ -279,6 +316,101 @@ def test_only_the_newest_rclone_logs_stay(tmp_path: Path) -> None:
         "sync-IHV-20261215T130000Z.log.gz",
         "sync-IHV-20261215T150000Z.log.gz",
     ]
+
+
+def test_a_replaced_server_version_that_the_mac_never_had_is_listed(tmp_path: Path) -> None:
+    """Name each replaced file whose held server version is not the Mac's last version."""
+
+    settings = _settings(tmp_path)
+    tree = settings.shares[1].sources[0]
+    _write(tree / "a.mp4", b"first", 1_700_000_000)
+    _write(tree / "b.mp4", b"first", 1_700_000_000)
+    rclone = FakeRclone()
+    rclone.reports["IHV"] = ["= a.mp4", "= b.mp4"]
+    _push(settings, rclone)
+    _write(tree / "a.mp4", b"second", 1_700_100_000)
+    _write(tree / "b.mp4", b"second", 1_700_100_000)
+    rclone.reports["IHV"] = ["* a.mp4", "* b.mp4"]
+    hold = "nextcloud:IHV-PUSH-HOLD/IHV/20261216T120000Z"
+    rclone.held[hold] = [_held("a.mp4", 5, 1_700_000_000), _held("b.mp4", 9, 1_700_050_000)]
+
+    replaced = _push(settings, rclone, now=NOW + timedelta(days=1))
+    rclone.reports["IHV"] = ["= a.mp4", "= b.mp4"]
+    next_sync = _push(settings, rclone, now=NOW + timedelta(days=2))
+
+    share = replaced["shares"]["IHV"]
+    assert share["server_replaced"] == ["b.mp4"]
+    assert share["server_replaced_count"] == 1
+    assert share["server_replaced_hold"] == "IHV-PUSH-HOLD/IHV/"
+    assert [command[2] for command in rclone.of("lsjson")] == [hold]
+    assert next_sync["shares"]["IHV"]["server_replaced_count"] == 0
+
+
+def test_the_landing_push_records_the_version_it_sent(tmp_path: Path) -> None:
+    """Treat a held server version as the Mac's when the landing push sent it."""
+
+    settings = _settings(tmp_path)
+    upload = settings.shares[0].sources[0]
+    _land(settings.landing_ledger, upload, ["old.mp4"], 1)
+    rclone = FakeRclone()
+    _push(settings, rclone)
+    _land(settings.landing_ledger, upload, ["new.mp4"], 2)
+    _push(settings, rclone, now=NOW + timedelta(minutes=10))
+    rclone.reports["IHV-UPLOAD"] = ["* new.mp4"]
+    hold = "nextcloud:IHV-PUSH-HOLD/IHV-UPLOAD/20261216T120000Z"
+    rclone.held[hold] = [_held("new.mp4", 5, 0)]
+
+    state = _push(settings, rclone, now=NOW + timedelta(days=1))
+
+    assert state["shares"]["IHV-UPLOAD"]["server_replaced_count"] == 0
+
+
+def test_a_replaced_file_counts_when_its_held_version_cannot_be_read(tmp_path: Path) -> None:
+    """Count every replaced file when the listing fails, so no unchecked version passes."""
+
+    settings = _settings(tmp_path)
+    rclone = FakeRclone()
+    rclone.reports["IHV"] = ["* a.mp4"]
+    rclone.fail_list = True
+
+    state = _push(settings, rclone)
+
+    share = state["shares"]["IHV"]
+    assert share["server_replaced"] == ["a.mp4"]
+    assert "returned non-zero exit status 3" in share["server_replaced_check_error"]
+    assert state["status"] == "ok"
+
+
+def test_an_older_database_gains_version_columns(tmp_path: Path) -> None:
+    """Add version columns to an older known table, and count each unknown version."""
+
+    settings = _settings(tmp_path)
+    settings.database.parent.mkdir(parents=True)
+    with closing(sqlite3.connect(settings.database)) as database:
+        database.execute(
+            "CREATE TABLE known (share TEXT NOT NULL, path TEXT NOT NULL, "
+            "PRIMARY KEY (share, path)) WITHOUT ROWID"
+        )
+        database.execute("INSERT INTO known VALUES ('IHV', 'a.mp4')")
+        database.commit()
+    rclone = FakeRclone()
+    rclone.reports["IHV"] = ["* a.mp4"]
+    rclone.held["nextcloud:IHV-PUSH-HOLD/IHV/20261215T120000Z"] = [_held("a.mp4", 5, 0)]
+
+    state = _push(settings, rclone)
+
+    assert state["shares"]["IHV"]["server_replaced"] == ["a.mp4"]
+
+
+def test_a_dry_run_lists_no_held_versions(tmp_path: Path) -> None:
+    """Skip the version check in a dry run, because a dry run holds nothing."""
+
+    rclone = FakeRclone()
+    rclone.reports["IHV"] = ["* a.mp4"]
+
+    _push(_settings(tmp_path, dry_run=True), rclone)
+
+    assert rclone.of("lsjson") == []
 
 
 def test_a_sync_that_reaches_the_move_cap_waits_for_a_forced_run(tmp_path: Path) -> None:

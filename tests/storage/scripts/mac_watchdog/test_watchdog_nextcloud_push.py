@@ -174,6 +174,29 @@ def test_held_server_only_files_alert_until_the_next_sync(tmp_path: Path) -> Non
     assert after_next_sync.ok
 
 
+def test_replaced_server_versions_the_mac_never_had_alert(tmp_path: Path) -> None:
+    """Alert with example paths after a sync replaced versions that the Mac never had."""
+
+    replaced = ["SORTED/a.mp4", "SORTED/b.mp4"]
+    shares = {
+        "IHV-UPLOAD": _share(),
+        "IHV": _share(
+            server_replaced_count=2,
+            server_replaced=replaced,
+            server_replaced_hold="IHV-PUSH-HOLD/IHV/",
+        ),
+    }
+
+    result = _check(tmp_path, shares=shares)
+
+    assert not result.ok
+    assert result.summary == (
+        "nextcloud push share IHV replaced 2 server versions that the Mac never had, such as "
+        "SORTED/a.mp4, SORTED/b.mp4. The old versions are in IHV-PUSH-HOLD/IHV/"
+    )
+    assert result.details["shares"]["IHV"]["server_replaced"] == replaced
+
+
 def test_invalid_timestamp_alerts(tmp_path: Path) -> None:
     """Alert when a share's sync time has no timezone."""
 

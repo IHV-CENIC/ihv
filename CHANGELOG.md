@@ -20,6 +20,11 @@
   A failed share sync tries again after one hour, and each further failure doubles the wait up
   to the daily interval. Before, a failed sync waited one day. A server-only path that a retry
   lists again now counts once.
+- The Nextcloud push keeps the size and modification time of each version that a sync or
+  landing push saw on the Mac. After a sync that replaced server files, it lists the held old
+  versions with `rclone lsjson`. It records each held version that differs from the Mac version
+  as `server_replaced`, and the `nextcloud-push` watchdog check alerts on them until the next
+  sync. When the listing fails, every replaced path counts.
 
 ## 2026-12-16
 

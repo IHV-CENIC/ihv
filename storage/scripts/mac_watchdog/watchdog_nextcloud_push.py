@@ -1,9 +1,9 @@
 """Evaluate the state that the backup Mac's one-way Nextcloud push publishes every 10 minutes.
 
 The push agent sends landed media to Nextcloud every run and syncs each share once a day.
-The sync moves a file that exists only on the server into a hold folder, so a change on the
-server can never delete a Mac file. This module turns the push state file into one
-``nextcloud-push`` watchdog result.
+The sync moves a file that exists only on the server, and each server version that it
+replaces, into a hold folder, so a change on the server can never delete a Mac file. This
+module turns the push state file into one ``nextcloud-push`` watchdog result.
 """
 
 from __future__ import annotations
@@ -73,6 +73,9 @@ def nextcloud_push_check(
             "blocked": bool(record.get("blocked")),
             "server_only_count": int(record.get("server_only_count") or 0),
             "server_only": list(record.get("server_only") or []),
+            "server_replaced_count": int(record.get("server_replaced_count") or 0),
+            "server_replaced": list(record.get("server_replaced") or []),
+            "server_replaced_hold": str(record.get("server_replaced_hold") or ""),
             "counts": dict(record.get("counts") or {}),
         }
         for name, record in shares.items()
@@ -115,16 +118,17 @@ def nextcloud_push_verdict(
         reason: The last run's reason. Empty after a successful run.
         success_age_seconds: Seconds since the last successful run began, or ``None`` when no
             run has succeeded.
-        shares: Each share's ``last_sync_age_seconds``, ``blocked`` flag, and
-            ``server_only_count`` from its last sync report.
+        shares: Each share's ``last_sync_age_seconds``, ``blocked`` flag,
+            ``server_only_count``, and ``server_replaced_count`` from its last sync report.
         config: ``nextcloud_push_max_age_seconds`` and ``nextcloud_push_sync_max_age_seconds``.
 
     Returns:
         Whether the check passes, and its one-line summary. A failing run, an unknown status,
         no successful run, or a success over its age limit fails. A share that has not
-        synced, synced too long ago, waits at the move cap, or held files that only the
-        server had also fails. The held-file failure lasts until that share's next sync,
-        because each sync replaces the count, so one batch gives one alert.
+        synced, synced too long ago, waits at the move cap, held files that only the server
+        had, or replaced server versions that the Mac never had also fails. The held-file
+        and replaced-version failures last until that share's next sync, because each sync
+        replaces the counts, so one batch gives one alert.
     """
 
     if status not in {"ok", "failing"}:
@@ -157,6 +161,13 @@ def nextcloud_push_verdict(
                 f"nextcloud push share {name} held {share['server_only_count']} files that "
                 "only the server had, such as "
                 f"{', '.join(share['server_only'][:3]) or 'unlisted paths'}"
+            )
+        if replaced := share.get("server_replaced_count"):
+            return False, (
+                f"nextcloud push share {name} replaced {replaced} server "
+                "versions that the Mac never had, such as "
+                f"{', '.join(share['server_replaced'][:3]) or 'unlisted paths'}. The old "
+                f"versions are in {share['server_replaced_hold'] or 'the hold folder'}"
             )
     ages = ", ".join(
         f"{name} {share['last_sync_age_seconds']:.0f}s"

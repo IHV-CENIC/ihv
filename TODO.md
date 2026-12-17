@@ -21,9 +21,13 @@ done.
     debug log of each failed rclone command in `~/Library/Logs/ihv/nextcloud-push-rclone/`, and
     a failed share tries again after one hour, not one day. Wait: our approval for the Mac
     Studio deploy with `storage/macos/install.sh --only-nextcloud-push`, and then the next 403.
-  - [ ] Alert when a daily sync replaces a server file version that the Mac never had. Today
-        the sync holds the old server version of a changed file without an alert. The known
-        paths need each version's size and modification time for this check.
+  - [WAIT] Alert when a daily sync replaces a server file version that the Mac never had. The
+    push now keeps the size and time of each version that the Mac had. After a sync that
+    replaced files, it lists the held old versions and records each one that differs as
+    `server_replaced`, and the `nextcloud-push` watchdog check alerts on them. The first sync
+    after the deploy has no versions yet, so each file that it replaces alerts. Wait: our
+    approval for the Mac Studio deploy with `storage/macos/install.sh --only-nextcloud-push`
+    and `storage/macos/deploy_mac_watchdog.sh`.
   - [ ] Find why the server lists chunk-named pieces in place of a finished upload. It happened
         with client 4.0.8 in March and July, and with client 34.0.2 in August. The rclone push
         makes this less urgent.
