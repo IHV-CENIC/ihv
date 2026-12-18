@@ -113,8 +113,9 @@ the decision it needs.
         each now gives only its model key, title, and function.
 28. [x] `notebooks/README.md` lists two notebooks at the folder root, but they are in
         `workflows/` (slice 15). The contents list now names each subfolder and its role.
-29. [ ] Guarded S3 changes in `ingestion/review/` and `ingestion/sorting/mismatch/`. The AWS
-        CLI path checks the lineage marker by size only.
+29. [x] Guarded S3 changes in `ingestion/review/` and `ingestion/sorting/mismatch/`. The AWS
+        CLI path checks the lineage marker by size only (slice 16). The two transports stay
+        apart: the review path uses boto3, and the correction path uses `aws s3 sync`.
 30. [SKIP] One template for the five Deployment-restart CronJobs. Blocker: a template adds a
     render step before apply, and our December 16 choice keeps manifests literal.
 31. [SKIP] One owner to copy a CronJob template into a pinned Job. Blocker: the alert retry and
@@ -259,6 +260,7 @@ the decision it needs.
 | 10    | `ihv-failure-runtime`                         | The alert capture writes `events.json` through `write_job_events`. |
 | 12    | Dagster                                       | Docstring only, in `common/io/kubectl.py`.                         |
 | 13    | `sam3-shim`, `cvat-yolo26-shim`               | Both copy `cvat_shim.py` in place of three modules.                |
+| 16    | Dagster                                       | The mismatch correction reads each lineage marker back.            |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -410,3 +412,16 @@ the decision it needs.
   launch copies as `sensor-data-export.ipynb`. A check of every file name that the notebook
   docs cite found no other missing file. The links to the `mcp` repository point outside this
   repository on purpose.
+
+- Slice 16: both guarded S3 paths write reserved lineage markers before they move media. The
+  review path reads each marker back and compares the bytes. The sorted-mismatch correction
+  compared only the size from `head-object`, so it accepted a marker with other bytes of the
+  same length. `s3_transport.get_object_bytes` now reads a small object through
+  `s3api get-object` into a private temporary file, and `verify_text_object` compares the
+  bytes. The marker text already has one owner, `ingestion/contracts/set_lineage.py`. A merge
+  of the two S3 owners would change the media-move path, so it stays out of this pass.
+
+  Two new tests drive the AWS CLI seam: the planned bytes pass, and other bytes of the same
+  size fail. A probe that compared only the length failed the second test. The sorting, review,
+  and storage tests went from 307 to 309, and the Dagster mismatch tests pass. The Dagster
+  image takes the change at its next build.

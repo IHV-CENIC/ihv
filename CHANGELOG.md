@@ -55,6 +55,9 @@
 - `notebooks/README.md` lists each subfolder of `notebooks/` and its role. Before, it named two
   workflow notebooks as if they were at the folder root.
   [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
+- The sorted-mismatch correction reads each lineage marker back and compares its bytes, as the
+  review path does. Before, it checked only the size.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - A failure bundle from an alert now keeps the events of Pods that NRP already deleted, as the
   failed-Job sweeper does. Both write `events.json` through one owner in
   `k8s/failure_logging/k8s_failure_capture.py`. Before, the alert capture asked for events by

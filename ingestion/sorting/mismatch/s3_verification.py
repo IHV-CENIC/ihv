@@ -88,11 +88,14 @@ def verify_text_object(
     root: SortedMismatchS3Root,
     runtime: s3_transport.SortedMismatchRuntime,
 ) -> None:
-    """Raise when a generated plaintext object's byte length differs."""
+    """Raise when a generated plaintext object differs from its planned UTF-8 bytes.
 
-    destination = s3_transport.head_object(destination_key, root, runtime)
-    expected_size = len(content.encode("utf-8"))
-    if int(destination.get("ContentLength") or 0) != expected_size:
+    The review path reads its lineage markers back in the same way. A size check alone would
+    accept a marker with other bytes of the same length.
+    """
+
+    actual = s3_transport.get_object_bytes(destination_key, root, runtime)
+    if actual != content.encode("utf-8"):
         raise RuntimeError(f"generated-object verification failed for {destination_key}")
 
 

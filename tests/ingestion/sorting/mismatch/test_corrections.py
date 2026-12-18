@@ -57,6 +57,7 @@ def test_sorted_mismatch_planning_owners_are_direct_and_bounded() -> None:
         "bucket_versioning_status",
         "copy_object",
         "delete_keys",
+        "get_object_bytes",
         "head_object",
         "list_objects",
         "parse_s3_root",

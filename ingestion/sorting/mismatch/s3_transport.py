@@ -177,6 +177,33 @@ def list_objects(
         raise RuntimeError(f"aws s3api list-objects-v2 failed: {exc}") from exc
 
 
+def get_object_bytes(
+    key: str,
+    root: SortedMismatchS3Root,
+    runtime: SortedMismatchRuntime,
+) -> bytes:
+    """Return the body of one small S3 object, such as a generated lineage marker.
+
+    ``s3api get-object`` writes the body to a private temporary file and prints the object
+    metadata, which this reader ignores.
+    """
+
+    with tempfile.TemporaryDirectory(prefix="ihv-sorted-mismatch-") as directory:
+        body = os.path.join(directory, "body")
+        _run_json_operation(
+            runtime,
+            "s3api",
+            "get-object",
+            "--bucket",
+            root.bucket,
+            "--key",
+            key,
+            body,
+        )
+        with open(body, "rb") as handle:
+            return handle.read()
+
+
 def head_object(
     key: str,
     root: SortedMismatchS3Root,
@@ -244,6 +271,7 @@ __all__ = [
     "bucket_versioning_status",
     "copy_object",
     "delete_keys",
+    "get_object_bytes",
     "head_object",
     "list_objects",
     "parse_s3_root",
