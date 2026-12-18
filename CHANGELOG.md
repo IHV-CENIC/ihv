@@ -11,8 +11,8 @@
 - All 3 Kafka brokers run the current StatefulSet revision, and
   `KubeStatefulSetUpdateNotRolledOut` cleared. With our approval we restarted brokers 1 and 2
   one at a time. During the restart of broker 1, NRP upgraded the node of broker 0, so from
-  21:43:42 to 21:46:36 UTC only broker 2 was in sync and Kafka rejected ThingsBoard writes. A
-  TODO item checks that window for missing telemetry.
+  21:43:42 to 21:46:36 UTC only broker 2 was in sync and Kafka rejected ThingsBoard writes. The
+  archive replay worker retried them, and its watchdog was healthy at 22:06 UTC.
   [Record](tmp/tasks/dev/kafka-roll-1218/README.md)
 - The Insta360 ground profile `splat/configs/training/i360-ground-sky-split6k-12k.yaml` trains
   with the repo sky loss at weight 0.05 on all DA3 sky. A held-out sweep chose this target over

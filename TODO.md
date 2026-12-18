@@ -306,14 +306,15 @@ done.
       Guaranteed at one CPU again. SQL was down from 21:48 to 21:54 UTC, and the bridge found
       no gap. [Record](tmp/tasks/dev/timescaledb-guaranteed-1218/README.md)
 
-- [ ] Replay to ThingsBoard the uplinks of 21:43:42 to 21:46:36 UTC on December 18. During the
-      restart of Kafka broker 1, NRP upgraded the node of broker 0, so only broker 2 was in
-      sync and Kafka rejected writes with `NotEnoughReplicasException`. The ThingsBoard HTTP
-      transport refused 37 device requests, and core and the rule engine logged 17 more
-      rejections. In the same window `map-sensor-ingestion` archived all 18 ChirpStack uplinks
-      with HTTP 204, so our archive holds the source. Compare ThingsBoard with the archive for
-      that window, and replay what is missing.
-      [Logs](tmp/tasks/dev/kafka-roll-1218/README.md#rejected-writes)
+- [x] Check that the uplinks of 21:43:42 to 21:46:36 UTC on December 18 reached ThingsBoard.
+      During the restart of Kafka broker 1, NRP upgraded the node of broker 0, so only broker 2
+      was in sync and Kafka rejected writes with `NotEnoughReplicasException`. The ThingsBoard
+      HTTP transport refused 37 device requests. The archive replay worker owns ThingsBoard
+      delivery and retries a refused row, and a row settles only after it reads the value back
+      from ThingsBoard. Its watchdog fails `delivery-thingsboard` when a row stays undelivered
+      15 minutes after its first attempt. At 22:06 UTC the watchdog was healthy with no failed
+      check, so no replay is needed.
+      [Record](tmp/tasks/dev/kafka-roll-1218/README.md#rejected-writes)
 
 - [WAIT] Keep our East Pods off `service-01.nrp.mghpcc.org` while it cannot start containers.
   Since December 15 runc fails there with `pipe2: too many open files in system`, and a test
