@@ -8,11 +8,12 @@ from pathlib import Path
 from common.io.file_hashes import sha256_file as _sha256_file
 from common.io.json_helpers import write_json
 from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
+from vision.cvat.yolo26_model_record import MODEL_ROLES, RECORD_FILE, model_record
 from vision.yolo26_shim.cvat import labels_for_kind
 
 
 def provenance(checkpoint: Path, role: str, training_run: str | None) -> dict[str, object]:
-    """Build the exact ``model.json`` contract enforced by the direct CVAT shim.
+    """Build the ``model.json`` record that the CVAT shim and launcher check.
 
     Args:
         checkpoint: Reviewed YOLO26 artifact represented by the sidecar.
@@ -27,31 +28,28 @@ def provenance(checkpoint: Path, role: str, training_run: str | None) -> dict[st
         ValueError: If ``role`` is not a supported detector contract.
     """
 
-    if role not in {"semantic", "instance"}:
-        raise ValueError("role must be semantic or instance")
-    return {
-        "model_family": "YOLO26",
-        "model_role": role,
-        "checkpoint": checkpoint.name,
-        "checkpoint_sha256": _sha256_file(checkpoint),
-        "labels": list(labels_for_kind(role)),
-        "training_run": training_run,
-        "created_at": _utc_now_iso_offset(),
-    }
+    return model_record(
+        role=role,
+        checkpoint=checkpoint.name,
+        checkpoint_sha256=_sha256_file(checkpoint),
+        labels=labels_for_kind(role),
+        training_run=training_run,
+        created_at=_utc_now_iso_offset(),
+    )
 
 
 def main() -> None:
     """Write ``model.json`` beside a reviewed checkpoint before its S3 upload."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoint", type=Path)
-    parser.add_argument("--role", choices=("semantic", "instance"), required=True)
+    parser.add_argument("--role", choices=MODEL_ROLES, required=True)
     parser.add_argument("--training-run")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
     if not args.checkpoint.is_file():
         raise SystemExit(f"checkpoint is not a file: {args.checkpoint}")
-    output = args.output or args.checkpoint.with_name("model.json")
+    output = args.output or args.checkpoint.with_name(RECORD_FILE)
     write_json(output, provenance(args.checkpoint, args.role, args.training_run))
     print(f"wrote {output}")
 

@@ -58,6 +58,10 @@
 - The sorted-mismatch correction reads each lineage marker back and compares its bytes, as the
   review path does. Before, it checked only the size.
   [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
+- The YOLO26 detector shim checks the `model.json` record and the checkpoint digest before it
+  loads the weights. Before, it loaded the weights first. `vision/cvat/yolo26_model_record.py`
+  now owns the record for the writer, the shim, and the semantic launcher.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - A failure bundle from an alert now keeps the events of Pods that NRP already deleted, as the
   failed-Job sweeper does. Both write `events.json` through one owner in
   `k8s/failure_logging/k8s_failure_capture.py`. Before, the alert capture asked for events by

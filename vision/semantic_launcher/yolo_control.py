@@ -11,6 +11,12 @@ from botocore.exceptions import ClientError
 from kubernetes import client
 
 from vision.cvat.vineyard_labels import INSTANCE_LABELS
+from vision.cvat.yolo26_model_record import (
+    APPROVED_STATUS,
+    CHECKPOINT_FILE,
+    RECORD_FILE,
+    check_model_record,
+)
 from vision.semantic_launcher import jobs, kubernetes_runtime as kube
 from vision.semantic_launcher.storage import BUCKET, client as s3_client
 
@@ -37,12 +43,12 @@ def expected_labels(role: str) -> tuple[str, ...]:
 
 
 def staged_model(role: str) -> dict:
-    """Report whether the fixed detector has a plausible checkpoint and sidecar."""
+    """Report whether the fixed detector has a matching, approved checkpoint record."""
     profile = MODELS[role]
     s3 = s3_client()
     try:
-        raw = s3.get_object(Bucket=BUCKET, Key=profile["prefix"] + "model.json")["Body"].read()
-        checkpoint = s3.head_object(Bucket=BUCKET, Key=profile["prefix"] + "best.pt")
+        raw = s3.get_object(Bucket=BUCKET, Key=profile["prefix"] + RECORD_FILE)["Body"].read()
+        checkpoint = s3.head_object(Bucket=BUCKET, Key=profile["prefix"] + CHECKPOINT_FILE)
     except ClientError as exc:
         if is_missing_object_error(exc):
             return {"available": False, "reason": "No checkpoint and model record are staged."}
@@ -52,29 +58,27 @@ def staged_model(role: str) -> dict:
     except (TypeError, ValueError):
         return {"available": False, "reason": "The model record is invalid JSON."}
     labels = expected_labels(role)
-    if (
-        metadata.get("model_family") != "YOLO26"
-        or metadata.get("model_role") != role
-        or metadata.get("checkpoint") != "best.pt"
-        or tuple(metadata.get("labels", ())) != labels
-        or not isinstance(metadata.get("checkpoint_sha256"), str)
-        or len(metadata["checkpoint_sha256"]) != 64
-        or checkpoint["ContentLength"] <= 0
-    ):
+    try:
+        record = check_model_record(
+            metadata, role=role, checkpoint=CHECKPOINT_FILE, labels=labels
+        )
+    except ValueError:
+        record = None
+    if record is None or checkpoint["ContentLength"] <= 0:
         return {
             "available": False,
             "reason": "The checkpoint record does not match this detector.",
         }
-    if metadata.get("validation_status") != "reviewed_approved":
+    if record.get("validation_status") != APPROVED_STATUS:
         return {
             "available": False,
             "reason": f"The {role} model requires reviewed approval before it can start.",
         }
     return {
         "available": True,
-        "checkpoint_sha256": metadata["checkpoint_sha256"],
-        "validation_status": metadata.get("validation_status", "unspecified"),
-        "training_run": metadata.get("training_run"),
+        "checkpoint_sha256": record["checkpoint_sha256"],
+        "validation_status": APPROVED_STATUS,
+        "training_run": record.get("training_run"),
         "labels": labels,
     }
 

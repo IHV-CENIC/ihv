@@ -482,13 +482,15 @@ vision/scripts/deploy_cvat.sh
 ```
 
 Every staged `model.json` must declare `model_family: "YOLO26"`, the role (`semantic` or
-`instance`), `best.pt` checkpoint name, fixed labels, and a SHA-256 digest. The shim verifies
-that digest before accepting a CVAT invocation, so a task cannot silently use a different
-checkpoint. The sidecar writer uses the repository JSON artifact owner, and it shares the
-streaming `common.io.file_hashes` digest owner with the detector backend and I360 source
-attachments. The in-cluster detector build stages that repository owner with the backend so
-generation and runtime validation cannot drift. Generate the sidecar before syncing the
-checkpoint and `model.json` to the matching S3 prefix:
+`instance`), `best.pt` checkpoint name, fixed labels, and a SHA-256 digest.
+[cvat/yolo26_model_record.py](cvat/yolo26_model_record.py) owns these fields and their checks
+for the writer, the shim, and the semantic launcher. The shim checks the record and the digest
+before it loads the weights, so a task cannot silently use a different checkpoint. The sidecar
+writer uses the repository JSON artifact owner, and it shares the streaming
+`common.io.file_hashes` digest owner with the detector backend and I360 source attachments. The
+in-cluster detector build stages that repository owner with the backend so generation and
+runtime validation cannot drift. Generate the sidecar before syncing the checkpoint and
+`model.json` to the matching S3 prefix:
 
 ```bash
 python -m vision.scripts.write_yolo26_cvat_provenance \

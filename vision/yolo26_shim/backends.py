@@ -15,6 +15,7 @@ from vision.cvat.cvat_shim import (
 )
 from vision.cvat.cvat_shim import decode_cvat_image as _decode_image
 from vision.cvat.cvat_shim import model_output_array as _model_output_array
+from vision.cvat.yolo26_model_record import CHECKPOINT_FILE, RECORD_FILE, check_model_record
 from vision.yolo26_shim.cvat import annotation_from_mask, labels_for_kind, model_kind
 
 
@@ -57,8 +58,8 @@ class UltralyticsBackend:
         """
 
         self.model_dir = Path(os.environ.get("YOLO26_MODEL_DIR", "/models/yolo26"))
-        self.model_file = os.environ.get("YOLO26_MODEL_FILE", "best.pt")
-        self.metadata_file = os.environ.get("YOLO26_METADATA_FILE", "model.json")
+        self.model_file = os.environ.get("YOLO26_MODEL_FILE", CHECKPOINT_FILE)
+        self.metadata_file = os.environ.get("YOLO26_METADATA_FILE", RECORD_FILE)
         self.device = os.environ.get("YOLO26_DEVICE", "cuda")
         self.min_component_area = int(os.environ.get("YOLO26_MIN_COMPONENT_AREA_PX", "256"))
         self._lock = threading.Lock()
@@ -67,8 +68,9 @@ class UltralyticsBackend:
         self._names: dict[int, str] = {}
 
     def _load(self) -> None:
-        """Load the checkpoint once, after reading and checking its provenance.
+        """Load the checkpoint once, after checking its record and digest.
 
+        The record and the checkpoint digest are checked before the weights are loaded.
         The readiness flag is checked again inside the lock, so a second caller that
         was already waiting does not load the checkpoint a second time.
         """
@@ -78,10 +80,17 @@ class UltralyticsBackend:
         with self._lock:
             if self._loaded:
                 return
-            metadata = self._load_metadata()
             model_path = self.model_dir / self.model_file
+            record = check_model_record(
+                self._load_metadata(),
+                role=model_kind(),
+                checkpoint=model_path.name,
+                labels=labels_for_kind(),
+            )
             if not model_path.is_file():
                 raise FileNotFoundError(f"missing YOLO26 checkpoint: {model_path}")
+            if _sha256_file(model_path) != record["checkpoint_sha256"].lower():
+                raise ValueError("staged checkpoint does not match its provenance digest")
 
             from ultralytics import YOLO  # type: ignore[import-not-found]
 
@@ -98,67 +107,29 @@ class UltralyticsBackend:
                 raise ValueError(
                     "checkpoint class names do not satisfy the fixed CVAT label contract"
                 )
-            self._validate_metadata(metadata, model_path, names)
             self._model = model
             self._names = names
             self._loaded = True
 
-    def _load_metadata(self) -> dict[str, Any]:
-        """Read the staged checkpoint's provenance document.
+    def _load_metadata(self) -> object:
+        """Read the staged checkpoint's provenance record.
 
         A checkpoint with no provenance is refused, because the deployment must be able
         to say which training run produced the weights it is serving.
 
         Returns:
-            The provenance fields.
+            The parsed record, which ``check_model_record`` checks.
 
         Raises:
-            FileNotFoundError: If the provenance document is absent.
-            ValueError: If it is not a JSON object.
+            FileNotFoundError: If the provenance record is absent.
+            ValueError: If the record is not valid JSON.
         """
 
         path = self.model_dir / self.metadata_file
         try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
+            return json.loads(path.read_text(encoding="utf-8"))
         except FileNotFoundError as error:
             raise FileNotFoundError(f"missing model provenance: {path}") from error
-        if not isinstance(payload, dict):
-            raise ValueError("model provenance must be a JSON object")
-        return payload
-
-    def _validate_metadata(
-        self, metadata: Mapping[str, Any], model_path: Path, names: Mapping[int, str]
-    ) -> None:
-        """Require provenance to match the selected service and staged checkpoint.
-
-        Args:
-            metadata: Parsed ``model.json`` provenance.
-            model_path: Staged checkpoint whose name and digest must match the provenance.
-            names: Class names loaded from the checkpoint.
-
-        Raises:
-            OSError: If the checkpoint cannot be read for digest calculation.
-            ValueError: If the provenance, labels, or checkpoint digest do not match.
-        """
-
-        if metadata.get("model_family") != "YOLO26":
-            raise ValueError("model provenance must declare model_family=YOLO26")
-        if metadata.get("model_role") != model_kind():
-            raise ValueError("model provenance role does not match this detector service")
-        if metadata.get("checkpoint") != model_path.name:
-            raise ValueError("model provenance checkpoint name does not match the staged file")
-        metadata_labels = tuple(metadata.get("labels", ()))
-        if metadata_labels != labels_for_kind():
-            raise ValueError(
-                "model provenance labels do not match the fixed detector contract"
-            )
-        if not set(metadata_labels).issubset(set(names.values())):
-            raise ValueError("checkpoint labels do not match the model provenance")
-        digest = metadata.get("checkpoint_sha256")
-        if not isinstance(digest, str) or len(digest) != 64:
-            raise ValueError("model provenance needs a SHA-256 checkpoint digest")
-        if _sha256_file(model_path) != digest.lower():
-            raise ValueError("staged checkpoint does not match its provenance digest")
 
     def preload(self) -> None:
         """Load and validate the checkpoint at startup when requested."""

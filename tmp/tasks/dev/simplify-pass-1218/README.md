@@ -125,6 +125,9 @@ the decision it needs.
 33. [WAIT] Delete `notebooks/k8s/notebook-cephfs-pvc.yaml`. Wait: our OK. It is a byte copy of
     `storage/k8s/notebook-cephfs-pvc.yaml`, and every doc and notebook names the `storage/`
     copy.
+34. [x] One owner for the YOLO26 `model.json` record (slice 17). The provenance writer, the
+        detector shim, and the semantic launcher each spelled the record fields, and the two
+        readers each checked them.
 
 ## Progress
 
@@ -249,18 +252,19 @@ the decision it needs.
 
 ## Images and Mac bundles with changed code
 
-| Slice | Image or bundle                               | Change                                                             |
-| ----- | --------------------------------------------- | ------------------------------------------------------------------ |
-| 1     | Dagster (`ingestion/odm/`)                    | `batch_transfer_jobs.py` writes its init image on one line.        |
-| 3     | `cvat-semantic-launcher`                      | GPU Jobs read the node list. The Deployment already mounts it.     |
-| 5     | Mac `media-landing` and `nextcloud-push`      | Both use the ledger through `landing_ledger.py`.                   |
-| 8     | Dagster, `cvat-semantic-launcher`, operations | `cluster_node_exclusions.py` keeps each rule in one place.         |
-| 9     | `sensor-jupyterhub` notebook image            | `public_client.py` reads pages through `public_pages.py`.          |
-| 9     | Public sensor API                             | Docstring only, in `public_readings.py`.                           |
-| 10    | `ihv-failure-runtime`                         | The alert capture writes `events.json` through `write_job_events`. |
-| 12    | Dagster                                       | Docstring only, in `common/io/kubectl.py`.                         |
-| 13    | `sam3-shim`, `cvat-yolo26-shim`               | Both copy `cvat_shim.py` in place of three modules.                |
-| 16    | Dagster                                       | The mismatch correction reads each lineage marker back.            |
+| Slice | Image or bundle                               | Change                                                                                       |
+| ----- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1     | Dagster (`ingestion/odm/`)                    | `batch_transfer_jobs.py` writes its init image on one line.                                  |
+| 3     | `cvat-semantic-launcher`                      | GPU Jobs read the node list. The Deployment already mounts it.                               |
+| 5     | Mac `media-landing` and `nextcloud-push`      | Both use the ledger through `landing_ledger.py`.                                             |
+| 8     | Dagster, `cvat-semantic-launcher`, operations | `cluster_node_exclusions.py` keeps each rule in one place.                                   |
+| 9     | `sensor-jupyterhub` notebook image            | `public_client.py` reads pages through `public_pages.py`.                                    |
+| 9     | Public sensor API                             | Docstring only, in `public_readings.py`.                                                     |
+| 10    | `ihv-failure-runtime`                         | The alert capture writes `events.json` through `write_job_events`.                           |
+| 12    | Dagster                                       | Docstring only, in `common/io/kubectl.py`.                                                   |
+| 13    | `sam3-shim`, `cvat-yolo26-shim`               | Both copy `cvat_shim.py` in place of three modules.                                          |
+| 16    | Dagster                                       | The mismatch correction reads each lineage marker back.                                      |
+| 17    | `cvat-yolo26-shim`, `cvat-semantic-launcher`  | Both stage `yolo26_model_record.py`. The shim checks the digest before it loads the weights. |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -425,3 +429,25 @@ the decision it needs.
   size fail. A probe that compared only the length failed the second test. The sorting, review,
   and storage tests went from 307 to 309, and the Dagster mismatch tests pass. The Dagster
   image takes the change at its next build.
+
+- Slice 17: the YOLO26 provenance writer, the detector shim, and the semantic launcher each
+  spelled the fields of `model.json`, and the two readers each checked the same five fields.
+  `vision/cvat/yolo26_model_record.py` now owns the field names, the file names, the approval
+  value, the builder, and the field check. It imports only the standard library, so both
+  runtime images stage it with no other repository code. The shim keeps its digest compare and
+  its checkpoint checks. The launcher keeps its approval check and its own label source,
+  `/profile/labels.json`. The trial training script keeps its own copy, because
+  `vision/TRIALS.md` names it.
+
+  Two behaviors changed on purpose. The shim now checks the record and the checkpoint digest
+  before Ultralytics loads the weights. Before, it loaded the weights first. The launcher now
+  reports a record that is not a JSON object as a mismatch. Before, its status call failed with
+  an `AttributeError`. The shim also checked that the record labels are checkpoint classes.
+  That check could not fail, because the record labels must equal the fixed labels, and an
+  earlier check finds those in the checkpoint classes. So it is gone.
+
+  No test covered the record checks of the shim before. 13 new tests cover the field check, the
+  order of the shim checks, and an approved and a malformed launcher record. Four probes each
+  failed a test: no digest compare, no label check, a launcher that lets a check error escape,
+  and a renamed role field. The vision, image, and JSON writer tests went from 538 to 551. Both
+  images take the change at their next build.

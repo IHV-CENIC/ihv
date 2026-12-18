@@ -122,6 +122,63 @@ def test_semantic_trial_cannot_be_restarted_for_annotation(monkeypatch, launcher
     assert "reviewed approval" in result["reason"]
 
 
+class _StagedRecord:
+    """Serve one ``model.json`` body and a one-byte checkpoint."""
+
+    def __init__(self, body: bytes) -> None:
+        self.body = body
+
+    def __call__(self):
+        return self
+
+    def get_object(self, **_kwargs):
+        import io
+
+        return {"Body": io.BytesIO(self.body)}
+
+    def head_object(self, **_kwargs):
+        return {"ContentLength": 1}
+
+
+def test_approved_instance_record_reports_its_checkpoint(monkeypatch, launcher):
+    """Start only a detector whose record matches and carries reviewed approval."""
+    import json
+
+    from vision.cvat.vineyard_labels import INSTANCE_LABELS
+    from vision.semantic_launcher import yolo_control
+
+    record = {
+        "model_family": "YOLO26",
+        "model_role": "instance",
+        "checkpoint": "best.pt",
+        "checkpoint_sha256": "b" * 64,
+        "labels": list(INSTANCE_LABELS),
+        "training_run": "runs/instance-v1",
+        "validation_status": "reviewed_approved",
+    }
+    monkeypatch.setattr(yolo_control, "s3_client", _StagedRecord(json.dumps(record).encode()))
+
+    assert yolo_control.staged_model("instance") == {
+        "available": True,
+        "checkpoint_sha256": "b" * 64,
+        "validation_status": "reviewed_approved",
+        "training_run": "runs/instance-v1",
+        "labels": INSTANCE_LABELS,
+    }
+
+
+def test_a_record_that_is_not_an_object_does_not_match(monkeypatch, launcher):
+    """Report a JSON list as a mismatched record instead of failing the status call."""
+    from vision.semantic_launcher import yolo_control
+
+    monkeypatch.setattr(yolo_control, "s3_client", _StagedRecord(b"[]"))
+
+    assert yolo_control.staged_model("instance") == {
+        "available": False,
+        "reason": "The checkpoint record does not match this detector.",
+    }
+
+
 def test_yolo_controller_scales_only_the_selected_detector(monkeypatch, launcher):
     """Scale only the selected model role and report its resulting state."""
     from vision.semantic_launcher import yolo_control

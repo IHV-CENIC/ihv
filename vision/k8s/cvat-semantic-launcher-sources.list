@@ -4,5 +4,6 @@ common/s3/__init__.py
 common/s3/client.py
 k8s/nodes/cluster_node_exclusions.py
 vision/cvat/vineyard_labels.py
+vision/cvat/yolo26_model_record.py
 vision/scripts/sam3_dense_semantic_i360_p.py
 vision/semantic_launcher/

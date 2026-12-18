@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 import yaml
@@ -226,6 +227,36 @@ def test_provenance_sidecar_binds_checkpoint_digest_to_the_instance_contract(
     assert metadata["checkpoint_sha256"] == (
         "f2e832f9ba1d2ddbad3c355c8ff47733e5af9574238f3ea646e8acdf8bc478a9"
     )
+
+
+@pytest.mark.parametrize(
+    ("written_role", "replace_weights", "message"),
+    [
+        ("semantic", False, "role does not match this detector service"),
+        ("instance", True, "does not match its provenance digest"),
+    ],
+)
+def test_backend_checks_the_record_and_digest_before_it_loads_the_weights(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    written_role: str,
+    replace_weights: bool,
+    message: str,
+) -> None:
+    """Refuse a mismatched record or changed weights before Ultralytics reads them."""
+    monkeypatch.setenv("YOLO26_MODEL_KIND", "instance")
+    monkeypatch.setenv("YOLO26_MODEL_DIR", str(tmp_path))
+    checkpoint = tmp_path / "best.pt"
+    checkpoint.write_bytes(b"reviewed-yolo26-checkpoint")
+    record = provenance_writer.provenance(checkpoint, written_role, None)
+    (tmp_path / "model.json").write_text(json.dumps(record), encoding="utf-8")
+    if replace_weights:
+        checkpoint.write_bytes(b"other-weights")
+    # A None entry makes ``import ultralytics`` fail, so reaching it fails the test.
+    monkeypatch.setitem(sys.modules, "ultralytics", None)
+
+    with pytest.raises(ValueError, match=message):
+        backends.UltralyticsBackend()._load()
 
 
 def test_checkpoint_digest_uses_the_repository_file_hash_owner(tmp_path: Path) -> None:

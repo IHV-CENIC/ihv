@@ -24,6 +24,7 @@ COPY common/io/file_hashes.py /app/common/io/file_hashes.py
 COPY vision/cvat/cvat_shim.py /app/vision/cvat/cvat_shim.py
 COPY vision/cvat/cvat_shim_routes.py /app/vision/cvat/cvat_shim_routes.py
 COPY vision/cvat/vineyard_labels.py /app/vision/cvat/vineyard_labels.py
+COPY vision/cvat/yolo26_model_record.py /app/vision/cvat/yolo26_model_record.py
 COPY vision/yolo26_shim /app/vision/yolo26_shim
 RUN touch /app/vision/__init__.py
 
