@@ -2,6 +2,12 @@
 
 ## 2026-12-18
 
+- The flight-path hole repair cohort is the published P July 24 drone splat. Splat run
+  `9c3387ee` published its PLY after the requeued report, and the public receipt verifies. The
+  catalog row `stitchedfull100holefillcap1m4k` serves the published PLY and the SPZ, and it is
+  the default model of the viewer. The November 19 composition `stitchedcoveragepairfull4k` is
+  now an experiment, and the SPZ row of the cohort is a duplicate of the new row.
+  [Record](tmp/tasks/splat/publish-approval-1217/README.md#publication-of-december-18)
 - The weekly node review passes a live hostname list that keeps every registry host and adds
   more. The drift report names such a list under `stricter`. The 5 CNPG Clusters keep 5 extra
   `monitoring` hosts until their next coordinated restart, so the review passes before Monday.

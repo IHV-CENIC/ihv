@@ -43,10 +43,11 @@ assert.deepEqual(
 
 const real = await import(pathToFileURL(cwd + '/splat/review/public/direction-trials.js'));
 const published = catalog.publishedSplats(real.directionTrials);
-const accepted = published.find((splat) => splat.key === 'stitchedcoveragepairfull4k');
+const accepted = published.find((splat) => splat.key === 'stitchedfull100holefillcap1m4k');
 assert.equal(accepted.block, 'P');
 assert.equal(accepted.captureDate, '2026-07-24');
-assert.match(accepted.sha256, /^bd81b1333c16/);
+assert.match(accepted.sha256, /^089c8c1f750c/);
+assert.ok(!published.some((splat) => splat.key === 'stitchedcoveragepairfull4k'));
 assert.ok(published.every((splat) => trials[splat.key]?.publication !== 'experiment'));
 
 const requested = [];

@@ -102,10 +102,11 @@ SPZ in `spz: { file, bytes }`, and an SPZ row names its PLY in `ply: { file, byt
 SPZ comes from a PLY. Thus a row with an SPZ also lists its PLY.
 `splat/review/review-catalog.test.mjs` requires both formats for every row.
 
-Three SPZ rows came before this rule, and their PLY rows now serve the same two files. Each of
+Some SPZ rows came before this rule, and their PLY rows now serve the same two files. Each of
 them names its PLY row in `duplicateOf`. The table hides such a row for every reader, and
 **Show hidden** shows it with a disabled **Duplicate** button. Its `?model=` link and its
-comments stay. A test requires the named row to serve the same files.
+comments stay. A test requires the named row to serve files with the same SHA-256. A published
+PLY has another path than its experiment copy.
 
 The **Splat parameters** column shows the `name` of the row. A row without a `name` shows its
 `parameters` text. Give a row a `name` when its parameters run past 40 characters. Leave out

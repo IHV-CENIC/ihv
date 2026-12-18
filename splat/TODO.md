@@ -513,17 +513,13 @@ done.
       [Record](../tmp/tasks/splat/central-hole-1217/README.md#final-cohort-and-viewer-row),
       [release](../tmp/tasks/splat/viewer-release-1217-holefill/README.md)
 
-- [WAIT] Publish the flight-path hole repair cohort as the P July 24 drone splat. On December
-  17 our review approved it in place of the November 19 composition of the `drone-crossgrid`
-  set. `ingestion/config/approved_splats.json` holds its record, with the composed PLY
-  (768,358,418 bytes, `089c8c1f…`) as source. Next: read the publication report, then add the
-  published row to the catalog and mark the November 19 row as an experiment. The Dagster image
-  with the record runs from 16:41 UTC on December 17. The nightly sorted metadata report at
-  03:00 UTC starts `map_splat_workflow_job` through the splat sensor. On December 18 the
-  Kubernetes API refused the worker Job of that report during the etcd outage. Dagster marked
-  the run failed at 03:01 UTC and did not retry it, so no splat run started. Wait: the next
-  sorted report at 03:00 UTC on December 19.
-  [Record](../tmp/tasks/splat/publish-approval-1217/README.md#report-of-december-18)
+- [x] Publish the flight-path hole repair cohort as the P July 24 drone splat. On December 17
+      our review approved it in place of the November 19 composition of the `drone-crossgrid`
+      set. Done December 18: we requeued the sorted report that failed in the etcd outage, and
+      splat run `9c3387ee` published the PLY (768,358,418 bytes, `089c8c1f…`). Its report lists
+      1 published splat and no failure. The catalog row `stitchedfull100holefillcap1m4k` is now
+      the published splat and the default model, and the November 19 row is an experiment.
+      [Record](../tmp/tasks/splat/publish-approval-1217/README.md#publication-of-december-18)
 
 - [WAIT] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
   training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000 and

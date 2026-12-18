@@ -33,15 +33,20 @@ test("hides a duplicate row only when the row it names serves the same files", (
     "pdetailx004y016dense12kspz",
     "pdetailx004y016mid12kspz",
     "stitchedfull100farhold4kspz",
+    "stitchedfull100holefillcap1m4kspz",
   ]);
+  // A published PLY sits at another path than its experiment copy, under the same SHA-256.
+  const hashes = (row) =>
+    Object.fromEntries(
+      Object.entries(splatFormats(row)).map(([format, { file }]) => [
+        format,
+        file.match(/[0-9a-f]{64}/)[0],
+      ]),
+    );
   for (const [key, trial] of duplicates) {
     const original = directionTrials[trial.duplicateOf];
     assert.ok(original && !original.duplicateOf, key);
-    const files = (row) =>
-      Object.fromEntries(
-        Object.entries(splatFormats(row)).map(([format, { file }]) => [format, file]),
-      );
-    assert.deepEqual(files(trial), files(original), key);
+    assert.deepEqual(hashes(trial), hashes(original), key);
   }
 });
 

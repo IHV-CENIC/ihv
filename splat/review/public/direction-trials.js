@@ -4457,7 +4457,71 @@ export const directionTrials = {
       Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
     },
   },
+  stitchedfull100holefillcap1m4k: {
+    bytes: 768358418,
+    label:
+      "Stitched 100 patches · far-camera tiles held · central rows repaired · flight-path holes repaired · size cap 1 m · 4k each",
+    steps: "100 × 4,000",
+    psnr: null,
+    ssim: null,
+    size: "732.8",
+    description:
+      "The approved P July 24 drone splat, published on December 18. The hole repair cohort with repairs of the small holes under the drone flight paths. Tiles x002-y020 and x003-y008 get coverage repairs with 24 more training views. Tiles x003-y007, x003-y010, x003-y011, x004-y009, x004-y012, x004-y014, x005-y010 and x005-y011 get a seed fill, which adds ground seed points in seed gaps wider than 0.45 m that at least 6 training cameras see. The cap dropped 2,240 Gaussians and kept 3,098,213. Look at the ground between the vine rows under the flight paths.",
+    warning: "Published splat · approved P July 24 drone composition",
+    overview: {
+      target: [0.1385544922798246, 0.22085406684364267, -0.11635085101960813],
+      p: [1.9034955677834802, -2.250063438861475, 2.142773725625071],
+    },
+    transform: [
+      0.0007084668248782071, 0.010850440086582234, -0.00025775485575713596, 0,
+      -0.010635420204802163, 0.000745555771930558, 0.0021523002900053216, 0,
+      0.0021647920697986114, 0.00011184542261720182, 0.010658404138336406, 0,
+      -1.4901506638007045e-8, 5.219474045678463e-10, 2.4757903127788083e-9, 1,
+    ],
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-17",
+    splatCreatedAt: "2026-12-17T15:21:20Z",
+    file: "data/published/P/2026-07-24/drone-crossgrid/089c8c1f750c686935ff947bda4cb034a2f79c96deb75166b32ede6a3552fac1/splat.ply",
+    spz: {
+      file: "data/experiments/stitchedfull100holefillcap1m4kspz-839229e45fac86abb6196b89016dd082d1a11d71cd836b2a8f03bffb53069fbc.spz",
+      bytes: 60737760,
+    },
+    name: "Full set · hole fill · cap 1 m",
+    parameters:
+      "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x002-y020, x003-y008, x003-y018 and x003-y019 · seed fill of 8 tiles · size cap 1 m",
+    reviewViews: [
+      {
+        p: [1.103687, -0.086245, -0.206834],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Flight-path hole x003-y007",
+      },
+      {
+        p: [0.572234, -0.035615, -0.018177],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Flight-path holes x003-y010 and x003-y011",
+      },
+      {
+        p: [-0.455363, 0.001014, 0.167952],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Central hole",
+      },
+      {
+        p: [-0.536494, 0.004592, 0.095598],
+        f: [-0.871949, 0.045352, -0.487491],
+        label: "Central hole close",
+      },
+      {
+        p: [0.3192307651042938, 0.0887860506772995, -0.06351616233587265],
+        f: [-0.920924961566925, 0.013258159160614014, -0.3895144760608673],
+        label: "Held-out 1",
+      },
+    ],
+    publication: "published",
+    source: "drone",
+  },
   stitchedfull100holefillcap1m4kspz: {
+    duplicateOf: "stitchedfull100holefillcap1m4k",
     bytes: 60737760,
     label:
       "Stitched 100 patches · far-camera tiles held · central rows repaired · flight-path holes repaired · size cap 1 m · 4k each · SPZ",
@@ -4487,7 +4551,7 @@ export const directionTrials = {
       file: "data/experiments/stitchedfull100holefillcap1m4kspz-089c8c1f750c686935ff947bda4cb034a2f79c96deb75166b32ede6a3552fac1.ply",
       bytes: 768358418,
     },
-    name: "Full set · hole fill · cap 1 m",
+    name: "Full set · hole fill · cap 1 m · SPZ",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x002-y020, x003-y008, x003-y018 and x003-y019 · seed fill of 8 tiles · size cap 1 m",
     reviewViews: [
@@ -5362,7 +5426,7 @@ export const directionTrials = {
         label: "Held-out 3",
       },
     ],
-    publication: "published",
+    publication: "experiment",
   },
   bnorthfixed4k: {
     bytes: 82182841,
@@ -5409,7 +5473,7 @@ export const directionTrials = {
     ],
   },
 };
-export const defaultModel = "stitchedcoveragepairfull4k";
+export const defaultModel = "stitchedfull100holefillcap1m4k";
 export const includeDiagnostics = false;
 
 if (Object.hasOwn(directionTrials, "stitchedcoveragepairfull4k")) {
