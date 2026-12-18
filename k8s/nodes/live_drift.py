@@ -300,11 +300,14 @@ def live_drift(
     Returns:
         ``drift``: one record for each list that differs, with its profile and the hosts that
         the live list misses or adds. A live list that matches no expected list has the profile
-        None. ``absent``: each consumer without a live object. ``unreadable``: each consumer
-        whose read failed, with the error. ``checked`` and ``unchecked`` count and name what
-        the comparison covers.
+        None. ``stricter``: the same record for each list that keeps every host of its profile
+        and adds more. Such a list keeps the object off more nodes than the registry asks, so
+        it does not fail the report. ``absent``: each consumer without a live object.
+        ``unreadable``: each consumer whose read failed, with the error. ``checked`` and
+        ``unchecked`` count and name what the comparison covers.
     """
     drift: list[dict[str, Any]] = []
+    stricter: list[dict[str, Any]] = []
     absent: list[str] = []
     unreadable: list[dict[str, str]] = []
     for entry in index["consumers"]:
@@ -331,14 +334,15 @@ def live_drift(
             closest = match or frozenset()
             if match is not None:
                 remaining.remove(match)
-            drift.append(
-                identity
-                | {
-                    "profile": profile,
-                    "missing_hosts": sorted(hosts - closest),
-                    "extra_hosts": sorted(closest - hosts),
-                }
-            )
+            record = identity | {
+                "profile": profile,
+                "missing_hosts": sorted(hosts - closest),
+                "extra_hosts": sorted(closest - hosts),
+            }
+            if match is not None and not record["missing_hosts"]:
+                stricter.append(record)
+            else:
+                drift.append(record)
         drift.extend(
             identity | {"profile": None, "missing_hosts": [], "extra_hosts": sorted(hosts)}
             for hosts in remaining
@@ -346,6 +350,7 @@ def live_drift(
     return {
         "checked": len(index["consumers"]),
         "drift": drift,
+        "stricter": stricter,
         "absent": absent,
         "unreadable": unreadable,
         "unchecked": index["unchecked"],
@@ -355,7 +360,8 @@ def live_drift(
 def main(argv: list[str] | None = None) -> int:
     """Print the consumer index, write the review Role names, or print the live drift report.
 
-    The report exits 1 on drift, and also when a consumer has no live object. That can mean a
+    The report exits 1 on drift, and also when a consumer has no live object. A stricter list
+    does not count as drift. That can mean a
     stale index: an object that we renamed or removed since the last publish. It also exits 1
     when a read fails for another reason, for example a missing Role rule, after it reads
     every other consumer.

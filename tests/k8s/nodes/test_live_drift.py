@@ -143,6 +143,7 @@ def test_live_lists_that_match_the_registry_report_no_drift(root):
     assert report == {
         "checked": 2,
         "drift": [],
+        "stricter": [],
         "absent": [],
         "unreadable": [],
         "unchecked": ["app.yaml: Job ns1/once", "values.yaml"],
@@ -337,10 +338,70 @@ def test_each_drifted_list_goes_to_the_profile_it_overlaps_most_in_total():
     }
     index = {"consumers": [entry], "unchecked": []}
     live = _web("a.example", steps="c.example,d.example,x.example")
-    drift = live_drift(registry, index, lambda _: live)["drift"]
-    assert [(d["profile"], d["missing_hosts"], d["extra_hosts"]) for d in drift] == [
-        ("big", ["b.example", "c.example", "d.example"], []),
-        ("small", [], ["x.example"]),
+    report = live_drift(registry, index, lambda _: live)
+    assert [(d["profile"], d["missing_hosts"], d["extra_hosts"]) for d in report["drift"]] == [
+        ("big", ["b.example", "c.example", "d.example"], [])
+    ]
+    assert [(d["profile"], d["extra_hosts"]) for d in report["stricter"]] == [
+        ("small", ["x.example"])
+    ]
+
+
+def test_a_list_that_only_adds_hosts_is_stricter_and_passes_the_report(
+    root, tmp_path, monkeypatch, capsys
+):
+    """Pass a live list that keeps every registry host and adds more, and name it.
+
+    Such a list keeps the object off more nodes than the registry asks, for example a database
+    Cluster that waits for a coordinated restart. A list that lacks a registry host still
+    fails.
+    """
+    from k8s.nodes import live_drift as module
+    from k8s.runtime import k8s_service_account
+
+    registry = tmp_path / "registry.json.gz"
+    registry.write_bytes(gzip.compress(json.dumps(REGISTRY).encode()))
+    consumers = tmp_path / "consumers.json.gz"
+    consumers.write_bytes(gzip.compress(json.dumps(consumer_index(REGISTRY, root)).encode()))
+    live = {
+        "/apis/apps/v1/namespaces/ns1/deployments/web": _web("a.example", "b.example"),
+        "/apis/batch/v1/namespaces/ns2/cronjobs/backup": _backup(
+            "a.example", "b.example", "extra.example"
+        ),
+    }
+
+    class FakeClient:
+        def request(self, path):
+            return live[path]
+
+    monkeypatch.setattr(
+        k8s_service_account.KubernetesServiceAccountClient,
+        "from_environment",
+        classmethod(lambda cls: FakeClient()),
+    )
+    args = ["report", "--manifest", str(registry), "--consumers", str(consumers)]
+    assert module.main(args) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["drift"] == []
+    assert report["stricter"] == [
+        {
+            "kind": "CronJob",
+            "namespace": "ns2",
+            "name": "backup",
+            "profile": "svc",
+            "missing_hosts": [],
+            "extra_hosts": ["extra.example"],
+        }
+    ]
+
+    live["/apis/batch/v1/namespaces/ns2/cronjobs/backup"] = _backup(
+        "a.example", "extra.example"
+    )
+    assert module.main(args) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["stricter"] == []
+    assert [(d["missing_hosts"], d["extra_hosts"]) for d in report["drift"]] == [
+        (["b.example"], ["extra.example"])
     ]
 
 
