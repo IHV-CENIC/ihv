@@ -142,8 +142,8 @@ the decision it needs.
         same record.
 39. [x] One temporary Git repository fixture in `tests/dev/` (slice 21). Seven tests build one,
         and only six clear the outer Git variables.
-40. [ ] Checked S3 reads and uploads in the semantic launcher. Two modules read an optional
-        JSON object, and two upload and then check the size.
+40. [x] Checked S3 reads and uploads in the semantic launcher (slice 22). Two modules read an
+        optional JSON object, and two upload and then check the size.
 41. [ ] The Apogee UV device lookup. Two modules page through every device, although
         `thingsboard_reference_device.find_device` reads one name.
 42. [ ] The `--postgres-*` options of the two sensor backfill commands, the same shape as
@@ -300,6 +300,7 @@ the decision it needs.
 | 17    | `cvat-yolo26-shim`, `cvat-semantic-launcher`  | Both stage `yolo26_model_record.py`. The shim checks the digest before it loads the weights. |
 | 18    | `ihv-failure-runtime`, Mac alert bundle       | The alert archive and the sweeper write bundle files through `write_bundle_file`.            |
 | 20    | ChirpStack archive image, Mac archive bundle  | Both stage `common/io/private_files.py`.                                                     |
+| 22    | `cvat-semantic-launcher`                      | `storage.py` owns the optional record read and the checked upload.                           |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -565,3 +566,17 @@ the decision it needs.
   outer index, as Git directs. A new test sets an outer index and work tree and checks the
   staged names. A probe that kept the outer variables failed it. The `tests/dev` tests went
   from 375 to 376.
+
+- Slice 22: in the semantic launcher, the controller and the review import each read an
+  optional JSON record with their own missing-object check. The media publisher and the dirt
+  candidate each uploaded a file and checked its stored length, with two error texts.
+  `storage.py`, which already read and wrote the JSON records, now also owns
+  `read_optional_json` and `upload_checked`. The four modules use them. The dirt candidate
+  still derives again when its marker exists but its data object is missing.
+
+  The dirt upload now reports "published object has a different byte count", as the media
+  upload did. 3 new tests cover a missing record, another S3 error, the upload record and media
+  type, and a stored length that differs. Three probes each failed a test: a read that hides
+  every S3 error, an upload with no length check, and a dirt candidate that reuses a marker
+  whose data object is missing. The vision tests went from 268 to 271. The launcher image takes
+  the change at its next build.

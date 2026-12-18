@@ -7,9 +7,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from common.s3.client import is_missing_object_error
 
-from botocore.exceptions import ClientError
 from cvat_sdk.api_client import models
 from cvat_sdk.core.proxies.annotations import AnnotationUpdateAction
 
@@ -17,7 +15,7 @@ from vision.semantic_launcher import candidates, review_tasks
 from vision.semantic_launcher.review_masks import ReviewMaskSource
 from vision.semantic_launcher.contracts import output_prefix
 from vision.semantic_launcher.storage import client as s3_client, read_json as get_json
-from vision.semantic_launcher.storage import write_json as put_json
+from vision.semantic_launcher.storage import read_optional_json, write_json as put_json
 
 
 def import_review() -> None:
@@ -63,12 +61,7 @@ def import_review() -> None:
             ]
             name = f"sam3-dense-{spec['id']}-stream{stream}-review"
             seal_key = f"{prefix}/stream{stream}-import.json"
-            try:
-                seal = get_json(s3, seal_key)
-            except ClientError as exc:
-                if not is_missing_object_error(exc):
-                    raise
-                seal = None
+            seal = read_optional_json(s3, seal_key)
             if seal is not None:
                 task = review_tasks.task_by_name(client, name)
                 if (

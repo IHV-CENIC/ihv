@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import zstandard as zstd
 
-from vision.semantic_launcher import candidates
+from vision.semantic_launcher import candidates, storage
 
 
 def test_preimport_verifier_rejects_invalid_mask_array(monkeypatch, tmp_path):
@@ -104,6 +104,8 @@ def candidate_store(monkeypatch):
         upload_file=upload,
     )
     monkeypatch.setattr(candidates, "get_json", read)
+    # The optional marker read goes through the storage owner, which uses this reader.
+    monkeypatch.setattr(storage, "read_json", read)
     monkeypatch.setattr(candidates, "put_json", write)
     monkeypatch.setattr(candidates, "s3_client", lambda: s3)
     monkeypatch.setattr(candidates, "output_prefix", lambda _identifier: "run")

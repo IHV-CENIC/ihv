@@ -22,6 +22,7 @@ from common.io.file_hashes import sha256_file
 
 from vision.semantic_launcher.contracts import GPU_LABELS, output_prefix
 from vision.semantic_launcher.storage import BUCKET, client as s3_client, read_json as get_json
+from vision.semantic_launcher.storage import read_optional_json, upload_checked
 from vision.semantic_launcher.storage import write_json as put_json
 
 HEIGHT = WIDTH = 1536
@@ -180,15 +181,17 @@ def derive_dirt() -> None:
             sources[label] = {"data_key": marker["data_key"], "sha256": marker["sha256"]}
             masks[label] = load_mask(compressed, raw, frames)
         key = marker_key(prefix, stream, segment, "dirt")
-        try:
-            old = get_json(s3, key)
-            if old.get("inputs") == sources:
+        old = read_optional_json(s3, key)
+        if old is not None and old.get("inputs") == sources:
+            try:
                 checked_marker(s3, prefix, stream, segment, "dirt", frames)
+            except ClientError as exc:
+                # A missing data object means the marker is stale, so derive it again.
+                if not is_missing_object_error(exc):
+                    raise
+            else:
                 print(f"reuse {key}", flush=True)
                 return
-        except ClientError as exc:
-            if not is_missing_object_error(exc):
-                raise
         raw = work / "dirt.npy"
         result = np.lib.format.open_memmap(
             raw, mode="w+", dtype=np.uint8, shape=(frames, PACKED_WIDTH)
@@ -206,11 +209,7 @@ def derive_dirt() -> None:
         with raw.open("rb") as source, compressed.open("wb") as target:
             zstd.ZstdCompressor(level=6, threads=2).copy_stream(source, target)
         data_key = key.removesuffix(".json") + ".packed.npy.zst"
-        size = compressed.stat().st_size
-        digest = sha256_file(compressed)
-        s3.upload_file(str(compressed), BUCKET, data_key)
-        if s3.head_object(Bucket=BUCKET, Key=data_key)["ContentLength"] != size:
-            raise ValueError(f"dirt upload byte count mismatch: {data_key}")
+        published = upload_checked(s3, compressed, data_key)
         put_json(
             s3,
             key,
@@ -227,8 +226,8 @@ def derive_dirt() -> None:
                 "dtype": "uint8",
                 "bit_order": "big",
                 "data_key": data_key,
-                "data_bytes": size,
-                "sha256": digest,
+                "data_bytes": published["bytes"],
+                "sha256": published["sha256"],
                 "positive_frames": positive,
                 "algorithm": "bare-soil-minus-ground-cover-v1",
                 "inputs": sources,

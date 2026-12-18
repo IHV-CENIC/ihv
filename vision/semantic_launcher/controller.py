@@ -11,15 +11,13 @@ import json
 import threading
 import time
 
-from common.s3.client import is_missing_object_error
 
-from botocore.exceptions import ClientError
 from kubernetes import client
 from kubernetes.client.exceptions import ApiException
 
 from vision.semantic_launcher import jobs, kubernetes_runtime as kube
 from vision.semantic_launcher.contracts import OUTPUT_ROOT, output_prefix
-from vision.semantic_launcher.storage import client as s3_client, read_json as read_s3_json
+from vision.semantic_launcher.storage import client as s3_client, read_optional_json
 
 
 # Each run keeps its spec and controls in one ConfigMap with this name prefix.
@@ -54,12 +52,7 @@ def run_identifiers() -> list[str]:
 
 
 def read_json(key: str) -> dict | None:
-    try:
-        return read_s3_json(s3_client(), key)
-    except ClientError as exc:
-        if is_missing_object_error(exc):
-            return None
-        raise
+    return read_optional_json(s3_client(), key)
 
 
 def inspection_manifest(identifier: str) -> dict | None:

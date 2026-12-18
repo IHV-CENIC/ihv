@@ -89,6 +89,7 @@ def test_retry_reuses_sealed_stream_without_reimporting(monkeypatch):
     monkeypatch.setenv("RUN_SPEC_JSON", json.dumps(spec))
     monkeypatch.setattr(postprocess, "s3_client", lambda: object())
     monkeypatch.setattr(postprocess, "get_json", get_json)
+    monkeypatch.setattr(postprocess, "read_optional_json", get_json)
     monkeypatch.setattr(postprocess.candidates, "verify_all", lambda *_args: {"streams": []})
     monkeypatch.setattr(postprocess, "put_json", put_json)
     monkeypatch.setattr(review_tasks, "cvat_client", Client)

@@ -16,7 +16,7 @@ from common.io.file_hashes import sha256_file
 
 from vision.semantic_launcher.contracts import OUTPUT_ROOT, output_prefix, validate_source_key
 from vision.semantic_launcher.storage import BUCKET, client as _s3, read_json as _json
-from vision.semantic_launcher.storage import write_json as _put_json
+from vision.semantic_launcher.storage import upload_checked, write_json as _put_json
 
 SCRATCH = Path("/scratch/semantic-selfservice")
 WIDTH = 1536
@@ -196,32 +196,6 @@ def _segment_frame_count(path: Path) -> int:
     return int(frames)
 
 
-def _upload_checked(s3, path: Path, key: str, content_type: str) -> dict:
-    """Hash and upload prepared bytes, then check the stored object length.
-
-    Args:
-        s3: S3 client for uploads and stored length checks.
-        path: Local prepared segment or review frame.
-        key: Destination key within ``BUCKET``.
-        content_type: Media type supplied to the upload.
-
-    Returns:
-        Manifest record with the key, local byte length, and local digest.
-
-    Raises:
-        ValueError: If the stored byte length differs from the local file.
-        OSError: If the local file cannot be hashed or inspected.
-
-    This checks remote length. Full verification later reads the stored bytes.
-    """
-    digest = sha256_file(path)
-    size = path.stat().st_size
-    s3.upload_file(str(path), BUCKET, key, ExtraArgs={"ContentType": content_type})
-    if s3.head_object(Bucket=BUCKET, Key=key)["ContentLength"] != size:
-        raise ValueError(f"published object has a different byte count: {key}")
-    return {"key": key, "bytes": size, "sha256": digest}
-
-
 def _extract_samples(segment: Path, directory: Path, frames: int) -> list[tuple[int, Path]]:
     indexes = (
         list(range(frames)) if frames < 3 else [frames // 4, frames // 2, (3 * frames) // 4]
@@ -363,23 +337,23 @@ def prepare() -> None:
             if segment.name != f"segment-{segment_number:03d}.mp4":
                 raise ValueError("prepared segments are not contiguous")
             frames = _segment_frame_count(segment)
-            media = _upload_checked(
+            media = upload_checked(
                 s3,
                 segment,
                 f"{prefix}/segments/stream{output_stream}/{segment.name}",
-                "video/mp4",
+                content_type="video/mp4",
             )
             sample_files = _extract_samples(segment, directory, frames)
             samples = []
             for frame_index, image in sample_files:
                 review_image_number += 1
                 image_number = review_image_number
-                published = _upload_checked(
+                published = upload_checked(
                     s3,
                     image,
                     f"{prefix}/review/stream{output_stream}/frames/"
                     f"raw-fisheye-{image_number:06d}.png",
-                    "image/png",
+                    content_type="image/png",
                 )
                 samples.append(
                     {"frame": frame_index, "image_number": image_number, **published}
