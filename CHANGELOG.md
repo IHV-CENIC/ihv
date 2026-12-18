@@ -100,6 +100,10 @@
   `load_json_object_or_empty` in `common/io/json_helpers.py`. Before, the two agents each had a
   copy of the record and of the watchdog's reader.
   [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
+- The sensor report tool reads and writes its JSON files as UTF-8 through
+  `common/io/json_helpers.py`, and the fetcher replaces its resume manifest in one step.
+  Before, the files used the encoding of the locale, and a stop during a manifest write could
+  leave a partial manifest. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - A failure bundle from an alert now keeps the events of Pods that NRP already deleted, as the
   failed-Job sweeper does. Both write `events.json` through one owner in
   `k8s/failure_logging/k8s_failure_capture.py`. Before, the alert capture asked for events by

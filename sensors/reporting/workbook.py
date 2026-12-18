@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -12,6 +11,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils.cell import get_column_letter, range_boundaries
 from openpyxl.worksheet.worksheet import Worksheet
+
+from common.io.json_helpers import load_json_object
 
 
 def populate_sheet(sheet: Worksheet, spec: dict[str, Any]) -> None:
@@ -72,7 +73,7 @@ def main() -> None:
     parser.add_argument("--analysis", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    plan = json.loads((args.analysis / "workbook-input.json").read_text(encoding="utf-8"))
+    plan = load_json_object(args.analysis / "workbook-input.json")
     workbook = Workbook()
     del workbook["Sheet"]
     try:

@@ -19,6 +19,7 @@ from sensors.reporting.workbook_sheets import (
     overview_sheet,
     readme_sheet,
 )
+from common.io.json_helpers import load_json_object, write_json
 
 
 def comparison_dates(
@@ -82,7 +83,7 @@ def prepare(analysis: Path, pre_date: str | None = None, post_date: str | None =
     """
     hourly = read_time(analysis / "hourly.csv.gz")
     daily = read_time(analysis / "daily.csv")
-    info = json.loads((analysis / "analysis.json").read_text())
+    info = load_json_object(analysis / "analysis.json")
     inventory = pd.read_csv(analysis / "inventory.csv", index_col=0)
     events = pd.read_csv(analysis / "rain_events.csv")
     dates = [str(t.date()) for t in daily.index]
@@ -260,10 +261,8 @@ def main() -> None:
     if args.spreadsheet_metadata:
         if not args.requests_output:
             parser.error("Use --requests-output with spreadsheet metadata.")
-        metadata = json.loads(args.spreadsheet_metadata.read_text())
-        args.requests_output.write_text(
-            json.dumps(chart_requests(plan, metadata), indent=2) + "\n"
-        )
+        metadata = load_json_object(args.spreadsheet_metadata)
+        write_json(args.requests_output, chart_requests(plan, metadata))
     print(
         json.dumps(
             dict(

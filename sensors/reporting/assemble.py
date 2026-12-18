@@ -7,8 +7,8 @@ headings, bullet lists, tables, or figures. Narrative remains a reviewed input.
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
+from common.io.json_helpers import load_json_object, write_json
 
 
 def utf16_length(text: str) -> int:
@@ -272,15 +272,15 @@ def main() -> None:
         if not args.document or not args.tab_id:
             parser.error("Table population requires --document and --tab-id.")
         result = table_requests(
-            json.loads(args.table_plan.read_text()),
-            json.loads(args.document.read_text()),
+            load_json_object(args.table_plan),
+            load_json_object(args.document),
             args.tab_id,
         )
     else:
         if not args.content:
             parser.error("Use --content.")
-        content = json.loads(args.content.read_text())
-        tables = json.loads(args.tables.read_text()) if args.tables else {}
+        content = load_json_object(args.content)
+        tables = load_json_object(args.tables) if args.tables else {}
         content["blocks"] = [
             tables[b["name"]] if b["kind"] == "table_ref" else b for b in content["blocks"]
         ]
@@ -290,7 +290,7 @@ def main() -> None:
         if not args.tab_id:
             parser.error("Google Docs requests require --tab-id.")
         result = document_requests(content, args.tab_id)
-    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
+    write_json(args.output, result, ensure_ascii=False)
 
 
 if __name__ == "__main__":

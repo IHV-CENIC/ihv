@@ -1,12 +1,12 @@
 """Generate reusable report tables for selected comparison dates."""
 
 import argparse
-import json
 from pathlib import Path
 
 import pandas as pd
 
 from sensors.reporting.data import TZ, read_time
+from common.io.json_helpers import write_json
 
 
 def number(value: float, *, sign: bool = False) -> str:
@@ -148,13 +148,10 @@ def main() -> None:
     parser.add_argument("--post-date", required=True)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    args.output.write_text(
-        json.dumps(
-            build_tables(args.analysis, args.pre_date, args.post_date),
-            indent=2,
-            ensure_ascii=False,
-        )
-        + "\n"
+    write_json(
+        args.output,
+        build_tables(args.analysis, args.pre_date, args.post_date),
+        ensure_ascii=False,
     )
 
 

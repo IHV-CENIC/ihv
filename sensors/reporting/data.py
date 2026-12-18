@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-import json
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +10,7 @@ import pandas as pd
 import polars as pl
 
 from common.io.file_hashes import sha256_file
+from common.io.json_helpers import load_json_object, write_json
 from sensors.influxdb.sensor_csv_analysis import CsvSelection, aggregate_channels, gap_table
 
 TZ = "America/Los_Angeles"
@@ -144,12 +144,12 @@ def analyze_snapshot(
     minimum_event_mm: float = 1,
 ) -> dict:
     """Aggregate every exported measurement and write transparent analysis tables."""
-    manifest = json.loads((snapshot / "manifest.json").read_text())
+    manifest = load_json_object(snapshot / "manifest.json")
     if not manifest["complete"]:
         raise ValueError("Snapshot is incomplete.")
     config = manifest["config"]
     previous = output / "analysis.json"
-    if previous.exists() and json.loads(previous.read_text())[
+    if previous.exists() and load_json_object(previous)[
         "source_manifest_sha256"
     ] != sha256_file(snapshot / "manifest.json"):
         raise ValueError("Use a new analysis directory when the source snapshot changes.")
@@ -360,5 +360,5 @@ def analyze_snapshot(
         devices=inventory.device_name.nunique(),
         observed_measurements=int((pd.DataFrame(audits).rows > 0).sum()),
     )
-    (output / "analysis.json").write_text(json.dumps(result, indent=2) + "\n")
+    write_json(output / "analysis.json", result)
     return result

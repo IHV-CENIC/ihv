@@ -47,7 +47,9 @@ Replace `all` with space-separated public measurement names to limit the export.
 splits long periods into windows of at most 30 days. It follows every page, including empty
 decoded pages that still have a continuation offset. Failed fields keep the snapshot
 incomplete. Add `--resume` with the exact original arguments to retry an interrupted export.
-Completed files are reused only when their recorded hashes match.
+Completed files are reused only when their recorded hashes match. The fetcher replaces
+`manifest.json` in one step after each measurement, so a stop during a write cannot leave a
+partial manifest.
 
 The analysis reuses the notebook aggregation and gap functions in
 [`sensor_csv_analysis.py`](../influxdb/sensor_csv_analysis.py). An adapter supplies the public

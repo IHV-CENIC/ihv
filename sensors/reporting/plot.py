@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 import matplotlib
@@ -14,6 +13,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from sensors.reporting.data import TZ, read_time
+from common.io.json_helpers import load_json_object
 
 COLORS = {
     "B North": "#197f8d",
@@ -27,7 +27,7 @@ COLORS = {
 def create_figures(analysis: Path, output: Path) -> None:
     """Plot the full selected period with gaps and source units preserved."""
     output.mkdir(parents=True, exist_ok=True)
-    config = json.loads((analysis / "analysis.json").read_text())["config"]
+    config = load_json_object(analysis / "analysis.json")["config"]
     hourly = read_time(analysis / "hourly.csv.gz")
     daily = read_time(analysis / "daily.csv")
     inventory = pd.read_csv(analysis / "inventory.csv", index_col=0)

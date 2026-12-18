@@ -8,13 +8,13 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
-import json
 from pathlib import Path
 import platform
 
 import pandas as pd
 
 from common.io.file_hashes import sha256_file
+from common.io.json_helpers import load_json_object, write_json_object_atomically
 from sensors.influxdb.public_client import load_public_readings
 from sensors.influxdb.public_pages import DEFAULT_URL, measurement_catalog
 from sensors.reporting.data import interval_windows
@@ -56,12 +56,12 @@ def main() -> None:
         pandas=pd.__version__,
     )
     if manifest_path.exists():
-        old = json.loads(manifest_path.read_text())
+        old = load_json_object(manifest_path)
         if not args.resume or old["config"] != config:
             parser.error("Output already exists. Resume only with the same configuration.")
         manifest = old
         manifest["complete"] = False
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    write_json_object_atomically(manifest_path, manifest, sort_keys=False)
 
     def fetch(measurement: str) -> tuple[str, dict]:
         target = destination / f"{measurement}.csv.gz"
@@ -104,13 +104,13 @@ def main() -> None:
             except Exception as exc:
                 failures.append(dict(measurement=futures[future], error=str(exc)))
                 print(f"FAILED {futures[future]}: {exc}", flush=True)
-            manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+            write_json_object_atomically(manifest_path, manifest, sort_keys=False)
     manifest.update(
         complete=not failures,
         failures=failures,
         completed_at=datetime.now(timezone.utc).isoformat(),
     )
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    write_json_object_atomically(manifest_path, manifest, sort_keys=False)
     if failures:
         raise SystemExit("Snapshot incomplete. Inspect manifest and resume the same command.")
 

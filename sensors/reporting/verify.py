@@ -1,12 +1,12 @@
 """Compare Google Sheets calculated cells with the independent CLI tables."""
 
 import argparse
-import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from common.io.json_helpers import emit_json_report, load_json_object
 from sensors.reporting.data import read_time
 from sensors.reporting.workbook_sheets import excel_day
 
@@ -59,9 +59,8 @@ def main() -> None:
     parser.add_argument("--native-daily", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    result = verify_daily(args.analysis, json.loads(args.native_daily.read_text()))
-    args.output.write_text(json.dumps(result, indent=2) + "\n")
-    print(json.dumps(result, indent=2))
+    result = verify_daily(args.analysis, load_json_object(args.native_daily))
+    emit_json_report(result, output_path=args.output, create_parents=False, sort_keys=False)
     if not result["passed"]:
         raise SystemExit(1)
 

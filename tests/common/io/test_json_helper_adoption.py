@@ -110,6 +110,13 @@ REPOSITORY_OBJECT_DOCUMENT_READERS = (
     "ingestion/sorter/scan/inventory_reports.py",
     "storage/scripts/preupload/preupload_reconcile_sorted_plan.py",
     "storage/scripts/preupload/preupload_reconcile_unsorted_report.py",
+    "sensors/reporting/assemble.py",
+    "sensors/reporting/data.py",
+    "sensors/reporting/fetch.py",
+    "sensors/reporting/plot.py",
+    "sensors/reporting/prepare_sheets.py",
+    "sensors/reporting/verify.py",
+    "sensors/reporting/workbook.py",
 )
 
 REPOSITORY_OPTIONAL_STATE_READERS = (
@@ -138,6 +145,10 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "k8s/images/image_push_pipeline.py",
     "storage/scripts/preupload/reconcile_backup_before_upload.py",
     "vision/scripts/write_yolo26_cvat_provenance.py",
+    "sensors/reporting/assemble.py",
+    "sensors/reporting/data.py",
+    "sensors/reporting/fetch.py",
+    "sensors/reporting/tables.py",
 )
 
 REPOSITORY_CANONICAL_JSON_REPORTERS = (

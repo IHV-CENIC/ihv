@@ -146,9 +146,14 @@ the decision it needs.
         optional JSON object, and two upload and then check the size.
 41. [x] (slice 23) The Apogee UV device lookup. Two modules page through every device, although
         `thingsboard_reference_device.find_device` reads one name.
-42. [ ] The `--postgres-*` options of the two sensor backfill commands, the same shape as
-        slice 14.
-43. [ ] The JSON reads and writes of `sensors/reporting/` through the shared owners.
+42. [WAIT] The `--postgres-*` options of the two sensor backfill commands. Wait: our choice.
+    The only Job that runs `backfill_influx` sets `POSTGRES_HOST`, `POSTGRES_PORT`,
+    `POSTGRES_DB`, and `POSTGRES_USER`, but both commands read only `POSTGRES_PASSWORD` and
+    take the other four values from option defaults. `connect_map_postgres` in the same image
+    reads all five variables. Option A: the commands read the variables as
+    `connect_map_postgres` does, and the options go. Option B: one owner for the five options,
+    as in slice 14, with no change in behavior.
+43. [x] (slice 25) The JSON reads and writes of `sensors/reporting/` through the shared owners.
 44. [ ] Four recovery scripts write their report without `write_recovery_report`.
 45. [ ] Private UTC-now stamps in three sensor modules.
 46. [ ] One SHA-256 file helper in the alert-audit-backup image.
@@ -616,3 +621,21 @@ the decision it needs.
   a read that lets invalid JSON raise, a dry run that writes, and a landing payload without
   `run_state.py`. The `storage` and `common` tests went from 1486 to 1491. The three Mac
   bundles take the change at their next install.
+
+- Slice 25: eight modules of the local sensor report tool read and wrote JSON by hand. Most
+  reads and writes gave no encoding, so they used the encoding of the locale, and the writes
+  with `ensure_ascii=False` keep unit symbols such as `°C` and `W/m²`. `fetch.py` rewrote its
+  resume manifest in place after each measurement, so a stop during a write could leave a
+  partial manifest, and `--resume` then fails.
+
+  The eight modules now read through `load_json_object` and write through `write_json`, which
+  use UTF-8. `verify.py` writes and prints its report through `emit_json_report`. The fetcher
+  replaces its manifest through `write_json_object_atomically` in its own key order, so the
+  manifest is now owner-only. A check showed byte-identical output for the other writes, stdout
+  included. `prepare_sheets.py` keeps its own `workbook-input.json` write, because it refuses
+  NaN values and `write_json` does not. The two JSON adoption lists now name the reporting
+  modules. Two probes each failed the adoption test: a raw read in `assemble.py` and a raw
+  manifest write in `fetch.py`. The reporting and `common/io` tests stay at 102. The tool runs
+  only on the Mac, so no image needs a build.
+
+  This is the last slice of the pass. Candidates 44, 45, and 46 stay open for the next pass.
