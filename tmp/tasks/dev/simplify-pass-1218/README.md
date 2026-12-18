@@ -88,11 +88,11 @@ the decision it needs.
 21. [x] One reader for the anonymous sensor API (slice 9). The export scripts, the notebook
         client, and the reporting snapshot each read its pages with their own requests,
         retries, and checks.
-22. [ ] One ThingsBoard database setting for the two replay CLIs. `dragino_numeric` and `fleet`
-        each carry the same five `--tb-*` options, four `tb_*` fields, and one connect call.
-        The map owner `open_postgres_connection` does not fit: it adapts UUID columns, and the
-        replay code reads device IDs as text. The reconciliation copy uses the primary host, a
-        read-only session, and a secret file on purpose.
+22. [x] One ThingsBoard database setting for the two replay CLIs (slice 14). `dragino_numeric`
+        and `fleet` each carry the same five `--tb-*` options, four `tb_*` fields, and one
+        connect call. The map owner `open_postgres_connection` does not fit: it adapts UUID
+        columns, and the replay code reads device IDs as text. The reconciliation copy uses the
+        primary host, a read-only session, and a secret file on purpose.
 23. [WAIT] Choose the exclusion rule of the public export. The export reads the published
     device map, which already passes `sensor_inventory_policy.py`. Its own list adds the
     retired RAK12027 seismic sensor, which the shared policy keeps. Wait: our choice to exclude
@@ -380,3 +380,17 @@ the decision it needs.
   message of a failed invocation. Four probes, one for each derived name, each failed a test.
   The vision and image tests stayed at 525. Neither shim runs now, so both images take the
   change at their next build.
+
+- Slice 14: the fleet backfill and the Dragino numeric history rebuild each added the same five
+  `--tb-*` options, kept four `tb_*` fields in their settings, and called `psycopg2.connect`
+  with the same arguments. `sensors/replay/thingsboard_database.py` now owns the options and
+  their read-replica defaults, a `ThingsBoardDatabase` of host, port, database, and user, and
+  its `connect`. Both settings classes hold one `thingsboard` field. The password stays out of
+  the settings: each command reads it from the variable that `--tb-password-env` names, as
+  before. The Dragino `_connect_thingsboard` helper is gone. The reconciliation Job keeps its
+  own connection, because it uses the primary host, a read-only session, and a password file.
+
+  No test reached the options or the connect call before. A new test runs the `main` of both
+  commands with the defaults and with all five options, and another pins the connect arguments.
+  Three probes each failed a test. The replay and reconciliation tests went from 161 to 166. No
+  image stages the changed modules. The two commands run only in our own in-cluster sessions.

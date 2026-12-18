@@ -25,6 +25,7 @@ from sensors.replay.fleet.influx import (
     DEFAULT_BUCKET as _DEFAULT_BUCKET,
     DEFAULT_ORG as _DEFAULT_ORG,
 )
+from sensors.replay.thingsboard_database import ThingsBoardDatabase, add_thingsboard_arguments
 from common.config.environment import required_raw_env
 from common.io.json_helpers import emit_json_report as _emit_json_report
 from k8s.runtime.incluster_runtime import require_incluster_runtime
@@ -57,14 +58,7 @@ def main() -> int:
     parser.add_argument("--influx-token-env", default="INFLUXDB_TOKEN")
     parser.add_argument("--org", default=_DEFAULT_ORG)
     parser.add_argument("--bucket", default=_DEFAULT_BUCKET)
-    parser.add_argument(
-        "--tb-host",
-        default="thingsboard-native-postgres-r.nrp-thingsboard.svc.cluster.local",
-    )
-    parser.add_argument("--tb-port", type=int, default=5432)
-    parser.add_argument("--tb-db", default="thingsboard")
-    parser.add_argument("--tb-user", default="thingsboard")
-    parser.add_argument("--tb-password-env", default="TB_PG_PASSWORD")
+    add_thingsboard_arguments(parser)
     parser.add_argument("--start", default=_DEFAULT_START)
     parser.add_argument(
         "--end",
@@ -106,10 +100,7 @@ def main() -> int:
                 influx_url=args.influx_url,
                 org=args.org,
                 bucket=args.bucket,
-                tb_host=args.tb_host,
-                tb_port=args.tb_port,
-                tb_db=args.tb_db,
-                tb_user=args.tb_user,
+                thingsboard=ThingsBoardDatabase.from_arguments(args),
                 start=args.start,
                 end=args.end,
                 batch_lines=args.batch_lines,

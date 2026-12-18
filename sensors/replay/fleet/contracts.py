@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.values.time_helpers import rfc3339_timestamp_ms
+from sensors.replay.thingsboard_database import ThingsBoardDatabase
 
 
 @dataclass(frozen=True)
@@ -17,10 +18,7 @@ class FleetBackfillSettings:
         influx_url: InfluxDB API base URL.
         org: InfluxDB organization name.
         bucket: InfluxDB bucket containing canonical device measurements.
-        tb_host: ThingsBoard PostgreSQL host.
-        tb_port: ThingsBoard PostgreSQL port.
-        tb_db: ThingsBoard PostgreSQL database name.
-        tb_user: ThingsBoard PostgreSQL user.
+        thingsboard: ThingsBoard PostgreSQL database that holds the source rows.
         start: Inclusive RFC 3339 lower bound for ordinary fleet sources.
         end: Inclusive RFC 3339 upper bound for every source.
         batch_lines: Maximum line-protocol points written per request.
@@ -34,10 +32,7 @@ class FleetBackfillSettings:
     influx_url: str
     org: str
     bucket: str
-    tb_host: str
-    tb_port: int
-    tb_db: str
-    tb_user: str
+    thingsboard: ThingsBoardDatabase
     start: str
     end: str
     batch_lines: int

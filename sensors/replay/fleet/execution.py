@@ -8,7 +8,6 @@ queries, packet policy and Influx transport retain independent owners."""
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Sequence
-import psycopg2
 from sensors.chirpstack.client import load_settings
 from sensors.replay.fleet import reconciliation as _fleet_reconciliation
 from sensors.replay.fleet.contracts import validated_backfill_window
@@ -50,14 +49,7 @@ def execute_fleet_backfill(
         psycopg2.Error: If ThingsBoard connection or source queries fail.
     """
     start_ms, end_ms = validated_backfill_window(settings)
-    connection = psycopg2.connect(
-        host=settings.tb_host,
-        port=settings.tb_port,
-        dbname=settings.tb_db,
-        user=settings.tb_user,
-        password=tb_password,
-        connect_timeout=20,
-    )
+    connection = settings.thingsboard.connect(tb_password)
     try:
         plan = _plan_backfill(settings, token, connection, start_ms=start_ms, end_ms=end_ms)
     finally:

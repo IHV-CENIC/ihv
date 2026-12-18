@@ -16,8 +16,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import psycopg2
-
 from sensors.chirpstack.client import load_settings
 from sensors.replay.dragino_numeric.artifact import (
     NumericArtifactPlan as _NumericArtifactPlan,
@@ -36,6 +34,7 @@ from common.values.time_helpers import (
     rfc3339_timestamp_ms,
     utc_now_iso,
 )
+from sensors.replay.thingsboard_database import ThingsBoardDatabase
 
 
 @dataclass(frozen=True)
@@ -47,10 +46,7 @@ class DraginoMaterializationSettings:
         influx_url: Primary InfluxDB URL queried for canonical frame timestamps.
         org: InfluxDB organization name.
         bucket: InfluxDB bucket containing canonical frame counters.
-        tb_host: ThingsBoard PostgreSQL host.
-        tb_port: ThingsBoard PostgreSQL port.
-        tb_db: ThingsBoard PostgreSQL database name.
-        tb_user: ThingsBoard PostgreSQL user.
+        thingsboard: ThingsBoard PostgreSQL database that holds the source rows.
         start: Inclusive RFC 3339 materialization start.
         end: Inclusive RFC 3339 materialization end.
         output: Destination gzip line-protocol artifact.
@@ -60,37 +56,10 @@ class DraginoMaterializationSettings:
     influx_url: str
     org: str
     bucket: str
-    tb_host: str
-    tb_port: int
-    tb_db: str
-    tb_user: str
+    thingsboard: ThingsBoardDatabase
     start: str
     end: str
     output: Path
-
-
-def _connect_thingsboard(
-    settings: DraginoMaterializationSettings,
-    tb_password: str,
-) -> Any:
-    """Open one bounded ThingsBoard PostgreSQL connection.
-
-    Args:
-        settings: ThingsBoard host, port, database, and user settings.
-        tb_password: ThingsBoard PostgreSQL password.
-
-    Returns:
-        Open psycopg-compatible connection with the materialization timeout.
-    """
-
-    return psycopg2.connect(
-        host=settings.tb_host,
-        port=settings.tb_port,
-        dbname=settings.tb_db,
-        user=settings.tb_user,
-        password=tb_password,
-        connect_timeout=20,
-    )
 
 
 def materialize_numeric_history(
@@ -120,7 +89,7 @@ def materialize_numeric_history(
         for target in discover_chirpstack_targets(load_settings(settings.chirpstack_env))
         if target.device_name.startswith(("SE01-LS-", "SE0X-LS-"))
     ]
-    connection = _connect_thingsboard(settings, tb_password)
+    connection = settings.thingsboard.connect(tb_password)
     try:
         matches, missing = match_sources(targets, read_thingsboard_devices(connection))
         if missing or len(matches) != 8:
@@ -154,7 +123,7 @@ def materialize_numeric_history(
             end_ms=end_ms,
             frames=frames,
         ),
-        connection_factory=lambda: _connect_thingsboard(settings, tb_password),
+        connection_factory=lambda: settings.thingsboard.connect(tb_password),
     )
 
     digest = sha256_file(settings.output)

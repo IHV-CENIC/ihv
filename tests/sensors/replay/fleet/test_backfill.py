@@ -11,6 +11,8 @@ from sensors.chirpstack import client as chirpstack_client
 from sensors.replay.fleet import contracts as fleet_contracts
 from sensors.replay.fleet import execution as fleet_execution
 from sensors.replay.fleet import planning as fleet_planning
+from sensors.replay import thingsboard_database
+from sensors.replay.thingsboard_database import ThingsBoardDatabase
 from sensors.replay.fleet import reconciliation as fleet_reconciliation
 from sensors.replay.fleet import sources as fleet_sources
 from sensors.replay.fleet.contracts import FleetBackfillSettings
@@ -32,10 +34,7 @@ def test_fleet_reconciliation_shares_required_influx_read_windows() -> None:
         influx_url="http://influx",
         org="org",
         bucket="bucket",
-        tb_host="thingsboard",
-        tb_port=5432,
-        tb_db="thingsboard",
-        tb_user="postgres",
+        thingsboard=ThingsBoardDatabase("thingsboard", 5432, "thingsboard", "postgres"),
         start="2026-07-31T16:08:00Z",
         end="2026-08-01T00:00:00Z",
         batch_lines=2_500,
@@ -118,7 +117,7 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
         whole_packet_missing=True,
     )
 
-    monkeypatch.setattr(fleet_execution.psycopg2, "connect", lambda **kwargs: connection)
+    monkeypatch.setattr(thingsboard_database.psycopg2, "connect", lambda **kwargs: connection)
     monkeypatch.setattr(fleet_execution, "load_settings", lambda path: object())
     monkeypatch.setattr(
         fleet_execution,
@@ -189,10 +188,7 @@ def test_fleet_execution_owns_live_planning_write_and_verification(
             influx_url="http://influx",
             org="org",
             bucket="bucket",
-            tb_host="thingsboard",
-            tb_port=5432,
-            tb_db="thingsboard",
-            tb_user="postgres",
+            thingsboard=ThingsBoardDatabase("thingsboard", 5432, "thingsboard", "postgres"),
             start="2026-07-31T16:08:00Z",
             end="2026-08-01T00:00:00Z",
             batch_lines=2_500,
@@ -224,10 +220,7 @@ def test_fleet_execution_rejects_unapplied_replay_before_live_reads() -> None:
         influx_url="http://influx",
         org="org",
         bucket="bucket",
-        tb_host="thingsboard",
-        tb_port=5432,
-        tb_db="thingsboard",
-        tb_user="postgres",
+        thingsboard=ThingsBoardDatabase("thingsboard", 5432, "thingsboard", "postgres"),
         start="2026-07-31T16:08:00Z",
         end="2026-08-01T00:00:00Z",
         batch_lines=2_500,

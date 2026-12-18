@@ -1161,6 +1161,10 @@ direction.
   reuses `common.values.summary_values` for deterministic counts.
   `sensors/replay/fleet/backfill_thingsboard.py` retains only CLI defaults and arguments,
   environment credentials, report persistence, and diagnostics.
+- `sensors/replay/thingsboard_database.py` owns the five `--tb-*` options of both replay
+  commands, with the read-replica defaults, and the ThingsBoard connection with its 20-second
+  connect limit. The settings name the database, and each command reads the password from the
+  variable that `--tb-password-env` names.
 - `sensors/replay/dragino_numeric/schema.py` owns the numeric field names shared by source
   selection, packet planning, and fleet serialization.
 - `sensors/replay/dragino_numeric/planning.py` owns numeric value validation, frame-correlated

@@ -49,6 +49,9 @@
 - The SAM3 and YOLO26 CVAT shims share one module, `vision/cvat/cvat_shim.py`, in place of
   three. Each shim gives its model key, and the module makes the environment names and the
   logger name from it. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
+- The fleet backfill and the Dragino numeric history rebuild take their five `--tb-*` options
+  and open their ThingsBoard connection through `sensors/replay/thingsboard_database.py`.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - A failure bundle from an alert now keeps the events of Pods that NRP already deleted, as the
   failed-Job sweeper does. Both write `events.json` through one owner in
   `k8s/failure_logging/k8s_failure_capture.py`. Before, the alert capture asked for events by
