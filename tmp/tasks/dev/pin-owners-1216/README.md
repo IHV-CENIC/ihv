@@ -480,5 +480,10 @@ StatefulSet from `map/k8s/postgis-pgstac.yaml`. Service `map-postgis-west-metric
 loses those 4 targets, the `map-postgis-existing` profile, and the `gp-engine.usd.edu` record.
 The `ihv-cenic` drift Role no longer reads StatefulSets.
 
+At 06:43 we published the index again from commit `ce094677a` and applied the narrower Role.
+Diagnostic Job `ihv-node-review-diagnostic-20261218-0640` then checked 51 consumers and found
+no drift and no missing object. Its deadline check exited 1 for the 14 records due December 18,
+which the node review item in `TODO.md` tracks.
+
 Certificate `map-postgis-west-regional-server` and its Secret stay live until we approve their
 delete. Only the deleted `map-postgis-west` Cluster used them.
