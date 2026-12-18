@@ -82,27 +82,12 @@ done.
 
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx
-  response. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md) Wait: a user server
-  that stays idle for one hour. Prometheus shows no user server Pod from November 28 to 03:05
-  UTC on December 9, and the culler polls every 10 minutes with HTTP 200. The hub restarts at
-  03:00 UTC every second day and loses its log, so read the log before the next restart, at
-  03:00 UTC on December 13. The restart on December 9 lost a log from a time with no user
-  server.
-  [Check](tmp/tasks/dev/waits-check-1209/README.md#hub-culler-log-at-the-december-9-restart) At
-  02:40 UTC on December 11 the saved log still had no user server since 03:05 UTC on
-  December 9.
-  [Log check](tmp/tasks/dev/jhub-culler-role-1203/README.md#log-before-the-december-11-restart)
-  At 18:21 UTC on December 12 the hub log since the 17:06 UTC upgrade on December 11 had one
-  sign-in that opened the spawn page, but no server started. Prometheus showed no `jupyter-*`
-  Pod in the 40 hours before. Read the log again before the 03:00 UTC restart on December 13.
-  [Hub log](tmp/tasks/dev/waits-check-1212/README.md#jupyterhub-culler) At 02:59 UTC on
-  December 13, before the restart, the log still had no user server. The culler polled 88 times
-  since 18:21 UTC on December 12, all with HTTP 200. At 17:04 UTC on December 14 the log since
-  the 03:06 UTC restart on December 13 had 228 culler polls with HTTP 200 and no user server.
-  [Hub log](tmp/tasks/dev/waits-check-1214/README.md#jupyterhub-culler) We missed the read
-  before the 03:00 UTC restart on December 15, but Prometheus showed no user server Pod in the
-  12 hours before it, so the lost log had no cull. Read the log again before the 03:00 UTC
-  restart on December 17.
+  response. The hub restarts at 03:00 UTC on odd days and loses its log, so read the log before
+  each restart. At 10:15 UTC on December 18 the log since 05:55 UTC on December 17 had 170
+  culler polls with HTTP 200 and no user server. Next: read the log at 02:45 UTC on
+  December 19. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md) and
+  [checks](tmp/tasks/dev/waits-check-1218/README.md#jupyterhub-culler) Wait: a user server that
+  stays idle for one hour.
 
 - [SKIP] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 to about
   14:40 UTC on December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waited up
@@ -427,12 +412,14 @@ done.
   the standby Pod. Wait: our OK for that restart.
   [Record](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
 
-- [ ] Find the owner of each live object that holds a hostname list outside the registry:
-      StatefulSet `ihv-cenic/qdrant`, which no manifest in the repository holds, ConfigMaps
-      `map-dagster-instance` and `map-dagster-instance-object-v1`, and StatefulSet
-      `nrp-thingsboard/thingsboard-native-valkey-v2`. The `qdrant` list also lacks
-      `ry-gpu-06.sdsc.optiputer.net`. Put each lasting object under the registry, or record why
-      it stays outside. [Record](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
+- [WAIT] Act on the 6 live objects that hold a hostname list outside our index. StatefulSet
+  `ihv-cenic/qdrant` and the 2 `ihv-reference-ingest` CronJobs come from the MCP repository.
+  Their manifests there match the registry, but the live `qdrant` list lacks
+  `ry-gpu-06.sdsc.optiputer.net`, and an apply restarts qdrant. No Pod or workload mounts
+  ConfigMaps `map-dagster-instance` and `map-dagster-instance-object-v1`. StatefulSet
+  `nrp-thingsboard/thingsboard-native-valkey-v2` has 0 replicas and keeps its 2 GiB claim.
+  Wait: our OK for the qdrant apply, and our choice for the 3 old objects.
+  [Record](tmp/tasks/dev/node-review-1218/README.md#objects-outside-the-index)
 
 - [x] Delete ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`, after our
       OK for that object. Since December 17, the weekly node review reads
