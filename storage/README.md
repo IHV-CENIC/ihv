@@ -222,6 +222,7 @@ Each subfolder holds the scripts of one role:
 | `regional_reports/`    | The regional S3 report copy, batch, and resume scripts that the operations image runs                                    |
 | `chirpstack_readback/` | The ChirpStack East archive readback, its runner, and the verified Pod file copy                                         |
 | `mac_watchdog/`        | The minute-level Mac Studio watchdog: the ChirpStack archive, storage job, disk, and Nextcloud checks, and the heartbeat |
+| `landing/`             | Media landing, the Nextcloud push, and the landing ledger that the two share                                             |
 
 The root keeps `common.sh`, the shell library that many scripts and images source. It also
 keeps the single tools: `nextcloud_temp_files.py`, `publish_cog.sh`, and
@@ -789,8 +790,10 @@ these guards and the native execution evidence.
 
 ## macOS LaunchAgents (`storage/macos/`)
 
-Automounts S3 and CephFS on login on the backup Mac and optionally installs the nightly
-local-volume S3 backup agent.
+The LaunchAgents of the Mac Studio: the S3 and CephFS mounts, the nightly upload, media
+landing, the Nextcloud push, the bisync, the checksum audit, the ChirpStack backups, the
+watchdog, and the Nextcloud temporary-file audit. A test keeps this table equal to the files in
+the folder.
 
 | File                                                | Purpose                                                                                                                                         |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -810,6 +813,7 @@ local-volume S3 backup agent.
 | `com.ihv.chirpstack-core-backup.plist.tpl`          | Backs up the ChirpStack core database daily at 01:10 local time                                                                                 |
 | `com.ihv.chirpstack-service-state-backup.plist.tpl` | Backs up the ChirpStack Redis and MQTT state daily at 01:20 local time                                                                          |
 | `com.ihv.chirpstack-archive-watchdog.plist`         | Runs the Mac Studio watchdog every minute. `deploy_mac_watchdog.sh` installs it, not `install.sh`                                               |
+| `com.ihv.nextcloud-temp-audit.plist`                | Runs the Nextcloud temporary-file audit every 5 minutes. `deploy_mac_watchdog.sh` installs it with `run-mac-watchdog.sh` as its runner          |
 | `ensure-s3-mountpoint.sh`                           | Creates the mountpoint and restarts the user agent when the mount is absent or unhealthy                                                        |
 | `s3_mount_health.sh`                                | Bounded local `df` probe for stale, zero-capacity, or `Device not configured` FUSE mounts                                                       |
 | `run-s3-mount.sh`                                   | Called by the s3-mount LaunchAgent                                                                                                              |
@@ -1016,7 +1020,7 @@ second away, is a server version that the Mac never had. The state lists these p
 
 The job refuses to run while the Nextcloud client runs, and it checks again before each sync.
 The client would see each held file as a server delete and remove its local copy. An error from
-the check counts as a running client. To review a sync before the cutover, run the wrapper with
+the check counts as a running client. To review a sync without a change, run the wrapper with
 `--dry-run --sync-now --report-dir DIR`. A dry run ignores the client, changes nothing, writes
 no state or database, and keeps the rclone `--combined` report of each share in `DIR`.
 

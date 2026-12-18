@@ -54,9 +54,7 @@ the decision it needs.
    `image_pins update` now does. Wait: our OK.
 9. [WAIT] Delete the scripts in `security/operations/` that nothing references. Wait: our OK,
    because the README says that the folder keeps the September workflow.
-10. [ ] `storage/README.md` drift: the scripts table has no `landing/` row, the macOS table
-        leaves out the Nextcloud temp audit LaunchAgent, and the dry-run text still names the
-        December 15 cutover as future work.
+10. [x] `storage/README.md` drift (slice 6).
 11. [WAIT] Merge the TLS reload module into the TLS service. Wait: the `--tls-only` TODO item,
     because the CVAT values name the module path.
 12. [WAIT] Retire the Nextcloud temp-file audit. Wait: our decision, because the desktop client
@@ -173,6 +171,17 @@ the decision it needs.
   so each bundle stays whole. The live ledger is on the Mac Studio, so this laptop could not
   compare the old and new reads on real rows. The new code waits for a redeploy of both
   bundles.
+
+- Slice 6: the scripts table of `storage/README.md` had no row for `landing/`, and the
+  LaunchAgent table had no row for `com.ihv.nextcloud-temp-audit.plist`. The table's intro
+  still said that the folder held only the mounts and the nightly agent. Two new tests now hold
+  each table equal to the tracked entries of its folder. A row such as `payloads/<agent>.list`
+  counts as its folder. A probe that dropped either new row failed its test.
+
+  The push's dry-run text and docstring said that a dry run can run before the cutover, which
+  ended on December 15. They now say that it reviews a sync at any time. The docstring of
+  `watchdog_state_checks.py` now names all its users. The 267 landing, push, watchdog, and
+  payload tests passed before and after.
 
 ## Images and Mac bundles with changed code
 

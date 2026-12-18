@@ -171,7 +171,7 @@ def run_push(
     ``force_sync``. The state stays ``failing`` while a share's last attempt failed.
 
     A dry run only reports. It skips the landing push, ignores the client, and writes no
-    state or database, so it can run before the cutover.
+    state or database, so it can review a sync at any time.
 
     Args:
         settings: Shares, remote, and internal-disk files.

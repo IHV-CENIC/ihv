@@ -1,7 +1,8 @@
 """Evaluate persisted upload, encrypted backup, and checksum-audit state.
 
-The watchdog collector and Nextcloud audit use this owner for tolerant state reads
-and process liveness. Each check retains its own missing-state and deadline policy.
+The watchdog collector, its media-landing, Nextcloud push, and media folder checks, and the
+Nextcloud audit use this owner for tolerant state reads and process liveness. Each check
+retains its own missing-state and deadline policy.
 """
 
 from __future__ import annotations

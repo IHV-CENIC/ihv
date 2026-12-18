@@ -13,6 +13,10 @@
   about equal requests, and broker 0's busy Intel SMT node makes each one cost more CPU. A
   stall of broker 0 started KRaft elections at 12:02 UTC. A move to another node waits for a
   coordinated ThingsBoard window. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md)
+- The folder tables of `storage/README.md` list each script folder and each Mac file again, and
+  two tests keep them equal to the tracked files. The new rows are `landing/` and the Nextcloud
+  temporary-file audit LaunchAgent. The push's dry-run text no longer names the finished
+  cutover. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - One module owns the media-landing ledger. Media landing writes it, and the Nextcloud push
   reads it, through `storage/scripts/landing/landing_ledger.py`. Before, each kept its own SQL
   and its own copy of the `landed:` source prefix. New tests check what the push reads from
