@@ -212,7 +212,11 @@
       "ucm-fiona01.ucmerced.edu"
     ],
     "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
-    "thingsboard-kafka": ["nautilus-it-gpu06.fullerton.edu", "prp-gpu-2.t2.ucsd.edu"],
+    "thingsboard-kafka": [
+      "nautilus-it-cpu13.fullerton.edu",
+      "nautilus-it-gpu06.fullerton.edu",
+      "prp-gpu-2.t2.ucsd.edu"
+    ],
     "audit-backup-central": [
       "gp-argo.usd.edu",
       "oru.gp-argo.greatplains.net",
@@ -1188,6 +1192,12 @@
       ],
       "last_reviewed": "2026-12-13",
       "review_due": "2027-01-12"
+    },
+    "nautilus-it-cpu13.fullerton.edu": {
+      "reason": "Added December 18 for Kafka only. The node was 48% busy with SMT on. Kafka broker 0 ran there 40% CPU throttled at 1.13 cores, while brokers 1 and 2 used 0.26 and 0.45 cores for about equal request load. A broker 0 stall started KRaft elections at 12:02 UTC on December 18.",
+      "evidence": ["tmp/tasks/dev/kafka-broker0-load-1218/README.md"],
+      "last_reviewed": "2026-12-18",
+      "review_due": "2026-12-25"
     }
   },
   "targets": [

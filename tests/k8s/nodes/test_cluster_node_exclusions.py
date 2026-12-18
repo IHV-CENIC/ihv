@@ -317,6 +317,24 @@ def test_core_services_avoid_the_unstable_west_hosts():
     assert "bak-hpc2.csub.edu" in data["profiles"]["core-services"]
 
 
+def test_kafka_avoids_the_busy_host_where_broker_0_ran_throttled():
+    """Keep Kafka off the busy SMT host where broker 0 ran 40% throttled on December 18."""
+    data = load_manifest(MANIFEST)
+    busy = "nautilus-it-cpu13.fullerton.edu"
+    assert busy in data["profiles"]["thingsboard-kafka"]
+    assert busy in data["nodes"]
+    affinity = _pod_affinity(
+        "sensors/thingsboard/k8s/native/02-kafka.yaml",
+        "StatefulSet",
+        "thingsboard-native-kafka",
+    )
+    assert busy in _required_hostname_exclusions(affinity)
+    # The hold is for Kafka only. No other profile lists the node for this reason.
+    assert [name for name, hosts in data["profiles"].items() if busy in hosts] == [
+        "thingsboard-kafka"
+    ]
+
+
 def test_render_preserves_other_constraints_and_scopes():
     """Fill each marked list from its own profile, keep other values, and stay idempotent."""
     source = """matchExpressions:

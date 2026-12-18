@@ -30,8 +30,9 @@ spec:
               key: password
       readinessProbe:
         exec:
+          # /usr/bin/psql is Debian's Perl pg_wrapper, which tripled the CPU of each probe.
           command:
-            - psql
+            - /usr/lib/postgresql/17/bin/psql
             - -X
             - -w
             - -Atqc
@@ -40,12 +41,14 @@ spec:
         timeoutSeconds: 3
         failureThreshold: 1
         successThreshold: 1
+      # A probe uses 13 to 19 ms of CPU. The limit gives it 24 ms in each 100 ms CFS period, so
+      # one probe is not throttled. At 100m every probe was throttled.
       resources:
         requests:
-          cpu: 100m
+          cpu: 200m
           memory: 64Mi
         limits:
-          cpu: 100m
+          cpu: 240m
           memory: 64Mi
       securityContext:
         runAsUser: 65532

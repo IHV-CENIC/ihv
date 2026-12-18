@@ -2,6 +2,17 @@
 
 ## 2026-12-18
 
+- Kafka broker 0 left the busy host `nautilus-it-cpu13.fullerton.edu`. With our approval we
+  added the node to the `thingsboard-kafka` exclusions and deleted the Pod once at 17:43 UTC.
+  It was ready on `exp-19-10.sdsc.optiputer.net` at 17:47 UTC, and the preferred leaders came
+  back with no KRaft election. Its CPU went from 1.13 to 0.38 cores, and its throttling from
+  40% to 9%. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md#move-on-december-18)
+- The TimescaleDB readiness sidecar is no longer throttled. The `CPUThrottlingHigh` alert of
+  December 13 was on this sidecar, not on the database. Its probe ran Debian's Perl `psql`
+  wrapper for 51 ms of CPU under a 10 ms quota per period. The probe now calls
+  `/usr/lib/postgresql/17/bin/psql` for 13 ms, with a 200m request and a 240m limit. The
+  database restarted from 17:50 to 17:55 UTC with our approval, and the bridge advanced with no
+  gap. [Record](tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md)
 - Our firing alerts went from 16 to 4 at 17:25 UTC, and each of the 4 has an owner. With our
   approval we deleted 5 East CNPG clusters and their 10 claims after we saved them: the
   ThingsBoard expiry drill, the stuck alert-audit restore `ihv-alert-audit-wal-restore-1211`,

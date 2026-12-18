@@ -57,6 +57,7 @@ spec:
                   - key: kubernetes.io/hostname
                     operator: NotIn
                     values: # node-exclusions: thingsboard-kafka
+                      - nautilus-it-cpu13.fullerton.edu
                       - nautilus-it-gpu06.fullerton.edu
                       - prp-gpu-2.t2.ucsd.edu
           preferredDuringSchedulingIgnoredDuringExecution:

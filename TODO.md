@@ -282,21 +282,22 @@ done.
       sensor runs.
       [Record](tmp/tasks/splat/publish-approval-1217/README.md#launch-retry-rollout)
 
-- [WAIT] Move Kafka broker `thingsboard-native-kafka-0` off `nautilus-it-cpu13.fullerton.edu`.
-  It runs 40% CPU throttled at 1.13 cores, while brokers 1 and 2 use 0.26 and 0.45 cores. The
-  request load on the 3 brokers is about equal, and broker 0's busy Intel SMT host makes each
-  request cost more CPU. A stall of broker 0 started KRaft elections at 12:02 UTC on
-  December 18. Add the node to the `thingsboard-kafka` node exclusions and delete the Pod once.
-  Its claim is on `rook-ceph-block`, so its data moves with it. If it stays throttled on the
-  new node, raise the StatefulSet CPU limit.
-  [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md) Wait: a coordinated ThingsBoard
-  window and our approval.
+- [x] Move Kafka broker `thingsboard-native-kafka-0` off `nautilus-it-cpu13.fullerton.edu`. It
+      ran 40% CPU throttled at 1.13 cores on a busy Intel SMT host, while brokers 1 and 2 used
+      0.26 and 0.45 cores for about equal request load. A stall of broker 0 started KRaft
+      elections at 12:02 UTC on December 18. With our approval we added the node to the
+      `thingsboard-kafka` node exclusions and deleted the Pod once at 17:43 UTC. Broker 0 was
+      ready on `exp-19-10.sdsc.optiputer.net` at 17:47 UTC, and the preferred leaders came back
+      with no KRaft election. It then used 0.38 cores, 9% throttled, and both Kafka alerts
+      cleared. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md#move-on-december-18)
 
-- [WAIT] Raise the CPU request and limit of `thingsboard-timescaledb-0` above 0.9 cores. It ran
-  11.7% throttled on December 18 and keeps a `CPUThrottlingHigh` alert firing. Size the new
-  value from its use over the week before the change.
-  [Audit](tmp/tasks/dev/alert-audit-1218/README.md) Wait: the next coordinated ThingsBoard
-  restart.
+- [x] Stop the `CPUThrottlingHigh` alert on `thingsboard-timescaledb-0`. The alert was on the
+      `sql-readiness` sidecar, not on the database, which used 0.022 CPU on average for a week.
+      Its probe ran Debian's Perl `pg_wrapper` for 51 ms of CPU under a 10 ms quota per period.
+      With our approval the probe calls `/usr/lib/postgresql/17/bin/psql` (13 ms) with a 200m
+      request and a 240m limit. The database restarted from 17:50 to 17:55 UTC on December 18,
+      and the bridge advanced with no gap.
+      [Record](tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md)
 
 ### Maintenance
 

@@ -52,6 +52,19 @@ def test_probe_rejects_sql_login_failure_and_recovers(postgres_socket):  # noqa:
                 cursor.execute("DROP ROLE readiness_probe_test")
 
 
+def test_probe_runs_psql_directly_with_cpu_for_one_probe_per_period():
+    """Skip Debian's Perl wrapper, and fit one probe in the sidecar's CPU quota per period."""
+    sidecar = yaml.safe_load((ROOT / "timescaledb-readiness.patch.yaml").read_text())["spec"][
+        "initContainers"
+    ][0]
+    # /usr/bin/psql is the Perl pg_wrapper. It cost 38 ms of CPU in each 51 ms probe.
+    assert sidecar["readinessProbe"]["exec"]["command"][0] == "/usr/lib/postgresql/17/bin/psql"
+    # A direct probe used 13 to 19 ms of CPU on December 18. At 100m the 10 ms quota of each
+    # 100 ms CFS period throttled every probe, and CPUThrottlingHigh fired.
+    limit = sidecar["resources"]["limits"]["cpu"]
+    assert limit.endswith("m") and int(limit[:-1]) // 10 >= 20
+
+
 def test_application_service_filters_unready_pods_and_nonwriters():
     """Prevent clients from bypassing readiness through Patroni's selectorless Service."""
     service = yaml.safe_load((ROOT / "timescaledb-ready-service.yaml").read_text())
