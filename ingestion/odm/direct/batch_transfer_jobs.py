@@ -10,24 +10,15 @@ the shared namespace and scratch PVC belong to
 
 from __future__ import annotations
 
-import shlex
 import base64
 import gzip
 import json
-from pathlib import Path
+import shlex
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any, Literal
 
-from ingestion.storage.media_storage_paths import odm_output_key, published_set_prefix
-from ingestion.odm.direct.batch_job_support import (
-    DIRECT_ODM_JOB_NAMESPACE,
-    direct_odm_scratch_workspace_volume,
-    place_direct_odm_job,
-)
-from ingestion.odm.direct.batch_profiles import (
-    direct_odm_resource_profile,
-)
-from ingestion.odm.direct import download_cache as _download_cache
+from common.values.text_values import identifier_slug as _identifier_slug
 from ingestion.kubernetes.kubernetes_job_identity import (
     bounded_kubernetes_job_name,
     kubernetes_stage_labels,
@@ -43,8 +34,18 @@ from ingestion.kubernetes.kubernetes_rclone_container import (
     build_rclone_transfer_job,
     rclone_config_script,
 )
-from common.values.text_values import identifier_slug as _identifier_slug
+from ingestion.odm.direct.batch_job_support import (
+    DIRECT_ODM_JOB_NAMESPACE,
+    direct_odm_scratch_workspace_volume,
+    place_direct_odm_job,
+)
+from ingestion.odm.direct.batch_profiles import (
+    direct_odm_resource_profile,
+)
 from ingestion.odm.direct.source_selection import selected_source_inventory
+from ingestion.storage.media_storage_paths import odm_output_key, published_set_prefix
+
+from ingestion.odm.direct import download_cache as _download_cache
 
 _DIRECT_ODM_SOURCE_PATTERNS = (
     "*.jpg",
@@ -64,10 +65,7 @@ _M3M_SPECTRAL_SOURCE_PATTERNS = (
 )
 _M3M_RGB_SOURCE_PATTERNS = ("*_D_*.jpg", "*_D_*.JPG", "*_D_*.jpeg", "*_D_*.JPEG")
 _DirectOdmTransferStage = Literal["source-download", "workspace-upload"]
-_CACHE_INIT_IMAGE = (
-    "python:3.14.7-slim-trixie@sha256:"
-    "ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"
-)
+_CACHE_INIT_IMAGE = "python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4"  # noqa: E501
 _DIRECT_ODM_TRANSFER_JOB_PREFIXES: dict[_DirectOdmTransferStage, str] = {
     "source-download": "map-download",
     "workspace-upload": "map-upload",

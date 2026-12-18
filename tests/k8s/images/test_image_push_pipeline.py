@@ -13,6 +13,7 @@ import pytest
 import yaml
 
 from k8s.images import image_push_pipeline as pipeline
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
@@ -49,23 +50,23 @@ def test_colmap_plan_archives_the_reviewed_geometry_worker(tmp_path, monkeypatch
 
 
 @pytest.mark.parametrize(
-    "key, base",
-    [
-        ("colmap-runner", ""),
-        (
-            "colmap-runner-caspar",
-            "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:"
-            "472bfc27e343105da8d3aa8fa9a527464c1e23c15e19aff34aca7e431761249c",
-        ),
-    ],
+    "key, rebased", [("colmap-runner", False), ("colmap-runner-caspar", True)]
 )
 def test_colmap_builder_uploads_the_ci_archive_and_uses_the_review_job_name(
-    tmp_path, colmap_prepare_commands, monkeypatch, key, base
+    tmp_path, colmap_prepare_commands, monkeypatch, key, rebased
 ):
-    """Run the publish-side builder with the same archive and a single captured Job."""
+    """Run the publish-side builder with the same archive and a single captured Job.
+
+    The Caspar image builds on a pinned COLMAP runner, and the plain image on its own default.
+    """
     path = tmp_path / "prepared.tgz"
     monkeypatch.setenv("COLMAP_BASE_IMAGE", "unreviewed:latest")
     image = pipeline.IMAGES[key]
+    base = dict(image.environment)["COLMAP_BASE_IMAGE"]
+    if rebased:
+        assert_pinned(base, OUR_REGISTRY + "colmap-runner")
+    else:
+        assert base == ""
     prepared = pipeline.prepare(ROOT, image, path)
     commands = colmap_prepare_commands
     write_executable(

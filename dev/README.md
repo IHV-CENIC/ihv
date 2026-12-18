@@ -214,12 +214,17 @@ python3 -m dev.tools.image_pins update rclone/rclone:1.75.0@sha256:<digest> --dr
 ```
 
 The scan reads tracked files. It leaves out records of the past and tests: CHANGELOG files,
-`tmp/`, `k8s/archive/`, Markdown, and `tests/`. Tests check images by rule, not by value.
-`tests/dev/test_image_pins.py` requires a digest on each image and one digest for each
-third-party tag. A Compose service that builds its image on the host keeps a local tag, and the
-SAM3 trial Jobs stay as we ran them. Other tests use `tests/support/image_pin_support.py` to
-require an image name, a version family such as Python 3.14, and a digest. So an update changes
-deploy files and no test.
+`tmp/`, `k8s/archive/`, the SAM3 trial Jobs in `vision/k8s/sam3-i360-p-*`, Markdown, and
+`tests/`. A reference must be one string on one line, because the scan does not join string
+parts. Tests check images by rule, not by value. `tests/dev/test_image_pins.py` requires a
+digest on each image that a file sets and one digest for each third-party tag. An image that a
+file sets is a YAML `image:` or `*IMAGE:` value, also after an anchor name, a Dockerfile `FROM`
+image, or an image value in Python, shell, or `.env` code. A Compose service that builds its
+image on the host keeps a local tag. The upstream JupyterHub profiles in
+`notebooks/k8s/config.yaml` name dated snapshot tags in `image_spec`, which is not an image
+field of the scan, and their test checks each value. Other tests use
+`tests/support/image_pin_support.py` to require an image name, a version family such as Python
+3.14, and a digest. So an update changes deploy files and no test.
 
 ## GitLab HTTPS Push Helper
 

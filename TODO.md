@@ -278,6 +278,13 @@ done.
 
 ### Maintenance
 
+<!-- working-on: Run an eighth simplify/docs pass of up to 25 slices -->
+
+- [/] Run an eighth simplify/docs pass of up to 25 slices. Prefer refactors that span several
+  modules, and look first at the code added since the seventh pass. Commit each slice after its
+  focused tests pass. Run the full suite at the end.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
+
 - [x] Review [REORG.md](REORG.md) and recommend changes to the migration plan.
       [Local review](tmp/tasks/dev/reorg-review-1212/README.md)
 

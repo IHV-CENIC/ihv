@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-import re
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.map_ingestion_dagster_test_support import (
     DAGSTER_MANIFEST,
@@ -208,7 +208,4 @@ def test_dagster_services_and_run_pods_pin_one_image() -> None:
         *(image for pins in deployments.values() for image in pins),
     }
     assert len(images) == 1
-    assert re.fullmatch(
-        r"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:[0-9a-f]{64}",
-        images.pop(),
-    )
+    assert_pinned(images.pop(), OUR_REGISTRY + "ihv-map-dagster")

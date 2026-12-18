@@ -7,6 +7,7 @@ import pytest
 
 from storage.recovery.mirror import report_readback_core as core
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.report_readback_test_support import (
     version,
@@ -208,7 +209,7 @@ def test_readback_job_preserves_credential_references_and_streaming_resource_bou
         "storage.recovery.mirror.report_readback",
     ]
     assert worker["workingDir"] == "/workspace"
-    assert "/ihv-alert-audit-backup@sha256:" in worker["image"]
+    assert_pinned(worker["image"], OUR_REGISTRY + "ihv-alert-audit-backup")
     assert {volume["name"] for volume in spec["volumes"]} == {"scratch"}
     env = {item["name"]: item for item in worker["env"]}
     assert env["READBACK_MODE"]["value"] == "resumable"

@@ -8,6 +8,7 @@ import subprocess
 import pytest
 import yaml
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -45,7 +46,6 @@ def test_backups_use_separate_regions_application_credentials_and_no_database_cl
         assert secret_names == {"map-postgis-native-ca"}
         assert pod["securityContext"]["runAsNonRoot"] is True
         container = pod["containers"][0]
-        assert "@sha256:" in container["image"]
         assert container["securityContext"]["readOnlyRootFilesystem"] is True
         assert (
             container["resources"]["requests"]["cpu"] == "1"
@@ -153,8 +153,7 @@ def test_regional_backups_run_one_published_image() -> None:
     _, *jobs = manifest_documents(root / "k8s/monitoring/alert-audit-backup.yaml")
     images = {pod_spec_of(job)["containers"][0]["image"] for job in jobs}
     (image,) = images
-    repository = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup"
-    assert image.startswith(repository + "@sha256:")
+    assert_pinned(image, OUR_REGISTRY + "ihv-alert-audit-backup")
 
 
 def test_regional_backups_save_failed_logs_without_messages() -> None:

@@ -12,6 +12,7 @@ import pytest
 from k8s.failure_logging import persist_k8s_failure_logs as persistence
 from tests.support.cvat_backup_packaging_support import render_backup_jobs
 from tests.support.failure_log_s3_test_support import recording_s3_puts
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.native_image_context import unpack_native_context
 
@@ -419,6 +420,6 @@ def test_free_space_command_capture_uses_the_pinned_runtime_image():
     assert container["volumeMounts"] == [
         {"name": "data", "mountPath": "/data", "readOnly": True}
     ]
-    assert "/ihv-failure-runtime@sha256:" in container["image"]
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-failure-runtime")
     assert container["command"][2] == "k8s.failure_logging.run_with_python_failure_logging"
     assert {"name": "PERSIST_COMMAND_LOGS_ONLY", "value": "1"} in container["env"]

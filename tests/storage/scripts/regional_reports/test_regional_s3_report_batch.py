@@ -175,7 +175,6 @@ def test_indexed_manifest_covers_all_names_with_bounded_workers() -> None:
     assert pod["activeDeadlineSeconds"] == 10800
     assert pod["automountServiceAccountToken"] is False and pod["restartPolicy"] == "Never"
     assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-east"
-    assert "@sha256:" in container["image"]
     assert container["resources"]["requests"] == container["resources"]["limits"]
     assert all("persistentVolumeClaim" not in v for v in pod["volumes"])
     env = {e["name"]: e for e in container["env"]}

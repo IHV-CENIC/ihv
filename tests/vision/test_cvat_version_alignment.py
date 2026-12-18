@@ -10,6 +10,8 @@ import re
 
 from vision.cvat_ui import prepare_source
 
+from tests.support.image_pin_support import assert_pinned
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -55,9 +57,7 @@ def test_cvat_base_images_pin_a_digest() -> None:
             if line.startswith(f"FROM {image}:")
         ]
         assert len(lines) == 1, (path, lines)
-        assert re.fullmatch(
-            rf"FROM {re.escape(image)}:v[0-9.]+@sha256:[0-9a-f]{{64}}", lines[0]
-        ), lines[0]
+        assert_pinned(lines[0].removeprefix("FROM "), image, r"v[0-9.]+")
 
 
 def test_the_text_prompt_patch_targets_the_submit_method() -> None:

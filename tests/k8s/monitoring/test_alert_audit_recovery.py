@@ -211,7 +211,6 @@ def test_migration_and_runtime_share_image_and_independent_database() -> None:
     pod = pod_spec_of(job)
     container = pod["containers"][0]
     assert container["image"] == runtime["containers"][0]["image"]
-    assert "@sha256:" in container["image"]
     assert container["command"] == ["python", "-m", "ingestion.sensors.migrate"]
     assert job["spec"]["backoffLimit"] == 0
     assert job["spec"]["activeDeadlineSeconds"] == 660

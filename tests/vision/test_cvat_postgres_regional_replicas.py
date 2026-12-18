@@ -89,7 +89,7 @@ def test_source_and_physical_replicas_use_the_same_qualified_major():
     image = source["image"]
     reference = f"{image['registry']}/{image['repository']}:{image['tag']}"
     assert image["digest"] == ""
-    assert image["tag"].startswith("18.6-ihv.1@sha256:")
+    assert_pinned(reference, OUR_REGISTRY + "ihv-cvat-postgres", r"18\.6-ihv\.1")
     assert source["postgresqlDataDir"] == "/bitnami/postgresql/data18"
     assert source["primary"]["podSecurityContext"]["fsGroupChangePolicy"] == "OnRootMismatch"
     assert source["primary"]["updateStrategy"] == {

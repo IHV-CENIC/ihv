@@ -308,7 +308,6 @@ def test_cronjobs_pin_read_only_source_and_bounded_nonprivileged_execution() -> 
         assert not pod["automountServiceAccountToken"] and not pod.get("tolerations")
         assert pod["securityContext"]["runAsUser"] == 1000
         container = pod["containers"][0]
-        assert "@sha256:" in container["image"]
         assert container["resources"]["limits"] == container["resources"]["requests"]
         volumes = {row["name"]: row for row in pod["volumes"]}
         assert volumes["source"]["persistentVolumeClaim"] == {
@@ -328,7 +327,7 @@ def test_cronjobs_save_failure_logs_without_sending_messages() -> None:
         pod = pod_spec_of(doc)
         (install,) = pod["initContainers"]
         assert install["name"] == "install-failure-archive"
-        assert install["image"] == runtime["image"] and "@sha256:" in install["image"]
+        assert install["image"] == runtime["image"]
         assert install["command"] == runtime["command"]
         (container,) = pod["containers"]
         assert container["command"] == [

@@ -50,8 +50,10 @@ REFERENCE = re.compile(
 _DIGEST_REFERENCE = re.compile(
     rf"{_START}(?P<ref>{_NAME}(?::{_TAG})?@sha256:[0-9a-f]{{64}}){_END}"
 )
+# An anchor name before the value, as in ``image: &review-image python:3.14``, is skipped.
 _IMAGE_FIELD = re.compile(
-    r"^[ \t]*-?[ \t]*(?:image|job_image|[A-Z0-9_]*IMAGE):[ \t]*[\"']?(?P<ref>[^\s\"'#]+)",
+    r"^[ \t]*-?[ \t]*(?:image|job_image|[A-Z0-9_]*IMAGE):[ \t]*(?:&\S+[ \t]+)?"
+    r"[\"']?(?P<ref>[^\s\"'#]+)",
     re.M,
 )
 _DOCKERFILE_IMAGE = re.compile(
@@ -231,10 +233,12 @@ def image_fields(path: str, text: str) -> list[tuple[int, str]]:
     The scan reads YAML ``image:`` and ``*IMAGE:`` values, Dockerfile ``FROM`` images and
     ``ARG *IMAGE=`` defaults, and in Python, shell, and ``.env`` files the quoted values of
     ``*IMAGE`` names and ``"image"`` keys and the defaults of ``${*IMAGE:=…}`` and
-    ``${*IMAGE:-…}``. A value that holds a template, a ``REPLACE_ME/`` example, or a YAML
-    anchor, alias, or mapping is left out, such as ``__SORTER_IMAGE__``, ``${BASE}``,
-    ``*review-image``, or ``registry:``. Helm values that split an image into keys give one
-    image at their ``tag`` line, as ``split_images`` joins them, in place of their parts.
+    ``${*IMAGE:-…}``. A YAML value counts after its anchor name, as in
+    ``image: &review-image python:3.14``. A value that holds a template, a ``REPLACE_ME/``
+    example, a YAML alias, or a mapping is left out, such as ``__SORTER_IMAGE__``,
+    ``${BASE}``, ``*review-image``, or ``registry:``. Helm values that split an image into
+    keys give one image at their ``tag`` line, as ``split_images`` joins them, in place of
+    their parts.
     """
     suffix = Path(path).suffix
     split: list[tuple[int, str]] = []

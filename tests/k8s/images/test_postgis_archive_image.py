@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 
 from k8s.images.native_image_catalog import NativeImage, load_native_image_catalog
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents
 
 ROOT = Path(__file__).parents[3]
@@ -43,7 +44,7 @@ def test_archive_image_starts_from_the_postgis_image_that_the_replicas_run():
     # The database collation en_US.utf8 sorts by bytes on musl. A glibc image sorts by
     # language rules, so the existing text indexes would be in the wrong order.
     (base,) = re.findall(r"^FROM (\S+)$", DOCKERFILE.read_text(), re.MULTILINE)
-    assert re.fullmatch(r"postgis/postgis:[0-9.-]+-alpine@sha256:[0-9a-f]{64}", base)
+    assert_pinned(base, "postgis/postgis", r"[0-9.-]+-alpine")
     # Replicas move from the base image to the writer's archive image one restart at a time.
     (writer,) = _clusters(WRITER)
     replica_images = {cluster["spec"]["imageName"] for cluster in _clusters(REPLICAS)}
@@ -87,10 +88,8 @@ def test_west_writer_runs_the_published_archive_image_with_its_version_tag():
     image = _catalog_entry().name
     (version,) = re.findall(r"'postgres \(PostgreSQL\) ([0-9.]+)'", DOCKERFILE.read_text())
     (writer,) = _clusters(WRITER)
-    assert re.fullmatch(
-        rf"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/{image}:"
-        rf"{re.escape(version)}-ihv\.[0-9]+@sha256:[0-9a-f]{{64}}",
-        writer["spec"]["imageName"],
+    assert_pinned(
+        writer["spec"]["imageName"], OUR_REGISTRY + image, rf"{re.escape(version)}-ihv\.[0-9]+"
     )
 
 

@@ -27,6 +27,7 @@ from sensors.chirpstack.local_archive.installation_config import (
 )
 from sensors.chirpstack.local_archive.replay import ReplaySettings
 from tests.support.chirpstack_local_archive_support import REPO_ROOT
+from tests.support.image_pin_support import assert_pinned, from_images
 from tests.support.python_pin_support import file_pins
 
 
@@ -125,7 +126,8 @@ def test_runtime_bundle_pins_dependencies_and_hardens_both_publishers() -> None:
     assert "mosquittoarchivedata:/mosquitto/data" in compose
     assert "Dockerfile.mosquitto-archive" in compose
     assert "mosquitto-archive.conf:/mosquitto/config/mosquitto.conf" not in compose
-    assert "eclipse-mosquitto:2@sha256:" in broker_dockerfile
+    ((broker_image, _),) = from_images(broker_dockerfile)
+    assert_pinned(broker_image, "eclipse-mosquitto", "2")
     assert "COPY --chown=mosquitto:mosquitto mosquitto-archive.conf" in broker_dockerfile
     assert "persistence true" in archive_broker
     assert "queue_qos0_messages true" in archive_broker

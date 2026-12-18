@@ -20,7 +20,6 @@ def test_public_fallback_preserves_readonly_tls_and_avoids_migrations() -> None:
     assert pod["automountServiceAccountToken"] is False
     assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-east"
     api = pod["containers"][0]
-    assert "@sha256:" in api["image"]
     env = {item["name"]: item for item in api["env"]}
     assert env["FIELD_CAPTURE_POSTGRES_HOST"]["value"] == "map-postgis-east-rw.ihv-cenic.svc"
     assert env["PGSSLMODE"]["value"] == "verify-full"

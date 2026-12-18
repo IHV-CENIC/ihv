@@ -16,6 +16,7 @@ from sensors.thingsboard.mirror_refresh import (
     RefreshSettings,
     refresh_mirror,
 )
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -340,7 +341,7 @@ def test_cronjob_refreshes_each_hibernated_mirror_with_access_to_only_those_clus
         arguments[-1],
     ]
     assert ready_timeout >= SLOWEST_CATCH_UP_SECONDS
-    assert "/ihv-failure-runtime@sha256:" in container["image"]
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-failure-runtime")
     assert cronjob["metadata"]["namespace"] == mirror_refresh.NAMESPACE
     assert cronjob["spec"]["concurrencyPolicy"] == "Forbid"
     job = cronjob["spec"]["jobTemplate"]["spec"]

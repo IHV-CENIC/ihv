@@ -9,6 +9,7 @@ from typing import Any
 from common.io import kubectl
 from k8s.failure_logging import run_with_python_failure_logging as failure_wrapper
 from sensors.purpleair import deployment, service
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
@@ -78,7 +79,7 @@ def test_deployment_runs_one_non_root_pod_with_private_environment() -> None:
         "requests": {"cpu": "1", "memory": "2Gi"},
         "limits": {"cpu": "1", "memory": "2Gi"},
     }
-    assert "ihv-environmental-collectors@sha256:" in container["image"]
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-environmental-collectors")
 
 
 def test_each_cycle_runs_the_wrapped_one_shot_sync_with_bounded_capture() -> None:
@@ -109,7 +110,7 @@ def test_each_cycle_runs_the_wrapped_one_shot_sync_with_bounded_capture() -> Non
     assert environment["RESOURCE_NAME"]["value"] == "ihv-purpleair-sync"
     assert environment["POD_UID"]["valueFrom"]["fieldRef"]["fieldPath"] == "metadata.uid"
     installer = pod["initContainers"][0]
-    assert "/ihv-failure-runtime@sha256:" in installer["image"]
+    assert_pinned(installer["image"], OUR_REGISTRY + "ihv-failure-runtime")
     assert installer["securityContext"]["runAsNonRoot"] is True
     assert installer["command"] == [
         "cp",

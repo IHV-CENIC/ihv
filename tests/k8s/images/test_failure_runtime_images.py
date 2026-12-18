@@ -4,6 +4,7 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -188,7 +189,7 @@ def test_s3_to_cephfs_lease_steps_use_the_failure_runtime() -> None:
     entrypoint = ["python", "-u", "-m", "k8s.runtime.lease_lock"]
     assert acquire["command"] == release["command"] == entrypoint
     assert acquire["image"] == release["image"] == installer["image"]
-    assert "/ihv-failure-runtime@sha256:" in acquire["image"]
+    assert_pinned(acquire["image"], OUR_REGISTRY + "ihv-failure-runtime")
     lease_args = ["--lease", "ihv-s3-to-cephfs-lock"]
     assert acquire["args"] == ["acquire", *lease_args, "--duration-seconds", "90000"]
     assert release["args"] == [

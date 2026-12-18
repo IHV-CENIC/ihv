@@ -14,6 +14,7 @@ from vision.scripts.cvat_import_worker_autoscaler import (
     main as run_import_autoscaler,
     replica_count_from_scale,
 )
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 AUTOSCALER = "vision.scripts.cvat_import_worker_autoscaler"
@@ -54,7 +55,7 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
     assert pod_spec["serviceAccountName"] == "cvat-import-worker-autoscaler"
     assert {v["name"] for v in pod_spec["volumes"]} == {"failure-code", "failure-temporary"}
     assert not any("persistentVolumeClaim" in v for v in pod_spec["volumes"])
-    assert "ihv-operations@sha256:" in container["image"]
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-operations")
     assert pod_spec["affinity"]["nodeAffinity"][
         "requiredDuringSchedulingIgnoredDuringExecution"
     ]["nodeSelectorTerms"][0]["matchExpressions"] == [

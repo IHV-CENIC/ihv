@@ -1,0 +1,93 @@
+# Eighth simplify/docs pass (December 18)
+
+Goal: up to 25 slices. Prefer refactors at module scale: one owner for one concept that several
+modules implement on their own, and deep modules in place of shallow families. The seventh pass
+stopped when its candidates ran out, so this pass looks first at the code added since then: the
+image pin tools, the node exclusion registry and the live drift report, the Mac landing and
+Nextcloud push, and the map database retirement. Docs slices make the guides agree with the
+code. Each slice keeps behavior on reachable paths, runs its focused tests, and gets its own
+commit. The full suite runs at the end. Delete code only with our approval.
+
+Baseline: `323f32b6a`. The Splat session edits `splat/` and `ingestion/workflows/` many times a
+day, so this pass leaves those folders alone. Slices that change code in an image or a Mac
+bundle go into the image list at the end of this file. We push with `-o ci.skip`, so no slice
+rebuilds an image by itself.
+
+## Evidence
+
+- `dev/analysis/single_statement_duplicates.py` finds 7 one-statement groups, most of them in
+  the kept SAM3 trial scripts. Function-level duplication stays low, so this pass looks for
+  concepts that several modules own.
+- Three read-only surveys covered the code added since December 15: the image and pin tools,
+  the Kubernetes operations code, and the storage and Dagster code. We checked each claim in the
+  code before we used it.
+
+## Candidates
+
+Status: `[ ]` open, `[/]` active, `[x]` done (commit), `[SKIP]` with the reason, `[WAIT]` with
+the decision it needs.
+
+1. [x] One owner for the digest checks in tests (slice 1). About 30 tests checked an image
+   digest in their own way, from before `assert_pinned` existed. No image stages tests, so the
+   December 15 blocker of the one-owner candidate does not apply to them.
+2. [ ] One table for the monitored CronJobs. `k8s/monitoring/ihv-cronjob-alerts.yaml` writes
+   each name 3 to 5 times in its regexes, and the inventory test, `MONITOR_COVERAGE.md`, and the
+   failure-logging lists name them again. The removal of two CronJobs on December 18 changed 24
+   files.
+3. [ ] Node exclusions of the semantic launcher from the registry.
+   `vision/semantic_launcher/jobs.py` writes the `sam3-gpu` hosts itself, so the registry is not
+   the only source of node exclusions, and the drift report cannot see a runtime Job.
+4. [ ] Docs that still describe the deleted map database objects: the client quarantine in
+   `map/README.md`, the StatefulSet command in `map/QGIS.md`, the claim in
+   `map/ARCHITECTURE.md`, the replication guide, and the Pod name in
+   `sensors/diagnostics/rf_attribution/read-sink.py`.
+5. [WAIT] Delete the Certificate `map-postgis-native-server` and the client quarantine
+   NetworkPolicy of `map-postgis-west`, live and in the repository. The deleted StatefulSet was
+   the only user of the Certificate, and the policy selects a deleted Cluster. Wait: our OK for
+   each live object.
+6. [ ] One owner for the Mac rclone file-list copy. `media_landing.py`, `nextcloud_push.py`, and
+   `upload_metadata.py` each build a `--files-from-raw` copy with the same transfer flags. This
+   touches the no-media-loss copy and the `--backup-dir` move of the push, so each flag must stay
+   the same.
+7. [ ] One owner for the landing ledger. `media_landing.py` writes the `landed` table, and
+   `nextcloud_push.py` reads it with its own SQL, and its test calls private helpers.
+8. [WAIT] Delete the one-off Dagster release helpers `ingestion/dagster/diagnostics/alerts/
+   deploy.py` and `admitted_queue/deploy.py`. Each reads a release file under `tmp/` and rewrites
+   the Dagster pins with its own regex, which `image_pins update` now does. Wait: our OK.
+9. [WAIT] Delete the scripts in `security/operations/` that nothing references. Wait: our OK,
+   because the README says that the folder keeps the September workflow.
+10. [ ] `storage/README.md` drift: the scripts table has no `landing/` row, the macOS table
+    leaves out the Nextcloud temp audit LaunchAgent, and the dry-run text still names the
+    December 15 cutover as future work.
+11. [WAIT] Merge the TLS reload module into the TLS service. Wait: the `--tls-only` TODO item,
+    because the CVAT values name the module path.
+12. [WAIT] Retire the Nextcloud temp-file audit. Wait: our decision, because the desktop client
+    is quit but not uninstalled, and the audit walk also writes the sidecar state.
+13. [SKIP] Build the S3 clients of the nightly upload and the mirror through
+    `common/s3/client.build_s3_client`. Blocker: those sites count `total_max_attempts`, and the
+    helper sets `max_attempts`, so a move changes the retry counts.
+14. [SKIP] One owner for the four "publish a private archive and its receipt" paths. Blocker:
+    their receipt, key, and retention formats differ, and each runs a live backup.
+
+## Progress
+
+- Slice 1: 10 checks only asked for `@sha256:` in an image of a tracked manifest. We removed
+  them, because `test_each_image_that_our_files_set_names_a_digest` checks each such image. A
+  scan of the 257 tracked YAML files found that the global rule saw each container image except
+  the anchored image in `k8s/monitoring/cluster-node-review.yaml`. The scan now reads the image
+  after an anchor name. 29 checks that matched an image name in a substring or a regex now call
+  `assert_pinned`, which checks the exact name, the tag family, and a full digest. The push
+  pipeline test now takes the Caspar base from the pipeline settings, so no test repeats a
+  digest apart from the qualified failure runtime. Two code references were split over two
+  string parts, so `image_pins` could not see them. Each is one line now, as other modules write
+  them. With them, the report shows a second `colmap-runner` digest in use: the Caspar base
+  `472bfc27e343` and `splat/images/colmap-runner/Dockerfile.gpu-solvers` at `9db7cff03da9`. A
+  probe that changed the NodeODM image to a tag failed its converted test. A probe that changed
+  the image of a manifest with a removed check failed the global rule. The same 423 tests passed
+  before and after, and 750 image pin, push pipeline, and ODM tests passed.
+
+## Images and Mac bundles with changed code
+
+| Slice | Image or bundle | Change |
+| --- | --- | --- |
+| 1 | Dagster (`ingestion/odm/`) | `batch_transfer_jobs.py` writes its init image on one line. |

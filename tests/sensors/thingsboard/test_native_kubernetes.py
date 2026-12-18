@@ -13,6 +13,7 @@ from k8s.nodes.cluster_node_exclusions import load_manifest
 from sensors.thingsboard.rainfall.contract import (
     REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE,
 )
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -55,9 +56,6 @@ def test_images_are_pinned_and_nested_docker_is_gone():
     for path, document in _documents():
         for pod_spec in _pod_specs(document):
             for container in pod_spec.get("containers", []):
-                image = container.get("image")
-                if image:
-                    assert "@sha256:" in image, (path, image)
                 assert not container.get("securityContext", {}).get("privileged", False)
                 assert "dind" not in container.get("name", "").lower()
 
@@ -70,7 +68,7 @@ def test_zookeeper_uses_image_startup_and_data_only_configmap():
     statefulset = manifest_resource(_objects(), "StatefulSet", "thingsboard-native-zookeeper")
     pod = pod_spec_of(statefulset)
     (installer,) = pod["initContainers"]
-    assert "ihv-operations@sha256:" in installer["image"]
+    assert_pinned(installer["image"], OUR_REGISTRY + "ihv-operations")
     assert installer["command"] == [
         "cp",
         "/opt/ihv/zookeeper/start-node.sh",

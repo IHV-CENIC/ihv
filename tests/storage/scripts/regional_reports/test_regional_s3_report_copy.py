@@ -8,6 +8,7 @@ import sys
 
 import pytest
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
@@ -108,7 +109,7 @@ def test_report_jobs_take_their_scripts_from_the_operations_image(
         pod = pod_spec_of(job)
         assert all("configMap" not in volume for volume in pod["volumes"])
         (installer,) = pod["initContainers"]
-        assert "/ihv-operations@sha256:" in installer["image"]
+        assert_pinned(installer["image"], OUR_REGISTRY + "ihv-operations")
         command = " ".join(installer["command"] + installer.get("args", []))
         mounts = {m["mountPath"]: m["name"] for m in installer["volumeMounts"]}
         assert mounts.keys() == scripts.keys()

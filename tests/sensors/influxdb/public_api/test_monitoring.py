@@ -8,6 +8,7 @@ import sys
 
 import yaml
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -25,7 +26,7 @@ def test_deployed_source_and_network_boundary() -> None:
     spec = pod_spec_of(objects[0])
     (container,) = spec["containers"]
     assert "volumes" not in spec and "volumeMounts" not in container
-    assert "/ihv-influx-public-api@sha256:" in container["image"]
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-influx-public-api")
     assert spec["automountServiceAccountToken"] is False
     assert spec["containers"][0]["envFrom"] == [
         {"secretRef": {"name": "ihv-influx-public-read"}}

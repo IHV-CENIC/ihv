@@ -7,6 +7,7 @@ from pathlib import Path
 from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_REGISTRY
 from k8s.nodes.cluster_node_exclusions import load_manifest
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -119,9 +120,9 @@ def test_dagster_manifest_wires_run_pod_health_and_launcher_lifecycle() -> None:
     assert env["FAILURE_ALERT_STATE_BACKEND"]["value"] == "kubernetes-annotation"
     assert volume_names["failure-logging-scripts"]["emptyDir"] == {}
     assert pod_spec["initContainers"][0]["name"] == "install-runtime-scripts"
-    assert "ihv-failure-runtime@sha256:" in pod_spec["initContainers"][0]["image"]
+    assert_pinned(pod_spec["initContainers"][0]["image"], OUR_REGISTRY + "ihv-failure-runtime")
     assert "health-scripts" not in volume_names
-    assert "ihv-operations@sha256:" in container["image"]
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-operations")
 
     alert_state_role = dagster_manifest_resource("Role", "map-dagster-health-alert-state")
     cronjob_rule = next(

@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from map.scripts import pgstac_migrate
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -114,7 +115,7 @@ def test_native_and_compose_migrations_share_the_maintained_source() -> None:
     assert "emptyDir" in volumes["migration"]
     assert volumes["db-ca"]["secret"]["secretName"] == "map-postgis-native-ca"
     (installer,) = pod["initContainers"]
-    assert "ihv-operations@sha256:" in installer["image"]
+    assert_pinned(installer["image"], OUR_REGISTRY + "ihv-operations")
     assert installer["command"] == [
         "cp",
         "/opt/ihv/pgstac/pgstac_migrate.py",

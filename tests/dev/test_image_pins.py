@@ -229,6 +229,18 @@ def test_update_rewrites_the_tag_and_digest_keys_of_a_split_helm_image(tmp_path:
     )
 
 
+def test_image_fields_read_the_image_after_a_yaml_anchor() -> None:
+    """An anchored image counts, so the digest rule checks it, and its aliases do not."""
+    text = (
+        "containers:\n"
+        "  - image: &review-image python:3.14-slim\n"
+        "  - image: *review-image\n"
+        "  - image: &bare\n"
+    )
+
+    assert image_pins.image_fields("job.yaml", text) == [(2, "python:3.14-slim")]
+
+
 def test_report_lists_drift_tag_spread_and_tag_only_references(tmp_path: Path) -> None:
     """The report names each kind of finding with its files, and Docker Hub spellings join."""
     root = _repo(

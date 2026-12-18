@@ -35,7 +35,6 @@ def test_full_backup_jobs_have_independent_pvc_dependencies():
         claims.add(claim)
         container = pod["containers"][0]
         assert len(container["volumeMounts"]) == 1
-        assert "@sha256:" in container["image"]
         scripts.add(container["args"][0])
         if claim == "influx-backup":
             assert pod["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}

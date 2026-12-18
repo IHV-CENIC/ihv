@@ -10,6 +10,7 @@ import yaml
 
 from common.io import kubectl
 from sensors.thingsboard.weather_gov import sync_deployment
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import pod_spec_of
 
 
@@ -27,7 +28,7 @@ def test_hourly_sync_manifest_uses_image_and_private_secret() -> None:
     pod_spec = pod_spec_of(manifest)
     assert pod_spec["securityContext"]["runAsNonRoot"] is True
     container = pod_spec["containers"][0]
-    assert "ihv-environmental-collectors@sha256:" in container["image"]
+    assert_pinned(container["image"], OUR_REGISTRY + "ihv-environmental-collectors")
     assert container["workingDir"] == "/app"
     assert container["command"][:3] == ["python", "/failure-code/failure-logging.pyz", "--"]
     assert container["command"][3:] == [

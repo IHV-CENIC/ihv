@@ -74,7 +74,6 @@ def test_runtime_manifests_use_images_and_preserve_storage() -> None:
                 "sensors.influxdb.runtime.bridge",
             ]
         container = pod["containers"][0]
-        assert "@sha256:" in container["image"]
         assert not any("configMap" in volume for volume in pod.get("volumes", []))
         assert not any(m["mountPath"] == "/app" for m in container.get("volumeMounts", []))
         if "snapshot-check" not in path.name:

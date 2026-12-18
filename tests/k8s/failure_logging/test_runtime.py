@@ -11,6 +11,7 @@ import zipfile
 
 from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
 from tests.support.failure_log_s3_test_support import recording_s3_puts
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 
 
@@ -100,7 +101,7 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
             ("chirpstack-archive-backup-deadman.yaml", "thingsboard-mirror-refresh.yaml")
         ):
             assert archive_path == "/opt/ihv-runtime/failure-logging.pyz"
-            assert "/ihv-failure-runtime@sha256:" in child["image"]
+            assert_pinned(child["image"], OUR_REGISTRY + "ihv-failure-runtime")
         elif name.endswith("prometheus-email-bridge.yaml"):
             assert archive_path == "/app/scripts/failure-logging.pyz"
             assert env["PYTHONPATH"]["value"] == f"{archive_path}:/app/scripts"
@@ -108,7 +109,7 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
         else:
             assert archive_path == "/failure-code/failure-logging.pyz"
             installer = pod["initContainers"][0]
-            assert "/ihv-failure-runtime@sha256:" in installer["image"]
+            assert_pinned(installer["image"], OUR_REGISTRY + "ihv-failure-runtime")
             assert installer["securityContext"]["runAsNonRoot"] is True
             assert installer["command"] == [
                 "cp",

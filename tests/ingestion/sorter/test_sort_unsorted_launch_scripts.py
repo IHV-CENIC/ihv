@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.python_pin_support import pip_packages
 from tests.support.shell_script_test_support import read_lines, write_executable
@@ -332,7 +333,4 @@ def test_checked_in_sorter_default_is_one_immutable_digest() -> None:
         r'^SORT_UNSORTED_DEFAULT_IMAGE="(.*)"$', common.read_text(encoding="utf-8"), re.M
     )
     assert len(defaults) == 1
-    assert re.fullmatch(
-        r"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/ihv-sort-unsorted@sha256:[0-9a-f]{64}",
-        defaults[0],
-    )
+    assert_pinned(defaults[0], OUR_REGISTRY + "ihv-sort-unsorted")

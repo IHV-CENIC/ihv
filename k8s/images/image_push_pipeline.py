@@ -3,19 +3,20 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import hashlib
 import json
 import os
 import re
-from pathlib import Path, PurePosixPath
 import subprocess
 import tarfile
 import tempfile
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
 
 from k8s.images.image_build_lifecycle import NativeBuild, reconcile
-from k8s.images import gitlab_registry
 from k8s.images.native_image_catalog import load_native_image_catalog
+
+from k8s.images import gitlab_registry
 
 
 @dataclass(frozen=True)
@@ -46,10 +47,7 @@ _NATIVE_BUILDERS = {
     "cvat": ("vision/scripts/build_cvat_runtime_image_in_k8s.sh", "CVAT_COMPONENT"),
 }
 _COLMAP_BUILDER = "splat/images/build_images_in_k8s.sh"
-_COLMAP_CASPAR_BASE = (
-    "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:"
-    "472bfc27e343105da8d3aa8fa9a527464c1e23c15e19aff34aca7e431761249c"
-)
+_COLMAP_CASPAR_BASE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:472bfc27e343105da8d3aa8fa9a527464c1e23c15e19aff34aca7e431761249c"  # noqa: E501
 _BUILD_TEMPLATES = {
     "k8s/images/build_support_image_in_k8s.sh": "k8s/jobs/build-support-image.job.yaml",
     _COLMAP_BUILDER: "splat/k8s/jobs/build-colmap-image.job.yaml",

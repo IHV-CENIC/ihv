@@ -2,6 +2,11 @@
 
 ## 2026-12-18
 
+- Tests check image digests through one owner. 29 checks that matched an image name in a
+  substring or a regex call `assert_pinned`, and 10 checks that only asked for `@sha256:` are
+  gone, because the global digest rule covers them. That rule now also sees an image after a
+  YAML anchor name, and two code references are on one line, so `image_pins` sees them.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - West S3 holds encrypted archives of the 5 map claims that no database owned, and we deleted 3
   of them: `map-postgis-data` and the original East pair. Each archive passed its readback
   check and a second check with our recovery identity before its delete. The Pacific pair waits

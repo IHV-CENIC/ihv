@@ -268,7 +268,6 @@ def test_destinations_have_independent_jobs_and_readonly_source():
         )
         assert job["spec"]["concurrencyPolicy"] == "Forbid"
         container = spec["containers"][0]
-        assert "@sha256:" in container["image"]
         source_mount = next(v for v in container["volumeMounts"] if v["name"] == "source")
         assert source_mount["readOnly"]
         assert source_mount["subPath"] == "map-ingestion-west/reports"

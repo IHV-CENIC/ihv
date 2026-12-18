@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
@@ -31,7 +32,7 @@ def test_nodeodm_has_a_single_bounded_api_worker_and_durable_task_storage() -> N
     assert deployment["spec"]["strategy"]["type"] == "Recreate"
     assert deployment["spec"]["selector"]["matchLabels"] == {"app": "nodeodm"}
     assert pod_spec_of(deployment)["automountServiceAccountToken"] is False
-    assert container["image"].startswith("opendronemap/nodeodm@sha256:")
+    assert_pinned(container["image"], "opendronemap/nodeodm")
     assert container["args"] == [
         "--port",
         "3000",

@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from k8s.images.native_image_catalog import load_native_image_catalog
 
+from dev.tools.image_pins import parse
 from tests.support.image_pin_support import assert_pinned, from_images
 from tests.support.jupyterhub_profile_test_support import (
     CUSTOM_PROFILES,
@@ -136,7 +137,10 @@ def test_custom_images_start_from_the_upstream_profile_snapshots() -> None:
         )
 
         # Pin the digest too, so a rebuild uses the same base even if the tag moves.
-        assert base.startswith(f"FROM {snapshot}@sha256:"), (profile_name, base)
+        upstream_image = parse(snapshot)
+        assert_pinned(
+            base.removeprefix("FROM "), upstream_image.name, re.escape(upstream_image.tag)
+        )
 
 
 def test_yolo_image_stages_tracked_notebooks_for_a_visible_home_symlink() -> None:

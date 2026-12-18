@@ -3,6 +3,7 @@
 from pathlib import Path
 import re
 
+from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_resource
 
 
@@ -28,9 +29,7 @@ def test_archive_image_names_the_account_that_owns_the_audit_data() -> None:
 def test_archive_image_starts_from_the_pinned_cloudnativepg_barman_image() -> None:
     """Build from a digest-pinned CloudNativePG system image and check its barman WAL tool."""
     (base,) = re.findall(r"^FROM (\S+)$", DOCKERFILE.read_text(), re.MULTILINE)
-    assert re.fullmatch(
-        r"ghcr\.io/cloudnative-pg/postgresql:[0-9.]+-system-trixie@sha256:[0-9a-f]{64}", base
-    )
+    assert_pinned(base, "ghcr.io/cloudnative-pg/postgresql", r"[0-9.]+-system-trixie")
     assert "barman-cloud-wal-archive --version" in DOCKERFILE.read_text()
 
 
@@ -42,10 +41,10 @@ def test_west_cluster_runs_the_published_archive_image_with_its_version_tag() ->
         row.split("\t")[3] for row in rows if row.split("\t")[1:2] == ["alert-audit-postgres"]
     ]
     (version,) = re.findall(r"postgres \(PostgreSQL\) ([0-9.]+) ", DOCKERFILE.read_text())
-    assert re.fullmatch(
-        rf"gitlab-registry\.nrp-nautilus\.io/ihv-cenic1/ihv/{image}:"
-        rf"{re.escape(version)}-ihv\.[0-9]+@sha256:[0-9a-f]{{64}}",
+    assert_pinned(
         _cluster_spec()["imageName"],
+        OUR_REGISTRY + image,
+        rf"{re.escape(version)}-ihv\.[0-9]+",
     )
 
 
