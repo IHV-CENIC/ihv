@@ -486,4 +486,29 @@ no drift and no missing object. Its deadline check exited 1 for the 14 records d
 which the node review item in `TODO.md` tracks.
 
 Certificate `map-postgis-west-regional-server` and its Secret stay live until we approve their
-delete. Only the deleted `map-postgis-west` Cluster used them.
+delete. Only the deleted `map-postgis-west` Cluster used them. On December 18 we chose to keep
+both objects for now.
+
+## Retained claims without a database (December 18)
+
+Five claims stayed bound after the delete, because no deleted object owned them. They are
+`map-postgis-data` of the native StatefulSet and the data and WAL claims of the original East
+and Pacific copies. Our December 17 archive decision named only the 6 claims of the 3 Clusters.
+On December 18 we chose to archive these 5 claims too, and to delete each one after our OK for
+that claim. We also approved the abort of the unfinished East upload.
+
+At 15:39 UTC, [`abort-east-upload.yaml`](claim-archive/abort-east-upload.yaml) aborted the
+upload with stamp `20261218T005704Z`. The Pod aborts only an upload with the same key, start
+time, part count, and byte count. After the abort, the prefix had no unfinished upload.
+
+Before the Jobs started, no Pod mounted any of the 5 claims. At 15:40 UTC, three Jobs started
+with the same script and the same checks. Their S3 folders use the names of the original
+owners. All 3 old setups ran PostgreSQL as UID 70, the user of the archive Job.
+
+| Job | S3 folder | Claims | Region |
+| --- | --- | --- | --- |
+| [Native](claim-archive/retained-native.yaml) | `map-postgis` | `map-postgis-data` | `us-west` |
+| [East](claim-archive/retained-east.yaml) | `map-postgis-east` | `map-postgis-east-1`, `map-postgis-east-1-wal` | `us-east` |
+| [Pacific](claim-archive/retained-pacific.yaml) | `map-postgis-pacific` | `map-postgis-pacific-1`, `map-postgis-pacific-1-wal` | `pacific` |
+
+The Pacific Job has an 18-hour deadline, because the first Pacific upload ran at about 0.9 MB/s.

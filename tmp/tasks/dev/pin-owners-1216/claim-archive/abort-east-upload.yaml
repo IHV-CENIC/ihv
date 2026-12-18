@@ -1,0 +1,75 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: map-postgis-claim-archive-abort-east-20261218
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: map-postgis-claim-archive
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  nodeSelector:
+    kubernetes.io/arch: amd64
+    topology.kubernetes.io/region: us-west
+  securityContext:
+    runAsUser: 70
+    runAsGroup: 70
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: abort
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:64c15abd184fdb539e4670d9aa278bd81d408e49532d46de6c77ca2adc2220af
+      command: ["python3", "-c"]
+      args:
+        - |
+          # Abort one unfinished multipart upload that we approved on December 18.
+          # Only an upload that matches the key, start time, part count, and byte count
+          # is aborted. Any other match count stops the Pod with no change.
+          import os, sys, boto3
+          from botocore.config import Config
+          s3 = boto3.client("s3", endpoint_url=os.environ["S3_ENDPOINT_URL"],
+                            config=Config(s3={"addressing_style": "path"}))
+          bucket = "ihv-cenic"
+          prefix = "_backups/map-postgis-retained-claims/"
+          key = (prefix + "map-postgis-east-recovery-20261012/"
+                 "map-postgis-east-recovery-20261012-1-20261218T005704Z.tar.age")
+          def uploads():
+              found = []
+              for u in s3.list_multipart_uploads(Bucket=bucket, Prefix=prefix).get("Uploads", []):
+                  parts = s3.list_parts(Bucket=bucket, Key=u["Key"], UploadId=u["UploadId"]).get("Parts", [])
+                  found.append((u, len(parts), sum(p["Size"] for p in parts)))
+              return found
+          before = uploads()
+          for u, n, size in before:
+              print("BEFORE", u["Key"], u["Initiated"].isoformat(), "parts", n, "bytes", size)
+          match = [(u, n, size) for u, n, size in before
+                   if u["Key"] == key and u["Initiated"].isoformat().startswith("2026-12-18T00:57:25")
+                   and n == 26 and size == 1744830464]
+          if len(match) != 1:
+              print("STOP: expected 1 matching upload, found", len(match))
+              sys.exit(2)
+          u = match[0][0]
+          s3.abort_multipart_upload(Bucket=bucket, Key=key, UploadId=u["UploadId"])
+          print("ABORTED", key)
+          after = uploads()
+          print("AFTER unfinished uploads:", len(after))
+          for a, n, size in after:
+              print("AFTER", a["Key"], a["Initiated"].isoformat(), "parts", n, "bytes", size)
+          sys.exit(0 if all(a["UploadId"] != u["UploadId"] for a, _, _ in after) else 1)
+      env:
+        - name: HOME
+          value: /tmp
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom: {secretKeyRef: {name: s3-credentials, key: AWS_ACCESS_KEY_ID}}
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom: {secretKeyRef: {name: s3-credentials, key: AWS_SECRET_ACCESS_KEY}}
+        - name: S3_ENDPOINT_URL
+          valueFrom: {secretKeyRef: {name: s3-credentials, key: S3_ENDPOINT_URL}}
+      resources:
+        requests: {cpu: 100m, memory: 128Mi}
+        limits: {cpu: 120m, memory: 150Mi}
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: {drop: [ALL]}
