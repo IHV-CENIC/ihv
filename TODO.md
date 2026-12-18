@@ -265,15 +265,16 @@ done.
     retained WAL limits, and recovery with the production cluster layout before cutover.
     [Probe output](tmp/tasks/dev/cnpg-backup-qualification-1211/walg-namespace-proof.log)
 
-- [/] Retry a nightly Dagster report when the Kubernetes API refuses its worker Job. On
-  December 18 the NRP etcd refused all writes from about 02:44 to 03:06 UTC. The sorted
-  metadata report of 03:00 UTC failed at 03:01 UTC with `DagsterK8sAPIRetryLimitExceeded`.
-  Dagster dropped it without a retry, so the splat publication missed its trigger. Done in code
-  on December 18: `media_report_launch_retry_sensor` retries such a run once. The retry comes 1
-  to 6 hours after the failure, and a newer run of the same job cancels it. A retried sorted
-  report also starts `map_splat_workflow_job` through the splat sensor. We approved that
-  behavior and the rollout on December 18. Next: a Dagster build and the `dagster.yaml` apply.
-  [Record](tmp/tasks/splat/publish-approval-1217/README.md#report-of-december-18)
+- [x] Retry a nightly Dagster report when the Kubernetes API refuses its worker Job. On
+      December 18 the NRP etcd refused all writes from about 02:44 to 03:06 UTC. The sorted
+      metadata report of 03:00 UTC failed at 03:01 UTC with `DagsterK8sAPIRetryLimitExceeded`.
+      Dagster dropped it without a retry, so the splat publication missed its trigger.
+      `media_report_launch_retry_sensor` retries such a run once, 1 to 6 hours after the
+      failure, unless a newer run of the same job exists. A retried sorted report also starts
+      `map_splat_workflow_job` through the splat sensor. We approved that behavior on
+      December 18. Done December 18: Dagster runs build `60678c96ad3e` from 15:52 UTC, and the
+      sensor runs.
+      [Record](tmp/tasks/splat/publish-approval-1217/README.md#launch-retry-rollout)
 
 ### Maintenance
 
@@ -431,12 +432,13 @@ done.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17) and
       [December 18](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
 
-- [/] Let the weekly node review pass a live list that only adds hosts to its registry list.
-  Our December 18 choice, option B, for the 5 CNPG Clusters that keep 5 extra `monitoring`
-  hosts until their next coordinated restart. Such a list is stricter than the registry. The
-  report must still fail a list that lacks a registry host. Next: the drift report change, an
-  operations build, and the review CronJob on that build before Monday December 21 at 16:00
-  UTC. [Record](tmp/tasks/dev/node-review-1218/README.md#approved-changes)
+- [x] Let the weekly node review pass a live list that only adds hosts to its registry list.
+      Our December 18 choice, option B, for the 5 CNPG Clusters that keep 5 extra `monitoring`
+      hosts until their next coordinated restart. Done December 18: the report names such a
+      list under `stricter` and still fails a list that lacks a registry host. The review
+      CronJob runs operations build `f2255c3a9f44` from 15:52 UTC. A diagnostic copy passed at
+      15:53 UTC with 57 consumers, 0 drifted, and the 5 Clusters under `stricter`.
+      [Record](tmp/tasks/dev/node-review-1218/README.md#approved-changes)
 
 - [x] Apply `sensors/influxdb/influxdb-standby-resource-patch.yaml` again to StatefulSet
       `nrp-thingsboard/influxdb-standby`, so that its live list has

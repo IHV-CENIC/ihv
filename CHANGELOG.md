@@ -2,6 +2,13 @@
 
 ## 2026-12-18
 
+- The weekly node review passes a live hostname list that keeps every registry host and adds
+  more. The drift report names such a list under `stricter`. The 5 CNPG Clusters keep 5 extra
+  `monitoring` hosts until their next coordinated restart, so the review passes before Monday.
+  The review CronJob runs operations build `f2255c3a9f44` from 15:52 UTC, and a diagnostic copy
+  passed. [Record](tmp/tasks/dev/node-review-1218/README.md#approved-changes)
+- Dagster runs build `60678c96ad3e` from 15:52 UTC, with `media_report_launch_retry_sensor`
+  running. [Record](tmp/tasks/splat/publish-approval-1217/README.md#launch-retry-rollout)
 - The splat viewer hides three SPZ rows that repeat their PLY rows:
   `pdetailx004y016dense12kspz`, `pdetailx004y016mid12kspz`, and `stitchedfull100farhold4kspz`.
   Each names its PLY row in the new `duplicateOf` field, and **Show hidden** still shows it.
