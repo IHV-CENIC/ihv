@@ -156,6 +156,30 @@ def device_id(device: Mapping[str, Any]) -> str:
     return identifier
 
 
+def require_device_id(session: ThingsBoardSession, *, device_name: str) -> str:
+    """Return the ID of one exact tenant device that must already exist.
+
+    ThingsBoard keeps device names unique in a tenant, so the exact-name lookup reads one
+    device in one request instead of every device page.
+
+    Args:
+        session: Authenticated ThingsBoard connection.
+        device_name: Exact tenant device name to resolve.
+
+    Returns:
+        Non-empty device identifier.
+
+    Raises:
+        HTTPError: If ThingsBoard returns an error other than not found.
+        ValueError: If no device has the name, or the device has no ID.
+    """
+
+    device = find_device(session, device_name=device_name)
+    if device is None:
+        raise ValueError(f"ThingsBoard device {device_name!r} does not exist")
+    return device_id(device)
+
+
 def update_server_attributes(
     session: ThingsBoardSession,
     *,
@@ -253,5 +277,6 @@ __all__ = [
     "ensure_device",
     "ensure_device_public",
     "find_device",
+    "require_device_id",
     "update_server_attributes",
 ]

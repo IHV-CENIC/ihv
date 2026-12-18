@@ -144,7 +144,7 @@ the decision it needs.
         and only six clear the outer Git variables.
 40. [x] Checked S3 reads and uploads in the semantic launcher (slice 22). Two modules read an
         optional JSON object, and two upload and then check the size.
-41. [ ] The Apogee UV device lookup. Two modules page through every device, although
+41. [x] (slice 23) The Apogee UV device lookup. Two modules page through every device, although
         `thingsboard_reference_device.find_device` reads one name.
 42. [ ] The `--postgres-*` options of the two sensor backfill commands, the same shape as
         slice 14.
@@ -580,3 +580,18 @@ the decision it needs.
   every S3 error, an upload with no length check, and a dirt candidate that reuses a marker
   whose data object is missing. The vision tests went from 268 to 271. The launcher image takes
   the change at its next build.
+
+- Slice 23: four local commands each found a ThingsBoard device that must exist. The Apogee UV
+  backfill, the Apogee UV runtime audit, and the ATMOS 41 Influx backfill each read every
+  device page, kept the exact name matches, and checked for one match and an ID. Each had its
+  own error text. The PurpleAir comparison read one exact name through `find_device` and raised
+  its own error for a missing device.
+
+  `thingsboard_reference_device.require_device_id` now reads the one exact name and raises
+  "ThingsBoard device ... does not exist" for a missing device. The four commands use it, and
+  `replay_sources.resolve_device_id` is gone. ThingsBoard keeps device names unique in a
+  tenant, so the old check for more than one match could not fail. 3 new test cases cover a
+  found device, a missing device, and a device with no ID, and each case checks the one request
+  path. Two probes each failed a test: an owner without the missing-device check, and a runtime
+  audit that asks for another name. The `sensors` tests went from 1856 to 1859. No image runs
+  these commands, so no image needs a build.

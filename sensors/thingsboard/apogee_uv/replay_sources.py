@@ -8,8 +8,6 @@ from typing import Any
 
 from sensors.inventory.apogee_uv_contract import THINGSBOARD_DEVICE_NAME
 from sensors.thingsboard.apogee_uv import records as apogee_uv_records
-from sensors.thingsboard.thingsboard_device_queries import fetch_device_infos
-from sensors.thingsboard.thingsboard_entities import entity_id_from_item
 from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from sensors.thingsboard.thingsboard_transport import ThingsBoardSession
 
@@ -25,34 +23,6 @@ class ApogeeReplayChunkPlan:
     invalid_raw_samples: list[dict[str, Any]]
     already_present_records: int
     records: list[dict[str, Any]]
-
-
-def resolve_device_id(session: ThingsBoardSession) -> str:
-    """Resolve the exact ThingsBoard device by its stable display name.
-
-    Args:
-        session: Authenticated ThingsBoard session.
-
-    Returns:
-        Stable ThingsBoard device identifier.
-
-    Raises:
-        ValueError: If the exact device is absent, duplicated, or missing an identifier.
-    """
-
-    matches = [
-        item
-        for item in fetch_device_infos(session, page_size=100)
-        if item.get("name") == THINGSBOARD_DEVICE_NAME
-    ]
-    if len(matches) != 1:
-        raise ValueError(
-            f"Expected one {THINGSBOARD_DEVICE_NAME} device, found {len(matches)}"
-        )
-    resolved = entity_id_from_item(matches[0])
-    if resolved is None:
-        raise ValueError(f"{THINGSBOARD_DEVICE_NAME} has no ThingsBoard ID")
-    return resolved
 
 
 def first_raw_timestamp(session: ThingsBoardSession, *, current_device_id: str) -> int:
@@ -133,5 +103,4 @@ __all__ = [
     "ApogeeReplayChunkPlan",
     "first_raw_timestamp",
     "plan_replay_chunk",
-    "resolve_device_id",
 ]

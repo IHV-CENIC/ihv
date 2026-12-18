@@ -89,6 +89,7 @@ def test_reference_device_lifecycle_is_idempotent(
         "ensure_device",
         "ensure_device_public",
         "find_device",
+        "require_device_id",
         "update_server_attributes",
     ]
     assert created is True
@@ -125,3 +126,35 @@ def test_reference_device_lifecycle_is_idempotent(
         ("/api/customer/public/device/device-id", "POST", None),
         ("/api/device/info/device-id", "GET", None),
     ]
+
+
+@pytest.mark.parametrize(
+    ("answer", "outcome"),
+    [
+        ({"id": {"id": "apogee-id"}, "name": "Apogee"}, "apogee-id"),
+        (None, "ThingsBoard device 'Apogee' does not exist"),
+        ({"name": "Apogee"}, "ThingsBoard reference device has no ID"),
+    ],
+)
+def test_require_device_id_reads_one_exact_name(
+    monkeypatch: pytest.MonkeyPatch, answer: dict[str, Any] | None, outcome: str
+) -> None:
+    """Resolve a required device in one exact-name request, and name a missing device."""
+
+    paths: list[str] = []
+
+    def request(_session: ThingsBoardSession, *, path: str, method: str) -> object:
+        paths.append(path)
+        return answer
+
+    monkeypatch.setattr(reference_device, "session_request", request)
+    session = probe_session(
+        base_url="https://thingsboard.example.test", auth_mode="test", token=None
+    )
+
+    if answer is not None and "id" in answer:
+        assert reference_device.require_device_id(session, device_name="Apogee") == outcome
+    else:
+        with pytest.raises(ValueError, match=outcome):
+            reference_device.require_device_id(session, device_name="Apogee")
+    assert paths == ["/api/tenant/devices?deviceName=Apogee"]

@@ -92,6 +92,9 @@
 - The semantic launcher reads optional S3 records and uploads checked files through
   `storage.py`. Before, four modules each had their own copy.
   [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
+- Four sensor commands find a required ThingsBoard device through one exact-name request in
+  `thingsboard_reference_device.require_device_id`. Before, three of them read every device
+  page. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - A failure bundle from an alert now keeps the events of Pods that NRP already deleted, as the
   failed-Job sweeper does. Both write `events.json` through one owner in
   `k8s/failure_logging/k8s_failure_capture.py`. Before, the alert capture asked for events by

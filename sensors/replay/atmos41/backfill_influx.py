@@ -32,8 +32,7 @@ from sensors.chirpstack.client import load_settings
 from sensors.replay.atmos41 import payload_plan as plan
 from sensors.influxdb.write_transport import post_line_protocol
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
-from sensors.thingsboard.thingsboard_device_queries import fetch_device_infos
-from sensors.thingsboard.thingsboard_entities import entity_id_from_item
+from sensors.thingsboard.thingsboard_reference_device import require_device_id
 from sensors.thingsboard.thingsboard_telemetry_window_reads import fetch_timeseries_rows
 from common.io.json_helpers import load_json_object, run_json_report_command
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
@@ -43,18 +42,7 @@ def _source_payload(config_path: Path) -> dict[str, list[dict[str, Any]]]:
     """Fetch the exact retained ThingsBoard payload window for the ATMOS device."""
 
     session = load_authenticated_session(config_path)
-    matches = [
-        item
-        for item in fetch_device_infos(session, page_size=100)
-        if item.get("name") == plan.DEVICE_NAME
-    ]
-    if len(matches) != 1:
-        raise ValueError(
-            f"Expected one ThingsBoard {plan.DEVICE_NAME} device, found {len(matches)}"
-        )
-    current_device_id = entity_id_from_item(matches[0])
-    if current_device_id is None:
-        raise ValueError(f"ThingsBoard {plan.DEVICE_NAME} device has no ID")
+    current_device_id = require_device_id(session, device_name=plan.DEVICE_NAME)
     return fetch_timeseries_rows(
         session,
         device_id=current_device_id,

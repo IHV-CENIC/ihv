@@ -51,13 +51,9 @@ def main() -> int:
     start_ts = aligned_end - args.days * 24 * 60 * 60 * 1000
     end_ts = aligned_end - 1
     session = load_authenticated_session(args.config)
-    purpleair = _reference_device.find_device(
-        session,
-        device_name=_device_profile.DEVICE_PROFILE.name,
+    purpleair_device_id = _reference_device.require_device_id(
+        session, device_name=_device_profile.DEVICE_PROFILE.name
     )
-    if purpleair is None:
-        raise ValueError("PurpleAir IHV device does not exist")
-    purpleair_device_id = _reference_device.device_id(purpleair)
     sample_limit = args.days * math.ceil(24 * 60 * 60 * 1000 / args.interval_ms) + 1
     purpleair_payload = fetch_timeseries(
         session,

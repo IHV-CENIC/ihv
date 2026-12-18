@@ -166,7 +166,6 @@ def test_apogee_replay_uses_direct_record_source_and_runtime_owners() -> None:
         "ApogeeReplayChunkPlan",
         "first_raw_timestamp",
         "plan_replay_chunk",
-        "resolve_device_id",
     ]
     assert "def parse_uv_w_m2(" not in runtime_source
     assert "def plan_missing_records(" not in runtime_source

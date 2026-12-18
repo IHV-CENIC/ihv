@@ -16,11 +16,8 @@ from sensors.chirpstack.integrations.application_integrations import (
 from sensors.chirpstack.client import ChirpStackSettings
 from sensors.chirpstack.integrations.sync_influxdb_integration_token import probe_v2_token
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
-from sensors.thingsboard.thingsboard_entities import entity_id_from_item
+from sensors.thingsboard.thingsboard_reference_device import require_device_id
 from sensors.thingsboard.thingsboard_transport import session_request
-from sensors.thingsboard.thingsboard_device_queries import (
-    fetch_device_infos,
-)
 
 
 def latest_thingsboard_telemetry(config_path: Path) -> dict[str, Any]:
@@ -33,23 +30,12 @@ def latest_thingsboard_telemetry(config_path: Path) -> dict[str, Any]:
         Latest ThingsBoard values keyed by telemetry name.
 
     Raises:
-        ValueError: If the Apogee device is ambiguous, lacks an ID, or returns a
+        ValueError: If the Apogee device is absent, lacks an ID, or returns a
             non-object telemetry payload.
     """
 
     session = load_authenticated_session(config_path)
-    matches = [
-        item
-        for item in fetch_device_infos(session, page_size=100)
-        if item.get("name") == THINGSBOARD_DEVICE_NAME
-    ]
-    if len(matches) != 1:
-        raise ValueError(
-            f"Expected one ThingsBoard {THINGSBOARD_DEVICE_NAME} device, found {len(matches)}"
-        )
-    current_id = entity_id_from_item(matches[0])
-    if current_id is None:
-        raise ValueError(f"ThingsBoard {THINGSBOARD_DEVICE_NAME} device has no ID")
+    current_id = require_device_id(session, device_name=THINGSBOARD_DEVICE_NAME)
     keys = ("data_data_sum", f"data_{UV_FIELD}", "f_cnt")
     query = urlencode({"keys": ",".join(keys), "useStrictDataTypes": "true"})
     payload = session_request(

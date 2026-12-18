@@ -69,20 +69,12 @@ def test_latest_thingsboard_telemetry_reads_canonical_device(
     monkeypatch.setattr(runtime_sources, "load_authenticated_session", lambda _path: session)
     monkeypatch.setattr(
         runtime_sources,
-        "fetch_device_infos",
-        lambda current, *, page_size: (
-            [
-                {"name": "another-device"},
-                {"name": THINGSBOARD_DEVICE_NAME},
-            ]
-            if current is session and page_size == 100
-            else []
+        "require_device_id",
+        lambda current, *, device_name: (
+            "apogee-id"
+            if current is session and device_name == THINGSBOARD_DEVICE_NAME
+            else None
         ),
-    )
-    monkeypatch.setattr(
-        runtime_sources,
-        "entity_id_from_item",
-        lambda item: "apogee-id" if item.get("name") == THINGSBOARD_DEVICE_NAME else None,
     )
 
     def _request(current: object, *, path: str, method: str) -> dict[str, Any]:

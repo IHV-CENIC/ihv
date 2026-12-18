@@ -19,9 +19,10 @@ from sensors.thingsboard.apogee_uv.replay_execution import (
 )
 from sensors.thingsboard.apogee_uv.replay_sources import (
     first_raw_timestamp,
-    resolve_device_id,
 )
+from sensors.inventory.apogee_uv_contract import THINGSBOARD_DEVICE_NAME
 from sensors.thingsboard.thingsboard_auth import load_authenticated_session
+from sensors.thingsboard.thingsboard_reference_device import require_device_id
 from common.io.json_helpers import emit_json_report, write_json
 from sensors.thingsboard.thingsboard_auth import THINGSBOARD_CREDENTIALS_PATH
 
@@ -68,7 +69,7 @@ def _run(
     """
 
     session = load_authenticated_session(args.config)
-    current_device_id = resolve_device_id(session)
+    current_device_id = require_device_id(session, device_name=THINGSBOARD_DEVICE_NAME)
     start_ts = (
         args.start_ts
         if args.start_ts is not None
