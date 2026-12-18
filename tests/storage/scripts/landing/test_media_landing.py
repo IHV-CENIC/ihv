@@ -16,7 +16,7 @@ import time
 
 import pytest
 
-from storage.scripts.landing import media_landing
+from storage.scripts.landing import landing_ledger, media_landing
 from storage.scripts.locks.local_operation_lock import hold_lock
 
 
@@ -185,8 +185,8 @@ def test_partition_seeds_waits_and_lands_by_change_time() -> None:
     settle_ns = 300 * 10**9
     cutoff_ns = now_ns - 3_600 * 10**9
 
-    def file(name: str, ctime_ns: int) -> media_landing.LocalFile:
-        return media_landing.LocalFile(name, 1, 1, ctime_ns)
+    def file(name: str, ctime_ns: int) -> landing_ledger.LocalFile:
+        return landing_ledger.LocalFile(name, 1, 1, ctime_ns)
 
     old = file("old.MP4", cutoff_ns - 1)
     settled = file("settled.MP4", now_ns - settle_ns)

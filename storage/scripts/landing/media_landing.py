@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import fnmatch
@@ -38,6 +38,17 @@ from typing import Any
 
 from common.io.json_helpers import load_json_object, write_json_object_atomically
 from common.values.time_helpers import parse_aware_rfc3339_utc
+from storage.scripts.landing.landing_ledger import (
+    LocalFile,
+    mark_seeded,
+    mark_walked,
+    open_ledger,
+    record_landed,
+    record_seed,
+    tree_marks,
+    unlanded,
+    walked_at,
+)
 from storage.scripts.locks.local_operation_lock import DEFAULT_LOCK_FILE, hold_lock
 
 
@@ -65,16 +76,6 @@ _EXCLUDED_NAMES = tuple(
 )
 
 CopyFiles = Callable[[Path, Sequence[str], str], None]
-
-
-@dataclass(frozen=True, slots=True)
-class LocalFile:
-    """One regular file in a tree, with the stat fields that selection uses."""
-
-    path: str
-    size: int
-    mtime_ns: int
-    ctime_ns: int
 
 
 @dataclass(frozen=True)
@@ -260,11 +261,9 @@ def run_landing(
     counts = {"landed_files": 0, "landed_bytes": 0, "seeded_files": 0, "pending_files": 0}
     errors: list[str] = []
     skipped = ""
-    walked_at = dict(previous.get("trees_walked_at") or {})
+    trees_walked_at = dict(previous.get("trees_walked_at") or {})
     try:
-        settings.ledger_file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with closing(sqlite3.connect(settings.ledger_file)) as ledger:
-            _ensure_schema(ledger)
+        with open_ledger(settings.ledger_file) as ledger:
             batches: list[tuple[Path, list[LocalFile]]] = []
             with ExitStack() as held:
                 try:
@@ -281,7 +280,7 @@ def run_landing(
                 else:
                     batches = _select(settings, ledger, started, counts, errors)
             _copy(settings, ledger, batches, copy or rclone_copy(), started, counts, errors)
-            walked_at = _walked_at(ledger)
+            trees_walked_at = walked_at(ledger)
     except (OSError, sqlite3.Error) as exc:
         errors.append(f"landing stopped: {exc}")
     status = "failing" if errors else "skipped" if skipped else "ok"
@@ -294,7 +293,7 @@ def run_landing(
         "last_success_at": (
             started.isoformat() if status == "ok" else str(previous.get("last_success_at", ""))
         ),
-        "trees_walked_at": walked_at,
+        "trees_walked_at": trees_walked_at,
         **counts,
     }
     write_json_object_atomically(
@@ -318,12 +317,10 @@ def _select(
 
     now_ns = _ns(started.timestamp())
     nightly = settings.nightly_tree
-    row = ledger.execute(
-        "SELECT seeded_at_ns, walked_at_ns FROM trees WHERE root = ?", (str(nightly),)
-    ).fetchone()
+    seeded_ns, walked_ns = tree_marks(ledger, nightly)
     batches: list[tuple[Path, list[LocalFile]]] = []
     due = list(settings.trees)
-    if row is None or row[0] is None:
+    if seeded_ns is None:
         try:
             cutoff = _nightly_start_ns(settings.nightly_state_file)
             batches.append(
@@ -339,13 +336,11 @@ def _select(
                 f"the other trees wait for the first walk of {nightly} to seed the ledger"
             )
             return []
-        ledger.execute(
-            "INSERT INTO trees (root, seeded_at_ns) VALUES (?, ?) "
-            "ON CONFLICT (root) DO UPDATE SET seeded_at_ns = excluded.seeded_at_ns",
-            (str(nightly), now_ns),
-        )
+        mark_seeded(ledger, nightly, now_ns)
         ledger.commit()
-    elif row[1] is None or now_ns - row[1] >= _ns(settings.nightly_tree_interval_seconds):
+    elif walked_ns is None or now_ns - walked_ns >= _ns(
+        settings.nightly_tree_interval_seconds
+    ):
         due.insert(0, nightly)
     for root in due:
         try:
@@ -378,17 +373,17 @@ def _select_tree(
     """
 
     folder_errors: list[str] = []
-    unlanded = _unlanded(ledger, scan_tree(root, folder_errors))
+    new_files = unlanded(ledger, scan_tree(root, folder_errors))
     if folder_errors and seed_cutoff_ns is not None:
         raise OSError(f"seed walk stopped: {'; '.join(folder_errors)}")
     errors.extend(f"{root}: {message}" for message in folder_errors)
     seed, ready, waiting = partition_unlanded(
-        unlanded,
+        new_files,
         now_ns=now_ns,
         settle_ns=_ns(settings.settle_seconds),
         seed_cutoff_ns=seed_cutoff_ns,
     )
-    _record(ledger, seed, source="seed", at_ns=now_ns)
+    record_seed(ledger, seed, at_ns=now_ns)
     counts["seeded_files"] += len(seed)
     counts["pending_files"] += len(waiting)
     return ready
@@ -414,72 +409,15 @@ def _copy(
                 errors.append(f"{root}: rclone copy failed: {exc}")
                 continue
             landed = [local for local in ready if _unchanged(root, local)]
-            _record(ledger, landed, source=f"landed:{root}", at_ns=now_ns)
+            record_landed(ledger, root, landed, at_ns=now_ns)
             counts["landed_files"] += len(landed)
             counts["landed_bytes"] += sum(local.size for local in landed)
-        ledger.execute(
-            "INSERT INTO trees (root, walked_at_ns) VALUES (?, ?) "
-            "ON CONFLICT (root) DO UPDATE SET walked_at_ns = excluded.walked_at_ns",
-            (str(root), now_ns),
-        )
+        mark_walked(ledger, root, now_ns)
         ledger.commit()
 
 
 def _ns(seconds: float) -> int:
     return int(seconds * 1_000_000_000)
-
-
-def _ensure_schema(ledger: sqlite3.Connection) -> None:
-    ledger.execute(
-        "CREATE TABLE IF NOT EXISTS landed (path TEXT NOT NULL, size INTEGER NOT NULL, "
-        "mtime_ns INTEGER NOT NULL, source TEXT NOT NULL, recorded_at_ns INTEGER NOT NULL, "
-        "PRIMARY KEY (path, size, mtime_ns)) WITHOUT ROWID"
-    )
-    ledger.execute(
-        "CREATE TABLE IF NOT EXISTS trees "
-        "(root TEXT PRIMARY KEY, seeded_at_ns INTEGER, walked_at_ns INTEGER)"
-    )
-
-
-def _unlanded(ledger: sqlite3.Connection, files: Iterable[LocalFile]) -> list[LocalFile]:
-    """Return the walked files whose exact version is not in the ledger, in path order."""
-
-    ledger.execute(
-        "CREATE TEMP TABLE IF NOT EXISTS walked "
-        "(path TEXT, size INTEGER, mtime_ns INTEGER, ctime_ns INTEGER)"
-    )
-    ledger.execute("DELETE FROM walked")
-    ledger.executemany(
-        "INSERT INTO walked VALUES (?, ?, ?, ?)",
-        ((f.path, f.size, f.mtime_ns, f.ctime_ns) for f in files),
-    )
-    rows = ledger.execute(
-        "SELECT w.path, w.size, w.mtime_ns, w.ctime_ns FROM walked w WHERE NOT EXISTS "
-        "(SELECT 1 FROM landed l WHERE l.path = w.path AND l.size = w.size "
-        "AND l.mtime_ns = w.mtime_ns) ORDER BY w.path"
-    ).fetchall()
-    ledger.execute("DELETE FROM walked")
-    return [LocalFile(*row) for row in rows]
-
-
-def _record(
-    ledger: sqlite3.Connection, files: Sequence[LocalFile], *, source: str, at_ns: int
-) -> None:
-    ledger.executemany(
-        "INSERT OR IGNORE INTO landed VALUES (?, ?, ?, ?, ?)",
-        ((f.path, f.size, f.mtime_ns, source, at_ns) for f in files),
-    )
-
-
-def _walked_at(ledger: sqlite3.Connection) -> dict[str, str]:
-    """Return the last completed walk of each tree, for the watchdog."""
-
-    return {
-        root: datetime.fromtimestamp(walked_ns / 1e9, timezone.utc).isoformat()
-        for root, walked_ns in ledger.execute(
-            "SELECT root, walked_at_ns FROM trees WHERE walked_at_ns IS NOT NULL ORDER BY root"
-        )
-    }
 
 
 def _unchanged(root: Path, local: LocalFile) -> bool:

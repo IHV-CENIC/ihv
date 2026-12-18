@@ -978,10 +978,11 @@ storage/macos/install.sh --only-nextcloud-push
 `com.ihv.nextcloud-push` runs `storage.scripts.landing.nextcloud_push` every 10 minutes. Each
 run copies the file versions that media landing put in S3 since the last push to the
 `IHV-UPLOAD` share. The push reads them from the landing ledger, so new media reaches Nextcloud
-a few minutes after it reaches S3. A server file that the push replaces goes to the holding
-folder below. The first run only sets the push mark, because the first sync of the share covers
-the files that landed before it. A missing or unmounted tree keeps its landed files for a later
-run.
+a few minutes after it reaches S3. `storage/scripts/landing/landing_ledger.py` owns the ledger
+tables, so landing writes and the push reads one record format. The push opens the ledger
+read-only. A server file that the push replaces goes to the holding folder below. The first run
+only sets the push mark, because the first sync of the share covers the files that landed
+before it. A missing or unmounted tree keeps its landed files for a later run.
 
 Once a day, the job runs `rclone sync` for each share. The `IHV-UPLOAD` share gets a read-only
 union of the NVMe and external `IHV-UPLOAD` trees, so a file in either tree reaches the server.

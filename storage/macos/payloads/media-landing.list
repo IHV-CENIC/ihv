@@ -3,5 +3,6 @@ common/io/json_helpers.py
 common/s3/__init__.py
 common/values/time_helpers.py
 storage/scripts/__init__.py
+storage/scripts/landing/landing_ledger.py
 storage/scripts/landing/media_landing.py
 storage/scripts/locks/local_operation_lock.py

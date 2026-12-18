@@ -14,8 +14,8 @@ import subprocess
 
 import pytest
 
-from storage.scripts.landing import media_landing, nextcloud_push
-from storage.scripts.landing.media_landing import LocalFile
+from storage.scripts.landing import landing_ledger, nextcloud_push
+from storage.scripts.landing.landing_ledger import LocalFile
 
 
 NOW = datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
@@ -128,14 +128,9 @@ def _held(path: str, size: int, mtime: int) -> dict[str, object]:
 
 
 def _land(ledger: Path, root: Path, paths: Sequence[str], at_ns: int) -> None:
-    ledger.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(ledger)) as connection:
-        media_landing._ensure_schema(connection)
-        media_landing._record(
-            connection,
-            [LocalFile(path, 5, 1, 1) for path in paths],
-            source=f"landed:{root}",
-            at_ns=at_ns,
+    with landing_ledger.open_ledger(ledger) as connection:
+        landing_ledger.record_landed(
+            connection, root, [LocalFile(path, 5, 1, 1) for path in paths], at_ns=at_ns
         )
         connection.commit()
 

@@ -43,6 +43,11 @@ from typing import Any
 
 from common.io.json_helpers import load_json_object, write_json_object_atomically
 from common.values.time_helpers import parse_aware_rfc3339_utc
+from storage.scripts.landing.landing_ledger import (
+    landed_since,
+    newest_recorded_ns,
+    read_ledger,
+)
 
 
 STATE_DIRECTORY = Path.home() / "Library/Application Support/IHV"
@@ -62,7 +67,6 @@ EXCLUDES = (
     ".nextcloudsync.log",
     ".owncloudsync.log",
 )
-LANDED_SOURCE_PREFIX = "landed:"
 REPORT_SIGNS = {"=": "unchanged", "+": "uploaded", "*": "replaced", "-": "held", "!": "errors"}
 
 RunCommand = Callable[[Sequence[str]], None]
@@ -267,25 +271,19 @@ def _push_landed(
             _set_meta(database, "landing_mark_ns", "0")
             database.commit()
         return 0
-    read_only = f"{settings.landing_ledger.resolve().as_uri()}?mode=ro"
-    with closing(sqlite3.connect(read_only, uri=True)) as ledger:
+    with read_ledger(settings.landing_ledger) as ledger:
         if _meta(database, "landing_mark_ns") is None:
-            (newest,) = ledger.execute("SELECT MAX(recorded_at_ns) FROM landed").fetchone()
-            _set_meta(database, "landing_mark_ns", str((newest or 0) + 1))
+            newest = newest_recorded_ns(ledger)
+            _set_meta(database, "landing_mark_ns", str(newest + 1))
             database.commit()
             return 0
         mark = int(_meta(database, "landing_mark_ns") or 0)
-        rows = ledger.execute(
-            "SELECT source, path, size, mtime_ns, recorded_at_ns FROM landed "
-            "WHERE source LIKE ? AND recorded_at_ns >= ? ORDER BY recorded_at_ns, path",
-            (f"{LANDED_SOURCE_PREFIX}%", mark),
-        ).fetchall()
+        rows = landed_since(ledger, mark)
     batches: dict[str, list[tuple[str, int, int, int]]] = {}
-    for source, *version in rows:
+    for row in rows:
+        version = (row.path, row.size, row.mtime_ns, row.recorded_at_ns)
         if not _was_pushed(database, version[:3]):
-            batches.setdefault(source.removeprefix(LANDED_SOURCE_PREFIX), []).append(
-                tuple(version)
-            )
+            batches.setdefault(row.root, []).append(version)
     share = settings.landing_share
     destination = f"{settings.remote}{share}"
     hold = f"{settings.remote}{settings.hold_folder}/{share}/{started:%Y%m%dT%H%M%SZ}"
@@ -311,7 +309,7 @@ def _push_landed(
         pushed += len(paths)
     else:
         if rows:
-            new_mark = rows[-1][4]
+            new_mark = rows[-1].recorded_at_ns
             _set_meta(database, "landing_mark_ns", str(new_mark))
             database.execute("DELETE FROM pushed WHERE recorded_at_ns < ?", (new_mark,))
     database.commit()

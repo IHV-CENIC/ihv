@@ -40,12 +40,14 @@ the decision it needs.
    NetworkPolicy of `map-postgis-west`, live and in the repository. The deleted StatefulSet was
    the only user of the Certificate, and the policy selects a deleted Cluster. Wait: our OK for
    each live object.
-6. [ ] One owner for the Mac rclone file-list copy. `media_landing.py`, `nextcloud_push.py`,
-       and `upload_metadata.py` each build a `--files-from-raw` copy with the same transfer
-       flags. This touches the no-media-loss copy and the `--backup-dir` move of the push, so
-       each flag must stay the same.
-7. [ ] One owner for the landing ledger. `media_landing.py` writes the `landed` table, and
-       `nextcloud_push.py` reads it with its own SQL, and its test calls private helpers.
+6. [SKIP] One owner for the Mac rclone file-list copy. `media_landing.py`, `nextcloud_push.py`,
+   and `upload_metadata.py` each build a `--files-from-raw` copy. Blocker: they share only the
+   temporary list file. Their flags differ on purpose: S3 upload concurrency, the
+   `--backup-dir` hold of the push, `--no-check-dest` of the nightly, and the Nextcloud
+   excludes. One owner would pass each flag through and add a module to two more Mac bundles.
+7. [x] One owner for the landing ledger (slice 5). `media_landing.py` wrote the `landed` table,
+       `nextcloud_push.py` read it with its own SQL and its own copy of the `landed:` prefix,
+       and its test built a ledger through private helpers.
 8. [WAIT] Delete the one-off Dagster release helpers
    `ingestion/dagster/diagnostics/alerts/ deploy.py` and `admitted_queue/deploy.py`. Each reads
    a release file under `tmp/` and rewrites the Dagster pins with its own regex, which
@@ -153,9 +155,29 @@ the decision it needs.
   was there before this slice, and the live list is the stricter one. It waits for the next
   coordinated restart. `read-sink.py` stays, because its folder is a deletion candidate.
 
+- Slice 5: `storage/scripts/landing/landing_ledger.py` owns the landing ledger. It creates the
+  tables, records seed and landed versions, keeps the tree marks, and gives the push its two
+  reads. The `landed:` source prefix is now private to it, so the writer and the reader cannot
+  disagree. Before, each module kept its own copy of the prefix. The SQL text is the same,
+  including the schema, which an AST compare showed. The push test builds its ledger through
+  the public writer now, not through private helpers of `media_landing.py`.
+
+  Three new tests check the contract between the writer and the reader. The reader sees each
+  landed version with its tree, in record order and then path order, and never a seed. The
+  newest record time counts seeds, as the first push mark needs. The reader cannot write, and
+  it never creates a missing ledger. Four probes each failed a check: a changed prefix in the
+  writer, a read-write reader, a reader that counts seeds, and a payload list without the
+  module. The landing, push, watchdog, and payload tests went from 264 to 267.
+
+  `media_landing.py` went from 553 to 491 lines. Both Mac payload lists stage the new module,
+  so each bundle stays whole. The live ledger is on the Mac Studio, so this laptop could not
+  compare the old and new reads on real rows. The new code waits for a redeploy of both
+  bundles.
+
 ## Images and Mac bundles with changed code
 
-| Slice | Image or bundle            | Change                                                         |
-| ----- | -------------------------- | -------------------------------------------------------------- |
-| 1     | Dagster (`ingestion/odm/`) | `batch_transfer_jobs.py` writes its init image on one line.    |
-| 3     | `cvat-semantic-launcher`   | GPU Jobs read the node list. The Deployment already mounts it. |
+| Slice | Image or bundle                          | Change                                                         |
+| ----- | ---------------------------------------- | -------------------------------------------------------------- |
+| 1     | Dagster (`ingestion/odm/`)               | `batch_transfer_jobs.py` writes its init image on one line.    |
+| 3     | `cvat-semantic-launcher`                 | GPU Jobs read the node list. The Deployment already mounts it. |
+| 5     | Mac `media-landing` and `nextcloud-push` | Both use the ledger through `landing_ledger.py`.               |
