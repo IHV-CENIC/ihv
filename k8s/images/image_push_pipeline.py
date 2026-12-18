@@ -13,6 +13,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from common.io.json_helpers import write_json
 from k8s.images.image_build_lifecycle import NativeBuild, reconcile
 from k8s.images.native_image_catalog import load_native_image_catalog
 
@@ -274,7 +275,7 @@ def publish(root: Path, prepared: PreparedImage, report: Path) -> dict[str, obje
         "status": "pending",
         "commit": os.environ.get("CI_COMMIT_SHA", ""),
     }
-    report.write_text(json.dumps(receipt, indent=2) + "\n")
+    write_json(report, receipt)
     existing = registry_digest(reference)
     reused = existing is not None
     if existing is None:
@@ -283,7 +284,7 @@ def publish(root: Path, prepared: PreparedImage, report: Path) -> dict[str, obje
         if build is not None:
             build.require_idle()
             receipt["native_job"] = build.identity()
-            report.write_text(json.dumps(receipt, indent=2) + "\n")
+            write_json(report, receipt)
             environment["IHV_IMAGE_BUILD_JOB_NAME"] = build.name
         subprocess.run(
             ["bash", image.builder],
@@ -303,7 +304,7 @@ def publish(root: Path, prepared: PreparedImage, report: Path) -> dict[str, obje
         subprocess.run(["bash", image.reuse_verifier, immutable_image], cwd=root, check=True)
     receipt["status"] = "reused" if reused else "published"
     receipt["immutable_image"] = immutable_image
-    report.write_text(json.dumps(receipt, indent=2) + "\n")
+    write_json(report, receipt)
     return receipt
 
 
@@ -334,7 +335,7 @@ def main(argv: list[str] | None = None) -> int:
                 "inputs_sha256": prepared.inputs_sha256,
                 "status": "planned",
             }
-            args.report.write_text(json.dumps(receipt, indent=2) + "\n")
+            write_json(args.report, receipt)
     print(json.dumps(receipt))
     return 0
 

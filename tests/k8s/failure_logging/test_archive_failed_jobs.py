@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -381,9 +382,25 @@ def test_archive_keeps_the_listed_job_when_the_job_is_gone() -> None:
 
     assert _archive(_Cluster(), store, job) == 0
 
-    assert json.loads(store.writes[0][1]["job.json"]) == job
+    # The listed copy has the format of a captured job.json.
+    assert store.writes[0][1]["job.json"] == json.dumps(job, indent=2, sort_keys=True) + "\n"
     receipt = json.loads(store.writes[1][1]["capture-complete.json"])
     assert receipt["status"] == "resource_missing_outcome_unknown"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "k8s/failure_logging/archive_failed_jobs.py",
+        "k8s/monitoring/prometheus_failure_archive.py",
+    ],
+)
+def test_bundle_files_go_through_the_capture_owner(path: str) -> None:
+    """The sweeper and the alert archive write no bundle file of their own format."""
+    source = Path(path).read_text(encoding="utf-8")
+
+    assert "write_bundle_file(" in source
+    assert re.search(r"\.write_text\(\s*json\.dumps\(", source) is None
 
 
 def test_one_failed_archive_does_not_stop_the_others() -> None:

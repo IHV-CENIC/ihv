@@ -12,6 +12,7 @@ import time
 from typing import Any
 
 from common.io import kubectl
+from common.io.json_helpers import load_json_object, write_json
 
 
 def _kubectl(namespace: str, *arguments: str, timeout: float = 20) -> dict[str, Any] | None:
@@ -154,7 +155,7 @@ def reconcile(report: Path, *, timeout: float = 60) -> None:
     """End an unfinished owned build by deadline, retaining its Job and receipt."""
     if not report.exists():
         return
-    receipt = json.loads(report.read_text())
+    receipt = load_json_object(report)
     identity = receipt.get("native_job")
     if identity is None:
         return
@@ -166,19 +167,19 @@ def reconcile(report: Path, *, timeout: float = 60) -> None:
     )
     if job is None:
         receipt["native_job_state"] = "absent"
-        report.write_text(json.dumps(receipt, indent=2) + "\n")
+        write_json(report, receipt)
         return
     uid = job["metadata"]["uid"]
     if receipt.get("native_job_uid", uid) != uid:
         raise RuntimeError("Native build Job UID differs from the saved receipt")
     receipt["native_job_uid"] = uid
     receipt["native_job_status"] = job.get("status", {})
-    report.write_text(json.dumps(receipt, indent=2) + "\n")
+    write_json(report, receipt)
     if not _terminal(job):
         logs = report.with_suffix(".native.log")
         _capture_logs(build.namespace, build.name, logs)
         receipt["native_log"] = logs.name
-        report.write_text(json.dumps(receipt, indent=2) + "\n")
+        write_json(report, receipt)
         _kubectl(
             build.namespace,
             "patch",
@@ -208,7 +209,7 @@ def reconcile(report: Path, *, timeout: float = 60) -> None:
         receipt["native_active_pods"] = active
         settled = _terminal(job) and not active
         receipt["native_job_state"] = "terminal" if settled else "unsettled"
-        report.write_text(json.dumps(receipt, indent=2) + "\n")
+        write_json(report, receipt)
         if settled:
             return
         if time.monotonic() >= deadline:

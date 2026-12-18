@@ -128,6 +128,39 @@ the decision it needs.
 34. [x] One owner for the YOLO26 `model.json` record (slice 17). The provenance writer, the
         detector shim, and the semantic launcher each spelled the record fields, and the two
         readers each checked them.
+35. [x] Failure bundle files and the CI image receipt by hand (slice 18). The alert archive and
+        the failed-Job sweeper wrote `job.json` in two more formats than the capture, and the
+        two image pipeline modules wrote their receipt 8 times by hand.
+36. [ ] One InfluxDB admin flow. `rotate_operator_read_token.py` and the PurpleAir provisioning
+        each look up a bucket and build an admin context, and `public_api/provision.py` has its
+        own urllib client.
+37. [ ] One reader and writer for `.env.local-archive`. The ChirpStack archive install, its
+        config render, and the cutover each read or rewrite the file, and each sets its mode
+        after the write.
+38. [ ] One tolerant state read and run-state record for the Mac agents. The landing, the push,
+        and the watchdog each read state the same way, and the landing and the push build the
+        same record.
+39. [ ] One temporary Git repository fixture in `tests/dev/`. Seven tests build one, and only
+        six clear the outer Git variables.
+40. [ ] Checked S3 reads and uploads in the semantic launcher. Two modules read an optional
+        JSON object, and two upload and then check the size.
+41. [ ] The Apogee UV device lookup. Two modules page through every device, although
+        `thingsboard_reference_device.find_device` reads one name.
+42. [ ] The `--postgres-*` options of the two sensor backfill commands, the same shape as
+        slice 14.
+43. [ ] The JSON reads and writes of `sensors/reporting/` through the shared owners.
+44. [ ] Four recovery scripts write their report without `write_recovery_report`.
+45. [ ] Private UTC-now stamps in three sensor modules.
+46. [ ] One SHA-256 file helper in the alert-audit-backup image.
+47. [SKIP] One builder for the CVAT `task create` command. Blocker: the two copies share only
+    the argument list, and the gain is small.
+48. [SKIP] One option set for the two seed task creators. Blocker: their defaults and checks
+    differ, and the gain is about four lines each.
+49. [SKIP] One ffmpeg runner. Blocker: the speech-to-text error faces users, the launcher error
+    faces operators, and they ship in different images.
+50. [SKIP] One dotenv parser. Blocker: a strict parser can break the ChirpStack commands that
+    read the shared `.env`.
+51. [SKIP] One option set for the Milesight capture commands. Blocker: about four lines each.
 
 ## Progress
 
@@ -265,6 +298,7 @@ the decision it needs.
 | 13    | `sam3-shim`, `cvat-yolo26-shim`               | Both copy `cvat_shim.py` in place of three modules.                                          |
 | 16    | Dagster                                       | The mismatch correction reads each lineage marker back.                                      |
 | 17    | `cvat-yolo26-shim`, `cvat-semantic-launcher`  | Both stage `yolo26_model_record.py`. The shim checks the digest before it loads the weights. |
+| 18    | `ihv-failure-runtime`, Mac alert bundle       | The alert archive and the sweeper write bundle files through `write_bundle_file`.            |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -451,3 +485,23 @@ the decision it needs.
   failed a test: no digest compare, no label check, a launcher that lets a check error escape,
   and a renamed role field. The vision, image, and JSON writer tests went from 538 to 551. Both
   images take the change at their next build.
+
+- Slice 18: three surveys of `sensors/`, of `map/`, `vision/`, `security/`, and `common/`, and
+  of `k8s/`, `storage/`, `dev/`, and `ingestion/` gave candidates 34 to 51. About 30 maintained
+  modules still write a JSON file by hand, so one sweep of all of them is too broad. This slice
+  takes the failure bundles and the CI image receipt.
+
+  A failure bundle got `job.json` in three formats. The capture wrote sorted keys, the sweeper
+  wrote unsorted keys when the Job was gone, and the no-Pod alert wrote one line. The capture
+  owner now has `write_bundle_file`, which writes every bundle file with sorted keys. The
+  capture, the sweeper, and the alert archive use it for `job.json`, `pods.json`,
+  `events.json`, `alert.json`, and `controller-event.json`. The two image pipeline modules now
+  write their receipt through `write_json` and read it through `load_json_object`. The
+  completion marker keeps its compact format, because a byte change there is out of scope.
+
+  Two tests now hold the bytes of the sweeper and no-Pod `job.json` to the capture format. A
+  new test keeps both modules on `write_bundle_file`, and the JSON writer contract lists the
+  two image modules. Two probes failed a test: a one-line no-Pod `job.json`, and an owner
+  without sorted keys. A probe that dropped one middle receipt save in the build reconcile
+  passed, so no test covers that save. The change did not alter it. The failure, monitoring,
+  image, and JSON helper tests went from 1036 to 1038.

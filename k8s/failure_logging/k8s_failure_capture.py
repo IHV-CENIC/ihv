@@ -149,6 +149,20 @@ def _capture_owned_job_pod(
                 artifact.replace(bundle_dir / artifact.name)
 
 
+def write_bundle_file(bundle_dir: Path, name: str, payload: Any) -> None:
+    """Write one JSON file of a failure bundle, with sorted keys.
+
+    The capture, the failed-Job sweeper, and the alert archive write each bundle file
+    here, so a ``job.json`` has one format whichever path saved it.
+
+    Args:
+        bundle_dir: Bundle folder, created when it is absent.
+        name: File name in the bundle, such as ``job.json``.
+        payload: JSON content of the file.
+    """
+    _write_json(bundle_dir / name, payload, create_parents=True, sort_keys=True)
+
+
 def capture_workload_bundle(
     client: _KubernetesServiceAccountClient,
     bundle_dir: Path,
@@ -198,12 +212,7 @@ def capture_workload_bundle(
         selector = _job_pod_selector(payload, resource_name)
     else:
         selector = _selector_from_match_labels(payload)
-    _write_json(
-        bundle_dir / f"{resource_type}.json",
-        payload,
-        create_parents=True,
-        sort_keys=True,
-    )
+    write_bundle_file(bundle_dir, f"{resource_type}.json", payload)
     if not selector:
         return True
     if spec.related_path is not None and spec.related_output is not None:
@@ -211,12 +220,7 @@ def capture_workload_bundle(
             f"/apis/apps/v1/namespaces/{namespace}/{spec.related_path}",
             query={"labelSelector": selector},
         )
-        _write_json(
-            bundle_dir / spec.related_output,
-            related_payload,
-            create_parents=True,
-            sort_keys=True,
-        )
+        write_bundle_file(bundle_dir, spec.related_output, related_payload)
     _capture_selected_pods(client, bundle_dir, namespace, selector, tail_lines, job_uid)
     return True
 
@@ -269,12 +273,7 @@ def _capture_selected_pods(
     if job_uid is not None:
         pods = [pod for pod in pods if _owned_job_pod(pod, job_uid)]
         pods_payload = {**pods_payload, "items": pods}
-    _write_json(
-        bundle_dir / "pods.json",
-        pods_payload,
-        create_parents=True,
-        sort_keys=True,
-    )
+    write_bundle_file(bundle_dir, "pods.json", pods_payload)
     for pod in pods:
         identity = pod.get("metadata", {})
         if not (pod_name := identity.get("name")):
@@ -363,7 +362,7 @@ def write_job_events(
     pods_file = bundle_dir / "pods.json"
     pods = json.loads(pods_file.read_text())["items"] if pods_file.exists() else []
     pod_uids = {pod["metadata"]["uid"] for pod in pods}
-    _write_json(bundle_dir / "events.json", related_events(events, job, pod_uids))
+    write_bundle_file(bundle_dir, "events.json", related_events(events, job, pod_uids))
 
 
 __all__ = [
@@ -371,5 +370,6 @@ __all__ = [
     "capture_workload_bundle",
     "list_items",
     "related_events",
+    "write_bundle_file",
     "write_job_events",
 ]

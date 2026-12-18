@@ -241,7 +241,10 @@ def test_no_pod_archive_keeps_only_the_observed_job(monkeypatch, outcome):
     def upload_directory(self, directory, prefix):
         assert json.loads((directory / "alert.json").read_text()) == candidate
         if outcome == "matched":
-            assert json.loads((directory / "job.json").read_text()) == job
+            # The capture and the sweeper write job.json in this format too.
+            assert (directory / "job.json").read_text() == (
+                json.dumps(job, indent=2, sort_keys=True) + "\n"
+            )
             assert json.loads((directory / "events.json").read_text()) == [event]
         else:
             assert sorted(item.name for item in directory.iterdir()) == ["alert.json"]

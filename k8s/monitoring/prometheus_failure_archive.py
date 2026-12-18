@@ -29,6 +29,7 @@ from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSett
 from k8s.failure_logging.k8s_failure_capture import (
     capture_workload_bundle,
     list_items,
+    write_bundle_file,
     write_job_events,
 )
 from k8s.monitoring.prometheus_alert_contract import (
@@ -176,8 +177,8 @@ def _archive_controller_event(
     with tempfile.TemporaryDirectory(prefix="ihv-batch-diagnostics-") as directory:
         root = Path(directory)
         event = observation.pop("native_event")
-        (root / "controller-event.json").write_text(json.dumps(event, indent=2) + "\n")
-        (root / "alert.json").write_text(json.dumps(observation, indent=2) + "\n")
+        write_bundle_file(root, "controller-event.json", event)
+        write_bundle_file(root, "alert.json", observation)
         return _publish_capture(uploader, root, prefix, receipt)
 
 
@@ -221,7 +222,7 @@ def archive_alert(
         labels = alert["labels"]
         expected_uid = labels.get("job_uid")
         no_pod = labels["alertname"] == "IHVBatchJobNoPod"
-        (root / "alert.json").write_text(json.dumps(alert, indent=2) + "\n")
+        write_bundle_file(root, "alert.json", alert)
         receipt = bundle_receipt(settings.bucket, prefix, "resource_missing_outcome_unknown")
         if not no_pod and (
             not isinstance(expected_uid, str) or not UID_PATTERN.fullmatch(expected_uid)
@@ -243,7 +244,7 @@ def archive_alert(
                     status = "resource_missing_outcome_unknown"
                 else:
                     job, uid = snapshot
-                    (root / "job.json").write_text(json.dumps(job) + "\n")
+                    write_bundle_file(root, "job.json", job)
             elif not capture_workload_bundle(
                 client,
                 root,
@@ -270,7 +271,7 @@ def archive_alert(
             # The Job is gone, so only its own events can still be found, by its UID.
             selector = f"involvedObject.kind=Job,involvedObject.uid={expected_uid}"
             events = client.request(events_path, query={"fieldSelector": selector})
-            (root / "events.json").write_text(json.dumps(events["items"], indent=2) + "\n")
+            write_bundle_file(root, "events.json", events["items"])
         receipt["status"] = status
         return _publish_capture(uploader, root, prefix, receipt)
 

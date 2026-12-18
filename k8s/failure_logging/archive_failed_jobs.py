@@ -26,7 +26,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
-import json
 from pathlib import Path
 import sys
 import tempfile
@@ -44,6 +43,7 @@ from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSett
 from k8s.failure_logging.k8s_failure_capture import (
     capture_workload_bundle,
     list_items,
+    write_bundle_file,
     write_job_events,
 )
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
@@ -152,7 +152,7 @@ def _archive_job(
         if not captured:
             # The Job was deleted or replaced after the listing. Keep the listed copy.
             receipt["status"] = "resource_missing_outcome_unknown"
-            (bundle / "job.json").write_text(json.dumps(job, indent=2) + "\n")
+            write_bundle_file(bundle, "job.json", job)
         write_job_events(bundle, job, events)
         publish_bundle(store, bundle, prefix, receipt)
     return receipt["s3_prefix"]
