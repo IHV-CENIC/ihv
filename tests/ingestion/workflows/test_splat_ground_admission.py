@@ -264,3 +264,89 @@ def test_binding_rejects_changed_sources_and_empty_masks(tmp_path):
     Image.new("L", (8, 4), 0).save(support)
     with pytest.raises(ValueError, match="no pixel"):
         admission.bind_training_inputs(admitted, images, persons)
+
+
+def write_sky_masks(root, images, rows):
+    """Write a sky receipt that marks the top row of each view as sky."""
+    from PIL import Image
+
+    from common.io.file_hashes import sha256_file
+
+    frames = []
+    for row in rows:
+        sky = Image.new("L", (8, 4), 0)
+        sky.paste(255, (0, 0, 8, 1))
+        path = root / "sky" / f"{row['name'][:-4]}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        sky.save(path)
+        frames.append(
+            {
+                "image": row["name"],
+                "split": row["split"],
+                "image_sha256": sha256_file(images / row["name"]),
+                "sky": path.relative_to(root).as_posix(),
+                "sha256": sha256_file(path),
+            }
+        )
+    proof = {"status": "sky_masks_inferred", "model": "da3metric-large", "threshold": 0.5}
+    (root / "ready.json").write_text(json.dumps({**proof, "frames": frames}))
+    return root
+
+
+def load_sky_losses(monkeypatch):
+    """Load the trainer runtime module that reads the sky loss overlay."""
+    import importlib.util
+
+    root = Path(__file__).resolve().parents[3]
+    runtime = root / "splat/images/splat-trainer/runtime"
+    monkeypatch.syspath_prepend(str(runtime))
+    path = runtime / "sky_losses.py"
+    spec = importlib.util.spec_from_file_location("image_sky_losses", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_binding_removes_the_sky_and_writes_the_trainer_overlay(tmp_path, monkeypatch):
+    """Drop sky pixels from each loss mask and bind the sky masks to the new manifest."""
+    import numpy as np
+    from PIL import Image
+
+    admitted, images, persons = write_bindable_scene(tmp_path)
+    scene = admitted / "pilot"
+    rows = [
+        {"name": row["name"], "split": row["split"]}
+        for row in json.loads((scene / "expected-images.json").read_text())
+    ]
+    sky = write_sky_masks(tmp_path / "sky-masks", images, rows)
+    admission.bind_training_inputs(admitted, images, persons, sky_masks=sky)
+    mask = np.asarray(Image.open(scene / f"input/masks/{name(2)[:-4]}.png"))
+    # The sky drops row 0, the person mask columns 4 to 7, the support mask 6 and 7.
+    assert (mask[0] == 0).all()
+    assert (mask[1:, :4] == 255).all() and (mask[1:, 4:] == 0).all()
+    overlay = scene / "input/sky"
+    proof = json.loads((overlay / "ready.json").read_text())
+    assert (proof["model"], proof["threshold"]) == ("da3metric-large", 0.5)
+    masks = load_sky_losses(monkeypatch).read_overlay(overlay, scene / "manifest.json")
+    assert list(masks) == [name(0)]
+    assert masks[name(0)].read_bytes() == (sky / f"sky/{name(0)[:-4]}.png").read_bytes()
+
+
+def test_binding_rejects_sky_masks_of_other_views(tmp_path):
+    """Reject a sky receipt whose view digest or mask differs from the bound view."""
+    from PIL import Image
+
+    admitted, images, persons = write_bindable_scene(tmp_path)
+    rows = [{"name": name(0), "split": "train"}, {"name": name(2), "split": "eval"}]
+    sky = write_sky_masks(tmp_path / "sky-masks", images, rows)
+    receipt = json.loads((sky / "ready.json").read_text())
+    receipt["frames"][0]["image_sha256"] = "0" * 64
+    (sky / "ready.json").write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="sky mask record"):
+        admission.bind_training_inputs(admitted, images, persons, sky_masks=sky)
+
+    admitted, images, persons = write_bindable_scene(tmp_path / "changed")
+    sky = write_sky_masks(tmp_path / "changed/sky-masks", images, rows)
+    Image.new("L", (8, 4), 255).save(sky / f"sky/{name(2)[:-4]}.png")
+    with pytest.raises(ValueError, match="sky mask differs"):
+        admission.bind_training_inputs(admitted, images, persons, sky_masks=sky)

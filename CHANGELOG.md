@@ -2,6 +2,13 @@
 
 ## 2026-12-18
 
+- The i360 ground-patch stages now make sky masks. The runtime script `sky_mask_prepare.py`
+  writes a binary DA3 sky mask for each view in the sky worker image. The threshold and the
+  input size are parameters. The binding stage takes the masks with `--sky-masks`, drops the
+  sky from each loss mask, and writes the overlay of the repo sky loss. We checked the stage on
+  the 144 views of `pi360crossinggroundda3502k`. Its training sky fraction is 0.19035, against
+  0.19034 for the accepted DA3 0.50 masks. 99.88% of the pixels agree, and the rest lie at the
+  sky edge. [Record](tmp/tasks/splat/sky-mask-stage-1218/README.md)
 - The Splat viewer loads the SPZ of each catalog row by default. **Full PLY** loads the PLY of
   the same model, and each splat has the links `?model=KEY&format=spz` and
   `?model=KEY&format=ply`. The Job `splat-spz-formats-v1` converted 120 PLY rows to SPZ with

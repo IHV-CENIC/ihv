@@ -231,14 +231,39 @@ def admit_ground_patch(
     return summary
 
 
-def bind_training_inputs(admitted: Path, images: Path, person_masks: Path) -> dict[str, Any]:
+SKY_INFERRED = "sky_masks_inferred"
+SKY_OVERLAY = "sky_loss_masks_prepared"
+
+
+def _sky_mask(sky_masks: Path, record: Mapping[str, Any] | None, name: str, digest: str):
+    """Return the checked sky mask of one bound view from the sky stage receipt."""
+    from PIL import Image
+
+    if record is None or record["image_sha256"] != digest:
+        raise ValueError(f"view differs from its sky mask record: {name}")
+    path = Path(sky_masks) / record["sky"]
+    if sha256_file(path) != record["sha256"]:
+        raise ValueError(f"the sky mask differs from its record: {name}")
+    with Image.open(path) as image:
+        sky = image.convert("L")
+    if any(sky.histogram()[1:255]):
+        raise ValueError(f"the sky mask is not binary: {name}")
+    return sky
+
+
+def bind_training_inputs(
+    admitted: Path, images: Path, person_masks: Path, sky_masks: Path | None = None
+) -> dict[str, Any]:
     """Copy each admitted view and write its loss mask into the scene's input folders.
 
     The loss mask keeps a pixel only when the person mask and the support mask of the
     training geometry both keep it. Each source view and person mask must match its record
     in ``person_masks/masks.json``. The scene manifest lists each view with its digests.
+    With ``sky_masks``, the output of ``sky_mask_prepare.py``, the loss mask also drops the
+    sky of each view. Then ``input/sky`` holds the overlay that ``sky_losses`` reads, bound to
+    the new manifest.
     """
-    from PIL import Image, ImageChops
+    from PIL import Image, ImageChops, ImageOps
 
     scene = Path(admitted) / "pilot"
     registered = scene / "sfm/registered"
@@ -246,7 +271,16 @@ def bind_training_inputs(admitted: Path, images: Path, person_masks: Path) -> di
     support = json.loads((registered / "training-geometry.json").read_text())["masks"]
     records = json.loads((Path(person_masks) / "masks.json").read_text())["images"]
     persons = {record["image"]: record for record in records}
-    frames = []
+    sky_receipt: dict[str, Any] | None = None
+    sky_receipt_sha256 = ""
+    if sky_masks is not None:
+        receipt_path = Path(sky_masks) / "ready.json"
+        sky_receipt = json.loads(receipt_path.read_text())
+        sky_receipt_sha256 = sha256_file(receipt_path)
+        if sky_receipt.get("status") != SKY_INFERRED:
+            raise ValueError("the sky masks are not prepared")
+    skies = {frame["image"]: frame for frame in (sky_receipt or {}).get("frames", [])}
+    frames, sky_frames = [], []
     for row in rows:
         name = row["name"]
         if name not in persons or name not in support:
@@ -270,6 +304,22 @@ def bind_training_inputs(admitted: Path, images: Path, person_masks: Path) -> di
             Image.open(registered / support[name]["file"]) as keep,
         ):
             mask = ImageChops.multiply(exclude.convert("L"), keep.convert("L"))
+        if sky_masks is not None:
+            sky = _sky_mask(sky_masks, skies.get(name), name, digest)
+            if sky.size != mask.size:
+                raise ValueError(f"the sky mask of {name} is {sky.size}, not {mask.size}")
+            mask = ImageChops.multiply(mask, ImageOps.invert(sky))
+            overlay_mask = (scene / "input/sky/masks" / name).with_suffix(".png")
+            overlay_mask.parent.mkdir(parents=True, exist_ok=True)
+            sky.save(overlay_mask)
+            sky_frames.append(
+                {
+                    "image": name,
+                    "split": row["split"],
+                    "sky": overlay_mask.relative_to(scene / "input/sky").as_posix(),
+                    "sha256": sha256_file(overlay_mask),
+                }
+            )
         if mask.getbbox() is None:
             raise ValueError(f"no pixel remains in the loss mask of {name}")
         mask.save(target)
@@ -283,6 +333,18 @@ def bind_training_inputs(admitted: Path, images: Path, person_masks: Path) -> di
         )
     manifest = {"schema_version": 1, "frames": frames}
     _save(scene / "manifest.json", manifest)
+    if sky_receipt is not None:
+        _save(
+            scene / "input/sky/ready.json",
+            {
+                "status": SKY_OVERLAY,
+                "manifest_sha256": sha256_file(scene / "manifest.json"),
+                "model": sky_receipt.get("model"),
+                "threshold": sky_receipt.get("threshold"),
+                "sky_receipt_sha256": sky_receipt_sha256,
+                "frames": sky_frames,
+            },
+        )
     return manifest
 
 
@@ -296,9 +358,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--colmap", default="colmap")
     parser.add_argument("--images", type=Path, help="source view folder to bind")
     parser.add_argument("--person-masks", type=Path, help="person-mask folder with masks.json")
+    parser.add_argument("--sky-masks", type=Path, help="sky_mask_prepare.py output to bind")
     args = parser.parse_args(argv)
     if (args.images is None) != (args.person_masks is None):
         parser.error("binding needs both --images and --person-masks")
+    if args.sky_masks is not None and args.images is None:
+        parser.error("--sky-masks needs --images and --person-masks")
     policy = {} if args.policy is None else json.loads(args.policy.read_text())
     try:
         summary = admit_ground_patch(
@@ -317,7 +382,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("GROUND_ADMISSION_HELD", str(hold))
         return 1
     if args.images is not None:
-        manifest = bind_training_inputs(args.destination, args.images, args.person_masks)
+        manifest = bind_training_inputs(
+            args.destination, args.images, args.person_masks, args.sky_masks
+        )
         summary["bound_views"] = len(manifest["frames"])
         _save(args.destination / "status.json", summary)
     print("GROUND_ADMISSION", json.dumps({"status": summary["status"]}))

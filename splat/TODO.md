@@ -142,7 +142,14 @@ done.
   - [x] Bind the RGB images and the loss masks (person mask times support mask) of the admitted
         views, with Pillow. `bind_training_inputs` checks each view and person mask against
         `masks.json` and writes the scene `manifest.json` that the trainer runtime reads.
-  - [ ] Training cache and sky masks, with the mask model and threshold as parameters.
+  - [x] Training cache and sky masks, with the mask model and threshold as parameters.
+        `sky_mask_prepare.py` in the trainer runtime writes a binary DA3 sky mask per view in
+        the sky worker image `b4258939`, with the threshold and input size as parameters.
+        `bind_training_inputs` takes its output, drops the sky from each loss mask and writes
+        the `sky_losses` overlay for the new manifest. Done December 18. On the 144 views of
+        `pi360crossinggroundda3502k` the stage gives a training sky fraction of 0.19035 against
+        0.19034, and 99.88% of the pixels of the accepted DA3 0.50 masks. The rest lie at the
+        sky edge. [Record](../tmp/tasks/splat/sky-mask-stage-1218/README.md)
   - [x] The silhouette sky loss as a trainer option in the repo image, in place of the custom
         image `splat-trainer@ff0270d0`. The runtime module `sky_losses.py` adds the verified
         sky term and the two silhouette terms to `ns-train` when `SPLAT_SKY_LOSS_JSON` names
@@ -159,9 +166,9 @@ done.
   - [ ] A training profile under `splat/configs`, with the scene slug from the capture identity
         and the variant. Give its trainer Job a scheduling wait apart from the run deadline.
         Set the sky loss `image_root` to the folder that `ns-train` reads, such as
-        `input/images_2` at downscale factor 2. This profile needs the sky mask stage first.
-        The repo sky loss reads a `ready.json` mask overlay. The accepted i360 recipe used the
-        `SPLAT_SKY_ALPHA_*` masks of the flagged image `splat-trainer@35c23e76…`.
+        `input/images_2` at downscale factor 2. Point the sky loss `overlay` at `input/sky`,
+        which the binding stage writes from the sky mask stage. The accepted i360 recipe used
+        the `SPLAT_SKY_ALPHA_*` masks of the flagged image `splat-trainer@35c23e76…`.
 
 - [WAIT] Promote verified drone and Insta360 settings into the shared ingestion workflow.
   Preserve source identity, effective parameters, artifact metadata, and checkpoint recovery.
