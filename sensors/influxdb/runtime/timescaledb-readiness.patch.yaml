@@ -41,14 +41,15 @@ spec:
         timeoutSeconds: 3
         failureThreshold: 1
         successThreshold: 1
-      # A probe uses 13 to 19 ms of CPU. The limit gives it 24 ms in each 100 ms CFS period, so
-      # one probe is not throttled. At 100m every probe was throttled.
+      # A probe uses 13 to 19 ms of CPU. The limit gives it 25 ms in each 100 ms CFS period, so
+      # one probe is not throttled. At 100m every probe was throttled. The request equals the
+      # limit, so the database Pod stays Guaranteed.
       resources:
         requests:
-          cpu: 200m
+          cpu: 250m
           memory: 64Mi
         limits:
-          cpu: 240m
+          cpu: 250m
           memory: 64Mi
       securityContext:
         runAsUser: 65532

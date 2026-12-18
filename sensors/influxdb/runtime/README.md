@@ -144,12 +144,14 @@ such a controller replacement. See the
 
 The historical replay uses the file cache as well as PostgreSQL shared memory.
 `timescaledb-resources.patch.yaml` sets the database memory request and limit to 16 GiB. It
-sets the database CPU request and limit to 900m. The observed 72-hour peak is 0.284 CPU. From
+sets the database CPU request and limit to 750m. The observed 72-hour peak is 0.284 CPU. From
 December 11 to 18 the database used 0.022 CPU on average and 0.059 CPU at the 99th percentile.
-The SQL readiness sidecar separately requests 200m CPU with a 240m limit, and 64Mi memory.
+The SQL readiness sidecar requests and limits 250m CPU and 64Mi memory.
 
-Together, the database and its readiness sidecar request 1.1 CPU. The deployed resource plan
-preserves the database cache and both independent regional recovery copies. See the
+Together, the database and its readiness sidecar request one CPU. Equal requests and limits
+keep the Pod Guaranteed, so the kernel kills it last under memory pressure.
+`IHVPodCPUUnderutilized` judges only Pods that request more than one CPU. The deployed resource
+plan preserves the database cache and both independent regional recovery copies. See the
 [capacity and recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
 Spilo can adjust its automatic PostgreSQL memory settings after restart. Apply the patch:
 
@@ -628,9 +630,8 @@ or replication parity. The native sidecar has no startup probe, so it does not b
 startup while waiting for SQL. Its image is pinned to the verified Spilo digest. The probe
 calls `/usr/lib/postgresql/17/bin/psql` directly. `/usr/bin/psql` is Debian's Perl
 `pg_wrapper`, which tripled the CPU of each probe. A direct probe uses 13 to 19 ms of CPU. The
-sidecar requests 200m CPU with a 240m limit, so its quota of 24 ms in each 100 ms CFS period
-fits one probe. At 100m every probe was throttled, and `CPUThrottlingHigh` fired from December
-13 to 18.
+sidecar requests and limits 250m CPU, so its quota of 25 ms in each 100 ms CFS period fits one
+probe. At 100m every probe was throttled, and `CPUThrottlingHigh` fired from December 13 to 18.
 
 Patroni's existing primary Service has no selector and publishes its own endpoints. It can
 advertise a ready endpoint while the Pod is unready. `timescaledb-ready-service.yaml` selects

@@ -65,6 +65,21 @@ def test_probe_runs_psql_directly_with_cpu_for_one_probe_per_period():
     assert limit.endswith("m") and int(limit[:-1]) // 10 >= 20
 
 
+def test_database_pod_stays_guaranteed_within_one_cpu():
+    """Keep requests equal to limits, and the database and its probe at one CPU together."""
+    database = yaml.safe_load((ROOT / "timescaledb-resources.patch.yaml").read_text())["spec"]
+    sidecar = yaml.safe_load((ROOT / "timescaledb-readiness.patch.yaml").read_text())["spec"][
+        "initContainers"
+    ][0]
+    # One sidecar with a request below its limit made the 16 GiB Pod Burstable on December 18,
+    # and a Burstable Pod gets a high OOM score.
+    for resources in (database["resources"], sidecar["resources"]):
+        assert resources["requests"] == resources["limits"]
+    # IHVPodCPUUnderutilized judges only Pods that request more than one CPU.
+    requests = [r["resources"]["requests"]["cpu"] for r in (database, sidecar)]
+    assert sum(int(cpu.removesuffix("m")) for cpu in requests) <= 1000
+
+
 def test_application_service_filters_unready_pods_and_nonwriters():
     """Prevent clients from bypassing readiness through Patroni's selectorless Service."""
     service = yaml.safe_load((ROOT / "timescaledb-ready-service.yaml").read_text())
