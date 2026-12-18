@@ -6,6 +6,11 @@
 # Secrets are created by vision/scripts/deploy_cvat.sh so generated passwords do not
 # live in git.
 
+# The weekly node review reads the hostname lists of this file in these live objects.
+# node-consumer: apps/v1 Deployment ihv-cenic/cvat-backend-server core-services
+# node-consumer: apps/v1 StatefulSet ihv-cenic/cvat-clickhouse-shard0 core-services
+# node-consumer: apps/v1 StatefulSet ihv-cenic/cvat-redis-master cvat-redis
+
 imagePullSecrets:
   - name: gitlab-registry-push
 

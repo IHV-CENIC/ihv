@@ -24,7 +24,15 @@ import re
 import sys
 from typing import Any
 
-from k8s.nodes.cluster_node_exclusions import MANIFEST, ROOT, load_manifest, read_json
+from k8s.nodes.cluster_node_exclusions import (
+    CSV,
+    MANIFEST,
+    ROOT,
+    TOML,
+    VALUES,
+    load_manifest,
+    read_json,
+)
 
 # The kinds that keep a hostname list in the cluster, with the plural of their API path.
 PLURALS = {
@@ -42,6 +50,16 @@ TEXT_NOT_IN = re.compile(
     r"key: kubernetes\.io/hostname\s+operator: NotIn\s+values:[^\n]*\n((?:[ \t]*- [^\n]+\n)+)"
 )
 TEXT_AVOID_NODES = re.compile(r"\b[A-Z0-9_]*_AVOID_NODES=([^\s#]*)")
+# A TOML list in ConfigMap text, such as the runner job affinity that Helm renders.
+TEXT_TOML_NOT_IN = re.compile(
+    r'key = "kubernetes\.io/hostname"\s+operator = "NotIn"\s+values = (\[[^\]\n]*\])'
+)
+# A file without Kubernetes objects, such as Helm values, names each live object that holds
+# its lists, with the profiles of that object's lists.
+CONSUMER_MARKER = re.compile(
+    r"(?m)^ *# node-consumer: (?P<apiVersion>\S+) (?P<kind>\w+) "
+    r"(?P<namespace>[\w-]+)/(?P<name>[\w.-]+) (?P<profiles>[\w,-]+) *$"
+)
 REVIEW_MANIFEST = ROOT / "k8s/monitoring/cluster-node-review.yaml"
 # A Role rule whose names the roles command writes: the consumers of one kind in a namespace.
 ROLE_NAMES = re.compile(
@@ -88,6 +106,9 @@ def hostname_lists(resource: dict[str, Any]) -> list[frozenset[str]]:
             for match in TEXT_AVOID_NODES.finditer(value):
                 if _hosts(match.group(1)):
                     found.append(_hosts(match.group(1)))
+            for match in TEXT_TOML_NOT_IN.finditer(value):
+                # The sync writes each host as a JSON string, which TOML reads the same way.
+                found.append(frozenset(json.loads(match.group(1))))
 
     walk({key: value for key, value in resource.items() if key not in {"metadata", "status"}})
     return found
@@ -106,6 +127,37 @@ def resource_path(entry: dict[str, Any]) -> str:
     return f"{group}/namespaces/{entry['namespace']}/{plural}/{entry['name']}"
 
 
+def _named_consumers(
+    data: dict[str, Any], target: str, text: str
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Return the live objects that a file without objects names, and its unchecked profiles.
+
+    Raises:
+        ValueError: If a named object has a profile that no list of the file has, or no known
+            API path.
+    """
+    held = {
+        found["profile"] for marker in (VALUES, CSV, TOML) for found in marker.finditer(text)
+    }
+    consumers: list[dict[str, Any]] = []
+    covered: set[str] = set()
+    for match in CONSUMER_MARKER.finditer(text):
+        entry = {key: match[key] for key in ("apiVersion", "kind", "namespace", "name")}
+        entry["profiles"] = sorted(match["profiles"].split(","))
+        label = f"{target}: {entry['kind']} {entry['namespace']}/{entry['name']}"
+        if not set(entry["profiles"]) <= held & set(data["profiles"]):
+            raise ValueError(f"{label}: a profile that no list of the file has")
+        try:
+            resource_path(entry)
+        except ValueError as error:
+            raise ValueError(f"{label}: {error}") from error
+        consumers.append(entry)
+        covered.update(entry["profiles"])
+    if not consumers:
+        return [], [target]
+    return consumers, [f"{target}: profile {profile}" for profile in sorted(held - covered)]
+
+
 def consumer_index(data: dict[str, Any], root: Path) -> dict[str, list[Any]]:
     """Index each object in the registry targets that keeps a hostname list in the cluster.
 
@@ -115,12 +167,13 @@ def consumer_index(data: dict[str, Any], root: Path) -> dict[str, list[Any]]:
 
     Returns:
         ``consumers``: the API version, kind, namespace, name, and sorted profile names of
-        each object. ``unchecked``: the targets and one-off Jobs that no lasting live object
-        holds, such as Helm values.
+        each object. A file without objects, such as Helm values, names its live objects in
+        ``# node-consumer:`` comments. ``unchecked``: the one-off Jobs, the files without
+        objects that name none, and the profiles of a file that no named object holds.
 
     Raises:
         ValueError: If a hostname list matches no profile, or an object has no namespace or
-            no known API path.
+            no known API path, or a named object has a profile that its file does not hold.
     """
     import yaml
 
@@ -131,9 +184,12 @@ def consumer_index(data: dict[str, Any], root: Path) -> dict[str, list[Any]]:
     consumers: list[dict[str, Any]] = []
     unchecked: list[str] = []
     for target in data["targets"]:
-        documents = [doc for doc in yaml.safe_load_all((root / target).read_text()) if doc]
+        text = (root / target).read_text()
+        documents = [doc for doc in yaml.safe_load_all(text) if doc]
         if not any(isinstance(doc, dict) and "kind" in doc for doc in documents):
-            unchecked.append(target)
+            named, rest = _named_consumers(data, target, text)
+            consumers.extend(named)
+            unchecked.extend(rest)
             continue
         resources = [
             item

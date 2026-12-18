@@ -1,4 +1,6 @@
 # Official GitLab Runner chart 0.94.4, appVersion 19.5.4.
+# The weekly node review reads the hostname lists of this file in these live objects.
+# node-consumer: v1 ConfigMap ihv-cenic/ihv-image-runner-gitlab-runner-settings ci-runner-jobs
 gitlabUrl: https://gitlab.nrp-nautilus.io/
 image:
   registry: registry.gitlab.com

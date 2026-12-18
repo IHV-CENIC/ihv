@@ -26,6 +26,7 @@ rules:
   - apiGroups: [apps]
     resources: [statefulsets]
     resourceNames: # node-consumers: nrp-thingsboard StatefulSet
+      - influxdb-standby
       - thingsboard-native-kafka
       - thingsboard-native-valkey-v3
     verbs: [get]
@@ -70,6 +71,8 @@ rules:
   - apiGroups: [apps]
     resources: [deployments]
     resourceNames: # node-consumers: ihv-cenic Deployment
+      - cvat-backend-server
+      - hub
       - ihv-alert-audit
       - ihv-purpleair-sync
       - map-better-auth
@@ -78,6 +81,13 @@ rules:
       - map-field-capture-api
       - map-frontend
       - map-sensor-ingestion
+      - proxy
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    resourceNames: # node-consumers: ihv-cenic StatefulSet
+      - cvat-clickhouse-shard0
+      - cvat-redis-master
     verbs: [get]
   - apiGroups: [batch]
     resources: [cronjobs]
@@ -120,6 +130,7 @@ rules:
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: # node-consumers: ihv-cenic ConfigMap
+      - ihv-image-runner-gitlab-runner-settings
       - map-dagster-instance-west-v2
     verbs: [get]
 ---
@@ -156,7 +167,9 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0
-      activeDeadlineSeconds: 120
+      # Each drift read can wait 20 s for the API. The deadline deletes the Pod and its logs,
+      # so it must let every read time out first. A test checks this against the index.
+      activeDeadlineSeconds: 1800
       template:
         spec:
           restartPolicy: Never

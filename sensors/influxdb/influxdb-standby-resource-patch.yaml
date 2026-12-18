@@ -1,3 +1,5 @@
+# The weekly node review reads the hostname lists of this patch in these live objects.
+# node-consumer: apps/v1 StatefulSet nrp-thingsboard/influxdb-standby core-services
 spec:
   template:
     spec:

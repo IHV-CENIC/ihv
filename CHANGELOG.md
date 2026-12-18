@@ -6,7 +6,10 @@
   names the consumers that it may read, and `make cluster-nodes-sync` writes the names from the
   index. When one read fails, the report reads the other consumers and lists the failed one
   under `unreadable`. It gives the drifted lists of one object to profiles by the largest total
-  overlap, and it names a Job that has only a `generateName` by its prefix.
+  overlap, and it names a Job that has only a `generateName` by its prefix. Each Helm values
+  file names the live objects that hold its lists in `# node-consumer:` comments, so the report
+  checks 58 consumers. The review Job may run for 1,800 s, so a slow API read no longer ends
+  the Pod before it keeps its logs.
   [Record](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
 - The December 18 node review released `bak-hpc1`, `hcc-prp-c5038` and `starlightdtn108` from
   the node exclusion registry. `bak-hpc2`, `gdc-mren-dtn`, `gp-argo` and `k8s-haosu-07` left

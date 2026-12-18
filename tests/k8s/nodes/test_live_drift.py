@@ -11,6 +11,7 @@ from k8s.nodes.cluster_node_exclusions import MANIFEST, ROOT, load_manifest
 from k8s.nodes.live_drift import (
     REVIEW_MANIFEST,
     consumer_index,
+    hostname_lists,
     live_drift,
     render_role_names,
     resource_path,
@@ -414,3 +415,87 @@ def test_the_review_roles_name_the_consumers_of_our_manifests():
     text = REVIEW_MANIFEST.read_text()
     index = consumer_index(load_manifest(MANIFEST), ROOT)
     assert render_role_names(text, index["consumers"]) == text
+
+
+def test_the_review_job_outlives_a_report_whose_reads_all_time_out():
+    """Let each read wait its full timeout before the deadline ends the Pod and its logs."""
+    import inspect
+
+    from k8s.runtime.k8s_service_account import KubernetesServiceAccountClient
+
+    timeout = inspect.signature(KubernetesServiceAccountClient.request).parameters["timeout"]
+    index = consumer_index(load_manifest(MANIFEST), ROOT)
+    (cronjob,) = [
+        doc
+        for doc in yaml.safe_load_all(REVIEW_MANIFEST.read_text())
+        if doc and doc["kind"] == "CronJob"
+    ]
+    deadline = cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"]
+    assert deadline >= len(index["consumers"]) * timeout.default + 120
+
+
+VALUES_TEXT = """# node-consumer: apps/v1 StatefulSet ns1/cache svc
+# node-consumer: v1 ConfigMap ns1/runner-settings steps,svc
+server:
+  values: # node-exclusions: svc
+    - a.example
+    - b.example
+runner: |
+  STEP_AVOID_NODES=c.example # node-exclusions-csv: steps
+gpu:
+  values: # node-exclusions: gpu
+    - d.example
+"""
+
+
+def test_the_index_reads_the_live_objects_that_a_values_file_names(tmp_path):
+    """Index each object that a values file names, and name each profile that none covers."""
+    registry = deepcopy(REGISTRY)
+    registry["profiles"]["gpu"] = ["d.example"]
+    registry["targets"] = ["values.yaml"]
+    (tmp_path / "values.yaml").write_text(VALUES_TEXT)
+    index = consumer_index(registry, tmp_path)
+    assert index["consumers"] == [
+        {
+            "apiVersion": "apps/v1",
+            "kind": "StatefulSet",
+            "namespace": "ns1",
+            "name": "cache",
+            "profiles": ["svc"],
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "namespace": "ns1",
+            "name": "runner-settings",
+            "profiles": ["steps", "svc"],
+        },
+    ]
+    assert index["unchecked"] == ["values.yaml: profile gpu"]
+
+
+def test_the_index_refuses_a_named_object_with_a_profile_that_the_file_does_not_hold(tmp_path):
+    """Stop the publish when a values file names a profile that none of its lists has."""
+    registry = deepcopy(REGISTRY)
+    registry["targets"] = ["values.yaml"]
+    text = VALUES_TEXT.replace("ns1/cache svc", "ns1/cache svc,other")
+    (tmp_path / "values.yaml").write_text(text)
+    with pytest.raises(ValueError, match="values.yaml: StatefulSet ns1/cache"):
+        consumer_index(registry, tmp_path)
+
+
+def test_a_toml_hostname_list_in_configmap_text_counts():
+    """Read the runner job affinity that Helm renders as TOML into a ConfigMap."""
+    toml = (
+        "[[runners.kubernetes.affinity.match_expressions]]\n"
+        '  key = "kubernetes.io/hostname"\n'
+        '  operator = "NotIn"\n'
+        '  values = ["b.example", "a.example"] # node-exclusions-toml: svc\n'
+    )
+    settings = {
+        "apiVersion": "v1",
+        "kind": "ConfigMap",
+        "metadata": {"name": "runner-settings", "namespace": "ns1"},
+        "data": {"config.template.toml": toml, "config.toml": "concurrent = 4\n"},
+    }
+    assert hostname_lists(settings) == [frozenset({"a.example", "b.example"})]

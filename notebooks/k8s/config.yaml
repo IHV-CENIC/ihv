@@ -1,4 +1,8 @@
 #Helm Jupyterhub Config
+# The weekly node review reads the hostname lists of this file in these live objects.
+# The notebook-gpu lists go into the hub Secret, which the review may not read.
+# node-consumer: apps/v1 Deployment ihv-cenic/hub core-services,jupyterhub-hub
+# node-consumer: apps/v1 Deployment ihv-cenic/proxy core-services
 hub:
   # The chart appends these roles to its own list, which holds the idle culler's role.
   # hub.config.JupyterHub.load_roles would replace that list and stop idle culling.

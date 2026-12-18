@@ -404,17 +404,35 @@ done.
       that passed its readback.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
-- [/] Make the live drift report stricter. Check the live objects of the Helm values files.
-  Done December 18: the report names a Job that has only a `generateName` by its prefix. When
-  one read fails, it reads the other consumers and lists the failed one under `unreadable`. It
-  gives the drifted lists to profiles by the largest total overlap. Each Role rule names its
-  consumers, and `make cluster-nodes-sync` writes the names. Next: build an operations image
-  with the new report, and move the review CronJob to it. Risk: the weekly review on Monday
-  December 21 at 16:00 UTC fails in its `drift` container. Five CNPG Clusters keep 5 extra
-  `monitoring` hosts until their next coordinated restart. We must decide: restart them first,
-  or let the report pass a list that only adds hosts.
+- [/] Make the live drift report stricter. Done December 18: the report checks the live objects
+  that each Helm values file names, and it reads TOML lists in ConfigMap text. It names a Job
+  that has only a `generateName` by its prefix. When one read fails, it reads the other
+  consumers and lists the failed one under `unreadable`. It gives the drifted lists to profiles
+  by the largest total overlap. Each Role rule names its consumers, and
+  `make cluster-nodes-sync` writes the names. The review Job may run for 1,800 s, so that each
+  read can time out before the deadline deletes the Pod and its logs. Next: build an operations
+  image with the new report, move the review CronJob to it, and run one copy.
   [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17) and
   [December 18](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
+
+- [WAIT] Decide how the weekly node review treats the 5 CNPG Clusters before Monday December 21
+  at 16:00 UTC. They keep 5 extra `monitoring` hosts until their next coordinated restart, so
+  the `drift` container fails. Option A: restart them first, with their owners. Option B: let
+  the report pass a list that only adds hosts, because that list is stricter than the registry.
+  Wait: our decision. [Record](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
+
+- [WAIT] Apply `sensors/influxdb/influxdb-standby-resource-patch.yaml` again to StatefulSet
+  `nrp-thingsboard/influxdb-standby`. Its live list lacks `ry-gpu-06.sdsc.optiputer.net`, which
+  `core-services` excludes, so a restart can put the standby on that node. The apply restarts
+  the standby Pod. Wait: our OK for that restart.
+  [Record](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
+
+- [ ] Find the owner of each live object that holds a hostname list outside the registry:
+      StatefulSet `ihv-cenic/qdrant`, which no manifest in the repository holds, ConfigMaps
+      `map-dagster-instance` and `map-dagster-instance-object-v1`, and StatefulSet
+      `nrp-thingsboard/thingsboard-native-valkey-v2`. The `qdrant` list also lacks
+      `ry-gpu-06.sdsc.optiputer.net`. Put each lasting object under the registry, or record why
+      it stays outside. [Record](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
 
 - [x] Delete ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`, after our
       OK for that object. Since December 17, the weekly node review reads
