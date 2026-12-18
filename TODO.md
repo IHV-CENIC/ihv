@@ -364,15 +364,18 @@ done.
       registry targets. The claims of 3 deleted Clusters went to S3 before their delete.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
-- [ ] Delete Certificate `map-postgis-west-regional-server` and its Secret in `ihv-cenic`,
-      after our OK for each object. Only the old West replica `map-postgis-west` used them.
-      [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+- [WAIT] Delete Certificate `map-postgis-west-regional-server` and its Secret in `ihv-cenic`,
+  after our OK for each object. Only the old West replica `map-postgis-west` used them. Wait:
+  our OK for each object.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
-- [ ] Remove the `map-postgis-west` entry from the `externalClusters` of the West writer and of
-      the two November 16 copies. Its Service left with that Cluster on December 18, and no
-      Cluster uses the entry as a source. Apply each change at a coordinated database restart,
-      unless a server dry run shows no Pod change.
-      [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+- [WAIT] Remove the `map-postgis-west` entry from the `externalClusters` of the West writer and
+  of the two November 16 copies. Its Service left with that Cluster on December 18, and no
+  Cluster uses the entry as a source. Apply each change at a coordinated database restart,
+  unless a server dry run shows no Pod change. Wait: a coordinated restart of these Clusters,
+  with ihv-7a. The choice for the 5 CNPG Clusters before the node review can use the same
+  restart.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
 - [x] Remove the native writer guard and the suspended CronJobs `map-postgis-restart` and
       `map-postgis-native-reload-health`. They served only the native `map-postgis`
@@ -400,16 +403,16 @@ done.
   the CVAT regional source.
   [Record](tmp/tasks/dev/native-guard-removal-1218/README.md#source-metrics)
 
-- [ ] Abort the unfinished S3 upload of the first East archive run, after our OK for that
-      object. It holds 1,744,830,464 bytes with stamp `20261218T005704Z`. The retry archive of
-      the same claims passed its readback.
-      [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+- [WAIT] Abort the unfinished S3 upload of the first East archive run, after our OK for that
+  object. It holds 1,744,830,464 bytes with stamp `20261218T005704Z`. The retry archive of the
+  same claims passed its readback. Wait: our OK for that object.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
-- [ ] Choose the next step for the 5 claims that stay without a database: `map-postgis-data`,
-      `map-postgis-east-1`, `map-postgis-east-1-wal`, `map-postgis-pacific-1`, and
-      `map-postgis-pacific-1-wal`. Each delete needs our OK for that claim, after an S3 archive
-      that passed its readback.
-      [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+- [WAIT] Choose the next step for the 5 claims that stay without a database:
+  `map-postgis-data`, `map-postgis-east-1`, `map-postgis-east-1-wal`, `map-postgis-pacific-1`,
+  and `map-postgis-pacific-1-wal`. Each delete needs our OK for that claim, after an S3 archive
+  that passed its readback. Wait: our choice for each claim.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
 - [x] Make the live drift report stricter. Done December 18: the report checks the live objects
       that each Helm values file names, and it reads TOML lists in ConfigMap text. It names a
