@@ -382,3 +382,103 @@ consumers matches the registry or leaves the targets.
 The unchecked targets are 4 Helm values files and 11 one-off Jobs. The Job of
 `k8s/monitoring/alert-audit-schema.yaml` shows as `ihv-cenic/None`, because it has only a
 `generateName`.
+
+## Old map database objects retired (December 18)
+
+Our December 17 decisions for the 7 drifted consumers: apply the valkey StatefulSet, delete the
+6 old map database objects, and delete the old review ConfigMap. Three of those Clusters owned
+claims, so their delete also removes 6 claims and their volumes. Our second decision: archive
+those claims to S3 first. Times are UTC on December 18.
+
+- At 00:34 we deleted ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`.
+  No object in the namespace or the repository named it.
+- At 00:34 we applied `sensors/thingsboard/k8s/native/01-coordination.yaml`. The only change
+  was `ry-gpu-06.sdsc.optiputer.net` in the valkey list. The valkey Pod restarted from 00:34:13
+  to 00:35:13 and is ready on `patternlab.calit2.optiputer.net`. ZooKeeper kept its revision
+  and 3 ready Pods.
+- At 00:57:47 we deleted StatefulSet `map-postgis` and Clusters `map-postgis-east` and
+  `map-postgis-pacific`. They owned no claim. Claims `map-postgis-data`, `map-postgis-east-1`,
+  `map-postgis-east-1-wal`, `map-postgis-pacific-1`, and `map-postgis-pacific-1-wal` kept their
+  UIDs and stay bound.
+- At 02:17:45 we deleted Clusters `map-postgis-west` and `map-postgis-east-recovery-20261012`,
+  after their 4 archives passed. Their claims stayed in `Terminating` until 02:22:27. The
+  `kubernetes.io/pvc-protection` finalizer waited for the finished archive Pods, which still
+  named the claims. We deleted those Jobs after we saved their logs.
+- At 06:31:36 we deleted Cluster `map-postgis-pacific-recovery-20261012`, after its 2 archives
+  passed both checks. We first deleted its finished archive Job, so its claims, Services, and
+  Pod were gone at 06:31:41.
+
+### Archive method
+
+[`claim_archive.py`](claim-archive/claim_archive.py) runs in one Job for each Cluster. The Job
+mounts the 2 claims read-only and runs as UID and GID 70 with all capabilities dropped.
+Gatekeeper rule `psp-capabilities` refused `DAC_OVERRIDE`, so the archive runs without root
+and leaves out the root-only `lost+found`. For each claim, the script:
+
+1. Streams `tar` of the top-level members (`pgdata` or `pg_wal`) through `age` to a multipart
+   upload in the West S3 bucket `ihv-cenic`, under `_backups/map-postgis-retained-claims/`.
+   It refuses to write over an object or a receipt.
+2. Encrypts to the recovery recipient in ConfigMap `ihv-alert-audit-backup-recipient`, and to a
+   one-time readback key that exists only in the Pod memory.
+3. Downloads the object, decrypts it with the one-time key, and lists the tar. It compares the
+   ciphertext size and SHA-256, the tar size and SHA-256, and the entry count.
+4. Writes a receipt `<claim>-<stamp>.json` next to the object.
+
+A restore needs the recovery identity:
+`age -d -i <identity> <claim>-<stamp>.tar.age | tar -xf -`. The Jobs were
+[West](claim-archive/west.yaml), [East](claim-archive/east-r2.yaml), and
+[Pacific](claim-archive/pacific.yaml). The receipts are in
+[`receipts.jsonl`](claim-archive/receipts.jsonl).
+
+| Claim | UID | Entries | File bytes | Object bytes | Object SHA-256 | Stamp |
+| --- | --- | --- | --- | --- | --- | --- |
+| `map-postgis-west-1` | `c75824f8` | 2,487 | 11,838,842,144 | 11,843,019,466 | `9f3eb0fe9414` | `20261218T005601Z` |
+| `map-postgis-west-1-wal` | `796667e2` | 268 | 2,231,369,855 | 2,232,054,090 | `74906a420978` | `20261218T005601Z` |
+| `map-postgis-east-recovery-20261012-1` | `84b5b985` | 2,504 | 14,062,494,963 | 14,067,222,890 | `8fdf9012d6a8` | `20261218T011328Z` |
+| `map-postgis-east-recovery-20261012-1-wal` | `1b78efd4` | 273 | 2,214,594,032 | 2,215,276,874 | `1092821bc44c` | `20261218T011328Z` |
+| `map-postgis-pacific-recovery-20261012-1` | `ec046893` | 2,506 | 14,062,686,439 | 14,067,415,450 | `78b879d816cc` | `20261218T005902Z` |
+| `map-postgis-pacific-recovery-20261012-1-wal` | `b2f92393` | 274 | 2,231,371,248 | 2,232,058,698 | `6d13e95c6e1e` | `20261218T005902Z` |
+
+All 5 checks passed for each claim. The 6 claims hold 46,641,358,681 file bytes.
+
+The first East Job ran on `jax-ps.jsu.edu`. That node went NotReady at about 01:08, and the Job
+failed with exit 255. The retry excluded that node and ran on `mmc-ps.mmc.edu`. The first run
+left an unfinished upload of 26 parts and 1,744,830,464 bytes, stamp `20261218T005704Z`.
+[`list-multipart.yaml`](claim-archive/list-multipart.yaml) lists unfinished uploads and objects
+under the prefix.
+
+[`recovery_check.py`](claim-archive/recovery_check.py) then proved each object with the
+recovery identity itself. Its [Job](claim-archive/recovery-check.yaml) reads the bucket with
+`s3-readonly-credentials` and mounts Secret `chirpstack-backup-recovery-identity`. For each
+receipt, it decrypts the whole object and compares the same 5 values. At 03:58, it passed for
+all 4 West and East objects in 265 s. At 06:31, it passed for the 2 Pacific objects in 222 s.
+That run used the same Job with the name suffix `-pacific` and `PREFIX` set to the Pacific
+folder. Its results are in
+[`recovery-checks.jsonl`](claim-archive/recovery-checks.jsonl). The first try of this check
+started at 03:06. Its node went NotReady at about 03:44, and the Pod was evicted with no log.
+
+From about 02:58 to 03:06, the NRP API refused each write with
+`etcdserver: mvcc: database space exceeded`. Reads and the running Pods continued.
+
+The Pacific Job ran on `yge-nrp-01.kreonet.net`. Its upload ran at about 0.9 MB/s, so at 02:29
+we extended the Job deadline from 6 to 18 hours. The Job finished at 06:25. The data claim took
+16,368 s to upload and the WAL claim took 3,035 s.
+
+### Live state after the delete
+
+At 06:32, the West writer has 2 of 2 instances ready, and both November 16 copies stream from it. The
+`map-postgis` Service selects `map-postgis-west-recovery-20261002-3`. Services
+`map-postgis-east-rw` and `map-postgis-pacific-rw` belong to the November 16 copies, so the
+writer's `replica.source` entry `map-postgis-east` still resolves to a live copy. Only the
+`map-postgis-west` entry in `externalClusters` names a missing Service. No Cluster uses it as a
+source.
+
+The repository change removes `map/k8s/postgis-regional-replicas.yaml`,
+`map/k8s/postgis-regional-recovery-20261012.yaml`, `map/k8s/postgis-west-replica.yaml`, and the
+StatefulSet from `map/k8s/postgis-pgstac.yaml`. Service `map-postgis-west-metrics` moves to
+`map/k8s/postgis-regional-monitoring.yaml`, because it selects the live writer. The registry
+loses those 4 targets, the `map-postgis-existing` profile, and the `gp-engine.usd.edu` record.
+The `ihv-cenic` drift Role no longer reads StatefulSets.
+
+Certificate `map-postgis-west-regional-server` and its Secret stay live until we approve their
+delete. Only the deleted `map-postgis-west` Cluster used them.

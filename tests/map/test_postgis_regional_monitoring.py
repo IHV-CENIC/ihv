@@ -17,20 +17,25 @@ NO_READY = "0+0x60"
 HUNG_READY = "0+0x10 1+1x50"
 
 
-def test_metrics_discovery_follows_both_clusters():
-    """Keep both standby metrics targets discoverable with their expected role labels."""
+def test_metrics_discovery_follows_the_writer_and_both_standbys():
+    """Keep the writer and both standby metrics targets discoverable with their role labels."""
     documents = manifest_documents(ROOT / "postgis-regional-monitoring.yaml")
     services = [d for d in documents if d["kind"] == "Service"]
     monitor = manifest_resource(documents, "ServiceMonitor")
-    assert {s["spec"]["selector"]["cnpg.io/cluster"] for s in services} == {
-        "map-postgis-east-recovery-20261116",
-        "map-postgis-pacific-recovery-20261116",
+    roles = {
+        "map-postgis-west-recovery-20261002": "writer",
+        "map-postgis-east-recovery-20261116": "standby",
+        "map-postgis-pacific-recovery-20261116": "standby",
     }
+    assert {s["spec"]["selector"]["cnpg.io/cluster"] for s in services} == set(roles)
     for service in services:
+        cluster = service["spec"]["selector"]["cnpg.io/cluster"]
+        if roles[cluster] == "writer":
+            assert service["spec"]["selector"]["cnpg.io/instanceRole"] == "primary"
         assert service["metadata"]["namespace"] == "ihv-cenic"
         assert service["metadata"]["labels"] == {
             **monitor["spec"]["selector"]["matchLabels"],
-            "ihv_expected_role": "standby",
+            "ihv_expected_role": roles[cluster],
         }
         assert service["spec"]["ports"] == [
             {"name": "metrics", "port": 9187, "targetPort": 9187}

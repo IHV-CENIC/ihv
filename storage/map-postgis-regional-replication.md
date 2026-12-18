@@ -4,8 +4,11 @@ CNPG `map-postgis-west-recovery-20261002` is the active writer on timeline 10 af
 November 16 failover. The
 [regional replacements](../map/k8s/postgis-regional-recovery-20261116.yaml) use independent
 data and WAL volumes. Stable regional aliases retain their existing TLS identities. The
-canonical `map-postgis` Service selects the West writer. Keep retained timeline-9 copies fenced
-and paused. Preserve every original claim and the separate legacy client quarantine. See the
+canonical `map-postgis` Service selects the West writer. On December 18 we archived the claims
+of the October 12 copies and of the old West replica `map-postgis-west` to S3, and deleted
+those Clusters. See the
+[retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
+Preserve the remaining original claims and the separate legacy client quarantine. See the
 [November 16 record](../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md) for native
 history, streaming and metric qualification. The
 [October cutover](../tmp/tasks/storage/map-postgis-controlled-cutover.md) and
@@ -29,10 +32,10 @@ Their deployment states describe those earlier stages.
 A stale West failover creates timeline 10 while the retained replicas keep timeline 9. The
 recovery preserves the current writer and every original PostgreSQL claim. The
 [November 16 regional copies](../map/k8s/postgis-regional-recovery-20261116.yaml) use fresh
-claims. The [October copies](../map/k8s/postgis-regional-recovery-20261012.yaml) remain fenced
-and paused. The divergent West instance's claims retain their UIDs, full specs and volumes.
-Their controller ownership and discovery labels are removed before native instance 3 creation.
-Never scale down to preserve an instance's claims. This operator deletes its PVC group first.
+claims. The October copies stayed fenced and paused until they retired on December 18. The
+divergent West instance's claims retain their UIDs, full specs and volumes. Their controller
+ownership and discovery labels are removed before native instance 3 creation. Never scale down
+to preserve an instance's claims. This operator deletes its PVC group first.
 
 Protected snapshot parts retain both histories. Full archive parsing and native restores
 qualify the affected Dagster and ChirpStack schemas. This affected-scope proof does not replace
@@ -282,8 +285,9 @@ This follows the CNPG 1.29.2 implementation. Promotion still requires a live reh
 deployment created both Clusters. Physical bootstrap and initial parity checks passed. Failover
 remains pending.
 
-See [replica definitions](../map/k8s/postgis-regional-replicas.yaml) and the
-[CNPG replica guidance](https://cloudnative-pg.io/docs/1.29/replica_cluster/). The versioned
+See the [current replica definitions](../map/k8s/postgis-regional-recovery-20261116.yaml) and
+the [CNPG replica guidance](https://cloudnative-pg.io/docs/1.29/replica_cluster/). The
+versioned
 [credential handler](https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.29.2/internal/management/controller/instance_controller.go)
 provides the password behavior above.
 
@@ -594,18 +598,21 @@ recovery read-only when exclusive writer ownership cannot be proved.
 
 ## Fresh West return copy
 
-The verified [West replica](../map/k8s/postgis-west-replica.yaml) provides a separate return
-copy for controlled failback. It uses new 50-GiB data and 10-GiB WAL claims on West RBD
-storage. It starts read-only from the existing native writer. The original `map-postgis-data`
-claim and writer remain unchanged. Peer source definitions allow later replay from East or
-Pacific.
+This section is the history of the old West replica `map-postgis-west`. On December 18 we
+archived its two claims to S3 and deleted it. See the
+[retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
 
-The bundle contains a namespace-owned Certificate, Cluster, and metrics Service. Create the
-Certificate and wait for Ready before creating the Cluster. Wait for verified bootstrap before
-extending the live alert rules to require the West metrics target. The maintained rules now
-cover West, East, and Pacific. Initial copies and metrics do not prove readiness for promotion.
-Verify database identity, schema and data parity, TLS, replay, and monitoring first. Preserve
-the old West copy until promotion and failback have passed.
+The verified West replica provided a separate return copy for controlled failback. It used new
+50-GiB data and 10-GiB WAL claims on West RBD storage. It started read-only from the native
+writer of that time. The original `map-postgis-data` claim and writer stayed unchanged. Peer
+source definitions allowed later replay from East or Pacific.
+
+The bundle held a namespace-owned Certificate, Cluster, and metrics Service. We created the
+Certificate and waited for Ready before we created the Cluster. We waited for verified
+bootstrap before we extended the live alert rules to require the West metrics target. The
+maintained rules now cover West, East, and Pacific. Initial copies and metrics do not prove
+readiness for promotion. Verify database identity, schema and data parity, TLS, replay, and
+monitoring first. Preserve the old West copy until promotion and failback have passed.
 
 The Certificate became Ready and the Cluster was created on September 15. Both new claims are
 bound on `rook-ceph-block`. The bootstrap Job completed on `cph-blade16.humboldt.edu`. The

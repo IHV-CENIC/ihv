@@ -78,10 +78,7 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/cluster-node-review.yaml",
         "storage/k8s/chirpstack-archive-backup-east.yaml",
-        "map/k8s/postgis-pgstac.yaml",
         "map/k8s/postgis-tls-health.yaml",
-        "map/k8s/postgis-regional-replicas.yaml",
-        "map/k8s/postgis-west-replica.yaml",
         "vision/k8s/cvat-postgres-tls-health.yaml",
         "vision/k8s/cvat-postgres-regional-replicas.yaml",
     )

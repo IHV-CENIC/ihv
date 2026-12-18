@@ -222,7 +222,6 @@
     "notebook-gpu": ["nautilus-it-gpu05.fullerton.edu"],
     "sam3-gpu": ["hcc-nrp-shor-c5809.unl.edu", "hcc-nrp-shor-c6017.unl.edu"],
     "sam3-dirt": ["node-1-1.sdsc.optiputer.net"],
-    "map-postgis-existing": ["gp-engine.usd.edu"],
     "map-west-outage-recovery": ["cph-blade12.humboldt.edu", "cph-blade16.humboldt.edu"],
     "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"],
     "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"],
@@ -889,24 +888,6 @@
       "last_reviewed": "2026-12-15",
       "review_due": "2026-12-22"
     },
-    "gp-engine.usd.edu": {
-      "reason": "Retain after December 4 review. The map-postgis-existing profile has no copy without side effects.",
-      "evidence": [
-        "map/k8s/postgis-pgstac.yaml",
-        "storage/map-postgis-regional-replication.md",
-        "k8s/monitoring/incidents/2026-09-17-node-qualification.md",
-        "k8s/monitoring/incidents/2026-09-28-node-review-follow-up.md",
-        "k8s/monitoring/incidents/2026-10-05-tenant-cleanup.md",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-05-tenant-node-review.json",
-        "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
-        "k8s/monitoring/incidents/2026-11-17-node-review.md",
-        "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-gp-engine.usd.edu.json",
-        "tmp/tasks/dev/engine-prp-placement-2156-SGMBvK/README.md",
-        "tmp/tasks/dev/node-review-1204/README.md"
-      ],
-      "last_reviewed": "2026-12-04",
-      "review_due": "2027-01-02"
-    },
     "gpu-01.csusb.edu": {
       "reason": "Retain after December 15 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",
       "evidence": [
@@ -1299,12 +1280,8 @@
     "vision/k8s/cvat-import-worker-autoscaler.yaml",
     "k8s/monitoring/cluster-node-review.yaml",
     "sensors/thingsboard/k8s/weather-gov-observation-sync.yaml",
-    "map/k8s/postgis-pgstac.yaml",
     "map/k8s/postgis-tls-health.yaml",
-    "map/k8s/postgis-regional-replicas.yaml",
-    "map/k8s/postgis-regional-recovery-20261012.yaml",
     "map/k8s/postgis-regional-recovery-20261116.yaml",
-    "map/k8s/postgis-west-replica.yaml",
     "map/k8s/map-frontend.yaml",
     "map/k8s/field-capture.yaml",
     "map/k8s/better-auth.yaml",

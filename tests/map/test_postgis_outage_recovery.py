@@ -4,14 +4,14 @@ from pathlib import Path
 
 import yaml
 
-from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
+from tests.support.k8s_manifest_support import manifest_documents
 
 NAME = "map-postgis-west-recovery-20261002"
 MANIFEST = Path(__file__).resolve().parents[2] / "map/k8s/postgis-west-recovery-20261002.yaml"
 
 
-def test_recovery_uses_independent_claims_and_preserves_the_original_fence() -> None:
-    """Require independent storage and preserve the unavailable original writer fence."""
+def test_recovery_uses_independent_claims_in_west() -> None:
+    """Require the writer's own West claims and keep it off the hosts of its first copy."""
     certificate, cluster = manifest_documents(MANIFEST)
     assert certificate["kind"] == "Certificate"
     assert cluster["kind"] == "Cluster"
@@ -19,8 +19,6 @@ def test_recovery_uses_independent_claims_and_preserves_the_original_fence() -> 
     spec = cluster["spec"]
     assert spec["replica"] == {"primary": NAME, "source": "map-postgis-east"}
     assert "promotionToken" not in spec["replica"]
-    original = manifest_resource(MANIFEST.with_name("postgis-west-replica.yaml"), "Cluster")
-    assert original["metadata"]["annotations"]["cnpg.io/fencedInstances"] == '["*"]'
     assert spec["bootstrap"]["pg_basebackup"]["source"] == "map-postgis-east"
     assert set(spec["bootstrap"]) == {"pg_basebackup"}
     assert spec["storage"] == {"storageClass": "rook-ceph-block", "size": "50Gi"}

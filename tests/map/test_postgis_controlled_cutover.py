@@ -10,13 +10,13 @@ ROOT = Path("map/k8s")
 
 class FinalManifests(unittest.TestCase):
     def test_final_roles_routes_and_retirement(self):
-        """Keep clients on the replacement and preserve the unavailable writer fence."""
+        """Keep clients on the replacement, with the native and original writers retired."""
         docs = []
         for name in [
             "postgis-pgstac.yaml",
-            "postgis-west-replica.yaml",
             "postgis-west-recovery-20261002.yaml",
-            "postgis-regional-replicas.yaml",
+            "postgis-regional-recovery-20261116.yaml",
+            "postgis-regional-monitoring.yaml",
             "postgis-source-monitoring.yaml",
             "postgis-tls-health.yaml",
             "postgis-restart.yaml",
@@ -24,7 +24,17 @@ class FinalManifests(unittest.TestCase):
             path = ROOT / name
             docs.extend(manifest_documents(path))
         by_key = {(d["kind"], d["metadata"]["name"]): d for d in docs}
-        self.assertEqual(by_key["StatefulSet", "map-postgis"]["spec"]["replicas"], 0)
+        self.assertNotIn(("StatefulSet", "map-postgis"), by_key)
+        # The retired native writer's claim stays defined, so an apply never drops its data.
+        claim = by_key["PersistentVolumeClaim", "map-postgis-data"]
+        self.assertEqual(
+            claim["spec"],
+            {
+                "accessModes": ["ReadWriteOnce"],
+                "resources": {"requests": {"storage": "50Gi"}},
+                "storageClassName": "rook-ceph-block",
+            },
+        )
         service = by_key["Service", "map-postgis"]["spec"]
         self.assertEqual(
             service["selector"],
@@ -45,11 +55,12 @@ class FinalManifests(unittest.TestCase):
             by_key["CronJob", "map-postgis-tls-health"]["spec"].get("suspend", False)
         )
         writer = "map-postgis-west-recovery-20261002"
-        original = by_key["Cluster", "map-postgis-west"]
-        self.assertEqual(
-            original["metadata"]["annotations"]["cnpg.io/fencedInstances"], '["*"]'
-        )
-        for name in [writer, "map-postgis-east", "map-postgis-pacific"]:
+        self.assertNotIn(("Cluster", "map-postgis-west"), by_key)
+        copies = [
+            "map-postgis-east-recovery-20261116",
+            "map-postgis-pacific-recovery-20261116",
+        ]
+        for name in [writer, *copies]:
             spec = by_key["Cluster", name]["spec"]
             source = "map-postgis-east" if name == writer else writer
             self.assertEqual(spec["replica"], {"primary": writer, "source": source})

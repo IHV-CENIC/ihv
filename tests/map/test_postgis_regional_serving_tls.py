@@ -18,10 +18,11 @@ def test_replica_server_identities_cover_the_existing_writer_endpoint() -> None:
         item["metadata"]["name"]: item
         for item in manifest_documents(K8S / "postgis-regional-server-certificates.yaml")
     }
-    replicas = manifest_documents(K8S / "postgis-regional-replicas.yaml")
+    replicas = manifest_documents(K8S / "postgis-regional-recovery-20261116.yaml")
     assert len(certificates) == len(replicas) == 2
     for replica in replicas:
-        cluster = replica["metadata"]["name"]
+        # The managed aliases keep the original regional names, so the identity covers them.
+        cluster = "map-postgis-" + replica["metadata"]["labels"]["ihv-storage-region"]
         references = replica["spec"]["certificates"]
         certificate = certificates[references["serverTLSSecret"]]
         spec = certificate["spec"]
@@ -52,7 +53,7 @@ def test_replication_trust_accepts_existing_peers_after_promotion() -> None:
         for item in manifest_documents(K8S / "postgis-regional-certificates.yaml")
         if item["kind"] == "Certificate"
     }
-    for replica in manifest_documents(K8S / "postgis-regional-replicas.yaml"):
+    for replica in manifest_documents(K8S / "postgis-regional-recovery-20261116.yaml"):
         refs = replica["spec"]["certificates"]
         client = certificates[refs["replicationTLSSecret"]]
         assert refs["clientCASecret"] == client["secretName"]
@@ -91,5 +92,4 @@ def test_stac_reads_west_standby_without_changing_writer_ownership() -> None:
         "cnpg.io/cluster": "map-postgis-west-recovery-20261002",
         "cnpg.io/instanceRole": "primary",
     }
-    native = manifest_resource(resources, "StatefulSet")
-    assert native["spec"]["replicas"] == 0
+    assert not [item for item in resources if item["kind"] == "StatefulSet"]

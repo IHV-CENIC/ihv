@@ -12,14 +12,15 @@ sensor readings, notes, and time-aware exploration.
 The active regional copies are `map-postgis-east-recovery-20261116` and
 `map-postgis-pacific-recovery-20261116`. Their
 [managed aliases](k8s/postgis-regional-recovery-20261116.yaml) retain the existing regional
-service names and TLS identities. The West writer remains on timeline 10. The
-[October 12 copies](k8s/postgis-regional-recovery-20261012.yaml) remain fenced and paused on
-retained claims after their timeline-9 histories diverged. The
-[original copies](k8s/postgis-regional-replicas.yaml) retain their earlier hold. Never route
-clients to retained copies or reuse their claims without a separate recovery task. Protected
-logical exports and native restores preserve both histories. The guarded history repair
-restores missing terminal Dagster records and raw sensor rows while preserving newer writer
-records. See the
+service names and TLS identities. The West writer remains on timeline 10. On December 18 we
+archived the six claims of the October 12 copies and of the old West replica `map-postgis-west`
+to West S3. We then deleted those Clusters. See the
+[retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
+The original East and Pacific claims and the native `map-postgis-data` claim stay retained
+without a database. Never route clients to retained claims or reuse them without a separate
+recovery task. Protected logical exports and native restores preserve both histories. The
+guarded history repair restores missing terminal Dagster records and raw sensor rows while
+preserving newer writer records. See the
 [recovery record](../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
 
 The [retained-address Services](k8s/postgis-regional-retained-addresses-20261116.yaml) preserve
@@ -2551,9 +2552,10 @@ The live Kubernetes stack is [k8s/postgis-pgstac.yaml](k8s/postgis-pgstac.yaml).
 `map-postgis-credentials` owner Secret from a password held outside the repository first. Then
 run the read-role reconciler: it creates runtime-only QGIS and pgSTAC credentials when absent,
 keeps existing credentials unchanged, grants QGIS only `SELECT` on `gis`, and grants the API
-the pgSTAC built-in `pgstac_read` role. The manifest stores PostGIS data on a `rook-ceph-block`
-PVC, runs the pgSTAC migration as a Job, and exposes stac-fastapi through the `map-stac-api`
-ClusterIP Service using the dedicated pgSTAC read credential.
+the pgSTAC built-in `pgstac_read` role. The manifest routes the `map-postgis` Service to the
+CNPG writer and runs the pgSTAC migration as a Job. It exposes stac-fastapi through the
+`map-stac-api` ClusterIP Service with the dedicated pgSTAC read credential. It also keeps the
+`map-postgis-data` claim of the native StatefulSet, which retired on December 18.
 
 These scaffold commands are for new installs. Existing migration Job templates are immutable.
 Production upgrades require verified backup, guarded migration, and coordinated API acceptance.

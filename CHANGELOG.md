@@ -17,6 +17,16 @@
   its PLY in `ply`. The `file` of each row stays the same, so the map keeps the published PLY
   path. A node test requires both formats for every row.
   [Record](tmp/tasks/splat/viewer-spz-default-1218/README.md)
+- The 7 drifted consumers of the node exclusion registry now match it or are gone. We applied
+  the valkey StatefulSet, and its 1 Pod restarted. We deleted the native `map-postgis`
+  StatefulSet and the 5 old map Clusters. Three of them owned 6 claims with 47 GB of database
+  files. Before their delete, each claim went to West S3 as an `age` archive. The archive Job
+  then read each archive back with a one-time key and matched its hashes and entry count. A
+  second Job opened each archive with our recovery identity and matched the same values. The
+  repository drops the 3 retired manifest files, the StatefulSet, their tests, and their 4
+  registry targets. We also deleted the old review ConfigMap
+  `ihv-cluster-node-review-registry-gzip`.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 - The **Splat parameters** column of the Splat viewer catalog shows a short name for each row,
   such as `Full set · hole fill · cap 1 m`. The full parameter text shows on hover and in the
   details panel. A new `name` field holds the short text, and rows without it show their

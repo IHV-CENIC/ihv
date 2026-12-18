@@ -1,14 +1,16 @@
 """Keep recovery replicas on new claims while preserving writer and client identity."""
 
-import copy
 from pathlib import Path
 
+from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 
 
 ROOT = Path("map/k8s")
-# service-01 hit ENFILE ("too many open files in system") from December 15, 2026.
-HELD_EAST_HOST = "service-01.nrp.mghpcc.org"
+REGIONS = {
+    "east": ("us-east", "rook-ceph-block-east"),
+    "pacific": ("pacific", "rook-ceph-block-pacific"),
+}
 
 
 def _host_terms(affinity):
@@ -22,51 +24,45 @@ def _host_terms(affinity):
     ]
 
 
-def _without_held_east_host(affinity):
-    """Return a copy of an affinity without the held East host in its In lists."""
-    result = copy.deepcopy(affinity)
-    for expression in _host_terms(result):
-        hosts = expression["values"]
-        expression["values"] = [host for host in hosts if host != HELD_EAST_HOST]
-    return result
+def _copies():
+    """Return the November 16 copies by their storage region."""
+    documents = manifest_documents(ROOT / "postgis-regional-recovery-20261116.yaml")
+    assert len(documents) == 2
+    return {item["metadata"]["labels"]["ihv-storage-region"]: item for item in documents}
 
 
 def test_recovery_uses_independent_claims_and_the_current_writer():
-    """A replacement follows the current writer without reusing a divergent claim."""
-    old = manifest_documents(ROOT / "postgis-regional-recovery-20261012.yaml")
-    new = manifest_documents(ROOT / "postgis-regional-recovery-20261116.yaml")
+    """A replacement follows the current writer on fresh claims in its own region."""
+    copies = _copies()
     writer = manifest_resource(
         manifest_documents(ROOT / "postgis-west-recovery-20261002.yaml"), "Cluster"
     )
-    assert len(new) == 2
-    for retained, replacement in zip(old, new):
-        region = retained["metadata"]["labels"]["ihv-storage-region"]
+    assert set(copies) == set(REGIONS)
+    for region, replacement in copies.items():
+        node_region, storage_class = REGIONS[region]
         assert replacement["metadata"]["name"] == f"map-postgis-{region}-recovery-20261116"
-        assert replacement["metadata"]["name"] != retained["metadata"]["name"]
-        assert retained["metadata"]["annotations"]["cnpg.io/reconciliationLoop"] == "disabled"
+        assert replacement["metadata"]["namespace"] == "ihv-cenic"
         assert "annotations" not in replacement["metadata"]
         spec = replacement["spec"]
         assert "volumeName" not in spec["storage"]
         assert "dataSource" not in spec["storage"]
-        assert (
-            spec["bootstrap"]["pg_basebackup"]["source"]
-            == "map-postgis-west-recovery-20261002"
-        )
+        assert spec["storage"]["storageClass"] == storage_class
+        assert spec["walStorage"]["storageClass"] == storage_class
+        assert spec["affinity"]["nodeSelector"]["topology.kubernetes.io/region"] == node_region
+        assert not spec["affinity"].get("tolerations")
+        assert spec["bootstrap"]["pg_basebackup"] == {
+            "source": "map-postgis-west-recovery-20261002",
+            "database": "ihv-cenic",
+            "owner": "ihv-cenic",
+            "secret": {"name": "map-postgis-regional-app"},
+        }
         assert spec["replica"] == {
             "primary": "map-postgis-west-recovery-20261002",
             "source": "map-postgis-west-recovery-20261002",
         }
-        for field in ("certificates", "resources", "storage", "walStorage", "postgresql"):
-            assert spec[field] == retained["spec"][field]
-        expected_affinity = retained["spec"]["affinity"]
-        if region == "east":
-            expected_affinity = _without_held_east_host(expected_affinity)
-        assert spec["affinity"] == expected_affinity
-        # A replacement keeps the retained image until it moves to the writer's archive image.
-        assert spec["imageName"] in {
-            retained["spec"]["imageName"],
-            writer["spec"]["imageName"],
-        }
+        # A replacement keeps the upstream image until it moves to the writer's archive image.
+        if spec["imageName"] != writer["spec"]["imageName"]:
+            assert_pinned(spec["imageName"], "postgis/postgis", r"18-3\.6-alpine")
         assert spec["instances"] == 1
         assert spec["enablePDB"] is True
         aliases = spec["managed"]["services"]["additional"]
@@ -80,7 +76,34 @@ def test_recovery_uses_independent_claims_and_the_current_writer():
                     source["connectionParameters"]["host"]
                     == f"map-postgis-{peer_region}-rw.ihv-cenic.svc"
                 )
-            assert source["connectionParameters"]["sslmode"] == "verify-full"
+
+
+def test_copies_keep_regional_identity_and_stream_without_a_synchronous_dependency():
+    """Preserve TLS and replication identity, and bound the WAL that a slot can hold."""
+    copies = _copies()
+    for region, replacement in copies.items():
+        spec = replacement["spec"]
+        assert spec["certificates"] == {
+            "serverTLSSecret": f"map-postgis-{region}-regional-server",
+            "serverCASecret": f"map-postgis-{region}-regional-server",
+            "clientCASecret": "map-postgis-native-replication",
+            "replicationTLSSecret": "map-postgis-native-replication",
+        }
+        parameters = spec["postgresql"]["parameters"]
+        assert "synchronous_standby_names" not in parameters
+        assert parameters["max_slot_wal_keep_size"] == "4GB"
+        for source in spec["externalClusters"]:
+            connection = source["connectionParameters"]
+            assert connection["sslmode"] == "verify-full"
+            assert connection["user"] == "streaming_replica"
+            assert connection["application_name"] == f"map-postgis-{region}"
+            assert "slotName" not in source
+            assert source["sslRootCert"] == {"name": "map-postgis-native-ca", "key": "tls.crt"}
+    east, pacific = copies["east"]["spec"], copies["pacific"]["spec"]
+    for field in ("resources", "postgresql"):
+        assert east[field] == pacific[field], field
+    for field in ("storage", "walStorage"):
+        assert east[field]["size"] == pacific[field]["size"], field
 
 
 def test_east_copy_avoids_the_host_whose_file_table_is_full():

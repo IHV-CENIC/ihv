@@ -8,11 +8,6 @@ import time
 
 import pytest
 
-from tests.support.k8s_manifest_support import (
-    manifest_documents,
-    manifest_resource,
-    pod_spec_of,
-)
 
 MAP = Path(__file__).resolve().parents[3] / "map"
 PACKAGED_GUARD = MAP / "postgres/writer_guard"
@@ -135,32 +130,3 @@ def test_invalid_fence_configuration_never_starts_postgres(guard, path):
     )
     assert result.returncode != 0
     assert not (root / "entrypoint-record").exists()
-
-
-def test_guard_is_mounted_on_the_native_writer_with_a_persistent_fence():
-    """Keep the marker on the data claim but outside replicated PostgreSQL contents."""
-    objects = manifest_documents(MAP / "k8s/postgis-pgstac.yaml")
-    pod = pod_spec_of(manifest_resource(objects, "StatefulSet"))
-    writer = next(c for c in pod["containers"] if c["name"] == "postgis")
-    assert writer["command"] == ["sh", "/writer-guard/start.sh"]
-    env = {e["name"]: e["value"] for e in writer["env"]}
-    fence = Path(env["IHV_WRITER_FENCE_PATH"])
-    assert fence.parent == Path(env["PGDATA"]).parent
-    assert not fence.is_relative_to(env["PGDATA"])
-    volume = next(v for v in pod["volumes"] if v["name"] == "writer-guard")
-    assert volume["emptyDir"]["sizeLimit"] == "1Mi"
-    installer = next(c for c in pod["initContainers"] if c["name"] == "install-writer-guard")
-    assert "ihv-operations@sha256:" in installer["image"]
-    assert installer["command"] == [
-        "cp",
-        "/opt/ihv/postgis-writer-guard/common.sh",
-        "/opt/ihv/postgis-writer-guard/probe.sh",
-        "/opt/ihv/postgis-writer-guard/start.sh",
-        "/writer-guard/",
-    ]
-    for mode in ["readiness", "liveness"]:
-        assert writer[mode + "Probe"]["exec"]["command"] == [
-            "sh",
-            "/writer-guard/probe.sh",
-            mode,
-        ]

@@ -137,22 +137,20 @@ done.
   - [WAIT] Review the 14 records kept on December 11. Each one still had a fault or did not
     meet the release rule. [December 11 review](tmp/tasks/dev/node-review-1211/README.md) Wait:
     their review date, December 18.
-  - [WAIT] Review the 18 records due January 2. Their workloads have no copy that runs without
-    side effects.
+  - [WAIT] Review the 16 records due January 2. Their workloads have no copy that runs without
+    side effects. The `gp-engine.usd.edu` record left the registry on December 18 with its only
+    consumer, the native `map-postgis` StatefulSet.
     [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md#registry-result)
     Wait: their review date, January 2.
-  - [WAIT] Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five
-    CNPG Cluster consumers at their next coordinated restart. An affinity change restarts their
-    instances. On December 3 an affinity-only patch added the exclusion to the four CronJobs
-    that lacked it. The `map-postgis` StatefulSet has zero replicas, so its repository template
-    went live at 04:34 UTC with the exclusion and the `b1629f33` TLS sidecar. Watch that
-    sidecar at its first scale-up.
-    [Drift review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/postgis-drift-1203/README.md) At
-    18:45 UTC on December 7 the West writer `map-postgis-west-recovery-20261002` took the
-    exclusion at its restart onto the archive image. The other live CNPG Clusters do not have
-    it yet.
-    [Rollout](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-map-postgis-1207/README.md#writer-rollout-on-the-archive-image)
-    Wait: the next coordinated restart of each other CNPG Cluster consumer.
+  - [x] Apply the December 2 `gdc-mren-dtn.scidmz.northwestern.edu` exclusion to the five CNPG
+        Cluster consumers at their next coordinated restart. Done December 18. The West writer
+        took the exclusion at its restart at 18:45 UTC on December 7. The live database
+        Clusters took the list on December 17. On December 18 we deleted the five old map
+        Clusters and the native `map-postgis` StatefulSet. We archived the six claims of three
+        of those Clusters to S3 first.
+        [Drift review](tmp/tasks/dev/node-review-1202-Kp3sWq8z/postgis-drift-1203/README.md)
+        [Rollout](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-map-postgis-1207/README.md#writer-rollout-on-the-archive-image)
+        [Retirement](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
   - [SKIP] Keep the Chase CI 01, Haosu-21, and Haosu-22 GPU holds while taints or GPU capacity
     block the original workload checks. At 22:34 UTC on December 3, all three still had the
     `nautilus.io/issue` taint, and Haosu-22 also had a `self-node-remediation` taint. At 07:45
@@ -248,8 +246,7 @@ done.
   PostGIS West began archiving on December 7. Wait: the remaining subtasks.
   - [WAIT] Move the Map PostGIS regional recovery clusters to `ihv-map-postgis:18.6-ihv.1` at
     their next coordinated restart. The active East replica has the image. Apply it to Pacific
-    and any retained replica when it returns to service. Wait: a coordinated restart of one of
-    those replicas.
+    at its next coordinated restart. Wait: a coordinated restart of the Pacific replica.
   - [WAIT] Delete the drill cluster `thingsboard-wal-drill-east` in `nrp-thingsboard` and its
     claims `thingsboard-wal-drill-east-1` (25 GiB) and `thingsboard-wal-drill-east-1-wal` (5
     GiB) on `rook-ceph-block-east`. The drill passed on December 7 and is hibernated. Wait: our
@@ -357,14 +354,38 @@ done.
       since 18:46 UTC. The first report found 7 of 57 consumers that differ from the list.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17)
 
-- [WAIT] Make the 7 drifted consumers match the node exclusion list, or take them out of the
-  registry targets, before the weekly report on Monday December 21 at 16:00 UTC. Each report
-  fails until then.
-  [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17) Wait: our
-  choice for the valkey StatefulSet and for the 4 superseded map database files.
-  - An apply of `thingsboard-native-valkey-v3` restarts its 1 Pod.
-  - An apply of a failed Cluster can start an old instance again. A delete of a Cluster removes
-    its claims and volumes, and needs our OK for each object.
+- [x] Make the 7 drifted consumers match the node exclusion list, or take them out of the
+      registry targets, before the weekly report on Monday December 21 at 16:00 UTC. Done
+      December 18. We applied `thingsboard-native-valkey-v3` at 00:34 UTC, and its 1 Pod
+      restarted. We deleted the 6 old map database objects and took their 4 files out of the
+      registry targets. The claims of 3 deleted Clusters went to S3 before their delete.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+
+- [ ] Delete Certificate `map-postgis-west-regional-server` and its Secret in `ihv-cenic`,
+      after our OK for each object. Only the old West replica `map-postgis-west` used them.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+
+- [ ] Remove the `map-postgis-west` entry from the `externalClusters` of the West writer and of
+      the two November 16 copies. Its Service left with that Cluster on December 18, and no
+      Cluster uses the entry as a source. Apply each change at a coordinated database restart,
+      unless a server dry run shows no Pod change.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+
+- [ ] Remove the native writer guard, the native TLS reload code, and the suspended CronJobs
+      `map-postgis-restart` and `map-postgis-native-reload-health`. They served only the native
+      `map-postgis` StatefulSet, which retired on December 18. Update the CronJob monitoring
+      inventory in the same change.
+
+- [ ] Abort the unfinished S3 upload of the first East archive run, after our OK for that
+      object. It holds 1,744,830,464 bytes with stamp `20261218T005704Z`. The retry archive of
+      the same claims passed its readback.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+
+- [ ] Choose the next step for the 5 claims that stay without a database: `map-postgis-data`,
+      `map-postgis-east-1`, `map-postgis-east-1-wal`, `map-postgis-pacific-1`, and
+      `map-postgis-pacific-1-wal`. Each delete needs our OK for that claim, after an S3 archive
+      that passed its readback.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
 - [ ] Make the live drift report stricter. Limit each Role rule to the names in the index.
       Check the live objects of the Helm values files. Report the other consumers when one read
@@ -372,10 +393,10 @@ done.
       profile when two lists in one object both drift.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17)
 
-- [ ] Delete ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`, after our
+- [x] Delete ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`, after our
       OK for that object. Since December 17, the weekly node review reads
       `ihv-node-exclusions`, and no object in the namespace or the repository names the old
-      ConfigMap.
+      ConfigMap. Done December 18 at 00:34 UTC.
 
 - [x] Find why Dagster GraphQL answers HTTP 500 after a map database switchover. The run Pod
       health checks at 16:30 and 17:32 UTC on December 17 failed after the two switchovers, and

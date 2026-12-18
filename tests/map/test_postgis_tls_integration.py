@@ -6,33 +6,8 @@ import yaml
 
 from tests.support.k8s_manifest_support import (
     manifest_documents,
-    manifest_resource,
     pod_spec_of,
 )
-
-
-def test_reload_failure_does_not_gate_primary_or_mount_private_ca():
-    """The reload sidecar has no probes or data mount, and the CA volume holds only tls.crt."""
-    documents = manifest_documents(Path("map/k8s/postgis-pgstac.yaml"))
-    source = manifest_resource(documents, "StatefulSet")
-    spec = pod_spec_of(source)
-    containers = {c["name"]: c for c in spec["containers"]}
-    reload = containers["tls-reload"]
-    assert not {"readinessProbe", "livenessProbe", "startupProbe"} & reload.keys()
-    assert containers["postgis"]["readinessProbe"]["exec"]["command"] == [
-        "sh",
-        "/writer-guard/probe.sh",
-        "readiness",
-    ]
-    assert "max_slot_wal_keep_size=4GB" in containers["postgis"]["args"]
-    assert "wal_keep_size=2GB" in containers["postgis"]["args"]
-    volumes = {v["name"]: v for v in spec["volumes"]}
-    assert volumes["postgis-data"]["persistentVolumeClaim"]["claimName"] == "map-postgis-data"
-    assert volumes["tls-ca"]["secret"]["items"] == [{"key": "tls.crt", "path": "tls.crt"}]
-    assert volumes["tls-server"]["secret"]["defaultMode"] == 0o440
-    assert spec["securityContext"]["fsGroup"] == 70
-    assert reload["securityContext"]["runAsUser"] == 70
-    assert all(m["name"] != "postgis-data" for m in reload["volumeMounts"])
 
 
 def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_dependency():
