@@ -17,8 +17,7 @@ archived the six claims of the October 12 copies and of the old West replica `ma
 to West S3. We then deleted those Clusters. See the
 [retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
 We also archived the native `map-postgis-data` claim and the original East and Pacific claims
-to West S3. We deleted the native claim and the East pair after their archives passed both
-checks, and the Pacific pair waits for its archive. See the
+to West S3. We deleted all 5 claims after their archives passed both checks. See the
 [claim record](../tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18).
 Never route clients to a retained claim or reuse one without a separate recovery task.
 Protected logical exports and native restores preserve both histories. The guarded history

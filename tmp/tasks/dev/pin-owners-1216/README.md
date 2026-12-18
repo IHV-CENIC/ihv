@@ -456,6 +456,8 @@ That run used the same Job with the name suffix `-pacific` and `PREFIX` set to t
 folder. Its results are in
 [`recovery-checks.jsonl`](claim-archive/recovery-checks.jsonl). The first try of this check
 started at 03:06. Its node went NotReady at about 03:44, and the Pod was evicted with no log.
+At 17:18:24 UTC on December 18, a peer session asked us to delete that Failed Job, UID
+`0359eb57`. We saved its YAML and deleted it.
 
 From about 02:58 to 03:06, the NRP API refused each write with
 `etcdserver: mvcc: database space exceeded`. Reads and the running Pods continued.
@@ -483,7 +485,8 @@ The `ihv-cenic` drift Role no longer reads StatefulSets.
 At 06:43 we published the index again from commit `ce094677a` and applied the narrower Role.
 Diagnostic Job `ihv-node-review-diagnostic-20261218-0640` then checked 51 consumers and found
 no drift and no missing object. Its deadline check exited 1 for the 14 records due December 18,
-which the node review item in `TODO.md` tracks.
+which the node review item in `TODO.md` tracks. At 17:18:24 UTC, a peer session asked us to
+delete that Failed Job, UID `91aabe6e`. We saved its YAML and deleted it.
 
 Certificate `map-postgis-west-regional-server` and its Secret stay live until we approve their
 delete. Only the deleted `map-postgis-west` Cluster used them. On December 18 we chose to keep
@@ -544,3 +547,24 @@ copies, because their names have `-recovery-20261116`. The rule now matches each
 CNPG Cluster named `map-postgis-<region>-recovery-<date>`, so it covers the 8 live database
 claims and the retained West pair `map-postgis-west-recovery-20261002-2`. Each live claim had at
 least 70% free space, so the new rule did not fire. We applied it at 16:56:46 UTC.
+
+### Pacific pair
+
+The Pacific Job ran on `dtn-gpu2.kreonet.net` and finished at about 20:25 UTC. The data claim
+took 14,042 s to upload, and the WAL claim took 2,652 s. All 5 readback checks passed for each
+claim.
+
+| Claim | UID | Entries | File bytes | Object bytes | Object SHA-256 | Stamp |
+| --- | --- | --- | --- | --- | --- | --- |
+| `map-postgis-pacific-1` | `e465c63c` | 2,498 | 12,307,657,692 | 12,311,953,882 | `cf0ce546a6b5` | `20261218T154324Z` |
+| `map-postgis-pacific-1-wal` | `b4165615` | 284 | 2,382,365,316 | 2,383,095,626 | `2b83834949ca` | `20261218T154324Z` |
+
+At 21:04 UTC, a copy of the recovery check Job started with the name suffix
+`-retained-pacific` and `PREFIX` set to the `map-postgis-pacific/` folder. It passed 2 of 2
+objects in 142 s.
+
+We saved the Job logs. At 21:08:26 UTC we deleted the archive Job, this check Job, and the two
+finished check Jobs of the October 12 archives, with the suffixes `-r2` and `-pacific`. Then
+no Pod used the 2 claims. We deleted them at 21:08:42 UTC. All 5 claims are now gone. The
+Pacific copy `map-postgis-pacific-recovery-20261116` stayed in recovery and streamed from the
+West writer with 0 s of replay lag.

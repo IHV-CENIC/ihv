@@ -8,8 +8,10 @@ canonical `map-postgis` Service selects the West writer. On December 18 we archi
 of the October 12 copies and of the old West replica `map-postgis-west` to S3, and deleted
 those Clusters. See the
 [retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
-The original Pacific claim pair waits for its archive before its delete. The legacy client
-quarantine selects no Pod, and its delete waits for our OK. See the
+We also archived the native claim and the original East and Pacific claims, and deleted them
+after their archives passed both checks. See the
+[claim record](../tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18).
+The legacy client quarantine selects no Pod, and its delete waits for our OK. See the
 [November 16 record](../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md) for native
 history, streaming and metric qualification. The
 [October cutover](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-postgis-controlled-cutover.md)

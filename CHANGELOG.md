@@ -84,12 +84,12 @@
   gone, because the global digest rule covers them. That rule now also sees an image after a
   YAML anchor name, and two code references are on one line, so `image_pins` sees them.
   [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
-- West S3 holds encrypted archives of the 5 map claims that no database owned, and we deleted 3
-  of them: `map-postgis-data` and the original East pair. Each archive passed its readback
-  check and a second check with our recovery identity before its delete. The Pacific pair waits
-  for its archive. `map/k8s/postgis-pgstac.yaml` no longer defines `map-postgis-data`. We also
-  aborted the unfinished upload of the first East archive run. The disk alert of the map
-  database now covers the claims of the live East and Pacific copies, which it missed before.
+- West S3 holds encrypted archives of the 5 map claims that no database owned, and we deleted
+  all 5: `map-postgis-data` and the original East and Pacific pairs. Each archive passed its
+  readback check and a second check with our recovery identity before its delete.
+  `map/k8s/postgis-pgstac.yaml` no longer defines `map-postgis-data`. We also aborted the
+  unfinished upload of the first East archive run. The disk alert of the map database now
+  covers the claims of the live East and Pacific copies, which it missed before.
   [Record](tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18)
 - The flight-path hole repair cohort is the published P July 24 drone splat. Splat run
   `9c3387ee` published its PLY after the requeued report, and the public receipt verifies. The

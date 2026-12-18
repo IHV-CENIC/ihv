@@ -440,16 +440,13 @@ done.
       prefix has no unfinished upload now.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18)
 
-<!-- working-on: Archive the 5 claims that stay without a database -->
-
-- [/] Archive the 5 claims that stay without a database to West S3, then delete each claim
-  after our OK for that claim: `map-postgis-data`, `map-postgis-east-1`,
-  `map-postgis-east-1-wal`, `map-postgis-pacific-1`, and `map-postgis-pacific-1-wal`. On
-  December 18 we gave the OK for all 5, each after its archive passes the readback check and
-  the recovery identity check. The native claim and the East pair passed both checks, and we
-  deleted them at 16:54 and 16:55 UTC. Next: the Pacific archive, its recovery identity check,
-  and the delete of the Pacific pair.
-  [Record](tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18)
+- [x] Archive the 5 claims that stay without a database to West S3, then delete each claim
+      after our OK for that claim: `map-postgis-data`, `map-postgis-east-1`,
+      `map-postgis-east-1-wal`, `map-postgis-pacific-1`, and `map-postgis-pacific-1-wal`. Done
+      December 18: each archive passed the readback check and the recovery identity check. We
+      deleted the native claim and the East pair at 16:54 and 16:55 UTC, and the Pacific pair
+      at 21:08 UTC.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18)
 
 - [x] Make the live drift report stricter. Done December 18: the report checks the live objects
       that each Helm values file names, and it reads TOML lists in ConfigMap text. It names a
