@@ -55,16 +55,10 @@ if True:
 
 
 @pytest.fixture
-def source_repo(tmp_path, monkeypatch):
+def source_repo(tmp_path, monkeypatch, git_repository):
     """Keep all source and Git index changes inside an isolated repository."""
-    for name in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"):
-        monkeypatch.delenv(name, raising=False)
-    root = tmp_path / "repo"
-    root.mkdir()
-    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    root = git_repository(tmp_path / "repo", {"app.py": SOURCE})
     path = root / "app.py"
-    path.write_text(SOURCE)
-    subprocess.run(["git", "-C", str(root), "add", "app.py"], check=True)
     monkeypatch.setattr(families, "ROOT", root)
     return root, path
 

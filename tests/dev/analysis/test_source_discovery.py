@@ -8,15 +8,13 @@ import sys
 import pytest
 
 from dev.analysis import scan_forwarder_callers
+from tests.support.git_repository_support import GitRepository
 
 
 @pytest.fixture
-def source_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def source_repo(tmp_path: Path, git_repository: GitRepository) -> Path:
     """Stage source, test, vendor, and deleted entries in a private Git index."""
 
-    for name in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"):
-        monkeypatch.delenv(name, raising=False)
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     files = {
         "app.py": "def _unused():\n    return target()\n\ndef _used():\n    return target()\n",
         "tests/test_app.py": "from app import _used\n_used()\n",
@@ -25,11 +23,7 @@ def source_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         ".venv/venv.py": "def _venv_only():\n    return target()\n",
         "deleted.py": "pass\n",
     }
-    for name, source in files.items():
-        path = tmp_path / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(source, encoding="utf-8")
-    subprocess.run(["git", "-C", str(tmp_path), "add", "-f", "."], check=True)
+    git_repository(tmp_path, files)
     (tmp_path / "deleted.py").unlink()
     return tmp_path
 

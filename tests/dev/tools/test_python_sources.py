@@ -8,16 +8,14 @@ import sys
 import pytest
 
 from dev.tools.python_sources import tracked_python_paths, tracked_source_paths
+from tests.support.git_repository_support import GitRepository
 
 
 def test_source_discovery_preserves_filters_order_and_missing_policy(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, git_repository: GitRepository
 ) -> None:
     """Keep first-party paths in order and exclude marked third-party files."""
 
-    for name in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"):
-        monkeypatch.delenv(name, raising=False)
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     names = [
         "a space.py",
         "b\nline.py",
@@ -34,14 +32,11 @@ def test_source_discovery_preserves_filters_order_and_missing_policy(
         "tools/run.sh",
         "tmp/skip.sh",
     ]
-    for name in names:
-        path = tmp_path / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("pass\n", encoding="utf-8")
-    (tmp_path / ".gitattributes").write_text(
-        "/pkg/upstream.py ihv-lint-exclude\n", encoding="utf-8"
+    git_repository(
+        tmp_path,
+        {name: "pass\n" for name in names}
+        | {".gitattributes": "/pkg/upstream.py ihv-lint-exclude\n"},
     )
-    subprocess.run(["git", "-C", str(tmp_path), "add", "."], check=True)
     (tmp_path / "deleted.py").unlink()
     (tmp_path / "untracked.py").write_text("pass\n", encoding="utf-8")
 

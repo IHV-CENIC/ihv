@@ -10,18 +10,13 @@ from dev.checks import check_mypy
 from tests.support.shell_script_test_support import write_executable
 
 
-def test_mypy_checks_sources_and_propagates_failure(tmp_path, monkeypatch) -> None:
+def test_mypy_checks_sources_and_propagates_failure(
+    tmp_path, monkeypatch, git_repository
+) -> None:
     """A tracked source cannot disappear from the gate because of its subsystem."""
 
-    for name in ("GIT_INDEX_FILE", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"):
-        monkeypatch.delenv(name, raising=False)
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     paths = ["app.py", "map/worker.py", "tests/test_app.py", "reference/vendor.py"]
-    for name in paths:
-        path = tmp_path / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("pass\n", encoding="utf-8")
-    subprocess.run(["git", "-C", str(tmp_path), "add", "."], check=True)
+    git_repository(tmp_path, {name: "pass\n" for name in paths})
     monkeypatch.setattr(check_mypy, "_REPO_ROOT", tmp_path)
     real_run = subprocess.run
     calls = []

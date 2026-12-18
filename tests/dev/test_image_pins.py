@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
 
 from dev.tools import image_pins
+from tests.support.git_repository_support import GitRepository
 
 OURS = image_pins.OUR_REGISTRY + "ihv-operations"
 A, B, C = ("sha256:" + letter * 64 for letter in "abc")
@@ -16,23 +16,15 @@ A, B, C = ("sha256:" + letter * 64 for letter in "abc")
 TRIAL = "vision/k8s/sam3-i360-p-20260724-dense.yaml"
 
 
-def _repo(tmp_path: Path, files: dict[str, str]) -> Path:
-    """Write ``files`` under ``tmp_path`` and add them to a new Git index."""
-    for path, text in files.items():
-        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / path).write_text(text, encoding="utf-8")
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
-    return tmp_path
-
-
 def _text(root: Path, path: str) -> str:
     return (root / path).read_text(encoding="utf-8")
 
 
-def test_update_pins_one_tag_in_every_spelling_and_keeps_other_tags(tmp_path: Path) -> None:
+def test_update_pins_one_tag_in_every_spelling_and_keeps_other_tags(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
     """A digest refresh reaches digest, tag-only, and code spellings, and skips records."""
-    root = _repo(
+    root = git_repository(
         tmp_path,
         {
             "a.yaml": f"image: docker.io/rclone/rclone:1.75.0@{A}\n",
@@ -59,9 +51,11 @@ def test_update_pins_one_tag_in_every_spelling_and_keeps_other_tags(tmp_path: Pa
     assert _text(root, TRIAL) == "image: rclone/rclone:1.75.0\n"
 
 
-def test_update_from_a_tag_moves_every_reference_to_the_new_version(tmp_path: Path) -> None:
+def test_update_from_a_tag_moves_every_reference_to_the_new_version(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
     """``--from name:tag`` replaces that version, digest or not, with the new reference."""
-    root = _repo(
+    root = git_repository(
         tmp_path,
         {
             "a.yaml": f"image: docker.io/library/python:3.14.7-slim@{A}\n",
@@ -78,9 +72,11 @@ def test_update_from_a_tag_moves_every_reference_to_the_new_version(tmp_path: Pa
     assert _text(root, "b.yaml") == f"image: python:3.14.8-slim@{C}\n"
 
 
-def test_update_from_one_digest_keeps_the_other_builds(tmp_path: Path) -> None:
+def test_update_from_one_digest_keeps_the_other_builds(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
     """``--from name@digest`` moves only that build. Without it, every build moves."""
-    root = _repo(
+    root = git_repository(
         tmp_path, {"a.yaml": f"image: {OURS}@{A}\n", "b.yaml": f"image: {OURS}@{B}\n"}
     )
 
@@ -94,9 +90,11 @@ def test_update_from_one_digest_keeps_the_other_builds(tmp_path: Path) -> None:
     assert _text(root, "a.yaml") == _text(root, "b.yaml") == f"image: {OURS}@{A}\n"
 
 
-def test_update_reads_a_shell_default_after_colon_dash(tmp_path: Path) -> None:
+def test_update_reads_a_shell_default_after_colon_dash(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
     """A ``${NAME:-image}`` default is a reference, with a digest or with only a tag."""
-    root = _repo(
+    root = git_repository(
         tmp_path,
         {
             "a.sh": f'IMAGE="${{IMAGE:-{OURS}@{A}}}"\n',
@@ -116,9 +114,9 @@ def test_update_reads_a_shell_default_after_colon_dash(tmp_path: Path) -> None:
     )
 
 
-def test_update_dry_run_writes_nothing(tmp_path: Path) -> None:
+def test_update_dry_run_writes_nothing(tmp_path: Path, git_repository: GitRepository) -> None:
     """With ``write=False`` the changes come back and each file stays the same."""
-    root = _repo(tmp_path, {"a.yaml": f"image: {OURS}@{A}\n"})
+    root = git_repository(tmp_path, {"a.yaml": f"image: {OURS}@{A}\n"})
 
     changes = image_pins.update(f"{OURS}@{B}", root=root, write=False)
 
@@ -128,10 +126,10 @@ def test_update_dry_run_writes_nothing(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("new", ["rclone/rclone:1.75.0", f"rclone/rclone:1.75.0@{A[:20]}"])
 def test_update_refuses_a_new_reference_without_a_full_digest(
-    tmp_path: Path, new: str
+    tmp_path: Path, new: str, git_repository: GitRepository
 ) -> None:
     """A tag or a short digest cannot pin an image."""
-    root = _repo(tmp_path, {"a.yaml": "image: rclone/rclone:1.75.0\n"})
+    root = git_repository(tmp_path, {"a.yaml": "image: rclone/rclone:1.75.0\n"})
 
     with pytest.raises(ValueError):
         image_pins.update(new, root=root)
@@ -139,10 +137,13 @@ def test_update_refuses_a_new_reference_without_a_full_digest(
 
 
 def test_command_prints_each_change_and_exits_1_when_no_reference_matches(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    git_repository: GitRepository,
 ) -> None:
     """The command scans the repository root. A typing error in the name fails it."""
-    root = _repo(tmp_path, {"a.yaml": f"image: {OURS}@{A}\n"})
+    root = git_repository(tmp_path, {"a.yaml": f"image: {OURS}@{A}\n"})
     monkeypatch.setattr(image_pins, "REPOSITORY_ROOT", root)
 
     assert image_pins.main(["update", f"{OURS}@{B}", "--dry-run"]) == 0
@@ -153,9 +154,11 @@ def test_command_prints_each_change_and_exits_1_when_no_reference_matches(
     assert "0 references in 0 files." in capsys.readouterr().out
 
 
-def test_references_join_a_split_helm_image_into_one_reference(tmp_path: Path) -> None:
+def test_references_join_a_split_helm_image_into_one_reference(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
     """Helm values that split an image into keys give one reference at the ``tag`` line."""
-    root = _repo(
+    root = git_repository(
         tmp_path,
         {
             "bitnami.yaml": (
@@ -185,9 +188,11 @@ def test_references_join_a_split_helm_image_into_one_reference(tmp_path: Path) -
     assert [ref.path for ref in image_pins.unpinned(refs)] == ["chart.yaml"]
 
 
-def test_update_rewrites_the_tag_and_digest_keys_of_a_split_helm_image(tmp_path: Path) -> None:
+def test_update_rewrites_the_tag_and_digest_keys_of_a_split_helm_image(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
     """A split image keeps its keys, quotes, and comments, and its digest stays in its key."""
-    root = _repo(
+    root = git_repository(
         tmp_path,
         {
             "in-tag.yaml": (
@@ -241,9 +246,11 @@ def test_image_fields_read_the_image_after_a_yaml_anchor() -> None:
     assert image_pins.image_fields("job.yaml", text) == [(2, "python:3.14-slim")]
 
 
-def test_report_lists_drift_tag_spread_and_tag_only_references(tmp_path: Path) -> None:
+def test_report_lists_drift_tag_spread_and_tag_only_references(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
     """The report names each kind of finding with its files, and Docker Hub spellings join."""
-    root = _repo(
+    root = git_repository(
         tmp_path,
         {
             "a.yaml": f"image: {OURS}@{A}\n",

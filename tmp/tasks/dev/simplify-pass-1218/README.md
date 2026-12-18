@@ -140,8 +140,8 @@ the decision it needs.
 38. [ ] One tolerant state read and run-state record for the Mac agents. The landing, the push,
         and the watchdog each read state the same way, and the landing and the push build the
         same record.
-39. [ ] One temporary Git repository fixture in `tests/dev/`. Seven tests build one, and only
-        six clear the outer Git variables.
+39. [x] One temporary Git repository fixture in `tests/dev/` (slice 21). Seven tests build one,
+        and only six clear the outer Git variables.
 40. [ ] Checked S3 reads and uploads in the semantic launcher. Two modules read an optional
         JSON object, and two upload and then check the size.
 41. [ ] The Apogee UV device lookup. Two modules page through every device, although
@@ -550,3 +550,18 @@ the decision it needs.
   check, no owner-only check in the reader, and no refusal in the InfluxDB writer. The archive
   image and the Mac deploy stage the new module. The ChirpStack, PurpleAir, InfluxDB, and
   `common` tests went from 1372 to 1379.
+
+- Slice 21: seven `tests/dev/` modules each built a temporary Git repository. Six cleared four
+  Git variables first, and `test_image_pins.py` cleared none. A run of the image pin tests with
+  `GIT_INDEX_FILE` set wrote the temporary files `a.yaml` to `e.yaml` into that outer index,
+  and one test failed. Git sets that variable for hooks, and our commits from a private index
+  set it too. The four names also left out other repository variables, such as `GIT_PREFIX`.
+
+  `tests/support/git_repository_support.py` now clears each variable that
+  `git rev-parse --local-env-vars` names, and returns a factory that writes the files and
+  stages them with `git add -f`. The `git_repository` fixture in `tests/dev/conftest.py` gives
+  it to the seven modules. Under an outer `GIT_INDEX_FILE`, the 42 fixture tests now pass and
+  do not create the outer index. The two image pin tests that read our real repository read the
+  outer index, as Git directs. A new test sets an outer index and work tree and checks the
+  staged names. A probe that kept the outer variables failed it. The `tests/dev` tests went
+  from 375 to 376.
