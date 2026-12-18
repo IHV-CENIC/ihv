@@ -289,6 +289,10 @@ done.
       ready on `exp-19-10.sdsc.optiputer.net` at 17:47 UTC, and the preferred leaders came back
       with no KRaft election. It then used 0.38 cores, 9% throttled, and both Kafka alerts
       cleared. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md#move-on-december-18)
+      The other brokers kept the old revision of the `OnDelete` StatefulSet, so
+      `KubeStatefulSetUpdateNotRolledOut` fired. With our approval we restarted broker 1 at
+      21:42 UTC and broker 2 at 21:57 UTC. All 3 brokers run the new revision.
+      [Record](tmp/tasks/dev/kafka-roll-1218/README.md)
 
 - [x] Stop the `CPUThrottlingHigh` alert on `thingsboard-timescaledb-0`. The alert was on the
       `sql-readiness` sidecar, not on the database, which used 0.022 CPU on average for a week.
@@ -296,7 +300,18 @@ done.
       With our approval the probe calls `/usr/lib/postgresql/17/bin/psql` (13 ms) with a 200m
       request and a 240m limit. The database restarted from 17:50 to 17:55 UTC on December 18,
       and the bridge advanced with no gap.
-      [Record](tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md)
+      [Record](tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md) That change made the Pod
+      Burstable at 1.1 CPU, and `IHVPodCPUUnderutilized` fired. With our approval the database
+      went to 750m and the sidecar to 250m, each with equal requests and limits, so the Pod is
+      Guaranteed at one CPU again. SQL was down from 21:48 to 21:54 UTC, and the bridge found
+      no gap. [Record](tmp/tasks/dev/timescaledb-guaranteed-1218/README.md)
+
+- [ ] Check the ThingsBoard telemetry of 21:43 to 21:47 UTC on December 18 against its source,
+      and backfill a gap with the replay tools in `sensors/replay`. During the restart of Kafka
+      broker 1, NRP upgraded the node of broker 0. From 21:43:42 to 21:46:36 UTC only broker 2
+      was in sync, and Kafka rejected writes with `NotEnoughReplicasException`. The HTTP
+      transport refused 37 device requests, and core and the rule engine logged 17 more
+      rejections. [Logs](tmp/tasks/dev/kafka-roll-1218/README.md)
 
 - [WAIT] Keep our East Pods off `service-01.nrp.mghpcc.org` while it cannot start containers.
   Since December 15 runc fails there with `pipe2: too many open files in system`, and a test
