@@ -174,9 +174,9 @@ done.
     the support line, about 5 times the pixels, and at the same weight gives each horizon pixel
     about one fifth of the pull.
     [Target comparison](../tmp/tasks/splat/sky-target-compare-1218/README.md). On December 18
-    the held-out sweep chose option B at weight 0.05 (`b005`). Against the mean of three A
-    seeds, its sky opacity is 0.034 against 0.041, its sky outside the loss mask 0.022 against
-    0.037, and its protected skyline below half opacity 9.8% against 13.8%. The sky inside the
+    the held-out sweep chose option B at weight 0.05 (`b005`). Over three seeds each, against
+    A, its sky opacity is 0.034 against 0.041, its sky outside the loss mask 0.022 against
+    0.037, and its protected skyline below half opacity 10.1% against 13.8%. The sky inside the
     loss mask keeps more opacity, 0.100 against 0.064. B at 0.10 and higher cut the skyline.
     [Weight sweep](../tmp/tasks/splat/sky-weight-sweep-1218/README.md#results) The viewer lists
     `a005` and `b005`. A trainer Job builder that reads the profile's `job` section and makes
