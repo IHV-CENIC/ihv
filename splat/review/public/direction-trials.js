@@ -782,6 +782,40 @@ export const directionTrials = {
       Format: "SPZ version 3 · spherical harmonics degree 3",
     },
   },
+  pi360crossingjoinedaltgroundr8: {
+    bytes: 39135239,
+    label:
+      "i360 · both lane-crossing sections joined · leveled on the drone ground · 8 m reach · SPZ",
+    steps: "12,000",
+    size: "37.3",
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-18",
+    splatCreatedAt: "2026-12-18T02:03:38Z",
+    file: "data/experiments/pi360crossingjoinedaltgroundr8-bc1d3b16e0f8e59e49feb4f7bd9cf56682e6b1bd6bc3a0577e984f7e330e4209.spz",
+    parameters:
+      "i360 · the two reviewed sections · OpenSfM 0.3 m GPS prior with the drone ground altitude · similarity fit · cubic GPS bend fit · each section leveled on the drone ground · nearest-camera merge within 8 m",
+    publication: "experiment",
+    description:
+      "The two reviewed sections of the walk in one frame: 616.1 to 640.0 seconds and 664.2 to 676.0 seconds. In the drone model of the same day, the ground rises 4.8 m over the first section. It falls about 1 m over the second. The first join kept only half of that rise. OpenSfM puts every GPS prior at 2.0 m when it ignores the altitude. This join starts from an OpenSfM run with the drone ground altitude in each prior. Its held-out GPS error falls from 1.98 to 0.93 m. Then one tilt of about 5 degrees and one vertical shift level each section on the drone ground. The camera height above the ground then varies by 0.06 m in the first section and 0.05 m in the second. The 8 m reach removes 14,552 of 1,862,441 Gaussians, 0.8%.",
+    warning:
+      "Height correction of the joined row · compare the slope of each section with the first join",
+    cameraFrame: "pi360crossingjoined",
+    overview: {
+      p: [59.9, 10.4, 56.9],
+      target: [-0.15, 8.22, 1.95],
+    },
+    source: "i360",
+    generation: {
+      Poses:
+        "OpenSfM 0.3 m GPS prior with the drone ground altitude over 592 to 680 seconds · COLMAP model of each section",
+      "Sky mask": "DA3 Metric Large 0.50",
+      Training: "12,000 steps at 640 px for each section, splitting until step 6,000",
+      Merge:
+        "Similarity fit to the OpenSfM poses through the view rig · cubic GPS bend fit · one tilt and one shift for each section on the drone ground · nearest camera position in XY within 8 m",
+      Format: "SPZ version 3 · spherical harmonics degree 3",
+    },
+  },
   pi360crossing592v1da350: {
     bytes: 146713185,
     label: "i360 · walk after the lane crossing · DA3 0.50 · 640 px · 2k",

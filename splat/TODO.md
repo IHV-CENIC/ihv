@@ -159,7 +159,9 @@ done.
   - [ ] A training profile under `splat/configs`, with the scene slug from the capture identity
         and the variant. Give its trainer Job a scheduling wait apart from the run deadline.
         Set the sky loss `image_root` to the folder that `ns-train` reads, such as
-        `input/images_2` at downscale factor 2.
+        `input/images_2` at downscale factor 2. This profile needs the sky mask stage first.
+        The repo sky loss reads a `ready.json` mask overlay. The accepted i360 recipe used the
+        `SPLAT_SKY_ALPHA_*` masks of the flagged image `splat-trainer@35c23e76…`.
 
 - [WAIT] Promote verified drone and Insta360 settings into the shared ingestion workflow.
   Preserve source identity, effective parameters, artifact metadata, and checkpoint recovery.
@@ -167,16 +169,14 @@ done.
   [Reproduction recipes](RECIPES.md) Wait: the capture items below, our viewer reviews, and our
   approval of one public viewer variant.
 
-<!-- working-on: Expand the P July 24 lane-crossing i360 splat -->
-
-- [/] Expand the P July 24 lane-crossing i360 splat `pi360crossinggroundda3502k`, the best i360
-  splat so far and the best at sky removal. It trains 2,000 steps at 640 px on 36 positions
-  from 608 to 624 seconds of clip 001, with DA3 0.50 sky masks. First train two longer
-  schedules on the same views: 12,000 steps with splitting until step 2,000, and 12,000 steps
-  with splitting until step 6,000. Review both in the viewer next to the 2,000-step splat. Then
-  run the same recipe on the neighboring spans of the same walk, 592 to 608 seconds and 624 to
-  640 seconds at 4 fps, and join the sections. With splitting until step 2,000, 12,000 steps
-  keep 231,121 Gaussians and lower held-out LPIPS from 0.656 to 0.542,
+- [WAIT] Expand the P July 24 lane-crossing i360 splat `pi360crossinggroundda3502k`, the best
+  i360 splat so far and the best at sky removal. It trains 2,000 steps at 640 px on 36
+  positions from 608 to 624 seconds of clip 001, with DA3 0.50 sky masks. First train two
+  longer schedules on the same views: 12,000 steps with splitting until step 2,000, and 12,000
+  steps with splitting until step 6,000. Review both in the viewer next to the 2,000-step
+  splat. Then run the same recipe on the neighboring spans of the same walk, 592 to 608 seconds
+  and 624 to 640 seconds at 4 fps, and join the sections. With splitting until step 2,000,
+  12,000 steps keep 231,121 Gaussians and lower held-out LPIPS from 0.656 to 0.542,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda35012k)
   for review. With splitting until step 6,000, the splat has 627,563 Gaussians and LPIPS 0.489,
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossinggroundda350split6k12k)
@@ -208,14 +208,16 @@ done.
   from 1.60 to 0.64 m and from 1.57 to 0.26 m RMS. The joined splat has 1,843,610 Gaussians and
   a 32.6 m gap along the walk. It is
   [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingjoineddop03r8)
-  for review. Next: our review of the joined row. Then compare the section heights with the
-  drone splat of the same day. The camera rises 2.2 m over the first section and falls 1.0 m
-  over the second. That can be a slope of the ground or a vertical bend. No record links the
-  drone splat to geographic coordinates, and the claim has no ODM terrain model of July 24. So
-  the comparison first needs that link, for example through the December 4 transform of the
-  i360 ground splat into the drone frame.
+  for review. The drone model of the same day now links to the GPS with 0.50 m RMS. Its ground
+  rises 4.8 m over the first section, but that join rises only 2.2 m. OpenSfM puts every GPS
+  prior at 2.0 m when it ignores the altitude. A run with the drone ground altitude in each
+  prior halves the held-out GPS error, from 1.98 to 0.93 m. Then one tilt of about 5 degrees on
+  each section keeps its camera within 6 cm of one height above the ground. That join is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=pi360crossingjoinedaltgroundr8).
+  Wait: our review of the leveled join against the first join.
+  [Height record](../tmp/tasks/splat/p-crossing-heights-1217/README.md)
   [OpenSfM record](../tmp/tasks/splat/p-crossing-sfm-1217/README.md#result-of-the-merge)
-  [Release](../tmp/tasks/splat/viewer-release-1217-joined2/README.md)
+  [Release](../tmp/tasks/splat/viewer-release-1218-joinedground/README.md)
   [Record](../tmp/tasks/splat/p-crossing-expand-1215/README.md#result-of-crossing632v1)
 
 - [SKIP] Build a full-video splat for B North July 13 i360 clip 001. All 19 extraction batches

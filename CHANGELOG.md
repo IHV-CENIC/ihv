@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-18
+
+- The joined P July 24 i360 sections have a second row, `pi360crossingjoinedaltgroundr8`, with
+  heights from the drone ground. The drone model of the same day links to the GPS with 0.50 m
+  RMS. Its ground rises 4.8 m over the first section, but the first join rises only 2.2 m.
+  OpenSfM puts every GPS prior at 2.0 m when `use_altitude_tag` is off. A run with the drone
+  ground altitude in each prior halves the held-out GPS error, from 1.98 to 0.93 m. Then one
+  tilt of about 5 degrees on each section keeps its camera within 6 cm of one height above the
+  ground. [Height record](tmp/tasks/splat/p-crossing-heights-1217/README.md)
+  [Release](tmp/tasks/splat/viewer-release-1218-joinedground/README.md)
+
 ## 2026-12-17
 
 - The P July 24 drone catalog has the row `stitchedfull100selector19cap1m4kspz` for review. It
