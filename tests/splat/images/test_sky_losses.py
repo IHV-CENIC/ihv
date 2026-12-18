@@ -217,9 +217,22 @@ def _tensor(array) -> FakeTensor:
     return np.asarray(array).view(FakeTensor)
 
 
-def test_install_binds_training_rows_and_adds_the_loss_terms(sky, tmp_path, monkeypatch):
-    """Wrap the cached-image loader and the Splatfacto loss, and leave eval rows alone."""
+@pytest.mark.parametrize("in_scene", [False, True])
+def test_install_binds_training_rows_and_adds_the_loss_terms(
+    sky, tmp_path, monkeypatch, in_scene
+):
+    """Wrap the cached-image loader and the Splatfacto loss, and leave eval rows alone.
+
+    The overlay is an absolute path, or a path in the scene folder such as ``input/sky``.
+    The trainer does not run from the scene folder.
+    """
     scene, overlay, names = _scene(tmp_path)
+    setting = str(overlay)
+    if in_scene:
+        setting = "input/sky"
+        (scene / "input").mkdir()
+        overlay.rename(scene / setting)
+    monkeypatch.chdir(tmp_path)
     target, valid, rgb, _ = _view()
 
     class Manager:
@@ -252,7 +265,7 @@ def test_install_binds_training_rows_and_adds_the_loss_terms(sky, tmp_path, monk
         sys.modules, "nerfstudio.data.datamanagers.full_images_datamanager", datamanager
     )
     monkeypatch.setitem(sys.modules, "nerfstudio.models.splatfacto", splatfacto)
-    record = sky.install(scene, {"overlay": str(overlay), "image_root": "images"})
+    record = sky.install(scene, {"overlay": setting, "image_root": "images"})
     assert record["views"] == 2
 
     manager = Manager()

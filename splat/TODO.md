@@ -163,12 +163,22 @@ done.
         LPIPS 0.791 against 0.792, held-out sky opacity 1.78% against 1.65%, and skyline RGB
         PSNR 8.91 against 8.92.
         [Runtime record](../tmp/tasks/splat/sky-loss-runtime-1215/README.md)
-  - [ ] A training profile under `splat/configs`, with the scene slug from the capture identity
-        and the variant. Give its trainer Job a scheduling wait apart from the run deadline.
-        Set the sky loss `image_root` to the folder that `ns-train` reads, such as
-        `input/images_2` at downscale factor 2. Point the sky loss `overlay` at `input/sky`,
-        which the binding stage writes from the sky mask stage. The accepted i360 recipe used
-        the `SPLAT_SKY_ALPHA_*` masks of the flagged image `splat-trainer@35c23e76…`.
+  - [/] A training profile under `splat/configs`, with the scene slug from the capture identity
+    and the variant. Give its trainer Job a scheduling wait apart from the run deadline. Set
+    the sky loss `image_root` to the folder that `ns-train` reads, such as `input/images_2` at
+    downscale factor 2. Point the sky loss `overlay` at `input/sky`, which the binding stage
+    writes from the sky mask stage. The accepted i360 recipe used the `SPLAT_SKY_ALPHA_*` masks
+    of the flagged image `splat-trainer@35c23e76…`. That image cut the sky target to the
+    accepted area (option A). The raw sky (option B) adds the sky above the support line, about
+    5 times the pixels, and at the same weight gives each horizon pixel about one fifth of the
+    pull. [Target comparison](../tmp/tasks/splat/sky-target-compare-1218/README.md). On
+    December 18 the held-out sweep chose option B at weight 0.05 (`b005`). Against the mean of
+    three A seeds, its sky opacity is 0.034 against 0.041, its sky outside the loss mask 0.022
+    against 0.037, and its protected skyline below half opacity 9.8% against 13.8%. The sky
+    inside the loss mask keeps more opacity, 0.100 against 0.064. B at 0.10 and higher cut the
+    skyline. [Weight sweep](../tmp/tasks/splat/sky-weight-sweep-1218/README.md#results) Next:
+    review `a005` and `b005` in the viewer. Then a trainer Job builder that reads the profile's
+    `job` section and makes the scene slug from the capture identity and the variant.
 
 - [WAIT] Promote verified drone and Insta360 settings into the shared ingestion workflow.
   Preserve source identity, effective parameters, artifact metadata, and checkpoint recovery.

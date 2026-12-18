@@ -2,6 +2,14 @@
 
 ## 2026-12-18
 
+- The Insta360 ground profile `splat/configs/training/i360-ground-sky-split6k-12k.yaml` trains
+  with the repo sky loss at weight 0.05 on all DA3 sky. A held-out sweep chose this target over
+  the sky inside the loss mask, the target of the accepted December 15 run. Against three seeds
+  of that target it leaves less sky outside the loss mask (0.022 against 0.037) and cuts fewer
+  skyline pixels (9.8% against 13.8%). It leaves more opacity in the sky inside the loss mask
+  (0.100 against 0.064). Weights of 0.10 and higher cut the skyline. The viewer lists the arms
+  `a005` and `b005` for review. A sky loss `overlay` path is now relative to the scene folder.
+  [Sweep](tmp/tasks/splat/sky-weight-sweep-1218/README.md#results)
 - Two TODO items were stale, and we closed them. The `core-services` exclusion of
   `ihv-alert-audit-postgres` has been live since its Pod restarted at 17:26 UTC on December 17,
   so the WAL receipt item that waited on it is done too. A test Pod at 21:09 UTC showed that

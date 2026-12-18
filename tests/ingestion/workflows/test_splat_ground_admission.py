@@ -308,7 +308,7 @@ def load_sky_losses(monkeypatch):
 
 
 def test_binding_removes_the_sky_and_writes_the_trainer_overlay(tmp_path, monkeypatch):
-    """Drop sky pixels from each loss mask and bind the sky masks to the new manifest."""
+    """Drop sky from each loss mask, and bind all sky, also outside it, as the overlay."""
     import numpy as np
     from PIL import Image
 
@@ -329,6 +329,7 @@ def test_binding_removes_the_sky_and_writes_the_trainer_overlay(tmp_path, monkey
     assert (proof["model"], proof["threshold"]) == ("da3metric-large", 0.5)
     masks = load_sky_losses(monkeypatch).read_overlay(overlay, scene / "manifest.json")
     assert list(masks) == [name(0)]
+    # The overlay keeps the sky of row 0 under the person mask too: no RGB loss reaches it.
     assert masks[name(0)].read_bytes() == (sky / f"sky/{name(0)[:-4]}.png").read_bytes()
 
 

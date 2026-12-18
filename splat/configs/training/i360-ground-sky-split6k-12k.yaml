@@ -1,0 +1,63 @@
+# Accepted Insta360 ground profile: the `split6k12k` arm of the P July 24 lane crossing,
+# December 15 (`pi360crossinggroundda350split6k12k`). It trains 640 px views (downscale factor
+# 2) for 12,000 steps and splits until step 6,000. The repo sky loss reads the DA3 0.50 sky
+# masks that the binding stage writes to `input/sky`. Geometry, frame membership, masks and
+# placement stay separate inputs. `load_yaml_env` reads only `env`. The `job` section holds
+# the deadlines and resources of the trainer Job.
+env:
+  NS_TRAIN_ARGS: >-
+    --max-num-iterations 12000
+    --vis tensorboard
+    --machine.seed 42
+    --steps-per-eval-image 1000
+    --steps-per-eval-all-images 0
+    --pipeline.datamanager.cache-images cpu
+    --pipeline.datamanager.cache-images-type uint8
+    --pipeline.model.num-downscales 0
+    --pipeline.model.warmup-length 200
+    --pipeline.model.refine-every 200
+    --pipeline.model.reset-alpha-every 5
+    --pipeline.model.stop-split-at 6000
+    --pipeline.model.stop-screen-size-at 6000
+    --pipeline.model.densify-grad-thresh 0.0012
+    --pipeline.model.sh-degree 3
+    --pipeline.model.sh-degree-interval 600
+    --pipeline.model.cull-alpha-thresh 0.005
+    --pipeline.model.camera-optimizer.mode off
+    --pipeline.model.use-scale-regularization False
+    --optimizers.means.scheduler.max-steps 60000 colmap
+    --colmap-path sfm/registered
+    --images-path input/images
+    --eval-mode filename
+    --downscale-factor 2
+    --masks-path input/masks
+  NS_METHOD: splatfacto
+  REQUESTED_TRAINING_STEPS: "12000"
+  CAMERA_OPTIMIZER_MODE: "off"
+  SAVE_CHECKPOINT_INTERVAL: "4000"
+  MAX_NUM_CHECKPOINTS: "3"
+  TRAIN_COMPUTE_SECONDS: "10800"
+  MIN_GPU_MEMORY_MIB: "10000"
+  TRAIN_HOST_MEMORY_BYTES: "6442450944"
+  SPLAT_RESET_HOLDOFF: "379"
+  # Only the sky term. The accepted run pulled only the sky inside the loss mask. The binding
+  # stage writes all sky, and the sky sweep of December 18 chose weight 0.05 for that target.
+  # Silhouette weights of zero turn those terms off, and an uncertain band of zero pixels keeps
+  # the whole RGB loss mask.
+  SPLAT_SKY_LOSS_JSON:
+    overlay: input/sky
+    image_root: input/images_2
+    sky_weight: 0.05
+    edge_weight: 0
+    foreground_weight: 0
+    uncertain_pixels: 0
+job:
+  # The run deadline counts from the Pod's start on a node. The scheduling wait is extra time
+  # in the queue, and the Job deadline is their sum.
+  run_deadline_seconds: 14400
+  scheduling_wait_seconds: 3600
+  resources:
+    cpu: 1500m
+    memory: 6Gi
+    ephemeral_storage: 10Gi
+    gpu: "1"

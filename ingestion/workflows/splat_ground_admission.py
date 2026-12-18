@@ -309,6 +309,10 @@ def bind_training_inputs(
             if sky.size != mask.size:
                 raise ValueError(f"the sky mask of {name} is {sky.size}, not {mask.size}")
             mask = ImageChops.multiply(mask, ImageOps.invert(sky))
+            # The sky loss pulls all sky to zero opacity, also the sky that the person or
+            # support mask drops. No RGB loss reaches that sky, so only this term clears its
+            # floaters. In the sweep of December 18 this target at weight 0.05 left less sky
+            # and cut fewer skyline pixels than the sky inside the loss mask.
             overlay_mask = (scene / "input/sky/masks" / name).with_suffix(".png")
             overlay_mask.parent.mkdir(parents=True, exist_ok=True)
             sky.save(overlay_mask)

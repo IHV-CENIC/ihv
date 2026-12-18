@@ -8,7 +8,8 @@ foliage. A silhouette weight of zero turns its term off, and an uncertain band o
 keeps the whole RGB mask.
 
 ``SPLAT_SKY_LOSS_JSON`` turns the losses on for ``ns-train``. It names the mask overlay and the
-image root of the scene, and it can change any value of ``DEFAULT_POLICY``. The overlay's
+image root of the scene, and it can change any value of ``DEFAULT_POLICY``. A relative path is
+in the scene folder, so a profile can name ``input/sky`` and ``input/images_2``. The overlay's
 ``ready.json`` binds each training view to a binary sky mask by SHA-256, and binds the scene
 manifest. The training cache must already keep the sky pixels out of the RGB loss mask.
 """
@@ -166,7 +167,7 @@ def install(scene: Path, config: Mapping[str, Any]) -> dict[str, Any]:
     from nerfstudio.models.splatfacto import SplatfactoModel  # type: ignore[import-not-found]
 
     policy = sky_policy(config)
-    masks = read_overlay(Path(policy["overlay"]), scene / "manifest.json")
+    masks = read_overlay(scene / policy["overlay"], scene / "manifest.json")
     image_root = scene / policy["image_root"]
     load_images = FullImageDatamanager._load_images
     loss_dict = SplatfactoModel.get_loss_dict
