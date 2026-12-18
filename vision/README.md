@@ -394,6 +394,10 @@ workers** to 1, 2, 4, 8, or 16 to scale the active batch. This number is an uppe
 available GPUs and the number of four-segment shards set the actual count. A video with four
 segments in each of two streams has two shards. A limit of eight still uses at most two GPUs.
 The launcher saves this setting with the run. Completed Jobs release their GPUs automatically.
+Each GPU Job avoids the hosts of the `sam3-gpu` profile in
+[the node exclusion registry](../k8s/config/cluster-node-exclusions.json). The launcher reads
+the published copy from ConfigMap `ihv-node-exclusions` for each Job, so a profile change needs
+`make cluster-nodes-deploy` and no launcher build.
 
 Select **Pause GPU** to stop scheduling and end active shard Pods. Completed class/segment
 masks remain in S3. Select **Resume GPU** to continue. The worker reuses completed markers and

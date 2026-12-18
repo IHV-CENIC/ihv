@@ -13,6 +13,12 @@
   about equal requests, and broker 0's busy Intel SMT node makes each one cost more CPU. A
   stall of broker 0 started KRaft elections at 12:02 UTC. A move to another node waits for a
   coordinated ThingsBoard window. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md)
+- The semantic launcher takes the hosts that its SAM3 GPU Jobs avoid from the node exclusion
+  registry, through ConfigMap `ihv-node-exclusions`, in place of its own copy in the code. A
+  list change now reaches its next GPU Job with a publish and no launcher build. One test now
+  checks the registry mount of each Pod that names it, and that no image stages the registry.
+  The Deployment mounts the list since 17:34 UTC. The new code waits for a launcher build.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - The CronJob stale alert names each CronJob once. A recording rule holds each success window,
   and the alert compares each last-success age with it, in place of 3 copies of each name. The
   coverage table in `k8s/monitoring/MONITOR_COVERAGE.md` is now the checked list, and a test

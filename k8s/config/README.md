@@ -31,18 +31,21 @@ operator inputs and do not change the persistent registry.
 ## Published registry
 
 Dagster code places some Jobs at run time, such as the direct ODM stages and the COLMAP
-recovery. Its Pods read the registry from ConfigMap `ihv-node-exclusions`, not from the Dagster
-image. `k8s/nodes/publish_node_exclusions.sh` writes that ConfigMap in `ihv-cenic` and
+recovery. The semantic launcher places its SAM3 GPU Jobs with the `sam3-gpu` profile. These
+Pods read the registry from ConfigMap `ihv-node-exclusions`, not from their images.
+`k8s/nodes/publish_node_exclusions.sh` writes that ConfigMap in `ihv-cenic` and
 `nrp-thingsboard`. `make cluster-nodes-deploy` runs it. The script first runs `check` on the
 archive, so it stops when a manifest does not match the registry. The ConfigMap holds a gzip
 archive, because our ConfigMap file mounts stay below 16 KiB. It also holds
 `cluster-node-consumers.json.gz`, the index of live consumers for the weekly drift report.
 
-The daemon, the webserver, and each run and step Pod mount the ConfigMap without `subPath`. The
-`IHV_NODE_EXCLUSIONS_PATH` variable names the mounted file. Kubelet replaces the file about a
-minute after a publish, and the next Job placement reads it. For those Jobs, a registry change
-needs no Dagster build or restart. A Pod without the file stops the placement, so no Job starts
-without its exclusions. A checkout without the variable reads `cluster-node-exclusions.json`.
+The Dagster daemon, webserver, and each run and step Pod, and the launcher Pod, mount the
+ConfigMap without `subPath`. The `IHV_NODE_EXCLUSIONS_PATH` variable names the mounted file.
+Kubelet replaces the file about a minute after a publish, and the next Job placement reads it.
+For those Jobs, a registry change needs no image build or restart. A test lists these readers
+and checks each mount. It also checks that no image source list stages the registry file. A Pod
+without the file stops the placement, so no Job starts without its exclusions. A checkout
+without the variable reads `cluster-node-exclusions.json`.
 
 The publish does not change the hostname lists in our manifests, such as the `dagster-runs`,
 `dagster-services`, and `dagster-steps` lists in the Dagster manifest. Those lists still need

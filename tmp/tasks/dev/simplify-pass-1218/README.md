@@ -19,8 +19,8 @@ rebuilds an image by itself.
   the kept SAM3 trial scripts. Function-level duplication stays low, so this pass looks for
   concepts that several modules own.
 - Three read-only surveys covered the code added since December 15: the image and pin tools,
-  the Kubernetes operations code, and the storage and Dagster code. We checked each claim in the
-  code before we used it.
+  the Kubernetes operations code, and the storage and Dagster code. We checked each claim in
+  the code before we used it.
 
 ## Candidates
 
@@ -28,42 +28,43 @@ Status: `[ ]` open, `[/]` active, `[x]` done (commit), `[SKIP]` with the reason,
 the decision it needs.
 
 1. [x] One owner for the digest checks in tests (slice 1). About 30 tests checked an image
-   digest in their own way, from before `assert_pinned` existed. No image stages tests, so the
-   December 15 blocker of the one-owner candidate does not apply to them.
+       digest in their own way, from before `assert_pinned` existed. No image stages tests, so
+       the December 15 blocker of the one-owner candidate does not apply to them.
 2. [x] One list for the monitored CronJobs (slice 2). The stale rule wrote each name 3 times,
-   once per branch, and the inventory test kept a fourth list by hand.
-3. [ ] Node exclusions of the semantic launcher from the registry.
-   `vision/semantic_launcher/jobs.py` writes the `sam3-gpu` hosts itself, so the registry is not
-   the only source of node exclusions, and the drift report cannot see a runtime Job.
+       once per branch, and the inventory test kept a fourth list by hand.
+3. [x] Node exclusions of the semantic launcher from the registry (slice 3).
+       `vision/semantic_launcher/jobs.py` wrote the `sam3-gpu` hosts itself, so the registry
+       was not the only source of node exclusions.
 4. [ ] Docs that still describe the deleted map database objects: the client quarantine in
-   `map/README.md`, the StatefulSet command in `map/QGIS.md`, the claim in
-   `map/ARCHITECTURE.md`, the replication guide, and the Pod name in
-   `sensors/diagnostics/rf_attribution/read-sink.py`.
+       `map/README.md`, the StatefulSet command in `map/QGIS.md`, the claim in
+       `map/ARCHITECTURE.md`, the replication guide, and the Pod name in
+       `sensors/diagnostics/rf_attribution/read-sink.py`.
 5. [WAIT] Delete the Certificate `map-postgis-native-server` and the client quarantine
    NetworkPolicy of `map-postgis-west`, live and in the repository. The deleted StatefulSet was
    the only user of the Certificate, and the policy selects a deleted Cluster. Wait: our OK for
    each live object.
-6. [ ] One owner for the Mac rclone file-list copy. `media_landing.py`, `nextcloud_push.py`, and
-   `upload_metadata.py` each build a `--files-from-raw` copy with the same transfer flags. This
-   touches the no-media-loss copy and the `--backup-dir` move of the push, so each flag must stay
-   the same.
+6. [ ] One owner for the Mac rclone file-list copy. `media_landing.py`, `nextcloud_push.py`,
+       and `upload_metadata.py` each build a `--files-from-raw` copy with the same transfer
+       flags. This touches the no-media-loss copy and the `--backup-dir` move of the push, so
+       each flag must stay the same.
 7. [ ] One owner for the landing ledger. `media_landing.py` writes the `landed` table, and
-   `nextcloud_push.py` reads it with its own SQL, and its test calls private helpers.
-8. [WAIT] Delete the one-off Dagster release helpers `ingestion/dagster/diagnostics/alerts/
-   deploy.py` and `admitted_queue/deploy.py`. Each reads a release file under `tmp/` and rewrites
-   the Dagster pins with its own regex, which `image_pins update` now does. Wait: our OK.
+       `nextcloud_push.py` reads it with its own SQL, and its test calls private helpers.
+8. [WAIT] Delete the one-off Dagster release helpers
+   `ingestion/dagster/diagnostics/alerts/ deploy.py` and `admitted_queue/deploy.py`. Each reads
+   a release file under `tmp/` and rewrites the Dagster pins with its own regex, which
+   `image_pins update` now does. Wait: our OK.
 9. [WAIT] Delete the scripts in `security/operations/` that nothing references. Wait: our OK,
    because the README says that the folder keeps the September workflow.
 10. [ ] `storage/README.md` drift: the scripts table has no `landing/` row, the macOS table
-    leaves out the Nextcloud temp audit LaunchAgent, and the dry-run text still names the
-    December 15 cutover as future work.
+        leaves out the Nextcloud temp audit LaunchAgent, and the dry-run text still names the
+        December 15 cutover as future work.
 11. [WAIT] Merge the TLS reload module into the TLS service. Wait: the `--tls-only` TODO item,
     because the CVAT values name the module path.
 12. [WAIT] Retire the Nextcloud temp-file audit. Wait: our decision, because the desktop client
     is quit but not uninstalled, and the audit walk also writes the sidecar state.
 13. [SKIP] Build the S3 clients of the nightly upload and the mirror through
-    `common/s3/client.build_s3_client`. Blocker: those sites count `total_max_attempts`, and the
-    helper sets `max_attempts`, so a move changes the retry counts.
+    `common/s3/client.build_s3_client`. Blocker: those sites count `total_max_attempts`, and
+    the helper sets `max_attempts`, so a move changes the retry counts.
 14. [SKIP] One owner for the four "publish a private archive and its receipt" paths. Blocker:
     their receipt, key, and retention formats differ, and each runs a live backup.
 
@@ -77,35 +78,62 @@ the decision it needs.
   `assert_pinned`, which checks the exact name, the tag family, and a full digest. The push
   pipeline test now takes the Caspar base from the pipeline settings, so no test repeats a
   digest apart from the qualified failure runtime. Two code references were split over two
-  string parts, so `image_pins` could not see them. Each is one line now, as other modules write
-  them. With them, the report shows a second `colmap-runner` digest in use: the Caspar base
-  `472bfc27e343` and `splat/images/colmap-runner/Dockerfile.gpu-solvers` at `9db7cff03da9`. A
-  probe that changed the NodeODM image to a tag failed its converted test. A probe that changed
-  the image of a manifest with a removed check failed the global rule. The same 423 tests passed
-  before and after, and 750 image pin, push pipeline, and ODM tests passed.
+  string parts, so `image_pins` could not see them. Each is one line now, as other modules
+  write them. With them, the report shows a second `colmap-runner` digest in use: the Caspar
+  base `472bfc27e343` and `splat/images/colmap-runner/Dockerfile.gpu-solvers` at
+  `9db7cff03da9`. A probe that changed the NodeODM image to a tag failed its converted test. A
+  probe that changed the image of a manifest with a removed check failed the global rule. The
+  same 423 tests passed before and after, and 750 image pin, push pipeline, and ODM tests
+  passed.
 
 - Slice 2: the recording rule `ihv:cronjob_success_window_seconds` now names each CronJob once,
   with its window, and `IHVCronJobLastSuccessStale` compares each age with that window. The
   windows rest on `ihv:cronjob_present:group`, which has a series for a CronJob with a creation
   time or a last success, as the old branches did. Two rules that record one name fail the
   `promtool` lint, so the windows are one rule joined with `or`. The coverage table is now the
-  checked list: a test requires the same CronJobs and windows in the table and the rule, and the
-  hand list of 50 names is gone. That test found 3 gaps. `map-dagster-restart` was missing from
-  the run-failed rule, which the table says covers every CronJob except the failed-Job sweeper.
-  The table had no rows for the two data mirrors and the three alert-audit backups, which
-  `IHVAlertAuditBackupStale` watches. A compare with the 57 live CronJobs found one more:
+  checked list: a test requires the same CronJobs and windows in the table and the rule, and
+  the hand list of 50 names is gone. That test found 3 gaps. `map-dagster-restart` was missing
+  from the run-failed rule, which the table says covers every CronJob except the failed-Job
+  sweeper. The table had no rows for the two data mirrors and the three alert-audit backups,
+  which `IHVAlertAuditBackupStale` watches. A compare with the 57 live CronJobs found one more:
   `qdrant-snapshot-east` runs daily and no rule watched it. It now has a 30-hour window and the
-  run-failed and near-deadline rules. A `promtool` replay gave each of the 47 old windows an age
-  60 seconds past it and 60 seconds inside it: all 47 fired and none fired early. Four probes
-  failed the new test: a dropped table row, a changed age, a dropped run-failed name, and one
-  CronJob in two windows. The 475 monitoring tests passed before and after. Neither newly
-  watched CronJob had a failed Job, and both last successes were inside their windows. We
-  applied the rule at 17:21:32 UTC. At 17:22, Prometheus held 48 window series, the group
-  rules were healthy with no error, and no stale or run-failed alert fired. Of the 57 live
-  CronJobs, the 9 without a window are the 4 with dedicated rules, the 3 alert-audit backups with `IHVAlertAuditBackupStale`, `ihv-reference-ingest-nightly` with run-failed and near-deadline rules only, and the suspended one-off ODM CronJob.
+  run-failed and near-deadline rules. A `promtool` replay gave each of the 47 old windows an
+  age 60 seconds past it and 60 seconds inside it: all 47 fired and none fired early. Four
+  probes failed the new test: a dropped table row, a changed age, a dropped run-failed name,
+  and one CronJob in two windows. The 475 monitoring tests passed before and after. Neither
+  newly watched CronJob had a failed Job, and both last successes were inside their windows. We
+  applied the rule at 17:21:32 UTC. At 17:22, Prometheus held 48 window series, the group rules
+  were healthy with no error, and no stale or run-failed alert fired. Of the 57 live CronJobs,
+  the 9 without a window are the 4 with dedicated rules, the 3 alert-audit backups with
+  `IHVAlertAuditBackupStale`, `ihv-reference-ingest-nightly` with run-failed and near-deadline
+  rules only, and the suspended one-off ODM CronJob.
+
+- Slice 3: GPU Jobs of the launcher now get their excluded hosts from `constrain_job_nodes`
+  with the `sam3-gpu` profile. The seven SAM3 Job manifests use the same profile. The launcher
+  reads the published list from ConfigMap `ihv-node-exclusions` at each Job. A list change thus
+  needs a publish and no launcher build. A scan found no other run-time Job builder with fixed
+  hosts. The other `NotIn` sites take a retry or operator avoid list.
+
+  The Dagster test checked the reader mount of its daemon and webserver. It also checked that
+  its image list does not stage the registry. One support function now runs that check over
+  each tracked manifest and each image source list, and the test fixes the 3 reader
+  Deployments. The Dagster test keeps the run launcher form, with its Dagster field names.
+
+  The launcher test reads the hosts from the registry, then from a published list with one more
+  host. A missing list stops the Job. Six probes each failed a check. They dropped the
+  variable, used a `subPath` mount, restored the fixed hosts, left the module out of the
+  Dockerfile or the source list, or staged `k8s/config/`.
+
+  The focused tests went from 311 to 314, and the 11 Dagster Pod tests passed. No launcher Job
+  existed. We applied the Deployment at 17:33:28 UTC with its current image, which ignores the
+  variable. The new Pod read the mounted list with the same 2 `sam3-gpu` hosts, and its health
+  check passed. In that Pod, the new placement code ran under the image's Python 3.15.2 and
+  gave the same two expressions as the old code. The new code waits for a launcher build in the
+  image table.
 
 ## Images and Mac bundles with changed code
 
-| Slice | Image or bundle | Change |
-| --- | --- | --- |
-| 1 | Dagster (`ingestion/odm/`) | `batch_transfer_jobs.py` writes its init image on one line. |
+| Slice | Image or bundle            | Change                                                         |
+| ----- | -------------------------- | -------------------------------------------------------------- |
+| 1     | Dagster (`ingestion/odm/`) | `batch_transfer_jobs.py` writes its init image on one line.    |
+| 3     | `cvat-semantic-launcher`   | GPU Jobs read the node list. The Deployment already mounts it. |

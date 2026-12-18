@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 import yaml
 from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
 
 from tests.support.k8s_manifest_support import (
+    assert_mounts_published_node_list,
     manifest_documents,
     manifest_resource,
     pod_spec_of,
@@ -258,51 +259,28 @@ def test_dagster_webserver_replaces_its_pooled_database_connection_within_a_minu
     assert 0 < recycle <= 60
 
 
-def test_dagster_pods_read_the_published_node_exclusion_list() -> None:
-    """Daemon, webserver, and run Pods read the list from its ConfigMap, not from the image.
+def test_dagster_run_pods_read_the_published_node_exclusion_list() -> None:
+    """Run Pods mount the list from its ConfigMap, as the daemon and webserver do.
 
-    The mount has no subPath, so kubelet replaces the file when we publish a new list, and the
-    next placement reads it without a Dagster build or restart. The image does not carry a copy
-    that could hide a missing mount.
+    The run launcher settings use Dagster field names, so this test maps them to the
+    Kubernetes names. tests/k8s/nodes checks the daemon and webserver Deployments, and that no
+    image stages a copy of the list.
     """
 
     launcher = dagster_instance_config()["run_launcher"]["config"]
-    pods = [
-        (
-            dict(item.split("=", 1) for item in launcher["env_vars"]),
-            [
-                {
-                    "name": mount["name"],
-                    "mountPath": mount["mount_path"],
-                    "subPath": mount.get("sub_path"),
-                    "readOnly": mount.get("read_only"),
-                }
-                for mount in launcher["volume_mounts"]
-            ],
-            {volume["name"]: volume.get("config_map") for volume in launcher["volumes"]},
-        )
-    ]
-    for deployment_name in ("map-dagster-webserver", "map-dagster-daemon"):
-        pod = pod_spec_of(dagster_manifest_resource("Deployment", deployment_name))
-        pods.append(
-            (
-                {item["name"]: item.get("value") for item in pod["containers"][0]["env"]},
-                pod["containers"][0]["volumeMounts"],
-                {volume["name"]: volume.get("configMap") for volume in pod["volumes"]},
-            )
-        )
-
-    for env, mounts, configmaps in pods:
-        registry = PurePosixPath(env["IHV_NODE_EXCLUSIONS_PATH"])
-        assert registry.name == "cluster-node-exclusions.json.gz"
-        (mount,) = [m for m in mounts if m["mountPath"] == str(registry.parent)]
-        assert mount.get("subPath") is None
-        assert mount["readOnly"] is True
-        assert configmaps[mount["name"]]["name"] == "ihv-node-exclusions"
-
-    registry_source = PurePosixPath("k8s/config/cluster-node-exclusions.json")
-    sources = (DAGSTER_MANIFEST.parent / "dagster-sources.list").read_text().splitlines()
-    assert not [s for s in sources if registry_source.is_relative_to(s.rstrip("/"))]
+    assert_mounts_published_node_list(
+        dict(item.split("=", 1) for item in launcher["env_vars"]),
+        [
+            {
+                "name": mount["name"],
+                "mountPath": mount["mount_path"],
+                "subPath": mount.get("sub_path"),
+                "readOnly": mount.get("read_only"),
+            }
+            for mount in launcher["volume_mounts"]
+        ],
+        {volume["name"]: volume.get("config_map") for volume in launcher["volumes"]},
+    )
 
 
 def test_dagster_step_executor_has_required_rbac() -> None:

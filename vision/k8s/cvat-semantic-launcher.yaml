@@ -84,11 +84,16 @@ spec:
               value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:85dca999567d8633accd92120482bea3518679e8012c2a17c50b2af5e2df07b2
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
+            # GPU Job placement reads the node exclusion list from this mounted file.
+            - name: IHV_NODE_EXCLUSIONS_PATH
+              value: /etc/ihv/node-exclusions/cluster-node-exclusions.json.gz
           envFrom:
             - secretRef:
                 name: s3-credentials
           volumeMounts:
             - { name: profile, mountPath: /profile, readOnly: true }
+            # No subPath, so kubelet replaces the file after each publish of the list.
+            - { name: node-exclusions, mountPath: /etc/ihv/node-exclusions, readOnly: true }
           resources:
             requests: { cpu: 250m, memory: 512Mi }
             limits: { cpu: "1", memory: 1Gi }
@@ -105,6 +110,9 @@ spec:
         - name: profile
           configMap:
             name: semantic-launcher-data
+        - name: node-exclusions
+          configMap:
+            name: ihv-node-exclusions
 ---
 apiVersion: v1
 kind: Service

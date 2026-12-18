@@ -1,12 +1,17 @@
-"""Read Kubernetes manifests in tests: their documents, one resource, and a Pod spec."""
+"""Read Kubernetes manifests in tests: their documents, one resource, and a Pod spec.
+
+The module also checks the mount of the published node exclusion list.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
 import yaml
+
+from k8s.nodes.cluster_node_exclusions import REGISTRY_PATH_ENV
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -89,3 +94,31 @@ def pod_spec_of(resource: Mapping[str, Any]) -> dict[str, Any]:
     if "jobTemplate" in spec:
         spec = spec["jobTemplate"]["spec"]
     return spec["template"]["spec"]
+
+
+def assert_mounts_published_node_list(
+    env: Mapping[str, str | None],
+    mounts: Iterable[Mapping[str, Any]],
+    configmaps: Mapping[str, Mapping[str, Any] | None],
+) -> None:
+    """Check that a container reads the node exclusion list from its ConfigMap mount.
+
+    ``IHV_NODE_EXCLUSIONS_PATH`` names the gzip list in the folder that ConfigMap
+    ``ihv-node-exclusions`` fills. The mount is read-only and has no subPath, so kubelet
+    replaces the file after each publish, and the next placement reads the new list.
+
+    Args:
+        env: The container's environment variables by name.
+        mounts: The container's volume mounts, with Kubernetes field names.
+        configmaps: The ConfigMap source of each Pod volume by volume name, or None.
+
+    Raises:
+        AssertionError: If the variable, the mount, or the volume does not match.
+    """
+
+    registry = PurePosixPath(env[REGISTRY_PATH_ENV] or "")
+    assert registry.name == "cluster-node-exclusions.json.gz", registry
+    (mount,) = [item for item in mounts if item["mountPath"] == str(registry.parent)]
+    assert mount.get("subPath") is None
+    assert mount.get("readOnly") is True
+    assert (configmaps[mount["name"]] or {}).get("name") == "ihv-node-exclusions"

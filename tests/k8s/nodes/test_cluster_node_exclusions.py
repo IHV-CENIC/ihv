@@ -4,7 +4,7 @@ from copy import deepcopy
 from datetime import date
 import gzip
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 
@@ -14,6 +14,7 @@ import yaml
 
 from k8s.nodes.cluster_node_exclusions import (
     MANIFEST,
+    REGISTRY_PATH_ENV,
     ROOT,
     load_manifest,
     render,
@@ -21,6 +22,7 @@ from k8s.nodes.cluster_node_exclusions import (
     sync,
 )
 from tests.support.k8s_manifest_support import (
+    assert_mounts_published_node_list,
     manifest_documents,
     manifest_resource,
     pod_spec_of,
@@ -530,6 +532,54 @@ def test_we_publish_the_list_to_each_namespace_whose_pods_mount_it():
     assert "cluster-node-exclusions.json.gz" in script
     assert "cluster-node-consumers.json.gz" in script
     assert len(gzip.compress(MANIFEST.read_bytes(), compresslevel=6, mtime=0)) < 16 * 1024
+
+
+def test_each_pod_that_places_jobs_reads_the_published_list_from_its_configmap():
+    """Each container that names the published list mounts it, and no image carries a copy.
+
+    The Dagster webserver and daemon and the semantic launcher place Jobs at run time. Their
+    placement stops when the file is missing, so the reader list is fixed here: a manifest
+    that drops the variable fails this test before a Pod fails to place a Job. No image
+    source list stages the registry file, so a missing mount cannot fall back to an old
+    copy. The Dagster run Pods get the same mount from the Dagster run launcher settings,
+    which tests/ingestion/dagster checks.
+    """
+    files = subprocess.check_output(
+        ["git", "ls-files", "*.yaml", "*.yml", ":!tmp/**"], cwd=ROOT, text=True
+    ).splitlines()
+    readers = set()
+    for name in files:
+        if REGISTRY_PATH_ENV not in (ROOT / name).read_text():
+            continue
+        for document in manifest_documents(ROOT / name):
+            try:
+                pod = pod_spec_of(document)
+            except (KeyError, TypeError):
+                continue
+            configmaps = {volume["name"]: volume.get("configMap") for volume in pod["volumes"]}
+            for container in [*pod.get("initContainers", []), *pod["containers"]]:
+                env = {item["name"]: item.get("value") for item in container.get("env", [])}
+                if REGISTRY_PATH_ENV in env:
+                    mounts = container["volumeMounts"]
+                    assert_mounts_published_node_list(env, mounts, configmaps)
+                    readers.add((document["kind"], document["metadata"]["name"]))
+    assert readers == {
+        ("Deployment", "cvat-semantic-launcher"),
+        ("Deployment", "map-dagster-daemon"),
+        ("Deployment", "map-dagster-webserver"),
+    }
+
+    registry = PurePosixPath(MANIFEST.relative_to(ROOT).as_posix())
+    lists = subprocess.check_output(
+        ["git", "ls-files", "*sources.list"], cwd=ROOT, text=True
+    ).splitlines()
+    assert lists
+    assert [
+        (name, entry)
+        for name in lists
+        for entry in (ROOT / name).read_text().split()
+        if registry.is_relative_to(entry.rstrip("/"))
+    ] == []
 
 
 def _capability_node(name, *, resources=None, labels=None, ready=True):

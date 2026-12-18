@@ -11,6 +11,7 @@ COPY common/config/__init__.py /app/common/config/__init__.py
 COPY common/io/file_hashes.py /app/common/io/file_hashes.py
 COPY common/s3/__init__.py /app/common/s3/__init__.py
 COPY common/s3/client.py /app/common/s3/client.py
+COPY k8s/nodes/cluster_node_exclusions.py /app/k8s/nodes/cluster_node_exclusions.py
 COPY vision/cvat/vineyard_labels.py /app/vision/cvat/vineyard_labels.py
 COPY vision/semantic_launcher /app/vision/semantic_launcher
 COPY vision/scripts/sam3_dense_semantic_i360_p.py /app/semantic-worker/worker.py

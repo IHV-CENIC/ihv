@@ -2,7 +2,8 @@
 
 The controller supplies run specifications and stage names. This module owns
 container commands, resource requests, mounts, credentials, and indexed work.
-Environment settings select the namespace and the current launcher image.
+Environment settings select the namespace and the current launcher image. GPU Job
+placement reads the node exclusion list that ``IHV_NODE_EXCLUSIONS_PATH`` names.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import json
 import os
 import re
 
+from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
 from vision.semantic_launcher.contracts import output_prefix, shards
 
 NAMESPACE = os.environ.get("POD_NAMESPACE", "ihv-cenic")
@@ -20,6 +22,8 @@ IMAGE_WORKER_PATH = "/app/semantic-worker/worker.py"
 GPU_IMAGE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/sam3-jupyterhub@sha256:28c38cc185b4436a6a427be5f861ef225ce923de87c18e6b6c42325b7db8e1c7"  # noqa: E501
 RUNTIME_KEY = "_cvat/tests/sam3/semantic-i360-p-20260724/runtime/sam3-runtime-2345a4ad.tar.gz"
 MODEL_KEY = "_cvat/models/sam3/sam3.pt"
+# GPU Jobs avoid the hosts of this profile in the published node exclusion list.
+GPU_NODE_PROFILE = "sam3-gpu"
 
 
 def _env(name: str, value: str) -> dict:
@@ -226,9 +230,12 @@ def gpu_job(name: str, spec: dict, parallelism: int) -> dict:
 
     Returns:
         A fresh A10 Job with ordered shards, equal resource requests and limits,
-        runtime/model ETag checks, and the immutable run profile mount.
+        runtime/model ETag checks, and the immutable run profile mount. Its Pods avoid
+        the hosts of the ``sam3-gpu`` node exclusion profile, read at each call.
 
     Raises:
+        FileNotFoundError: If the node exclusion list is missing, for example a launcher
+            Pod without the ConfigMap mount. No GPU Job then starts.
         KeyError: If a required run specification field is absent.
         ValueError: If the run identity or segment counts are invalid, or the run
             has no image-owned worker.
@@ -285,14 +292,6 @@ export STREAM_INDEX SEGMENT_START SEGMENT_END EXPECTED_SEGMENTS
                                     "key": "nvidia.com/gpu.product",
                                     "operator": "In",
                                     "values": ["NVIDIA-A10"],
-                                },
-                                {
-                                    "key": "kubernetes.io/hostname",
-                                    "operator": "NotIn",
-                                    "values": [
-                                        "hcc-nrp-shor-c5809.unl.edu",
-                                        "hcc-nrp-shor-c6017.unl.edu",
-                                    ],
                                 },
                             ]
                         }
@@ -352,13 +351,14 @@ test -s /work/sam3-runtime.tar.gz && test -s /work/sam3.pt"""
         "volumes": volumes,
     }
     pod["initContainers"].insert(0, _worker_installer(spec))
-    return _job_manifest(
+    job = _job_manifest(
         name,
         pod,
         run_id=spec["id"],
         completions=len(segment_shards),
         parallelism=parallelism,
     )
+    return constrain_job_nodes(job, profiles=[GPU_NODE_PROFILE])
 
 
 def inspection_job(name: str, identity: dict, identifier: str) -> dict:

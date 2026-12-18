@@ -1,5 +1,6 @@
 """Protect semantic Job reconciliation and generated Kubernetes transport."""
 
+import gzip
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,26 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
+from tests.support.k8s_manifest_support import (
+    REPO_ROOT,
+    assert_mounts_published_node_list,
+    manifest_resource,
+    pod_spec_of,
+)
+
+
+def _gpu_run_spec(segment_counts: list[int]) -> dict:
+    """Return a fresh run specification with an image-owned worker and pinned inputs."""
+    return {
+        "id": "a" * 20,
+        "launcher_image": "registry.example/launcher@sha256:" + "a" * 64,
+        "gpu_image": "pinned-gpu",
+        "segment_counts": segment_counts,
+        "model_etag": "model-etag",
+        "runtime_etag": "runtime-etag",
+        "worker_source": "launcher-image",
+        "profile_hashes": {"worker.py": "b" * 64},
+    }
 
 
 def test_simultaneous_job_create_accepts_existing_job(monkeypatch, launcher):
@@ -66,16 +86,7 @@ def test_generated_job_model_preserves_complete_manifest(monkeypatch, stage, lau
     from kubernetes import client
     from vision.semantic_launcher import jobs
 
-    spec = {
-        "id": "a" * 20,
-        "launcher_image": "registry.example/launcher@sha256:" + "a" * 64,
-        "gpu_image": "pinned-gpu",
-        "segment_counts": [3, 2],
-        "model_etag": "model-etag",
-        "runtime_etag": "runtime-etag",
-        "worker_source": "launcher-image",
-        "profile_hashes": {"worker.py": "b" * 64},
-    }
+    spec = _gpu_run_spec([3, 2])
     manifests = {
         "inspection": lambda: jobs.inspection_job("inspect", {"key": "clip.mp4"}, "identity"),
         "prepare": lambda: jobs.prepare_job("prepare", spec),
@@ -126,16 +137,7 @@ def test_image_worker_rejects_an_unpinned_run(launcher, field, value, message):
     """Reject saved worker references that cannot be reproduced."""
     from vision.semantic_launcher import jobs
 
-    spec = {
-        "id": "a" * 20,
-        "launcher_image": "registry.example/launcher@sha256:" + "a" * 64,
-        "gpu_image": "pinned-gpu",
-        "segment_counts": [1],
-        "model_etag": "model-etag",
-        "runtime_etag": "runtime-etag",
-        "worker_source": "launcher-image",
-        "profile_hashes": {"worker.py": "b" * 64},
-    }
+    spec = _gpu_run_spec([1])
     if value is None:
         del spec[field]
     else:
@@ -152,16 +154,7 @@ def test_gpu_worker_installs_pkg_resources_before_the_worker_starts(launcher):
     """
     from vision.semantic_launcher import jobs
 
-    spec = {
-        "id": "a" * 20,
-        "launcher_image": "registry.example/launcher@sha256:" + "a" * 64,
-        "gpu_image": "pinned-gpu",
-        "segment_counts": [1],
-        "model_etag": "model-etag",
-        "runtime_etag": "runtime-etag",
-        "worker_source": "launcher-image",
-        "profile_hashes": {"worker.py": "b" * 64},
-    }
+    spec = _gpu_run_spec([1])
     pod = pod_spec_of(jobs.gpu_job("gpu", spec, 1))
     script = pod["containers"][0]["args"][0]
     pins = list(re.finditer(r"'setuptools==(\d+)\.\d+\.\d+'", script))
@@ -171,6 +164,58 @@ def test_gpu_worker_installs_pkg_resources_before_the_worker_starts(launcher):
     worker_start = re.search(r"^python /\S+/worker\.py$", script, re.MULTILINE)
     assert worker_start is not None
     assert pins[0].start() < worker_start.start()
+
+
+def test_gpu_jobs_avoid_the_hosts_that_the_published_list_names(
+    launcher, tmp_path, monkeypatch
+):
+    """Read the sam3-gpu hosts from the published list at each GPU Job, not from the image.
+
+    The launcher Pod mounts the list from ConfigMap ihv-node-exclusions, so a list change
+    reaches the next GPU Job without an image build. A missing list stops the Job.
+    """
+    from vision.semantic_launcher import jobs
+
+    registry = json.loads((REPO_ROOT / "k8s/config/cluster-node-exclusions.json").read_text())
+    hosts = list(registry["profiles"]["sam3-gpu"])
+    added = sorted(set(registry["nodes"]) - set(hosts))[0]
+
+    def placement() -> list[dict]:
+        pod = pod_spec_of(jobs.gpu_job("gpu", _gpu_run_spec([1]), 1))
+        node_affinity = pod["affinity"]["nodeAffinity"]
+        required = node_affinity["requiredDuringSchedulingIgnoredDuringExecution"]
+        (term,) = required["nodeSelectorTerms"]
+        return term["matchExpressions"]
+
+    a10 = {"key": "nvidia.com/gpu.product", "operator": "In", "values": ["NVIDIA-A10"]}
+    monkeypatch.delenv("IHV_NODE_EXCLUSIONS_PATH", raising=False)
+    assert placement() == [
+        a10,
+        {"key": "kubernetes.io/hostname", "operator": "NotIn", "values": sorted(hosts)},
+    ]
+
+    registry["profiles"]["sam3-gpu"].append(added)
+    published = tmp_path / "cluster-node-exclusions.json.gz"
+    published.write_bytes(gzip.compress(json.dumps(registry).encode()))
+    monkeypatch.setenv("IHV_NODE_EXCLUSIONS_PATH", str(published))
+    assert placement()[1]["values"] == sorted([*hosts, added])
+
+    published.unlink()
+    with pytest.raises(FileNotFoundError):
+        placement()
+
+
+def test_launcher_pod_reads_the_published_node_exclusion_list():
+    """The launcher Deployment mounts the list that its GPU Job placement reads."""
+    pod = pod_spec_of(
+        manifest_resource("vision/k8s/cvat-semantic-launcher.yaml", "Deployment")
+    )
+    (web,) = pod["containers"]
+    assert_mounts_published_node_list(
+        {item["name"]: item.get("value") for item in web["env"]},
+        web["volumeMounts"],
+        {volume["name"]: volume.get("configMap") for volume in pod["volumes"]},
+    )
 
 
 @pytest.mark.parametrize("override", ["", "pinned", "mutable"])
