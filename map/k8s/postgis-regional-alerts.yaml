@@ -99,9 +99,8 @@ spec:
               database or prove writer ownership.
         - alert: IHVMapPostgresMultipleWriters
           expr:
-            'count by (namespace) ((cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
-            == 0) or (ihv_map_source_in_recovery{namespace="ihv-cenic",service="map-postgis-source-metrics"}
-            == 0)) > 1'
+            'count by (namespace) (cnpg_pg_replication_in_recovery{namespace="ihv-cenic",service=~"map-postgis-(west|east|pacific)-metrics"}
+            == 0) > 1'
           for: 1m
           labels:
             team: ihv

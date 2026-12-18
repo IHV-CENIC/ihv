@@ -382,14 +382,23 @@ done.
       check reads the reload health.
       [Record](tmp/tasks/dev/native-guard-removal-1218/README.md#live-objects)
 
-- [ ] Remove the native source metrics of the map database:
+- [x] Remove the native source metrics of the map database:
       `map/postgres/postgres_source_metrics.py`, the path of
       `map/postgres/postgres_tls_service.py` without `--tls-only`, and Service
       `map-postgis-source-metrics` with its ServiceMonitor and empty PrometheusRule in
-      `map/k8s/postgis-source-monitoring.yaml`. The Service selects `app: map-postgis`, and no
-      Pod has that label since the native StatefulSet retired. Check
-      `map/k8s/postgis-regional-alerts.yaml` for rules that read the Service.
+      `map/k8s/postgis-source-monitoring.yaml`. Done December 18. The
+      `IHVMapPostgresMultipleWriters` alert reads only the regional Clusters from 11:08 UTC. We
+      deleted the 3 live objects at 11:08 UTC.
       [Record](tmp/tasks/dev/native-guard-removal-1218/README.md#source-metrics)
+
+- [WAIT] Drop `--tls-only` from `vision/k8s/cvat-postgres-regional-source-values.yaml`, from
+  the CVAT upgrade guard in `vision/cvat/cvat_postgres_deployment.py`, and from the parser of
+  `map/postgres/postgres_tls_service.py`. The service ignores the flag since December 18. The
+  CVAT source runs postgres-tls image `acab97cefb66`, which still has the map source metrics.
+  So its values must keep the flag until a new image replaces it. Build the image, then change
+  the values, the guard, and the parser in one rollout. Wait: the next coordinated restart of
+  the CVAT regional source.
+  [Record](tmp/tasks/dev/native-guard-removal-1218/README.md#source-metrics)
 
 - [ ] Abort the unfinished S3 upload of the first East archive run, after our OK for that
       object. It holds 1,744,830,464 bytes with stamp `20261218T005704Z`. The retry archive of

@@ -66,7 +66,6 @@ def test_metrics_discovery_follows_the_writer_and_both_standbys():
         ("missing_role_writer", "ExpectedRoleInvalid,UnexpectedWriter"),
         ("expected_writer_readonly", "ExpectedWriterReadOnly"),
         ("two_approved_writers", "MultipleWriters"),
-        ("native_and_regional_writer", "MultipleWriters"),
         ("wal", "WalStorageHigh"),
         ("wal_capacity", None),
         ("west_disk", "VolumeSpaceLow"),
@@ -125,7 +124,6 @@ def test_alerts_detect_failures_and_recovery(tmp_path, scenario, alert, affected
         "approved_writer",
         "missing_role_writer",
         "two_approved_writers",
-        "native_and_regional_writer",
     }:
         series[f"cnpg_pg_replication_in_recovery{{{labels}}}"] = "0+0x24"
         series[f"cnpg_pg_replication_is_wal_receiver_up{{{labels}}}"] = "0+0x24"
@@ -133,7 +131,6 @@ def test_alerts_detect_failures_and_recovery(tmp_path, scenario, alert, affected
         "approved_writer",
         "expected_writer_readonly",
         "two_approved_writers",
-        "native_and_regional_writer",
         "missing_role",
         "invalid_role",
         "missing_role_writer",
@@ -166,10 +163,6 @@ def test_alerts_detect_failures_and_recovery(tmp_path, scenario, alert, affected
                     value = "0+0x24"
             updated[name] = value
         series = updated
-    if scenario == "native_and_regional_writer":
-        series[
-            'ihv_map_source_in_recovery{namespace="ihv-cenic",service="map-postgis-source-metrics",pod="map-postgis-0"}'
-        ] = "0+0x24"
     if scenario.endswith("_disk"):
         claim = {
             "west_disk": "map-postgis-data",

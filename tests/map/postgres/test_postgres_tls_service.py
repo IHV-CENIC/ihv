@@ -95,8 +95,9 @@ def test_http_endpoint_reports_reload_state_without_database_access():
 
 
 @pytest.mark.parametrize("tls_only", [False, True])
-def test_cli_tls_only_omits_map_metrics_without_losing_health(tmp_path, tls_only):
-    """Exercise the real daemon CLI and preserve health without Map metric attribution."""
+def test_cli_serves_health_and_no_metrics_with_or_without_tls_only(tmp_path, tls_only):
+    """Run the real daemon CLI, which serves health and no metrics, and still accepts the
+    `--tls-only` flag that the pinned CVAT source values pass."""
     import socket
     import subprocess
     import sys
@@ -144,7 +145,7 @@ def test_cli_tls_only_omits_map_metrics_without_losing_health(tmp_path, tls_only
         try:
             connection.request("GET", "/metrics")
             response = connection.getresponse()
-            assert response.status in ({404} if tls_only else {200, 503})
+            assert response.status == 404
             response.read()
         finally:
             connection.close()

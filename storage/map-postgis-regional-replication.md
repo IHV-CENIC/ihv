@@ -366,7 +366,12 @@ reseeding, writer fencing, promotion, and failback remain unverified.
 
 ## Native source metrics
 
-The West sidecar now includes a cached `/metrics` route for WAL bytes, recovery state, and both
+The native source metrics retired with the native `map-postgis` StatefulSet. On December 18,
+2026, we removed `map/postgres/postgres_source_metrics.py`, the metrics route of the TLS
+sidecar, and `map/k8s/postgis-source-monitoring.yaml`. The `IHVMapPostgresMultipleWriters`
+alert now reads only the regional Clusters. The text below is the history of the native source.
+
+The West sidecar included a cached `/metrics` route for WAL bytes, recovery state, and both
 expected replication senders. It reports sender connectivity and known replay lag in bytes. A
 separate worker collects read-only observations through the existing local peer identity.
 Database statements have a five-second limit. Failed or stale observations return HTTP 503
@@ -382,7 +387,7 @@ Prometheus loaded all six source rules with healthy, inactive evaluations.
 The first parity query after restart exceeded its fifteen-second statement limit. The recheck
 passed. This is recovery evidence, not proof of the timeout's cause. Keep it as a watch-only
 note and capture query timing and wait events if it recurs. Evidence is in
-`/tmp/ihv-map-source-monitoring/`. Source discovery and alert definitions are in
+`/tmp/ihv-map-source-monitoring/`. Source discovery and alert definitions were in
 `map/k8s/postgis-source-monitoring.yaml`.
 
 ## Isolated recovery rehearsal

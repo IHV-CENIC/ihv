@@ -11,7 +11,6 @@ COPY map/postgres/__init__.py /workspace/map/postgres/__init__.py
 COPY map/postgres/postgres_tls_probe.py /workspace/map/postgres/postgres_tls_probe.py
 COPY map/postgres/postgres_tls_reload.py /workspace/map/postgres/postgres_tls_reload.py
 COPY map/postgres/postgres_tls_service.py /workspace/map/postgres/postgres_tls_service.py
-COPY map/postgres/postgres_source_metrics.py /workspace/map/postgres/postgres_source_metrics.py
 
 USER 70:70
 EXPOSE 8081

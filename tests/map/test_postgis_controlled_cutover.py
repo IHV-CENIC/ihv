@@ -17,7 +17,6 @@ class FinalManifests(unittest.TestCase):
             "postgis-west-recovery-20261002.yaml",
             "postgis-regional-recovery-20261116.yaml",
             "postgis-regional-monitoring.yaml",
-            "postgis-source-monitoring.yaml",
             "postgis-tls-health.yaml",
         ]:
             path = ROOT / name
@@ -45,9 +44,7 @@ class FinalManifests(unittest.TestCase):
         self.assertEqual(
             service["ports"], [{"name": "postgres", "port": 5432, "targetPort": 5432}]
         )
-        self.assertEqual(
-            by_key["PrometheusRule", "ihv-map-postgres-source"]["spec"]["groups"], []
-        )
+        self.assertFalse((ROOT / "postgis-source-monitoring.yaml").exists())
         for name in ["map-postgis-restart", "map-postgis-native-reload-health"]:
             self.assertNotIn(("CronJob", name), by_key)
         self.assertFalse((ROOT / "postgis-restart.yaml").exists())

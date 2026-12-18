@@ -4,4 +4,3 @@
 !map/postgres/postgres_tls_probe.py
 !map/postgres/postgres_tls_reload.py
 !map/postgres/postgres_tls_service.py
-!map/postgres/postgres_source_metrics.py

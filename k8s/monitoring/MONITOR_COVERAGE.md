@@ -332,8 +332,7 @@ Map replica monitoring uses `map/k8s/postgis-regional-monitoring.yaml` and
 West data claim. Metrics Services and the ServiceMonitor are deployed, and Prometheus found
 both regional targets. The source metrics role reached both replicas. Live checks passed for
 five metric families and all seven alert expressions. The seven alert rules are deployed.
-Prometheus loaded all seven rules with healthy, inactive evaluations. Native West WAL and
-sender metrics are deployed through `map/k8s/postgis-source-monitoring.yaml`. Five fresh metric
-families and six healthy alert expressions passed. The six source rules are deployed.
-Prometheus loaded all six with healthy, inactive evaluations. See
+Prometheus loaded all seven rules with healthy, inactive evaluations. The native West WAL and
+sender metrics retired with the native writer on December 18, 2026, and we removed
+`map/k8s/postgis-source-monitoring.yaml`. See
 [Map replication](../../storage/map-postgis-regional-replication.md).

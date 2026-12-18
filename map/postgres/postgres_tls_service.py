@@ -13,7 +13,6 @@ from typing import Any
 
 import psycopg2
 
-from map.postgres.postgres_source_metrics import SourceMetrics
 from map.postgres.postgres_tls_probe import CertificateStatus
 from map.postgres.postgres_tls_reload import CertificateFiles, CertificateReloader
 
@@ -82,9 +81,7 @@ def check_once(reloader: CertificateReloader, health: ReloadHealth) -> None:
         health.record(status, None)
 
 
-def health_server(
-    health: ReloadHealth, address: tuple[str, int], metrics: SourceMetrics | None = None
-) -> ThreadingHTTPServer:
+def health_server(health: ReloadHealth, address: tuple[str, int]) -> ThreadingHTTPServer:
     """Create a public-certificate health endpoint with bounded request reads."""
 
     class Handler(BaseHTTPRequestHandler):
@@ -97,18 +94,13 @@ def health_server(
 
         def do_GET(self) -> None:  # noqa: N802 - stdlib HTTP handler contract.
             """Return current health or reject an unknown route."""
-            if self.path == "/metrics" and metrics is not None:
-                status, body = metrics.response()
-                content_type = "text/plain; version=0.0.4; charset=utf-8"
-            elif self.path == "/healthz":
-                status, payload = health.response()
-                body = json.dumps(payload, sort_keys=True).encode()
-                content_type = "application/json"
-            else:
+            if self.path != "/healthz":
                 self.send_error(404)
                 return
+            status, payload = health.response()
+            body = json.dumps(payload, sort_keys=True).encode()
             self.send_response(status)
-            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -127,7 +119,9 @@ def main() -> int:
     parser.add_argument("--private-key", type=Path, required=True)
     parser.add_argument("--authority", type=Path, required=True)
     parser.add_argument("--health-port", type=int, default=8081)
-    parser.add_argument("--tls-only", action="store_true", help="Disable Map source metrics")
+    # The CVAT source values pass this flag, and the CVAT upgrade guard requires it while the
+    # pinned image still has the retired map source metrics. The service ignores it.
+    parser.add_argument("--tls-only", action="store_true", help="Ignored. Health only.")
     args = parser.parse_args()
     reloader = CertificateReloader(
         CertificateFiles(args.certificate, args.private_key, args.authority),
@@ -135,7 +129,6 @@ def main() -> int:
         reload_database,
     )
     health = ReloadHealth()
-    metrics = None if args.tls_only else SourceMetrics()
     stopped = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stopped.set())
     signal.signal(signal.SIGINT, lambda *_: stopped.set())
@@ -146,21 +139,10 @@ def main() -> int:
             check_once(reloader, health)
             stopped.wait(30)
 
-    def collect_metrics() -> None:
-        """Collect independently so database delays cannot stall certificate checks."""
-        if metrics is None:
-            return
-        while not stopped.is_set():
-            metrics.collect()
-            stopped.wait(30)
-
-    metrics_worker = threading.Thread(target=collect_metrics, daemon=True)
     worker = threading.Thread(target=run_checks, daemon=True)
-    with health_server(health, ("0.0.0.0", args.health_port), metrics) as server:
+    with health_server(health, ("0.0.0.0", args.health_port)) as server:
         server.timeout = 1
         worker.start()
-        if metrics is not None:
-            metrics_worker.start()
         while not stopped.is_set():
             server.handle_request()
     return 0

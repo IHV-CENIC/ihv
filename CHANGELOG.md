@@ -2,6 +2,13 @@
 
 ## 2026-12-18
 
+- The native source metrics of the map database are gone. We removed
+  `map/postgres/postgres_source_metrics.py`, the metrics route of the TLS service, and
+  `map/k8s/postgis-source-monitoring.yaml`. The `IHVMapPostgresMultipleWriters` alert reads
+  only the regional Clusters. At 11:08 UTC we applied the alert rule and deleted the Service,
+  the ServiceMonitor, and the empty PrometheusRule. The TLS service still accepts `--tls-only`,
+  because the CVAT source values pass it.
+  [Record](tmp/tasks/dev/native-guard-removal-1218/README.md#source-metrics)
 - The native map database guard is gone from the repository. We removed the writer guard
   scripts and their copy in the operations image, `map/k8s/postgis-restart.yaml`, and CronJob
   `map-postgis-native-reload-health`. The CronJob alert rules, the monitoring inventory, and
