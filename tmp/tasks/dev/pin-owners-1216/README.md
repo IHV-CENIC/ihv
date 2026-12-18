@@ -512,3 +512,35 @@ owners. All 3 old setups ran PostgreSQL as UID 70, the user of the archive Job.
 | [Pacific](claim-archive/retained-pacific.yaml) | `map-postgis-pacific` | `map-postgis-pacific-1`, `map-postgis-pacific-1-wal` | `pacific` |
 
 The Pacific Job has an 18-hour deadline, because the first Pacific upload ran at about 0.9 MB/s.
+
+On December 18 we gave the OK to delete all 5 claims, each after its archive passes the
+readback check and the recovery identity check.
+
+The Native Job finished at 15:47 UTC on `ry-gpu-06.sdsc.optiputer.net`, and the East Job at
+16:16 UTC on `sl-um-es2.slateci.io`. All 5 readback checks passed for each claim. The receipts
+are in [`receipts.jsonl`](claim-archive/receipts.jsonl).
+
+| Claim | UID | Entries | File bytes | Object bytes | Object SHA-256 | Stamp |
+| --- | --- | --- | --- | --- | --- | --- |
+| `map-postgis-data` | `b94b804a` | 2,456 | 11,183,016,608 | 11,187,015,498 | `1a2a45115d72` | `20261218T154033Z` |
+| `map-postgis-east-1` | `5378adb5` | 2,499 | 12,307,662,579 | 12,311,959,514 | `19008a246fb2` | `20261218T154046Z` |
+| `map-postgis-east-1-wal` | `56ff2aff` | 284 | 2,382,365,316 | 2,383,095,626 | `6e4ab260798f` | `20261218T154046Z` |
+
+At 16:52 UTC, two copies of the recovery check Job started, with the name suffixes
+`-retained-native` and `-retained-east`. Each set `PREFIX` to its own folder with a trailing
+slash, because `map-postgis` is also the start of the other folder names. The Native check
+passed 1 of 1 objects in 88 s, and the East check passed 2 of 2 in 149 s. The results are in
+[`recovery-checks.jsonl`](claim-archive/recovery-checks.jsonl).
+
+We saved the Job logs and deleted the finished Jobs. Then no Pod used the 3 claims. We deleted
+`map-postgis-data` at 16:54:45 UTC and the East pair at 16:55:19 UTC, and all 3 were gone 15 s
+later. The West writer and its replica stayed ready, the `map-postgis` endpoint stayed on the
+writer, and the East copy stayed ready. The commit also removes the `map-postgis-data` claim
+from `map/k8s/postgis-pgstac.yaml`, so an apply cannot create an empty claim with that name.
+
+The disk alert `IHVMapPostgresVolumeSpaceLow` matched `map-postgis-data`, the original
+`map-postgis-<region>-<n>` claims, and the West writer claims. It did not match the claims of the live East and Pacific
+copies, because their names have `-recovery-20261116`. The rule now matches each claim of a
+CNPG Cluster named `map-postgis-<region>-recovery-<date>`, so it covers the 8 live database
+claims and the retained West pair `map-postgis-west-recovery-20261002-2`. Each live claim had at
+least 70% free space, so the new rule did not fire. We applied it at 16:56:46 UTC.

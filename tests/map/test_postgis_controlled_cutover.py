@@ -23,16 +23,8 @@ class FinalManifests(unittest.TestCase):
             docs.extend(manifest_documents(path))
         by_key = {(d["kind"], d["metadata"]["name"]): d for d in docs}
         self.assertNotIn(("StatefulSet", "map-postgis"), by_key)
-        # The retired native writer's claim stays defined, so an apply never drops its data.
-        claim = by_key["PersistentVolumeClaim", "map-postgis-data"]
-        self.assertEqual(
-            claim["spec"],
-            {
-                "accessModes": ["ReadWriteOnce"],
-                "resources": {"requests": {"storage": "50Gi"}},
-                "storageClassName": "rook-ceph-block",
-            },
-        )
+        # The native writer's claim is archived and deleted, so no apply may create it again.
+        self.assertNotIn(("PersistentVolumeClaim", "map-postgis-data"), by_key)
         service = by_key["Service", "map-postgis"]["spec"]
         self.assertEqual(
             service["selector"],

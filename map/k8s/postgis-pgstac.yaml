@@ -23,20 +23,8 @@
 # The pgSTAC migration Job runs separately from the database, so upgrades can be rerun
 # deliberately after changing the pinned pypgstac package version. The `map-postgis` Service
 # routes to CNPG writer `map-postgis-west-recovery-20261002`. The native StatefulSet retired on
-# December 18, and claim `map-postgis-data` keeps its files.
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: map-postgis-data
-  namespace: ihv-cenic
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: rook-ceph-block
-  resources:
-    requests:
-      storage: 50Gi
+# December 18. West S3 holds the archive of its claim `map-postgis-data`, and we then deleted
+# the claim.
 ---
 apiVersion: v1
 kind: Service

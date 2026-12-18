@@ -16,11 +16,14 @@ service names and TLS identities. The West writer remains on timeline 10. On Dec
 archived the six claims of the October 12 copies and of the old West replica `map-postgis-west`
 to West S3. We then deleted those Clusters. See the
 [retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
-The original East and Pacific claims and the native `map-postgis-data` claim stay retained
-without a database. Never route clients to retained claims or reuse them without a separate
-recovery task. Protected logical exports and native restores preserve both histories. The
-guarded history repair restores missing terminal Dagster records and raw sensor rows while
-preserving newer writer records. See the
+We also archived the native `map-postgis-data` claim and the original East and Pacific claims
+to West S3. We deleted the native claim and the East pair after their archives passed both
+checks, and the Pacific pair waits for its archive. See the
+[claim record](../tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18).
+Never route clients to a retained claim or reuse one without a separate recovery task.
+Protected logical exports and native restores preserve both histories. The guarded history
+repair restores missing terminal Dagster records and raw sensor rows while preserving newer
+writer records. See the
 [recovery record](../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md).
 
 The [retained-address Services](k8s/postgis-regional-retained-addresses-20261116.yaml) preserve
@@ -2554,8 +2557,7 @@ run the read-role reconciler: it creates runtime-only QGIS and pgSTAC credential
 keeps existing credentials unchanged, grants QGIS only `SELECT` on `gis`, and grants the API
 the pgSTAC built-in `pgstac_read` role. The manifest routes the `map-postgis` Service to the
 CNPG writer and runs the pgSTAC migration as a Job. It exposes stac-fastapi through the
-`map-stac-api` ClusterIP Service with the dedicated pgSTAC read credential. It also keeps the
-`map-postgis-data` claim of the native StatefulSet, which retired on December 18.
+`map-stac-api` ClusterIP Service with the dedicated pgSTAC read credential.
 
 These scaffold commands are for new installs. Existing migration Job templates are immutable.
 Production upgrades require verified backup, guarded migration, and coordinated API acceptance.

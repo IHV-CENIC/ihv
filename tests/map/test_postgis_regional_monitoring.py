@@ -68,8 +68,8 @@ def test_metrics_discovery_follows_the_writer_and_both_standbys():
         ("two_approved_writers", "MultipleWriters"),
         ("wal", "WalStorageHigh"),
         ("wal_capacity", None),
-        ("west_disk", "VolumeSpaceLow"),
-        ("replica_disk", "VolumeSpaceLow"),
+        ("copy_disk", "VolumeSpaceLow"),
+        ("copy_wal_disk", "VolumeSpaceLow"),
         ("recovery_disk", "VolumeSpaceLow"),
         ("recovery_wal_disk", "VolumeSpaceLow"),
         ("other_disk", None),
@@ -164,9 +164,16 @@ def test_alerts_detect_failures_and_recovery(tmp_path, scenario, alert, affected
             updated[name] = value
         series = updated
     if scenario.endswith("_disk"):
+        # The live database claim in each region: the second West writer instance, and the
+        # first instance of the East and Pacific copies.
+        copy = {
+            "west": "map-postgis-west-recovery-20261002-3",
+            "east": "map-postgis-east-recovery-20261116-1",
+            "pacific": "map-postgis-pacific-recovery-20261116-1",
+        }[affected_region]
         claim = {
-            "west_disk": "map-postgis-data",
-            "replica_disk": f"map-postgis-{affected_region}-1-wal",
+            "copy_disk": copy,
+            "copy_wal_disk": f"{copy}-wal",
             "recovery_disk": "map-postgis-west-recovery-20261002-1",
             "recovery_wal_disk": "map-postgis-west-recovery-20261002-1-wal",
             "other_disk": "unrelated-database",

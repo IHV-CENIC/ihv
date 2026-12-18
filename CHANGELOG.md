@@ -2,6 +2,13 @@
 
 ## 2026-12-18
 
+- West S3 holds encrypted archives of the 5 map claims that no database owned, and we deleted 3
+  of them: `map-postgis-data` and the original East pair. Each archive passed its readback
+  check and a second check with our recovery identity before its delete. The Pacific pair waits
+  for its archive. `map/k8s/postgis-pgstac.yaml` no longer defines `map-postgis-data`. We also
+  aborted the unfinished upload of the first East archive run. The disk alert of the map
+  database now covers the claims of the live East and Pacific copies, which it missed before.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#retained-claims-without-a-database-december-18)
 - The flight-path hole repair cohort is the published P July 24 drone splat. Splat run
   `9c3387ee` published its PLY after the requeued report, and the public receipt verifies. The
   catalog row `stitchedfull100holefillcap1m4k` serves the published PLY and the SPZ, and it is
