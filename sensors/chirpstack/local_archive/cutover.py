@@ -14,6 +14,7 @@ from sensors.chirpstack.local_archive import installation_runtime
 from sensors.chirpstack.local_archive.installation_config import (
     DEFAULT_COMPOSE_DIR,
     InstallationPaths,
+    replace_environment_value,
 )
 from sensors.chirpstack.local_archive.delivery_repository import (
     ArchiveDeliveryRepository,
@@ -43,19 +44,7 @@ def parse_cutoff(value: str) -> datetime:
 def set_replay_enabled(path: Path, *, enabled: bool) -> None:
     """Change only the replay switch in an owner-only archive environment."""
 
-    if not path.is_file():
-        raise FileNotFoundError(path)
-    if path.stat().st_mode & 0o077:
-        raise PermissionError(f"archive environment is not owner-only: {path}")
-    lines = path.read_text().splitlines()
-    matches = [
-        index for index, line in enumerate(lines) if line.startswith("ARCHIVE_REPLAY_ENABLED=")
-    ]
-    if len(matches) != 1:
-        raise ValueError("archive environment must contain one replay switch")
-    lines[matches[0]] = f"ARCHIVE_REPLAY_ENABLED={str(enabled).lower()}"
-    path.write_text("\n".join(lines) + "\n")
-    os.chmod(path, 0o600)
+    replace_environment_value(path, "ARCHIVE_REPLAY_ENABLED", str(enabled).lower())
 
 
 def validate_integration_rows(

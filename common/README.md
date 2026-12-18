@@ -29,6 +29,15 @@ notebook image stages the same file. Saved user notebooks retain the public
 `common/config/__init__.py` and `common/io/file_hashes.py` with analysis helpers in persistent
 overlays.
 
+## `common.io.private_files`
+
+It writes and checks the files that hold credentials in clear text. `write_private_text` writes
+a temporary file that `mkstemp` creates with mode 0600 and renames it over the target, so the
+file is owner-only from its first byte and a reader never sees a partial file.
+`require_owner_only` refuses a file that the group or other users can open. The InfluxDB
+credentials writer, the PurpleAir collector environment, and the ChirpStack local archive
+environment use it. The local archive image and the Mac archive bundle stage this module.
+
 ## `common.values.geographic_distance`
 
 It calculates unit-selected WGS84 Haversine distances. Consumers are Weather.gov station

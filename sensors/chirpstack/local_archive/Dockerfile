@@ -22,6 +22,7 @@ COPY sensors/influxdb/line_protocol.py /workspace/sensors/influxdb/line_protocol
 COPY common/config/__init__.py /workspace/common/config/__init__.py
 COPY common/config/environment.py /workspace/common/config/environment.py
 COPY common/io/json_helpers.py /workspace/common/io/json_helpers.py
+COPY common/io/private_files.py /workspace/common/io/private_files.py
 COPY common/values/numeric_values.py /workspace/common/values/numeric_values.py
 COPY common/values/time_helpers.py /workspace/common/values/time_helpers.py
 

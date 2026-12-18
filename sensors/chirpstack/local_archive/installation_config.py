@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from common.io.private_files import require_owner_only, write_private_text
+
 
 DEFAULT_COMPOSE_DIR = Path("/Users/ihv/chirpstack-docker")
 DEFAULT_BACKUP_ROOT = Path("/Users/ihv/chirpstack-backups")
@@ -130,6 +132,59 @@ def environment_text(
     )
 
 
+def read_environment(path: Path) -> dict[str, str] | None:
+    """Read the owner-only archive environment, or ``None`` when it does not exist yet.
+
+    Args:
+        path: Archive environment file.
+
+    Returns:
+        Each ``KEY=value`` line as a mapping, or ``None`` for a missing file.
+
+    Raises:
+        PermissionError: If the file is readable by anyone but its owner.
+        ValueError: If a key repeats, so its value is unclear.
+    """
+
+    if not path.exists():
+        return None
+    require_owner_only(path, "archive environment")
+    values: dict[str, str] = {}
+    for line in path.read_text().splitlines():
+        key, separator, value = line.partition("=")
+        if not separator:
+            continue
+        if key in values:
+            raise ValueError(f"archive environment repeats {key}")
+        values[key] = value
+    return values
+
+
+def replace_environment_value(path: Path, key: str, value: str) -> None:
+    """Change one value of the archive environment and keep every other line.
+
+    Args:
+        path: Archive environment file.
+        key: Name of the one line to change.
+        value: New value of that line.
+
+    Raises:
+        FileNotFoundError: If the file does not exist.
+        PermissionError: If the file is readable by anyone but its owner.
+        ValueError: If the file does not hold exactly one ``key`` line.
+    """
+
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    require_owner_only(path, "archive environment")
+    lines = path.read_text().splitlines()
+    matches = [index for index, line in enumerate(lines) if line.startswith(f"{key}=")]
+    if len(matches) != 1:
+        raise ValueError(f"archive environment must contain one {key} line")
+    lines[matches[0]] = f"{key}={value}"
+    write_private_text(path, "\n".join(lines) + "\n")
+
+
 def postgres_role_sql(password: str) -> str:
     """Render idempotent role/database setup without broad core-schema access.
 
@@ -179,4 +234,6 @@ __all__ = [
     "InstallationPaths",
     "environment_text",
     "postgres_role_sql",
+    "read_environment",
+    "replace_environment_value",
 ]

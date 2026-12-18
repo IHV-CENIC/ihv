@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from copy import deepcopy
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from typing import Any
 
 import yaml
 
+from common.io.private_files import require_owner_only, write_private_text
 from sensors.influxdb.management.bucket_authorization import BucketAuthorization
 
 
@@ -56,29 +56,9 @@ def config_with_read_token(config: dict[str, Any], token: str) -> dict[str, Any]
 def write_private_config(path: Path, config: dict[str, Any]) -> None:
     """Atomically write an owner-only InfluxDB credentials document."""
 
-    if path.exists() and path.stat().st_mode & 0o077:
-        raise PermissionError(f"InfluxDB credentials are not owner-only: {path}")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(
-        mode="w",
-        encoding="utf-8",
-        dir=path.parent,
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        delete=False,
-    ) as temporary_file:
-        temporary = Path(temporary_file.name)
-        yaml.safe_dump(
-            {"influxdb": config},
-            temporary_file,
-            sort_keys=False,
-        )
-    try:
-        temporary.chmod(0o600)
-        temporary.replace(path)
-        path.chmod(0o600)
-    finally:
-        temporary.unlink(missing_ok=True)
+    if path.exists():
+        require_owner_only(path, "InfluxDB credentials file")
+    write_private_text(path, yaml.safe_dump({"influxdb": config}, sort_keys=False))
 
 
 __all__ = [

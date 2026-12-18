@@ -22,9 +22,11 @@ from sensors.chirpstack.local_archive.installation_config import (
     InstallationPaths as _InstallationPaths,
     environment_text as _environment_text,
     postgres_role_sql as _postgres_role_sql,
+    read_environment as _read_environment,
 )
 from sensors.chirpstack.local_archive import installation_runtime
 from common.io.json_helpers import emit_json_report
+from common.io.private_files import write_private_text
 from common.values.time_helpers import utc_now_compact, utc_now_iso
 
 
@@ -46,13 +48,10 @@ def install(paths: _InstallationPaths, *, replay_enabled: bool = False) -> dict[
         shutil.copy2(source, backup / source.name)
     if paths.overlay.exists():
         shutil.copy2(paths.overlay, backup / paths.overlay.name)
-    password = _existing_password(paths.environment) or secrets.token_hex(24)
-    verification_key = ""
-    if paths.environment.exists():
-        for line in paths.environment.read_text().splitlines():
-            if line.startswith("ARCHIVE_THINGSBOARD_API_KEY="):
-                verification_key = line.partition("=")[2]
-    _write_secure(
+    existing = _read_environment(paths.environment)
+    password = _existing_password(existing) or secrets.token_hex(24)
+    verification_key = (existing or {}).get("ARCHIVE_THINGSBOARD_API_KEY", "")
+    write_private_text(
         paths.environment,
         _environment_text(
             password, replay_enabled=replay_enabled, thingsboard_api_key=verification_key
@@ -200,41 +199,29 @@ def _validate_paths(paths: _InstallationPaths) -> None:
         raise ValueError("compose directory must not be the filesystem root")
 
 
-def _existing_password(path: Path) -> str | None:
+def _existing_password(environment: dict[str, str] | None) -> str | None:
     """Reuse the archive database password an earlier installation stored.
 
-    Reusing it keeps an existing database reachable across reinstalls. The file must
-    stay owner-only, because it holds the password in clear text.
+    Reusing it keeps an existing database reachable across reinstalls.
 
     Args:
-        path: Archive environment file.
+        environment: The parsed archive environment, or None when no file exists yet.
 
     Returns:
         The stored password, or None when no environment file exists yet.
 
     Raises:
-        PermissionError: If the file is readable by anyone but its owner.
         ValueError: If the file holds no password, or a non-alphanumeric one.
     """
 
-    if not path.exists():
+    if environment is None:
         return None
-    if path.stat().st_mode & 0o077:
-        raise PermissionError(f"archive environment is not owner-only: {path}")
-    for line in path.read_text().splitlines():
-        key, separator, value = line.partition("=")
-        if key == "LOCAL_ARCHIVE_POSTGRES_PASSWORD" and separator and value:
-            if not value.isalnum():
-                raise ValueError("existing archive password is not alphanumeric")
-            return value
-    raise ValueError("existing archive environment has no database password")
-
-
-def _write_secure(path: Path, content: str) -> None:
-    """Write one secret-bearing file and restrict it to its owner."""
-
-    path.write_text(content)
-    os.chmod(path, 0o600)
+    value = environment.get("LOCAL_ARCHIVE_POSTGRES_PASSWORD")
+    if not value:
+        raise ValueError("existing archive environment has no database password")
+    if not value.isalnum():
+        raise ValueError("existing archive password is not alphanumeric")
+    return value
 
 
 def _restore_configs(paths: _InstallationPaths, backup: Path) -> None:

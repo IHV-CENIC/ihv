@@ -82,6 +82,10 @@
   one operator-token context and one exact bucket lookup. The PurpleAir provisioning no longer
   signs in when it has an operator token. The provisioner no longer lists every bucket and
   authorization. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
+- Credential files are owner-only from their first byte. The ChirpStack archive installer and
+  cutover and the PurpleAir collector environment wrote the file and then set its mode, and a
+  failed write left a partial file. `common/io/private_files.py` now writes them and the
+  InfluxDB credentials through one rename. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - A failure bundle from an alert now keeps the events of Pods that NRP already deleted, as the
   failed-Job sweeper does. Both write `events.json` through one owner in
   `k8s/failure_logging/k8s_failure_capture.py`. Before, the alert capture asked for events by

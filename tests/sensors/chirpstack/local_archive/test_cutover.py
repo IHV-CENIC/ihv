@@ -183,13 +183,14 @@ def test_deployer_uses_last_working_vpn_alias_and_explicit_runtime_path(
     assert install.argv[-2] == "ihv@ihv-mac-studio"
     assert "BindAddress=192.0.2.6" in install.argv
     assert "BindAddress=192.0.2.6" in fetch.argv
-    assert synced_paths(rsync)[:7] == [
+    assert synced_paths(rsync)[:8] == [
         "sensors/transport/http_transport.py",
         "sensors/chirpstack/__init__.py",
         "sensors/chirpstack/dragino_history_codec.py",
         "sensors/chirpstack/sensor_telemetry_safety.py",
         "sensors/chirpstack/local_archive",
         "sensors/influxdb/line_protocol.py",
+        "common/io/private_files.py",
         "common/values/numeric_values.py",
     ]
     assert "k8s/alerting/send_failure_alert.py" in synced_paths(rsync)

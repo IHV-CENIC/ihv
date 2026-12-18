@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import re
 import tomllib
 
@@ -190,6 +191,8 @@ def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:
         "InstallationPaths",
         "environment_text",
         "postgres_role_sql",
+        "read_environment",
+        "replace_environment_value",
     ]
     assert installation_runtime.__all__ == [
         "read_archive_status",
@@ -213,3 +216,44 @@ def test_installer_uses_a_separate_database_and_leaves_replay_off() -> None:
         assert not hasattr(archive_install, name)
     assert not hasattr(archive_cutover, "compose_command")
     assert not hasattr(archive_cutover, "run_compose")
+
+
+def test_archive_environment_reader_refuses_an_unclear_or_open_file(tmp_path: Path) -> None:
+    """Read each key once from an owner-only file, and say when no file exists yet."""
+
+    environment = tmp_path / ".env.local-archive"
+    assert installation_config.read_environment(environment) is None
+
+    environment.write_text(
+        "LOCAL_ARCHIVE_POSTGRES_PASSWORD=abc123\nARCHIVE_THINGSBOARD_API_KEY=k\n"
+    )
+    environment.chmod(0o600)
+    assert installation_config.read_environment(environment) == {
+        "LOCAL_ARCHIVE_POSTGRES_PASSWORD": "abc123",
+        "ARCHIVE_THINGSBOARD_API_KEY": "k",
+    }
+
+    environment.write_text("ARCHIVE_THINGSBOARD_API_KEY=a\nARCHIVE_THINGSBOARD_API_KEY=b\n")
+    with pytest.raises(ValueError, match="repeats ARCHIVE_THINGSBOARD_API_KEY"):
+        installation_config.read_environment(environment)
+
+    environment.chmod(0o644)
+    with pytest.raises(PermissionError, match="not owner-only"):
+        installation_config.read_environment(environment)
+
+
+def test_replace_environment_value_needs_exactly_one_line(tmp_path: Path) -> None:
+    """Change no file that holds the switch twice or not at all."""
+
+    environment = tmp_path / ".env.local-archive"
+    for text in (
+        "OTHER=value\n",
+        "ARCHIVE_REPLAY_ENABLED=false\nARCHIVE_REPLAY_ENABLED=true\n",
+    ):
+        environment.write_text(text)
+        environment.chmod(0o600)
+        with pytest.raises(ValueError, match="one ARCHIVE_REPLAY_ENABLED line"):
+            installation_config.replace_environment_value(
+                environment, "ARCHIVE_REPLAY_ENABLED", "true"
+            )
+        assert environment.read_text() == text

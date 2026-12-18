@@ -202,3 +202,16 @@ def test_dry_run_rotation_reads_with_the_admin_token_alone(
         rotate_operator_read_token.rotate(
             config_path=config, admin_token="", bucket_name="ihv", apply=False
         )
+
+
+def test_private_config_refuses_to_replace_an_open_credentials_file(tmp_path: Path) -> None:
+    """Stop, and change nothing, when other users can already read the credentials."""
+
+    config_path = tmp_path / "influx.secret.yaml"
+    config_path.write_text("influxdb: {}\n")
+    config_path.chmod(0o644)
+
+    with pytest.raises(PermissionError, match="InfluxDB credentials file is not owner-only"):
+        write_private_config(config_path, {"url": "https://influx.example.invalid"})
+
+    assert config_path.read_text() == "influxdb: {}\n"

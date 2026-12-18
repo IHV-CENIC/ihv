@@ -134,9 +134,9 @@ the decision it needs.
 36. [x] One InfluxDB admin flow (slice 19). `rotate_operator_read_token.py` and the PurpleAir
         provisioning each look up a bucket and build an admin context, and
         `public_api/provision.py` has its own urllib client.
-37. [ ] One reader and writer for `.env.local-archive`. The ChirpStack archive install, its
-        config render, and the cutover each read or rewrite the file, and each sets its mode
-        after the write.
+37. [x] One reader and writer for `.env.local-archive` (slice 20). The ChirpStack archive
+        install, its config render, and the cutover each read or rewrite the file, and each
+        sets its mode after the write.
 38. [ ] One tolerant state read and run-state record for the Mac agents. The landing, the push,
         and the watchdog each read state the same way, and the landing and the push build the
         same record.
@@ -299,6 +299,7 @@ the decision it needs.
 | 16    | Dagster                                       | The mismatch correction reads each lineage marker back.                                      |
 | 17    | `cvat-yolo26-shim`, `cvat-semantic-launcher`  | Both stage `yolo26_model_record.py`. The shim checks the digest before it loads the weights. |
 | 18    | `ihv-failure-runtime`, Mac alert bundle       | The alert archive and the sweeper write bundle files through `write_bundle_file`.            |
+| 20    | ChirpStack archive image, Mac archive bundle  | Both stage `common/io/private_files.py`.                                                     |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -528,3 +529,24 @@ the decision it needs.
   sign-in with an operator token, a lookup with no name check, a provisioner that lists every
   authorization, and a rotation with an empty token. The InfluxDB and PurpleAir tests went from
   706 to 714. No image stages these commands.
+
+- Slice 20: four writers put credentials in clear text into a file. The ChirpStack archive
+  installer and its cutover wrote `.env.local-archive` and then set mode 0600, and so did the
+  PurpleAir collector environment. Between the write and the mode change, the file had the
+  umask mode. A failed write also left a partial file. Only the InfluxDB credentials writer was
+  atomic. The installer read the archive environment in two loops, one with an owner-only
+  check, and the cutover had its own owner-only check.
+
+  `common/io/private_files.py` now writes each of these files through a temporary file that
+  `mkstemp` creates with mode 0600 and one rename, and it holds the owner-only check.
+  `installation_config.py`, which renders the archive environment, now also reads it and
+  changes one value of it. Two behaviors changed on purpose. A file that repeats a key now
+  stops the installer, because its value is unclear. Before, the password read took the first
+  line and the API key read took the last. The InfluxDB error now says "credentials file is".
+
+  7 new tests cover the mode under an open umask, a replace, a failed write, the owner-only
+  check, the archive reader, the one-line replace, and the InfluxDB refusal, which no test
+  covered before. Four probes each failed a test: a write and then a mode change, no repeat
+  check, no owner-only check in the reader, and no refusal in the InfluxDB writer. The archive
+  image and the Mac deploy stage the new module. The ChirpStack, PurpleAir, InfluxDB, and
+  `common` tests went from 1372 to 1379.

@@ -37,6 +37,7 @@ remote_mac_sync \
   sensors/chirpstack/sensor_telemetry_safety.py \
   sensors/chirpstack/local_archive \
   sensors/influxdb/line_protocol.py \
+  common/io/private_files.py \
   common/values/numeric_values.py
 remote_path=/opt/homebrew/bin:/usr/local/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin:/usr/sbin:/sbin
 # The remote shell splits the empty or single-word replay option on purpose.

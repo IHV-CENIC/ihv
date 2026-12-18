@@ -232,11 +232,12 @@ Deploy from the repository root with:
 sensors/chirpstack/deploy_local_archive.sh
 ```
 
-The installer creates an owner-only `.env.local-archive`, a timestamped rollback bundle, the
-separate database and least-privilege core-database grants, and the Compose overlay. It stops
-the old publishers before subscribing the archive, then requires a new QoS-1 application event
-and gateway frame within 60 seconds. The installer copies a successful credential-free result
-to `tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json`. The 2026-08-21 result is
+The installer creates an owner-only `.env.local-archive` through `common.io.private_files`, a
+timestamped rollback bundle, the separate database and least-privilege core-database grants,
+and the Compose overlay. It stops the old publishers before subscribing the archive, then
+requires a new QoS-1 application event and gateway frame within 60 seconds. The installer
+copies a successful credential-free result to
+`tmp/tasks/sensors/chirpstack/evidence/local-archive-rollout.json`. The 2026-08-21 result is
 kept in
 [local-archive-rollout.json](../tests/fixtures/operational_evidence/sensors/chirpstack/evidence/local-archive-rollout.json).
 

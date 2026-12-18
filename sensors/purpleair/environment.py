@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 
+from common.io.private_files import write_private_text
+
 
 _ASSIGNMENT_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
@@ -69,10 +71,8 @@ def write_private_environment_file(path: Path, values: dict[str, str]) -> None:
         raise ValueError(
             f"Environment values contain a line break or NUL: {', '.join(unsafe)}"
         )
-    path.parent.mkdir(parents=True, exist_ok=True)
     body = "\n".join(f"{key}={value}" for key, value in values.items()) + "\n"
-    path.write_text(body, encoding="utf-8")
-    path.chmod(0o600)
+    write_private_text(path, body)
 
 
 __all__ = [
