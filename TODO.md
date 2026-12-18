@@ -306,12 +306,14 @@ done.
       Guaranteed at one CPU again. SQL was down from 21:48 to 21:54 UTC, and the bridge found
       no gap. [Record](tmp/tasks/dev/timescaledb-guaranteed-1218/README.md)
 
-- [ ] Check the ThingsBoard telemetry of 21:43 to 21:47 UTC on December 18 against its source,
-      and backfill a gap with the replay tools in `sensors/replay`. During the restart of Kafka
-      broker 1, NRP upgraded the node of broker 0. From 21:43:42 to 21:46:36 UTC only broker 2
-      was in sync, and Kafka rejected writes with `NotEnoughReplicasException`. The HTTP
+- [ ] Replay to ThingsBoard the uplinks of 21:43:42 to 21:46:36 UTC on December 18. During the
+      restart of Kafka broker 1, NRP upgraded the node of broker 0, so only broker 2 was in
+      sync and Kafka rejected writes with `NotEnoughReplicasException`. The ThingsBoard HTTP
       transport refused 37 device requests, and core and the rule engine logged 17 more
-      rejections. [Logs](tmp/tasks/dev/kafka-roll-1218/README.md)
+      rejections. In the same window `map-sensor-ingestion` archived all 18 ChirpStack uplinks
+      with HTTP 204, so our archive holds the source. Compare ThingsBoard with the archive for
+      that window, and replay what is missing.
+      [Logs](tmp/tasks/dev/kafka-roll-1218/README.md#rejected-writes)
 
 - [WAIT] Keep our East Pods off `service-01.nrp.mghpcc.org` while it cannot start containers.
   Since December 15 runc fails there with `pipe2: too many open files in system`, and a test
