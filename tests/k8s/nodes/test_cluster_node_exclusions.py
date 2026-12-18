@@ -402,7 +402,8 @@ def test_review_is_due_on_deadline_and_never_mutates_policy():
 
 
 @pytest.mark.parametrize(
-    "fault", ["unknown", "duplicate", "window", "path", "evidence", "empty"]
+    "fault",
+    ["unknown", "duplicate", "window", "path", "evidence", "empty", "hostname", "profile"],
 )
 def test_invalid_registry_fails_closed(tmp_path: Path, fault: str):
     """Refuse to load a registry that breaks any node, profile, window, or target rule."""
@@ -419,6 +420,11 @@ def test_invalid_registry_fails_closed(tmp_path: Path, fault: str):
         data["profiles"]["empty"] = []
     elif fault == "path":
         data["targets"].append("../outside.yaml")
+    elif fault == "hostname":
+        data["profiles"][profile].append("Upper.example")
+        data["nodes"]["Upper.example"] = data["nodes"][node]
+    elif fault == "profile":
+        data["profiles"]["bad profile"] = [node]
     else:
         data["nodes"][node]["evidence"] = []
     path = tmp_path / "registry.json"
@@ -600,10 +606,10 @@ def test_each_pod_that_places_jobs_reads_the_published_list_from_its_configmap()
     ] == []
 
 
-def _capability_node(name, *, resources=None, labels=None, ready=True):
+def _capability_node(name, *, resources=None, labels=None, ready=True, cordoned=False):
     return {
         "metadata": {"name": name, "labels": labels or {}},
-        "spec": {},
+        "spec": {"unschedulable": True} if cordoned else {},
         "status": {
             "allocatable": {"cpu": "16", **(resources or {})},
             "conditions": [{"type": "Ready", "status": "True" if ready else "False"}],
@@ -624,6 +630,7 @@ def test_cpu_placement_excludes_accelerator_hosts_and_retains_shared_health_poli
         _capability_node("amd.example", resources={"amd.com/gpu": "1"}),
         _capability_node("labelled.example", labels={"nvidia.com/gpu.present": "true"}),
         _capability_node("down.example", ready=False),
+        _capability_node("cordoned.example", cordoned=True),
     ]
     job = {
         "kind": "Job",
@@ -681,6 +688,27 @@ def test_cpu_placement_rejects_accelerator_reservations(resource, container_key)
         constrain_cpu_job_nodes(
             job, profiles=["dagster-runs"], node_inventory=[_capability_node("cpu.example")]
         )
+
+
+def test_discovery_skips_hosts_that_are_not_ready_or_are_cordoned():
+    """Offer only Ready hosts that accept new Pods, as CPU placement does."""
+    from k8s.nodes.cluster_node_exclusions import discover_nodes
+
+    nodes = [
+        _capability_node("ready.example"),
+        _capability_node("down.example", ready=False),
+        _capability_node("cordoned.example", cordoned=True),
+    ]
+    assert discover_nodes(nodes, profiles=["dagster-runs"]) == ["ready.example"]
+
+
+def test_placement_rejects_an_invalid_avoid_hostname():
+    """Refuse a run-local avoid host that is not a lowercase hostname."""
+    from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
+
+    job = {"kind": "Job", "spec": {"template": {"spec": {"containers": []}}}}
+    with pytest.raises(ValueError, match="Invalid hostname"):
+        constrain_job_nodes(job, profiles=["dagster-runs"], avoid_nodes=["Upper.example"])
 
 
 def test_cpu_placement_fails_closed_without_cpu_capacity():

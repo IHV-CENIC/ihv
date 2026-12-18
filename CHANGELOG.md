@@ -24,6 +24,11 @@
   about equal requests, and broker 0's busy Intel SMT node makes each one cost more CPU. A
   stall of broker 0 started KRaft elections at 12:02 UTC. A move to another node waits for a
   coordinated ThingsBoard window. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md)
+- The node exclusion registry checks a hostname, a profile name, a 64-bit selector value, and a
+  ready node in one place each, in place of two copies of each rule. New tests give a cordoned
+  node and an uppercase hostname, which no test gave before. The Dagster, semantic launcher,
+  and operations images take the change at their next build.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - 224 doc links to deleted task records now open each record on GitLab, at the last commit that
   held it. The links were in 58 docs outside `splat/` and the TODO trackers. 80 links to
   records that no commit holds wait for our choice of which records docs may link to.

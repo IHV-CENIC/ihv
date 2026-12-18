@@ -1,4 +1,8 @@
-"""Validate, render, and review the workload-scoped cluster node exclusions."""
+"""Validate the workload-scoped cluster node exclusions, place Jobs by them, and review them.
+
+The same registry gives each Job its excluded hosts at run time, writes the marked host lists
+of our manifests, and reports the records whose review is due.
+"""
 
 from __future__ import annotations
 
@@ -52,6 +56,20 @@ def _label_key(value: str) -> bool:
     elif len(prefix) > 253 or not all(_DNS_PART.fullmatch(p) for p in prefix.split(".")):
         return False
     return bool(_LABEL_NAME.fullmatch(name))
+
+
+def _int64(value: str) -> bool:
+    """Accept the decimal text of a signed 64-bit integer, as a Gt or Lt selector needs."""
+    return re.fullmatch(r"-?[0-9]+", value) is not None and -(2**63) <= int(value) < 2**63
+
+
+def _schedulable(node: dict[str, Any]) -> bool:
+    """Accept a node that reports Ready and that is not cordoned."""
+    ready = any(
+        condition.get("type") == "Ready" and condition.get("status") == "True"
+        for condition in node.get("status", {}).get("conditions", [])
+    )
+    return ready and not node.get("spec", {}).get("unschedulable")
 
 
 def _evidence(rule: dict[str, Any], interval: int) -> None:
@@ -174,11 +192,7 @@ def validate_process_policies(data: dict[str, Any]) -> None:
             elif operator in {"Exists", "DoesNotExist"}:
                 valid = not values
             elif operator in {"Gt", "Lt"}:
-                valid = (
-                    len(values) == 1
-                    and bool(re.fullmatch(r"-?[0-9]+", values[0]))
-                    and -(2**63) <= int(values[0]) < 2**63
-                )
+                valid = len(values) == 1 and _int64(values[0])
             else:
                 valid = False
             if not valid:
@@ -229,9 +243,7 @@ def matches_capabilities(labels: dict[str, str], selectors: list[dict[str, Any]]
         if operator == "DoesNotExist" and key in labels:
             return False
         if operator in {"Gt", "Lt"}:
-            if value is None or re.fullmatch(r"-?[0-9]+", value) is None:
-                return False
-            if not -(2**63) <= int(value) < 2**63:
+            if value is None or not _int64(value):
                 return False
             if operator == "Gt" and int(value) <= int(values[0]):
                 return False
@@ -272,13 +284,13 @@ def load_manifest(path: Path | None = None) -> dict[str, Any]:
         raise ValueError("Review interval must be between 1 and 90 days")
     referenced = set()
     for profile, nodes in data["profiles"].items():
-        if not nodes or not re.fullmatch(r"[\w-]+", profile) or len(nodes) != len(set(nodes)):
+        if not nodes or not _NAME.fullmatch(profile) or len(nodes) != len(set(nodes)):
             raise ValueError(f"Empty or invalid profile, or duplicate nodes: {profile}")
         referenced.update(nodes)
     if referenced != set(data["nodes"]):
         raise ValueError("Node records and profile references must match")
     for hostname, record in data["nodes"].items():
-        if not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", hostname):
+        if not _HOST.fullmatch(hostname):
             raise ValueError(f"Invalid hostname: {hostname}")
         if not record["reason"].strip() or not record["evidence"]:
             raise ValueError(f"Missing reason or evidence: {hostname}")
@@ -370,7 +382,7 @@ def constrain_job_nodes(
     if eligible_nodes and not pool:
         raise ValueError("No eligible nodes remain after exclusions")
     for hostname in excluded | set(pool):
-        if not re.fullmatch(r"[a-z0-9][a-z0-9.-]*", hostname):
+        if not _HOST.fullmatch(hostname):
             raise ValueError(f"Invalid hostname: {hostname}")
     result = deepcopy(job)
     if result.get("kind") != "Job":
@@ -450,11 +462,7 @@ def constrain_cpu_job_nodes(
             or bool(labels.get("nvidia.com/gpu.product"))
             or labels.get("feature.node.kubernetes.io/pci-10de.present") == "true"
         )
-        ready = any(
-            condition.get("type") == "Ready" and condition.get("status") == "True"
-            for condition in status.get("conditions", [])
-        )
-        if ready and not node.get("spec", {}).get("unschedulable") and not has_accelerator:
+        if _schedulable(node) and not has_accelerator:
             eligible.append(node["metadata"]["name"])
     if not eligible:
         raise ValueError("No ready CPU-only hosts in the current node inventory")
@@ -483,13 +491,8 @@ def discover_nodes(
     eligible = []
     for node in node_inventory:
         metadata = node["metadata"]
-        ready = any(
-            condition.get("type") == "Ready" and condition.get("status") == "True"
-            for condition in node.get("status", {}).get("conditions", [])
-        )
         if (
-            ready
-            and not node.get("spec", {}).get("unschedulable")
+            _schedulable(node)
             and metadata["name"] not in excluded
             and matches_capabilities(metadata.get("labels", {}), requirements)
         ):
@@ -616,11 +619,15 @@ def main() -> int:
         parser.error("phase requires process or gpu-process")
     if args.gpu_memory_mib is not None and not args.gpu_process:
         parser.error("a GPU memory need requires gpu-process")
+
+    def csv_nodes(value: str) -> list[str]:
+        return [item.strip() for item in value.split(",") if item.strip()]
+
     if args.command in {"discover", "preflight"}:
         inventory = json.load(sys.stdin)
         eligible = discover_nodes(
             inventory["items"],
-            profiles=[item.strip() for item in args.profiles.split(",") if item.strip()],
+            profiles=csv_nodes(args.profiles),
             process=args.process,
             phase=args.phase,
             registry_path=args.manifest,
@@ -635,9 +642,6 @@ def main() -> int:
         return 0
     if args.command == "constrain":
         import yaml
-
-        def csv_nodes(value: str) -> list[str]:
-            return [item.strip() for item in value.split(",") if item.strip()]
 
         results = [
             constrain_job_nodes(

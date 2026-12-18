@@ -77,6 +77,14 @@ the decision it needs.
 18. [SKIP] Split `storage/scripts/landing/nextcloud_push.py`, 811 lines. Blocker: it has one
     role, the push, and docstrings make up much of its length. A split by database, transport,
     and report would add three modules to the Mac bundle for little locality gain.
+19. [x] One place for each rule of the node exclusion registry (slice 8).
+        `cluster_node_exclusions.py` wrote its hostname pattern, its profile name pattern, its
+        64-bit integer check, and its ready node check two times each.
+20. [SKIP] Split `k8s/nodes/cluster_node_exclusions.py`, 686 lines, into a placement module for
+    the images and a tool module for marker render and review. Blocker: of 7 commits since
+    October 15, only 1 changed the render code alone, and most changed placement, so a split
+    would not save image builds. The CronJob of the weekly review and the operations image run
+    the module path, so the split would also need a live apply and a build.
 
 ## Progress
 
@@ -201,8 +209,22 @@ the decision it needs.
 
 ## Images and Mac bundles with changed code
 
-| Slice | Image or bundle                          | Change                                                         |
-| ----- | ---------------------------------------- | -------------------------------------------------------------- |
-| 1     | Dagster (`ingestion/odm/`)               | `batch_transfer_jobs.py` writes its init image on one line.    |
-| 3     | `cvat-semantic-launcher`                 | GPU Jobs read the node list. The Deployment already mounts it. |
-| 5     | Mac `media-landing` and `nextcloud-push` | Both use the ledger through `landing_ledger.py`.               |
+| Slice | Image or bundle                               | Change                                                         |
+| ----- | --------------------------------------------- | -------------------------------------------------------------- |
+| 1     | Dagster (`ingestion/odm/`)                    | `batch_transfer_jobs.py` writes its init image on one line.    |
+| 3     | `cvat-semantic-launcher`                      | GPU Jobs read the node list. The Deployment already mounts it. |
+| 5     | Mac `media-landing` and `nextcloud-push`      | Both use the ledger through `landing_ledger.py`.               |
+| 8     | Dagster, `cvat-semantic-launcher`, operations | `cluster_node_exclusions.py` keeps each rule in one place.     |
+
+- Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
+  load and in Job placement, although `_HOST` holds that pattern. The profile name check also
+  repeated `_NAME`. The selector check and the label match each tested a 64-bit integer, and
+  node discovery and CPU placement each tested a ready node that is not cordoned. Each rule is
+  now one pattern or one helper, and the CLI splits its comma lists in one place. The module
+  docstring now names Job placement, which is most of the module.
+
+  Probes found that no test gave a cordoned node or an uppercase hostname, so each copy of
+  those rules was unguarded before. New tests give a cordoned node to discovery and to CPU
+  placement, an uppercase hostname and an invalid profile name to the registry load, and an
+  uppercase avoid host to placement. A probe that broke each shared rule then failed a test.
+  The node tests went from 163 to 167. The images take the change at their next build.
