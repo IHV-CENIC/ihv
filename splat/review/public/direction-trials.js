@@ -3881,6 +3881,67 @@ export const directionTrials = {
       Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
     },
   },
+  stitchedfull100selector19cap1m4kspz: {
+    bytes: 60657689,
+    label:
+      "Stitched 100 patches · far-camera tiles held · flight-path holes repaired · x003-y019 from the maintained view selector · size cap 1 m · 4k each · SPZ",
+    steps: "100 × 4,000",
+    psnr: null,
+    ssim: null,
+    size: "57.8",
+    description:
+      "The flight-path hole repair cohort with one change: tile x003-y019 trains from the 88 training views of the maintained patch view selector, in place of its December 17 coverage repair, which added 24 views for the missing ground. The cap dropped 2,253 Gaussians and kept 3,093,219. Look at the ground between the rows at the central hole.",
+    warning: "View selector trial · compare with the flight-path hole repair row",
+    overview: {
+      target: [0.1385544922798246, 0.22085406684364267, -0.11635085101960813],
+      p: [1.9034955677834802, -2.250063438861475, 2.142773725625071],
+    },
+    transform: [
+      0.0007084668248782071, 0.010850440086582234, -0.00025775485575713596, 0,
+      -0.010635420204802163, 0.000745555771930558, 0.0021523002900053216, 0,
+      0.0021647920697986114, 0.00011184542261720182, 0.010658404138336406, 0,
+      -1.4901506638007045e-8, 5.219474045678463e-10, 2.4757903127788083e-9, 1,
+    ],
+    block: "P",
+    captureDate: "2026-07-24",
+    splatDate: "2026-12-17",
+    splatCreatedAt: "2026-12-17T18:50:53Z",
+    file: "data/experiments/stitchedfull100selector19cap1m4kspz-5e103315d271c8ceb021b09f60c437fa149ee58e85e7f4bb5737ddd52a63d5d2.spz",
+    parameters:
+      "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x002-y020, x003-y008 and x003-y018 · x003-y019 from the maintained selector with 88 views · seed fill of 8 tiles · size cap 1 m",
+    reviewViews: [
+      {
+        p: [-0.455363, 0.001014, 0.167952],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Central hole",
+      },
+      {
+        p: [-0.536494, 0.004592, 0.095598],
+        f: [-0.871949, 0.045352, -0.487491],
+        label: "Central hole close",
+      },
+      {
+        p: [1.103687, -0.086245, -0.206834],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Flight-path hole x003-y007",
+      },
+      {
+        p: [0.572234, -0.035615, -0.018177],
+        f: [-0.787477, 0.036802, -0.615244],
+        label: "Flight-path holes x003-y010 and x003-y011",
+      },
+      {
+        p: [0.3192307651042938, 0.0887860506772995, -0.06351616233587265],
+        f: [-0.920924961566925, 0.013258159160614014, -0.3895144760608673],
+        label: "Held-out 1",
+      },
+    ],
+    publication: "experiment",
+    source: "drone",
+    generation: {
+      Format: "SPZ version 3 \u00b7 spherical harmonics degree 3",
+    },
+  },
   pdetailblock9controlrepaired4kspz: {
     bytes: 7881354,
     label: "Drone · 3 × 3 block around x004-y016 · 4k each · central rows repaired · SPZ",

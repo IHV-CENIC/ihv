@@ -831,7 +831,7 @@ done.
     Wait: the two quality tracks of December 15, a larger P lane-crossing i360 splat and more
     detail in the P drone splats.
 
-- [/] Repair the central distorted rows in the accepted full stitched capture. Review the
+- [WAIT] Repair the central distorted rows in the accepted full stitched capture. Review the
   targeted 71-view replacement in the full composition from the same camera. Check neighboring
   seams and seed support. Preserve the accepted artifact and qualify the general selector
   before adoption. On December 15 the far-hold cohort with the two November 19 coverage repairs
@@ -844,9 +844,15 @@ done.
   points of the 100 tiles, against 70% on November 18, and to 92% with 88 views. The hole tiles
   gain the most, but x003-y019 and x003-y020 stay near 71% even with 88 views. In the x003-y019
   core the maintained selection leaves 5 seed-hole cells with 64 views and 3 with 88 views,
-  against 31 on November 18 and 2 for the December 17 repair. Next: compare the 4k splat of the
-  88-view selection with that repair in the viewer. Then choose the selection rule for new
-  cohorts. [Selector record](../tmp/tasks/splat/selector-qualify-1217/README.md)
+  against 31 on November 18 and 2 for the December 17 repair. The 4k splat of the 88-view
+  selection scores better on the 4 held-out views than that repair, with PSNR 14.25 against
+  13.98 and LPIPS 0.704 against 0.745. Its composed row is
+  [in the viewer](https://map-ihv-cenic.nrp-nautilus.io/splats/?model=stitchedfull100selector19cap1m4kspz)
+  beside the flight-path hole repair row. From above, both rows show no hole in x003-y019, and
+  the repair row is slightly more opaque. Our proposed rule is 64 views, and 88 views for a
+  tile under 75% planning support. Wait: our review of the selector row against the flight-path
+  row at the "Central hole" view. Then we choose the selection rule for new cohorts.
+  [Selector record](../tmp/tasks/splat/selector-qualify-1217/README.md)
   [Hole record](../tmp/tasks/splat/central-hole-1217/README.md)
   [Central artifact evidence](../tmp/tasks/splat/central-artifact-20261119/)
   [Release](../tmp/tasks/splat/viewer-release-1215-farholdcentral/README.md)

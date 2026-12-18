@@ -2,6 +2,13 @@
 
 ## 2026-12-17
 
+- The P July 24 drone catalog has the row `stitchedfull100selector19cap1m4kspz` for review. It
+  changes one tile of the flight-path hole repair cohort. Tile x003-y019 trains from the 88
+  views of the maintained view selector. On the 4 held-out views it scores PSNR 14.25 and LPIPS
+  0.704. The targeted coverage repair scores 13.98 and 0.745. The tile core keeps 3 seed-hole
+  cells, against 2 for the repair and 31 on November 18. The row went live at 18:57 UTC.
+  [Selector record](tmp/tasks/splat/selector-qualify-1217/README.md)
+  [Release](tmp/tasks/splat/viewer-release-1217-selector19/README.md)
 - The weekly node review reports the live drift from the node exclusion registry. Its new
   `drift` container reads each live consumer through the Kubernetes API. It fails when a live
   hostname list differs from the registry, or when a consumer has no live object. The publish
