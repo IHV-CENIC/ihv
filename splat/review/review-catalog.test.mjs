@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { matchesCatalogFilters, splatSources } from "./review-catalog.js";
+import { catalogName, matchesCatalogFilters, splatSources } from "./review-catalog.js";
+import { directionTrials } from "./public/direction-trials.js";
 import { splatDetailRows, splatDownload } from "./review-details.js";
 
 test("combines block, publication, source and visibility filters", () => {
@@ -50,4 +51,15 @@ test("names the download after the format of the served file", () => {
     label: "Download PLY",
   });
   assert.equal(splatDownload({ file: "splat.ply" }, "baseline").name, "baseline.ply");
+});
+
+test("gives every catalog row a short unique name", () => {
+  assert.equal(catalogName({ name: "Short", parameters: "Long text" }), "Short");
+  assert.equal(catalogName({ parameters: "Long text", label: "Label" }), "Long text");
+  const names = Object.values(directionTrials).map(catalogName);
+  assert.deepEqual(
+    names.filter((name) => name.length > 40),
+    [],
+  );
+  assert.equal(new Set(names).size, names.length);
 });

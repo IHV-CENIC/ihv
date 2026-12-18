@@ -2,6 +2,11 @@
 
 ## 2026-12-18
 
+- The **Splat parameters** column of the Splat viewer catalog shows a short name for each row,
+  such as `Full set · hole fill · cap 1 m`. The full parameter text shows on hover and in the
+  details panel. A new `name` field holds the short text, and rows without it show their
+  parameters. A test keeps each name unique and at most 40 characters. The pytest suite now
+  runs the catalog node tests in `splat/review/review-catalog.test.mjs`.
 - The joined P July 24 i360 sections have a second row, `pi360crossingjoinedaltgroundr8`, with
   heights from the drone ground. The drone model of the same day links to the GPS with 0.50 m
   RMS. Its ground rises 4.8 m over the first section, but the first join rises only 2.2 m.

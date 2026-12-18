@@ -95,6 +95,13 @@ browser. **Show hidden** lets the reviewer restore hidden rows. Direct model lin
 object to a catalog row for verified run parameters. Add `source: "drone"`, `source: "i360"`,
 or both values as an array. Older rows retain their existing parameter descriptions.
 
+The **Splat parameters** column shows the `name` of the row. A row without a `name` shows its
+`parameters` text. Give a row a `name` when its parameters run past 40 characters. Leave out
+the block, dates, and source, because other columns show them. The full `parameters` text shows
+on hover and in the **Generation details** panel. A test in
+`splat/review/review-catalog.test.mjs` requires each shown name to be unique and at most 40
+characters.
+
 **Comments** are shared and public on the standalone viewer. They are stored by stable catalog
 model key in the comments service's persistent volume. Build `Dockerfile.comments` in
 Kubernetes and apply `comments-deployment.yaml` with the published digest before deploying the

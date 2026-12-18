@@ -4,7 +4,7 @@ const columns = [
   ["splatDate", "Splat date"],
   ["source", "Source"],
   ["bytes", "File size"],
-  ["parameters", "Splat parameters"],
+  ["name", "Splat parameters"],
 ];
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const bytesPerMiB = 1024 ** 2;
@@ -15,6 +15,10 @@ const splatTimeFormat = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
   hourCycle: "h23",
 });
+
+export function catalogName(trial) {
+  return trial.name || trial.parameters || trial.navLabel || trial.label;
+}
 
 export function splatSources(trial) {
   const explicit = Array.isArray(trial.source) ? trial.source : [trial.source];
@@ -101,7 +105,7 @@ export function attachReviewCatalog(region, trials, activeKey) {
       source: splatSources(trial)
         .map((name) => sourceNames[name])
         .join(" + "),
-      parameters: trial.parameters || trial.navLabel || trial.label,
+      name: catalogName(trial),
     };
     const row = document.createElement("tr");
     for (const [field] of columns.slice(0, -1)) {
@@ -124,7 +128,8 @@ export function attachReviewCatalog(region, trials, activeKey) {
     }
     const link = document.createElement("a");
     link.href = "?model=" + encodeURIComponent(key);
-    link.textContent = values.parameters;
+    link.textContent = values.name;
+    if (trial.parameters && trial.parameters !== values.name) link.title = trial.parameters;
     if (key === activeKey) link.setAttribute("aria-current", "page");
     row.insertCell().append(link);
     const visibility = document.createElement("button");

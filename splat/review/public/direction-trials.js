@@ -11,6 +11,7 @@ export const directionTrials = {
     splatDate: "2026-12-05",
     splatCreatedAt: "2026-12-05T14:59:00Z",
     file: "data/experiments/bnorthi360corridor4k-e184a6de17bccf363adfc7e4e3d09a0a05d95a9acdcc47b000b17537fb846c3a.ply",
+    name: "190 pos · 10 m corridor · DA3 · 4k",
     parameters: "i360 · 190 positions · 10 m corridor · DA3 boundary · 4k",
     publication: "experiment",
     description:
@@ -40,6 +41,7 @@ export const directionTrials = {
     splatDate: "2026-12-05",
     splatCreatedAt: "2026-12-05T09:29:42Z",
     file: "data/experiments/bnorthi360corridor2k-2370cb2ba4d4763c3d48897c2ac87f41d923621a7e14ee48037f4559084108f3.ply",
+    name: "190 pos · 10 m corridor · DA3 · 2k",
     parameters: "i360 · 190 positions · 10 m corridor · DA3 boundary · 2k",
     publication: "experiment",
     description:
@@ -69,6 +71,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T07:58:53Z",
     file: "data/experiments/bnorthi360densepagernative2k-fb2672a0569eba35186b444c9d9a4090ab849e8138e128620027698cb3413bd3.ply",
+    name: "190 pos · PaGeR 0.50 · 1280 px",
     parameters: "i360 · 190 positions · PaGeR · 0.50 · 1280 px",
     publication: "experiment",
     description:
@@ -91,6 +94,7 @@ export const directionTrials = {
     source: "drone",
     publication: "experiment",
     label: "Drone · uncapped 2 fps · full stitched flight",
+    name: "Uncapped · 105 cores · 4k",
     parameters: "Uncapped 2 fps · 105 cores · fixed cameras · 4k per core",
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T07:55:30Z",
@@ -128,6 +132,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T07:50:14Z",
     file: "data/experiments/bnorthi360earliermotion2342k-5bcdf2c5bc11a3595f258201a9c05d0a2e23af74bcd8880632bf2d47d775923e.ply",
+    name: "212 pos · earlier extension · SegFormer",
     parameters: "i360 · 212 positions · earlier extension · SegFormer",
     publication: "experiment",
     description:
@@ -156,6 +161,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T14:33:43Z",
     file: "data/experiments/bnorthi360sfmpiece3-de88c4f5397a2cf13f39e97c3711740ccf2f784ad917594fcf001293be1e1008.ply",
+    name: "821 to 836 s · OpenSfM + COLMAP",
     parameters:
       "i360 \u00b7 821 to 836 s \u00b7 OpenSfM poses \u00b7 COLMAP bundle adjustment",
     publication: "experiment",
@@ -184,6 +190,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T16:08:04Z",
     file: "data/experiments/bnorthi360mergedp2test-cbdc4ee85de5700fd4cd166732da8e619f1c8307bf6ee5ce060a85f9bd552381.ply",
+    name: "Merge test · 496 to 544 s",
     parameters: "i360 · two 52-position windows · one OpenSfM frame · nearest-camera merge",
     publication: "experiment",
     description:
@@ -212,6 +219,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T17:22:16Z",
     file: "data/experiments/bnorthi360mergedp2-c95f2a4a20f64cf9d23caf7904c306f4825a350932919aaeaa247dba9bc86b80.ply",
+    name: "Merge · 474 to 591 s",
     parameters:
       "i360 · five 52-position windows · one OpenSfM frame · drift fit · nearest-camera merge",
     publication: "experiment",
@@ -241,6 +249,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T18:45:41Z",
     file: "data/experiments/bnorthi360mergedp3-4452e0dfd3cd51ac5220067f9a06f33182e607918ac858f36b674cf1863b3736.ply",
+    name: "Merge · 866 to 979 s",
     parameters:
       "i360 \u00b7 five windows \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 nearest-camera merge",
     publication: "experiment",
@@ -270,6 +279,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T19:06:45Z",
     file: "data/experiments/bnorthi360mergedp3gps-547aba9c78cdb22a48b5604e2af798bf3e006a3eb10380f32aea1435ac6a6d86.ply",
+    name: "Merge · 866 to 979 s · GPS bend",
     parameters:
       "i360 \u00b7 five windows \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge",
     publication: "experiment",
@@ -301,6 +311,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T19:16:29Z",
     file: "data/experiments/bnorthi360mergedp2p3gps-a126594c119c9efc7e53b9e15bea6a3ccb5efa6580ef679022fc5f93458e8c93.spz",
+    name: "Merge · 2 pieces · GPS bend",
     parameters:
       "i360 \u00b7 ten windows of two pieces \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge",
     publication: "experiment",
@@ -333,6 +344,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T19:21:34Z",
     file: "data/experiments/bnorthi360mergedsevengps-f417101e91a37c45a424e820a26c39d54675b775a9fba16c3dc79311dff30479.spz",
+    name: "Merge · 7 pieces · GPS bend",
     parameters:
       "i360 \u00b7 fifteen windows of seven pieces \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge",
     publication: "experiment",
@@ -365,6 +377,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T19:55:56Z",
     file: "data/experiments/bnorthi360mergedsevengpsr8-5d0a18969588cc193a2642b8a5603194ecf5ff5713900710798db4ee74d4a3a6.spz",
+    name: "Merge · 7 pieces · GPS bend · 8 m",
     parameters:
       "i360 \u00b7 fifteen windows of seven pieces \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge within 8 m",
     publication: "experiment",
@@ -397,6 +410,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T20:53:50Z",
     file: "data/experiments/bnorthi360mergedallgpsr8-6142af73d4a8fcaf05901eb36e19717ce057cb95497dab4f92a27d3840710bde.spz",
+    name: "Merge · 11 pieces · 2 runs · 8 m",
     parameters:
       "i360 \u00b7 24 windows of 11 pieces from two OpenSfM runs \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge within 8 m",
     publication: "experiment",
@@ -431,6 +445,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T07:41:01Z",
     file: "data/experiments/bnorthi360denseda3native2k-f16d90a098fd08624eae840c999f646e4487c69458f52d8016a11e5ea35d72fc.ply",
+    name: "190 pos · DA3 0.90 · 1280 px",
     parameters: "i360 · 190 positions · Depth Anything 3 · 0.90 · 1280 px",
     publication: "experiment",
     description:
@@ -459,6 +474,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T05:23:55Z",
     file: "data/experiments/bnorthi360densepgboundary2k-6e0060afd9c4c6c5a3ee15b3db75d1931ac4a72342d63e93ae3683deef82a955.ply",
+    name: "190 pos · PaGeR 0.50 in, 0.95 out · 2k",
     parameters: "i360 · 190 positions · PaGeR · sky 0.50 inside, 0.95 outside",
     publication: "experiment",
     description:
@@ -487,6 +503,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T05:19:27Z",
     file: "data/experiments/bnorthi360denseda390detail4k-28c8fec73392d9fda92b40037ede19bf4927f8e061fc01f2878ebcaed696debd.ply",
+    name: "190 pos · DA3 0.90 · 4k growth",
     parameters: "i360 · 190 positions · Depth Anything 3 · 0.90 · 4k growth",
     publication: "experiment",
     description:
@@ -509,6 +526,7 @@ export const directionTrials = {
     source: ["drone", "i360"],
     publication: "experiment",
     label: "Drone + i360 · lane crossing · canopy · DA3 0.50",
+    name: "Joint · canopy · DA3 0.50",
     parameters: "Drone ground · i360 canopy in supported cells",
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T05:14:11Z",
@@ -541,6 +559,7 @@ export const directionTrials = {
     source: ["drone", "i360"],
     publication: "experiment",
     label: "Drone + i360 · lane crossing · walk corridor · DA3 0.50",
+    name: "Joint · 98 m² corridor",
     parameters: "Drone terrain · i360 owns 98 m² of supported walk corridor",
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T06:19:53Z",
@@ -575,6 +594,7 @@ export const directionTrials = {
     source: ["drone", "i360"],
     publication: "experiment",
     label: "Drone + i360 · lane crossing · walk corridor · DA3 0.50 · yaw +10°",
+    name: "Joint · 98 m² corridor · yaw 10°",
     parameters: "Drone terrain · i360 turned 10° · 98 m² walk corridor",
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T06:19:53Z",
@@ -615,6 +635,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T05:13:09Z",
     file: "data/experiments/pi360crossinggroundda3502k-21da25fe099f9adb376e820697ff3680ca5eb881cad4764eb16cba1ab97e21eb.ply",
+    name: "Crossing · DA3 0.50 · 2k",
     parameters: "Ground-only lane crossing · DA3 Metric Large 0.50 · 640 px · 2k",
     publication: "experiment",
     description:
@@ -644,6 +665,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T22:14:38Z",
     file: "data/experiments/pi360crossinggroundda35012k-4a30325e76d8045a26ca455328b8adc3b0a56039066c9212c2cd544276eaf870.ply",
+    name: "Crossing · DA3 0.50 · 12k",
     parameters: "Ground-only lane crossing · DA3 Metric Large 0.50 · 640 px · 12k",
     publication: "experiment",
     description:
@@ -673,6 +695,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T22:16:04Z",
     file: "data/experiments/pi360crossinggroundda350split6k12k-f8dfc7a05207ad91a9606eaf66bfc8f67b84379966e0507a227648f35f0670ff.ply",
+    name: "Crossing · DA3 0.50 · 12k · split 6k",
     parameters:
       "Ground-only lane crossing · DA3 Metric Large 0.50 · 640 px · 12k · split to 6k",
     publication: "experiment",
@@ -703,6 +726,7 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T11:13:18Z",
     file: "data/experiments/pi360crossing632v1da350split6k12k-0cf8d40194da77abff8bfc23e9642c4eaef5be983e581c3142f37c2546157be3.ply",
+    name: "Walk 664 to 676 s · 12k · split 6k",
     parameters:
       "Ground-only walk after the lane crossing · DA3 Metric Large 0.50 · 640 px · 12k · split to 6k",
     publication: "experiment",
@@ -733,6 +757,7 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T22:57:48Z",
     file: "data/experiments/pi360crossing592v1da350split6k12k-0abc5f7435b335e0529f0359cfc7c739f1b8afde47f526f4fe8548cc35c15c56.ply",
+    name: "Walk 616 to 640 s · 12k · split 6k",
     parameters:
       "Ground-only walk after the lane crossing · DA3 Metric Large 0.50 · 640 px · 12k · split to 6k",
     publication: "experiment",
@@ -761,6 +786,7 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T17:27:21Z",
     file: "data/experiments/pi360crossingjoineddop03r8-9bd8b26c8301c624835ce6bfa8033f49df1d106f87a944da7d767b3fc9f5ccfb.spz",
+    name: "2 sections joined · GPS bend",
     parameters:
       "i360 · the two reviewed sections · OpenSfM 0.3 m GPS prior · similarity fit · cubic GPS bend fit · nearest-camera merge within 8 m",
     publication: "experiment",
@@ -793,6 +819,7 @@ export const directionTrials = {
     splatDate: "2026-12-18",
     splatCreatedAt: "2026-12-18T02:03:38Z",
     file: "data/experiments/pi360crossingjoinedaltgroundr8-bc1d3b16e0f8e59e49feb4f7bd9cf56682e6b1bd6bc3a0577e984f7e330e4209.spz",
+    name: "2 sections joined · drone ground",
     parameters:
       "i360 · the two reviewed sections · OpenSfM 0.3 m GPS prior with the drone ground altitude · similarity fit · cubic GPS bend fit · each section leveled on the drone ground · nearest-camera merge within 8 m",
     publication: "experiment",
@@ -828,6 +855,7 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T18:45:51Z",
     file: "data/experiments/pi360crossing592v1da350-79b5a64b884a80772b998bae0f091f055ea49644d35441c26cdb9f68a3f28ff1.ply",
+    name: "Walk 616 to 640 s · 2k",
     parameters:
       "Ground-only walk after the lane crossing · DA3 Metric Large 0.50 · 640 px · 2k",
     publication: "experiment",
@@ -858,6 +886,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T04:57:56Z",
     file: "data/experiments/bnorthi360denseda3boundary2k-3932280677d9bf3534663b89ea69a6f68336b289d0899e3521932d1221fcb2ba.ply",
+    name: "190 pos · DA3 0.50 in, 0.95 out · 2k",
     parameters: "i360 · 190 positions · DA3 · sky 0.50 inside, 0.95 outside · 2k",
     publication: "experiment",
     description:
@@ -886,6 +915,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T03:54:28Z",
     file: "data/experiments/bnorthi360denseunion2k-5d3b6caab478e4474fb2a5480595312ed5871e8f76a458f0987acfbca247a442.ply",
+    name: "190 pos · SegFormer control · 2k",
     parameters: "i360 · 190 positions · SegFormer sky control · 2k",
     publication: "experiment",
     description:
@@ -905,6 +935,7 @@ export const directionTrials = {
   puncappedbalancedx004y0164k: {
     bytes: 49177513,
     label: "Drone \u00b7 uncapped 2 fps \u00b7 checked x004-y016 patch \u00b7 4k",
+    name: "Uncapped · x004-y016 · 4k",
     parameters: "2 fps uncapped \u00b7 x004-y016 \u00b7 independently checked poses \u00b7 4k",
     description:
       "Core x004-y016 uses the 2 fps rerun, 64 training views and four evaluation views. The source reconstruction recovered all 36 withheld camera poses. This patch uses the published P viewer frame.",
@@ -935,6 +966,7 @@ export const directionTrials = {
   pdetailx004y016dense12k: {
     bytes: 435549362,
     label: "Drone \u00b7 checked x004-y016 patch \u00b7 detail \u00b7 dense 12k",
+    name: "x004-y016 · 12k · split 9k",
     parameters:
       "x004-y016 \u00b7 12,000 steps \u00b7 densify threshold 0.0008 \u00b7 split until 9,000",
     description:
@@ -966,6 +998,7 @@ export const directionTrials = {
   pdetailx004y016dense12kspz: {
     bytes: 38153601,
     label: "Drone \u00b7 checked x004-y016 patch \u00b7 detail \u00b7 dense 12k \u00b7 SPZ",
+    name: "x004-y016 · 12k · split 9k · SPZ",
     parameters:
       "x004-y016 \u00b7 12,000 steps \u00b7 densify threshold 0.0008 \u00b7 split until 9,000",
     description:
@@ -996,6 +1029,7 @@ export const directionTrials = {
   pdetailx004y016steps12k: {
     bytes: 48319929,
     label: "Drone \u00b7 checked x004-y016 patch \u00b7 detail \u00b7 steps 12k",
+    name: "x004-y016 · 12k · split 2k",
     parameters:
       "x004-y016 \u00b7 12,000 steps \u00b7 accepted densification \u00b7 split until 2,000",
     description:
@@ -1027,6 +1061,7 @@ export const directionTrials = {
   pdetailx004y016mid12k: {
     bytes: 191340785,
     label: "Drone · checked x004-y016 patch · detail · mid 12k",
+    name: "x004-y016 · 12k · split 6k",
     parameters: "x004-y016 · 12,000 steps · densify threshold 0.0012 · split until 6,000",
     description:
       "Detail trial on the same 64 training and 4 evaluation views as the 4k checked patch. It trains for 12,000 steps with a densification threshold of 0.0012, between the accepted 0.0016 and the Splatfacto default 0.0008, and splits until step 6,000. It exports 771,529 Gaussians, about four times the steps 12k trial and 44% of the dense 12k trial. Held-out LPIPS is 0.632, against 0.709 for steps 12k and 0.606 for dense 12k, and PSNR is 11.03. Compare it with both in the same viewer frame.",
@@ -1057,6 +1092,7 @@ export const directionTrials = {
   pdetailx004y016mid12kspz: {
     bytes: 16809485,
     label: "Drone · checked x004-y016 patch · detail · mid 12k \u00b7 SPZ",
+    name: "x004-y016 · 12k · split 6k · SPZ",
     parameters: "x004-y016 · 12,000 steps · densify threshold 0.0012 · split until 6,000",
     description:
       "The mid 12k trial with the same 771,529 Gaussians, converted from PLY to SPZ with Spark 2.4.0 and all three spherical harmonic bands. The file is 16.8 MB instead of 191.3 MB, and it shows within seconds. The PLY of this trial takes about two minutes to show after download. Held-out scores are those of the PLY trial. Compare the two in the same viewer frame.",
@@ -1086,6 +1122,7 @@ export const directionTrials = {
   pdetailx004y016mid12kda3depth: {
     bytes: 189076793,
     label: "Drone · checked x004-y016 patch · detail · mid 12k · DA3 depth prior",
+    name: "x004-y016 · 12k · split 6k · DA3 depth",
     parameters:
       "x004-y016 · 12,000 steps · densify threshold 0.0012 · split until 6,000 · DA3 depth prior",
     description:
@@ -1117,6 +1154,7 @@ export const directionTrials = {
   pdetailx004y016mid12kdepthoff: {
     bytes: 191685009,
     label: "Drone · checked x004-y016 patch · detail · mid 12k · depth prior control",
+    name: "x004-y016 · 12k · split 6k · no depth",
     parameters:
       "x004-y016 · 12,000 steps · densify threshold 0.0012 · split until 6,000 · no depth prior",
     description:
@@ -1149,6 +1187,7 @@ export const directionTrials = {
     bytes: 45973105,
     label:
       "Drone \u00b7 checked x004-y016 patch \u00b7 detail \u00b7 native frames \u00b7 steps 12k",
+    name: "x004-y016 · 3840 px · 12k · split 2k",
     parameters:
       "x004-y016 \u00b7 3840 \u00d7 2160 frames \u00b7 12,000 steps \u00b7 accepted densification \u00b7 split until 2,000",
     description:
@@ -1180,6 +1219,7 @@ export const directionTrials = {
   pdetailx004y016nativedense12k: {
     bytes: 451173114,
     label: "Drone · checked x004-y016 patch · detail · native frames · dense 12k",
+    name: "x004-y016 · 3840 px · 12k · split 9k",
     parameters:
       "x004-y016 · 3840 × 2160 frames · 12,000 steps · densify threshold 0.0008 · split until 9,000",
     description:
@@ -1211,6 +1251,7 @@ export const directionTrials = {
   pdetailx004y016nativedense30kspz: {
     bytes: 80381560,
     label: "Drone · checked x004-y016 patch · detail · native frames · dense 30k · SPZ",
+    name: "x004-y016 · 3840 px · 30k · split 15k",
     parameters:
       "x004-y016 · 3840 × 2160 frames · 30,000 steps · densify threshold 0.0008 · split until 15,000",
     description:
@@ -1243,6 +1284,7 @@ export const directionTrials = {
   pdetailx004y016nativefine12kspz: {
     bytes: 73841903,
     label: "Drone · checked x004-y016 patch · detail · native frames · fine 12k · SPZ",
+    name: "x004-y016 · 3840 px · 12k · fine densify",
     parameters:
       "x004-y016 · 3840 × 2160 frames · 12,000 steps · densify threshold 0.0004 · split until 9,000",
     description:
@@ -1278,6 +1320,7 @@ export const directionTrials = {
     source: "drone",
     publication: "experiment",
     label: "Drone · eight legs · coverage stitch",
+    name: "8 legs · coverage stitch",
     parameters: "9 fixed-pose 4k sections · one owner per 2 m cell",
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T03:04:33Z",
@@ -1309,6 +1352,7 @@ export const directionTrials = {
     source: "drone",
     publication: "experiment",
     label: "Drone · legs 5–6 · coverage stitch",
+    name: "Legs 5+6 · coverage stitch",
     parameters: "2 fixed-pose 4k sections · one owner per 2 m cell",
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:53:39Z",
@@ -1346,6 +1390,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:47:52Z",
     file: "data/experiments/bnorthdronedirectleg84494k-c7c00de73227701a6bfd821c39fcea4c7461f5eaf20581709826a778363ff249.ply",
+    name: "Leg 8 · early section",
     parameters: "Direct fixed geometry · flight leg 8 · 4k",
     publication: "experiment",
     description:
@@ -1364,6 +1409,7 @@ export const directionTrials = {
     source: "drone",
     publication: "experiment",
     label: "Drone · legs 5–6 · terrain seam test",
+    name: "Legs 5+6 · terrain seam test",
     parameters: "Two direct fixed-pose 4k sections · one owner per 2 m cell",
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:42:33Z",
@@ -1401,6 +1447,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:41:39Z",
     file: "data/experiments/bnorthdronedirectleg84934k-b989b25780d28f1eb9d32b1d3fccad56903598585cc68bbf7d59f107702690ad.ply",
+    name: "Leg 8 · later section",
     parameters: "Direct fixed geometry · flight leg 8 · 4k",
     publication: "experiment",
     description:
@@ -1425,6 +1472,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:37:34Z",
     file: "data/experiments/bnorthdronedirectleg64k-38ed2336b4c6dd3092719bddd9b45f4db579063558ac2245d1454e632c4d02fd.ply",
+    name: "Leg 6 · 4k",
     parameters: "Direct fixed geometry · flight leg 6 · 4k",
     publication: "experiment",
     description:
@@ -1449,6 +1497,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:29:49Z",
     file: "data/experiments/bnorthi360densepager502k-b39a9993dee84172a5b394a4d2b761516dee64080696a9b1a60e54d8f5435d62.ply",
+    name: "190 pos · PaGeR 0.50 · 2k",
     parameters: "i360 · 190 positions · PaGeR · 0.50 · 2k",
     publication: "experiment",
     description:
@@ -1468,6 +1517,7 @@ export const directionTrials = {
   puncappedbalancedx003y0174k: {
     bytes: 50247881,
     label: "Drone \u00b7 uncapped 2 fps \u00b7 checked x003-y017 patch \u00b7 4k",
+    name: "Uncapped · x003-y017 · 4k",
     parameters: "2 fps uncapped \u00b7 x003-y017 \u00b7 independently checked poses \u00b7 4k",
     description:
       "Core x003-y017 uses the 2 fps rerun, 64 training views and four evaluation views. The source reconstruction recovered all 36 withheld camera poses. This patch uses the published P viewer frame.",
@@ -1507,6 +1557,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:12:14Z",
     file: "data/experiments/bnorthi360denseda3502k-52bf68c5e1e78ff5f257e1df079f68723c9c52e6b6b100909433655ebcd102d7.ply",
+    name: "190 pos · DA3 0.50 · 2k",
     parameters: "i360 · 190 positions · Depth Anything 3 · 0.50 · 2k",
     publication: "experiment",
     description:
@@ -1535,6 +1586,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:00:42Z",
     file: "data/experiments/bnorthdronedirectleg54k-6e96aee49a57092ba321100dbee8318839f7bc1dc3569a6704d7139bfefe24a8.ply",
+    name: "Leg 5 · 4k",
     parameters: "Direct fixed geometry · flight leg 5 · 4k",
     publication: "experiment",
     description:
@@ -1559,6 +1611,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T01:56:31Z",
     file: "data/experiments/bnorthi360densepager952k-c973dc412936a227d843033823b65edf4d217487947cddcffe18cc7e88d77dc0.ply",
+    name: "190 pos · PaGeR 0.95 · 2k",
     parameters: "i360 · 190 positions · PaGeR · 0.95 · 2k",
     publication: "experiment",
     description:
@@ -1587,6 +1640,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T01:56:35Z",
     file: "data/experiments/bnorthi360denseda3902k-9ede461943058366cc77e480d8a037ef3e1584116890caa6995db585bbb1076c.ply",
+    name: "190 pos · DA3 0.90 · 2k",
     parameters: "i360 · 190 positions · Depth Anything 3 · 0.90 · 2k",
     publication: "experiment",
     description:
@@ -1606,6 +1660,7 @@ export const directionTrials = {
   puncappedbalancedx003y0044k: {
     bytes: 3651904,
     label: "Drone \u00b7 uncapped 2 fps \u00b7 checked x003-y004 patch \u00b7 4k",
+    name: "Uncapped · x003-y004 · 4k",
     parameters: "2 fps uncapped \u00b7 x003-y004 \u00b7 independently checked poses \u00b7 4k",
     description:
       "Core x003-y004 uses the 2 fps rerun, 44 training views and four evaluation views. The source reconstruction recovered all 36 withheld camera poses. This patch uses the published P viewer frame.",
@@ -1637,6 +1692,7 @@ export const directionTrials = {
   puncappedbalancedx003y0054k: {
     bytes: 11635768,
     label: "Drone \u00b7 uncapped 2 fps \u00b7 checked x003-y005 patch \u00b7 4k",
+    name: "Uncapped · x003-y005 · 4k",
     parameters: "2 fps uncapped \u00b7 x003-y005 \u00b7 independently checked poses \u00b7 4k",
     description:
       "Core x003-y005 uses the 2 fps rerun, 59 training views and four evaluation views. The source reconstruction recovered all 36 withheld camera poses. This patch uses the published P viewer frame.",
@@ -1671,6 +1727,7 @@ export const directionTrials = {
     source: ["drone", "i360"],
     publication: "experiment",
     label: "Drone + i360 · lane crossing · canopy",
+    name: "Joint · canopy",
     parameters: "Drone ground · i360 canopy in supported cells",
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T00:49:18Z",
@@ -1700,6 +1757,7 @@ export const directionTrials = {
   puncappedcheckedx004y0134k: {
     bytes: 44641345,
     label: "Drone \u00b7 uncapped 2 fps \u00b7 checked x004-y013 patch \u00b7 4k",
+    name: "Uncapped · x004-y013 · 4k",
     parameters: "2 fps uncapped \u00b7 x004-y013 \u00b7 independently checked poses \u00b7 4k",
     description:
       "Core x004-y013 uses the 2 fps rerun, 64 training views and four evaluation views. The source reconstruction recovered all 36 withheld camera poses. This patch uses the published P viewer frame.",
@@ -1730,6 +1788,7 @@ export const directionTrials = {
   puncappedcheckedcentral4k: {
     bytes: 48501961,
     label: "Drone \u00b7 uncapped 2 fps \u00b7 checked central patch \u00b7 4k",
+    name: "Uncapped · x003-y016 · 4k",
     parameters: "2 fps uncapped \u00b7 x003-y016 \u00b7 independently checked poses \u00b7 4k",
     description:
       "The central patch uses the 2 fps rerun, 64 training views and four evaluation views. The source reconstruction recovered all 36 withheld camera poses. This patch uses the published P viewer frame.",
@@ -1769,6 +1828,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T23:26:19Z",
     file: "data/experiments/bnorthi360adjpagermid2k-7e60d0640abda5b0a30420812b6dd663f4136503e0eae3ada74d52dbdd4f8259.ply",
+    name: "144 pos · PaGeR 0.95 · 2k",
     parameters: "i360 · 144 positions · PaGeR 0.95 · 2k",
     publication: "experiment",
     description:
@@ -1797,6 +1857,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T22:40:59Z",
     file: "data/experiments/bnorthi360adjda3mid2k-0d7971e9abef102727605ab39e854e479b4bd66d681e1302604f481637102a9c.ply",
+    name: "144 pos · DA3 0.90 · 2k",
     parameters: "i360 · 144 positions · Depth Anything 0.90 · 2k",
     publication: "experiment",
     description:
@@ -1825,6 +1886,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T22:39:38Z",
     file: "data/experiments/pi360crossingground2k-fc96fcc28ec8d16d839b255776846ce3f04d49e6726ec6543b9a4c1a3950594b.ply",
+    name: "Crossing · SegFormer · 2k",
     parameters: "Ground-only lane crossing · SegFormer mask · 640 px · 2k",
     publication: "experiment",
     description:
@@ -1856,6 +1918,7 @@ export const directionTrials = {
     steps: "2 × 4,000",
     psnr: null,
     ssim: null,
+    name: "2 passes · terrain correction · 4k",
     parameters: "Two trained passes · terrain height correction · 4k each",
     description:
       "Combines northbound and southbound passes in one local metric frame with a 2.33 m northbound elevation correction. Contains 268,706 Gaussians. The median difference between the fitted pass surfaces fell from 2.55 to 0.34 m over 428 shared cells.",
@@ -1884,6 +1947,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T22:11:11Z",
     file: "data/experiments/bnorthi360adjda32k-c7cb433407a067b4a88db15247c6a7daa934db1211a78a1aa2a1209ddf3bf11e.ply",
+    name: "144 pos · DA3 raw · 2k",
     parameters: "i360 · 144 positions · Depth Anything raw · 2k",
     publication: "experiment",
     description:
@@ -1912,6 +1976,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T22:04:42Z",
     file: "data/experiments/bnorthi360adjpager2k-6e26ae8f26cda02a5fd0e221b373d2a8d9d6c4e4b0bd4213ee1a8483053f1559.ply",
+    name: "144 pos · PaGeR raw · 2k",
     parameters: "i360 · 144 positions · PaGeR raw · 2k",
     publication: "experiment",
     description:
@@ -1940,6 +2005,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T21:55:09Z",
     file: "data/experiments/bnorthdronenorth4k-b86531070f531ce37aed9c6f954364fe253e4fea5cd5e44878c8be7663ec1553.ply",
+    name: "Northbound leg · 4k",
     parameters: "Fixed-calibration northbound leg · 4k",
     publication: "experiment",
     description:
@@ -1964,6 +2030,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T21:38:39Z",
     file: "data/experiments/bnorthi360adjsegformer2k-994a64b8ba609e9bf1c6c4ef4b8069837ee6d09d60a3e949c382a5a0d503bbdb.ply",
+    name: "144 pos · SegFormer · 2k",
     parameters: "i360 · 144 positions · SegFormer reference · 2k",
     publication: "experiment",
     description:
@@ -1992,6 +2059,7 @@ export const directionTrials = {
     splatDate: "2026-11-21",
     splatCreatedAt: "2026-11-21T17:17:49Z",
     file: "data/experiments/bnorthdronesouth4k-93237ac2aad64143402d554fdc2e05870db9c69a59d63b6ee9df99c5c7e31f1d.ply",
+    name: "Southbound leg · 4k",
     parameters: "Fixed-calibration southbound leg · 4k",
     publication: "experiment",
     description:
@@ -2021,6 +2089,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T18:24:13Z",
     file: "data/experiments/bnorthi360pagerthresholdsky2k-a0e0d1fd8c18f8426da187c8e0a5ad64a46c31c43dbe071da0dbc092ded35553.ply",
+    name: "Sky cut · PaGeR 0.995 · 2k",
     parameters: "i360 · PaGeR · 0.995 sky cutoff · 2k",
     publication: "experiment",
     description: "PaGeR sky-mask comparison on the original B North compact camera poses.",
@@ -2056,6 +2125,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T18:25:54Z",
     file: "data/experiments/bnorthi360pagerguardedsky2k-7755635012db1606c3442d96818a82a8ec7bfe1383247804922a3b259ac24b1d.ply",
+    name: "Sky cut · PaGeR 0.950 · 4 px guard",
     parameters: "i360 · PaGeR · 0.950 sky cutoff with a 4 px foreground guard · 2k",
     publication: "experiment",
     description: "PaGeR sky-mask comparison on the original B North compact camera poses.",
@@ -2091,6 +2161,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T18:20:25Z",
     file: "data/experiments/bnorthi360pagersky2k-fd59ce37cbfb67b3216bc63b3796a9664d8016b204d3166db3eccb454ec661ba.ply",
+    name: "Sky cut · PaGeR 0.50 · 2k",
     parameters: "i360 · PaGeR · 0.50 sky cutoff · 2k",
     publication: "experiment",
     description: "PaGeR sky-mask comparison on the original B North compact camera poses.",
@@ -2126,6 +2197,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T18:16:17Z",
     file: "data/experiments/bnorthi360da3midpointsky2k-93c8e57679d7e2932fe060759ed69cfd780e65ede4885110db3d4fb5e5feb76c.ply",
+    name: "Sky cut · DA3 0.900 · 2k",
     parameters: "i360 · Depth Anything 3 · 0.900 sky cutoff · 2k",
     publication: "experiment",
     description:
@@ -2162,6 +2234,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T17:48:52Z",
     file: "data/experiments/bnorthi360da3thresholdsky2k-2b160539832e4429f2e426e16ec98b043a6cf4c3773b5101adc50e18dac2eac4.ply",
+    name: "Sky cut · DA3 0.995 · 2k",
     parameters: "i360 · Depth Anything 3 · 0.995 sky cutoff · 2k",
     publication: "experiment",
     description:
@@ -2197,6 +2270,7 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T17:45:09Z",
     file: "data/experiments/bnorthi360da3guardedsky2k-47b7824d2337e3356c147dc874d391c5df7045cd51ff51dec8ad11ac9937f1c7.ply",
+    name: "Sky cut · DA3 0.950 · 4 px guard",
     parameters: "i360 · Depth Anything 3 · 0.950 sky cutoff with a 4 px foreground guard · 2k",
     publication: "experiment",
     description:
@@ -2227,6 +2301,7 @@ export const directionTrials = {
     size: "51.6",
     file: "data/experiments/bnorthi360da3sky2k-59d345e2ff7d4ba4055027e760c01e64be002e81ffdefe33b212b2811a35470a.ply",
     label: "i360 · compact patch · Depth Anything raw",
+    name: "Sky cut · DA3 0.50 · 2k",
     parameters: "i360 · DA3 Metric Large · 0.50 sky cutoff · 2k",
     block: "B North",
     captureDate: "2026-07-13",
@@ -2262,6 +2337,7 @@ export const directionTrials = {
     splatDate: "2026-11-27",
     splatCreatedAt: "2026-11-27T17:41:30Z",
     file: "data/experiments/bnorthi360foliage2k-71b02989d7a8d2527fcd116191609eeb2a76804c99e116ca61154cc74c4f89f4.ply",
+    name: "Compact · foliage restoration",
     parameters: "i360 · compact 2k · source-supported foliage restoration",
     publication: "experiment",
     description:
@@ -2285,6 +2361,7 @@ export const directionTrials = {
     splatDate: "2026-11-26",
     splatCreatedAt: "2026-11-26T08:15:54Z",
     file: "data/experiments/bnorthi360canopysky2k-8bd492a812522c2f10d11e76cab9a5f7c0ebdd41e5dbdc1f39c90a6886f25a2f.ply",
+    name: "Compact · canopy gap filter",
     parameters: "i360 · compact 2k · canopy gap opacity filter",
     publication: "experiment",
     description:
@@ -2308,6 +2385,7 @@ export const directionTrials = {
     splatDate: "2026-11-26",
     splatCreatedAt: "2026-11-26T08:04:13Z",
     file: "data/experiments/bnorthi360leafsky2k-90e240373701791c461d459308a82f1bb8c6db692c93fbcf24fd924281940ff9.ply",
+    name: "Compact · fringe opacity filter",
     parameters: "i360 · compact 2k · source-view fringe opacity filter",
     publication: "experiment",
     description:
@@ -2331,6 +2409,7 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-26T06:05:32Z",
     file: "data/experiments/bnorthi360compactskysil2k-c070ad3f6a9459557a9325807e8bca2c819885f2040eab0cde3e12b9b056a613.ply",
+    name: "Compact · sky silhouette",
     parameters: "i360 · compact 2k · sky and foreground opacity supervision",
     publication: "experiment",
     description:
@@ -2354,6 +2433,7 @@ export const directionTrials = {
     splatDate: "2026-12-14",
     splatCreatedAt: "2026-12-14T20:17:40Z",
     file: "data/experiments/bnorthi360compactguidedsil2k-5990a939cd1aed2459c0416891bff554be0d8df7f5e64d02cfe4cac113742bac.ply",
+    name: "Compact · silhouette · pose-guided",
     parameters: "i360 · compact 2k · sky silhouette · pose-guided right-face matches",
     publication: "experiment",
     description:
@@ -2384,6 +2464,7 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-26T04:48:56Z",
     file: "data/experiments/bnorthi360compactskycolor2k-cf4b942eaa274ee4512b3859df88e3bc9bbc1f097d30c667955596e2595fe93f.ply",
+    name: "Compact · blue color correction",
     parameters: "i360 · compact 2k · blue color corrected in overhead views",
     publication: "experiment",
     description:
@@ -2407,6 +2488,7 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-26T04:38:50Z",
     file: "data/experiments/bnorthi360compactskyfoot2k-b70ec8cfc68c9e9148dccfb74e36420e25314d6e1da62fa2759d542014d5502f.ply",
+    name: "Compact · 1,077 Gaussians dimmed",
     parameters: "i360 · compact 2k · opacity reduced on 1,077 Gaussians",
     publication: "experiment",
     description:
@@ -2430,6 +2512,7 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-26T00:55:02Z",
     file: "data/experiments/bnorthi360compactskyalpha2k-837c282e0bc39a2ff466de285371e5e58aa21c9f29e82e103a660c91b9b90ab5.ply",
+    name: "Compact · sky opacity 0.05",
     parameters: "i360 · 63 captures · 640 px · sky opacity weight 0.05 · 2k",
     publication: "experiment",
     description:
@@ -2453,6 +2536,7 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T22:47:11Z",
     file: "data/experiments/bnorthi360compactskycull2k-ec5a6199c5db04af7f6d36129b6e556d9a3ad43b046f3f96cee7ad419e3061ae.ply",
+    name: "Compact · sky mask + geometry cull",
     parameters: "i360 · compact 2k · sky mask + geometry cull",
     publication: "experiment",
     description:
@@ -2476,6 +2560,7 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T16:13:28Z",
     file: "data/experiments/bnorthi360compactsky2k-d3dce38173de59238ec41a513c43409c80adaf142a9c3d6b275b16407f82c1b7.ply",
+    name: "Compact · sky mask",
     parameters: "i360 · 63 captures · 17.6 m · 640 px · sky mask · 2k",
     publication: "experiment",
     description:
@@ -2499,6 +2584,7 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T16:56:02Z",
     file: "data/experiments/bnorthi360compactgroundlift2k-5dafaf8b0e4afd322e25d883fa1cd462f871651b93179531aec9459f875cc0a4.ply",
+    name: "Compact · terrain lift",
     parameters: "i360 · compact 2k · terrain lift",
     publication: "experiment",
     description:
@@ -2522,6 +2608,7 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T16:35:02Z",
     file: "data/experiments/bnorthi360compactdepthcull2k-fdd7c534c86d5a262a7b28ffe6caea28809f166a1ec35df9c7413f8378453be2.ply",
+    name: "Compact · below-ground filter",
     parameters: "i360 · compact 2k · below-ground export filter",
     publication: "experiment",
     description:
@@ -2545,6 +2632,7 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T08:37:08Z",
     file: "data/experiments/bnorthi360compactleft2k-805b4a72a809e6cd636fe87548da056c309cde0df5dee891d156e046d33ea296.ply",
+    name: "Compact · left-side control",
     parameters: "i360 · 63 captures · 17.6 m · 640 px · 2k",
     publication: "experiment",
     description:
@@ -2568,6 +2656,7 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T08:01:53Z",
     file: "data/experiments/bnorthi360compactboth2k-103a6f37d39ab49b806a301976396d89f516b4ef9433045455eeb1739d7b2c3d.ply",
+    name: "Compact · both sides",
     parameters: "i360 · 63 captures · 17.6 m · 640 px · 2k",
     publication: "experiment",
     description:
@@ -2591,6 +2680,7 @@ export const directionTrials = {
     splatDate: "2026-11-24",
     splatCreatedAt: "2026-11-25T03:02:09Z",
     file: "data/experiments/bnorthi360rowcadence2k-b49b1c12d7f863656553bf0bee6cf512ff597ce2913d88f1a588f19fba92d3be.ply",
+    name: "222 captures · reset holdoff",
     parameters: "i360 · 222 captures · 379-step reset holdoff · 2k",
     publication: "experiment",
     description:
@@ -2614,6 +2704,7 @@ export const directionTrials = {
     splatDate: "2026-11-24",
     splatCreatedAt: "2026-11-25T01:18:48Z",
     file: "data/experiments/bnorthi360rowunion2k-c0ef3c2e134cfe9d4703c71abbd627f6914d04debba1b439f747e763c11c6d73.ply",
+    name: "222 captures · same-row extension",
     parameters: "i360 · 222 captures · same-row extension · 2k",
     publication: "experiment",
     description:
@@ -2628,6 +2719,7 @@ export const directionTrials = {
   puncappedmatch4k: {
     bytes: 37259129,
     label: "Drone · uncapped 2 fps · matched patch",
+    name: "Uncapped · x004-y018 · 4k",
     parameters: "2 fps uncapped · x004-y018 · 4k",
     description:
       "First 4,000-step patch from the uncapped 2 fps reconstruction. This is core x004-y018 with its training context. Four held-out frames match the published flight's source JPEGs. Clip 0008 places the patch in the published P viewer frame.",
@@ -2666,6 +2758,7 @@ export const directionTrials = {
     splatDate: "2026-11-24",
     splatCreatedAt: "2026-11-24T17:00:04Z",
     file: "data/experiments/bnorthi360wide8k-865cdbfad553740c986f787fb54537f2bd922b052db83d12070385281fbdf0ef.ply",
+    name: "120 captures · +80 left views · 8k",
     parameters: "i360 · 120 captures · +80 left views · 8k",
     publication: "experiment",
     description:
@@ -2709,6 +2802,7 @@ export const directionTrials = {
     splatDate: "2026-11-23",
     splatCreatedAt: "2026-11-24T03:07:47Z",
     file: "data/experiments/bnorthi360wide4k-d835c778d58af6568dba706fe0bc7b0218f1513de9102d8c7b87d0aa915c6078.ply",
+    name: "120 captures · +80 left views · 4k",
     parameters: "i360 · 120 captures · +80 left views · 4k",
     publication: "experiment",
     description:
@@ -2770,6 +2864,7 @@ export const directionTrials = {
     splatDate: "2026-11-23",
     splatCreatedAt: "2026-11-23T23:59:37Z",
     file: "data/experiments/bnorthi360dense4k-facbf3f31c454206e9c3b39abe446cf256f589923a0e7f84a9f6dbbcd0b53181.ply",
+    name: "120 captures · extended densify · 4k",
     parameters: "i360 · 120 captures · extended densification · 4k",
     publication: "experiment",
     description:
@@ -2793,6 +2888,7 @@ export const directionTrials = {
     splatDate: "2026-11-23",
     splatCreatedAt: "2026-11-23T23:29:10Z",
     file: "data/experiments/bnorthi360refine2k-1d396a0c43135828d6e06b93e7e96129d9622fb30b920e01b535ea14c4e7ce3b.ply",
+    name: "120 captures · matched densify · 2k",
     parameters: "i360 · 120 captures · matched densification · 2k",
     publication: "experiment",
     description:
@@ -2816,6 +2912,7 @@ export const directionTrials = {
     splatDate: "2026-11-23",
     splatCreatedAt: "2026-11-23T21:00:41Z",
     file: "data/experiments/bnorthi360full2k-5221cfde94b6834ad4d77eb944ef227c9c0db4f346b13d8ae9a294a7d69ec98a.ply",
+    name: "120 captures · two views · 2k",
     parameters: "i360 · 120 captures · two views · 2k",
     publication: "experiment",
     description:
@@ -2839,6 +2936,7 @@ export const directionTrials = {
     splatDate: "2026-11-23",
     splatCreatedAt: "2026-11-23T17:59:53Z",
     file: "data/experiments/bnorthi360stitched2k-7ce35b67fc38ada17aae65d41361747c1fe3cb58d746993df14d2b223e07d599.ply",
+    name: "99 captures · two views · 2k",
     parameters: "i360 · 99 captures · two views · 2k",
     publication: "experiment",
     description:
@@ -2862,6 +2960,7 @@ export const directionTrials = {
     splatDate: "2026-11-21",
     splatCreatedAt: "2026-11-21T15:48:15Z",
     file: "data/experiments/bnorthi3602k-b2d5b313d26d36279695a2e4a2d7055d16aaacabab38cae13bf34115bea1b789.ply",
+    name: "30-second pilot · 2k",
     parameters: "i360 · 30-second pilot · 2k",
     publication: "experiment",
     description:
@@ -3629,6 +3728,7 @@ export const directionTrials = {
     splatDate: "2026-12-12",
     splatCreatedAt: "2026-12-13T05:55:02Z",
     file: "data/experiments/stitchedfull100farhold4k-2e8903e5a65055a34da10435463865926b0c03abbb670325455ede027478dfb9.ply",
+    name: "Full set · 16 far tiles held",
     parameters: "Full set · 84 patches · 16 far boundary tiles held",
     reviewViews: [
       {
@@ -3676,6 +3776,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T19:45:39Z",
     file: "data/experiments/stitchedfull100farhold4kspz-ed8078d7c562f02670763e848c8066a87e6fc75988ecfc0e39c52f8cf821b708.spz",
+    name: "Full set · 16 far tiles held · SPZ",
     parameters: "Full set · 84 patches · 16 far boundary tiles held",
     reviewViews: [
       {
@@ -3727,6 +3828,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T21:26:12Z",
     file: "data/experiments/stitchedfull100farholdcentral4kspz-2866ca06ce3cd65b8fda7b5359189f7cc83f5f982e8a6fe21724ef3b23a8d064.spz",
+    name: "Full set · central repairs",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs",
     reviewViews: [
@@ -3778,6 +3880,7 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T17:43:06Z",
     file: "data/experiments/stitchedfull100farholdcentralcap1m4kspz-926062d806dc62befae5bcfe1a9af41895e30e56ef3c298c62d55c2c2241893c.spz",
+    name: "Full set · central repairs · cap 1 m",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · size cap 1 m",
     reviewViews: [
@@ -3829,6 +3932,7 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T07:15:43Z",
     file: "data/experiments/stitchedfull100holerepaircap1m4kspz-d00b9cef95d0902aa242ce05ed418cb265f36413e87bce5f1d0217b9ff110638.spz",
+    name: "Full set · hole repair · cap 1 m",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x003-y018 and x003-y019 · size cap 1 m",
     reviewViews: [
@@ -3880,6 +3984,7 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T15:21:20Z",
     file: "data/experiments/stitchedfull100holefillcap1m4kspz-839229e45fac86abb6196b89016dd082d1a11d71cd836b2a8f03bffb53069fbc.spz",
+    name: "Full set · hole fill · cap 1 m",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x002-y020, x003-y008, x003-y018 and x003-y019 · seed fill of 8 tiles · size cap 1 m",
     reviewViews: [
@@ -3941,6 +4046,7 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T18:50:53Z",
     file: "data/experiments/stitchedfull100selector19cap1m4kspz-5e103315d271c8ceb021b09f60c437fa149ee58e85e7f4bb5737ddd52a63d5d2.spz",
+    name: "Full set · selector x003-y019 · cap 1 m",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x002-y020, x003-y008 and x003-y018 · x003-y019 from the maintained selector with 88 views · seed fill of 8 tiles · size cap 1 m",
     reviewViews: [
@@ -4001,6 +4107,7 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T21:51:34Z",
     file: "data/experiments/pdetailblock9controlrepaired4kspz-c8ebb7f6ac5264782a98d2d080ad1d4a7e7ae8538bd0ce564609934ea084af5e.spz",
+    name: "9 patches · 4k control",
     parameters: "9 patches · 4,000 steps each · central coverage repairs",
     publication: "experiment",
     source: "drone",
@@ -4033,6 +4140,7 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T15:28:38Z",
     file: "data/experiments/pdetailblock9mid12kspz-f22b2a0f508019167ed9d5d625e21b99f322c8fb37e365f168382e9f3b53fc38.spz",
+    name: "9 patches · 12k · split 6k",
     parameters: "9 patches · 12,000 steps each · densify threshold 0.0012 · split until 6,000",
     publication: "experiment",
     source: "drone",
@@ -4065,6 +4173,7 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T17:20:34Z",
     file: "data/experiments/pdetailblock9mid12kcap2mspz-fbd7c2e35a8626a6b426842f65a3af54c17841548ff839ef14a9769aecdaa405.spz",
+    name: "9 patches · split 6k · cap 2 m",
     parameters:
       "9 patches · 12,000 steps each · densify threshold 0.0012 · split until 6,000 · size cap 2 m",
     publication: "experiment",
@@ -4098,6 +4207,7 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T17:20:56Z",
     file: "data/experiments/pdetailblock9mid12kcap1mspz-1fe8174445d3bd0fbee47efd997d319f7937b83bbe3a6fb36ddbe8c53d580c36.spz",
+    name: "9 patches · split 6k · cap 1 m",
     parameters:
       "9 patches · 12,000 steps each · densify threshold 0.0012 · split until 6,000 · size cap 1 m",
     publication: "experiment",
@@ -4131,6 +4241,7 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T17:20:16Z",
     file: "data/experiments/pdetailblock9mid12kcap05mspz-d4bb898a3f54151ffeb53c101b0f05a9e118b917a91159b80e694b1afe109fed.spz",
+    name: "9 patches · split 6k · cap 0.5 m",
     parameters:
       "9 patches · 12,000 steps each · densify threshold 0.0012 · split until 6,000 · size cap 0.5 m",
     publication: "experiment",
