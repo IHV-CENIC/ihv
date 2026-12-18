@@ -221,6 +221,7 @@ ihv-external-cluster-monitor-deploy:
 
 cluster-nodes-sync:
 	$(PYTHON) -m k8s.nodes.cluster_node_exclusions sync
+	$(PYTHON) -m k8s.nodes.live_drift roles
 
 cluster-nodes-review:
 	$(PYTHON) -m k8s.nodes.cluster_node_exclusions review

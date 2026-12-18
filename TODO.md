@@ -404,11 +404,17 @@ done.
       that passed its readback.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
-- [ ] Make the live drift report stricter. Limit each Role rule to the names in the index.
-      Check the live objects of the Helm values files. Report the other consumers when one read
-      fails. Name a Job that has only a `generateName` by its prefix. Give each list its own
-      profile when two lists in one object both drift.
-      [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17)
+- [/] Make the live drift report stricter. Check the live objects of the Helm values files.
+  Done December 18: the report names a Job that has only a `generateName` by its prefix. When
+  one read fails, it reads the other consumers and lists the failed one under `unreadable`. It
+  gives the drifted lists to profiles by the largest total overlap. Each Role rule names its
+  consumers, and `make cluster-nodes-sync` writes the names. Next: build an operations image
+  with the new report, and move the review CronJob to it. Risk: the weekly review on Monday
+  December 21 at 16:00 UTC fails in its `drift` container. Five CNPG Clusters keep 5 extra
+  `monitoring` hosts until their next coordinated restart. We must decide: restart them first,
+  or let the report pass a list that only adds hosts.
+  [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17) and
+  [December 18](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
 
 - [x] Delete ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`, after our
       OK for that object. Since December 17, the weekly node review reads

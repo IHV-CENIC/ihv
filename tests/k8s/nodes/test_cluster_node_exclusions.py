@@ -460,8 +460,7 @@ def test_only_the_drift_container_reads_the_cluster_and_only_what_the_index_name
     """Give the drift report a read-only token for the kinds and namespaces of our consumers.
 
     The Pod mounts no default token. The drift container alone mounts a projected token. Each
-    namespace with a consumer has a Role that may only get each kind of its consumers, and the
-    ConfigMap rule names its ConfigMaps.
+    namespace with a consumer has a Role that may only get its consumers, by kind and name.
     """
     from k8s.nodes.live_drift import PLURALS, consumer_index
 
@@ -484,19 +483,20 @@ def test_only_the_drift_container_reads_the_cluster_and_only_what_the_index_name
     ]
 
     index = consumer_index(load_manifest(MANIFEST), ROOT)
-    needed: dict[str, set[tuple[str, str, str | None]]] = {}
+    needed: dict[str, set[tuple[str, str, str]]] = {}
     for entry in index["consumers"]:
         group = entry["apiVersion"].rpartition("/")[0]
-        name = entry["name"] if entry["kind"] == "ConfigMap" else None
-        needed.setdefault(entry["namespace"], set()).add((group, PLURALS[entry["kind"]], name))
-    granted: dict[str, set[tuple[str, str, str | None]]] = {}
+        needed.setdefault(entry["namespace"], set()).add(
+            (group, PLURALS[entry["kind"]], entry["name"])
+        )
+    granted: dict[str, set[tuple[str, str, str]]] = {}
     for role in [d for d in manifest_documents(path) if d["kind"] == "Role"]:
         rules = granted.setdefault(role["metadata"]["namespace"], set())
         for rule in role["rules"]:
             assert rule["verbs"] == ["get"]
             for group in rule["apiGroups"]:
                 for resource in rule["resources"]:
-                    for name in rule.get("resourceNames", [None]):
+                    for name in rule["resourceNames"]:
                         rules.add((group, resource, name))
     assert granted == needed
     bindings = [d for d in manifest_documents(path) if d["kind"] == "RoleBinding"]

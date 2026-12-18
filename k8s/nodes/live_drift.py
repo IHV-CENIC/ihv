@@ -8,12 +8,16 @@ object through the Kubernetes API, and reports each list that differs.
 A hostname list is a ``kubernetes.io/hostname`` ``NotIn`` list, or the value of a variable
 whose name ends in ``_AVOID_NODES``. The same rules read a manifest and a live object, also
 inside the text of a ConfigMap.
+
+The review may read only these consumers. ``make cluster-nodes-sync`` runs the ``roles``
+command, which writes the index names into each marked Role rule of the review manifest.
 """
 
 from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
+from itertools import permutations
 import json
 from pathlib import Path
 import re
@@ -38,6 +42,12 @@ TEXT_NOT_IN = re.compile(
     r"key: kubernetes\.io/hostname\s+operator: NotIn\s+values:[^\n]*\n((?:[ \t]*- [^\n]+\n)+)"
 )
 TEXT_AVOID_NODES = re.compile(r"\b[A-Z0-9_]*_AVOID_NODES=([^\s#]*)")
+REVIEW_MANIFEST = ROOT / "k8s/monitoring/cluster-node-review.yaml"
+# A Role rule whose names the roles command writes: the consumers of one kind in a namespace.
+ROLE_NAMES = re.compile(
+    r"(?m)^(?P<indent> *)resourceNames: *# node-consumers: "
+    r"(?P<namespace>[\w-]+) (?P<kind>\w+)\n(?:(?P=indent)  - [^\n]+\n)*"
+)
 
 
 def _hosts(csv: str) -> frozenset[str]:
@@ -136,7 +146,9 @@ def consumer_index(data: dict[str, Any], root: Path) -> dict[str, list[Any]]:
                 continue
             metadata = resource.get("metadata", {})
             namespace = metadata.get("namespace")
-            label = f"{target}: {resource['kind']} {namespace}/{metadata.get('name')}"
+            # A Job with only a generateName gets a new name at each create, so use the prefix.
+            name = metadata.get("name") or f"{metadata.get('generateName')}*"
+            label = f"{target}: {resource['kind']} {namespace}/{name}"
             if resource["kind"] in ONE_OFF_KINDS:
                 unchecked.append(label)
                 continue
@@ -164,6 +176,58 @@ def consumer_index(data: dict[str, Any], root: Path) -> dict[str, list[Any]]:
     return {"consumers": consumers, "unchecked": unchecked}
 
 
+def render_role_names(text: str, consumers: list[dict[str, Any]]) -> str:
+    """Write the names of the consumers of each marked Role rule's namespace and kind.
+
+    Args:
+        text: The review manifest.
+        consumers: The ``consumers`` of the index.
+
+    Returns:
+        The text with each marked name list replaced, and the rest unchanged.
+
+    Raises:
+        ValueError: If a marked rule has no consumer. RBAC reads a rule without names as a rule
+            for every name.
+    """
+    names: dict[tuple[str, str], set[str]] = {}
+    for entry in consumers:
+        names.setdefault((entry["namespace"], entry["kind"]), set()).add(entry["name"])
+
+    def fill(match: re.Match[str]) -> str:
+        indent, key = match["indent"], (match["namespace"], match["kind"])
+        if key not in names:
+            raise ValueError(f"Remove the Role rule without consumers: {' '.join(key)}")
+        header = f"{indent}resourceNames: # node-consumers: {' '.join(key)}\n"
+        return header + "".join(f"{indent}  - {name}\n" for name in sorted(names[key]))
+
+    return ROLE_NAMES.sub(fill, text)
+
+
+class UnreadableConsumer(Exception):
+    """A live consumer that the report could not read, for a reason other than its absence."""
+
+
+def _closest_lists(
+    expected: list[frozenset[str]], remaining: list[frozenset[str]]
+) -> list[frozenset[str] | None]:
+    """Give each expected list the live list it shares the most hosts with, in total.
+
+    Each live list goes to at most one expected list. A consumer of our manifests holds at
+    most 4 lists, so the search tries each order of the live lists that share a host with an
+    expected list. A tie keeps the earlier live list.
+    """
+    candidates = [live for live in remaining if any(live & want for want in expected)]
+    slots: list[frozenset[str] | None] = [*candidates, *[None] * len(expected)]
+    best: tuple[int, tuple[frozenset[str] | None, ...]] | None = None
+    for order in permutations(slots, len(expected)):
+        score = sum(len(want & live) for want, live in zip(expected, order) if live)
+        if best is None or score > best[0]:
+            best = (score, order)
+    assert best is not None
+    return [live if live and live & want else None for want, live in zip(expected, best[1])]
+
+
 def live_drift(
     data: dict[str, Any],
     index: dict[str, list[Any]],
@@ -174,21 +238,29 @@ def live_drift(
     Args:
         data: The published registry. Its profiles give the expected hosts.
         index: The consumer index that the publisher wrote with the registry.
-        read: Returns the live object of one index entry, or None when it does not exist.
+        read: Returns the live object of one index entry, or None when it does not exist. It
+            raises ``UnreadableConsumer`` when the read fails for another reason.
 
     Returns:
         ``drift``: one record for each list that differs, with its profile and the hosts that
         the live list misses or adds. A live list that matches no expected list has the profile
-        None. ``absent``: each consumer without a live object. ``checked`` and ``unchecked``
-        count and name what the comparison covers.
+        None. ``absent``: each consumer without a live object. ``unreadable``: each consumer
+        whose read failed, with the error. ``checked`` and ``unchecked`` count and name what
+        the comparison covers.
     """
     drift: list[dict[str, Any]] = []
     absent: list[str] = []
+    unreadable: list[dict[str, str]] = []
     for entry in index["consumers"]:
         identity = {key: entry[key] for key in ("kind", "namespace", "name")}
-        live = read(entry)
+        consumer = f"{entry['kind']} {entry['namespace']}/{entry['name']}"
+        try:
+            live = read(entry)
+        except UnreadableConsumer as error:
+            unreadable.append({"consumer": consumer, "error": str(error)})
+            continue
         if live is None:
-            absent.append(f"{entry['kind']} {entry['namespace']}/{entry['name']}")
+            absent.append(consumer)
             continue
         remaining = hostname_lists(live)
         unmatched = []
@@ -198,15 +270,11 @@ def live_drift(
                 remaining.remove(hosts)
             else:
                 unmatched.append((profile, hosts))
-        for profile, hosts in unmatched:
-            overlapping = [live_hosts for live_hosts in remaining if live_hosts & hosts]
-            closest = max(
-                overlapping, key=lambda live_hosts: len(live_hosts & hosts), default=None
-            )
-            if closest is None:
-                closest = frozenset()
-            else:
-                remaining.remove(closest)
+        closest_lists = _closest_lists([hosts for _, hosts in unmatched], remaining)
+        for (profile, hosts), match in zip(unmatched, closest_lists):
+            closest = match or frozenset()
+            if match is not None:
+                remaining.remove(match)
             drift.append(
                 identity
                 | {
@@ -223,23 +291,24 @@ def live_drift(
         "checked": len(index["consumers"]),
         "drift": drift,
         "absent": absent,
+        "unreadable": unreadable,
         "unchecked": index["unchecked"],
     }
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the consumer index, or the live drift report.
+    """Print the consumer index, write the review Role names, or print the live drift report.
 
     The report exits 1 on drift, and also when a consumer has no live object. That can mean a
-    stale index: an object that we renamed or removed since the last publish.
-
-    Raises:
-        KubernetesApiError: If the API refuses a read for a reason other than a missing
-            object, for example a missing Role rule.
+    stale index: an object that we renamed or removed since the last publish. It also exits 1
+    when a read fails for another reason, for example a missing Role rule, after it reads
+    every other consumer.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("index", help="Print the consumer index of our manifests")
+    roles = commands.add_parser("roles", help="Write the consumer names into the review Roles")
+    roles.add_argument("--check", action="store_true", help="Exit 1 if a name list differs")
     report = commands.add_parser("report", help="Compare the live consumers with the registry")
     report.add_argument("--manifest", type=Path, required=True)
     report.add_argument("--consumers", type=Path, required=True)
@@ -247,6 +316,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "index":
         print(json.dumps(consumer_index(load_manifest(MANIFEST), ROOT), indent=2))
         return 0
+    if args.command == "roles":
+        text = REVIEW_MANIFEST.read_text()
+        index = consumer_index(load_manifest(MANIFEST), ROOT)
+        updated = render_role_names(text, index["consumers"])
+        if updated != text and not args.check:
+            REVIEW_MANIFEST.write_text(updated)
+        if updated != text:
+            print(REVIEW_MANIFEST.relative_to(ROOT))
+        return int(updated != text and args.check)
 
     from k8s.runtime.k8s_service_account import (
         KubernetesApiError,
@@ -261,12 +339,15 @@ def main(argv: list[str] | None = None) -> int:
         except KubernetesApiError as error:
             if error.status_code == 404:
                 return None
-            raise
+            raise UnreadableConsumer(str(error)) from error
+        except OSError as error:
+            # URLError and TimeoutError are OSErrors: a network failure on one read.
+            raise UnreadableConsumer(f"{type(error).__name__}: {error}") from error
         return live
 
     result = live_drift(load_manifest(args.manifest), read_json(args.consumers), read)
     print(json.dumps(result, indent=2))
-    return int(bool(result["drift"] or result["absent"]))
+    return int(bool(result["drift"] or result["absent"] or result["unreadable"]))
 
 
 if __name__ == "__main__":

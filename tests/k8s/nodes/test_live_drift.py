@@ -8,7 +8,13 @@ import pytest
 import yaml
 
 from k8s.nodes.cluster_node_exclusions import MANIFEST, ROOT, load_manifest
-from k8s.nodes.live_drift import consumer_index, live_drift, resource_path
+from k8s.nodes.live_drift import (
+    REVIEW_MANIFEST,
+    consumer_index,
+    live_drift,
+    render_role_names,
+    resource_path,
+)
 
 _RECORD = {
     "reason": "Example hold.",
@@ -137,6 +143,7 @@ def test_live_lists_that_match_the_registry_report_no_drift(root):
         "checked": 2,
         "drift": [],
         "absent": [],
+        "unreadable": [],
         "unchecked": ["app.yaml: Job ns1/once", "values.yaml"],
     }
 
@@ -217,10 +224,15 @@ def test_each_consumer_kind_has_a_read_only_api_path():
 
 
 def test_our_manifests_give_an_index_that_the_review_can_read():
-    """Index every consumer of our registry, and keep the published archive mountable."""
+    """Index every consumer of our registry, and keep the published archive mountable.
+
+    The report tries each order of the lists of one consumer that drift, so a consumer keeps at
+    most 4 lists.
+    """
     index = consumer_index(load_manifest(MANIFEST), ROOT)
     for entry in index["consumers"]:
         resource_path(entry)
+        assert len(entry["profiles"]) <= 4, entry["name"]
     kinds = {entry["kind"] for entry in index["consumers"]}
     assert {"CronJob", "Deployment", "StatefulSet", "Cluster", "ConfigMap"} <= kinds
     assert "ingestion/deploy/dagster/k8s/dagster.yaml" not in " ".join(index["unchecked"])
@@ -288,3 +300,117 @@ def test_the_report_fails_on_drift_or_on_a_consumer_without_a_live_object(
     del live["/apis/batch/v1/namespaces/ns2/cronjobs/backup"]
     assert module.main(args) == 1
     assert json.loads(capsys.readouterr().out)["absent"] == ["CronJob ns2/backup"]
+
+
+def test_the_index_names_a_job_with_only_a_generated_name_by_its_prefix(tmp_path):
+    """Name a one-off Job that has only a ``generateName`` by that prefix, not by None."""
+    job = {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "metadata": {"generateName": "schema-", "namespace": "ns1"},
+        "spec": {"template": {"spec": {"affinity": _affinity("c.example")}}},
+    }
+    (tmp_path / "schema.yaml").write_text(yaml.safe_dump(job))
+    registry = {"profiles": REGISTRY["profiles"], "targets": ["schema.yaml"]}
+    assert consumer_index(registry, tmp_path)["unchecked"] == ["schema.yaml: Job ns1/schema-*"]
+
+
+def test_each_drifted_list_goes_to_the_profile_it_overlaps_most_in_total():
+    """Match two drifted lists of one object to their profiles by the largest total overlap.
+
+    The larger profile overlaps the smaller profile's list more than its own. A match that
+    takes one profile at a time would give that list to the larger profile.
+    """
+    registry = {
+        "profiles": {
+            "big": ["a.example", "b.example", "c.example", "d.example"],
+            "small": ["c.example", "d.example"],
+        }
+    }
+    entry = {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "namespace": "ns1",
+        "name": "web",
+        "profiles": ["big", "small"],
+    }
+    index = {"consumers": [entry], "unchecked": []}
+    live = _web("a.example", steps="c.example,d.example,x.example")
+    drift = live_drift(registry, index, lambda _: live)["drift"]
+    assert [(d["profile"], d["missing_hosts"], d["extra_hosts"]) for d in drift] == [
+        ("big", ["b.example", "c.example", "d.example"], []),
+        ("small", [], ["x.example"]),
+    ]
+
+
+def test_the_report_names_an_unreadable_consumer_and_still_reads_the_others(
+    root, tmp_path, monkeypatch, capsys
+):
+    """Record a refused or failed read, read the next consumer, and exit 1 at the end."""
+    from k8s.nodes import live_drift as module
+    from k8s.runtime import k8s_service_account
+
+    registry = tmp_path / "registry.json.gz"
+    registry.write_bytes(gzip.compress(json.dumps(REGISTRY).encode()))
+    consumers = tmp_path / "consumers.json.gz"
+    consumers.write_bytes(gzip.compress(json.dumps(consumer_index(REGISTRY, root)).encode()))
+    backup = "/apis/batch/v1/namespaces/ns2/cronjobs/backup"
+
+    class FakeClient:
+        def request(self, path):
+            if path != backup:
+                raise k8s_service_account.KubernetesApiError("GET", path, 403, "forbidden")
+            return _backup("a.example", "b.example")
+
+    monkeypatch.setattr(
+        k8s_service_account.KubernetesServiceAccountClient,
+        "from_environment",
+        classmethod(lambda cls: FakeClient()),
+    )
+    args = ["report", "--manifest", str(registry), "--consumers", str(consumers)]
+    assert module.main(args) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["drift"] == [] and report["absent"] == []
+    (unreadable,) = report["unreadable"]
+    assert unreadable["consumer"] == "Deployment ns1/web"
+    assert "403" in unreadable["error"]
+
+
+ROLE_TEXT = """rules:
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    resourceNames: # node-consumers: ns1 CronJob
+      - stale
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: # node-consumers: ns1 Deployment
+    verbs: [get]
+"""
+
+
+def test_the_sync_fills_each_marked_role_rule_with_its_consumer_names():
+    """Name each consumer of the rule's namespace and kind, in order, and no other object."""
+    consumers = [
+        {"kind": "CronJob", "namespace": "ns1", "name": "backup-b"},
+        {"kind": "CronJob", "namespace": "ns1", "name": "backup-a"},
+        {"kind": "CronJob", "namespace": "ns2", "name": "other"},
+        {"kind": "Deployment", "namespace": "ns1", "name": "web"},
+    ]
+    assert render_role_names(ROLE_TEXT, consumers) == ROLE_TEXT.replace(
+        "      - stale\n", "      - backup-a\n      - backup-b\n"
+    ).replace("ns1 Deployment\n", "ns1 Deployment\n      - web\n")
+
+
+def test_the_sync_refuses_a_marked_role_rule_without_consumers():
+    """Refuse an empty name list, because RBAC reads a rule without names as every name."""
+    consumers = [{"kind": "CronJob", "namespace": "ns1", "name": "backup"}]
+    with pytest.raises(ValueError, match="ns1 Deployment"):
+        render_role_names(ROLE_TEXT, consumers)
+
+
+def test_the_review_roles_name_the_consumers_of_our_manifests():
+    """Keep the Role names in step with the index, so a new consumer needs only a sync."""
+    text = REVIEW_MANIFEST.read_text()
+    index = consumer_index(load_manifest(MANIFEST), ROOT)
+    assert render_role_names(text, index["consumers"]) == text
