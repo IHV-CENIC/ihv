@@ -48,7 +48,7 @@ def test_suspended_cronjob_freshness_with_real_prometheus(
         ("resume", labels, "1+0x2 0+0x9", True),
         ("suspension metric disappears", labels, "1+0x2 stale _ _ _ _ _ _ _ _ _", True),
         ("other namespace", labels.replace(namespace, "nrp-thingsboard"), "1+0x12", True),
-        ("other schedule", labels.replace(cronjob, "map-postgis-restart"), "1+0x12", True),
+        ("other schedule", labels.replace(cronjob, "other-cronjob"), "1+0x12", True),
     ]
     tests = []
     for name, suspended_labels, values, expected in cases:

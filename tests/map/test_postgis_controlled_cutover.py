@@ -19,7 +19,6 @@ class FinalManifests(unittest.TestCase):
             "postgis-regional-monitoring.yaml",
             "postgis-source-monitoring.yaml",
             "postgis-tls-health.yaml",
-            "postgis-restart.yaml",
         ]:
             path = ROOT / name
             docs.extend(manifest_documents(path))
@@ -50,7 +49,8 @@ class FinalManifests(unittest.TestCase):
             by_key["PrometheusRule", "ihv-map-postgres-source"]["spec"]["groups"], []
         )
         for name in ["map-postgis-restart", "map-postgis-native-reload-health"]:
-            self.assertTrue(by_key["CronJob", name]["spec"]["suspend"])
+            self.assertNotIn(("CronJob", name), by_key)
+        self.assertFalse((ROOT / "postgis-restart.yaml").exists())
         self.assertFalse(
             by_key["CronJob", "map-postgis-tls-health"]["spec"].get("suspend", False)
         )

@@ -2,6 +2,11 @@
 
 ## 2026-12-18
 
+- The native map database guard is gone from the repository. We removed the writer guard
+  scripts and their copy in the operations image, `map/k8s/postgis-restart.yaml`, and CronJob
+  `map-postgis-native-reload-health`. The CronJob alert rules, the monitoring inventory, and
+  the failure logging list no longer name the two CronJobs. The TLS reload code stays, because
+  the CVAT regional source uses it. [Record](tmp/tasks/dev/native-guard-removal-1218/README.md)
 - Dagster has a new sensor, `media_report_launch_retry_sensor`. It retries a report run once
   when the Kubernetes API refused to create the worker Job of the run. The etcd outage at 03:01
   UTC on December 18 caused such a failure. The retry waits 1 hour, and it skips a failure

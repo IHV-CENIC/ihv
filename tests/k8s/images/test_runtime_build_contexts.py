@@ -326,9 +326,6 @@ def test_context_only_stages_runtime_payload(tmp_path, component, dockerfile, re
             for path in (
                 "map/scripts/pgstac_migrate.py",
                 "k8s/nodes/cluster_node_exclusions.py",
-                "map/postgres/writer_guard/common.sh",
-                "map/postgres/writer_guard/probe.sh",
-                "map/postgres/writer_guard/start.sh",
                 "ingestion/odm/direct/big_sets_tick.py",
                 "sensors/thingsboard/k8s/native/zookeeper/start-node.sh",
                 "storage/scripts/regional_reports/copy_regional_s3_reports.sh",

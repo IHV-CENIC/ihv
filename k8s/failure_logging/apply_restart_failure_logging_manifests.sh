@@ -23,7 +23,6 @@ manifest_paths=(
 	"notebooks/k8s/jhub-proxy-restart.yaml"
 	"ingestion/deploy/dagster/k8s/dagster-restart.yaml"
 	"ingestion/deploy/dagster/k8s/dagster-webdav-restart.yaml"
-	"map/k8s/postgis-restart.yaml"
 	"map/k8s/stac-api-restart.yaml"
 )
 

@@ -11,9 +11,6 @@ ingestion/odm/direct/big_sets_tick.py
 k8s/nodes/cluster_node_exclusions.py
 k8s/nodes/live_drift.py
 k8s/runtime/k8s_service_account.py
-map/postgres/writer_guard/common.sh
-map/postgres/writer_guard/probe.sh
-map/postgres/writer_guard/start.sh
 map/scripts/pgstac_migrate.py
 map/tiler/ihv_titiler.py
 map/tiler/public_sources.py

@@ -12,7 +12,7 @@ from tests.support.k8s_manifest_support import (
 
 def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_dependency():
     """The certificate monitor checks the Service host and does not depend on reload health."""
-    monitor, native = manifest_documents(Path("map/k8s/postgis-tls-health.yaml"))
+    (monitor,) = manifest_documents(Path("map/k8s/postgis-tls-health.yaml"))
     spec = pod_spec_of(monitor)
     assert spec["automountServiceAccountToken"] is False
     assert "nodeSelector" not in spec
@@ -41,31 +41,9 @@ def test_certificate_monitor_follows_canonical_endpoint_without_native_reload_de
     assert command[command.index("--minimum-validity-days") + 1] == "21"
     assert command[command.index("--host") + 1] == "map-postgis.ihv-cenic.svc"
     assert "--reload-health-port" not in command
-    assert native["metadata"]["name"] == "map-postgis-native-reload-health"
-    assert native["spec"]["suspend"] is True
-    assert pod_spec_of(native)["nodeSelector"] == {"topology.kubernetes.io/region": "us-west"}
     assert monitor["spec"].get("suspend", False) is False
     assert len(spec["volumes"]) == 1
     assert spec["volumes"][0]["secret"]["items"] == [{"key": "tls.crt", "path": "tls.crt"}]
-
-
-def test_native_reload_monitor_is_independent_and_has_no_credentials():
-    """The native reload check runs once with no token, volumes, or environment."""
-    _, monitor = manifest_documents(Path("map/k8s/postgis-tls-health.yaml"))
-    job = monitor["spec"]["jobTemplate"]["spec"]
-    assert job["backoffLimit"] == 0
-    spec = pod_spec_of(monitor)
-    assert spec["automountServiceAccountToken"] is False
-    assert "volumes" not in spec
-    container = spec["containers"][0]
-    assert "volumeMounts" not in container
-    assert "env" not in container and "envFrom" not in container
-    assert container["command"] == [
-        "python",
-        "-c",
-        "from map.postgres.postgres_tls_probe import check_reload_health; "
-        'check_reload_health("map-postgis-source-metrics.ihv-cenic.svc", 8081)',
-    ]
 
 
 def test_tls_checks_allow_a_slow_first_download_and_end_before_the_next_run():
@@ -78,7 +56,7 @@ def test_tls_checks_allow_a_slow_first_download_and_end_before_the_next_run():
         *manifest_documents(Path("map/k8s/postgis-tls-health.yaml")),
         yaml.safe_load(Path("vision/k8s/cvat-postgres-tls-health.yaml").read_text()),
     ]
-    assert len(monitors) == 3
+    assert len(monitors) == 2
     for monitor in monitors:
         assert monitor["spec"]["schedule"] == "*/15 * * * *"
         assert monitor["spec"]["concurrencyPolicy"] == "Forbid"

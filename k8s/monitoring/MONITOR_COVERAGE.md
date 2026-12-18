@@ -90,7 +90,6 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `ihv-failed-job-archive`                | Every 5 minutes  | 30 minutes                           | Staleness only, because the next run archives a failed run              |
 | `ihv-cenic`       | `map-dagster-run-pod-health`            | Every 10 minutes | 30 minutes                           | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `map-postgis-tls-health`                | Every 15 minutes | 30 minutes                           | Active database certificate expiry                                      |
-| `ihv-cenic`       | `map-postgis-native-reload-health`      | Every 15 minutes | 30 minutes                           | Native certificate reload health                                        |
 | `ihv-cenic`       | `cvat-postgres-tls-health`              | Every 15 minutes | 30 minutes                           | Certificate expiry and reload health; suspended before source rollout   |
 | `ihv-cenic`       | `ihv-wal-archive-receipt-check`         | Every 15 minutes | 30 minutes                           | Newest East WAL object against the last archive time of its primary     |
 | `nrp-thingsboard` | `influxdb-metadata-snapshot`            | Every 15 minutes | 45 minutes                           | InfluxDB chart watchdog path                                            |
@@ -127,7 +126,6 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `ihv-purpleair-sync-restart`            | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `jhub-hub-restart`                      | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `map-dagster-restart`                   | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
-| `ihv-cenic`       | `map-postgis-restart`                   | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `map-stac-api-restart`                  | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `ihv-cenic`       | `qdrant-restart`                        | Every two days   | 60 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `nrp-thingsboard` | `influxdb-restore-drill`                | Weekly           | 8 days                               | InfluxDB chart restore-drill path                                       |

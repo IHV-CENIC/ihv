@@ -502,13 +502,17 @@ recorded below.
 
 ## Persistent native writer guard
 
-The deployed [writer guard](../map/postgres/writer_guard/start.sh) wraps the existing
-PostgreSQL image entrypoint. The StatefulSet copies the guard from the pinned operations image.
-The fence path is `/var/lib/postgresql/.ihv-writer-fenced`, on the data claim but outside
-`PGDATA`. This keeps the marker with the former writer without copying it through physical
-database replication. Any marker object blocks startup, including a dangling symlink. A held
-process stays held if the marker disappears. A deliberate restart is required to resume.
-Readiness stays false while fenced. Liveness stays healthy to avoid restart loops.
+The native `map-postgis` StatefulSet retired on December 18, 2026. On the same day we removed
+the guard scripts from `map/postgres/writer_guard/` and from the operations image. Git history
+keeps them. The rest of this section describes the guard as it ran.
+
+The writer guard `map/postgres/writer_guard/start.sh` wrapped the existing PostgreSQL image
+entrypoint. The StatefulSet copies the guard from the pinned operations image. The fence path
+is `/var/lib/postgresql/.ihv-writer-fenced`, on the data claim but outside `PGDATA`. This keeps
+the marker with the former writer without copying it through physical database replication. Any
+marker object blocks startup, including a dangling symlink. A held process stays held if the
+marker disappears. A deliberate restart is required to resume. Readiness stays false while
+fenced. Liveness stays healthy to avoid restart loops.
 
 The guard has no remote dependency. It does not stop a running database and does not prove that
 an unreachable writer is fenced. Promotion still requires a durable marker, verified clean
@@ -691,7 +695,9 @@ certificate served by `map-postgis.ihv-cenic.svc`, including trust, hostname, an
 twenty-one-day remaining validity. It no longer calls the native-only reload endpoint.
 `map-postgis-native-reload-health` checks reload freshness through the native metrics Service.
 Both run every fifteen minutes with a three-minute Job deadline. The native check mounts no
-credentials. Both have failed-run and thirty-minute last-success alert coverage.
+credentials. Both have failed-run and thirty-minute last-success alert coverage. On December
+18, 2026 we removed the suspended `map-postgis-native-reload-health` CronJob and its alert
+coverage, because the native StatefulSet retired. `map-postgis-tls-health` stays.
 
 The split is deployed. The owned native verification Job passed before the combined check was
 changed. The canonical certificate verification Job then passed. Both CronJobs recorded fresh

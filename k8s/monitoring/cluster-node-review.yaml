@@ -112,7 +112,6 @@ rules:
       - map-dagster-artifacts-east
       - map-dagster-run-pod-health
       - map-direct-odm-big-sets-20261027-r2
-      - map-postgis-native-reload-health
       - map-postgis-tls-health
       - regional-s3-artifacts-central
       - regional-s3-artifacts-east

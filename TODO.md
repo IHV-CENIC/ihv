@@ -374,10 +374,22 @@ done.
       unless a server dry run shows no Pod change.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
-- [ ] Remove the native writer guard, the native TLS reload code, and the suspended CronJobs
-      `map-postgis-restart` and `map-postgis-native-reload-health`. They served only the native
-      `map-postgis` StatefulSet, which retired on December 18. Update the CronJob monitoring
-      inventory in the same change.
+- [/] Remove the native writer guard and the suspended CronJobs `map-postgis-restart` and
+  `map-postgis-native-reload-health`. They served only the native `map-postgis` StatefulSet,
+  which retired on December 18. Update the CronJob monitoring inventory in the same change.
+  Done in the repository on December 18. The TLS reload code stays: the CVAT regional source
+  runs the same service with `--tls-only`, and its TLS check reads the reload health. Next:
+  save the YAML of the live CronJob objects and delete them, apply the alert rules, and publish
+  the Role names. [Record](tmp/tasks/dev/native-guard-removal-1218/README.md)
+
+- [ ] Remove the native source metrics of the map database:
+      `map/postgres/postgres_source_metrics.py`, the path of
+      `map/postgres/postgres_tls_service.py` without `--tls-only`, and Service
+      `map-postgis-source-metrics` with its ServiceMonitor and empty PrometheusRule in
+      `map/k8s/postgis-source-monitoring.yaml`. The Service selects `app: map-postgis`, and no
+      Pod has that label since the native StatefulSet retired. Check
+      `map/k8s/postgis-regional-alerts.yaml` for rules that read the Service.
+      [Record](tmp/tasks/dev/native-guard-removal-1218/README.md#source-metrics)
 
 - [ ] Abort the unfinished S3 upload of the first East archive run, after our OK for that
       object. It holds 1,744,830,464 bytes with stamp `20261218T005704Z`. The retry archive of

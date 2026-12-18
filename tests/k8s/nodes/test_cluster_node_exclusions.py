@@ -81,7 +81,6 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/cluster-node-review.yaml",
         "storage/k8s/chirpstack-archive-backup-east.yaml",
-        "map/k8s/postgis-tls-health.yaml",
         "vision/k8s/cvat-postgres-tls-health.yaml",
         "vision/k8s/cvat-postgres-regional-replicas.yaml",
     )
@@ -234,8 +233,7 @@ def test_map_tls_check_avoids_the_haosu_hosts_where_its_start_stalled():
     """Keep only the map PostGIS TLS check off the four haosu hosts where TLS checks stalled.
 
     From December 12 to 16 its runs stalled at container start on ``k8s-haosu-03``, ``-12``,
-    and ``-23``. ``k8s-haosu-07`` stalled the CVAT TLS check. The native reload check in the
-    same file is suspended and has no such evidence, so it keeps the monitoring profile.
+    and ``-23``. ``k8s-haosu-07`` stalled the CVAT TLS check.
     """
     data = load_manifest(MANIFEST)
     haosu = {f"k8s-haosu-{n}.sdsc.optiputer.net" for n in ("03", "07", "12", "23")}
@@ -246,9 +244,7 @@ def test_map_tls_check_avoids_the_haosu_hosts_where_its_start_stalled():
 
     path = "map/k8s/postgis-tls-health.yaml"
     tls = _pod_affinity(path, "CronJob", "map-postgis-tls-health")
-    reload_check = _pod_affinity(path, "CronJob", "map-postgis-native-reload-health")
     assert _required_hostname_exclusions(tls) == tls_profile
-    assert _required_hostname_exclusions(reload_check) == set(data["profiles"]["monitoring"])
 
 
 def test_cvat_autoscaler_avoids_the_haosu_hosts_where_its_start_stalled():

@@ -117,7 +117,7 @@ def _granted(role: dict) -> set[tuple[str, str, str]]:
 def test_scan_finds_the_restart_senders() -> None:
     """The scan finds the known restart senders, so the checks below are not empty."""
     assert {sender.manifest for sender in SENDERS} >= {
-        "map/k8s/postgis-restart.yaml",
+        "ingestion/deploy/dagster/k8s/dagster-restart.yaml",
         "map/k8s/stac-api-restart.yaml",
     }
 

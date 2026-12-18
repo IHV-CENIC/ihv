@@ -126,7 +126,6 @@ These CronJobs include failure logging:
 4. **ingestion/deploy/dagster/k8s/dagster-restart.yaml** - Bi-daily Dagster webserver/daemon
    restart
 5. **map/k8s/stac-api-restart.yaml** - Bi-daily STAC API restart
-6. **map/k8s/postgis-restart.yaml** - Bi-daily PostGIS restart
 
 ## S3 Log Structure
 
