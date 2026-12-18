@@ -13,6 +13,11 @@
   about equal requests, and broker 0's busy Intel SMT node makes each one cost more CPU. A
   stall of broker 0 started KRaft elections at 12:02 UTC. A move to another node waits for a
   coordinated ThingsBoard window. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md)
+- Our map docs no longer describe the deleted map database objects as live. The QGIS check
+  command reads the writer Cluster in place of StatefulSet `map-postgis`, and the map README
+  and the replication guide record that Cluster `map-postgis-west` is gone. A dead link to a
+  deleted October 11 record now names the commit that holds it.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - The semantic launcher takes the hosts that its SAM3 GPU Jobs avoid from the node exclusion
   registry, through ConfigMap `ihv-node-exclusions`, in place of its own copy in the code. A
   list change now reaches its next GPU Job with a publish and no launcher build. One test now

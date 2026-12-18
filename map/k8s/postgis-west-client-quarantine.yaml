@@ -1,6 +1,6 @@
-# Client-connection quarantine for the original, unavailable West Map database.
-# Retain CNPG API access, status, and metrics so its existing stop request can complete.
-# This policy is not a storage fence or proof that PostgreSQL has stopped.
+# Client-connection quarantine for the original West Map database, Cluster map-postgis-west.
+# We deleted that Cluster on December 18, so this policy selects no Pod. Its delete waits for
+# our OK.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

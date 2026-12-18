@@ -8,7 +8,8 @@ canonical `map-postgis` Service selects the West writer. On December 18 we archi
 of the October 12 copies and of the old West replica `map-postgis-west` to S3, and deleted
 those Clusters. See the
 [retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).
-Preserve the remaining original claims and the separate legacy client quarantine. See the
+The original Pacific claim pair waits for its archive before its delete. The legacy client
+quarantine selects no Pod, and its delete waits for our OK. See the
 [November 16 record](../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md) for native
 history, streaming and metric qualification. The
 [October cutover](../tmp/tasks/storage/map-postgis-controlled-cutover.md) and
@@ -689,9 +690,9 @@ regions before the new rules were installed. Final verification passed five metr
 across all three replicas, fresh native-writer metrics, and all ten loaded alert expressions.
 No database roles or writer routing changed. Evidence is in `/tmp/ihv-map-role-monitoring/`.
 
-The native source health checks also assume that `map-postgis-0` remains the writer. Replace or
-retarget those checks before retiring that writer. Keep monitoring for the active writer,
-remaining standbys, replay lag, and storage capacity throughout promotion and return to West.
+The native writer retired on December 18, with its writer guard, its restart and reload-health
+CronJobs, and its native source metrics. Keep monitoring for the active writer, remaining
+standbys, replay lag, and storage capacity throughout promotion and return to West.
 
 ### Certificate monitoring across writer changes
 
@@ -818,17 +819,11 @@ recovery task. See the
 
 ## Retired legacy West controller
 
-Keep the retired `map-postgis-west` controller and both original claims. Its maintained
-manifest keeps the wildcard fence and disables reconciliation. The canonical Service routes to
-the separate recovery cluster. Preserve the client quarantine.
-
-[CNPG 1.29](https://cloudnative-pg.io/docs/1.29/labels_annotations/#predefined-annotations)
-documents `cnpg.io/reconciliationLoop: disabled` as a pause of the operator's reconciliation
-loop. A fenced, unhealthy cluster can leave hibernation waiting for health. Do not release its
-fence to complete hibernation.
-
-Normal deletion of a verified-stopped replacement Pod does not prove original-host shutdown.
-Preserve the original Humboldt process-stop or storage-isolation requirement and unique
-history. Verify Pod UID and host before using process evidence. Keep claim reuse and
-reconciliation resume held until the existing history and isolation gates pass. See the
-[retirement record](../tmp/tasks/storage/recovery/quarantined-controller-retirement-2026-10-11.md).
+The legacy West controller `map-postgis-west` kept its wildcard fence from the October 2
+recovery, and its reconciliation loop was off from October 11. Commit `00c2f42ef` holds the
+October 11 retirement record. On December 18 we archived its claims to S3 and deleted the
+Cluster. Its client quarantine NetworkPolicy remains, selects no Pod, and waits for our OK to
+delete. The `externalClusters` of the writer and of the November 16 copies still name
+`map-postgis-west`, whose Service is gone. Their removal waits for a coordinated restart. See
+the
+[December 18 record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18).

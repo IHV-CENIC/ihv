@@ -47,14 +47,12 @@ GeoTIFF inputs are accepted, preventing other formats from opening indirect reso
 Use the [deployed map](https://map-ihv-cenic.nrp-nautilus.io/). Production database audits,
 backfills, and reconciliations run as bounded Kubernetes Jobs.
 
-The October 2 writer recovery retains a wildcard CNPG stop request on `map-postgis-west`. The
-separate [client quarantine](k8s/postgis-west-client-quarantine.yaml) selects only that
-original Cluster's Pods. It allows manager status and metrics while blocking new PostgreSQL
-client connections when the network plugin enforces it. Outbound access remains available for
-stop reconciliation. This policy cannot prove enforcement on an unreachable node or prevent
-local disk writes. Retain the original claims and require confirmed shutdown or storage
-isolation before promotion. Remove the quarantine before routing writer traffic back to this
-Cluster, after verified safe recovery. See the
+Cluster `map-postgis-west` was the original West writer until the October 2 recovery. We
+archived its claims to S3 and deleted it on December 18. Its
+[client quarantine](k8s/postgis-west-client-quarantine.yaml) NetworkPolicy remains, and it now
+selects no Pod. Its delete waits for our OK. See the
+[retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+and the
 [recovery record](../k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
 
 For the one intrinsic desktop exception, see [QGIS.md](QGIS.md). The workstation LaunchAgent

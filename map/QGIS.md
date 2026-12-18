@@ -184,7 +184,7 @@ Confirm the foreground tunnel is still attached and the cluster service is ready
 
 ```bash
 lsof -nP -iTCP:15432 -sTCP:LISTEN
-kubectl -n ihv-cenic get statefulset map-postgis deployment map-stac-api
+kubectl -n ihv-cenic get clusters.postgresql.cnpg.io/map-postgis-west-recovery-20261002 deployment/map-stac-api
 ```
 
 ### The STAC dialog shows `0/0` items or layers

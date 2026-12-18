@@ -35,10 +35,7 @@ the decision it needs.
 3. [x] Node exclusions of the semantic launcher from the registry (slice 3).
        `vision/semantic_launcher/jobs.py` wrote the `sam3-gpu` hosts itself, so the registry
        was not the only source of node exclusions.
-4. [ ] Docs that still describe the deleted map database objects: the client quarantine in
-       `map/README.md`, the StatefulSet command in `map/QGIS.md`, the claim in
-       `map/ARCHITECTURE.md`, the replication guide, and the Pod name in
-       `sensors/diagnostics/rf_attribution/read-sink.py`.
+4. [x] Docs that still described the deleted map database objects (slice 4).
 5. [WAIT] Delete the Certificate `map-postgis-native-server` and the client quarantine
    NetworkPolicy of `map-postgis-west`, live and in the repository. The deleted StatefulSet was
    the only user of the Certificate, and the policy selects a deleted Cluster. Wait: our OK for
@@ -67,6 +64,14 @@ the decision it needs.
     the helper sets `max_attempts`, so a move changes the retry counts.
 14. [SKIP] One owner for the four "publish a private archive and its receipt" paths. Blocker:
     their receipt, key, and retention formats differ, and each runs a live backup.
+
+15. [WAIT] Delete `sensors/diagnostics/rf_attribution/`, the 13 files of the September 9 RF
+    attribution. Their input `2026-09-09-sensor-rf-summary.json` is gone, and `read-sink.py`
+    runs SQL in Pod `map-postgis-0`, which we deleted. Wait: our OK.
+16. [ ] Docs link to 305 records under `tmp/` that no longer exist in any checkout. For
+        example, `sensors/CHIRPSTACK.md` has 46 and `sensors/dashboard/README.md` has 39. Each
+        link needs its own choice: the commit that held the record, the CHANGELOG entry, or no
+        link.
 
 ## Progress
 
@@ -130,6 +135,23 @@ the decision it needs.
   check passed. In that Pod, the new placement code ran under the image's Python 3.15.2 and
   gave the same two expressions as the old code. The new code waits for a launcher build in the
   image table.
+
+- Slice 4: five docs and two manifest comments named the deleted map objects as live. The QGIS
+  check command read StatefulSet `map-postgis`, and it now reads the writer Cluster. The
+  architecture table gave `map-postgis` a PVC. The failure-log example in `k8s/README.md` now
+  names StatefulSet `qdrant`. The map README and the replication guide now say that Cluster
+  `map-postgis-west` is gone, and that its client quarantine selects no Pod. The guide no
+  longer asks us to replace native health checks, because they retired with the native writer.
+
+  The guide linked to the October 11 retirement record, which the October 17 cleanup deleted.
+  The guide now names commit `00c2f42ef`, which holds that record. A search for the same fault
+  found 305 more such links, which candidate 16 holds. Of the `externalClusters` entries of the
+  three map Clusters, only `map-postgis-west` points at a missing Service. The others use the
+  live regional aliases. The existing TODO wait holds that removal.
+
+  The live writer still excludes 5 hosts that the December 18 node review released. That drift
+  was there before this slice, and the live list is the stricter one. It waits for the next
+  coordinated restart. `read-sink.py` stays, because its folder is a deletion candidate.
 
 ## Images and Mac bundles with changed code
 

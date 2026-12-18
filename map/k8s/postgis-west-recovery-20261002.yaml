@@ -1,6 +1,5 @@
 # Active West writer on independent claims after the October 4 disaster failover.
-# Keep the original Cluster fenced and its claims separate.
-# Never route clients back to the original writer without a separate recovery procedure.
+# We archived the claims of the original Cluster map-postgis-west and deleted it on December 18.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:

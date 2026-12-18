@@ -280,7 +280,7 @@ Run `make install-git-hooks` once per clone. Its pre-commit hook strictly checks
 YAML manifest. A new or edited resource block therefore cannot add an out-of-policy ratio.
 
 Use
-`bash k8s/failure_logging/persist_k8s_failure_logs.sh statefulset map-postgis ihv-cenic --reason "rollout failed"`
+`bash k8s/failure_logging/persist_k8s_failure_logs.sh statefulset qdrant ihv-cenic --reason "rollout failed"`
 to capture an on-demand pod/job/deployment/statefulset triage bundle. It uploads the bundle to
 the shared `s3://ihv-cenic/_logs/` prefix when AWS/S3 credentials are available in the local
 shell.
