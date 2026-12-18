@@ -288,6 +288,13 @@ the decision it needs.
   split that sentence in two. The 189 tests that read an edited doc passed. The 80 links to
   records that no commit holds wait for candidate 17.
 
+## Result
+
+All 25 slices are on `main`, and the last one is `958addaab`. At that commit, the full main
+suite passed with 9141 tests and 9 skips, and `make test-dagster` passed with 321 tests. The
+two warnings come from a Splat test, and this pass leaves Splat alone. Candidates 44, 45, and
+46 stay open for the next pass. The `[WAIT]` candidates need our decision.
+
 ## Images and Mac bundles with changed code
 
 | Slice | Image or bundle                                     | Change                                                                                       |
