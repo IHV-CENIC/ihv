@@ -111,9 +111,8 @@ the decision it needs.
 27. [x] Merge the three shallow CVAT shim support modules, and the twin `app.py` of the SAM3
         and YOLO26 shims (slice 13). The two `app.py` files stay as the image entry points, and
         each now gives only its model key, title, and function.
-28. [ ] `notebooks/README.md` lists two notebooks at the folder root, but they are in
-        `workflows/`. `notebooks/k8s/notebook-cephfs-pvc.yaml` is a byte copy of the `storage/`
-        manifest that nothing names. Its delete waits for our OK.
+28. [x] `notebooks/README.md` lists two notebooks at the folder root, but they are in
+        `workflows/` (slice 15). The contents list now names each subfolder and its role.
 29. [ ] Guarded S3 changes in `ingestion/review/` and `ingestion/sorting/mismatch/`. The AWS
         CLI path checks the lineage marker by size only.
 30. [SKIP] One template for the five Deployment-restart CronJobs. Blocker: a template adds a
@@ -122,6 +121,9 @@ the decision it needs.
     the native probe change different fields on purpose.
 32. [SKIP] One owner for "pinned upstream source plus patch". Blocker: two copies with
     different inputs, and one is a manifest-driven tool with receipts.
+33. [WAIT] Delete `notebooks/k8s/notebook-cephfs-pvc.yaml`. Wait: our OK. It is a byte copy of
+    `storage/k8s/notebook-cephfs-pvc.yaml`, and every doc and notebook names the `storage/`
+    copy.
 
 ## Progress
 
@@ -394,3 +396,17 @@ the decision it needs.
   commands with the defaults and with all five options, and another pins the connect arguments.
   Three probes each failed a test. The replay and reconciliation tests went from 161 to 166. No
   image stages the changed modules. The two commands run only in our own in-cluster sessions.
+
+  The first probe swapped two names and kept the file size. Its restore landed in the same
+  second, so Python kept the bytecode of the probe, and the next two probes and a later run
+  used it. We cleared the bytecode and ran the three probes again with
+  `PYTHONDONTWRITEBYTECODE=1`. Each failed its own test. Later probes use the same setting.
+
+- Slice 15: the contents list of `notebooks/README.md` named two notebooks as files at the
+  folder root, and it did not name the eight subfolders. It now gives the role of each
+  subfolder: the workflow and sensor notebooks, the profile images, the Helm values and Jobs,
+  the deploy scripts, the unchanged Helm chart files, the dataset check, the diagnostics, and
+  the sample file. The Sensor Data paragraph now names the source of the notebook that each
+  launch copies as `sensor-data-export.ipynb`. A check of every file name that the notebook
+  docs cite found no other missing file. The links to the `mcp` repository point outside this
+  repository on purpose.

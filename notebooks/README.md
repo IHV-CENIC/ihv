@@ -9,11 +9,28 @@ one-off data exploration.
 
 ## Contents
 
-- `s3_ihv_cenic_workflow.ipynb`: exploratory workflow for browsing and processing data in the
-  `ihv-cenic` Ceph S3 bucket.
-- `nerfstudio_standalone_workflow.ipynb`: JupyterHub workflow for the standalone Nerfstudio
-  Kubernetes Job. It submits, monitors, and inspects that Job with the same checked-in scripts
-  and image references as the operator shell flow.
+- [`workflows/`](workflows/): the profile workflow notebooks. Two of them are:
+  - `s3_ihv_cenic_workflow.ipynb`: exploratory workflow for browsing and processing data in the
+    `ihv-cenic` Ceph S3 bucket.
+  - `nerfstudio_standalone_workflow.ipynb`: JupyterHub workflow for the standalone Nerfstudio
+    Kubernetes Job. It submits, monitors, and inspects that Job with the same checked-in
+    scripts and image references as the operator shell flow.
+
+  The YOLO and SAM3 notebooks are in the sections below.
+
+- [`sensor-notebooks/`](sensor-notebooks/README.md): the sensor export and per-device InfluxDB
+  notebooks.
+- `images/`: the Dockerfiles, requirements, and image source lists of the Nerfstudio, SAM3,
+  YOLO, and sensor profile images.
+- `k8s/`: the Helm values in `config.yaml`, the image check Pods, the hub and proxy restart
+  Jobs, and the failure log checks.
+- `scripts/`: `deploy_jupyterhub.sh` and `prepare_jupyterhub_chart.py`, which deploy the hub.
+- `hub_chart_scripts/`: unchanged copies of two files of the JupyterHub Helm chart 4.4.1. See
+  its `NOTICE`.
+- `generators/`: `vineyard_semantic_dataset.py`, which the YOLO image carries to check the
+  grouped PNG masks of the vineyard semantic dataset.
+- `diagnostics/`: one-off checks of the sensor export on the hub.
+- [`pvc_stage/`](pvc_stage/README.md): the sample file of the S3 and PVC copy examples.
 - `.env.notebook`: local-only environment file for notebook credentials and endpoint settings.
   Keep it untracked and locked down with `chmod 600`.
 
@@ -96,19 +113,20 @@ finds packages from `pip install --user` only in the folder of its own version. 
 install such packages again after a Python version change.
 
 The Sensor Data profile includes the public sensor export notebook, its shared modules, and all
-export dependencies. It uses a CPU image and copies `sensor-data-export.ipynb` into our
-persistent home on every launch. This file always contains the current release. Save custom
-notebook edits under another filename if we want to retain them across launches. Existing
-exports are preserved. Open the notebook in JupyterLab and run its cells. Startup repairs
-checkpoint access through a writable copy, retaining the original directory as a timestamped
-backup. It also repairs unwritable files inside writable directories. Accessible checkpoints
-are copied. Inaccessible files and directories remain intact only in the original backup.
-Startup reports that backup path. It does not require elevated privileges. CSV, JSON, and Excel
-files go into a new directory under `~/sensor-exports`. Sensor reads need no private
-credentials beyond the normal Hub sign-in. New JupyterHub homes request 20 GiB for large
-exports in all profiles. Existing home volumes retain their capacity until expanded. The
-September 16 rollout also requested 20 GiB for all three existing JupyterHub home volumes.
-Stopped servers complete filesystem expansion when they next start.
+export dependencies. It uses a CPU image. On every launch it copies
+`sensor-notebooks/influx-sensor-export.ipynb` into our persistent home as
+`sensor-data-export.ipynb`. This file always contains the current release. Save custom notebook
+edits under another filename if we want to retain them across launches. Existing exports are
+preserved. Open the notebook in JupyterLab and run its cells. Startup repairs checkpoint access
+through a writable copy, retaining the original directory as a timestamped backup. It also
+repairs unwritable files inside writable directories. Accessible checkpoints are copied.
+Inaccessible files and directories remain intact only in the original backup. Startup reports
+that backup path. It does not require elevated privileges. CSV, JSON, and Excel files go into a
+new directory under `~/sensor-exports`. Sensor reads need no private credentials beyond the
+normal Hub sign-in. New JupyterHub homes request 20 GiB for large exports in all profiles.
+Existing home volumes retain their capacity until expanded. The September 16 rollout also
+requested 20 GiB for all three existing JupyterHub home volumes. Stopped servers complete
+filesystem expansion when they next start.
 
 The [command-line sensor exporter](../sensors/sensor-exports/README.md) lists measurements and
 columns and exports readings by date, block, and sensor type.
