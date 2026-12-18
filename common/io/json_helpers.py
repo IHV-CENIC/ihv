@@ -163,6 +163,25 @@ def load_json_object_if_exists(path: Path) -> dict[str, Any] | None:
     return load_json_object(path)
 
 
+def load_json_object_or_empty(path: Path) -> dict[str, Any]:
+    """Load one optional object-shaped JSON file, treating any failure as no data.
+
+    A missing or unreadable file, invalid JSON, and a decoded value that is not an object each
+    return an empty object. Callers decide whether empty data means a first run, a cache miss,
+    or a failed check.
+
+    Args:
+        path: JSON file path to read.
+
+    Returns:
+        The parsed object, or an empty object when the read or the validation fails.
+    """
+    try:
+        return load_json_object(path)
+    except (OSError, ValueError):
+        return {}
+
+
 def load_json_records(directory: Path) -> list[dict[str, Any]]:
     """Load object-shaped JSON files from one directory in stable filename order."""
     if not directory.exists():

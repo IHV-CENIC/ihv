@@ -11,12 +11,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from common.io.json_helpers import load_json_object_or_empty
 from k8s.monitoring import monitor_checks
 from storage.scripts.mac_watchdog import watchdog_contracts
-from storage.scripts.mac_watchdog.watchdog_state_checks import (
-    load_state,
-    timestamp_age_seconds,
-)
+from storage.scripts.mac_watchdog.watchdog_state_checks import timestamp_age_seconds
 
 
 NAME = "nextcloud-push"
@@ -47,7 +45,7 @@ def nextcloud_push_check(
             summary="nextcloud push has not published state yet",
             details={"state_recorded": False},
         )
-    payload = load_state(path)
+    payload = load_json_object_or_empty(path)
     observed_at = now or datetime.now(timezone.utc)
     status = str(payload.get("status", ""))
     reason = str(payload.get("reason", ""))

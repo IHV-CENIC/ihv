@@ -278,12 +278,14 @@ and bridge capture plus database receipt, QoS, and backlog evaluation.
 `watchdog_delivery_checks` owns the per-sink delivery query and its evaluation. Both modules
 read the archive database through `watchdog_compose_checks.archive_query`.
 `watchdog_state_checks` owns persisted upload deadlines, encrypted backup receipts,
-checksum-audit state, tolerant state reads, and process liveness. `watchdog_checks` owns host
-disk, restart, and Nextcloud temporary-file checks, stable collection order, and
-restart-observation persistence. The smaller `watchdog` module owns the bounded subprocess
-adapter, transition alerts through `monitor_checks`, external heartbeat publication, and the
-command-line entry point. `WatchdogConfig` checks the QoS cutoff with the repository's strict
-aware timestamp parser and keeps the `IHV_ARCHIVE_QOS_CUTOFF` diagnostic.
+checksum-audit state, state timestamp ages, and process liveness. Each check reads its state
+file through `common.io.json_helpers.load_json_object_or_empty`, which gives an empty object
+for a missing or invalid file. `watchdog_checks` owns host disk, restart, and Nextcloud
+temporary-file checks, stable collection order, and restart-observation persistence. The
+smaller `watchdog` module owns the bounded subprocess adapter, transition alerts through
+`monitor_checks`, external heartbeat publication, and the command-line entry point.
+`WatchdogConfig` checks the QoS cutoff with the repository's strict aware timestamp parser and
+keeps the `IHV_ARCHIVE_QOS_CUTOFF` diagnostic.
 
 The watchdog deployer ships that complete module closure as one runtime bundle.
 

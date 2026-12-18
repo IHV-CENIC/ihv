@@ -41,13 +41,14 @@ import sys
 import tempfile
 from typing import Any
 
-from common.io.json_helpers import load_json_object, write_json_object_atomically
+from common.io.json_helpers import load_json_object_or_empty
 from common.values.time_helpers import parse_aware_rfc3339_utc
 from storage.scripts.landing.landing_ledger import (
     landed_since,
     newest_recorded_ns,
     read_ledger,
 )
+from storage.scripts.landing.run_state import finish_run
 
 
 STATE_DIRECTORY = Path.home() / "Library/Application Support/IHV"
@@ -188,7 +189,7 @@ def run_push(
     """
 
     started = now or datetime.now(timezone.utc)
-    previous = _load_state(settings.state_file)
+    previous = load_json_object_or_empty(settings.state_file)
     shares = {name: dict(record) for name, record in (previous.get("shares") or {}).items()}
     errors: list[str] = []
     pushed = 0
@@ -220,25 +221,14 @@ def run_push(
     except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as exc:
         errors.append(f"push stopped: {type(exc).__name__}: {exc}")
     errors += [f"{name}: {r['error']}" for name, r in shares.items() if r.get("error")]
-    status = "failing" if errors else "ok"
-    state = {
-        "version": 1,
-        "status": status,
-        "reason": "; ".join(errors),
-        "dry_run": settings.dry_run,
-        "run_started_at": started.isoformat(),
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-        "last_success_at": (
-            started.isoformat() if status == "ok" else str(previous.get("last_success_at", ""))
-        ),
-        "pushed_files": pushed,
-        "shares": shares,
-    }
-    if not settings.dry_run:
-        write_json_object_atomically(
-            settings.state_file, state, parent_mode=0o700, file_mode=0o600
-        )
-    return state
+    return finish_run(
+        settings.state_file,
+        previous,
+        started=started,
+        errors=errors,
+        fields={"dry_run": settings.dry_run, "pushed_files": pushed, "shares": shares},
+        write=not settings.dry_run,
+    )
 
 
 def _open_database(settings: PushSettings) -> sqlite3.Connection:
@@ -725,13 +715,6 @@ def _set_meta(database: sqlite3.Connection, key: str, value: str) -> None:
         "ON CONFLICT (key) DO UPDATE SET value = excluded.value",
         (key, value),
     )
-
-
-def _load_state(path: Path) -> dict[str, Any]:
-    try:
-        return load_json_object(path)
-    except (OSError, ValueError):
-        return {}
 
 
 def _moves(value: str) -> int:

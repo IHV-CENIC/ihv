@@ -20,9 +20,9 @@ from pathlib import Path
 import re
 from typing import Any
 
+from common.io.json_helpers import load_json_object_or_empty
 from k8s.monitoring import monitor_checks
 from storage.scripts.mac_watchdog import watchdog_contracts
-from storage.scripts.mac_watchdog.watchdog_state_checks import load_state
 from storage.scripts.nextcloud_temp_files import is_nextcloud_temporary_file
 
 
@@ -159,7 +159,7 @@ def media_sidecar_check(
         unreadable findings doc fails.
     """
 
-    state = load_state(config.media_sidecar_state_file)
+    state = load_json_object_or_empty(config.media_sidecar_state_file)
     if not state:
         return monitor_checks.CheckResult(
             name=NAME,

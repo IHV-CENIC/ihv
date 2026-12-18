@@ -95,6 +95,11 @@
 - Four sensor commands find a required ThingsBoard device through one exact-name request in
   `thingsboard_reference_device.require_device_id`. Before, three of them read every device
   page. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
+- The Mac media-landing and Nextcloud push agents build their run state through
+  `storage/scripts/landing/run_state.py`. The agents and the watchdog read state files through
+  `load_json_object_or_empty` in `common/io/json_helpers.py`. Before, the two agents each had a
+  copy of the record and of the watchdog's reader.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - A failure bundle from an alert now keeps the events of Pods that NRP already deleted, as the
   failed-Job sweeper does. Both write `events.json` through one owner in
   `k8s/failure_logging/k8s_failure_capture.py`. Before, the alert capture asked for events by

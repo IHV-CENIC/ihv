@@ -13,11 +13,10 @@ from datetime import datetime, timezone
 import os
 from pathlib import Path
 
-from common.io.json_helpers import write_json_object_atomically
+from common.io.json_helpers import load_json_object_or_empty, write_json_object_atomically
 from common.values.time_helpers import parse_aware_rfc3339_utc
 from k8s.monitoring import monitor_checks
 from storage.scripts.mac_watchdog import watchdog_contracts
-from storage.scripts.mac_watchdog.watchdog_state_checks import load_state
 
 
 TRASH = "media-trash"
@@ -113,7 +112,7 @@ def media_hold_check(
             held.extend(str(path) for path in _files(hold))
         except OSError as exc:
             problems.append(f"{hold}: {exc.strerror or exc}")
-    previous = load_state(config.media_hold_state_file).get("first_seen") or {}
+    previous = load_json_object_or_empty(config.media_hold_state_file).get("first_seen") or {}
     first_seen = {path: str(previous.get(path) or observed_at.isoformat()) for path in held}
     if first_seen != previous:
         write_json_object_atomically(

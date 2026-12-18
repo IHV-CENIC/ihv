@@ -112,6 +112,18 @@ REPOSITORY_OBJECT_DOCUMENT_READERS = (
     "storage/scripts/preupload/preupload_reconcile_unsorted_report.py",
 )
 
+REPOSITORY_OPTIONAL_STATE_READERS = (
+    "storage/scripts/landing/media_landing.py",
+    "storage/scripts/landing/nextcloud_push.py",
+    "storage/scripts/mac_watchdog/media_folder_checks.py",
+    "storage/scripts/mac_watchdog/media_sidecars.py",
+    "storage/scripts/mac_watchdog/watchdog_checks.py",
+    "storage/scripts/mac_watchdog/watchdog_media_landing.py",
+    "storage/scripts/mac_watchdog/watchdog_nextcloud_audit.py",
+    "storage/scripts/mac_watchdog/watchdog_nextcloud_push.py",
+    "storage/scripts/mac_watchdog/watchdog_state_checks.py",
+)
+
 REPOSITORY_CANONICAL_JSON_WRITERS = (
     "gis/field_capture/analyze_drone_schedule_inputs.py",
     "gis/ugcs/extract_route_boundaries.py",
@@ -254,6 +266,18 @@ def test_repository_object_document_readers_use_the_shared_json_owner() -> None:
         assert "load_json_object" in source, relative_path
         assert "json.loads(" not in source, relative_path
         assert "json.load(" not in source, relative_path
+
+
+def test_optional_state_readers_use_the_shared_json_owner() -> None:
+    """Read each Mac agent and watchdog state file through one missing-or-invalid policy."""
+
+    private_reader = re.compile(r"except \(OSError, ValueError\):\s+return \{\}")
+    for relative_path, source in repository_sources(REPOSITORY_OPTIONAL_STATE_READERS):
+        assert "load_json_object_or_empty(" in source, relative_path
+        assert not private_reader.search(source), relative_path
+        assert "def load_state(" not in source and "def _load_state(" not in source, (
+            relative_path
+        )
 
 
 def test_repository_canonical_json_writers_use_the_shared_owner() -> None:

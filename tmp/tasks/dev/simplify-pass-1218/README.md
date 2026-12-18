@@ -137,9 +137,9 @@ the decision it needs.
 37. [x] One reader and writer for `.env.local-archive` (slice 20). The ChirpStack archive
         install, its config render, and the cutover each read or rewrite the file, and each
         sets its mode after the write.
-38. [ ] One tolerant state read and run-state record for the Mac agents. The landing, the push,
-        and the watchdog each read state the same way, and the landing and the push build the
-        same record.
+38. [x] (slice 24) One tolerant state read and run-state record for the Mac agents. The
+        landing, the push, and the watchdog each read state the same way, and the landing and
+        the push build the same record.
 39. [x] One temporary Git repository fixture in `tests/dev/` (slice 21). Seven tests build one,
         and only six clear the outer Git variables.
 40. [x] Checked S3 reads and uploads in the semantic launcher (slice 22). Two modules read an
@@ -285,22 +285,23 @@ the decision it needs.
 
 ## Images and Mac bundles with changed code
 
-| Slice | Image or bundle                               | Change                                                                                       |
-| ----- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 1     | Dagster (`ingestion/odm/`)                    | `batch_transfer_jobs.py` writes its init image on one line.                                  |
-| 3     | `cvat-semantic-launcher`                      | GPU Jobs read the node list. The Deployment already mounts it.                               |
-| 5     | Mac `media-landing` and `nextcloud-push`      | Both use the ledger through `landing_ledger.py`.                                             |
-| 8     | Dagster, `cvat-semantic-launcher`, operations | `cluster_node_exclusions.py` keeps each rule in one place.                                   |
-| 9     | `sensor-jupyterhub` notebook image            | `public_client.py` reads pages through `public_pages.py`.                                    |
-| 9     | Public sensor API                             | Docstring only, in `public_readings.py`.                                                     |
-| 10    | `ihv-failure-runtime`                         | The alert capture writes `events.json` through `write_job_events`.                           |
-| 12    | Dagster                                       | Docstring only, in `common/io/kubectl.py`.                                                   |
-| 13    | `sam3-shim`, `cvat-yolo26-shim`               | Both copy `cvat_shim.py` in place of three modules.                                          |
-| 16    | Dagster                                       | The mismatch correction reads each lineage marker back.                                      |
-| 17    | `cvat-yolo26-shim`, `cvat-semantic-launcher`  | Both stage `yolo26_model_record.py`. The shim checks the digest before it loads the weights. |
-| 18    | `ihv-failure-runtime`, Mac alert bundle       | The alert archive and the sweeper write bundle files through `write_bundle_file`.            |
-| 20    | ChirpStack archive image, Mac archive bundle  | Both stage `common/io/private_files.py`.                                                     |
-| 22    | `cvat-semantic-launcher`                      | `storage.py` owns the optional record read and the checked upload.                           |
+| Slice | Image or bundle                                     | Change                                                                                       |
+| ----- | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1     | Dagster (`ingestion/odm/`)                          | `batch_transfer_jobs.py` writes its init image on one line.                                  |
+| 3     | `cvat-semantic-launcher`                            | GPU Jobs read the node list. The Deployment already mounts it.                               |
+| 5     | Mac `media-landing` and `nextcloud-push`            | Both use the ledger through `landing_ledger.py`.                                             |
+| 8     | Dagster, `cvat-semantic-launcher`, operations       | `cluster_node_exclusions.py` keeps each rule in one place.                                   |
+| 9     | `sensor-jupyterhub` notebook image                  | `public_client.py` reads pages through `public_pages.py`.                                    |
+| 9     | Public sensor API                                   | Docstring only, in `public_readings.py`.                                                     |
+| 10    | `ihv-failure-runtime`                               | The alert capture writes `events.json` through `write_job_events`.                           |
+| 12    | Dagster                                             | Docstring only, in `common/io/kubectl.py`.                                                   |
+| 13    | `sam3-shim`, `cvat-yolo26-shim`                     | Both copy `cvat_shim.py` in place of three modules.                                          |
+| 16    | Dagster                                             | The mismatch correction reads each lineage marker back.                                      |
+| 17    | `cvat-yolo26-shim`, `cvat-semantic-launcher`        | Both stage `yolo26_model_record.py`. The shim checks the digest before it loads the weights. |
+| 18    | `ihv-failure-runtime`, Mac alert bundle             | The alert archive and the sweeper write bundle files through `write_bundle_file`.            |
+| 20    | ChirpStack archive image, Mac archive bundle        | Both stage `common/io/private_files.py`.                                                     |
+| 22    | `cvat-semantic-launcher`                            | `storage.py` owns the optional record read and the checked upload.                           |
+| 24    | Mac `media-landing`, `nextcloud-push`, and watchdog | Both agents stage `run_state.py`. All three read state through `load_json_object_or_empty`.  |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -595,3 +596,23 @@ the decision it needs.
   path. Two probes each failed a test: an owner without the missing-device check, and a runtime
   audit that asks for another name. The `sensors` tests went from 1856 to 1859. No image runs
   these commands, so no image needs a build.
+
+- Slice 24: the media-landing agent and the Nextcloud push agent each built the same six
+  run-state fields, kept the last success the same way, and wrote the file owner-only. The
+  watchdog reads those fields for its `media-landing` and `nextcloud-push` checks, but no
+  module owned them. Both agents also had a private copy of the watchdog's `load_state`, which
+  gives an empty object for a missing or invalid file.
+
+  `common/io/json_helpers.py` now owns that read as `load_json_object_or_empty`. The two agents
+  and seven watchdog modules use it, and the three copies are gone. The new
+  `storage/scripts/landing/run_state.py` owns `finish_run`, which builds the state of one run
+  and writes it unless the push runs dry. Both payload lists stage the new module. The push
+  state now lists `dry_run` after the common fields. The watchdog reads each field by name, so
+  the order does not change a check.
+
+  The tolerant read tests moved to `tests/common/io/`. 5 new test cases cover the status, the
+  reason, the last success, the field order, the file modes, a dry run, and one adoption list
+  of the nine readers. Four probes each failed a test: a last success that moves on every run,
+  a read that lets invalid JSON raise, a dry run that writes, and a landing payload without
+  `run_state.py`. The `storage` and `common` tests went from 1486 to 1491. The three Mac
+  bundles take the change at their next install.

@@ -373,7 +373,6 @@ def test_state_checks_have_one_direct_owner() -> None:
     """Keep state policy out of the host collector and deploy both focused owners."""
 
     for name in (
-        "load_state",
         "pid_is_alive",
         "nightly_upload_check",
         "archive_backup_check",

@@ -221,26 +221,6 @@ def test_nightly_upload_check_alerts_when_running_pid_is_gone(
     assert "pid 1234 is not active" in result.summary
 
 
-@pytest.mark.parametrize("text", [None, "{invalid", "[]", "null", "42", '"text"', ""])
-def test_state_read_keeps_missing_or_invalid_state_empty(
-    tmp_path: Path, text: str | None
-) -> None:
-    """Let each caller apply its own missing-state policy after a failed read."""
-
-    path = tmp_path / "state.json"
-    if text is not None:
-        path.write_text(text, encoding="utf-8")
-    assert watchdog_state_checks.load_state(path) == {}
-    path.write_text('{"status": "running", "pid": 1234}', encoding="utf-8")
-    assert watchdog_state_checks.load_state(path) == {"status": "running", "pid": 1234}
-
-
-def test_state_read_handles_unreadable_paths(tmp_path: Path) -> None:
-    """Treat a directory in place of a state file as missing state."""
-
-    assert watchdog_state_checks.load_state(tmp_path) == {}
-
-
 @pytest.mark.parametrize("value", [None, "bad", 0, -1])
 def test_invalid_pid_does_not_probe_process(
     value: object, monkeypatch: pytest.MonkeyPatch

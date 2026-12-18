@@ -26,6 +26,7 @@ from sensors.chirpstack.local_archive.compose_commands import (
     compose_command as _compose_command,
 )
 from common.io.json_helpers import (
+    load_json_object_or_empty,
     write_json_object_atomically as _write_json_object_atomically,
 )
 from common.values.time_helpers import utc_now_iso_offset as _utc_now_iso_offset
@@ -190,7 +191,7 @@ def collect_checks(
     """
 
     services = watchdog_compose_checks.inspect_services(config, runner)
-    previous = watchdog_state_checks.load_state(config.observation_state_file)
+    previous = load_json_object_or_empty(config.observation_state_file)
     snapshot = watchdog_compose_checks.database_snapshot(config, runner)
     deliveries = watchdog_delivery_checks.delivery_snapshot(config, runner)
     restart_check, restart_counts, container_ids = _restart_check(services, previous)

@@ -1,41 +1,23 @@
 """Evaluate persisted upload, encrypted backup, and checksum-audit state.
 
 The watchdog collector, its media-landing, Nextcloud push, and media folder checks, and the
-Nextcloud audit use this owner for tolerant state reads and process liveness. Each check
-retains its own missing-state and deadline policy.
+Nextcloud audit use this owner for state timestamp ages and process liveness. Each of them
+reads a state file through ``common.io.json_helpers.load_json_object_or_empty``, which gives an
+empty object for a missing or invalid file. Each check retains its own missing-state and
+deadline policy.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 import os
-from pathlib import Path
 import re
 from typing import Any
 
 from k8s.monitoring import monitor_checks
-from common.io.json_helpers import load_json_object as _load_json_object_document
+from common.io.json_helpers import load_json_object_or_empty
 from common.values.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
 from storage.scripts.mac_watchdog import watchdog_contracts
-
-
-def load_state(path: Path) -> dict[str, Any]:
-    """Read one optional JSON state file, treating any failure as no state.
-
-    Missing files, read failures, invalid JSON, and non-object JSON return empty state.
-    Callers decide whether empty state means a baseline, a cache miss, or a failed check.
-
-    Args:
-        path: Watchdog observation, cache, or receipt file to read.
-
-    Returns:
-        Decoded state, or an empty object when reading or validation fails.
-    """
-
-    try:
-        return _load_json_object_document(path)
-    except (OSError, ValueError):
-        return {}
 
 
 def timestamp_age_seconds(value: Any, observed_at: datetime) -> float | None:
@@ -110,7 +92,7 @@ def nightly_upload_check(
             summary="nightly upload has not published stage state yet",
             details={"state_recorded": False},
         )
-    payload = load_state(path)
+    payload = load_json_object_or_empty(path)
     status = str(payload.get("status", ""))
     stage = str(payload.get("stage", ""))
     reason = str(payload.get("reason", ""))
@@ -200,7 +182,7 @@ def archive_backup_check(
             summary="encrypted archive backup has not published state",
             details={"state_recorded": False},
         )
-    payload = load_state(path)
+    payload = load_json_object_or_empty(path)
     status = str(payload.get("status", ""))
     if status == "failing":
         exit_code = payload.get("exit_code")
@@ -306,7 +288,7 @@ def companion_backup_check(
             summary=f"{name} has not published backup state",
             details={"state_recorded": False},
         )
-    payload = load_state(path)
+    payload = load_json_object_or_empty(path)
     status = payload.get("status")
     if status != "ok":
         return monitor_checks.CheckResult(
@@ -412,7 +394,7 @@ def checksum_audit_check(
             summary="checksum audit has not published state",
             details={"state_recorded": False},
         )
-    payload = load_state(path)
+    payload = load_json_object_or_empty(path)
     status = str(payload.get("status", ""))
     reason = str(payload.get("reason", ""))
     started_at = str(payload.get("run_started_at", ""))

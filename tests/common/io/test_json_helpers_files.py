@@ -42,6 +42,26 @@ def test_load_json_object_if_exists_returns_none_for_missing_file(tmp_path: Path
     assert load_json_object_if_exists(tmp_path / "missing.json") is None
 
 
+@pytest.mark.parametrize("text", [None, "{invalid", "[]", "null", "42", '"text"', ""])
+def test_load_json_object_or_empty_keeps_missing_or_invalid_files_empty(
+    tmp_path: Path, text: str | None
+) -> None:
+    """Let each caller apply its own missing-state policy after a failed read."""
+
+    path = tmp_path / "state.json"
+    if text is not None:
+        path.write_text(text, encoding="utf-8")
+    assert json_helpers.load_json_object_or_empty(path) == {}
+    path.write_text('{"status": "running", "pid": 1234}', encoding="utf-8")
+    assert json_helpers.load_json_object_or_empty(path) == {"status": "running", "pid": 1234}
+
+
+def test_load_json_object_or_empty_handles_unreadable_paths(tmp_path: Path) -> None:
+    """Treat a directory in place of a state file as no data."""
+
+    assert json_helpers.load_json_object_or_empty(tmp_path) == {}
+
+
 def test_load_json_records_reads_json_files_in_stable_order(tmp_path: Path) -> None:
     """Load only JSON records and keep the result ordered by filename."""
     (tmp_path / "b.json").write_text('{"name": "b"}\n', encoding="utf-8")

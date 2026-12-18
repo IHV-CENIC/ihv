@@ -24,6 +24,7 @@ from storage.scripts.mac_watchdog.nextcloud_temp_audit import (
     audit_nextcloud_temp_files as _audit_nextcloud_temp_files,
 )
 from common.io.json_helpers import (
+    load_json_object_or_empty,
     write_json_object_atomically as _write_json_object_atomically,
 )
 from common.values.time_helpers import parse_aware_rfc3339_utc as _parse_aware_rfc3339_utc
@@ -69,7 +70,7 @@ def _nextcloud_audit_deferral(
         process uses the tree. A stale upload state with a dead process does not defer.
     """
 
-    upload_state = watchdog_state_checks.load_state(config.nightly_upload_state_file)
+    upload_state = load_json_object_or_empty(config.nightly_upload_state_file)
     if str(
         upload_state.get("status", "")
     ).lower() == "running" and watchdog_state_checks.pid_is_alive(upload_state.get("pid")):
@@ -109,7 +110,7 @@ def _nextcloud_temp_file_check(
 
     observed_at = now or datetime.now(timezone.utc)
     state_path = config.nextcloud_temp_audit_state_file
-    payload = watchdog_state_checks.load_state(state_path)
+    payload = load_json_object_or_empty(state_path)
     try:
         last_checked = _parse_aware_rfc3339_utc(str(payload.get("checked_at", "")))
     except (TypeError, ValueError):
@@ -271,7 +272,7 @@ def result_check(
     """
 
     observed_at = now or datetime.now(timezone.utc)
-    stored = watchdog_state_checks.load_state(config.nextcloud_temp_audit_result_file)
+    stored = load_json_object_or_empty(config.nextcloud_temp_audit_result_file)
     try:
         age = watchdog_state_checks.timestamp_age_seconds(
             stored.get("observed_at"), observed_at

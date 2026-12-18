@@ -36,7 +36,7 @@ import subprocess
 import tempfile
 from typing import Any
 
-from common.io.json_helpers import load_json_object, write_json_object_atomically
+from common.io.json_helpers import load_json_object, load_json_object_or_empty
 from common.values.time_helpers import parse_aware_rfc3339_utc
 from storage.scripts.landing.landing_ledger import (
     LocalFile,
@@ -49,6 +49,7 @@ from storage.scripts.landing.landing_ledger import (
     unlanded,
     walked_at,
 )
+from storage.scripts.landing.run_state import finish_run
 from storage.scripts.locks.local_operation_lock import DEFAULT_LOCK_FILE, hold_lock
 
 
@@ -257,7 +258,7 @@ def run_landing(
     """
 
     started = now or datetime.now(timezone.utc)
-    previous = _load_state(settings.state_file)
+    previous = load_json_object_or_empty(settings.state_file)
     counts = {"landed_files": 0, "landed_bytes": 0, "seeded_files": 0, "pending_files": 0}
     errors: list[str] = []
     skipped = ""
@@ -283,23 +284,14 @@ def run_landing(
             trees_walked_at = walked_at(ledger)
     except (OSError, sqlite3.Error) as exc:
         errors.append(f"landing stopped: {exc}")
-    status = "failing" if errors else "skipped" if skipped else "ok"
-    state = {
-        "version": 1,
-        "status": status,
-        "reason": "; ".join([*errors, skipped] if skipped else errors),
-        "run_started_at": started.isoformat(),
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-        "last_success_at": (
-            started.isoformat() if status == "ok" else str(previous.get("last_success_at", ""))
-        ),
-        "trees_walked_at": trees_walked_at,
-        **counts,
-    }
-    write_json_object_atomically(
-        settings.state_file, state, parent_mode=0o700, file_mode=0o600
+    return finish_run(
+        settings.state_file,
+        previous,
+        started=started,
+        errors=errors,
+        skipped=skipped,
+        fields={"trees_walked_at": trees_walked_at, **counts},
     )
-    return state
 
 
 def _select(
@@ -451,13 +443,6 @@ def _nightly_start_ns(path: Path) -> int:
         )
     started = parse_aware_rfc3339_utc(str(nightly.get("run_started_at", "")))
     return _ns(started.timestamp())
-
-
-def _load_state(path: Path) -> dict[str, Any]:
-    try:
-        return load_json_object(path)
-    except (OSError, ValueError):
-        return {}
 
 
 def parse_args(argv: Sequence[str] | None = None) -> LandingSettings:
