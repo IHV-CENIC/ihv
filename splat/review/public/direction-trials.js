@@ -1124,6 +1124,7 @@ export const directionTrials = {
     cameraFrame: "p-jul24-checked-metric",
   },
   pdetailx004y016dense12kspz: {
+    duplicateOf: "pdetailx004y016dense12k",
     bytes: 38153601,
     label: "Drone \u00b7 checked x004-y016 patch \u00b7 detail \u00b7 dense 12k \u00b7 SPZ",
     name: "x004-y016 · 12k · split 9k · SPZ",
@@ -1230,6 +1231,7 @@ export const directionTrials = {
     cameraFrame: "p-jul24-checked-metric",
   },
   pdetailx004y016mid12kspz: {
+    duplicateOf: "pdetailx004y016mid12k",
     bytes: 16809485,
     label: "Drone · checked x004-y016 patch · detail · mid 12k \u00b7 SPZ",
     name: "x004-y016 · 12k · split 6k · SPZ",
@@ -4231,6 +4233,7 @@ export const directionTrials = {
     source: "drone",
   },
   stitchedfull100farhold4kspz: {
+    duplicateOf: "stitchedfull100farhold4k",
     bytes: 59267898,
     label: "Stitched 100 patches · far-camera tiles held · 4k each · SPZ",
     steps: "100 × 4,000",

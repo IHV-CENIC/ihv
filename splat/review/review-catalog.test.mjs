@@ -22,6 +22,27 @@ test("combines block, publication, source and visibility filters", () => {
   );
   assert.equal(matchesCatalogFilters(combined, spec, true), false);
   assert.equal(matchesCatalogFilters(combined, { ...spec, showHidden: true }, true), true);
+  const duplicate = { ...combined, duplicateOf: "other" };
+  assert.equal(matchesCatalogFilters(duplicate, spec, false), false);
+  assert.equal(matchesCatalogFilters(duplicate, { ...spec, showHidden: true }, false), true);
+});
+
+test("hides a duplicate row only when the row it names serves the same files", () => {
+  const duplicates = Object.entries(directionTrials).filter(([, trial]) => trial.duplicateOf);
+  assert.deepEqual(duplicates.map(([key]) => key).sort(), [
+    "pdetailx004y016dense12kspz",
+    "pdetailx004y016mid12kspz",
+    "stitchedfull100farhold4kspz",
+  ]);
+  for (const [key, trial] of duplicates) {
+    const original = directionTrials[trial.duplicateOf];
+    assert.ok(original && !original.duplicateOf, key);
+    const files = (row) =>
+      Object.fromEntries(
+        Object.entries(splatFormats(row)).map(([format, { file }]) => [format, file]),
+      );
+    assert.deepEqual(files(trial), files(original), key);
+  }
 });
 
 test("retains label-based sources and displays actual generation settings", () => {

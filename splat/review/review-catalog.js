@@ -62,9 +62,11 @@ export function splatSources(trial) {
   ].filter(Boolean);
 }
 
+// A row with `duplicateOf` serves the same files as the row it names, so the table hides it
+// for every reader. "Show hidden" shows it, and its `?model=` link keeps working.
 export function matchesCatalogFilters(trial, filters, isHidden) {
   return (
-    (!isHidden || filters.showHidden === true) &&
+    ((!isHidden && !trial.duplicateOf) || filters.showHidden === true) &&
     (!filters.block || trial.block === filters.block) &&
     (!filters.source || splatSources(trial).includes(filters.source)) &&
     (!filters.publication || (trial.publication || "experiment") === filters.publication)
@@ -264,11 +266,15 @@ export function attachReviewCatalog(region, trials, activeKey) {
         matchesCatalogFilters(trials[key], filters, hidden.has(key)),
     );
     for (const { key, values, visibility, row } of visible) {
-      const isHidden = hidden.has(key);
-      visibility.textContent = isHidden ? "Hidden" : "Visible";
+      const duplicateOf = trials[key].duplicateOf;
+      const isHidden = Boolean(duplicateOf) || hidden.has(key);
+      visibility.textContent = duplicateOf ? "Duplicate" : isHidden ? "Hidden" : "Visible";
+      visibility.disabled = Boolean(duplicateOf);
       visibility.setAttribute(
         "aria-label",
-        `${visibility.textContent} in catalog. ${isHidden ? "Show" : "Hide"} ${values.label}`,
+        duplicateOf
+          ? `Duplicate of ${catalogName(trials[duplicateOf])}. Hidden for every reader.`
+          : `${visibility.textContent} in catalog. ${isHidden ? "Show" : "Hide"} ${values.label}`,
       );
       row.classList.toggle("catalog-hidden", isHidden);
     }

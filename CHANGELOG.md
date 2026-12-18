@@ -2,6 +2,10 @@
 
 ## 2026-12-18
 
+- The splat viewer hides three SPZ rows that repeat their PLY rows:
+  `pdetailx004y016dense12kspz`, `pdetailx004y016mid12kspz`, and `stitchedfull100farhold4kspz`.
+  Each names its PLY row in the new `duplicateOf` field, and **Show hidden** still shows it.
+  Old links to the three rows still open them.
 - The InfluxDB standby and qdrant now avoid `ry-gpu-06.sdsc.optiputer.net`, as the registry
   says. We patched StatefulSet `influxdb-standby` at 15:37 UTC and applied
   `mcp/k8s/qdrant.yaml` at 15:39 UTC. Both Pods were ready again within 2 minutes. We also
