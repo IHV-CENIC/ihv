@@ -453,8 +453,11 @@ done.
   [Check](tmp/tasks/dev/data-protection-check-1216/README.md) The December 17 check at 09:30
   UTC found 3 Jobs to review. Image pulls timed out for one West alert-audit backup, and later
   runs passed. Node remediation deleted the first nightly S3 to CephFS sync Pod, and its retry
-  passed. [Check](tmp/tasks/dev/data-protection-check-1217/README.md) Wait: the December 18
-  run, after the Mac Studio backup at 09:20 UTC.
+  passed. [Check](tmp/tasks/dev/data-protection-check-1217/README.md) The December 18 check at
+  09:25 UTC found one failed Job. Its node failed during a recovery check of the retained map
+  claims. A repeat by the peer session passed.
+  [Check](tmp/tasks/dev/data-protection-check-1218/README.md) Wait: the December 19 run, after
+  the Mac Studio backup at 09:20 UTC.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in
