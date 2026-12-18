@@ -95,6 +95,13 @@ browser. **Show hidden** lets the reviewer restore hidden rows. Direct model lin
 object to a catalog row for verified run parameters. Add `source: "drone"`, `source: "i360"`,
 or both values as an array. Older rows retain their existing parameter descriptions.
 
+The viewer loads the SPZ of a row and shows **Full PLY** to load the PLY of the same model.
+Each splat has two links: `?model=KEY&format=spz` and `?model=KEY&format=ply`. The `file` of a
+row does not change. The map frontend reads the published PLY path from it. A PLY row names its
+SPZ in `spz: { file, bytes }`, and an SPZ row names its PLY in `ply: { file, bytes }`. Every
+SPZ comes from a PLY. Thus a row with an SPZ also lists its PLY.
+`splat/review/review-catalog.test.mjs` requires both formats for every row.
+
 The **Splat parameters** column shows the `name` of the row. A row without a `name` shows its
 `parameters` text. Give a row a `name` when its parameters run past 40 characters. Leave out
 the block, dates, and source, because other columns show them. The full `parameters` text shows

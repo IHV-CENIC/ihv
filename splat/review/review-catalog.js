@@ -16,6 +16,35 @@ const splatTimeFormat = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
+export const formatNames = { spz: "SPZ", ply: "PLY" };
+
+// A row serves its `file`. The same model in the other format sits in `spz` on a PLY row and
+// in `ply` on an SPZ row, each as `{ file, bytes }`.
+export function splatFormats(trial) {
+  const own = trial.file.split(".").pop();
+  const bytes = trial.bytes ?? Number(trial.size) * bytesPerMiB;
+  const formats = {
+    [own]: {
+      file: trial.file,
+      bytes: Number.isSafeInteger(bytes) && bytes > 0 ? bytes : null,
+    },
+  };
+  for (const format of Object.keys(formatNames)) {
+    const other = trial[format];
+    if (format !== own && other?.file)
+      formats[format] = { file: other.file, bytes: other.bytes };
+  }
+  return formats;
+}
+
+// Return the format to load: the `format` URL parameter when the row has it, else the SPZ.
+// Every SPZ comes from a PLY, so each row links to both as `?model=KEY&format=spz` and
+// `?model=KEY&format=ply`. The PLY fallback serves only a row that lacks its SPZ.
+export function chooseFormat(formats, requested) {
+  if (Object.hasOwn(formatNames, requested ?? "") && formats[requested]) return requested;
+  return formats.spz ? "spz" : "ply";
+}
+
 export function catalogName(trial) {
   return trial.name || trial.parameters || trial.navLabel || trial.label;
 }
@@ -97,10 +126,10 @@ export function attachReviewCatalog(region, trials, activeKey) {
   const header = table.createTHead().insertRow();
   const body = table.createTBody();
   const rows = Object.entries(trials).map(([key, trial]) => {
-    const bytes = trial.bytes ?? Number(trial.size) * bytesPerMiB;
+    const formats = splatFormats(trial);
     const values = {
       ...trial,
-      bytes: Number.isSafeInteger(bytes) && bytes > 0 ? bytes : null,
+      bytes: formats[chooseFormat(formats, null)].bytes,
       splatTime: Date.parse(trial.splatCreatedAt),
       source: splatSources(trial)
         .map((name) => sourceNames[name])
@@ -112,7 +141,13 @@ export function attachReviewCatalog(region, trials, activeKey) {
       const cell = row.insertCell();
       if (field === "bytes" && values.bytes) {
         cell.textContent = `${sizeFormat.format(values.bytes / bytesPerMiB)} MiB`;
-        if (values.bytes === trial.bytes) cell.title = `${sizeFormat.format(bytes)} bytes`;
+        cell.title = Object.entries(formats)
+          .filter(([, entry]) => entry.bytes)
+          .map(
+            ([format, entry]) =>
+              `${formatNames[format]} ${sizeFormat.format(entry.bytes)} bytes`,
+          )
+          .join(" · ");
       } else if (
         field === "splatDate" &&
         values.splatDate &&

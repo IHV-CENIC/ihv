@@ -2,6 +2,14 @@
 
 ## 2026-12-18
 
+- The Splat viewer loads the SPZ of each catalog row by default. **Full PLY** loads the PLY of
+  the same model, and each splat has the links `?model=KEY&format=spz` and
+  `?model=KEY&format=ply`. The Job `splat-spz-formats-v1` converted 120 PLY rows to SPZ with
+  Spark: 14.28 GiB of PLY became 1.02 GiB of SPZ, and each SPZ kept every Gaussian. It also
+  made the PLYs of 16 SPZ rows public. A PLY row names its SPZ in `spz`, and an SPZ row names
+  its PLY in `ply`. The `file` of each row stays the same, so the map keeps the published PLY
+  path. A node test requires both formats for every row.
+  [Record](tmp/tasks/splat/viewer-spz-default-1218/README.md)
 - The **Splat parameters** column of the Splat viewer catalog shows a short name for each row,
   such as `Full set · hole fill · cap 1 m`. The full parameter text shows on hover and in the
   details panel. A new `name` field holds the short text, and rows without it show their

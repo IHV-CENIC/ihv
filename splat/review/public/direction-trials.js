@@ -11,6 +11,10 @@ export const directionTrials = {
     splatDate: "2026-12-05",
     splatCreatedAt: "2026-12-05T14:59:00Z",
     file: "data/experiments/bnorthi360corridor4k-e184a6de17bccf363adfc7e4e3d09a0a05d95a9acdcc47b000b17537fb846c3a.ply",
+    spz: {
+      file: "data/experiments/bnorthi360corridor4k-90de0c58305813d3d31e2ec428f5e19b930f7b23f027d58fa7bbb7f84d4eb88c.spz",
+      bytes: 4508333,
+    },
     name: "190 pos · 10 m corridor · DA3 · 4k",
     parameters: "i360 · 190 positions · 10 m corridor · DA3 boundary · 4k",
     publication: "experiment",
@@ -41,6 +45,10 @@ export const directionTrials = {
     splatDate: "2026-12-05",
     splatCreatedAt: "2026-12-05T09:29:42Z",
     file: "data/experiments/bnorthi360corridor2k-2370cb2ba4d4763c3d48897c2ac87f41d923621a7e14ee48037f4559084108f3.ply",
+    spz: {
+      file: "data/experiments/bnorthi360corridor2k-53ce40e0bbc8c73560d6c51947855a73d648363fe0b67e95960004a76174c677.spz",
+      bytes: 4554964,
+    },
     name: "190 pos · 10 m corridor · DA3 · 2k",
     parameters: "i360 · 190 positions · 10 m corridor · DA3 boundary · 2k",
     publication: "experiment",
@@ -71,6 +79,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T07:58:53Z",
     file: "data/experiments/bnorthi360densepagernative2k-fb2672a0569eba35186b444c9d9a4090ab849e8138e128620027698cb3413bd3.ply",
+    spz: {
+      file: "data/experiments/bnorthi360densepagernative2k-c5667bce0fe3f2618b8635a333145065b3d447a0609fa94ea81a19bc86d0c367.spz",
+      bytes: 4951957,
+    },
     name: "190 pos · PaGeR 0.50 · 1280 px",
     parameters: "i360 · 190 positions · PaGeR · 0.50 · 1280 px",
     publication: "experiment",
@@ -99,6 +111,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T07:55:30Z",
     file: "data/experiments/puncappedfull1054k-e6c6ecffd7a1a2125dccd9a7549c66430210343aac394a82d508bcc9d0a6aefa.ply",
+    spz: {
+      file: "data/experiments/puncappedfull1054k-a424e682110d96e71b49d43f23a9699289db5b9e8bee6810dce2ed90de8f2111.spz",
+      bytes: 58058157,
+    },
     bytes: 751332474,
     size: "716.5",
     steps: "105 × 4,000",
@@ -132,6 +148,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T07:50:14Z",
     file: "data/experiments/bnorthi360earliermotion2342k-5bcdf2c5bc11a3595f258201a9c05d0a2e23af74bcd8880632bf2d47d775923e.ply",
+    spz: {
+      file: "data/experiments/bnorthi360earliermotion2342k-77c4ca5a3038c580ab24f0acaac3f88b4ca9e20c4407c112bda19a51e2e5c122.spz",
+      bytes: 4535897,
+    },
     name: "212 pos · earlier extension · SegFormer",
     parameters: "i360 · 212 positions · earlier extension · SegFormer",
     publication: "experiment",
@@ -161,6 +181,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T14:33:43Z",
     file: "data/experiments/bnorthi360sfmpiece3-de88c4f5397a2cf13f39e97c3711740ccf2f784ad917594fcf001293be1e1008.ply",
+    spz: {
+      file: "data/experiments/bnorthi360sfmpiece3-ea59bb544a50b86b4c265a96b59eb40d856737b7bec6e65bd262993b97c43b3d.spz",
+      bytes: 1019945,
+    },
     name: "821 to 836 s · OpenSfM + COLMAP",
     parameters:
       "i360 \u00b7 821 to 836 s \u00b7 OpenSfM poses \u00b7 COLMAP bundle adjustment",
@@ -190,6 +214,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T16:08:04Z",
     file: "data/experiments/bnorthi360mergedp2test-cbdc4ee85de5700fd4cd166732da8e619f1c8307bf6ee5ce060a85f9bd552381.ply",
+    spz: {
+      file: "data/experiments/bnorthi360mergedp2test-2c57eec685d688cf4278eb1c3a86ba133fd0ae37c2c94ce4405e408cbf4b241b.spz",
+      bytes: 3681542,
+    },
     name: "Merge test · 496 to 544 s",
     parameters: "i360 · two 52-position windows · one OpenSfM frame · nearest-camera merge",
     publication: "experiment",
@@ -219,6 +247,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T17:22:16Z",
     file: "data/experiments/bnorthi360mergedp2-c95f2a4a20f64cf9d23caf7904c306f4825a350932919aaeaa247dba9bc86b80.ply",
+    spz: {
+      file: "data/experiments/bnorthi360mergedp2-8e467e31a6e14624567ebfcb5c5b9d5277295ad615b55b4261bec9e40f56b861.spz",
+      bytes: 8112807,
+    },
     name: "Merge · 474 to 591 s",
     parameters:
       "i360 · five 52-position windows · one OpenSfM frame · drift fit · nearest-camera merge",
@@ -249,6 +281,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T18:45:41Z",
     file: "data/experiments/bnorthi360mergedp3-4452e0dfd3cd51ac5220067f9a06f33182e607918ac858f36b674cf1863b3736.ply",
+    spz: {
+      file: "data/experiments/bnorthi360mergedp3-05b48ed2deb38e79757a564d7b11957eea7222c4b493009cd6ccc42dbba408bb.spz",
+      bytes: 7075879,
+    },
     name: "Merge · 866 to 979 s",
     parameters:
       "i360 \u00b7 five windows \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 nearest-camera merge",
@@ -279,6 +315,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T19:06:45Z",
     file: "data/experiments/bnorthi360mergedp3gps-547aba9c78cdb22a48b5604e2af798bf3e006a3eb10380f32aea1435ac6a6d86.ply",
+    spz: {
+      file: "data/experiments/bnorthi360mergedp3gps-1ceea73bafbd3c81ed1b3b241242ee4ae3c957987bf8b03e80f20e6a3c36bb14.spz",
+      bytes: 7174519,
+    },
     name: "Merge · 866 to 979 s · GPS bend",
     parameters:
       "i360 \u00b7 five windows \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge",
@@ -311,6 +351,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T19:16:29Z",
     file: "data/experiments/bnorthi360mergedp2p3gps-a126594c119c9efc7e53b9e15bea6a3ccb5efa6580ef679022fc5f93458e8c93.spz",
+    ply: {
+      file: "data/experiments/bnorthi360mergedp2p3gps-55a7ff9ae74a35c8a85768c11a48da164b752a8b371d1467e03e3020c7a81c72.ply",
+      bytes: 197329923,
+    },
     name: "Merge · 2 pieces · GPS bend",
     parameters:
       "i360 \u00b7 ten windows of two pieces \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge",
@@ -344,6 +388,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T19:21:34Z",
     file: "data/experiments/bnorthi360mergedsevengps-f417101e91a37c45a424e820a26c39d54675b775a9fba16c3dc79311dff30479.spz",
+    ply: {
+      file: "data/experiments/bnorthi360mergedsevengps-f0175f51ab08818ec769801c2a949f2eb3cc6c143eb68e96629a1ffa578f8d1e.ply",
+      bytes: 259615620,
+    },
     name: "Merge · 7 pieces · GPS bend",
     parameters:
       "i360 \u00b7 fifteen windows of seven pieces \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge",
@@ -377,6 +425,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T19:55:56Z",
     file: "data/experiments/bnorthi360mergedsevengpsr8-5d0a18969588cc193a2642b8a5603194ecf5ff5713900710798db4ee74d4a3a6.spz",
+    ply: {
+      file: "data/experiments/bnorthi360mergedsevengpsr8-eb43ef811c12b299e4d20cb2d237a5efbfd3cde3d7233b540dfa44b26b22b9b3.ply",
+      bytes: 254704972,
+    },
     name: "Merge · 7 pieces · GPS bend · 8 m",
     parameters:
       "i360 \u00b7 fifteen windows of seven pieces \u00b7 one OpenSfM frame \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge within 8 m",
@@ -410,6 +462,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T20:53:50Z",
     file: "data/experiments/bnorthi360mergedallgpsr8-6142af73d4a8fcaf05901eb36e19717ce057cb95497dab4f92a27d3840710bde.spz",
+    ply: {
+      file: "data/experiments/bnorthi360mergedallgpsr8-d840bbbf38a23312a504c88c4d8bf881c66d053c17b91cf62d03edc534046217.ply",
+      bytes: 312406140,
+    },
     name: "Merge · 11 pieces · 2 runs · 8 m",
     parameters:
       "i360 \u00b7 24 windows of 11 pieces from two OpenSfM runs \u00b7 drift fit \u00b7 GPS bend fit \u00b7 nearest-camera merge within 8 m",
@@ -445,6 +501,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T07:41:01Z",
     file: "data/experiments/bnorthi360denseda3native2k-f16d90a098fd08624eae840c999f646e4487c69458f52d8016a11e5ea35d72fc.ply",
+    spz: {
+      file: "data/experiments/bnorthi360denseda3native2k-02cdbffa2d0ef0dd9407e213e175d8e0705cd0e43e46a01e87eb2344181efedc.spz",
+      bytes: 4907071,
+    },
     name: "190 pos · DA3 0.90 · 1280 px",
     parameters: "i360 · 190 positions · Depth Anything 3 · 0.90 · 1280 px",
     publication: "experiment",
@@ -474,6 +534,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T05:23:55Z",
     file: "data/experiments/bnorthi360densepgboundary2k-6e0060afd9c4c6c5a3ee15b3db75d1931ac4a72342d63e93ae3683deef82a955.ply",
+    spz: {
+      file: "data/experiments/bnorthi360densepgboundary2k-95fcf8d03bf7e3efa536856a8fda49d26868027627479de635a6a1dd280dfbd4.spz",
+      bytes: 4748940,
+    },
     name: "190 pos · PaGeR 0.50 in, 0.95 out · 2k",
     parameters: "i360 · 190 positions · PaGeR · sky 0.50 inside, 0.95 outside",
     publication: "experiment",
@@ -503,6 +567,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T05:19:27Z",
     file: "data/experiments/bnorthi360denseda390detail4k-28c8fec73392d9fda92b40037ede19bf4927f8e061fc01f2878ebcaed696debd.ply",
+    spz: {
+      file: "data/experiments/bnorthi360denseda390detail4k-0c01cee39d191ace0eae9f41854a2abebd93494ca705e5b0024c893b074e75f3.spz",
+      bytes: 9936223,
+    },
     name: "190 pos · DA3 0.90 · 4k growth",
     parameters: "i360 · 190 positions · Depth Anything 3 · 0.90 · 4k growth",
     publication: "experiment",
@@ -531,6 +599,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T05:14:11Z",
     file: "data/experiments/pjointcrossingcanopyda3-94d55d4ffe4ed3b96d9c4325d61c9024f3f963f340259701e37880d12932a27f.ply",
+    spz: {
+      file: "data/experiments/pjointcrossingcanopyda3-b2918f38e5a83c8ec453ccd1a8be8ab138d89e0a955a0015ac3e3fb63844453d.spz",
+      bytes: 346258,
+    },
     bytes: 4505706,
     size: "4.3",
     steps: "4,000 + 2,000",
@@ -564,6 +636,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T06:19:53Z",
     file: "data/experiments/pjointcrossingcorridorda3-7ea681e309e07745e296b21ebe8750feb77affc0a2a3b2ebba169d69526fa9d3.ply",
+    spz: {
+      file: "data/experiments/pjointcrossingcorridorda3-31a7a10cd4c9d05e8dad748fc9d01fc5f1f6134a351e4e9be098796ef0ead21b.spz",
+      bytes: 5175425,
+    },
     bytes: 71379713,
     size: "68.1",
     steps: "4,000 + 2,000",
@@ -599,6 +675,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T06:19:53Z",
     file: "data/experiments/pjointcrossingcorridorda3yaw10-0ed7b74b2a16c8464fdc74a83d291d08fa5d1aecbe2420c40dbdde4103f0e082.ply",
+    spz: {
+      file: "data/experiments/pjointcrossingcorridorda3yaw10-1215adc28952fb900f7d3b648699ee5c8234f5fe831a13ab746fe99e2e8828ee.spz",
+      bytes: 5152944,
+    },
     bytes: 71009449,
     size: "67.7",
     steps: "4,000 + 2,000",
@@ -635,6 +715,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T05:13:09Z",
     file: "data/experiments/pi360crossinggroundda3502k-21da25fe099f9adb376e820697ff3680ca5eb881cad4764eb16cba1ab97e21eb.ply",
+    spz: {
+      file: "data/experiments/pi360crossinggroundda3502k-8e541ced67c20f2577626f67725d19f581af06d216d6bcf25af73bf05371390c.spz",
+      bytes: 4113853,
+    },
     name: "Crossing · DA3 0.50 · 2k",
     parameters: "Ground-only lane crossing · DA3 Metric Large 0.50 · 640 px · 2k",
     publication: "experiment",
@@ -665,6 +749,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T22:14:38Z",
     file: "data/experiments/pi360crossinggroundda35012k-4a30325e76d8045a26ca455328b8adc3b0a56039066c9212c2cd544276eaf870.ply",
+    spz: {
+      file: "data/experiments/pi360crossinggroundda35012k-a2a88a83943de79c83e41fc9845669c8f723f93fa90cb1e76d2fc4f20c6fb8ac.spz",
+      bytes: 5210072,
+    },
     name: "Crossing · DA3 0.50 · 12k",
     parameters: "Ground-only lane crossing · DA3 Metric Large 0.50 · 640 px · 12k",
     publication: "experiment",
@@ -695,6 +783,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T22:16:04Z",
     file: "data/experiments/pi360crossinggroundda350split6k12k-f8dfc7a05207ad91a9606eaf66bfc8f67b84379966e0507a227648f35f0670ff.ply",
+    spz: {
+      file: "data/experiments/pi360crossinggroundda350split6k12k-20149e2441f7c20f36a452c2a51ed82c5601a3097ef78ed7390682c884ebac79.spz",
+      bytes: 14213934,
+    },
     name: "Crossing · DA3 0.50 · 12k · split 6k",
     parameters:
       "Ground-only lane crossing · DA3 Metric Large 0.50 · 640 px · 12k · split to 6k",
@@ -726,6 +818,10 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T11:13:18Z",
     file: "data/experiments/pi360crossing632v1da350split6k12k-0cf8d40194da77abff8bfc23e9642c4eaef5be983e581c3142f37c2546157be3.ply",
+    spz: {
+      file: "data/experiments/pi360crossing632v1da350split6k12k-3639158248d100a77dec81946c1df4ef58f060c7390a1510a3fb9cb27bbda005.spz",
+      bytes: 15923216,
+    },
     name: "Walk 664 to 676 s · 12k · split 6k",
     parameters:
       "Ground-only walk after the lane crossing · DA3 Metric Large 0.50 · 640 px · 12k · split to 6k",
@@ -757,6 +853,10 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T22:57:48Z",
     file: "data/experiments/pi360crossing592v1da350split6k12k-0abc5f7435b335e0529f0359cfc7c739f1b8afde47f526f4fe8548cc35c15c56.ply",
+    spz: {
+      file: "data/experiments/pi360crossing592v1da350split6k12k-ea8ba9e325f966a3e574932a1348240210f6dfe793f2e354ea1a43a5ed554dc3.spz",
+      bytes: 21233148,
+    },
     name: "Walk 616 to 640 s · 12k · split 6k",
     parameters:
       "Ground-only walk after the lane crossing · DA3 Metric Large 0.50 · 640 px · 12k · split to 6k",
@@ -786,6 +886,10 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T17:27:21Z",
     file: "data/experiments/pi360crossingjoineddop03r8-9bd8b26c8301c624835ce6bfa8033f49df1d106f87a944da7d767b3fc9f5ccfb.spz",
+    ply: {
+      file: "data/experiments/pi360crossingjoineddop03r8-a9ae8b82c536ccb566a1989a5945151bb22fc704ec30e5bfcf8790dc9178bc3f.ply",
+      bytes: 457216812,
+    },
     name: "2 sections joined · GPS bend",
     parameters:
       "i360 · the two reviewed sections · OpenSfM 0.3 m GPS prior · similarity fit · cubic GPS bend fit · nearest-camera merge within 8 m",
@@ -819,6 +923,10 @@ export const directionTrials = {
     splatDate: "2026-12-18",
     splatCreatedAt: "2026-12-18T02:03:38Z",
     file: "data/experiments/pi360crossingjoinedaltgroundr8-bc1d3b16e0f8e59e49feb4f7bd9cf56682e6b1bd6bc3a0577e984f7e330e4209.spz",
+    ply: {
+      file: "data/experiments/pi360crossingjoinedaltgroundr8-4155417c28f79eef2589482e0af2d6044d52594a74da86d233e38a9aeb9d6c1a.ply",
+      bytes: 458278004,
+    },
     name: "2 sections joined · drone ground",
     parameters:
       "i360 · the two reviewed sections · OpenSfM 0.3 m GPS prior with the drone ground altitude · similarity fit · cubic GPS bend fit · each section leveled on the drone ground · nearest-camera merge within 8 m",
@@ -855,6 +963,10 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T18:45:51Z",
     file: "data/experiments/pi360crossing592v1da350-79b5a64b884a80772b998bae0f091f055ea49644d35441c26cdb9f68a3f28ff1.ply",
+    spz: {
+      file: "data/experiments/pi360crossing592v1da350-b1472f2fa280e5207afb46c7e02d5ca5e253db9e7644b95052d31dd82b3ddfa9.spz",
+      bytes: 9566908,
+    },
     name: "Walk 616 to 640 s · 2k",
     parameters:
       "Ground-only walk after the lane crossing · DA3 Metric Large 0.50 · 640 px · 2k",
@@ -886,6 +998,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T04:57:56Z",
     file: "data/experiments/bnorthi360denseda3boundary2k-3932280677d9bf3534663b89ea69a6f68336b289d0899e3521932d1221fcb2ba.ply",
+    spz: {
+      file: "data/experiments/bnorthi360denseda3boundary2k-017b6e08e4bd59f00a4016bf1dc862308454178ee324658e9bf9d5e06ab8e048.spz",
+      bytes: 4525393,
+    },
     name: "190 pos · DA3 0.50 in, 0.95 out · 2k",
     parameters: "i360 · 190 positions · DA3 · sky 0.50 inside, 0.95 outside · 2k",
     publication: "experiment",
@@ -915,6 +1031,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T03:54:28Z",
     file: "data/experiments/bnorthi360denseunion2k-5d3b6caab478e4474fb2a5480595312ed5871e8f76a458f0987acfbca247a442.ply",
+    spz: {
+      file: "data/experiments/bnorthi360denseunion2k-1e692e11a1a74e4a15feaaa8affd6a12ebe776cf80b5c8c6a70f8732a377b7c7.spz",
+      bytes: 4784804,
+    },
     name: "190 pos · SegFormer control · 2k",
     parameters: "i360 · 190 positions · SegFormer sky control · 2k",
     publication: "experiment",
@@ -949,6 +1069,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:57:55Z",
     file: "data/experiments/puncappedbalancedx004y0164k-8c44841eeb82668fcd6006bdb2bdbd2701891b3024b52cc0e3237004a09e9d9b.ply",
+    spz: {
+      file: "data/experiments/puncappedbalancedx004y0164k-1fdb20f75be99cd658fe04bd416214bc8d430a375585433a01fe91363076b424.spz",
+      bytes: 3495283,
+    },
     publication: "experiment",
     transform: [
       0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
@@ -981,6 +1105,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T08:36:26Z",
     file: "data/experiments/pdetailx004y016dense12k-909b87dc2cc3f7642c03ee4a72c856fd2dd184e8716706de2b3323fd3d850026.ply",
+    spz: {
+      file: "data/experiments/pdetailx004y016dense12k-2acc489910aba0c0a6472b550b2c0c17d88d0162807866451d83b88b5c922f29.spz",
+      bytes: 38153601,
+    },
     publication: "experiment",
     transform: [
       0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
@@ -1011,6 +1139,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T08:36:26Z",
     file: "data/experiments/pdetailx004y016dense12k-2acc489910aba0c0a6472b550b2c0c17d88d0162807866451d83b88b5c922f29.spz",
+    ply: {
+      file: "data/experiments/pdetailx004y016dense12k-909b87dc2cc3f7642c03ee4a72c856fd2dd184e8716706de2b3323fd3d850026.ply",
+      bytes: 435549362,
+    },
     publication: "experiment",
     generation: { Format: "SPZ version 3 \u00b7 spherical harmonics degree 3" },
     transform: [
@@ -1044,6 +1176,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T11:34:49Z",
     file: "data/experiments/pdetailx004y016steps12k-64584252f47c57518bc695368a3d1193f9ad7947696479b9f3a037ccc770bcf8.ply",
+    spz: {
+      file: "data/experiments/pdetailx004y016steps12k-d5821f4e5e27552b6e2330093ec1c20984cc1576fdef70ad393ff1aef97d4da6.spz",
+      bytes: 4349421,
+    },
     publication: "experiment",
     transform: [
       0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
@@ -1075,6 +1211,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T17:35:07Z",
     file: "data/experiments/pdetailx004y016mid12k-5fb81c75e1f1cb000fda3dc018c57e78ab2fb0ebca45802ee1c8f4ab0153fc3e.ply",
+    spz: {
+      file: "data/experiments/pdetailx004y016mid12k-ee039ab2a22a724eb23fecc3bcac607cb8eef8aa2b623fea2012c871515bcc12.spz",
+      bytes: 16809485,
+    },
     publication: "experiment",
     transform: [
       0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
@@ -1104,6 +1244,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T17:35:07Z",
     file: "data/experiments/pdetailx004y016mid12k-ee039ab2a22a724eb23fecc3bcac607cb8eef8aa2b623fea2012c871515bcc12.spz",
+    ply: {
+      file: "data/experiments/pdetailx004y016mid12k-5fb81c75e1f1cb000fda3dc018c57e78ab2fb0ebca45802ee1c8f4ab0153fc3e.ply",
+      bytes: 191340785,
+    },
     publication: "experiment",
     generation: { Format: "SPZ version 3 \u00b7 spherical harmonics degree 3" },
     transform: [
@@ -1137,6 +1281,10 @@ export const directionTrials = {
     ssim: "0.169",
     splatCreatedAt: "2026-12-17T01:42:31Z",
     file: "data/experiments/pdetailx004y016mid12kda3depth-5feaf0a8532dfb0754e77418c74394b9fbdcd3a4f570b1307be3d383737aa33f.ply",
+    spz: {
+      file: "data/experiments/pdetailx004y016mid12kda3depth-c1d5e97ce1ca66cc0c5a388c3527cbf2162538abb6f5f468a3c6abb69bc20719.spz",
+      bytes: 16609380,
+    },
     publication: "experiment",
     transform: [
       0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
@@ -1169,6 +1317,10 @@ export const directionTrials = {
     ssim: "0.158",
     splatCreatedAt: "2026-12-17T04:10:52Z",
     file: "data/experiments/pdetailx004y016mid12kdepthoff-af35ae81b3456287a7b70f787365cca45aa2805e7dbb9814e8c174c8d668082f.ply",
+    spz: {
+      file: "data/experiments/pdetailx004y016mid12kdepthoff-85e7d9d6db46d3222b46b67b5df71400eacc848a9b44efd9f719172f3f2d5906.spz",
+      bytes: 16826603,
+    },
     publication: "experiment",
     transform: [
       0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
@@ -1202,6 +1354,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T14:09:35Z",
     file: "data/experiments/pdetailx004y016nativesteps12k-2aa9fd5fd3450d389d771bd3ca1859741a324de2867c2c272c91311e199e83dc.ply",
+    spz: {
+      file: "data/experiments/pdetailx004y016nativesteps12k-44c18604fdc2902761618fde7539d233783e6e48b89df3784d47d1cc8c44bb2c.spz",
+      bytes: 4098614,
+    },
     publication: "experiment",
     transform: [
       0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
@@ -1234,6 +1390,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T15:44:58Z",
     file: "data/experiments/pdetailx004y016nativedense12k-1e371b9da0043bc9350af72091394c50368fc6f43c642b80088f1eea59dd76ec.ply",
+    spz: {
+      file: "data/experiments/pdetailx004y016nativedense12k-0594d7e7f52341df8462574bc03140e7588682a813569ab77ced9604a0f01279.spz",
+      bytes: 39269720,
+    },
     publication: "experiment",
     transform: [
       0.20653895008241413, 0.022365395685317466, 0.03696531535424102, 0.0,
@@ -1266,6 +1426,10 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T08:34:04Z",
     file: "data/experiments/pdetailx004y016nativedense30k-4854a85cc7238e57304031568c6fa832fcdf0c1b939c59022e72b17fdc9754e5.spz",
+    ply: {
+      file: "data/experiments/pdetailx004y016nativedense30k-2934410498006b1fdcf3f4babfcd2621253591424730c544ec70d4909e082723.ply",
+      bytes: 750932450,
+    },
     publication: "experiment",
     generation: { Format: "SPZ version 3 · spherical harmonics degree 3" },
     transform: [
@@ -1299,6 +1463,10 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T10:38:09Z",
     file: "data/experiments/pdetailx004y016nativefine12k-d49e1de7a0667bfbb07343bfbad9fa54a230c86dcb94a467f3dd0c82bbe186ce.spz",
+    ply: {
+      file: "data/experiments/pdetailx004y016nativefine12k-f57f90331c8f8795c6769bed31184853bd9405fcfc29a752689069daec900cbf.ply",
+      bytes: 860396922,
+    },
     publication: "experiment",
     generation: { Format: "SPZ version 3 · spherical harmonics degree 3" },
     transform: [
@@ -1325,6 +1493,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T03:04:33Z",
     file: "data/experiments/bnorthdroneeightlegs4k-06c7d859ed318162c8f660b27f8f3174c52dd74294ff410ee427f3162c45b9d7.ply",
+    spz: {
+      file: "data/experiments/bnorthdroneeightlegs4k-90d10f3e6e12572f614773d15606499da430014955d67ef950e7a90b5c8a9320.spz",
+      bytes: 34773600,
+    },
     bytes: 458406468,
     size: "437.2",
     steps: "9 × 4,000",
@@ -1357,6 +1529,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:53:39Z",
     file: "data/experiments/bnorthdirectleg56coverage4k-6805322cdff6b51dd4f47304d990b34114fe6f1b38004dfda26f61ced107d496.ply",
+    spz: {
+      file: "data/experiments/bnorthdirectleg56coverage4k-239d60d23d82690a3cdf68896873af6a4d0f9ee2260f62b7405feac224d09f9e.spz",
+      bytes: 10164160,
+    },
     bytes: 135684315,
     size: "129.4",
     steps: "2 × 4,000",
@@ -1390,6 +1566,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:47:52Z",
     file: "data/experiments/bnorthdronedirectleg84494k-c7c00de73227701a6bfd821c39fcea4c7461f5eaf20581709826a778363ff249.ply",
+    spz: {
+      file: "data/experiments/bnorthdronedirectleg84494k-b7805fc2eb7c60cf28815100555f236b3cd7c57356fb1c8356b96a9b18107179.spz",
+      bytes: 5442495,
+    },
     name: "Leg 8 · early section",
     parameters: "Direct fixed geometry · flight leg 8 · 4k",
     publication: "experiment",
@@ -1414,6 +1594,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:42:33Z",
     file: "data/experiments/bnorthdirectleg56terrain4k-3e288ce3909e1aa205da1fc20f1a610af83ce3c409061554b25c6b26ca77b821.ply",
+    spz: {
+      file: "data/experiments/bnorthdirectleg56terrain4k-9c0576000692152e1c1d632a39baa9d6c119b476809a921011fd41db8b3f0a06.spz",
+      bytes: 4398564,
+    },
     bytes: 58303107,
     size: "55.6",
     steps: "2 × 4,000",
@@ -1447,6 +1631,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:41:39Z",
     file: "data/experiments/bnorthdronedirectleg84934k-b989b25780d28f1eb9d32b1d3fccad56903598585cc68bbf7d59f107702690ad.ply",
+    spz: {
+      file: "data/experiments/bnorthdronedirectleg84934k-c046b490b668b76788f704de0f0df87782b74fd6bcb0fe0c1778a93e529bf384.spz",
+      bytes: 3060578,
+    },
     name: "Leg 8 · later section",
     parameters: "Direct fixed geometry · flight leg 8 · 4k",
     publication: "experiment",
@@ -1472,6 +1660,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:37:34Z",
     file: "data/experiments/bnorthdronedirectleg64k-38ed2336b4c6dd3092719bddd9b45f4db579063558ac2245d1454e632c4d02fd.ply",
+    spz: {
+      file: "data/experiments/bnorthdronedirectleg64k-e8f65ce8cd91158daa7b48ba389d396b136b254893643f9d451d548ab833ae15.spz",
+      bytes: 3880746,
+    },
     name: "Leg 6 · 4k",
     parameters: "Direct fixed geometry · flight leg 6 · 4k",
     publication: "experiment",
@@ -1497,6 +1689,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:29:49Z",
     file: "data/experiments/bnorthi360densepager502k-b39a9993dee84172a5b394a4d2b761516dee64080696a9b1a60e54d8f5435d62.ply",
+    spz: {
+      file: "data/experiments/bnorthi360densepager502k-fc5df4551dbd8c9e5000c46767a86482080c637d389963ef0c17be0f83754c4b.spz",
+      bytes: 4487400,
+    },
     name: "190 pos · PaGeR 0.50 · 2k",
     parameters: "i360 · 190 positions · PaGeR · 0.50 · 2k",
     publication: "experiment",
@@ -1531,6 +1727,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:24:34Z",
     file: "data/experiments/puncappedbalancedx003y0174k-80387e42e0cd172e2d2bebc1273828477fd5f27a6782cf38c5ee1a751ebb112f.ply",
+    spz: {
+      file: "data/experiments/puncappedbalancedx003y0174k-88f0506e280dd27137242341046d6f8457371478574e63970c96e6eb4f82cd1e.spz",
+      bytes: 3716263,
+    },
     publication: "experiment",
     transform: [
       0.15209424896648327, 0.01918469608373214, 0.057235375129412666, 0.0,
@@ -1557,6 +1757,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:12:14Z",
     file: "data/experiments/bnorthi360denseda3502k-52bf68c5e1e78ff5f257e1df079f68723c9c52e6b6b100909433655ebcd102d7.ply",
+    spz: {
+      file: "data/experiments/bnorthi360denseda3502k-e01c127b2f20ea499c15f6ebd663e765c615ab6ad814be318bc850196ce88ead.spz",
+      bytes: 4132641,
+    },
     name: "190 pos · DA3 0.50 · 2k",
     parameters: "i360 · 190 positions · Depth Anything 3 · 0.50 · 2k",
     publication: "experiment",
@@ -1586,6 +1790,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T02:00:42Z",
     file: "data/experiments/bnorthdronedirectleg54k-6e96aee49a57092ba321100dbee8318839f7bc1dc3569a6704d7139bfefe24a8.ply",
+    spz: {
+      file: "data/experiments/bnorthdronedirectleg54k-0e3277333f8d3e98f2e9dc1881570906383d2b84b69559e15077f7e6f0667e13.spz",
+      bytes: 7553083,
+    },
     name: "Leg 5 · 4k",
     parameters: "Direct fixed geometry · flight leg 5 · 4k",
     publication: "experiment",
@@ -1611,6 +1819,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T01:56:31Z",
     file: "data/experiments/bnorthi360densepager952k-c973dc412936a227d843033823b65edf4d217487947cddcffe18cc7e88d77dc0.ply",
+    spz: {
+      file: "data/experiments/bnorthi360densepager952k-121890cf6998f9ca96c2f54d989d6474a1b7a19d4c6e706de520ad4aae2fe55d.spz",
+      bytes: 4749320,
+    },
     name: "190 pos · PaGeR 0.95 · 2k",
     parameters: "i360 · 190 positions · PaGeR · 0.95 · 2k",
     publication: "experiment",
@@ -1640,6 +1852,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T01:56:35Z",
     file: "data/experiments/bnorthi360denseda3902k-9ede461943058366cc77e480d8a037ef3e1584116890caa6995db585bbb1076c.ply",
+    spz: {
+      file: "data/experiments/bnorthi360denseda3902k-e836390859abe6970946a73a8d606fe4a057bbc9c5109f8cad63cf6269f37b9c.spz",
+      bytes: 4435265,
+    },
     name: "190 pos · DA3 0.90 · 2k",
     parameters: "i360 · 190 positions · Depth Anything 3 · 0.90 · 2k",
     publication: "experiment",
@@ -1675,6 +1891,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T01:52:05Z",
     file: "data/experiments/puncappedbalancedx003y0044k-33369c9ca4ba03fa353bbf0423f40e33c9319df9f5d300f29faa6bb64c1663c5.ply",
+    spz: {
+      file: "data/experiments/puncappedbalancedx003y0044k-ec3677157da41ad5f643753009a03d3ad8bea850add15349fc59ebeb60c9ab32.spz",
+      bytes: 280824,
+    },
     publication: "experiment",
     transform: [
       0.14970995631322015, -0.05498705636642161, -0.15149061546010806, 0.0,
@@ -1707,6 +1927,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T01:37:45Z",
     file: "data/experiments/puncappedbalancedx003y0054k-4a9734ac6fb28c0770b2a1b3c7c6ef4fc1fee29b246150b08de9d729e2bdbd93.ply",
+    spz: {
+      file: "data/experiments/puncappedbalancedx003y0054k-96cf84d898c1e856bc4c0e972fa64c113f1d19def64853624daeaa1f29d5d7d8.spz",
+      bytes: 901394,
+    },
     publication: "experiment",
     transform: [
       0.17376531179520785, -0.0630703627212362, -0.17244224588811397, 0.0,
@@ -1732,6 +1956,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T00:49:18Z",
     file: "data/experiments/pjointcrossingcanopy-d2f2ed468c6d39af6f475e8135ab9e551a686b127ed8ca00212a7364c70933c2.ply",
+    spz: {
+      file: "data/experiments/pjointcrossingcanopy-a14fbd2e90ccfbeeaa65c5b5a779b30af333098043811535cc1144dfc2bb151e.spz",
+      bytes: 362742,
+    },
     bytes: 4711298,
     size: "4.5",
     steps: "4,000 + 2,000",
@@ -1771,6 +1999,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T00:28:40Z",
     file: "data/experiments/puncappedcheckedx004y0134k-fe0c862c49ef27d9147232dcb6af73a5a365e0690d67ceed8cc9e272d6724add.ply",
+    spz: {
+      file: "data/experiments/puncappedcheckedx004y0134k-9c3e09ff884961e9e37b2b9a7193238aed143e4d52f5df99726333015c68ef59.spz",
+      bytes: 3158636,
+    },
     publication: "experiment",
     transform: [
       0.2984846385614821, 0.030525096326146098, 0.057505831986686066, 0.0,
@@ -1802,6 +2034,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-05T00:01:26Z",
     file: "data/experiments/puncappedcheckedcentral4k-acd736b8f5645778012a754364210ab06961c356bf777167be1a6f19b6b157fd.ply",
+    spz: {
+      file: "data/experiments/puncappedcheckedcentral4k-4d4f25507d4da49886704226a65f7c88d7b25403b610920e31224d2f5283ad51.spz",
+      bytes: 3590869,
+    },
     publication: "experiment",
     transform: [
       0.15370721050699962, 0.015987100015701763, 0.05882006500359442, 0.0,
@@ -1828,6 +2064,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T23:26:19Z",
     file: "data/experiments/bnorthi360adjpagermid2k-7e60d0640abda5b0a30420812b6dd663f4136503e0eae3ada74d52dbdd4f8259.ply",
+    spz: {
+      file: "data/experiments/bnorthi360adjpagermid2k-97ab8d79c6b22cb94835d5c78ffec63299b82c7a118db1834763b809c5b94251.spz",
+      bytes: 4626407,
+    },
     name: "144 pos · PaGeR 0.95 · 2k",
     parameters: "i360 · 144 positions · PaGeR 0.95 · 2k",
     publication: "experiment",
@@ -1857,6 +2097,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T22:40:59Z",
     file: "data/experiments/bnorthi360adjda3mid2k-0d7971e9abef102727605ab39e854e479b4bd66d681e1302604f481637102a9c.ply",
+    spz: {
+      file: "data/experiments/bnorthi360adjda3mid2k-679ea89d12e917627f1ea1d0ab3498618c4e213598592f46e09b37d6142ceea1.spz",
+      bytes: 4343794,
+    },
     name: "144 pos · DA3 0.90 · 2k",
     parameters: "i360 · 144 positions · Depth Anything 0.90 · 2k",
     publication: "experiment",
@@ -1886,6 +2130,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T22:39:38Z",
     file: "data/experiments/pi360crossingground2k-fc96fcc28ec8d16d839b255776846ce3f04d49e6726ec6543b9a4c1a3950594b.ply",
+    spz: {
+      file: "data/experiments/pi360crossingground2k-25eb10984fa6df3387293159966ab5c1fdd36bcef29d3d8c5d82b06408c5eba5.spz",
+      bytes: 4221528,
+    },
     name: "Crossing · SegFormer · 2k",
     parameters: "Ground-only lane crossing · SegFormer mask · 640 px · 2k",
     publication: "experiment",
@@ -1913,6 +2161,10 @@ export const directionTrials = {
     label: "Drone · terrain-aligned passes · 4k",
     publication: "experiment",
     file: "data/experiments/bnorthdronecorrectedpair4k-c1e819afe568b78c92d2cf2a51a5f5ed6455c728dc28bd585efd0fc600badaf2.ply",
+    spz: {
+      file: "data/experiments/bnorthdronecorrectedpair4k-2a4f6a3a1a9748f18a6c344a13c55563c2c3930bdb1faa5f5784218b0d785206.spz",
+      bytes: 5421009,
+    },
     bytes: 66640681,
     size: "63.6",
     steps: "2 × 4,000",
@@ -1947,6 +2199,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T22:11:11Z",
     file: "data/experiments/bnorthi360adjda32k-c7cb433407a067b4a88db15247c6a7daa934db1211a78a1aa2a1209ddf3bf11e.ply",
+    spz: {
+      file: "data/experiments/bnorthi360adjda32k-426d615bdc09d5c1831a71f663764a793010c6508bc2d5e1ade5dfe7f0bf3086.spz",
+      bytes: 4020185,
+    },
     name: "144 pos · DA3 raw · 2k",
     parameters: "i360 · 144 positions · Depth Anything raw · 2k",
     publication: "experiment",
@@ -1976,6 +2232,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T22:04:42Z",
     file: "data/experiments/bnorthi360adjpager2k-6e26ae8f26cda02a5fd0e221b373d2a8d9d6c4e4b0bd4213ee1a8483053f1559.ply",
+    spz: {
+      file: "data/experiments/bnorthi360adjpager2k-70785370f44e5b1bf72c9dbfa90c048457748d2bcc1284a20d1f12a5b7a6da56.spz",
+      bytes: 4146428,
+    },
     name: "144 pos · PaGeR raw · 2k",
     parameters: "i360 · 144 positions · PaGeR raw · 2k",
     publication: "experiment",
@@ -2005,6 +2265,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T21:55:09Z",
     file: "data/experiments/bnorthdronenorth4k-b86531070f531ce37aed9c6f954364fe253e4fea5cd5e44878c8be7663ec1553.ply",
+    spz: {
+      file: "data/experiments/bnorthdronenorth4k-371e81f329605fd9c20ee3af0480f5796fbab13a91a901e796f4a51db8a30288.spz",
+      bytes: 2957139,
+    },
     name: "Northbound leg · 4k",
     parameters: "Fixed-calibration northbound leg · 4k",
     publication: "experiment",
@@ -2030,6 +2294,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T21:38:39Z",
     file: "data/experiments/bnorthi360adjsegformer2k-994a64b8ba609e9bf1c6c4ef4b8069837ee6d09d60a3e949c382a5a0d503bbdb.ply",
+    spz: {
+      file: "data/experiments/bnorthi360adjsegformer2k-12d65177a5dafecffa0954888bb899b62e313104fe5fce35fa923e3a82ded1d7.spz",
+      bytes: 4719286,
+    },
     name: "144 pos · SegFormer · 2k",
     parameters: "i360 · 144 positions · SegFormer reference · 2k",
     publication: "experiment",
@@ -2059,6 +2327,10 @@ export const directionTrials = {
     splatDate: "2026-11-21",
     splatCreatedAt: "2026-11-21T17:17:49Z",
     file: "data/experiments/bnorthdronesouth4k-93237ac2aad64143402d554fdc2e05870db9c69a59d63b6ee9df99c5c7e31f1d.ply",
+    spz: {
+      file: "data/experiments/bnorthdronesouth4k-3935697be8aa67c388bcbcba9096851630bdb72c427ff3dd7a2eaf4134cc8ec1.spz",
+      bytes: 4871744,
+    },
     name: "Southbound leg · 4k",
     parameters: "Fixed-calibration southbound leg · 4k",
     publication: "experiment",
@@ -2089,6 +2361,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T18:24:13Z",
     file: "data/experiments/bnorthi360pagerthresholdsky2k-a0e0d1fd8c18f8426da187c8e0a5ad64a46c31c43dbe071da0dbc092ded35553.ply",
+    spz: {
+      file: "data/experiments/bnorthi360pagerthresholdsky2k-3abe0f630819e4dcc64701211f5b2733713669400fa6deced3773f788a9e89f9.spz",
+      bytes: 4042153,
+    },
     name: "Sky cut · PaGeR 0.995 · 2k",
     parameters: "i360 · PaGeR · 0.995 sky cutoff · 2k",
     publication: "experiment",
@@ -2125,6 +2401,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T18:25:54Z",
     file: "data/experiments/bnorthi360pagerguardedsky2k-7755635012db1606c3442d96818a82a8ec7bfe1383247804922a3b259ac24b1d.ply",
+    spz: {
+      file: "data/experiments/bnorthi360pagerguardedsky2k-14776d39943f6b7fa023c2892b2f10ad59fbfcf80e9fb0824f1964f2feae43fe.spz",
+      bytes: 3893475,
+    },
     name: "Sky cut · PaGeR 0.950 · 4 px guard",
     parameters: "i360 · PaGeR · 0.950 sky cutoff with a 4 px foreground guard · 2k",
     publication: "experiment",
@@ -2161,6 +2441,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T18:20:25Z",
     file: "data/experiments/bnorthi360pagersky2k-fd59ce37cbfb67b3216bc63b3796a9664d8016b204d3166db3eccb454ec661ba.ply",
+    spz: {
+      file: "data/experiments/bnorthi360pagersky2k-fd13e3a48cf53b6a0f3b353705e57b7a60964229dfb95eece85838d0b70bdd5f.spz",
+      bytes: 3658431,
+    },
     name: "Sky cut · PaGeR 0.50 · 2k",
     parameters: "i360 · PaGeR · 0.50 sky cutoff · 2k",
     publication: "experiment",
@@ -2197,6 +2481,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T18:16:17Z",
     file: "data/experiments/bnorthi360da3midpointsky2k-93c8e57679d7e2932fe060759ed69cfd780e65ede4885110db3d4fb5e5feb76c.ply",
+    spz: {
+      file: "data/experiments/bnorthi360da3midpointsky2k-b8e145c6562f21b6877051d3f1243871c3458f1d8752380b9b1c8e13ef190037.spz",
+      bytes: 3719283,
+    },
     name: "Sky cut · DA3 0.900 · 2k",
     parameters: "i360 · Depth Anything 3 · 0.900 sky cutoff · 2k",
     publication: "experiment",
@@ -2234,6 +2522,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T17:48:52Z",
     file: "data/experiments/bnorthi360da3thresholdsky2k-2b160539832e4429f2e426e16ec98b043a6cf4c3773b5101adc50e18dac2eac4.ply",
+    spz: {
+      file: "data/experiments/bnorthi360da3thresholdsky2k-a7a9f4499f78b2866d9db14f86cb8d8e40154391468003eb002211b847dc4912.spz",
+      bytes: 3797276,
+    },
     name: "Sky cut · DA3 0.995 · 2k",
     parameters: "i360 · Depth Anything 3 · 0.995 sky cutoff · 2k",
     publication: "experiment",
@@ -2270,6 +2562,10 @@ export const directionTrials = {
     splatDate: "2026-12-04",
     splatCreatedAt: "2026-12-04T17:45:09Z",
     file: "data/experiments/bnorthi360da3guardedsky2k-47b7824d2337e3356c147dc874d391c5df7045cd51ff51dec8ad11ac9937f1c7.ply",
+    spz: {
+      file: "data/experiments/bnorthi360da3guardedsky2k-02b25ac05f8efd41985d010c452d63aff86a337401ec006c4c980f5533b4cba1.spz",
+      bytes: 3822533,
+    },
     name: "Sky cut · DA3 0.950 · 4 px guard",
     parameters: "i360 · Depth Anything 3 · 0.950 sky cutoff with a 4 px foreground guard · 2k",
     publication: "experiment",
@@ -2300,6 +2596,10 @@ export const directionTrials = {
     bytes: 54082457,
     size: "51.6",
     file: "data/experiments/bnorthi360da3sky2k-59d345e2ff7d4ba4055027e760c01e64be002e81ffdefe33b212b2811a35470a.ply",
+    spz: {
+      file: "data/experiments/bnorthi360da3sky2k-45c47bff5dd0bec04fd5fb734b626e82791513df685bbe97d293ba8ad8e06f44.spz",
+      bytes: 3502943,
+    },
     label: "i360 · compact patch · Depth Anything raw",
     name: "Sky cut · DA3 0.50 · 2k",
     parameters: "i360 · DA3 Metric Large · 0.50 sky cutoff · 2k",
@@ -2337,6 +2637,10 @@ export const directionTrials = {
     splatDate: "2026-11-27",
     splatCreatedAt: "2026-11-27T17:41:30Z",
     file: "data/experiments/bnorthi360foliage2k-71b02989d7a8d2527fcd116191609eeb2a76804c99e116ca61154cc74c4f89f4.ply",
+    spz: {
+      file: "data/experiments/bnorthi360foliage2k-4dd0f079fc7789e695aa216a8b47f7126628add221bf2320cba6a77e49efc7ea.spz",
+      bytes: 3851666,
+    },
     name: "Compact · foliage restoration",
     parameters: "i360 · compact 2k · source-supported foliage restoration",
     publication: "experiment",
@@ -2361,6 +2665,10 @@ export const directionTrials = {
     splatDate: "2026-11-26",
     splatCreatedAt: "2026-11-26T08:15:54Z",
     file: "data/experiments/bnorthi360canopysky2k-8bd492a812522c2f10d11e76cab9a5f7c0ebdd41e5dbdc1f39c90a6886f25a2f.ply",
+    spz: {
+      file: "data/experiments/bnorthi360canopysky2k-b3396fbfbe910c294f63d5d4365cf685319ea32ef76564cd86d3beadb3c804a1.spz",
+      bytes: 3853065,
+    },
     name: "Compact · canopy gap filter",
     parameters: "i360 · compact 2k · canopy gap opacity filter",
     publication: "experiment",
@@ -2385,6 +2693,10 @@ export const directionTrials = {
     splatDate: "2026-11-26",
     splatCreatedAt: "2026-11-26T08:04:13Z",
     file: "data/experiments/bnorthi360leafsky2k-90e240373701791c461d459308a82f1bb8c6db692c93fbcf24fd924281940ff9.ply",
+    spz: {
+      file: "data/experiments/bnorthi360leafsky2k-76d796b118684b3a4830cc7e356fec85fab1017c59c434710a552780212954f3.spz",
+      bytes: 3853243,
+    },
     name: "Compact · fringe opacity filter",
     parameters: "i360 · compact 2k · source-view fringe opacity filter",
     publication: "experiment",
@@ -2409,6 +2721,10 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-26T06:05:32Z",
     file: "data/experiments/bnorthi360compactskysil2k-c070ad3f6a9459557a9325807e8bca2c819885f2040eab0cde3e12b9b056a613.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactskysil2k-50d86bae9257dbacc5a7d4be31b2ca656f2e1387879eff388d551a36c0e76b63.spz",
+      bytes: 3855256,
+    },
     name: "Compact · sky silhouette",
     parameters: "i360 · compact 2k · sky and foreground opacity supervision",
     publication: "experiment",
@@ -2433,6 +2749,10 @@ export const directionTrials = {
     splatDate: "2026-12-14",
     splatCreatedAt: "2026-12-14T20:17:40Z",
     file: "data/experiments/bnorthi360compactguidedsil2k-5990a939cd1aed2459c0416891bff554be0d8df7f5e64d02cfe4cac113742bac.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactguidedsil2k-7afd1830a034ecce031eab1fb2aff93ea07c92a5695bf5d89f838b7ed0464cd9.spz",
+      bytes: 4013644,
+    },
     name: "Compact · silhouette · pose-guided",
     parameters: "i360 · compact 2k · sky silhouette · pose-guided right-face matches",
     publication: "experiment",
@@ -2464,6 +2784,10 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-26T04:48:56Z",
     file: "data/experiments/bnorthi360compactskycolor2k-cf4b942eaa274ee4512b3859df88e3bc9bbc1f097d30c667955596e2595fe93f.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactskycolor2k-fded9451bc690e7e84aeac15ae892bb8e9d4bc3938579669a35325a94c797cd5.spz",
+      bytes: 3745348,
+    },
     name: "Compact · blue color correction",
     parameters: "i360 · compact 2k · blue color corrected in overhead views",
     publication: "experiment",
@@ -2488,6 +2812,10 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-26T04:38:50Z",
     file: "data/experiments/bnorthi360compactskyfoot2k-b70ec8cfc68c9e9148dccfb74e36420e25314d6e1da62fa2759d542014d5502f.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactskyfoot2k-46293d75953ff8b401c3e3e574e5e30fdda519f91d30ff4818f2952403fbc3ef.spz",
+      bytes: 3716500,
+    },
     name: "Compact · 1,077 Gaussians dimmed",
     parameters: "i360 · compact 2k · opacity reduced on 1,077 Gaussians",
     publication: "experiment",
@@ -2512,6 +2840,10 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-26T00:55:02Z",
     file: "data/experiments/bnorthi360compactskyalpha2k-837c282e0bc39a2ff466de285371e5e58aa21c9f29e82e103a660c91b9b90ab5.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactskyalpha2k-31f89cf15b0f2617f6cd9f6ffe2cdc82c71f499baa9c4c3bc0ecb581e6836090.spz",
+      bytes: 3716607,
+    },
     name: "Compact · sky opacity 0.05",
     parameters: "i360 · 63 captures · 640 px · sky opacity weight 0.05 · 2k",
     publication: "experiment",
@@ -2536,6 +2868,10 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T22:47:11Z",
     file: "data/experiments/bnorthi360compactskycull2k-ec5a6199c5db04af7f6d36129b6e556d9a3ad43b046f3f96cee7ad419e3061ae.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactskycull2k-3ff18dd2b0862de63276a7636347daf1c3eb706a3aaa4287652ef6c443b736a2.spz",
+      bytes: 3626355,
+    },
     name: "Compact · sky mask + geometry cull",
     parameters: "i360 · compact 2k · sky mask + geometry cull",
     publication: "experiment",
@@ -2560,6 +2896,10 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T16:13:28Z",
     file: "data/experiments/bnorthi360compactsky2k-d3dce38173de59238ec41a513c43409c80adaf142a9c3d6b275b16407f82c1b7.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactsky2k-eb061804a75efc91b654cb3efd050104d2bc8a2275d8bd1e7ed2f3531abf2d1f.spz",
+      bytes: 3658307,
+    },
     name: "Compact · sky mask",
     parameters: "i360 · 63 captures · 17.6 m · 640 px · sky mask · 2k",
     publication: "experiment",
@@ -2584,6 +2924,10 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T16:56:02Z",
     file: "data/experiments/bnorthi360compactgroundlift2k-5dafaf8b0e4afd322e25d883fa1cd462f871651b93179531aec9459f875cc0a4.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactgroundlift2k-dd30a23394da95d50fcfcc6daabade61aee1f954763d952f3fd8107b33c7de36.spz",
+      bytes: 3738526,
+    },
     name: "Compact · terrain lift",
     parameters: "i360 · compact 2k · terrain lift",
     publication: "experiment",
@@ -2608,6 +2952,10 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T16:35:02Z",
     file: "data/experiments/bnorthi360compactdepthcull2k-fdd7c534c86d5a262a7b28ffe6caea28809f166a1ec35df9c7413f8378453be2.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactdepthcull2k-18182f8eea6056a71dbef71db9e20b5c5ec5ad2cd9a2b7472c776d6d6e7771c8.spz",
+      bytes: 3726453,
+    },
     name: "Compact · below-ground filter",
     parameters: "i360 · compact 2k · below-ground export filter",
     publication: "experiment",
@@ -2632,6 +2980,10 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T08:37:08Z",
     file: "data/experiments/bnorthi360compactleft2k-805b4a72a809e6cd636fe87548da056c309cde0df5dee891d156e046d33ea296.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactleft2k-c49df51017275b90432ab45ce48167d358afb6147ca4ad55a5de773a125e38a6.spz",
+      bytes: 3356615,
+    },
     name: "Compact · left-side control",
     parameters: "i360 · 63 captures · 17.6 m · 640 px · 2k",
     publication: "experiment",
@@ -2656,6 +3008,10 @@ export const directionTrials = {
     splatDate: "2026-11-25",
     splatCreatedAt: "2026-11-25T08:01:53Z",
     file: "data/experiments/bnorthi360compactboth2k-103a6f37d39ab49b806a301976396d89f516b4ef9433045455eeb1739d7b2c3d.ply",
+    spz: {
+      file: "data/experiments/bnorthi360compactboth2k-273814d77df1b4d5a7f6175c0d925350a44aac77658d6504bf576018ab10660a.spz",
+      bytes: 3738776,
+    },
     name: "Compact · both sides",
     parameters: "i360 · 63 captures · 17.6 m · 640 px · 2k",
     publication: "experiment",
@@ -2680,6 +3036,10 @@ export const directionTrials = {
     splatDate: "2026-11-24",
     splatCreatedAt: "2026-11-25T03:02:09Z",
     file: "data/experiments/bnorthi360rowcadence2k-b49b1c12d7f863656553bf0bee6cf512ff597ce2913d88f1a588f19fba92d3be.ply",
+    spz: {
+      file: "data/experiments/bnorthi360rowcadence2k-90746bb18eab47cf4440136a19e52f87d70cc541275deaf925ab7ba63f78650a.spz",
+      bytes: 1878873,
+    },
     name: "222 captures · reset holdoff",
     parameters: "i360 · 222 captures · 379-step reset holdoff · 2k",
     publication: "experiment",
@@ -2704,6 +3064,10 @@ export const directionTrials = {
     splatDate: "2026-11-24",
     splatCreatedAt: "2026-11-25T01:18:48Z",
     file: "data/experiments/bnorthi360rowunion2k-c0ef3c2e134cfe9d4703c71abbd627f6914d04debba1b439f747e763c11c6d73.ply",
+    spz: {
+      file: "data/experiments/bnorthi360rowunion2k-f2afa7027afe8db458af30ebb07798bb5990a5ecc34182e96d402e35e0f8fbdc.spz",
+      bytes: 584481,
+    },
     name: "222 captures · same-row extension",
     parameters: "i360 · 222 captures · same-row extension · 2k",
     publication: "experiment",
@@ -2733,6 +3097,10 @@ export const directionTrials = {
     splatDate: "2026-11-24",
     splatCreatedAt: "2026-11-24T23:19:38Z",
     file: "data/experiments/puncappedmatch4k-99ba79c1fe9b3150294cac0a09238357b68e902fadd24424c7a1401df07e36ed.ply",
+    spz: {
+      file: "data/experiments/puncappedmatch4k-154b24d09d09892819b6b1e9dc2793acc5f6933ae82eba468988fc20de4f2fef.spz",
+      bytes: 2577670,
+    },
     publication: "experiment",
     transform: [
       0.014437151809746312, 0.2062364764590754, -0.05880757091183665, 0.0, -0.2142858665247737,
@@ -2758,6 +3126,10 @@ export const directionTrials = {
     splatDate: "2026-11-24",
     splatCreatedAt: "2026-11-24T17:00:04Z",
     file: "data/experiments/bnorthi360wide8k-865cdbfad553740c986f787fb54537f2bd922b052db83d12070385281fbdf0ef.ply",
+    spz: {
+      file: "data/experiments/bnorthi360wide8k-7d7b46265e706650fe5fa051d1d2872345a88c28f7c07c2b3c468bf7f6f7f80f.spz",
+      bytes: 2329014,
+    },
     name: "120 captures · +80 left views · 8k",
     parameters: "i360 · 120 captures · +80 left views · 8k",
     publication: "experiment",
@@ -2802,6 +3174,10 @@ export const directionTrials = {
     splatDate: "2026-11-23",
     splatCreatedAt: "2026-11-24T03:07:47Z",
     file: "data/experiments/bnorthi360wide4k-d835c778d58af6568dba706fe0bc7b0218f1513de9102d8c7b87d0aa915c6078.ply",
+    spz: {
+      file: "data/experiments/bnorthi360wide4k-780af91a3881b587816d3723766bd9c58e20c677f5eeaf74ff440429ea2b99e3.spz",
+      bytes: 2267599,
+    },
     name: "120 captures · +80 left views · 4k",
     parameters: "i360 · 120 captures · +80 left views · 4k",
     publication: "experiment",
@@ -2864,6 +3240,10 @@ export const directionTrials = {
     splatDate: "2026-11-23",
     splatCreatedAt: "2026-11-23T23:59:37Z",
     file: "data/experiments/bnorthi360dense4k-facbf3f31c454206e9c3b39abe446cf256f589923a0e7f84a9f6dbbcd0b53181.ply",
+    spz: {
+      file: "data/experiments/bnorthi360dense4k-8f48eb160c6db46602df463927640446519fc9377b36b90cd722b4b7a74b7f53.spz",
+      bytes: 2262855,
+    },
     name: "120 captures · extended densify · 4k",
     parameters: "i360 · 120 captures · extended densification · 4k",
     publication: "experiment",
@@ -2888,6 +3268,10 @@ export const directionTrials = {
     splatDate: "2026-11-23",
     splatCreatedAt: "2026-11-23T23:29:10Z",
     file: "data/experiments/bnorthi360refine2k-1d396a0c43135828d6e06b93e7e96129d9622fb30b920e01b535ea14c4e7ce3b.ply",
+    spz: {
+      file: "data/experiments/bnorthi360refine2k-1a178dab30c385195b2842e6b435149c2576360788bc03268a7b96da78369e18.spz",
+      bytes: 1647522,
+    },
     name: "120 captures · matched densify · 2k",
     parameters: "i360 · 120 captures · matched densification · 2k",
     publication: "experiment",
@@ -2912,6 +3296,10 @@ export const directionTrials = {
     splatDate: "2026-11-23",
     splatCreatedAt: "2026-11-23T21:00:41Z",
     file: "data/experiments/bnorthi360full2k-5221cfde94b6834ad4d77eb944ef227c9c0db4f346b13d8ae9a294a7d69ec98a.ply",
+    spz: {
+      file: "data/experiments/bnorthi360full2k-aeccc72f662165bf212be2e8300d5ea9f585071ce235b1f46f9cb3424570c297.spz",
+      bytes: 490093,
+    },
     name: "120 captures · two views · 2k",
     parameters: "i360 · 120 captures · two views · 2k",
     publication: "experiment",
@@ -2936,6 +3324,10 @@ export const directionTrials = {
     splatDate: "2026-11-23",
     splatCreatedAt: "2026-11-23T17:59:53Z",
     file: "data/experiments/bnorthi360stitched2k-7ce35b67fc38ada17aae65d41361747c1fe3cb58d746993df14d2b223e07d599.ply",
+    spz: {
+      file: "data/experiments/bnorthi360stitched2k-356b914f436d18b2483a3a235738092b999071315578cdb5499713537e0be881.spz",
+      bytes: 1486940,
+    },
     name: "99 captures · two views · 2k",
     parameters: "i360 · 99 captures · two views · 2k",
     publication: "experiment",
@@ -2960,6 +3352,10 @@ export const directionTrials = {
     splatDate: "2026-11-21",
     splatCreatedAt: "2026-11-21T15:48:15Z",
     file: "data/experiments/bnorthi3602k-b2d5b313d26d36279695a2e4a2d7055d16aaacabab38cae13bf34115bea1b789.ply",
+    spz: {
+      file: "data/experiments/bnorthi3602k-9c63d881ef7f9b1d4a5466f476e74918dddf778eac08f845280bc45d845d90f2.spz",
+      bytes: 977817,
+    },
     name: "30-second pilot · 2k",
     parameters: "i360 · 30-second pilot · 2k",
     publication: "experiment",
@@ -2986,6 +3382,10 @@ export const directionTrials = {
     splatDate: "2026-11-14",
     splatCreatedAt: "2026-11-14T20:37:06Z",
     file: "data/experiments/baseline-3f5d569b7a91c154a3abcb96ecd117d93c95bc61d863e4802a87a052e2a03306.ply",
+    spz: {
+      file: "data/experiments/baseline-85fa7b96d0f2c7f3e04adf667bfda61e049e348dc0b82de5f5b8381f1620c182.spz",
+      bytes: 16893443,
+    },
     parameters: "Drone baseline · 20k",
     publication: "experiment",
   },
@@ -3001,6 +3401,10 @@ export const directionTrials = {
     splatDate: "2026-11-15",
     splatCreatedAt: "2026-11-15T17:29:55Z",
     file: "data/experiments/alpha005-8ce918e0d84023b4ffb357ee7e5ff8f6cade52f6ad9c0f0b909d28c1f1fa2c05.ply",
+    spz: {
+      file: "data/experiments/alpha005-b4be7c80dafb28f507c7fe72ff2d3ab5f7ee42e71dc323e43103881abacab16a.spz",
+      bytes: 33210402,
+    },
     parameters: "Opacity culling 0.005 · 20k",
     publication: "experiment",
   },
@@ -3016,6 +3420,10 @@ export const directionTrials = {
     splatDate: "2026-11-15",
     splatCreatedAt: "2026-11-15T17:27:23Z",
     file: "data/experiments/fixedpose5k-0b3c0b1de975e6f911c9093fb9a17516003ca01f37999afdae16e461ba227b57.ply",
+    spz: {
+      file: "data/experiments/fixedpose5k-59f5f9e3dc97521b3da95f4df7861d2db694045c1427828225f8832a2fa174bd.spz",
+      bytes: 35772320,
+    },
     parameters: "Fixed camera poses · 5k",
     publication: "experiment",
   },
@@ -3040,6 +3448,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-18T08:41:00Z",
     file: "data/experiments/parallel3k-605471426fa292d9c1830c0d3d157b9ce37928c7221caa20781d3dab17304a5d.ply",
+    spz: {
+      file: "data/experiments/parallel3k-d05d51ac029a1d3c58379a71a43e1e64b05057c216f7b649c66423e42ac608b4.spz",
+      bytes: 69371051,
+    },
     parameters: "Parallel · 3k preview",
     publication: "experiment",
   },
@@ -3064,6 +3476,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-18T08:53:57Z",
     file: "data/experiments/perpendicular2k-70c5e6b133ff5104b1461829d352e1ff77689beb6a41baf52c4d03aa8bee3397.ply",
+    spz: {
+      file: "data/experiments/perpendicular2k-eee6a78ffeaebfed6a67f0e25b345ff699868004877ef664ccf05d2db2a2a341.spz",
+      bytes: 42465477,
+    },
     parameters: "Perpendicular · 2k preview",
     publication: "experiment",
   },
@@ -3088,6 +3504,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-18T10:40:53Z",
     file: "data/experiments/parallel23k-7c12886b1b0b1db9f6c6f43debbfe8451400a8b1d9e11384d115de7ded6c0dd5.ply",
+    spz: {
+      file: "data/experiments/parallel23k-5f80f6f2e77177fc8b8adcb2dd21e94f28837170f5cbc4e70ab761d28490af4a.spz",
+      bytes: 51728409,
+    },
     parameters: "Parallel · 23k trained",
     publication: "experiment",
   },
@@ -3112,6 +3532,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-18T11:15:51Z",
     file: "data/experiments/perpendicular20k-ca746dd710b056faeae51d188c26598cc2f5986295417a59262653ce11b72d4c.ply",
+    spz: {
+      file: "data/experiments/perpendicular20k-4ed17ce64642db8b15ed8d1de0706265943b28c4075250dff0111fb521b9da62.spz",
+      bytes: 36037172,
+    },
     parameters: "Perpendicular · 20k trained",
     publication: "experiment",
   },
@@ -3140,6 +3564,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-18T19:16:21Z",
     file: "data/experiments/fastrefine2k-e46d664d10347be47021f4409a82101128ef121f0bcc57139011dad0aa34f3fa.ply",
+    spz: {
+      file: "data/experiments/fastrefine2k-3081ad49916df6c97398e6fdb63a826d423b4d8f8c0f31c51e048f82a3e04b8b.spz",
+      bytes: 2541172,
+    },
     parameters: "Refine · fast 2k",
     reviewViews: [
       {
@@ -3185,6 +3613,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-18T19:21:18Z",
     file: "data/experiments/fastfixed2k-0fd4c27974b7b3f7b27f1fd1ece78497e7a85e52e8217210d48ac6965c03c256.ply",
+    spz: {
+      file: "data/experiments/fastfixed2k-669768b0275c68aadb490ecee8dec5094fe226e023d08024c6741188d9cf25c5.spz",
+      bytes: 2788787,
+    },
     parameters: "Fixed · fast 2k",
     reviewViews: [
       {
@@ -3230,6 +3662,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-18T19:26:05Z",
     file: "data/experiments/fastfixedreg2k-63f5b6200398295cb36aa27ba9f61db2030ec2194c09bf4c9a7ad62d7212be4b.ply",
+    spz: {
+      file: "data/experiments/fastfixedreg2k-d463932cd381e7510635d04bd0bf1f7ed0c0a374dfaea618c639b140218597a1.spz",
+      bytes: 2775765,
+    },
     parameters: "Fixed Reg · fast 2k",
     reviewViews: [
       {
@@ -3275,6 +3711,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-18T19:31:07Z",
     file: "data/experiments/fastrefinereg2k-fcfc8c3e3e5df864753adb5dad4532de9791496d87bbeed248612b905dbd47ca.ply",
+    spz: {
+      file: "data/experiments/fastrefinereg2k-fe291138722698fb11757df1f125c1c6090dd51ef03a85e4fb669725584fbbf5.spz",
+      bytes: 2540463,
+    },
     parameters: "Refine Reg · fast 2k",
     reviewViews: [
       {
@@ -3319,6 +3759,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-19T00:45:12Z",
     file: "data/experiments/fastarea2fixed4k-338f0f7d2e6b7176d4aefab247847fd89669582a3c076e16d52954aff8d42491.ply",
+    spz: {
+      file: "data/experiments/fastarea2fixed4k-d779bf9043837aa660231c0ccc991259c109963840746e99059df7e1e6d461b4.spz",
+      bytes: 4776427,
+    },
     parameters: "Area2 Fixed · fast 4k",
     reviewViews: [
       {
@@ -3364,6 +3808,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-19T01:44:21Z",
     file: "data/experiments/qualityfull4k-7cef50d91332ae22420dfa4af30b848786adf9ec103f1ecce90d6d15871d13a4.ply",
+    spz: {
+      file: "data/experiments/qualityfull4k-33acc0b022a1c8432c214d386bf74b674d14d153ea17e6451390c03ef1574b10.spz",
+      bytes: 4740854,
+    },
     parameters: "Full resolution · 4k",
     reviewViews: [
       {
@@ -3409,6 +3857,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-19T01:54:30Z",
     file: "data/experiments/qualityfull8k-f5c8898cb07206756a85ae31c08b1d5f2da0d6db38560457eeb99e8c5c0a7251.ply",
+    spz: {
+      file: "data/experiments/qualityfull8k-179f5ad94dfd48ef0480b1b54590cec8620bef80ddb42b1830a9b9aefb141671.spz",
+      bytes: 5265284,
+    },
     parameters: "Full resolution · 8k",
     reviewViews: [
       {
@@ -3455,6 +3907,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-19T05:25:25Z",
     file: "data/experiments/corrected0804k-d76acbbfef82990f035d55b1a1a0aee178b251c2b6a980f44e3de0eaf9c27fdd.ply",
+    spz: {
+      file: "data/experiments/corrected0804k-463d5e41484998ca5b5afacb5b1ba7a6eec377ae83bb6d1fbcf810c31784fe39.spz",
+      bytes: 2360429,
+    },
     parameters: "Corrected 0.80 · 4k",
     reviewViews: [
       {
@@ -3501,6 +3957,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-19T06:08:29Z",
     file: "data/experiments/corrected0808k-82b355962d7a39d7ca890fca1fd32bcc143edf78ec92337a02449d2ea1fcb512.ply",
+    spz: {
+      file: "data/experiments/corrected0808k-e61fd23dbad4bf24d2ce6de0313842cae72636880e70a3014fc6f886ed32ea29.spz",
+      bytes: 2730023,
+    },
     parameters: "Corrected 0.80 · 8k",
     reviewViews: [
       {
@@ -3547,6 +4007,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-19T06:22:27Z",
     file: "data/experiments/corrected0754k-dd76a686fd4a9c23fed63e4a85b4c37bd3a7a7002bdb5168d3b04b5adb031d1a.ply",
+    spz: {
+      file: "data/experiments/corrected0754k-9d0fcaa73abacbdc2e38b91b1981cb33953aedb7135c7546c4770545429da7ee.spz",
+      bytes: 2229262,
+    },
     parameters: "Corrected 0.75 · 4k",
     reviewViews: [
       {
@@ -3593,6 +4057,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-19T06:45:26Z",
     file: "data/experiments/stitcheast0804k-0d238d77dcbd14815acc9538ed543ce82056af073db00e377409d67d1773fe68.ply",
+    spz: {
+      file: "data/experiments/stitcheast0804k-fe2b162c16f79a5ee1e0f82f230c450369ce3d1eb21a312d9811ecc318f56801.spz",
+      bytes: 1993859,
+    },
     parameters: "Adjacent east · 4k",
     reviewViews: [
       {
@@ -3638,6 +4106,10 @@ export const directionTrials = {
     splatDate: "2026-11-18",
     splatCreatedAt: "2026-11-19T06:46:14Z",
     file: "data/experiments/stitched0804k-63a1bdd7d572667b9422c535054bb9a48559d0777f6919a2e4953eb37000917c.ply",
+    spz: {
+      file: "data/experiments/stitched0804k-4ae9cdbc0b08250bed6db26925c8c91377765d9667782513c3d046a91511d517.spz",
+      bytes: 1480120,
+    },
     parameters: "Stitched pair · 4k each",
     reviewViews: [
       {
@@ -3683,6 +4155,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T08:32:35Z",
     file: "data/experiments/stitched33x4k-532767ed5e8e5f1b507d01bd3237131133d8d84e411c3e0fc2f4a932032bab7c.ply",
+    spz: {
+      file: "data/experiments/stitched33x4k-0206159ada0baa7ed7324f7a64cd2de33c5f071963b1a27c2c0fbcf2a7e93894.spz",
+      bytes: 26411224,
+    },
     parameters: "Stitched 33 · 4k each",
     reviewViews: [
       {
@@ -3728,6 +4204,10 @@ export const directionTrials = {
     splatDate: "2026-12-12",
     splatCreatedAt: "2026-12-13T05:55:02Z",
     file: "data/experiments/stitchedfull100farhold4k-2e8903e5a65055a34da10435463865926b0c03abbb670325455ede027478dfb9.ply",
+    spz: {
+      file: "data/experiments/stitchedfull100farhold4kspz-ed8078d7c562f02670763e848c8066a87e6fc75988ecfc0e39c52f8cf821b708.spz",
+      bytes: 59267898,
+    },
     name: "Full set · 16 far tiles held",
     parameters: "Full set · 84 patches · 16 far boundary tiles held",
     reviewViews: [
@@ -3776,6 +4256,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T19:45:39Z",
     file: "data/experiments/stitchedfull100farhold4kspz-ed8078d7c562f02670763e848c8066a87e6fc75988ecfc0e39c52f8cf821b708.spz",
+    ply: {
+      file: "data/experiments/stitchedfull100farhold4k-2e8903e5a65055a34da10435463865926b0c03abbb670325455ede027478dfb9.ply",
+      bytes: 748552890,
+    },
     name: "Full set · 16 far tiles held · SPZ",
     parameters: "Full set · 84 patches · 16 far boundary tiles held",
     reviewViews: [
@@ -3828,6 +4312,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T21:26:12Z",
     file: "data/experiments/stitchedfull100farholdcentral4kspz-2866ca06ce3cd65b8fda7b5359189f7cc83f5f982e8a6fe21724ef3b23a8d064.spz",
+    ply: {
+      file: "data/experiments/stitchedfull100farholdcentral4kspz-8b4477c6ec3224c575615e79cf2ce433922f800dd17cada2ad9bececbea8e590.ply",
+      bytes: 751165322,
+    },
     name: "Full set · central repairs",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs",
@@ -3880,6 +4368,10 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T17:43:06Z",
     file: "data/experiments/stitchedfull100farholdcentralcap1m4kspz-926062d806dc62befae5bcfe1a9af41895e30e56ef3c298c62d55c2c2241893c.spz",
+    ply: {
+      file: "data/experiments/stitchedfull100farholdcentralcap1m4kspz-726930e53fc00c4fb45542eadd85442e2c0e4cd37debb749c52757882d667e1b.ply",
+      bytes: 750607570,
+    },
     name: "Full set · central repairs · cap 1 m",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · size cap 1 m",
@@ -3932,6 +4424,10 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T07:15:43Z",
     file: "data/experiments/stitchedfull100holerepaircap1m4kspz-d00b9cef95d0902aa242ce05ed418cb265f36413e87bce5f1d0217b9ff110638.spz",
+    ply: {
+      file: "data/experiments/stitchedfull100holerepaircap1m4kspz-4638499c2372d04e04ca87712c36940a2105822c0b46db24826d4d8cad418b3e.ply",
+      bytes: 757888850,
+    },
     name: "Full set · hole repair · cap 1 m",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x003-y018 and x003-y019 · size cap 1 m",
@@ -3984,6 +4480,10 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T15:21:20Z",
     file: "data/experiments/stitchedfull100holefillcap1m4kspz-839229e45fac86abb6196b89016dd082d1a11d71cd836b2a8f03bffb53069fbc.spz",
+    ply: {
+      file: "data/experiments/stitchedfull100holefillcap1m4kspz-089c8c1f750c686935ff947bda4cb034a2f79c96deb75166b32ede6a3552fac1.ply",
+      bytes: 768358418,
+    },
     name: "Full set · hole fill · cap 1 m",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x002-y020, x003-y008, x003-y018 and x003-y019 · seed fill of 8 tiles · size cap 1 m",
@@ -4046,6 +4546,10 @@ export const directionTrials = {
     splatDate: "2026-12-17",
     splatCreatedAt: "2026-12-17T18:50:53Z",
     file: "data/experiments/stitchedfull100selector19cap1m4kspz-5e103315d271c8ceb021b09f60c437fa149ee58e85e7f4bb5737ddd52a63d5d2.spz",
+    ply: {
+      file: "data/experiments/stitchedfull100selector19cap1m4kspz-cd66d4760ac685306a0f560c2af747f39aa383a2c2cb5badef02ff85575b8551.ply",
+      bytes: 767119906,
+    },
     name: "Full set · selector x003-y019 · cap 1 m",
     parameters:
       "Full set · 84 patches · 16 far boundary tiles held · central coverage repairs · coverage repairs of x002-y020, x003-y008 and x003-y018 · x003-y019 from the maintained selector with 88 views · seed fill of 8 tiles · size cap 1 m",
@@ -4107,6 +4611,10 @@ export const directionTrials = {
     splatDate: "2026-12-15",
     splatCreatedAt: "2026-12-15T21:51:34Z",
     file: "data/experiments/pdetailblock9controlrepaired4kspz-c8ebb7f6ac5264782a98d2d080ad1d4a7e7ae8538bd0ce564609934ea084af5e.spz",
+    ply: {
+      file: "data/experiments/pdetailblock9controlrepaired4kspz-3b640c8ba19013efe2c796e5cbfeb0ce9bb5325f0cd137688bb5482d18ec741d.ply",
+      bytes: 102338545,
+    },
     name: "9 patches · 4k control",
     parameters: "9 patches · 4,000 steps each · central coverage repairs",
     publication: "experiment",
@@ -4140,6 +4648,10 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T15:28:38Z",
     file: "data/experiments/pdetailblock9mid12kspz-f22b2a0f508019167ed9d5d625e21b99f322c8fb37e365f168382e9f3b53fc38.spz",
+    ply: {
+      file: "data/experiments/pdetailblock9mid12kspz-eaf38c922913acb02d80de30b7ada1a99ca3300f39f809d0f297345950f68378.ply",
+      bytes: 377506450,
+    },
     name: "9 patches · 12k · split 6k",
     parameters: "9 patches · 12,000 steps each · densify threshold 0.0012 · split until 6,000",
     publication: "experiment",
@@ -4173,6 +4685,10 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T17:20:34Z",
     file: "data/experiments/pdetailblock9mid12kcap2mspz-fbd7c2e35a8626a6b426842f65a3af54c17841548ff839ef14a9769aecdaa405.spz",
+    ply: {
+      file: "data/experiments/pdetailblock9mid12kcap2mspz-672f62e0dc4fc10cb178b71a26bff055cd8d20bcd39eadead4c4eab0cd5a7526.ply",
+      bytes: 377484378,
+    },
     name: "9 patches · split 6k · cap 2 m",
     parameters:
       "9 patches · 12,000 steps each · densify threshold 0.0012 · split until 6,000 · size cap 2 m",
@@ -4207,6 +4723,10 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T17:20:56Z",
     file: "data/experiments/pdetailblock9mid12kcap1mspz-1fe8174445d3bd0fbee47efd997d319f7937b83bbe3a6fb36ddbe8c53d580c36.spz",
+    ply: {
+      file: "data/experiments/pdetailblock9mid12kcap1mspz-692b1e25d0816ecf01ddf026341e31d7fff2b6c01b2ac934a8673aa0d90da8b7.ply",
+      bytes: 377380962,
+    },
     name: "9 patches · split 6k · cap 1 m",
     parameters:
       "9 patches · 12,000 steps each · densify threshold 0.0012 · split until 6,000 · size cap 1 m",
@@ -4241,6 +4761,10 @@ export const directionTrials = {
     splatDate: "2026-12-16",
     splatCreatedAt: "2026-12-16T17:20:16Z",
     file: "data/experiments/pdetailblock9mid12kcap05mspz-d4bb898a3f54151ffeb53c101b0f05a9e118b917a91159b80e694b1afe109fed.spz",
+    ply: {
+      file: "data/experiments/pdetailblock9mid12kcap05mspz-269950d2f83e6fe11672a6832729e904b7a429566ec854381ff3a863e6ae987c.ply",
+      bytes: 376562066,
+    },
     name: "9 patches · split 6k · cap 0.5 m",
     parameters:
       "9 patches · 12,000 steps each · densify threshold 0.0012 · split until 6,000 · size cap 0.5 m",
@@ -4275,6 +4799,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T09:02:47Z",
     file: "data/experiments/stitchedfull100x4k-21c3144f3507be47da070bc55af70dfe3865f6f47a7ce942d80651ff2188ac56.ply",
+    spz: {
+      file: "data/experiments/stitchedfull100x4k-e6c3233e692eeab9396461630a6b32eaae95a516ace95bfbb7601bd79b22fe27.spz",
+      bytes: 59621593,
+    },
     parameters: "Full set · 100 patches",
     reviewViews: [
       {
@@ -4320,6 +4848,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T15:26:24Z",
     file: "data/experiments/centralx003y016-3712b8734899d35cb55b49bb530b200518035842cf94a2ef73db52a6764b8920.ply",
+    spz: {
+      file: "data/experiments/centralx003y016-d112e893d6f4925087a7d80b54371a0aba2f5d981799a6663b2cc2af0020042d.spz",
+      bytes: 3425598,
+    },
     parameters: "x003-y016 · source 4k",
     reviewViews: [
       {
@@ -4365,6 +4897,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T15:26:30Z",
     file: "data/experiments/centralx003y017-6074a1c47ef00ab655427263895638d12a992e2d444783e99db44821af04c95f.ply",
+    spz: {
+      file: "data/experiments/centralx003y017-3294318db38c58f2968dd0bbfc73463f4bfea90a5a9f173209a2e0eeba3cd507.spz",
+      bytes: 3504089,
+    },
     parameters: "x003-y017 · source 4k",
     reviewViews: [
       {
@@ -4409,6 +4945,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T15:44:02Z",
     file: "data/experiments/centralx004y016-08b1c8dd53c8662abc389f1c99bf564fe960ce8b147d03c51a16c50d5257c686.ply",
+    spz: {
+      file: "data/experiments/centralx004y016-f2135345fee6d787cdb34ad1c72f1844582da030594b628c2c709bda0eb6eec5.spz",
+      bytes: 3919493,
+    },
     parameters: "x004-y016 · source 4k",
     reviewViews: [
       {
@@ -4454,6 +4994,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T15:44:07Z",
     file: "data/experiments/centralx004y017-a99d34fcbd238a7efd9145a2537f9f337c76d21ac0b5525a250154b24c5382a6.ply",
+    spz: {
+      file: "data/experiments/centralx004y017-60069e5d4a60c4f2b2e0f49715a4bdc97e647d4b1aa0f77ef641285b2da83624.spz",
+      bytes: 3998482,
+    },
     parameters: "x004-y017 · source 4k",
     reviewViews: [
       {
@@ -4499,6 +5043,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T16:07:38Z",
     file: "data/experiments/central16slow2k-fff0f7ef285d3a834d37c94493fc2a749a9185643ffda62bfa2f1d8f881e0258.ply",
+    spz: {
+      file: "data/experiments/central16slow2k-26b0eed17272de456021770e6d05056f1b8e8c36d46953e5fb66ed9f2fbdbdd2.spz",
+      bytes: 3465748,
+    },
     parameters: "Central 16 · slower means · 2k preview",
     reviewViews: [
       {
@@ -4544,6 +5092,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T16:18:23Z",
     file: "data/experiments/central16scaleprobe-18148b238b1f40f7d2e43add81d7dbc8065cd84957d88d1090b5c14e8fa727e6.ply",
+    spz: {
+      file: "data/experiments/central16scaleprobe-52edcbf27c55c028467ff7be5c62277a486003de4caf765691ac4add8e779875.spz",
+      bytes: 3412433,
+    },
     parameters: "Size diagnostic · 0.5 m",
     reviewViews: [
       {
@@ -4589,6 +5141,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T16:13:40Z",
     file: "data/experiments/central16slow4k-47b5ccb6ba506583eec3afd75f9404868c8a93507a9de6c98fd57e89e1c26310.ply",
+    spz: {
+      file: "data/experiments/central16slow4k-5f8379e680f39d50841515e2f020b50461d442835cf57000d7a4c58f2c2fb43c.spz",
+      bytes: 3840954,
+    },
     parameters: "Central 16 · slower means · 4k",
     reviewViews: [
       {
@@ -4634,6 +5190,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T18:13:20Z",
     file: "data/experiments/centralcoverage16-6d995ba7fc46f0ec13af398a031cedf6232ab1b93963622806a765591dabeaf5.ply",
+    spz: {
+      file: "data/experiments/centralcoverage16-763132f65b52444112025116185b4162e523010d86bd1b1078015682485de7eb.spz",
+      bytes: 2970492,
+    },
     parameters: "Central 16 · coverage repair · 4k",
     reviewViews: [
       {
@@ -4679,6 +5239,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T18:20:20Z",
     file: "data/experiments/stitchedcoverage16full4k-caed96e117c52d8e3d31443d40867086e7cd5e9d75d11998d2cecaea3a6e6845.ply",
+    spz: {
+      file: "data/experiments/stitchedcoverage16full4k-93c12b7c5de9dc69b6e46bcbed6cb2227b9c30eb875ee2fb0a1f15105340aad0.spz",
+      bytes: 59809970,
+    },
     parameters: "Full set · central repair 1",
     reviewViews: [
       {
@@ -4724,6 +5288,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T18:49:33Z",
     file: "data/experiments/centralcoverage17-ea2e7fc1f0af566d6e26e6cc84df6b429ff99b741904c0f65e83287caa5cea48.ply",
+    spz: {
+      file: "data/experiments/centralcoverage17-944991804d75bf023149c6f2ea335e12386fee86c643a0059a0effcdaa35e84e.spz",
+      bytes: 2934741,
+    },
     parameters: "Central 17 · coverage repair · 4k",
     reviewViews: [
       {
@@ -4769,6 +5337,10 @@ export const directionTrials = {
     splatDate: "2026-11-19",
     splatCreatedAt: "2026-11-19T19:07:41Z",
     file: "data/published/P/2026-07-24/drone-crossgrid/bd81b1333c16f3dac8856ad58cafe397046cec1ffd4fcb1a65f24d560c0a13be/splat.ply",
+    spz: {
+      file: "data/experiments/stitchedcoveragepairfull4k-b3ef39af9426b549d8a07588f3455f8b6a97efb294340e729bd07dce547745b7.spz",
+      bytes: 59803816,
+    },
     parameters: "Full set · central repair pair",
     reviewViews: [
       {
@@ -4801,6 +5373,10 @@ export const directionTrials = {
     splatDate: "2026-11-20",
     splatCreatedAt: "2026-11-20T16:53:02Z",
     file: "data/experiments/bnorthfixed4k-9e6a0b04216490fa286167bb3f0c9fa7ee70c68dcfc88a3072d98bbfad517873.ply",
+    spz: {
+      file: "data/experiments/bnorthfixed4k-ca26f84ced9f449f228db0bdbc3a26c8ae3ccfa56b2186d97851031e3b5b00c4.spz",
+      bytes: 5696010,
+    },
     parameters: "Drone · fixed calibration · 4k",
     publication: "experiment",
     description:

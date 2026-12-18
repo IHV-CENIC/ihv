@@ -142,6 +142,9 @@
         ><button data-view="1">Clip 0007</button><button data-view="2">Clip 0008</button>
       </nav>
       <label id="review-sky" hidden> <input type="checkbox" /> Sky backdrop </label>
+      <label id="review-format" hidden>
+        <input type="checkbox" /> <span>Full PLY</span>
+      </label>
       <p id="status">Loading 228 MiB splat…</p>
       <p id="error"></p>
       <a id="download" href="./splat.ply" download="P-20260724-drone-baseline.ply"
@@ -156,15 +159,21 @@
         attachSplatDetails,
         attachSplatComments,
         splatDownload,
-      } from "./review-details.js?v=4";
-      import { attachReviewCatalog } from "./review-catalog.js?v=7";
+      } from "./review-details.js?v=5";
+      import {
+        attachReviewCatalog,
+        chooseFormat,
+        formatNames,
+        splatFormats,
+      } from "./review-catalog.js?v=8";
       import { attachReviewControls } from "./review-controls.js?v=20261204-camera-look";
       import { attachSeedReference } from "./seed-reference-overlay.js?v=20261118-scoped-seed-v1";
       import { attachCameraPath } from "./camera-path-overlay.js?v=20261118-path-off";
       import { OrbitControls } from "three/addons/controls/OrbitControls.js";
       import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
       const trials = catalog.directionTrials;
-      const selected = new URLSearchParams(location.search).get("model");
+      const params = new URLSearchParams(location.search);
+      const selected = params.get("model");
       const key = Object.hasOwn(trials, selected)
         ? selected
         : catalog.defaultModel || "baseline";
@@ -182,13 +191,37 @@
       document.querySelector("#trial-metrics").textContent = trial.psnr
         ? "Held-out PSNR " + trial.psnr + " dB · SSIM " + trial.ssim
         : "";
+      const formats = splatFormats(trial);
+      const format = chooseFormat(formats, params.get("format"));
+      const shown = formats[format];
+      const mebibytes = (bytes) => (bytes / 1024 ** 2).toFixed(1);
+      if (formats.spz && formats.ply) {
+        // A reload keeps the camera, because the review controls save the view per tab.
+        const formatLabel = document.querySelector("#review-format");
+        const formatToggle = formatLabel.querySelector("input");
+        formatLabel.hidden = false;
+        formatToggle.checked = format === "ply";
+        if (formats.ply.bytes)
+          formatLabel.querySelector("span").textContent =
+            "Full PLY · " + mebibytes(formats.ply.bytes) + " MiB";
+        formatToggle.addEventListener("change", () => {
+          const url = new URL(location.href);
+          url.searchParams.set("format", formatToggle.checked ? "ply" : "spz");
+          location.replace(url);
+        });
+      }
       const download = document.querySelector("#download");
-      download.href = "./" + trial.file;
-      const { name, label } = splatDownload(trial, key);
+      download.href = "./" + shown.file;
+      const { name, label } = splatDownload(trial, key, shown.file);
       download.download = name;
       download.textContent = label;
       const status = document.querySelector("#status");
-      status.textContent = "Loading " + trial.size + " MiB splat…";
+      status.textContent =
+        "Loading " +
+        (shown.bytes ? mebibytes(shown.bytes) : trial.size) +
+        " MiB " +
+        formatNames[format] +
+        " splat…";
       try {
         const renderer = new THREE.WebGLRenderer({ antialias: false });
         renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -290,7 +323,7 @@
         let available = false;
         const attempts = showDiagnostics ? 120 : 1;
         for (let attempt = 0; attempt < attempts; attempt++) {
-          const response = await fetch("./" + trial.file, {
+          const response = await fetch("./" + shown.file, {
             method: "HEAD",
             cache: "no-store",
           });
@@ -310,7 +343,7 @@
               : "This splat is unavailable. Select another model or try again later.",
           );
         const splat = new SplatMesh({
-          url: "./" + trial.file,
+          url: "./" + shown.file,
           onProgress: (e) => {
             if (e.total)
               status.textContent = `Loading splat: ${Math.round((e.loaded / e.total) * 100)}%`;
