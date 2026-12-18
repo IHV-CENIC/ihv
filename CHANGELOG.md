@@ -2,6 +2,12 @@
 
 ## 2026-12-18
 
+- The CronJob stale alert names each CronJob once. A recording rule holds each success window,
+  and the alert compares each last-success age with it, in place of 3 copies of each name. The
+  coverage table in `k8s/monitoring/MONITOR_COVERAGE.md` is now the checked list, and a test
+  holds it to the rule. That test found gaps that we closed: the run-failed rule now covers
+  `map-dagster-restart`, and `qdrant-snapshot-east` has its first alerts. We applied the rule
+  at 17:21 UTC. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - Tests check image digests through one owner. 29 checks that matched an image name in a
   substring or a regex call `assert_pinned`, and 10 checks that only asked for `@sha256:` are
   gone, because the global digest rule covers them. That rule now also sees an image after a

@@ -66,12 +66,16 @@ warning excludes the email bridge because its independent freshness monitor owns
 execution. Near-deadline warnings send no immediate message. The 4-hour digest lists them.
 Latest-run failures and last-success outages retain notification ownership.
 
-`IHVCronJobLastSuccessStale` is authoritative for scheduled-service outages. Its grace window
-for a CronJob that has never succeeded equals the listed maximum age. Suspension suppresses the
-alert but does not reset the creation-time grace clock. If a CronJob has no recorded success
-after 30 hours of suspension, the regional S3 copy alert fires as soon as the schedule is
-enabled. This intentionally reports that no CronJob-owned copy has succeeded yet. Check its
-first run and clear the alert with a verified success.
+`IHVCronJobLastSuccessStale` is authoritative for scheduled-service outages. The recording rule
+`ihv:cronjob_success_window_seconds` names each CronJob once, with its listed maximum age, and
+the alert compares each last-success age with that window. Its grace window for a CronJob that
+has never succeeded equals the listed maximum age. A test requires that this table and the rule
+list the same CronJobs with the same ages. A row with a dedicated rule or `None` has no window
+in the shared rule. Suspension suppresses the alert but does not reset the creation-time grace
+clock. If a CronJob has no recorded success after 30 hours of suspension, the regional S3 copy
+alert fires as soon as the schedule is enabled. This intentionally reports that no
+CronJob-owned copy has succeeded yet. Check its first run and clear the alert with a verified
+success.
 
 The October 7 Dagster East copy has a retained CronJob-owned success and a published receipt.
 Its independent East-only full readback matched all 91,688 files with zero differences. The
@@ -110,6 +114,9 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `ihv-cenic`       | `map-dagster-artifacts-east`            | Daily 04:13 UTC  | 30 hours                             | Full East-only receipt readback qualified the scheduled copy            |
 | `ihv-cenic`       | `regional-s3-artifacts-central`         | Daily 05:37 UTC  | 30 hours                             | Central log and approval copy; enabled after readback                   |
 | `ihv-cenic`       | `regional-s3-artifacts-east`            | Daily 05:47 UTC  | 30 hours                             | East log and approval copy; enabled after readback                      |
+| `ihv-cenic`       | `ihv-data-mirror-east`                  | Daily 10:13 UTC  | 30 hours                             | East CephFS copy of the shared IHV data                                 |
+| `ihv-cenic`       | `ihv-data-mirror-pacific`               | Daily 10:13 UTC  | 30 hours                             | Pacific CephFS copy of the shared IHV data; suspended                   |
+| `ihv-cenic`       | `qdrant-snapshot-east`                  | Daily 03:43 UTC  | 30 hours                             | Qdrant snapshot on East CephFS                                          |
 | `ihv-cenic`       | `jhub-proxy-restart`                    | Daily            | 30 hours                             | Wrapper SMTP and S3 diagnostics                                         |
 | `nrp-thingsboard` | `influxdb-backup`                       | Daily            | 30 hours                             | InfluxDB chart backup path                                              |
 | `nrp-thingsboard` | `influxdb-backup-central`               | Daily            | 30 hours                             | InfluxDB chart backup path                                              |
@@ -131,6 +138,9 @@ evaluations. Dagster East has current last-success metrics and no stale alert. S
 | `nrp-thingsboard` | `influxdb-restore-drill`                | Weekly           | 8 days                               | InfluxDB chart restore-drill path                                       |
 | `nrp-thingsboard` | `influxdb-restore-drill-central`        | Weekly           | 8 days                               | InfluxDB chart restore-drill path                                       |
 | `nrp-thingsboard` | `ihv-cluster-node-review`               | Monday 16:00 UTC | 8 days                               | Node registry review deadlines                                          |
+| `ihv-cenic`       | `ihv-alert-audit-backup-west`           | Hourly at :11    | 3 hours, `IHVAlertAuditBackupStale`  | Independent alert audit backup in West                                  |
+| `ihv-cenic`       | `ihv-alert-audit-backup-central`        | Hourly at :21    | 3 hours, `IHVAlertAuditBackupStale`  | Independent alert audit backup in Central                               |
+| `ihv-cenic`       | `ihv-alert-audit-backup-east`           | Hourly at :31    | 3 hours, `IHVAlertAuditBackupStale`  | Independent alert audit backup in East                                  |
 
 ## Direct metric replacements
 

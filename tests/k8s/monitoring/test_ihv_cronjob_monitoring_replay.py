@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from tests.support.cronjob_monitoring_test_support import (
+    WINDOW_RECORD,
     _alert_rules,
     _rule,
 )
@@ -35,8 +36,16 @@ def test_suspended_cronjob_freshness_with_real_prometheus(
     alert = next(
         rule for rule in _alert_rules() if rule["alert"] == "IHVCronJobLastSuccessStale"
     )
+    # The alert reads the success window, which needs the presence and window records.
+    windows = [
+        rule
+        for rule in _rule()["spec"]["groups"][0]["rules"]
+        if rule.get("record") in {"ihv:cronjob_present:group", WINDOW_RECORD}
+    ]
     rule_file = tmp_path / "rules.yaml"
-    rule_file.write_text(yaml.safe_dump({"groups": [{"name": "freshness", "rules": [alert]}]}))
+    rule_file.write_text(
+        yaml.safe_dump({"groups": [{"name": "freshness", "rules": [*windows, alert]}]})
+    )
     namespace = "ihv-cenic"
     labels = f'namespace="{namespace}",cronjob="{cronjob}"'
     daily_copy = cronjob.startswith("regional-s3-") or cronjob == "map-dagster-artifacts-east"

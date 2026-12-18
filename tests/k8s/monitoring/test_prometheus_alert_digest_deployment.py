@@ -13,7 +13,11 @@ import zipfile
 from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
 from k8s.monitoring import prometheus_alert_digest as digest
 from k8s.monitoring.prometheus_alert_scope import AlertScope
-from tests.support.cronjob_monitoring_test_support import _alert_rules, _rule
+from tests.support.cronjob_monitoring_test_support import (
+    _alert_rules,
+    _rule,
+    cronjob_windows,
+)
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 
@@ -188,14 +192,9 @@ def test_digest_cronjob_has_failure_staleness_and_deadline_alerts() -> None:
         if rule.get("record") == "ihv:cronjob_last_failed_start_time_seconds:max"
     )
     alerts = {rule["alert"]: rule for rule in _alert_rules()}
-    stale = alerts["IHVCronJobLastSuccessStale"]["expr"]
     assert NAME in failure["expr"]
     assert NAME in alerts["IHVCronJobRunNearDeadline"]["expr"]
-    assert stale.count(NAME) == 3
-    assert (
-        f'ihv:cronjob_last_success_age_seconds:max{{namespace="nrp-thingsboard", '
-        f'cronjob="{NAME}"}} > 36000'
-    ) in stale
+    assert cronjob_windows()[NAME] == 10 * 3600
 
 
 def test_runtime_archive_supplies_every_digest_and_contract_module(tmp_path: Path) -> None:

@@ -46,7 +46,7 @@ spec:
                   )
                   * on (namespace, job_name) group_left (owner_name)
                   max by (namespace, job_name, owner_name)
-                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(chirpstack-archive-backup-east|cephfs-webdav-restart|direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|cvat-backend-backup-west|cvat-backend-backup-central|cvat-backend-backup-east|cvat-coordinated-backup-east|cvat-import-worker-autoscaler|dagster-webdav-restart|ihv-alert-audit-backup-(west|central|east)|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-chirpstack-archive-backup-deadman|ihv-cluster-node-review|ihv-mcp-restart|ihv-prometheus-alert-digest|ihv-prometheus-alert-email|ihv-purpleair-sync-restart|ihv-reference-ingest-coordinator|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-wal-archive-receipt-check|ihv-weather-gov-observation-sync|influxdb-backup|influxdb-backup-central|influxdb-backup-south-east|thingsboard-mirror-refresh|influxdb-metadata-snapshot|influxdb-metadata-snapshot-central|influxdb-restore-drill|influxdb-restore-drill-central|influxdb-standby-reconcile|influxdb-snapshot-check-west|influxdb-snapshot-check-central|influxdb-watchdog|jhub-hub-restart|jhub-proxy-restart|map-dagster-artifacts-east|ihv-data-mirror-east|ihv-data-mirror-pacific|map-dagster-run-pod-health|map-postgis-tls-health|cvat-postgres-tls-health|map-stac-api-restart|qdrant-restart|regional-s3-artifacts-central|regional-s3-artifacts-east|thingsboard-native-postgres-backup)"})
+                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(chirpstack-archive-backup-east|cephfs-webdav-restart|direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|cvat-backend-backup-west|cvat-backend-backup-central|cvat-backend-backup-east|cvat-coordinated-backup-east|cvat-import-worker-autoscaler|dagster-webdav-restart|ihv-alert-audit-backup-west|ihv-alert-audit-backup-central|ihv-alert-audit-backup-east|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-chirpstack-archive-backup-deadman|ihv-cluster-node-review|ihv-mcp-restart|ihv-prometheus-alert-digest|ihv-prometheus-alert-email|ihv-purpleair-sync-restart|ihv-reference-ingest-coordinator|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-wal-archive-receipt-check|ihv-weather-gov-observation-sync|influxdb-backup|influxdb-backup-central|influxdb-backup-south-east|thingsboard-mirror-refresh|influxdb-metadata-snapshot|influxdb-metadata-snapshot-central|influxdb-restore-drill|influxdb-restore-drill-central|influxdb-standby-reconcile|influxdb-snapshot-check-west|influxdb-snapshot-check-central|influxdb-watchdog|jhub-hub-restart|jhub-proxy-restart|map-dagster-artifacts-east|ihv-data-mirror-east|ihv-data-mirror-pacific|map-dagster-run-pod-health|map-postgis-tls-health|cvat-postgres-tls-health|map-stac-api-restart|qdrant-restart|regional-s3-artifacts-central|regional-s3-artifacts-east|thingsboard-native-postgres-backup|map-dagster-restart|qdrant-snapshot-east)"})
                 ),
                 "cronjob", "$1", "owner_name", "(.+)"
               )
@@ -129,107 +129,47 @@ spec:
             description: >-
               The namespace email-delivery bridge has not succeeded in 420 seconds. Central
               Alertmanager and the external Mac Studio monitor own delivery of this alert.
+        # The success window gives each CronJob its allowed last-success age. A CronJob that
+        # has never succeeded gets the same window from its creation time. Name each CronJob
+        # in one line only, and list it in MONITOR_COVERAGE.md with the same age.
+        - record: ihv:cronjob_present:group
+          expr: >-
+            group by (namespace, cronjob)
+            (ihv:cronjob_created_age_seconds:max or ihv:cronjob_last_success_age_seconds:max)
+        - record: ihv:cronjob_success_window_seconds
+          expr: >-
+            ihv:cronjob_present:group{namespace="ihv-cenic", cronjob="cvat-import-worker-autoscaler"} * 600
+            or
+            ihv:cronjob_present:group{namespace="ihv-cenic", cronjob=~"(ihv-failed-job-archive|ihv-wal-archive-receipt-check|map-dagster-run-pod-health|map-postgis-tls-health|cvat-postgres-tls-health)"} * 1800
+            or
+            ihv:cronjob_present:group{namespace="nrp-thingsboard", cronjob=~"(influxdb-metadata-snapshot|influxdb-metadata-snapshot-central)"} * 2700
+            or
+            ihv:cronjob_present:group{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(ihv-cephfs-free-space-health|ihv-weather-gov-observation-sync|influxdb-standby-reconcile|influxdb-snapshot-check-west|influxdb-snapshot-check-central|influxdb-watchdog)"} * 10800
+            or
+            ihv:cronjob_present:group{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-digest"} * 36000
+            or
+            ihv:cronjob_present:group{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|cvat-backend-backup-west|cvat-backend-backup-central|cvat-backend-backup-east|cvat-coordinated-backup-east|influxdb-backup|influxdb-backup-central|influxdb-backup-south-east|thingsboard-mirror-refresh|thingsboard-native-postgres-backup|jhub-proxy-restart|map-dagster-artifacts-east|ihv-data-mirror-east|ihv-data-mirror-pacific|regional-s3-artifacts-central|regional-s3-artifacts-east|qdrant-snapshot-east)"} * 108000
+            or
+            ihv:cronjob_present:group{namespace="ihv-cenic", cronjob=~"(ihv-reference-ingest-coordinator|ihv-sort-unsorted-nightly)"} * 144000
+            or
+            ihv:cronjob_present:group{namespace="ihv-cenic", cronjob="ihv-s3-to-cephfs-nightly"} * 180000
+            or
+            ihv:cronjob_present:group{namespace="ihv-cenic", cronjob=~"(cephfs-webdav-restart|dagster-webdav-restart|ihv-mcp-restart|ihv-purpleair-sync-restart|jhub-hub-restart|map-dagster-restart|map-stac-api-restart|qdrant-restart)"} * 216000
+            or
+            ihv:cronjob_present:group{namespace="nrp-thingsboard", cronjob=~"(influxdb-restore-drill|influxdb-restore-drill-central|ihv-cluster-node-review)"} * 691200
         - alert: IHVCronJobLastSuccessStale
           expr: >-
             (
-              (
-                ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="cvat-import-worker-autoscaler"} > 600
-                or
-                (
-                  ihv:cronjob_created_age_seconds:max{namespace="ihv-cenic", cronjob="cvat-import-worker-autoscaler"} > 600
-                  unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="cvat-import-worker-autoscaler"}
-                )
-              )
+              ihv:cronjob_last_success_age_seconds:max
+              > on (namespace, cronjob)
+              ihv:cronjob_success_window_seconds
               or
               (
-                ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-failed-job-archive|ihv-wal-archive-receipt-check|map-dagster-run-pod-health|map-postgis-tls-health|cvat-postgres-tls-health)"} > 1800
-                or
-                (
-                  ihv:cronjob_created_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-failed-job-archive|ihv-wal-archive-receipt-check|map-dagster-run-pod-health|map-postgis-tls-health|cvat-postgres-tls-health)"} > 1800
-                  unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-failed-job-archive|ihv-wal-archive-receipt-check|map-dagster-run-pod-health|map-postgis-tls-health|cvat-postgres-tls-health)"}
-                )
-              )
-              or
-              (
-                ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob=~"influxdb-metadata-snapshot(-central)?"} > 2700
-                or
-                (
-                  ihv:cronjob_created_age_seconds:max{namespace="nrp-thingsboard", cronjob=~"influxdb-metadata-snapshot(-central)?"} > 2700
-                  unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob=~"influxdb-metadata-snapshot(-central)?"}
-                )
-              )
-              or
-              (
-                ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(ihv-cephfs-free-space-health|ihv-weather-gov-observation-sync|influxdb-standby-reconcile|influxdb-snapshot-check-west|influxdb-snapshot-check-central|influxdb-watchdog)"} > 10800
-                or
-                (
-                  ihv:cronjob_created_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(ihv-cephfs-free-space-health|ihv-weather-gov-observation-sync|influxdb-standby-reconcile|influxdb-snapshot-check-west|influxdb-snapshot-check-central|influxdb-watchdog)"} > 10800
-                  unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(ihv-cephfs-free-space-health|ihv-weather-gov-observation-sync|influxdb-standby-reconcile|influxdb-snapshot-check-west|influxdb-snapshot-check-central|influxdb-watchdog)"}
-                )
-              )
-              or
-              (
-                ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-digest"} > 36000
-                or
-                (
-                  ihv:cronjob_created_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-digest"} > 36000
-                  unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-digest"}
-                )
-              )
-              or
-              (
-                ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|cvat-backend-backup-west|cvat-backend-backup-central|cvat-backend-backup-east|cvat-coordinated-backup-east|influxdb-backup|influxdb-backup-central|influxdb-backup-south-east|thingsboard-mirror-refresh|thingsboard-native-postgres-backup|jhub-proxy-restart|map-dagster-artifacts-east|ihv-data-mirror-east|ihv-data-mirror-pacific|regional-s3-artifacts-central|regional-s3-artifacts-east)"} > 108000
-                or
-                (
-                  ihv:cronjob_created_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|cvat-backend-backup-west|cvat-backend-backup-central|cvat-backend-backup-east|cvat-coordinated-backup-east|influxdb-backup|influxdb-backup-central|influxdb-backup-south-east|thingsboard-mirror-refresh|thingsboard-native-postgres-backup|jhub-proxy-restart|map-dagster-artifacts-east|ihv-data-mirror-east|ihv-data-mirror-pacific|regional-s3-artifacts-central|regional-s3-artifacts-east)"} > 108000
-                  unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|cvat-backend-backup-west|cvat-backend-backup-central|cvat-backend-backup-east|cvat-coordinated-backup-east|influxdb-backup|influxdb-backup-central|influxdb-backup-south-east|thingsboard-mirror-refresh|thingsboard-native-postgres-backup|jhub-proxy-restart|map-dagster-artifacts-east|ihv-data-mirror-east|ihv-data-mirror-pacific|regional-s3-artifacts-central|regional-s3-artifacts-east)"}
-                )
-              )
-              or
-              (
-                ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-reference-ingest-coordinator|ihv-sort-unsorted-nightly)"} > 144000
-                or
-                (
-                  ihv:cronjob_created_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-reference-ingest-coordinator|ihv-sort-unsorted-nightly)"} > 144000
-                  unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(ihv-reference-ingest-coordinator|ihv-sort-unsorted-nightly)"}
-                )
-              )
-              or
-              (
-                ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="ihv-s3-to-cephfs-nightly"} > 180000
-                or
-                (
-                  ihv:cronjob_created_age_seconds:max{namespace="ihv-cenic", cronjob="ihv-s3-to-cephfs-nightly"} > 180000
-                  unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob="ihv-s3-to-cephfs-nightly"}
-                )
-              )
-              or
-              (
-                ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(cephfs-webdav-restart|dagster-webdav-restart|ihv-mcp-restart|ihv-purpleair-sync-restart|jhub-hub-restart|map-dagster-restart|map-stac-api-restart|qdrant-restart)"} > 216000
-                or
-                (
-                  ihv:cronjob_created_age_seconds:max{namespace="ihv-cenic", cronjob=~"(cephfs-webdav-restart|dagster-webdav-restart|ihv-mcp-restart|ihv-purpleair-sync-restart|jhub-hub-restart|map-dagster-restart|map-stac-api-restart|qdrant-restart)"} > 216000
-                  unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace="ihv-cenic", cronjob=~"(cephfs-webdav-restart|dagster-webdav-restart|ihv-mcp-restart|ihv-purpleair-sync-restart|jhub-hub-restart|map-dagster-restart|map-stac-api-restart|qdrant-restart)"}
-                )
-              )
-              or
-              (
-                ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob=~"(influxdb-restore-drill|influxdb-restore-drill-central|ihv-cluster-node-review)"} > 691200
-                or
-                (
-                  ihv:cronjob_created_age_seconds:max{namespace="nrp-thingsboard", cronjob=~"(influxdb-restore-drill|influxdb-restore-drill-central|ihv-cluster-node-review)"} > 691200
-                  unless on (namespace, cronjob)
-                  ihv:cronjob_last_success_age_seconds:max{namespace="nrp-thingsboard", cronjob=~"(influxdb-restore-drill|influxdb-restore-drill-central|ihv-cluster-node-review)"}
-                )
+                ihv:cronjob_created_age_seconds:max
+                > on (namespace, cronjob)
+                ihv:cronjob_success_window_seconds
+                unless on (namespace, cronjob)
+                ihv:cronjob_last_success_age_seconds:max
               )
             )
             unless on (namespace, cronjob)
@@ -292,7 +232,7 @@ spec:
                   )
                   * on (namespace, job_name) group_left (owner_name)
                   max by (namespace, job_name, owner_name)
-                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(ihv-failed-job-archive|chirpstack-archive-backup-east|direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|cvat-backend-backup-west|cvat-backend-backup-central|cvat-backend-backup-east|cvat-coordinated-backup-east|cvat-import-worker-autoscaler|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-chirpstack-archive-backup-deadman|ihv-cluster-node-review|ihv-prometheus-alert-digest|ihv-reference-ingest-coordinator|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-wal-archive-receipt-check|ihv-weather-gov-observation-sync|influxdb-backup-south-east|thingsboard-mirror-refresh|map-dagster-artifacts-east|ihv-data-mirror-east|ihv-data-mirror-pacific|map-dagster-run-pod-health|regional-s3-artifacts-central|regional-s3-artifacts-east|thingsboard-native-postgres-backup)"})
+                  (kube_job_owner{namespace=~"(ihv-cenic|nrp-thingsboard)", owner_is_controller="true", owner_kind="CronJob", owner_name=~"(ihv-failed-job-archive|chirpstack-archive-backup-east|direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|cvat-backend-backup-west|cvat-backend-backup-central|cvat-backend-backup-east|cvat-coordinated-backup-east|cvat-import-worker-autoscaler|ihv-cephfs-free-space-health|ihv-chirpstack-archive-deadman|ihv-chirpstack-archive-backup-deadman|ihv-cluster-node-review|ihv-prometheus-alert-digest|ihv-reference-ingest-coordinator|ihv-reference-ingest-nightly|ihv-s3-to-cephfs-nightly|ihv-sort-unsorted-nightly|ihv-wal-archive-receipt-check|ihv-weather-gov-observation-sync|influxdb-backup-south-east|thingsboard-mirror-refresh|map-dagster-artifacts-east|ihv-data-mirror-east|ihv-data-mirror-pacific|map-dagster-run-pod-health|regional-s3-artifacts-central|regional-s3-artifacts-east|thingsboard-native-postgres-backup|qdrant-snapshot-east)"})
                 ),
                 "cronjob", "$1", "owner_name", "(.+)"
               )

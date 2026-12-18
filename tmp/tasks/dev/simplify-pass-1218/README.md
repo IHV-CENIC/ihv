@@ -30,10 +30,8 @@ the decision it needs.
 1. [x] One owner for the digest checks in tests (slice 1). About 30 tests checked an image
    digest in their own way, from before `assert_pinned` existed. No image stages tests, so the
    December 15 blocker of the one-owner candidate does not apply to them.
-2. [ ] One table for the monitored CronJobs. `k8s/monitoring/ihv-cronjob-alerts.yaml` writes
-   each name 3 to 5 times in its regexes, and the inventory test, `MONITOR_COVERAGE.md`, and the
-   failure-logging lists name them again. The removal of two CronJobs on December 18 changed 24
-   files.
+2. [x] One list for the monitored CronJobs (slice 2). The stale rule wrote each name 3 times,
+   once per branch, and the inventory test kept a fourth list by hand.
 3. [ ] Node exclusions of the semantic launcher from the registry.
    `vision/semantic_launcher/jobs.py` writes the `sam3-gpu` hosts itself, so the registry is not
    the only source of node exclusions, and the drift report cannot see a runtime Job.
@@ -85,6 +83,26 @@ the decision it needs.
   probe that changed the NodeODM image to a tag failed its converted test. A probe that changed
   the image of a manifest with a removed check failed the global rule. The same 423 tests passed
   before and after, and 750 image pin, push pipeline, and ODM tests passed.
+
+- Slice 2: the recording rule `ihv:cronjob_success_window_seconds` now names each CronJob once,
+  with its window, and `IHVCronJobLastSuccessStale` compares each age with that window. The
+  windows rest on `ihv:cronjob_present:group`, which has a series for a CronJob with a creation
+  time or a last success, as the old branches did. Two rules that record one name fail the
+  `promtool` lint, so the windows are one rule joined with `or`. The coverage table is now the
+  checked list: a test requires the same CronJobs and windows in the table and the rule, and the
+  hand list of 50 names is gone. That test found 3 gaps. `map-dagster-restart` was missing from
+  the run-failed rule, which the table says covers every CronJob except the failed-Job sweeper.
+  The table had no rows for the two data mirrors and the three alert-audit backups, which
+  `IHVAlertAuditBackupStale` watches. A compare with the 57 live CronJobs found one more:
+  `qdrant-snapshot-east` runs daily and no rule watched it. It now has a 30-hour window and the
+  run-failed and near-deadline rules. A `promtool` replay gave each of the 47 old windows an age
+  60 seconds past it and 60 seconds inside it: all 47 fired and none fired early. Four probes
+  failed the new test: a dropped table row, a changed age, a dropped run-failed name, and one
+  CronJob in two windows. The 475 monitoring tests passed before and after. Neither newly
+  watched CronJob had a failed Job, and both last successes were inside their windows. We
+  applied the rule at 17:21:32 UTC. At 17:22, Prometheus held 48 window series, the group
+  rules were healthy with no error, and no stale or run-failed alert fired. Of the 57 live
+  CronJobs, the 9 without a window are the 4 with dedicated rules, the 3 alert-audit backups with `IHVAlertAuditBackupStale`, `ihv-reference-ingest-nightly` with run-failed and near-deadline rules only, and the suspended one-off ODM CronJob.
 
 ## Images and Mac bundles with changed code
 

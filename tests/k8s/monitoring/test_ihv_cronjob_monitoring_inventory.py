@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 import yaml
 
 from tests.support.cronjob_monitoring_test_support import (
-    MANIFEST,
     ROOT,
     _alert_rules,
     _rule,
+    cronjob_windows,
+    selected_cronjobs,
 )
 from tests.support.k8s_manifest_support import (
     manifest_documents,
@@ -24,58 +27,26 @@ COVERAGE = ROOT / "k8s/monitoring/MONITOR_COVERAGE.md"
 RECONCILER = ROOT / "k8s/monitoring/reconcile_thingsboard_influxdb_alerts.sh"
 
 
-EXPECTED_CRONJOBS = {
-    "chirpstack-archive-backup-east",
-    "cephfs-webdav-restart",
-    "cvat-import-worker-autoscaler",
-    "cvat-backend-backup-west",
-    "cvat-backend-backup-central",
-    "cvat-backend-backup-east",
-    "cvat-coordinated-backup-east",
-    "cvat-postgres-tls-health",
-    "dagster-webdav-restart",
-    "direct-odm-state-backup-s3",
-    "direct-odm-state-backup-pacific",
-    "direct-odm-state-backup-east",
-    "ihv-cephfs-free-space-health",
-    "ihv-failed-job-archive",
-    "ihv-chirpstack-archive-deadman",
-    "ihv-chirpstack-archive-backup-deadman",
-    "ihv-mcp-restart",
-    "ihv-prometheus-alert-digest",
-    "ihv-prometheus-alert-email",
-    "ihv-purpleair-sync-restart",
-    "ihv-reference-ingest-coordinator",
-    "ihv-reference-ingest-nightly",
-    "ihv-s3-to-cephfs-nightly",
-    "ihv-sort-unsorted-nightly",
-    "ihv-weather-gov-observation-sync",
-    "ihv-wal-archive-receipt-check",
-    "influxdb-backup",
-    "influxdb-backup-central",
-    "influxdb-backup-south-east",
-    "influxdb-metadata-snapshot",
-    "influxdb-metadata-snapshot-central",
-    "influxdb-restore-drill",
-    "influxdb-restore-drill-central",
-    "influxdb-snapshot-check-west",
-    "influxdb-snapshot-check-central",
-    "ihv-cluster-node-review",
-    "influxdb-standby-reconcile",
-    "influxdb-watchdog",
-    "jhub-hub-restart",
-    "jhub-proxy-restart",
-    "map-dagster-artifacts-east",
-    "map-dagster-restart",
-    "map-dagster-run-pod-health",
-    "map-postgis-tls-health",
-    "map-stac-api-restart",
-    "qdrant-restart",
-    "regional-s3-artifacts-central",
-    "regional-s3-artifacts-east",
-    "thingsboard-native-postgres-backup",
-    "thingsboard-mirror-refresh",
-}
+# These alerts watch one CronJob each, in place of a window of the shared stale rule.
+DEDICATED_ALERTS = (
+    "IHVChirpStackArchiveDeadmanStale",
+    "IHVChirpStackArchiveBackupStale",
+    "IHVChirpStackArchiveEastCopyStale",
+    "IHVPrometheusAlertEmailStale",
+)
+_AGE = re.compile(r"(\d+) (second|minute|hour|day)s")
+_UNIT_SECONDS = {"second": 1, "minute": 60, "hour": 3600, "day": 86400}
+
+
+def _coverage_ages() -> dict[str, str]:
+    """Return the maximum last-success age cell of each row of the CronJob coverage table."""
+    section = COVERAGE.read_text(encoding="utf-8").split("## Kubernetes CronJobs", 1)[1]
+    ages = {}
+    for line in section.split("\n## ", 1)[0].splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) == 5 and cells[1].startswith("`"):
+            ages[cells[1].strip("`")] = cells[3]
+    return ages
 
 
 def test_cronjob_rule_is_selected_and_reconciled() -> None:
@@ -109,14 +80,34 @@ def test_every_alert_has_owned_routing_and_runbook_labels() -> None:
         assert rule["annotations"]["description"]
 
 
-def test_rule_inventory_covers_every_live_ihv_cronjob() -> None:
-    """Cover every live IHV CronJob in both the rule manifest and the coverage document."""
+def test_coverage_table_lists_each_watched_cronjob_with_its_rule_window() -> None:
+    """Keep the coverage table and the rule on the same CronJobs and windows.
 
-    source = MANIFEST.read_text(encoding="utf-8")
-    coverage = COVERAGE.read_text(encoding="utf-8")
-    for cronjob in EXPECTED_CRONJOBS:
-        assert cronjob in source
-        assert f"`{cronjob}`" in coverage
+    A plain age in the table is the success window of the shared stale rule. A dedicated rule
+    or ``None`` means that the shared rule has no window. The run-failed rule watches each
+    listed CronJob except the failed-Job sweeper, because its next run archives a failed run.
+    """
+    ages = _coverage_ages()
+    windows = cronjob_windows()
+    rules = {
+        rule.get("record") or rule["alert"]: rule["expr"]
+        for rule in _rule()["spec"]["groups"][0]["rules"]
+    }
+    failed = selected_cronjobs(
+        rules["ihv:cronjob_last_failed_start_time_seconds:max"], "owner_name"
+    )
+    deadline = selected_cronjobs(rules["IHVCronJobRunNearDeadline"], "owner_name")
+    dedicated = {
+        name for alert in DEDICATED_ALERTS for name in selected_cronjobs(rules[alert])
+    }
+
+    assert set(ages) == set(windows) | set(failed) | set(deadline) | dedicated
+    for name, age in ages.items():
+        plain = _AGE.fullmatch(age)
+        window = int(plain[1]) * _UNIT_SECONDS[plain[2]] if plain else None
+        assert windows.get(name) == window, (name, age)
+    assert sorted(failed) == sorted(set(ages) - {"ihv-failed-job-archive"})
+    assert len(deadline) == len(set(deadline))
 
 
 def test_bridge_and_deadman_freshness_are_independent_critical_rules() -> None:
@@ -172,7 +163,7 @@ def test_regional_backup_alerts_cover_failure_staleness_and_deadline(cronjob: st
     stale = alerts["IHVCronJobLastSuccessStale"]["expr"]
     deadline = alerts["IHVCronJobRunNearDeadline"]["expr"]
     assert cronjob in last_failure["expr"]
-    assert stale.count(cronjob) == 3
+    assert cronjob_windows()[cronjob] == 30 * 3600
     assert "kube_cronjob_spec_suspend" in stale
     assert cronjob in deadline
 
@@ -190,7 +181,7 @@ def test_dagster_east_copy_alerts_cover_failure_freshness_and_deadline() -> None
     name = "map-dagster-artifacts-east"
     assert name in failure["expr"]
     assert name in alerts["IHVCronJobRunNearDeadline"]["expr"]
-    assert alerts["IHVCronJobLastSuccessStale"]["expr"].count(name) == 3
+    assert cronjob_windows()[name] == 30 * 3600
 
 
 def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> None:
