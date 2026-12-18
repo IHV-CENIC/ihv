@@ -2,6 +2,9 @@
 
 ## 2026-12-18
 
+- The nightly pre-upload reconciler on the Mac Studio no longer moves its own quarantine
+  copies. Its first run on the fix, at 10:00 UTC, kept both files in place.
+  [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)
 - The live drift report of the weekly node review is stricter. Each Role rule of the review
   names the consumers that it may read, and `make cluster-nodes-sync` writes the names from the
   index. When one read fails, the report reads the other consumers and lists the failed one
