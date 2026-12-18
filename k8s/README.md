@@ -322,9 +322,10 @@ python3 -m k8s.dev.gitlab_registry_diagnose \
 
 The diagnosis command composes two transport owners. The `k8s.images.gitlab_registry` module
 sends the unauthenticated Registry v2 HEAD probe. The `gitlab_registry_v4_client` module owns
-quoted project/repository/tag URLs and private-token metadata lookup. The command owns the
-arguments, the GitLab Bearer challenge classification, operator guidance, and the combined
-line-oriented summary.
+quoted project/repository/tag URLs and private-token metadata lookup. Its `v4_get` returns the
+status and body of an HTTP error too, and `check_registry_access` reads the API through it. The
+command owns the arguments, the GitLab Bearer challenge classification, operator guidance, and
+the combined line-oriented summary.
 
 Use
 `python3 -m k8s.dev.gitlab_registry_v2_probe --registry-repo <group>/<repo>/<image> --tag <tag>`

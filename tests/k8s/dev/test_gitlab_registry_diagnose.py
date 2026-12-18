@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from email.message import Message
+from io import BytesIO
+from urllib.error import HTTPError
+
 import pytest
 
 from k8s.dev import gitlab_registry_diagnose as diagnose
@@ -113,20 +117,20 @@ def test_v4_registry_lookup_resolves_project_repository_and_tag(
     tag = {"name": "release/candidate", "digest": "sha256:abc"}
     responses = iter(
         [
-            (200, {}, project),
-            (200, {}, [{"id": 7, "path": "group/project/other"}, repository]),
-            (200, {}, tag),
+            (200, project),
+            (200, [{"id": 7, "path": "group/project/other"}, repository]),
+            (200, tag),
         ]
     )
-    calls: list[tuple[str, dict[str, str]]] = []
+    calls: list[tuple[str, str]] = []
 
-    def _get(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], object]:
+    def _get(url: str, token: str) -> tuple[int, object]:
         """Return the next deterministic API response and record its request."""
 
-        calls.append((url, headers))
+        calls.append((url, token))
         return next(responses)
 
-    monkeypatch.setattr(v4, "http_get_json", _get)
+    monkeypatch.setattr(v4, "v4_get", _get)
 
     result = v4.lookup_v4_registry_tag(
         api_base,
@@ -138,17 +142,53 @@ def test_v4_registry_lookup_resolves_project_repository_and_tag(
 
     assert result == (project, repository, tag)
     assert calls == [
-        (
-            "https://gitlab.example/api/v4/projects/group%2Fproject",
-            {"PRIVATE-TOKEN": "private-token"},
-        ),
-        (
-            "https://gitlab.example/api/v4/projects/17/registry/repositories",
-            {"PRIVATE-TOKEN": "private-token"},
-        ),
+        ("https://gitlab.example/api/v4/projects/group%2Fproject", "private-token"),
+        ("https://gitlab.example/api/v4/projects/17/registry/repositories", "private-token"),
         (
             "https://gitlab.example/api/v4/projects/17/registry/repositories/8/"
             "tags/release%2Fcandidate",
-            {"PRIVATE-TOKEN": "private-token"},
+            "private-token",
         ),
     ]
+
+
+def test_v4_get_returns_the_status_and_message_of_an_http_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Return GitLab's error body with its status, and send the token in its header."""
+
+    sent = []
+
+    def urlopen(request, timeout):
+        sent.append(request.get_header("Private-token"))
+        raise HTTPError(
+            request.full_url, 404, "Not Found", Message(), BytesIO(b'{"message": "404"}')
+        )
+
+    monkeypatch.setattr(v4.urllib.request, "urlopen", urlopen)
+
+    assert v4.v4_get("https://gitlab.example/api/v4/projects/1", "token") == (
+        404,
+        {"message": "404"},
+    )
+    assert sent == ["token"]
+
+
+def test_v4_registry_lookup_stops_at_a_failed_project_lookup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Raise one error with the status, before any repository or tag request."""
+
+    calls = []
+
+    def _get(url: str, token: str) -> tuple[int, object]:
+        calls.append(url)
+        return 404, {"message": "404 Project Not Found"}
+
+    monkeypatch.setattr(v4, "v4_get", _get)
+
+    with pytest.raises(RuntimeError, match="status 404"):
+        v4.lookup_v4_registry_tag(
+            "https://gitlab.example/api/v4", "group/project", "image", "tag", "token"
+        )
+    assert len(calls) == 1

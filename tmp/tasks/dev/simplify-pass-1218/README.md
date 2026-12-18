@@ -101,8 +101,8 @@ the decision it needs.
 24. [x] One owner for the events of a failed Job (slice 10). The sweeper and the alert-driven
         archive each wrote the events of a Job bundle, and only the sweeper kept the events of
         deleted Pods.
-25. [ ] One GitLab API v4 client in `k8s/dev/`. `check_registry_access.py` and
-        `gitlab_registry_v4_client.py` make the same project and repository calls with two GET
+25. [x] One GitLab API v4 GET in `k8s/dev/` (slice 11). `check_registry_access.py` and
+        `gitlab_registry_v4_client.py` made the same project and repository calls with two GET
         helpers.
 26. [ ] kubectl calls that bypass `common/io/kubectl.py`, such as
         `sensors/thingsboard/upgrade_backup/kubernetes_io.py`.
@@ -313,3 +313,16 @@ the decision it needs.
   probe that kept only UID matches failed it. The import contract of the capture module now
   names its three new public functions. The failure logging and monitoring tests went from 690
   to 691. The failure-runtime image takes the change at its next build.
+
+- Slice 11: `check_registry_access.py` had its own GET, which returned the body of an HTTP
+  error, and its own URLs with the old project path `ihv-cenic/ihv`. GitLab still redirects
+  that path to project 6066, `ihv-cenic1/ihv`. `gitlab_registry_v4_client.py` had another GET,
+  which raised on an HTTP error, so its three status checks could never run. One `v4_get` now
+  returns the status and the decoded body for both cases, and both tools use it with the
+  client's URL builders. The repository URL builder takes a project ID or a path. The access
+  probe prints an error body as JSON, and it uses the canonical project path.
+
+  Two new tests give `v4_get` an HTTP error and the lookup a failed project read. A probe of
+  each failed its test. The registry tool and entrypoint tests went from 50 to 53. The access
+  probe read project 6066 and 20 registry repositories live. No image or Mac bundle stages
+  these tools.

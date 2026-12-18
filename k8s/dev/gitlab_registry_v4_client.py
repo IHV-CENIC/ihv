@@ -1,9 +1,14 @@
-"""Read project, repository, and tag metadata through the GitLab API v4."""
+"""Read project, repository, and tag metadata through the GitLab API v4.
+
+``check_registry_access`` and ``gitlab_registry_diagnose`` both read the API through
+:func:`v4_get`, so each sees an HTTP error's status and GitLab's message the same way.
+"""
 
 from __future__ import annotations
 
 import json
 from typing import Any, cast
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -22,18 +27,20 @@ def build_v4_project_url(api_base: str, project_path: str) -> str:
     return f"{api_base.rstrip('/')}/projects/{urllib.parse.quote(project_path, safe='')}"
 
 
-def build_v4_registry_repositories_url(api_base: str, project_id: int) -> str:
+def build_v4_registry_repositories_url(api_base: str, project: int | str) -> str:
     """Build the API v4 registry repository listing URL for a project.
 
     Args:
         api_base: Base GitLab API v4 URL.
-        project_id: Numeric GitLab project identifier.
+        project: Numeric GitLab project identifier, or its path-with-namespace.
 
     Returns:
         The fully qualified repository-listing URL.
     """
 
-    return f"{api_base.rstrip('/')}/projects/{project_id}/registry/repositories"
+    if isinstance(project, str):
+        return f"{build_v4_project_url(api_base, project)}/registry/repositories"
+    return f"{api_base.rstrip('/')}/projects/{project}/registry/repositories"
 
 
 def build_v4_registry_tag_url(
@@ -61,25 +68,33 @@ def build_v4_registry_tag_url(
     )
 
 
-def http_get_json(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], Any]:
-    """Fetch JSON from a URL and return its status, headers, and payload.
+def v4_get(url: str, token: str) -> tuple[int, Any]:
+    """GET one API v4 URL with a private token, and return its status and body.
+
+    An HTTP error returns its status and body too, so a caller can show GitLab's message.
 
     Args:
-        url: Fully qualified HTTP endpoint.
-        headers: Request headers to send, typically including ``PRIVATE-TOKEN``.
+        url: Fully qualified GitLab API URL.
+        token: Private token for the ``PRIVATE-TOKEN`` header.
 
     Returns:
-        A tuple of ``(status, headers, payload)`` for the decoded JSON response.
+        The status and the decoded JSON body, or the body text when it is not JSON.
 
     Raises:
-        json.JSONDecodeError: If the response is not valid JSON.
-        urllib.error.URLError: If the request fails.
+        urllib.error.URLError: If the request cannot reach GitLab at all.
     """
 
-    request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request, timeout=30) as response:
-        payload = json.loads(response.read().decode())
-        return response.status, dict(response.headers.items()), payload
+    request = urllib.request.Request(url, headers={"PRIVATE-TOKEN": token})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            status, body = response.status, response.read().decode()
+    except urllib.error.HTTPError as error:
+        with error:
+            status, body = error.code, error.read().decode()
+    try:
+        return status, json.loads(body)
+    except json.JSONDecodeError:
+        return status, body
 
 
 def lookup_v4_registry_tag(
@@ -103,21 +118,19 @@ def lookup_v4_registry_tag(
 
     Raises:
         RuntimeError: If any project, repository, or tag lookup fails.
+        urllib.error.URLError: If a request cannot reach GitLab at all.
     """
 
-    request_headers = {"PRIVATE-TOKEN": private_token}
-    project_status, _, project_payload = http_get_json(
-        build_v4_project_url(api_base, project_path),
-        request_headers,
+    project_status, project_payload = v4_get(
+        build_v4_project_url(api_base, project_path), private_token
     )
     if project_status != 200:
         raise RuntimeError(f"Project lookup failed with status {project_status}")
 
     project = cast(dict[str, Any], project_payload)
     project_id = int(str(project["id"]))
-    repos_status, _, repositories_payload = http_get_json(
-        build_v4_registry_repositories_url(api_base, project_id),
-        request_headers,
+    repos_status, repositories_payload = v4_get(
+        build_v4_registry_repositories_url(api_base, project_id), private_token
     )
     if repos_status != 200:
         raise RuntimeError(f"Repository lookup failed with status {repos_status}")
@@ -136,9 +149,8 @@ def lookup_v4_registry_tag(
         raise RuntimeError(f"No registry repository matched {repository_path}")
 
     repository_id = int(str(matched_repository["id"]))
-    tag_status, _, tag_payload = http_get_json(
-        build_v4_registry_tag_url(api_base, project_id, repository_id, tag),
-        request_headers,
+    tag_status, tag_payload = v4_get(
+        build_v4_registry_tag_url(api_base, project_id, repository_id, tag), private_token
     )
     if tag_status != 200:
         raise RuntimeError(f"Registry tag lookup failed with status {tag_status}")
@@ -151,6 +163,6 @@ __all__ = [
     "build_v4_project_url",
     "build_v4_registry_repositories_url",
     "build_v4_registry_tag_url",
-    "http_get_json",
     "lookup_v4_registry_tag",
+    "v4_get",
 ]

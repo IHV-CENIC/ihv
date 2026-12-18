@@ -24,6 +24,10 @@
   about equal requests, and broker 0's busy Intel SMT node makes each one cost more CPU. A
   stall of broker 0 started KRaft elections at 12:02 UTC. A move to another node waits for a
   coordinated ThingsBoard window. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md)
+- The two GitLab registry tools in `k8s/dev/` read the API v4 through one GET, which returns
+  GitLab's message for an HTTP error. Before, the tag lookup raised on an error before its own
+  status checks could run. The access probe uses the canonical project path `ihv-cenic1/ihv`.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - A failure bundle from an alert now keeps the events of Pods that NRP already deleted, as the
   failed-Job sweeper does. Both write `events.json` through one owner in
   `k8s/failure_logging/k8s_failure_capture.py`. Before, the alert capture asked for events by
