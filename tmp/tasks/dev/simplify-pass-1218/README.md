@@ -108,8 +108,9 @@ the decision it needs.
         that run with the repository on the path now use the owner. The diagnostic records
         under `*/diagnostics/` and `security/operations/`, the scripts that run by path, and
         the SAM3 trial script keep their own calls.
-27. [ ] Merge the three shallow CVAT shim support modules, and the twin `app.py` of the SAM3
-        and YOLO26 shims.
+27. [x] Merge the three shallow CVAT shim support modules, and the twin `app.py` of the SAM3
+        and YOLO26 shims (slice 13). The two `app.py` files stay as the image entry points, and
+        each now gives only its model key, title, and function.
 28. [ ] `notebooks/README.md` lists two notebooks at the folder root, but they are in
         `workflows/`. `notebooks/k8s/notebook-cephfs-pvc.yaml` is a byte copy of the `storage/`
         manifest that nothing names. Its delete waits for our OK.
@@ -255,6 +256,7 @@ the decision it needs.
 | 9     | Public sensor API                             | Docstring only, in `public_readings.py`.                           |
 | 10    | `ihv-failure-runtime`                         | The alert capture writes `events.json` through `write_job_events`. |
 | 12    | Dagster                                       | Docstring only, in `common/io/kubectl.py`.                         |
+| 13    | `sam3-shim`, `cvat-yolo26-shim`               | Both copy `cvat_shim.py` in place of three modules.                |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -359,3 +361,22 @@ the decision it needs.
   The slice 12 baseline also found a slice 10 fault: `write_job_events` wrote JSON directly,
   and the JSON writer contract in `tests/common` failed. Commit 49ae2968d moved it to
   `write_json`.
+
+- Slice 13: the two direct CVAT model shims, SAM3 and YOLO26, used three shared modules:
+  `cvat_shim_contracts.py` (60 lines of types), `cvat_shim_http.py` (the app), and
+  `cvat_shim_support.py` (the protocol helpers). An August change split them, but both images
+  copied all three and no other code used them. They are now one module, `cvat_shim.py`, of 366
+  lines. `cvat_shim_routes.py` stays apart, because the serverless gateway also uses it.
+
+  The app settings had seven fields and a nested version class. Five of the values came from
+  the model key in the same way, for example `SAM3_LOAD_ON_STARTUP`, logger `sam3_shim`, and
+  version prefix `SAM3_SHIM` with label `sam3-shim`. The settings now take the key, the title,
+  and the two function callbacks, and the module makes the five names from the key. The live
+  names and the log text stay the same, because the failure label was already the key in both
+  shims.
+
+  The HTTP and support test files are now `test_cvat_shim.py`. Tests now read the default
+  version label of both deployed apps, a version from the environment, and the logger name and
+  message of a failed invocation. Four probes, one for each derived name, each failed a test.
+  The vision and image tests stayed at 525. Neither shim runs now, so both images take the
+  change at their next build.

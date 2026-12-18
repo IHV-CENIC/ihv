@@ -7,11 +7,11 @@ import threading
 from collections.abc import Callable, Mapping
 from typing import Any, Protocol
 
-from vision.cvat.cvat_shim_support import (
+from vision.cvat.cvat_shim import (
     backend_factory_from_environment as _backend_factory_from_environment,
 )
-from vision.cvat.cvat_shim_support import decode_cvat_image as _decode_image
-from vision.cvat.cvat_shim_support import model_output_array as _model_output_array
+from vision.cvat.cvat_shim import decode_cvat_image as _decode_image
+from vision.cvat.cvat_shim import model_output_array as _model_output_array
 from vision.sam3_shim.cvat import normalize_first_box, normalize_points, shape_from_mask
 
 

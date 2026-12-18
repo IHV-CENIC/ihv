@@ -1,25 +1,59 @@
-"""Shared CVAT/Nuclio protocol primitives for direct model-service shims.
+"""Run one direct CVAT model shim: its settings, its HTTP app, and the CVAT protocol helpers.
 
-SAM3 and YOLO26 own their model-specific labels, annotations, and environment settings. This
-module owns backend selection plus the invariant dashboard document, request-image decoding,
-model-output array normalization, and full-image mask-RLE shapes that both deployed shims must
-expose to CVAT.
+SAM3 and YOLO26 each supply a model key, a title, their dashboard function, and an inference
+backend. This module derives the environment names of the model from its key, and it builds the
+app over the shared routes of ``cvat_shim_routes``, which the serverless gateway also uses. It
+also owns the invariant dashboard document, request-image decoding, model-output arrays, and
+full-image mask RLE that both shims expose to CVAT.
 """
 
 from __future__ import annotations
 
 import base64
-import io
-import os
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+import io
+import logging
+import os
 import sys
-from typing import Any, TypeVar
+from typing import Any, Protocol, TypeVar
 
-import vision.cvat.cvat_shim_contracts as _contracts
+from fastapi import FastAPI, HTTPException
+
+from vision.cvat.cvat_shim_routes import register_cvat_api_routes
 
 
 _Backend = TypeVar("_Backend")
+
+
+class CvatInvocationBackend(Protocol):
+    """Describe the model-specific operation required by the shared HTTP routes."""
+
+    def invoke(self, payload: Mapping[str, Any]) -> Any:
+        """Return a JSON-serializable CVAT response for one invocation payload."""
+
+
+@dataclass(frozen=True)
+class CvatShimAppSettings:
+    """Supply model-specific values to the invariant CVAT HTTP application.
+
+    The model key names the environment variables and the logger of the model. For the key
+    ``SAM3``, ``SAM3_LOAD_ON_STARTUP=1`` preloads the model at startup. ``SAM3_SHIM_ARCH``,
+    ``SAM3_SHIM_GIT_COMMIT``, and ``SAM3_SHIM_VERSION`` fill the dashboard version, whose
+    default label is ``sam3-shim``. Logger ``sam3_shim`` reports a failed invocation.
+
+    Attributes:
+        model: Upper-case model key, such as ``SAM3`` or ``YOLO26``.
+        title: OpenAPI title for the model-specific service.
+        function_name: Resolve the only dashboard function this service exposes.
+        function_document: Build the dashboard document for discovery or a targeted lookup.
+    """
+
+    model: str
+    title: str
+    function_name: Callable[[], str]
+    function_document: Callable[[str | None], dict[str, Any]]
 
 
 @dataclass(frozen=True)
@@ -123,25 +157,24 @@ def build_cvat_function_document(settings: CvatFunctionDocumentSettings) -> dict
     }
 
 
-def cvat_dashboard_versions(
-    settings: _contracts.CvatDashboardVersionSettings,
-) -> dict[str, Any]:
+def cvat_dashboard_versions(model: str) -> dict[str, Any]:
     """Resolve and build one model's Nuclio dashboard-version document.
 
     Args:
-        settings: Model-specific environment prefix and default build label. The shared owner
-            reads ``<prefix>_ARCH``, ``<prefix>_GIT_COMMIT``, and ``<prefix>_VERSION``.
+        model: Model key. The owner reads ``<model>_SHIM_ARCH``, ``<model>_SHIM_GIT_COMMIT``,
+            and ``<model>_SHIM_VERSION``. The default label is the lower-case key plus
+            ``-shim``.
 
     Returns:
         The dashboard metadata payload with the required Linux platform field.
     """
 
-    prefix = settings.environment_prefix
+    prefix = f"{model}_SHIM"
     return {
         "dashboard": {
             "arch": os.environ.get(f"{prefix}_ARCH", "amd64"),
             "gitCommit": os.environ.get(f"{prefix}_GIT_COMMIT", "local"),
-            "label": os.environ.get(f"{prefix}_VERSION", settings.default_label),
+            "label": os.environ.get(f"{prefix}_VERSION", f"{model.lower()}-shim"),
             "os": "linux",
         }
     }
@@ -227,10 +260,106 @@ def mask_to_cvat_rle(
     return rle
 
 
+class _DirectCvatRouteProvider:
+    """Adapt one direct model shim to the canonical CVAT route contract."""
+
+    def __init__(
+        self,
+        settings: CvatShimAppSettings,
+        backend: CvatInvocationBackend,
+    ) -> None:
+        """Bind one model's settings, backend, and logger.
+
+        Args:
+            settings: Model-specific dashboard identity and failure policy.
+            backend: Ready model-specific invocation backend.
+        """
+
+        self._settings = settings
+        self._backend = backend
+        self._logger = logging.getLogger(f"{settings.model.lower()}_shim")
+
+    def versions(self) -> Mapping[str, Any]:
+        """Return the direct model's environment-derived dashboard version."""
+
+        return cvat_dashboard_versions(self._settings.model)
+
+    def functions(self) -> Mapping[str, dict[str, Any]]:
+        """Return the direct service's single current function document."""
+
+        document = self._settings.function_document(None)
+        return {document["metadata"]["name"]: document}
+
+    def invoke(self, requested_name: str | None, payload: Any) -> Any:
+        """Invoke this model after validating its public function identity.
+
+        Args:
+            requested_name: Function selected by the canonical target-header policy.
+            payload: Parsed JSON request passed unchanged to the model backend.
+
+        Returns:
+            Model-specific JSON-compatible inference response.
+
+        Raises:
+            HTTPException: With status 404 for another function, 400 for invalid model input,
+                or 503 for an unexpected model failure.
+        """
+
+        if requested_name != self._settings.function_name():
+            raise HTTPException(status_code=404, detail="function not found")
+        try:
+            return self._backend.invoke(payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            self._logger.exception("%s invocation failed", self._settings.model)
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+def create_cvat_shim_app(
+    settings: CvatShimAppSettings,
+    *,
+    backend_factory: Callable[[], CvatInvocationBackend],
+    backend: CvatInvocationBackend | None = None,
+) -> FastAPI:
+    """Create one CVAT-compatible model shim without merging model ownership.
+
+    Args:
+        settings: Model key, title, and dashboard function of one model.
+        backend_factory: Construct the model backend when callers do not inject one.
+        backend: Optional ready backend for unit tests or an explicitly composed service.
+
+    Returns:
+        An ASGI application exposing Nuclio versions, function discovery, invocation, and
+        health endpoints.
+    """
+
+    resolved_backend = backend or backend_factory()
+
+    @asynccontextmanager
+    async def model_lifecycle(_: FastAPI) -> AsyncIterator[None]:
+        """Preload only when the model-specific opt-in environment variable requests it."""
+        if os.environ.get(f"{settings.model}_LOAD_ON_STARTUP", "0") == "1":
+            preload = getattr(resolved_backend, "preload", None)
+            if preload is not None:
+                preload()
+        yield
+
+    app = FastAPI(title=settings.title, lifespan=model_lifecycle)
+    register_cvat_api_routes(
+        app,
+        _DirectCvatRouteProvider(settings, resolved_backend),
+    )
+    return app
+
+
 __all__ = [
     "CvatFunctionDocumentSettings",
+    "CvatInvocationBackend",
+    "CvatShimAppSettings",
     "backend_factory_from_environment",
     "build_cvat_function_document",
+    "create_cvat_shim_app",
     "cvat_dashboard_versions",
     "decode_cvat_image",
     "mask_to_cvat_rle",

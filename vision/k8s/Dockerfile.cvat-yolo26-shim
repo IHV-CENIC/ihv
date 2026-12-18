@@ -21,10 +21,8 @@ RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt -c /tmp/constr
 
 COPY common/config/__init__.py /app/common/config/__init__.py
 COPY common/io/file_hashes.py /app/common/io/file_hashes.py
-COPY vision/cvat/cvat_shim_support.py /app/vision/cvat/cvat_shim_support.py
-COPY vision/cvat/cvat_shim_contracts.py /app/vision/cvat/cvat_shim_contracts.py
+COPY vision/cvat/cvat_shim.py /app/vision/cvat/cvat_shim.py
 COPY vision/cvat/cvat_shim_routes.py /app/vision/cvat/cvat_shim_routes.py
-COPY vision/cvat/cvat_shim_http.py /app/vision/cvat/cvat_shim_http.py
 COPY vision/cvat/vineyard_labels.py /app/vision/cvat/vineyard_labels.py
 COPY vision/yolo26_shim /app/vision/yolo26_shim
 RUN touch /app/vision/__init__.py

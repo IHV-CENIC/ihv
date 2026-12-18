@@ -74,7 +74,7 @@ def test_detector_mask_is_cropped_bitmap_for_cvat_converter(
     """CVAT converts detector bitmaps to RLE; returning RLE here corrupts the saved mask."""
     from cvat_sdk.masks import decode_mask
 
-    from vision.cvat.cvat_shim_support import mask_to_cvat_rle
+    from vision.cvat.cvat_shim import mask_to_cvat_rle
 
     monkeypatch.setenv("YOLO26_MODEL_KIND", "semantic")
     expected = [0, 0, 0, 0, 1, 0, 0, 0, 0]
@@ -170,10 +170,7 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
         assert source_list is not None
         return set(Path(source_list).read_text(encoding="utf-8").splitlines())
 
-    shim_modules = {
-        f"vision/cvat/cvat_shim_{name}.py"
-        for name in ("contracts", "http", "routes", "support")
-    }
+    shim_modules = {"vision/cvat/cvat_shim.py", "vision/cvat/cvat_shim_routes.py"}
     assert {
         "vision/yolo26_shim/",
         "common/config/__init__.py",

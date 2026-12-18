@@ -438,19 +438,21 @@ blocked until their checkpoint and model record pass the required checks. CVAT's
 annotation menu lists only ready models.
 
 SAM3 and YOLO26 remain independently deployed model services, but their image contexts both
-carry the shared `yolo.cvat_shim_*` modules. The support module owns the Nuclio dashboard
-document and typed-prefix resolution of dashboard version environment values. It owns the
-normalized environment-driven backend factory and base64-to-RGB request decoding. It owns
-tensor-or-array model-output normalization and full-image mask RLE mechanics.
+carry `vision/cvat/cvat_shim.py` and `vision/cvat/cvat_shim_routes.py`. `cvat_shim.py` owns the
+direct shim: its settings, its app, and the CVAT protocol helpers. Each model app gives its
+model key, title, and dashboard function. The key names the environment variables and the
+logger of the model. For `SAM3`, `SAM3_LOAD_ON_STARTUP=1` preloads the model. `SAM3_SHIM_ARCH`,
+`SAM3_SHIM_GIT_COMMIT`, and `SAM3_SHIM_VERSION` fill the dashboard version, with the default
+label `sam3-shim`. Logger `sam3_shim` reports a failed invocation. The module also owns the
+Nuclio dashboard document, the environment-driven backend factory, base64-to-RGB request
+decoding, tensor-or-array model-output normalization, and full-image mask RLE.
 
-The contracts module owns model, version, and backend shapes. The route module owns the
-complete version, discovery, targeted lookup, invocation-header, and health API. Both direct
-model services and the aggregate gateway use it. The HTTP module adapts direct model backend
-lifecycle, validation, and failure logging to that route contract. The gateway provider retains
-live upstream discovery and routing. It forwards long synchronous model calls in a worker
-thread so health requests stay responsive during inference. The gateway runs two replicas so
-one Pod can leave service without interrupting CVAT's model endpoint. Each model app supplies
-its version environment prefix and default label directly.
+The route module owns the complete version, discovery, targeted lookup, invocation-header, and
+health API. Both direct model services and the aggregate gateway use it. The direct app adapts
+model backend lifecycle, validation, and failure logging to that route contract. The gateway
+provider retains live upstream discovery and routing. It forwards long synchronous model calls
+in a worker thread so health requests stay responsive during inference. The gateway runs two
+replicas so one Pod can leave service without interrupting CVAT's model endpoint.
 
 The model-specific shims continue to own labels, annotations, and score and shape handling.
 They own component policy, handler, and backend implementations. They own the backend

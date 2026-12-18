@@ -112,10 +112,8 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     yolo26_source = Path(yolo26_cvat.__file__).read_text(encoding="utf-8")
     sam3_backend_source = Path(sam3_backends.__file__).read_text(encoding="utf-8")
     yolo26_backend_source = Path(yolo26_backends.__file__).read_text(encoding="utf-8")
-    support = Path("vision/cvat/cvat_shim_support.py").read_text(encoding="utf-8")
-    contracts = Path("vision/cvat/cvat_shim_contracts.py").read_text(encoding="utf-8")
+    shim = Path("vision/cvat/cvat_shim.py").read_text(encoding="utf-8")
     routes = Path("vision/cvat/cvat_shim_routes.py").read_text(encoding="utf-8")
-    http = Path("vision/cvat/cvat_shim_http.py").read_text(encoding="utf-8")
     sam3_app = Path("vision/sam3_shim/app.py").read_text(encoding="utf-8")
     yolo26_app = Path("vision/yolo26_shim/app.py").read_text(encoding="utf-8")
     sam3_dockerfile = Path("vision/k8s/Dockerfile.sam3-shim").read_text(encoding="utf-8")
@@ -129,64 +127,39 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     assert "def mask_to_cvat_rle" not in yolo26_source
     assert "def dashboard_versions" not in sam3_source
     assert "def dashboard_versions" not in yolo26_source
-    assert "def build_cvat_function_document" in support
-    assert "def cvat_dashboard_versions" in support
-    assert "def mask_to_cvat_rle" in support
-    assert "def backend_factory_from_environment" in support
+    assert "def build_cvat_function_document" in shim
+    assert "def cvat_dashboard_versions" in shim
+    assert "def mask_to_cvat_rle" in shim
+    assert "def backend_factory_from_environment" in shim
     assert "def backend_from_env" not in sam3_backend_source
     assert "def backend_from_env" not in yolo26_backend_source
     assert "_backend_factory_from_environment(" in sam3_backend_source
     assert "_backend_factory_from_environment(" in yolo26_backend_source
-    assert "class CvatDashboardVersionSettings" in contracts
-    assert "class CvatShimAppSettings" in contracts
+    assert "class CvatShimAppSettings" in shim
     assert "def register_cvat_api_routes" in routes
     assert "def register_cvat_discovery_routes" not in routes
     assert "def register_cvat_invocation_route" not in routes
-    assert "def create_cvat_shim_app" in http
-    assert "_routes.register_cvat_api_routes(" in http
+    assert "def create_cvat_shim_app" in shim
+    assert "    register_cvat_api_routes(" in shim
     assert "create_cvat_shim_app(" in sam3_app
     assert "create_cvat_shim_app(" in yolo26_app
-    assert 'environment_prefix="SAM3_SHIM"' in sam3_app
-    assert 'default_label="sam3-shim"' in sam3_app
-    assert 'environment_prefix="YOLO26_SHIM"' in yolo26_app
-    assert 'default_label="yolo26-shim"' in yolo26_app
+    assert 'model="SAM3"' in sam3_app
+    assert 'model="YOLO26"' in yolo26_app
     assert '@app.get("/api/versions")' not in sam3_app
     assert '@app.get("/api/versions")' not in yolo26_app
     assert cvat.mask_to_cvat_rle([0, 1, 1, 0], 2, 2) == yolo26_cvat.mask_to_cvat_rle(
         [0, 1, 1, 0], 2, 2
     )
-    assert (
-        "COPY vision/cvat/cvat_shim_support.py /app/vision/cvat/cvat_shim_support.py"
-        in sam3_dockerfile
-    )
-    assert (
-        "COPY vision/cvat/cvat_shim_support.py /app/vision/cvat/cvat_shim_support.py"
-        in yolo26_dockerfile
-    )
+    assert "COPY vision/cvat/cvat_shim.py /app/vision/cvat/cvat_shim.py" in sam3_dockerfile
+    assert "COPY vision/cvat/cvat_shim.py /app/vision/cvat/cvat_shim.py" in yolo26_dockerfile
     assert "COPY common/config/__init__.py /app/common/config/__init__.py" in yolo26_dockerfile
     assert "COPY common/io/file_hashes.py /app/common/io/file_hashes.py" in yolo26_dockerfile
     assert (
-        "COPY vision/cvat/cvat_shim_contracts.py /app/vision/cvat/cvat_shim_contracts.py"
-        in sam3_dockerfile
-    )
-    assert (
-        "COPY vision/cvat/cvat_shim_contracts.py /app/vision/cvat/cvat_shim_contracts.py"
-        in yolo26_dockerfile
-    )
-    assert (
         "COPY vision/cvat/cvat_shim_routes.py /app/vision/cvat/cvat_shim_routes.py"
         in sam3_dockerfile
     )
     assert (
         "COPY vision/cvat/cvat_shim_routes.py /app/vision/cvat/cvat_shim_routes.py"
-        in yolo26_dockerfile
-    )
-    assert (
-        "COPY vision/cvat/cvat_shim_http.py /app/vision/cvat/cvat_shim_http.py"
-        in sam3_dockerfile
-    )
-    assert (
-        "COPY vision/cvat/cvat_shim_http.py /app/vision/cvat/cvat_shim_http.py"
         in yolo26_dockerfile
     )
     # transformers 5.25.0 and later need huggingface-hub 2 and kernels. Pin both. The model

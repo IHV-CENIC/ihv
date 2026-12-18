@@ -45,10 +45,8 @@ RUN grep -x 'torch==.*' /tmp/requirements.txt > /tmp/torch.txt && \
     pip install --no-cache-dir --no-deps -r /tmp/torch.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt -c /tmp/constraints.txt
 
-COPY vision/cvat/cvat_shim_support.py /app/vision/cvat/cvat_shim_support.py
-COPY vision/cvat/cvat_shim_contracts.py /app/vision/cvat/cvat_shim_contracts.py
+COPY vision/cvat/cvat_shim.py /app/vision/cvat/cvat_shim.py
 COPY vision/cvat/cvat_shim_routes.py /app/vision/cvat/cvat_shim_routes.py
-COPY vision/cvat/cvat_shim_http.py /app/vision/cvat/cvat_shim_http.py
 COPY vision/sam3_shim /app/vision/sam3_shim
 RUN touch /app/vision/__init__.py
 

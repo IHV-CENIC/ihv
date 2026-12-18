@@ -6,7 +6,7 @@ import os
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from vision.cvat.cvat_shim_support import (
+from vision.cvat.cvat_shim import (
     CvatFunctionDocumentSettings,
     build_cvat_function_document,
     mask_to_cvat_rle,

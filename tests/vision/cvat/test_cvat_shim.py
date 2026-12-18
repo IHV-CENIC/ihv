@@ -1,22 +1,28 @@
-"""HTTP-contract tests for the shared direct-model CVAT shim owner."""
+"""HTTP-contract and protocol-helper tests for the shared direct-model CVAT shim owner."""
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
+import io
+import logging
 from pathlib import Path
 from threading import Event
 from typing import Any
 
 from fastapi.testclient import TestClient
+from PIL import Image
+import pytest
 from pytest import MonkeyPatch
 
-from vision.cvat import cvat_shim_http
+from vision.cvat import cvat_shim
 from vision.cvat import cvat_shim_routes
-from vision.cvat.cvat_shim_contracts import (
-    CvatDashboardVersionSettings,
+from vision.cvat.cvat_shim import (
     CvatInvocationBackend,
     CvatShimAppSettings,
+    decode_cvat_image,
+    model_output_array,
 )
 from vision.serverless_gateway.app import create_app as create_gateway_app
 
@@ -65,22 +71,16 @@ def _settings() -> CvatShimAppSettings:
         return {"metadata": {"name": name or function_name()}, "status": {"state": "ready"}}
 
     return CvatShimAppSettings(
+        model="TEST_CVAT",
         title="Test CVAT Shim",
-        preload_environment="TEST_CVAT_LOAD_ON_STARTUP",
-        logger_name="test_cvat_shim",
-        failure_label="test model",
         function_name=function_name,
         function_document=function_document,
-        dashboard_version=CvatDashboardVersionSettings(
-            environment_prefix="TEST_CVAT_SHIM",
-            default_label="test-shim",
-        ),
     )
 
 
 def _app(backend: CvatInvocationBackend):
     """Create an application using an injected test backend only."""
-    return cvat_shim_http.create_cvat_shim_app(
+    return cvat_shim.create_cvat_shim_app(
         _settings(),
         backend_factory=lambda: backend,
         backend=backend,
@@ -90,16 +90,16 @@ def _app(backend: CvatInvocationBackend):
 def test_cvat_http_factory_composes_direct_contract_and_route_owners() -> None:
     """Prevent compatibility exports from hiding the split CVAT shim owners."""
 
-    assert cvat_shim_http.__all__ == ["create_cvat_shim_app"]
-    assert not hasattr(cvat_shim_http, "CvatInvocationBackend")
-    assert not hasattr(cvat_shim_http, "CvatShimAppSettings")
+    assert "create_cvat_shim_app" in cvat_shim.__all__
+    assert "register_cvat_api_routes" not in cvat_shim.__all__
     assert cvat_shim_routes.__all__ == [
         "CvatRouteProvider",
         "register_cvat_api_routes",
     ]
-    factory_source = Path(cvat_shim_http.__file__).read_text(encoding="utf-8")
+    factory_source = Path(cvat_shim.__file__).read_text(encoding="utf-8")
     gateway_source = Path(create_gateway_app.__code__.co_filename).read_text(encoding="utf-8")
-    assert "_routes.register_cvat_api_routes(" in factory_source
+    assert "    register_cvat_api_routes(" in factory_source
+    assert "@app.get" not in factory_source
     assert "cvat_shim_routes.register_cvat_api_routes(" in gateway_source
     assert "@app.get" not in gateway_source
     assert "@app.post" not in gateway_source
@@ -118,7 +118,7 @@ def test_shared_routes_preserve_cvat_discovery_invocation_and_health_contract(
             "dashboard": {
                 "arch": "amd64",
                 "gitCommit": "local",
-                "label": "test-shim",
+                "label": "test_cvat-shim",
                 "os": "linux",
             }
         }
@@ -172,8 +172,10 @@ def test_shared_dashboard_versions_resolve_one_model_environment_family(
         }
 
 
-def test_shared_route_translates_model_validation_and_availability_errors() -> None:
-    """Keep CVAT's established 400 and 503 response behavior for backend failures."""
+def test_shared_route_translates_model_validation_and_availability_errors(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Keep CVAT's 400 and 503 responses, and log an unexpected failure by the model key."""
     with TestClient(_app(FailingBackend(ValueError("invalid image")))) as client:
         validation = client.post(
             "/api/function_invocations",
@@ -191,6 +193,8 @@ def test_shared_route_translates_model_validation_and_availability_errors() -> N
         )
     assert unavailable.status_code == 503
     assert unavailable.json() == {"detail": "model unavailable"}
+    records = [(record.name, record.levelno, record.getMessage()) for record in caplog.records]
+    assert records == [("test_cvat_shim", logging.ERROR, "TEST_CVAT invocation failed")]
 
 
 def test_gateway_reuses_shared_routes_with_live_discovery_and_target_precedence() -> None:
@@ -327,6 +331,8 @@ def test_model_specific_composition_keeps_each_public_title_and_function(
     monkeypatch.setenv("SAM3_FUNCTION_NAME", "test-sam3")
     monkeypatch.setenv("YOLO26_MODEL_KIND", "semantic")
     monkeypatch.setenv("YOLO26_FUNCTION_NAME", "test-yolo26")
+    monkeypatch.delenv("SAM3_SHIM_VERSION", raising=False)
+    monkeypatch.setenv("YOLO26_SHIM_VERSION", "yolo26-build-7")
 
     from vision.sam3_shim.app import create_app as create_sam3_app
     from vision.yolo26_shim.app import create_app as create_yolo26_app
@@ -336,6 +342,7 @@ def test_model_specific_composition_keeps_each_public_title_and_function(
 
     with TestClient(create_sam3_app(sam3_backend)) as client:
         assert client.app.title == "CVAT SAM3 Nuclio Shim"
+        assert client.get("/api/versions").json()["dashboard"]["label"] == "sam3-shim"
         assert client.get("/api/functions/test-sam3").status_code == 200
         assert client.post(
             "/api/function_invocations",
@@ -345,6 +352,7 @@ def test_model_specific_composition_keeps_each_public_title_and_function(
 
     with TestClient(create_yolo26_app(yolo26_backend)) as client:
         assert client.app.title == "CVAT YOLO26 Detector Shim"
+        assert client.get("/api/versions").json()["dashboard"]["label"] == "yolo26-build-7"
         assert client.get("/api/functions/test-yolo26").status_code == 200
         assert (
             client.post(
@@ -370,3 +378,71 @@ def test_shared_startup_hook_only_preloads_when_the_model_opted_in(
         pass
 
     assert backend.preload_calls == 1
+
+
+def test_decode_cvat_image_normalizes_a_base64_payload_to_rgb() -> None:
+    """Decode CVAT request images once for both model-specific inference backends."""
+
+    payload_bytes = io.BytesIO()
+    Image.new("L", (2, 1), color=127).save(payload_bytes, format="PNG")
+
+    image = decode_cvat_image(
+        {"image": base64.b64encode(payload_bytes.getvalue()).decode("ascii")}
+    )
+
+    assert image.mode == "RGB"
+    assert image.size == (2, 1)
+
+
+def test_decode_cvat_image_rejects_missing_or_empty_payload_images() -> None:
+    """Preserve the model backends' established request-validation message."""
+
+    for payload in ({}, {"image": ""}, {"image": 7}):
+        with pytest.raises(
+            ValueError,
+            match="payload.image must be a non-empty base64 string",
+        ):
+            decode_cvat_image(payload)
+
+
+def test_model_output_array_normalizes_tensors_and_array_like_values() -> None:
+    """Detach tensor outputs in order while retaining the array-like fallback."""
+
+    converted = object()
+    calls: list[str] = []
+
+    class TensorOutput:
+        """Record the conversion chain exposed by Torch-style tensor outputs."""
+
+        def detach(self) -> "TensorOutput":
+            calls.append("detach")
+            return self
+
+        def cpu(self) -> "TensorOutput":
+            calls.append("cpu")
+            return self
+
+        def numpy(self) -> object:
+            calls.append("numpy")
+            return converted
+
+    assert model_output_array(TensorOutput()) is converted
+    assert calls == ["detach", "cpu", "numpy"]
+
+    array = model_output_array([[1, 2], [3, 4]])
+    assert array.shape == (2, 2)
+    assert array.tolist() == [[1, 2], [3, 4]]
+
+
+def test_model_backends_import_canonical_request_and_output_normalizers() -> None:
+    """Prevent duplicate image decoders and tensor conversions from returning."""
+
+    for source_path in (
+        "vision/sam3_shim/backends.py",
+        "vision/yolo26_shim/backends.py",
+    ):
+        source = Path(source_path).read_text(encoding="utf-8")
+        assert "def _decode_image" not in source
+        assert "decode_cvat_image as _decode_image" in source
+        assert "model_output_array as _model_output_array" in source
+        assert "detach().cpu().numpy()" not in source
