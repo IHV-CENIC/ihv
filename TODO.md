@@ -389,16 +389,17 @@ done.
       that passed its readback.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
-- [/] Make the live drift report stricter. Done December 18: the report checks the live objects
-  that each Helm values file names, and it reads TOML lists in ConfigMap text. It names a Job
-  that has only a `generateName` by its prefix. When one read fails, it reads the other
-  consumers and lists the failed one under `unreadable`. It gives the drifted lists to profiles
-  by the largest total overlap. Each Role rule names its consumers, and
-  `make cluster-nodes-sync` writes the names. The review Job may run for 1,800 s, so that each
-  read can time out before the deadline deletes the Pod and its logs. Next: build an operations
-  image with the new report, move the review CronJob to it, and run one copy.
-  [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17) and
-  [December 18](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
+- [x] Make the live drift report stricter. Done December 18: the report checks the live objects
+      that each Helm values file names, and it reads TOML lists in ConfigMap text. It names a
+      Job that has only a `generateName` by its prefix. When one read fails, it reads the other
+      consumers and lists the failed one under `unreadable`. It gives the drifted lists to
+      profiles by the largest total overlap. Each Role rule names its consumers, and
+      `make cluster-nodes-sync` writes the names. The review Job may run for 1,800 s, so that
+      each read can time out before the deadline deletes the Pod and its logs. The review
+      CronJob runs it on operations build `83b974abcb26` from 10:15 UTC, and one copy read all
+      58 consumers.
+      [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17) and
+      [December 18](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
 
 - [WAIT] Decide how the weekly node review treats the 5 CNPG Clusters before Monday December 21
   at 16:00 UTC. They keep 5 extra `monitoring` hosts until their next coordinated restart, so
