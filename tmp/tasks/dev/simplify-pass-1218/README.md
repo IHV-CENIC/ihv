@@ -314,6 +314,9 @@ the decision it needs.
   names its three new public functions. The failure logging and monitoring tests went from 690
   to 691. The failure-runtime image takes the change at its next build.
 
+  A later commit wrote `events.json` through `write_json`. The slice 10 tests did not include
+  `tests/common`, and its JSON writer contract found the direct `json.dumps` write.
+
 - Slice 11: `check_registry_access.py` had its own GET, which returned the body of an HTTP
   error, and its own URLs with the old project path `ihv-cenic/ihv`. GitLab still redirects
   that path to project 6066, `ihv-cenic1/ihv`. `gitlab_registry_v4_client.py` had another GET,

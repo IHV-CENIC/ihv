@@ -363,9 +363,7 @@ def write_job_events(
     pods_file = bundle_dir / "pods.json"
     pods = json.loads(pods_file.read_text())["items"] if pods_file.exists() else []
     pod_uids = {pod["metadata"]["uid"] for pod in pods}
-    (bundle_dir / "events.json").write_text(
-        json.dumps(related_events(events, job, pod_uids), indent=2) + "\n"
-    )
+    _write_json(bundle_dir / "events.json", related_events(events, job, pod_uids))
 
 
 __all__ = [
