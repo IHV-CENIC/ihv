@@ -17,12 +17,13 @@ rbac:
 serviceAccount:
   create: false
   name: ihv-image-runner
+# The manager polls GitLab and streams job logs. At 100m it ran 30% throttled on December 18.
 resources:
   requests:
-    cpu: 100m
+    cpu: 200m
     memory: 512Mi
   limits:
-    cpu: 100m
+    cpu: 240m
     memory: 512Mi
 nodeSelector:
   kubernetes.io/arch: amd64

@@ -109,7 +109,7 @@ spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:16.9@sha256:cca50a94e2da46ddcaefb23260c805ed3b466763bd2a25e1617410176d5fd0ab
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
-  enablePDB: true
+  enablePDB: false
   failoverDelay: 30
   smartShutdownTimeout: 180
   stopDelay: 1800
@@ -215,7 +215,7 @@ spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:16.9@sha256:cca50a94e2da46ddcaefb23260c805ed3b466763bd2a25e1617410176d5fd0ab
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
-  enablePDB: true
+  enablePDB: false
   failoverDelay: 30
   smartShutdownTimeout: 180
   stopDelay: 1800

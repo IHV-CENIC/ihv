@@ -201,15 +201,16 @@ done.
   ran on East, south-east, or Pacific storage on December 2: ThingsBoard PostgreSQL `east`,
   `pacific`, `south-east`, and `east-expiry-drill`, TimescaleDB `east` and `pacific`, CVAT
   PostgreSQL `east` and `pacific`, alert-audit PostgreSQL `east`, and the East and Pacific
-  PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. The
-  ThingsBoard `pacific` copy is hibernated since December 13, with the West archive as its
-  mirror. A design on December 3 proposes WAL archiving to regional buckets and recovery
-  drills, with a first trial on the alert-audit database that needs our approval.
+  PostGIS recovery clusters. Replace each with a scheduled mirror and failover steps. On
+  December 18 we deleted `east-expiry-drill` and its claims with our approval. The ThingsBoard
+  `pacific` copy is hibernated since December 13, with the West archive as its mirror. A design
+  on December 3 proposes WAL archiving to regional buckets and recovery drills, with a first
+  trial on the alert-audit database that needs our approval.
   [Design](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/database-mirror-design.md) On
   December 4 the preparation found that the alert-audit image has no `barman-cloud` tools, so
   the trial first changes it to `ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie`. Both
   databases use the `C` collation, so the C library change keeps index order. In-tree archiving
-  ends in CloudNativePG 1.32.0, and its plugin needs an operator-namespace install. The archive
+  ends in CloudNativePG 1.31.0, and its plugin needs an operator-namespace install. The archive
   patch and a drill cluster passed server dry runs.
   [Trial preparation](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/wal-trial-prep/README.md)
   We approved the trial on December 5. It used in-tree archiving, because namespace access
@@ -240,14 +241,15 @@ done.
   - [WAIT] Move the Map PostGIS regional recovery clusters to `ihv-map-postgis:18.6-ihv.1` at
     their next coordinated restart. The active East replica has the image. Apply it to Pacific
     at its next coordinated restart. Wait: a coordinated restart of the Pacific replica.
-  - [WAIT] Delete the drill cluster `thingsboard-wal-drill-east` in `nrp-thingsboard` and its
-    claims `thingsboard-wal-drill-east-1` (25 GiB) and `thingsboard-wal-drill-east-1-wal` (5
-    GiB) on `rook-ceph-block-east`. The drill passed on December 7 and is hibernated. Wait: our
-    approval for each object.
-  - [WAIT] Delete the drill cluster `map-postgis-wal-drill-east` in `ihv-cenic` and its claims
-    `map-postgis-wal-drill-east-1` (30 GiB) and `map-postgis-wal-drill-east-1-wal` (5 GiB) on
-    `rook-ceph-block-east`. The drill passed on December 7 and is hibernated. Deleting the
-    cluster also deletes both claims. Wait: our approval for each object.
+  - [x] Delete the drill cluster `thingsboard-wal-drill-east` in `nrp-thingsboard` and its
+        claims `thingsboard-wal-drill-east-1` (25 GiB) and `thingsboard-wal-drill-east-1-wal`
+        (5 GiB) on `rook-ceph-block-east`. We deleted it with our approval at 17:10 UTC on
+        December 18, after we saved its specification.
+        [Record](tmp/tasks/dev/alert-zero-1218/README.md)
+  - [x] Delete the drill cluster `map-postgis-wal-drill-east` in `ihv-cenic` and its claims
+        `map-postgis-wal-drill-east-1` (30 GiB) and `map-postgis-wal-drill-east-1-wal` (5 GiB)
+        on `rook-ceph-block-east`. We deleted it with our approval at 17:10 UTC on December 18,
+        after we saved its specification. [Record](tmp/tasks/dev/alert-zero-1218/README.md)
   - [WAIT] Keep or delete the ThingsBoard base backup 1 objects under
     `thingsboard-native-postgres/base/20261207T173712/` in the archive path. That backup began
     in a segment that the archive does not have, so it cannot start a restore. Wait: our
@@ -257,12 +259,16 @@ done.
         [Schedules and retention](storage/README.md#postgresql-base-backups)
   - [WAIT] Verify each first scheduled backup and measure restores from the fresh December 11
     backups. Alert-audit restored backup `20261211T182656` and matched 6,857 source events.
-    Wait: the first scheduled runs and the fresh ThingsBoard and Map PostGIS restores. Keep the
-    existing drill copies until the new restores pass and each deletion is approved.
-  - [WAIT] Qualify a namespace-owned WAL archiver before CloudNativePG 1.32 removes in-tree
-    `barmanObjectStore` archiving. A WAL-G Job backed up an isolated PostgreSQL fixture,
-    streamed its WAL to East S3, and restored it to the chosen point. Wait: qualify failover,
-    retained WAL limits, and recovery with the production cluster layout before cutover.
+    Wait: the first scheduled runs and the fresh ThingsBoard and Map PostGIS restores. On
+    December 18 we deleted, with our approval, the stuck alert-audit restore
+    `ihv-alert-audit-wal-restore-1211` and the idle ThingsBoard restore copy
+    `thingsboard-wal-restore-east-1211`. Copy `ihv-alert-audit-wal-restore-1211-r2` holds the
+    verified alert-audit restore and stays. [Record](tmp/tasks/dev/alert-zero-1218/README.md)
+  - [WAIT] Qualify a namespace-owned WAL archiver before CloudNativePG 1.31.0 removes in-tree
+    `barmanObjectStore` archiving. The operator ran 1.29.2 on December 18, and its admission
+    warning names 1.31.0. A WAL-G Job backed up an isolated PostgreSQL fixture, streamed its
+    WAL to East S3, and restored it to the chosen point. Wait: qualify failover, retained WAL
+    limits, and recovery with the production cluster layout before cutover.
     [Probe output](tmp/tasks/dev/cnpg-backup-qualification-1211/walg-namespace-proof.log)
 
 - [x] Retry a nightly Dagster report when the Kubernetes API refuses its worker Job. On
@@ -275,6 +281,22 @@ done.
       December 18. Done December 18: Dagster runs build `60678c96ad3e` from 15:52 UTC, and the
       sensor runs.
       [Record](tmp/tasks/splat/publish-approval-1217/README.md#launch-retry-rollout)
+
+- [WAIT] Move Kafka broker `thingsboard-native-kafka-0` off `nautilus-it-cpu13.fullerton.edu`.
+  It runs 40% CPU throttled at 1.13 cores, while brokers 1 and 2 use 0.26 and 0.45 cores. The
+  request load on the 3 brokers is about equal, and broker 0's busy Intel SMT host makes each
+  request cost more CPU. A stall of broker 0 started KRaft elections at 12:02 UTC on
+  December 18. Add the node to the `thingsboard-kafka` node exclusions and delete the Pod once.
+  Its claim is on `rook-ceph-block`, so its data moves with it. If it stays throttled on the
+  new node, raise the StatefulSet CPU limit.
+  [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md) Wait: a coordinated ThingsBoard
+  window and our approval.
+
+- [WAIT] Raise the CPU request and limit of `thingsboard-timescaledb-0` above 0.9 cores. It ran
+  11.7% throttled on December 18 and keeps a `CPUThrottlingHigh` alert firing. Size the new
+  value from its use over the week before the change.
+  [Audit](tmp/tasks/dev/alert-audit-1218/README.md) Wait: the next coordinated ThingsBoard
+  restart.
 
 ### Maintenance
 

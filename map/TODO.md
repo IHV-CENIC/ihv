@@ -39,8 +39,8 @@ done.
       [Move](../tmp/tasks/map/east-copy-exclude-service01-1216/README.md)
   - [WAIT] Add `service-01` back to the East copy in
     `k8s/postgis-regional-recovery-20261116.yaml`, so that the copy has two nodes again. Wait:
-    `service-01` starts containers again. The ThingsBoard Pod
-    `thingsboard-postgres-east-expiry-drill-1` on it shows that.
+    `service-01` starts containers again. The ThingsBoard expiry drill that showed this was
+    deleted on December 18, so a short test Pod pinned to `service-01` must show it.
   - [WAIT] Give the Pacific copy `map-postgis-pacific-recovery-20261116` the writer's WAL
     archive as a second source, as the East copy has. It runs the base image without
     barman-cloud, so it needs the writer image too, and that change restarts it. Wait: the next

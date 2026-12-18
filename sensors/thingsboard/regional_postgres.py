@@ -24,7 +24,7 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
     Returns:
         A Cluster using source-compatible settings and existing replication credentials. A
         region in ``HIBERNATED_REGIONS`` gets the CloudNativePG hibernation annotation, the
-        West WAL archive as a second WAL source, and a streaming readiness probe.
+        West WAL archive as a second WAL source, a streaming readiness probe, and no PDB.
 
     Raises:
         ValueError: The requested region is not supported.
@@ -129,6 +129,9 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
         # The Pod is Ready only when the mirror streams within one WAL segment of the primary.
         # The daily refresh (sensors/thingsboard/mirror_refresh.py) waits for that.
         spec["probes"] = {"readiness": {"type": "streaming", "maximumLag": "16Mi"}}
+        # A hibernated mirror has no Pod, so a PDB that wants one available Pod always alerts.
+        # The mirror serves no reads, so the short refresh window needs no eviction guard.
+        spec["enablePDB"] = False
     spec.update(
         affinity=affinity,
         postgresql={"parameters": deepcopy(common["postgresql"]["parameters"])},

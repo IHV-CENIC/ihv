@@ -2,6 +2,17 @@
 
 ## 2026-12-18
 
+- Our firing alerts went from 16 to 4 at 17:25 UTC, and each of the 4 has an owner. With our
+  approval we deleted 5 East CNPG clusters and their 10 claims after we saved them: the
+  ThingsBoard expiry drill, the stuck alert-audit restore `ihv-alert-audit-wal-restore-1211`,
+  the ThingsBoard restore copy of December 11, and both WAL drills. The hibernated ThingsBoard
+  mirrors `pacific` and `south-east` have no PDB now, and `regional_postgres.py` generates them
+  that way. The GitLab runner manager has a 200m CPU request and a 240m limit, from Helm
+  revision 8 at 17:15 UTC. [Record](tmp/tasks/dev/alert-zero-1218/README.md)
+- Kafka broker 0 runs 40% CPU throttled because of its host, not its load. The 3 brokers serve
+  about equal requests, and broker 0's busy Intel SMT node makes each one cost more CPU. A
+  stall of broker 0 started KRaft elections at 12:02 UTC. A move to another node waits for a
+  coordinated ThingsBoard window. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md)
 - The CronJob stale alert names each CronJob once. A recording rule holds each success window,
   and the alert compares each last-success age with it, in place of 3 copies of each name. The
   coverage table in `k8s/monitoring/MONITOR_COVERAGE.md` is now the checked list, and a test

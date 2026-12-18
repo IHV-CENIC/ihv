@@ -37,6 +37,8 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
         assert replica["metadata"].get("annotations", {}) == (
             {} if region == "east" else {"cnpg.io/hibernation": "on"}
         )
+        # A hibernated mirror has no Pod, so a PDB that wants one available Pod always alerts.
+        assert spec["enablePDB"] is (region == "east")
         assert spec["instances"] == 1
         assert spec["replica"] == {
             "primary": "thingsboard-native-postgres",
