@@ -68,17 +68,16 @@ done.
 
 ### Priority
 
-- [WAIT] Stop the WAL receipt check before its Job deadline, so a slow run keeps its log. On
-  December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes
-  deleted the Pods, so no log stayed, and each failure paged.
-  [Time limit](tmp/tasks/dev/wal-receipt-time-limit-1210/README.md) The time limit is live from
-  15:45 UTC on December 11. On December 14 at 06:10 UTC a run met two S3 TLS handshake timeouts
-  and stopped at 240 seconds with its result line, and the check saved its log. Wait: the
-  coordinated restart in the last subtask.
-  - [WAIT] Apply the `core-services` node exclusion to the Central alert-audit Cluster
-    `ihv-alert-audit-postgres`. The manifest holds it from December 10, and `kubectl diff`
-    shows only the new affinity. An affinity change restarts the single instance. Wait: the
-    next coordinated restart of `ihv-alert-audit-postgres`.
+- [x] Stop the WAL receipt check before its Job deadline, so a slow run keeps its log. On
+      December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes
+      deleted the Pods, so no log stayed, and each failure paged.
+      [Time limit](tmp/tasks/dev/wal-receipt-time-limit-1210/README.md) The time limit is live
+      from 15:45 UTC on December 11. On December 14 at 06:10 UTC a run met two S3 TLS handshake
+      timeouts and stopped at 240 seconds with its result line, and the check saved its log.
+  - [x] Apply the `core-services` node exclusion to the Central alert-audit Cluster
+        `ihv-alert-audit-postgres`. On December 18 `kubectl diff` showed no change. Pod
+        `ihv-alert-audit-postgres-1`, created at 17:26 UTC on December 17, holds all 10
+        `core-services` hosts and runs on `rci-tide-cpu-01.sdsu.edu`, outside the list.
 
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx
@@ -298,6 +297,17 @@ done.
       request and a 240m limit. The database restarted from 17:50 to 17:55 UTC on December 18,
       and the bridge advanced with no gap.
       [Record](tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md)
+
+- [WAIT] Keep our East Pods off `service-01.nrp.mghpcc.org` while it cannot start containers.
+  Since December 15 runc fails there with `pipe2: too many open files in system`, and a test
+  Pod failed the same way at 21:09 UTC on December 18. The node still reports Ready, so the
+  scheduler can place Pods on it. `cvat-postgres18-east-1`, `thingsboard-postgres-east-1`, and
+  `thingsboard-timescaledb-east-0` may run only on `service-01` or `service-02`. All three run
+  on `service-02` now, so a restart can leave one stuck in `ContainerCreating`. The CPU
+  placement lists of our runtime Jobs also allow the node. Add a registry record and the
+  affected profiles, and drop the node from the East lists at their next restarts. Only the NRP
+  admins can repair the node. [Canary](tmp/tasks/map/service01-canary-1218/events-full.txt)
+  Wait: our approval, because the change touches shared node lists and East restarts.
 
 ### Maintenance
 

@@ -2,6 +2,11 @@
 
 ## 2026-12-18
 
+- Two TODO items were stale, and we closed them. The `core-services` exclusion of
+  `ihv-alert-audit-postgres` has been live since its Pod restarted at 17:26 UTC on December 17,
+  so the WAL receipt item that waited on it is done too. A test Pod at 21:09 UTC showed that
+  `service-01.nrp.mghpcc.org` still cannot start containers, so we added a WAIT item to keep
+  our East Pods off it. [Canary](tmp/tasks/map/service01-canary-1218/events-full.txt)
 - Kafka broker 0 left the busy host `nautilus-it-cpu13.fullerton.edu`. With our approval we
   added the node to the `thingsboard-kafka` exclusions and deleted the Pod once at 17:43 UTC.
   It was ready on `exp-19-10.sdsc.optiputer.net` at 17:47 UTC, and the preferred leaders came

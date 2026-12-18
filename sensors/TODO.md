@@ -261,7 +261,10 @@ bench checks. Component implementation work stays in the component repository's 
   December 15: the writer served no SQL from about 09:06 to 18:10 UTC. At 18:10 UTC we ran the
   two Spilo mode commands in the running container, without a restart. The writer became the
   leader on timeline 77, and both standbys stream it.
-  [Repair](../tmp/tasks/sensors/timescale-pgdata-1215/README.md)
+  [Repair](../tmp/tasks/sensors/timescale-pgdata-1215/README.md) On December 18 a sidecar CPU
+  change restarted the writer on `rci-tide-cpu-04.sdsu.edu` at 17:55 UTC. Spilo set PGDATA to
+  `2700` at start, and the writer is the leader on timeline 80.
+  [Restart](../tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md)
 
 - [x] Decide whether `IHVWorkloadMemoryCritical` subtracts active file cache for the native
       ThingsBoard PostgreSQL Pods. On December 16 we chose the Kafka estimate for every CNPG

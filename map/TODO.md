@@ -40,7 +40,10 @@ done.
   - [WAIT] Add `service-01` back to the East copy in
     `k8s/postgis-regional-recovery-20261116.yaml`, so that the copy has two nodes again. Wait:
     `service-01` starts containers again. The ThingsBoard expiry drill that showed this was
-    deleted on December 18, so a short test Pod pinned to `service-01` must show it.
+    deleted on December 18, so a short test Pod pinned to `service-01` must show it. At 21:09
+    UTC on December 18 such a Pod did not start: runc failed with
+    `pipe2: too many open files in system`, while the node reported Ready.
+    [Canary](../tmp/tasks/map/service01-canary-1218/events-full.txt)
   - [WAIT] Give the Pacific copy `map-postgis-pacific-recovery-20261116` the writer's WAL
     archive as a second source, as the East copy has. It runs the base image without
     barman-cloud, so it needs the writer image too, and that change restarts it. Wait: the next
