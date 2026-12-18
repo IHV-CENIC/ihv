@@ -85,6 +85,34 @@ the decision it needs.
     October 15, only 1 changed the render code alone, and most changed placement, so a split
     would not save image builds. The CronJob of the weekly review and the operations image run
     the module path, so the split would also need a live apply and a build.
+21. [x] One reader for the anonymous sensor API (slice 9). The export scripts, the notebook
+        client, and the reporting snapshot each read its pages with their own requests,
+        retries, and checks.
+22. [ ] Open the ThingsBoard and map sensor-store PostgreSQL connections through
+        `common/postgres/runtime.open_postgres_connection`. Five modules connect on their own,
+        and two replay CLIs repeat the same `--tb-*` options.
+23. [ ] One reader for `sensors/data/device_block_map.json`. Nine modules keep a path or a
+        read, and three exclusion lists disagree.
+24. [ ] One path to archive a failed Job's bundle. The sweeper and the alert-driven archive
+        each capture the bundle, and only the sweeper keeps the events of deleted Pods.
+25. [ ] One GitLab API v4 client in `k8s/dev/`. `check_registry_access.py` and
+        `gitlab_registry_v4_client.py` make the same project and repository calls with two GET
+        helpers.
+26. [ ] kubectl calls that bypass `common/io/kubectl.py`, such as
+        `sensors/thingsboard/upgrade_backup/kubernetes_io.py`.
+27. [ ] Merge the three shallow CVAT shim support modules, and the twin `app.py` of the SAM3
+        and YOLO26 shims.
+28. [ ] `notebooks/README.md` lists two notebooks at the folder root, but they are in
+        `workflows/`. `notebooks/k8s/notebook-cephfs-pvc.yaml` is a byte copy of the `storage/`
+        manifest that nothing names. Its delete waits for our OK.
+29. [ ] Guarded S3 changes in `ingestion/review/` and `ingestion/sorting/mismatch/`. The AWS
+        CLI path checks the lineage marker by size only.
+30. [SKIP] One template for the five Deployment-restart CronJobs. Blocker: a template adds a
+    render step before apply, and our December 16 choice keeps manifests literal.
+31. [SKIP] One owner to copy a CronJob template into a pinned Job. Blocker: the alert retry and
+    the native probe change different fields on purpose.
+32. [SKIP] One owner for "pinned upstream source plus patch". Blocker: two copies with
+    different inputs, and one is a manifest-driven tool with receipts.
 
 ## Progress
 
@@ -215,6 +243,8 @@ the decision it needs.
 | 3     | `cvat-semantic-launcher`                      | GPU Jobs read the node list. The Deployment already mounts it. |
 | 5     | Mac `media-landing` and `nextcloud-push`      | Both use the ledger through `landing_ledger.py`.               |
 | 8     | Dagster, `cvat-semantic-launcher`, operations | `cluster_node_exclusions.py` keeps each rule in one place.     |
+| 9     | `sensor-jupyterhub` notebook image            | `public_client.py` reads pages through `public_pages.py`.      |
+| 9     | Public sensor API                             | Docstring only, in `public_readings.py`.                       |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -228,3 +258,32 @@ the decision it needs.
   placement, an uppercase hostname and an invalid profile name to the registry load, and an
   uppercase avoid host to placement. A probe that broke each shared rule then failed a test.
   The node tests went from 163 to 167. The images take the change at their next build.
+
+- Slice 9: two read-only surveys looked at `sensors/`, `gis/`, `map/`, `notebooks/`,
+  `ingestion/`, `common/`, `dev/`, `security/`, `k8s/`, and `vision/`. They gave candidates 21
+  to 32. We checked each claim in the code before we used it.
+
+  Three clients read the anonymous sensor API. Only `api_capture.py` retried a 429 or 5xx
+  status, and only it checked the source, the echoed selection, the exact next offset, and the
+  time of each reading. The notebook client `public_client.py` did none of that. The reporting
+  snapshot retried any exception of the notebook client, also a contract error.
+  `sensors/influxdb/public_pages.py` now owns the bounded read, one retry policy, the
+  measurement catalog, and the page checks, through `http_transport.open_http_response`. It
+  needs no third-party package, so the export scripts still need none. `api_capture.py` keeps
+  its 7-day windows and its full-inventory field check, and the notebook client keeps its
+  selection checks, its sensor filter, and its DataFrame. `public_measurements` stays as the
+  name that our notebooks call.
+
+  Three behaviors changed on purpose. The notebook client and the snapshot now get the retries
+  and the checks of the export. The retries now also cover a connection that drops during the
+  read. The snapshot no longer retries a contract error, which cannot pass on a retry. The
+  notebook test server gave next offsets and fields that the real API never gives, so it now
+  sends real pages. 13 new tests cover the retry policy and the page checks, which no test
+  covered before. One probe removed the exact cursor check, and a test then looped forever,
+  because a cursor that always reads offset 1 never ends the read. A new test gives a cursor of
+  offset + 1, which advances but reads a reading twice. Each of 6 probes then failed a test.
+
+  The focused tests went from 1003 to 1016. On the live API, the notebook client read 6 hours
+  of temperature with a Pacific offset and 1 hour with metadata and quality, and the export
+  wrote 45,056 weather readings for December 17. The notebook image needs a build, and its
+  source list now stages the two new imports.

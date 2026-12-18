@@ -36,8 +36,8 @@ def test_reading_exports_keep_the_api_depth_of_each_reading(exporter, monkeypatc
     monkeypatch.setattr(probe_depths, "load_probe_depths", no_depth_file)
     monkeypatch.setattr(exporter.device_inventory, "load_device_map", lambda: {"devices": []})
     monkeypatch.setattr(
-        exporter.api_capture,
-        "list_measurements",
+        exporter,
+        "measurement_catalog",
         lambda: sorted({row["measurement"] for row in rows}),
     )
     monkeypatch.setattr(exporter.api_capture, "capture_readings", lambda *args: iter(rows))

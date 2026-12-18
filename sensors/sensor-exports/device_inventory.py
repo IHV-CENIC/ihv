@@ -4,7 +4,7 @@ import math
 import re
 from typing import Any
 
-from api_capture import request_json
+from sensors.influxdb.public_pages import request_json
 
 
 INVENTORY_URL = (

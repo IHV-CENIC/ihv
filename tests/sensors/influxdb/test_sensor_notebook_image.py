@@ -61,7 +61,7 @@ def test_public_export_setup_cell_selects_the_image_helper_folder_from_the_hub_h
     tmp_path, monkeypatch
 ):
     """Select the helper folder that the image names when the kernel starts in the home."""
-    from sensors.influxdb import public_client
+    from sensors.influxdb import public_pages
 
     # The image must name the folder that holds its copy of the helpers.
     dockerfile = Path("notebooks/images/Dockerfile.sensor-jupyterhub").read_text().splitlines()
@@ -74,7 +74,7 @@ def test_public_export_setup_cell_selects_the_image_helper_folder_from_the_hub_h
     monkeypatch.setenv("NOTEBOOK_REPO_ROOT", str(packaged))
     monkeypatch.setattr(sys, "path", list(sys.path))
     # Replace only the HTTP request. The cell lists the measurements from this reply.
-    monkeypatch.setattr(public_client, "_get_json", lambda *_: {"measurements": ["co2"]})
+    monkeypatch.setattr(public_pages, "request_json", lambda *_: {"measurements": ["co2"]})
     setup = next(
         "".join(cell["source"])
         for cell in render_export_notebook()["cells"]

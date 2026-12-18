@@ -24,6 +24,12 @@
   about equal requests, and broker 0's busy Intel SMT node makes each one cost more CPU. A
   stall of broker 0 started KRaft elections at 12:02 UTC. A move to another node waits for a
   coordinated ThingsBoard window. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md)
+- One module reads the anonymous sensor API for the export scripts, the sensor notebook, and
+  the reporting snapshot: `sensors/influxdb/public_pages.py`. Before, only the export retried a
+  busy or failed server and checked each page in full. The notebook and the snapshot now get
+  the same retries and checks, and a connection that drops during a read is retried too. The
+  notebook image takes the change at its next build.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - The node exclusion registry checks a hostname, a profile name, a 64-bit selector value, and a
   ready node in one place each, in place of two copies of each rule. New tests give a cordoned
   node and an uppercase hostname, which no test gave before. The Dagster, semantic launcher,

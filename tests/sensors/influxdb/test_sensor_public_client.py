@@ -13,7 +13,11 @@ from tests.support.http_server_support import serving
 
 @contextmanager
 def anonymous_api(extra_field=False, metadata=False, timestamps=None, depth=False):
-    """Serve two pages of fixed public values and retain request headers for assertions."""
+    """Serve two pages of fixed public values and retain request headers for assertions.
+
+    Each page has the shape of the real API: the source, the echoed selection, and a next
+    offset of ``offset + limit`` until the last page.
+    """
     requests = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -21,15 +25,17 @@ def anonymous_api(extra_field=False, metadata=False, timestamps=None, depth=Fals
             query = parse_qs(urlsplit(self.path).query)
             requests.append((self.path, dict(self.headers)))
             offset = int(query.get("offset", ["0"])[0])
+            limit = int(query["limit"][0])
+            page = 0 if offset == 0 else 1
             row = {
                 "time": (
-                    timestamps[offset]
+                    timestamps[page]
                     if timestamps is not None
                     else "2026-10-30T00:00:00.123456789Z"
                 ),
                 "sensor": "sensor-" + "a" * 24,
                 "measurement": "temperature",
-                "value": 12.5 + offset,
+                "value": 12.5 + page,
             }
             if metadata:
                 row.update(
@@ -48,14 +54,17 @@ def anonymous_api(extra_field=False, metadata=False, timestamps=None, depth=Fals
                     }
                 )
             if depth:
-                row["depth_cm"] = 45.72 if offset == 0 else None
+                row["depth_cm"] = 45.72 if page == 0 else None
             if extra_field:
                 row["raw_payload"] = "must-not-leave-api-contract"
             payload = {
+                "source": "influxdb-standby",
                 "start": query["start"][0],
                 "stop": query["stop"][0],
                 "measurement": "temperature",
-                "next_offset": 1 if offset == 0 else None,
+                "limit": limit,
+                "offset": offset,
+                "next_offset": limit if page == 0 else None,
                 "readings": [row],
             }
             self.send_response(200)

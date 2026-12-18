@@ -117,7 +117,9 @@ locally. The offline analysis notebook also accepts these four-column public CSV
 groups public aliases without inferring device names or blocks.
 
 The old shared notebook token is inactive. The former `/public/api/v2/query` route is blocked.
-`sensors.influxdb.public_client` owns the public request, schema validation, and pagination.
+`sensors.influxdb.public_pages` owns the public request, its retries, and the page checks.
+`sensors.influxdb.public_readings` owns schema validation. `sensors.influxdb.public_client`
+builds the DataFrame.
 
 ## Explore named devices or export raw observations
 

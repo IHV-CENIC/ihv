@@ -176,9 +176,11 @@ field record that maps each device and channel to its depth before plotting by d
 
 ## Source and related tools
 
-- [API capture script](api_capture.py) adapts the page requests, retries, windowing, and
-  pagination checks from ECE 514 Team Iron Horse's `iron_horse/api_checkpoint.py` at
-  `8153a5970667d1c94806b21c82e74f56988d0d1a`.
+- [API capture script](api_capture.py) adapts the windowing from ECE 514 Team Iron Horse's
+  `iron_horse/api_checkpoint.py` at `8153a5970667d1c94806b21c82e74f56988d0d1a`. The
+  [public page reader](../influxdb/public_pages.py) now owns the page requests, retries, and
+  pagination checks that came from the same script. The notebook client and the reporting
+  snapshot use it too.
 - [Export script](export_readings.py) adds filters, column discovery, and CSV and JSON Lines
   output. It uses the [IHV public schema](../influxdb/public_readings.py).
 - [Access guide](../../ACCESS.md#anonymous-sensor-readings-api) shows direct API requests.

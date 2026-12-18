@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import api_capture  # noqa: E402
 import device_inventory  # noqa: E402
 from common.io.json_helpers import write_json_object_atomically  # noqa: E402
+from sensors.influxdb.public_pages import DEFAULT_URL, measurement_catalog  # noqa: E402
 from sensors.inventory import probe_depths  # noqa: E402
 from sensor_snapshot import write_snapshot  # noqa: E402
 
@@ -176,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "list-columns":
             print("\n".join(COLUMNS))
         elif args.command == "list-measurements":
-            print("\n".join(api_capture.list_measurements()))
+            print("\n".join(measurement_catalog()))
         elif args.command == "device-map":
             mapping = device_inventory.load_device_map()
             write_json_object_atomically(args.output, mapping)
@@ -189,9 +190,7 @@ def main(argv: list[str] | None = None) -> int:
             blocks = {block.strip().casefold() for block in args.block}
             if "" in blocks:
                 raise ValueError("Block labels must contain a name.")
-            measurements = select_measurements(
-                api_capture.list_measurements(), args.sensor_type
-            )
+            measurements = select_measurements(measurement_catalog(), args.sensor_type)
             readings = api_capture.capture_readings(measurements, start, stop)
             rows = export_rows(readings, blocks)
             if args.command == "snapshot":
@@ -199,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
                     args.output_dir,
                     rows,
                     {
-                        "public_api": api_capture.API,
+                        "public_api": DEFAULT_URL,
                         "start": start.isoformat(),
                         "stop": stop.isoformat(),
                         "measurements": measurements,

@@ -11,16 +11,12 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import platform
-import time
 
 import pandas as pd
 
 from common.io.file_hashes import sha256_file
-from sensors.influxdb.public_client import (
-    DEFAULT_URL,
-    load_public_readings,
-    public_measurements,
-)
+from sensors.influxdb.public_client import load_public_readings
+from sensors.influxdb.public_pages import DEFAULT_URL, measurement_catalog
 from sensors.reporting.data import interval_windows
 
 
@@ -36,7 +32,7 @@ def main() -> None:
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     windows = list(interval_windows(args.start, args.stop))
-    catalog = public_measurements(base_url=args.base_url)
+    catalog = measurement_catalog(args.base_url)
     measurements = catalog if args.measurements == ["all"] else args.measurements
     if not set(measurements) <= set(catalog) or len(measurements) != len(set(measurements)):
         parser.error("Select distinct names from the public measurement catalog.")
@@ -72,25 +68,18 @@ def main() -> None:
         receipt = manifest["files"].get(measurement)
         if receipt and target.is_file() and sha256_file(target) == receipt["sha256"]:
             return measurement, receipt
-        frames = []
-        for start, stop in windows:
-            for attempt in range(3):
-                try:
-                    frames.append(
-                        load_public_readings(
-                            (measurement,),
-                            start=start.isoformat(),
-                            stop=stop.isoformat(),
-                            base_url=args.base_url,
-                            include_metadata=True,
-                            include_quality=True,
-                        )
-                    )
-                    break
-                except Exception:
-                    if attempt == 2:
-                        raise
-                    time.sleep(5 * (attempt + 1))
+        # public_pages retries each transient failure, so a failure here is final.
+        frames = [
+            load_public_readings(
+                (measurement,),
+                start=start.isoformat(),
+                stop=stop.isoformat(),
+                base_url=args.base_url,
+                include_metadata=True,
+                include_quality=True,
+            )
+            for start, stop in windows
+        ]
         frame = pd.concat(frames, ignore_index=True)
         if frame.duplicated(["time", "sensor", "measurement"]).any():
             raise ValueError(f"Duplicate source identities: {measurement}")

@@ -6,7 +6,9 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from sensors.influxdb import public_pages
 from sensors.influxdb.public_readings import PublicReadingsContract
+from sensors.transport import http_transport
 from tests.support.http_response_support import FakeHTTPResponse
 from tests.support.sensor_export_test_support import exporter as exporter
 
@@ -69,7 +71,7 @@ def readings_api(monkeypatch, exporter):
             }
         )
 
-    monkeypatch.setattr(exporter.api_capture, "urlopen", request)
+    monkeypatch.setattr(http_transport, "urlopen", request)
     return requests
 
 
@@ -166,14 +168,14 @@ def test_failed_export_keeps_existing_file(exporter, readings_api, monkeypatch, 
     """A second-page failure preserves the previous export and removes temporary output."""
     output = tmp_path / "public.csv"
     output.write_text("previous export\n")
-    original = exporter.api_capture.urlopen
+    original = http_transport.urlopen
 
     def broken_request(req, timeout):
         if "offset=10000" in req.full_url:
             raise ValueError("bad second page")
         return original(req, timeout)
 
-    monkeypatch.setattr(exporter.api_capture, "urlopen", broken_request)
+    monkeypatch.setattr(http_transport, "urlopen", broken_request)
     assert (
         exporter.main(
             [
@@ -205,9 +207,9 @@ def _bounded_api(exporter, monkeypatch, body):
             sizes.append(size)
             return super().read(size)
 
-    monkeypatch.setattr(exporter.api_capture, "RESPONSE_LIMIT", 8)
+    monkeypatch.setattr(public_pages, "RESPONSE_LIMIT", 8)
     monkeypatch.setattr(
-        exporter.api_capture, "urlopen", lambda request, timeout: SizedResponse(body)
+        http_transport, "urlopen", lambda request, timeout: SizedResponse(body)
     )
     return sizes
 
@@ -216,7 +218,7 @@ def test_api_accepts_a_body_that_exactly_fills_the_response_limit(exporter, monk
     """Read one byte past the limit and accept a body of exactly the limit."""
     sizes = _bounded_api(exporter, monkeypatch, b'{"a": 1}')
 
-    assert exporter.api_capture.request_json("https://api.invalid/measurements") == {"a": 1}
+    assert public_pages.request_json("https://api.invalid/measurements") == {"a": 1}
     assert sizes == [9]
 
 
@@ -225,7 +227,7 @@ def test_api_rejects_a_body_longer_than_the_response_limit(exporter, monkeypatch
     sizes = _bounded_api(exporter, monkeypatch, b'{"a": 10}')
 
     with pytest.raises(ValueError, match="exceeds 16 MiB"):
-        exporter.api_capture.request_json("https://api.invalid/measurements")
+        public_pages.request_json("https://api.invalid/measurements")
     assert sizes == [9]
 
 
@@ -310,8 +312,8 @@ def test_snapshot_indexes_named_and_anonymous_sensors(exporter, monkeypatch, tmp
     )
     rows = (soil, temperature, purpleair, soil)
     monkeypatch.setattr(
-        exporter.api_capture,
-        "list_measurements",
+        exporter,
+        "measurement_catalog",
         lambda: sorted({row["measurement"] for row in rows}),
     )
     monkeypatch.setattr(exporter.api_capture, "capture_readings", lambda *args: iter(rows))
@@ -377,7 +379,7 @@ def test_snapshot_failure_does_not_publish_partial_pair(exporter, monkeypatch, t
         yield reading
         raise ValueError("bad second page")
 
-    monkeypatch.setattr(exporter.api_capture, "list_measurements", lambda: ["temperature"])
+    monkeypatch.setattr(exporter, "measurement_catalog", lambda: ["temperature"])
     monkeypatch.setattr(exporter.api_capture, "capture_readings", broken_capture)
     assert exporter.main(["snapshot", "--output-dir", str(output)]) == 1
     assert not output.exists()
@@ -432,7 +434,7 @@ def test_device_map_preserves_probe_rows_from_public_inventory(
         requests.append(urlsplit(request.full_url))
         return FakeHTTPResponse.from_json(original)
 
-    monkeypatch.setattr(exporter.api_capture, "urlopen", read_inventory)
+    monkeypatch.setattr(http_transport, "urlopen", read_inventory)
     device_map = tmp_path / "device_block_map.json"
     assert exporter.main(["device-map", "--output", str(device_map)]) == 0
     assert len(requests) == 1
@@ -489,7 +491,7 @@ def test_probe_export_rejects_unusable_locations(
         measurement="soil_water_1",
         value=10.2,
     )
-    monkeypatch.setattr(exporter.api_capture, "list_measurements", lambda: ["soil_water_1"])
+    monkeypatch.setattr(exporter, "measurement_catalog", lambda: ["soil_water_1"])
     monkeypatch.setattr(
         exporter.api_capture, "capture_readings", lambda *args: iter([reading])
     )
@@ -561,8 +563,8 @@ def test_reading_exports_include_surveyed_quad_probe_locations(
 
     monkeypatch.setattr(exporter.device_inventory, "load_device_map", inventory)
     monkeypatch.setattr(
-        exporter.api_capture,
-        "list_measurements",
+        exporter,
+        "measurement_catalog",
         lambda: sorted({row["measurement"] for row in rows}),
     )
     monkeypatch.setattr(exporter.api_capture, "capture_readings", lambda *args: iter(rows))

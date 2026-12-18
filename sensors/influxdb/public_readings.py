@@ -1,7 +1,8 @@
 """Own public reading fields and strict response validation without transport dependencies.
 
-The anonymous API uses these record types. Notebook clients use the same fields
-and quality vocabulary while retaining their own requests and pagination.
+The anonymous API uses these record types. Its readers use the same fields and quality
+vocabulary through :mod:`sensors.influxdb.public_pages`, which owns the requests and
+pagination.
 """
 
 from __future__ import annotations

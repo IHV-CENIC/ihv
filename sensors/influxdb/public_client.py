@@ -1,44 +1,22 @@
-"""Read sanitized anonymous sensor responses without sending any client credential."""
+"""Load anonymous sensor readings into a DataFrame, without any client credential.
+
+:mod:`sensors.influxdb.public_pages` reads and checks each page. This module checks the
+selection, keeps the selected sensors, and builds the time-ordered frame.
+"""
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-import json
-from typing import Any
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from datetime import datetime, timedelta
 
 import pandas as pd
 
+from sensors.influxdb.public_pages import DEFAULT_URL, measurement_catalog, window_readings
 from sensors.influxdb.public_readings import PublicReadingsContract, SENSOR_ALIAS
 
 
-DEFAULT_URL = "https://nrp-thingsboard-influxdb.nrp-nautilus.io/anonymous/v1"
-_RESPONSE_LIMIT = 16 * 1024 * 1024
-
-
-def _get_json(base_url: str, path: str, params: dict[str, str | int]) -> dict[str, Any]:
-    """Read a bounded JSON response with no authorization header or token fallback."""
-    url = f"{base_url.rstrip('/')}/{path}"
-    if params:
-        url += "?" + urlencode(params)
-    request = Request(url, headers={"Accept": "application/json"})
-    with urlopen(request, timeout=60) as response:
-        data = response.read(_RESPONSE_LIMIT + 1)
-    if len(data) > _RESPONSE_LIMIT:
-        raise ValueError("Public response exceeds its size limit.")
-    payload = json.loads(data)
-    if not isinstance(payload, dict):
-        raise ValueError("Invalid public API response.")
-    return payload
-
-
 def public_measurements(*, base_url: str = DEFAULT_URL) -> list[str]:
-    """List the public measurement aliases advertised by the sanitized API."""
-    names = _get_json(base_url, "measurements", {}).get("measurements")
-    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
-        raise ValueError("Invalid public measurement catalog.")
-    return names
+    """List the public measurement names in sorted order, for the export notebook."""
+    return measurement_catalog(base_url)
 
 
 def load_public_readings(
@@ -80,37 +58,20 @@ def load_public_readings(
         raise ValueError("Select distinct public measurements.")
     if any(not SENSOR_ALIAS.fullmatch(alias) for alias in sensors):
         raise ValueError("Select public sensor aliases, not device identifiers.")
-    rows = []
     contract = PublicReadingsContract(
         include_metadata=include_metadata,
         include_quality=include_quality,
         include_depth=include_depth,
     )
-    for measurement in measurements:
-        offset = 0
-        while True:
-            params: dict[str, str | int] = {
-                "measurement": measurement,
-                "start": left.astimezone(timezone.utc).isoformat(),
-                "stop": right.astimezone(timezone.utc).isoformat(),
-                "limit": 10000 if include_metadata or include_quality else 50000,
-                "offset": offset,
-                **contract.query_flags,
-            }
-            page = _get_json(base_url, "readings", params)
-            for row in contract.readings(page, measurement):
-                if not sensors or row["sensor"] in sensors:
-                    rows.append(row)
-            next_offset = page.get("next_offset")
-            if next_offset is None:
-                break
-            if (
-                isinstance(next_offset, bool)
-                or not isinstance(next_offset, int)
-                or not offset < next_offset <= 1000000
-            ):
-                raise ValueError("Invalid public pagination offset.")
-            offset = next_offset
+    limit = 10000 if include_metadata or include_quality else 50000
+    rows = [
+        row
+        for measurement in measurements
+        for row in window_readings(
+            measurement, left, right, contract=contract, limit=limit, base_url=base_url
+        )
+        if not sensors or row["sensor"] in sensors
+    ]
     frame = pd.DataFrame.from_records(rows, columns=list(contract.columns))
     frame["time"] = pd.to_datetime(frame["time"], utc=True, format="ISO8601")
     return frame.sort_values(["time", "sensor", "measurement"], ignore_index=True)
