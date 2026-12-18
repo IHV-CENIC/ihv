@@ -265,14 +265,14 @@ done.
     retained WAL limits, and recovery with the production cluster layout before cutover.
     [Probe output](tmp/tasks/dev/cnpg-backup-qualification-1211/walg-namespace-proof.log)
 
-- [WAIT] Retry a nightly Dagster report when the Kubernetes API refuses its worker Job. On
+- [/] Retry a nightly Dagster report when the Kubernetes API refuses its worker Job. On
   December 18 the NRP etcd refused all writes from about 02:44 to 03:06 UTC. The sorted
   metadata report of 03:00 UTC failed at 03:01 UTC with `DagsterK8sAPIRetryLimitExceeded`.
   Dagster dropped it without a retry, so the splat publication missed its trigger. Done in code
   on December 18: `media_report_launch_retry_sensor` retries such a run once. The retry comes 1
   to 6 hours after the failure, and a newer run of the same job cancels it. A retried sorted
-  report also starts `map_splat_workflow_job` through the splat sensor. Wait: our OK for that
-  behavior, and a Dagster image rollout with ihv-7a.
+  report also starts `map_splat_workflow_job` through the splat sensor. We approved that
+  behavior and the rollout on December 18. Next: a Dagster build and the `dagster.yaml` apply.
   [Record](tmp/tasks/splat/publish-approval-1217/README.md#report-of-december-18)
 
 ### Maintenance
@@ -426,25 +426,25 @@ done.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#live-drift-report-december-17) and
       [December 18](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
 
-- [WAIT] Decide how the weekly node review treats the 5 CNPG Clusters before Monday December 21
-  at 16:00 UTC. They keep 5 extra `monitoring` hosts until their next coordinated restart, so
-  the `drift` container fails. Option A: restart them first, with their owners. Option B: let
-  the report pass a list that only adds hosts, because that list is stricter than the registry.
-  Wait: our decision. [Record](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
+- [/] Let the weekly node review pass a live list that only adds hosts to its registry list.
+  Our December 18 choice, option B, for the 5 CNPG Clusters that keep 5 extra `monitoring`
+  hosts until their next coordinated restart. Such a list is stricter than the registry. The
+  report must still fail a list that lacks a registry host. Next: the drift report change, an
+  operations build, and the review CronJob on that build before Monday December 21 at 16:00
+  UTC. [Record](tmp/tasks/dev/node-review-1218/README.md#approved-changes)
 
-- [WAIT] Apply `sensors/influxdb/influxdb-standby-resource-patch.yaml` again to StatefulSet
-  `nrp-thingsboard/influxdb-standby`. Its live list lacks `ry-gpu-06.sdsc.optiputer.net`, which
-  `core-services` excludes, so a restart can put the standby on that node. The apply restarts
-  the standby Pod. Wait: our OK for that restart.
-  [Record](tmp/tasks/dev/node-review-1218/README.md#drift-report-changes)
+- [x] Apply `sensors/influxdb/influxdb-standby-resource-patch.yaml` again to StatefulSet
+      `nrp-thingsboard/influxdb-standby`, so that its live list has
+      `ry-gpu-06.sdsc.optiputer.net`. Done December 18: we patched it at 15:37 UTC, after the
+      hourly standby reconcile. The standby answered again at 15:39 UTC.
+      [Record](tmp/tasks/dev/node-review-1218/README.md#approved-changes)
 
-- [WAIT] Act on the 6 live objects that hold a hostname list outside our index. StatefulSet
-  `ihv-cenic/qdrant` and the 2 `ihv-reference-ingest` CronJobs come from the MCP repository.
-  Their manifests there match the registry, but the live `qdrant` list lacks
-  `ry-gpu-06.sdsc.optiputer.net`, and an apply restarts qdrant. No Pod or workload mounts
-  ConfigMaps `map-dagster-instance` and `map-dagster-instance-object-v1`. StatefulSet
-  `nrp-thingsboard/thingsboard-native-valkey-v2` has 0 replicas and keeps its 2 GiB claim.
-  Wait: our OK for the qdrant apply, and our choice for the 3 old objects.
+- [WAIT] Choose what to do with the 3 old live objects that hold a hostname list outside our
+  index. No Pod or workload mounts ConfigMaps `map-dagster-instance` and
+  `map-dagster-instance-object-v1`. StatefulSet `nrp-thingsboard/thingsboard-native-valkey-v2`
+  has 0 replicas and keeps its 2 GiB claim. We applied `mcp/k8s/qdrant.yaml` at 15:39 UTC on
+  December 18, so the live `qdrant` list now has `ry-gpu-06.sdsc.optiputer.net`. Wait: our
+  choice for the 3 old objects.
   [Record](tmp/tasks/dev/node-review-1218/README.md#objects-outside-the-index)
 
 - [x] Delete ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`, after our

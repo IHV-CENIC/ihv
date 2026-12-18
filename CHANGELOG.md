@@ -2,6 +2,11 @@
 
 ## 2026-12-18
 
+- The InfluxDB standby and qdrant now avoid `ry-gpu-06.sdsc.optiputer.net`, as the registry
+  says. We patched StatefulSet `influxdb-standby` at 15:37 UTC and applied
+  `mcp/k8s/qdrant.yaml` at 15:39 UTC. Both Pods were ready again within 2 minutes. We also
+  requeued the sorted metadata report that failed at 03:01 UTC, as run `13d43c2b`.
+  [Record](tmp/tasks/dev/node-review-1218/README.md#approved-changes)
 - The native source metrics of the map database are gone. We removed
   `map/postgres/postgres_source_metrics.py`, the metrics route of the TLS service, and
   `map/k8s/postgis-source-monitoring.yaml`. The `IHVMapPostgresMultipleWriters` alert reads
