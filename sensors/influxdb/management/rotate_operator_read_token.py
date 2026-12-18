@@ -15,12 +15,14 @@ from sensors.influxdb.management.influxdb_api import (
     api_empty_request,
     api_get_json,
     api_json_request,
+    resolve_bucket_id,
 )
 from sensors.influxdb.management.influxdb_auth import (
     INFLUXDB_CREDENTIALS_PATH,
     InfluxRequestContext,
     load_config,
     load_request_context,
+    token_request_context,
 )
 from sensors.influxdb.management.influxdb_flux import (
     api_flux_query,
@@ -34,44 +36,7 @@ from sensors.influxdb.management.operator_read_token import (
 )
 from sensors.influxdb.write_transport import post_line_protocol
 from common.io.json_helpers import emit_json_report, required_json_text as _required_json_text
-from sensors.transport.service_config import build_ssl_context, normalize_influxdb_base_url
 from common.values.time_helpers import utc_now_iso
-
-
-def _admin_context(config: dict[str, Any], token: str) -> InfluxRequestContext:
-    """Build an owner-authorized context without adding its token to local config."""
-
-    if not token:
-        raise ValueError("INFLUXDB_ADMIN_TOKEN is required")
-    return InfluxRequestContext(
-        base_url=normalize_influxdb_base_url(
-            _required_json_text(
-                config.get("url"),
-                "url",
-                error_message="url is required",
-            )
-        ),
-        config=config,
-        headers={"Authorization": f"Token {token}"},
-        auth_mode="operator-token",
-        ssl_context=build_ssl_context(config),
-    )
-
-
-def _bucket(
-    request_context: InfluxRequestContext,
-    *,
-    org_id: str,
-    bucket_name: str,
-) -> dict[str, Any]:
-    """Return the one exact bucket selected for repository readback."""
-
-    query = urlencode({"orgID": org_id, "name": bucket_name})
-    payload = api_get_json(request_context, f"/api/v2/buckets?{query}")
-    buckets = payload.get("buckets")
-    if not isinstance(buckets, list) or len(buckets) != 1 or not isinstance(buckets[0], dict):
-        raise ValueError(f"Expected one InfluxDB bucket named {bucket_name!r}")
-    return buckets[0]
 
 
 def _freshest_device_timestamp(
@@ -151,13 +116,12 @@ def rotate(
         "org_id",
         error_message="org_id is required",
     )
-    admin_context = _admin_context(original_config, admin_token)
-    bucket = _bucket(admin_context, org_id=org_id, bucket_name=bucket_name)
-    bucket_id = _required_json_text(
-        bucket.get("id"),
-        "bucket ID",
-        error_message="bucket ID is required",
+    if not admin_token:
+        raise ValueError("INFLUXDB_ADMIN_TOKEN is required")
+    admin_context = token_request_context(
+        original_config, admin_token, auth_mode="operator-token"
     )
+    bucket_id = resolve_bucket_id(admin_context, org_id=org_id, bucket_name=bucket_name)
     authorizations = api_get_json(
         admin_context,
         f"/api/v2/authorizations?{urlencode({'orgID': org_id})}",
@@ -202,13 +166,7 @@ def rotate(
         )
         OPERATOR_READ_AUTHORIZATION.require_created_scope(created, bucket_id=bucket_id)
         proposed_config = config_with_read_token(original_config, token)
-        proposed_context = InfluxRequestContext(
-            base_url=admin_context.base_url,
-            config=proposed_config,
-            headers={"Authorization": f"Token {token}"},
-            auth_mode="token",
-            ssl_context=admin_context.ssl_context,
-        )
+        proposed_context = token_request_context(proposed_config, token, auth_mode="token")
         proposed_timestamp = _freshest_device_timestamp(
             proposed_context,
             bucket_name=bucket_name,

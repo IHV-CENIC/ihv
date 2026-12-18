@@ -66,6 +66,10 @@
   from the capture, unsorted from the sweeper, and one line from the no-Pod alert. The CI image
   receipt goes through the shared JSON writer.
   [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
+- The InfluxDB token rotation, the PurpleAir provisioning, and the public API provisioner share
+  one operator-token context and one exact bucket lookup. The PurpleAir provisioning no longer
+  signs in when it has an operator token. The provisioner no longer lists every bucket and
+  authorization. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - A failure bundle from an alert now keeps the events of Pods that NRP already deleted, as the
   failed-Job sweeper does. Both write `events.json` through one owner in
   `k8s/failure_logging/k8s_failure_capture.py`. Before, the alert capture asked for events by

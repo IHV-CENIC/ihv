@@ -161,6 +161,38 @@ def load_request_context(config_path: Path) -> InfluxRequestContext:
     )
 
 
+def token_request_context(
+    config: dict[str, Any], token: str, *, auth_mode: str
+) -> InfluxRequestContext:
+    """Build a request context for one given token, with no sign-in call.
+
+    An operator token and a freshly created read token both use this path, so the
+    token never enters the local configuration file.
+
+    Args:
+        config: Loaded InfluxDB configuration with the server ``url``.
+        token: InfluxDB API token for the ``Authorization`` header.
+        auth_mode: Label of the token kind, such as ``"operator-token"`` or ``"token"``.
+
+    Returns:
+        Normalized URL, token header, TLS context, and the given configuration.
+
+    Raises:
+        ValueError: If ``url`` is absent or not a URL.
+    """
+
+    url = config.get("url")
+    if not isinstance(url, str) or not url:
+        raise ValueError("url is required")
+    return InfluxRequestContext(
+        base_url=normalize_influxdb_base_url(url),
+        config=config,
+        headers={"Authorization": f"Token {token}"},
+        auth_mode=auth_mode,
+        ssl_context=build_ssl_context(config),
+    )
+
+
 def organization_query_params(config: dict[str, Any]) -> dict[str, str]:
     """Resolve organization query parameters from an InfluxDB configuration.
 
@@ -192,4 +224,5 @@ __all__ = [
     "load_request_context",
     "organization_query_params",
     "signin_session_headers",
+    "token_request_context",
 ]

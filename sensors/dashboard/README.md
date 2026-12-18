@@ -679,10 +679,14 @@ credentials.
   summary policy, composed by the shared command owner without re-exporting client internals
 
 - `sensors/influxdb/management/influxdb_auth.py`: credential loading, token-or-session
-  authentication, TLS setup, organization selection, and authenticated request contexts
+  authentication, TLS setup, organization selection, and authenticated request contexts. Its
+  `token_request_context` builds a context for one given token with no sign-in, for the
+  operator token of the PurpleAir provisioning, the token rotation, and the public API
+  provisioner
 
 - `sensors/influxdb/management/influxdb_api.py`: generic object-shaped JSON and empty-response
-  InfluxDB API requests through `http_transport`, over the repository strict object validator
+  InfluxDB API requests through `http_transport`, over the repository strict object validator.
+  `resolve_bucket_id` finds one exact bucket with a server-side organization and name filter
 
 - `sensors/influxdb/management/influxdb_flux.py`: allowlisted annotated-CSV Flux-query
   transport plus shared measurement and response-value extraction for operator inventories

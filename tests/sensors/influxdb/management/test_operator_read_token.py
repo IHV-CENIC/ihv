@@ -9,7 +9,7 @@ import ssl
 
 import pytest
 
-from sensors.influxdb.management import influxdb_auth, rotate_operator_read_token
+from sensors.influxdb.management import influxdb_api, influxdb_auth, rotate_operator_read_token
 from sensors.influxdb.management.operator_read_token import (
     OPERATOR_READ_AUTHORIZATION,
     config_with_read_token,
@@ -166,3 +166,39 @@ def test_operator_read_token_rollout_proves_least_privilege_and_fresh_readback()
     assert report["previous_authorizations"] == report["revoked_authorizations"]
     assert report["freshest_device_uplink"].startswith("2026-")
     assert not {"token", "password", "headers"}.intersection(report)
+
+
+def test_dry_run_rotation_reads_with_the_admin_token_alone(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Plan a rotation with no sign-in, through the shared bucket lookup."""
+
+    config = tmp_path / "influx.yaml"
+    config.write_text(
+        "influxdb:\n  url: https://influx.example.invalid\n  org_id: org-1\n",
+        encoding="utf-8",
+    )
+    calls: list[tuple[str, str, str]] = []
+
+    def request_json(url: str, *, method: str, headers: dict[str, str], **_: object) -> object:
+        path = url.removeprefix("https://influx.example.invalid")
+        calls.append((method, path, headers["Authorization"]))
+        if path.startswith("/api/v2/buckets?"):
+            return {"buckets": [{"name": "ihv", "id": "bucket-1"}]}
+        return {"authorizations": []}
+
+    monkeypatch.setattr(influxdb_api, "request_json", request_json)
+
+    report = rotate_operator_read_token.rotate(
+        config_path=config, admin_token="admin", bucket_name="ihv", apply=False
+    )
+
+    assert (report["bucket_id"], report["previous_authorizations"]) == ("bucket-1", 0)
+    assert calls == [
+        ("GET", "/api/v2/buckets?orgID=org-1&name=ihv", "Token admin"),
+        ("GET", "/api/v2/authorizations?orgID=org-1", "Token admin"),
+    ]
+    with pytest.raises(ValueError, match="INFLUXDB_ADMIN_TOKEN is required"):
+        rotate_operator_read_token.rotate(
+            config_path=config, admin_token="", bucket_name="ihv", apply=False
+        )

@@ -131,9 +131,9 @@ the decision it needs.
 35. [x] Failure bundle files and the CI image receipt by hand (slice 18). The alert archive and
         the failed-Job sweeper wrote `job.json` in two more formats than the capture, and the
         two image pipeline modules wrote their receipt 8 times by hand.
-36. [ ] One InfluxDB admin flow. `rotate_operator_read_token.py` and the PurpleAir provisioning
-        each look up a bucket and build an admin context, and `public_api/provision.py` has its
-        own urllib client.
+36. [x] One InfluxDB admin flow (slice 19). `rotate_operator_read_token.py` and the PurpleAir
+        provisioning each look up a bucket and build an admin context, and
+        `public_api/provision.py` has its own urllib client.
 37. [ ] One reader and writer for `.env.local-archive`. The ChirpStack archive install, its
         config render, and the cutover each read or rewrite the file, and each sets its mode
         after the write.
@@ -505,3 +505,26 @@ the decision it needs.
   without sorted keys. A probe that dropped one middle receipt save in the build reconcile
   passed, so no test covers that save. The change did not alter it. The failure, monitoring,
   image, and JSON helper tests went from 1036 to 1038.
+
+- Slice 19: three commands act on InfluxDB with an operator token. The token rotation built its
+  own admin context and took the only bucket that a name lookup returned, with no name check.
+  The PurpleAir provisioning signed in with the configured credentials and then replaced the
+  session header with the operator token. The public API provisioner had its own urllib client,
+  listed all buckets and all authorizations with no filter, and found the bucket in that list.
+  InfluxDB gives 20 buckets per page by default.
+
+  `influxdb_auth.token_request_context` now builds a context for one given token with no
+  sign-in, and `influxdb_api.resolve_bucket_id` finds one exact bucket with a server filter.
+  The three commands and the new read token of the rotation use them. The provisioner now calls
+  the standby through the shared API owner. It reads the organization by name and the
+  authorizations of that organization only. Two behaviors changed on purpose. The PurpleAir
+  provisioning with an operator token no longer signs in, so it works when the configured
+  session credentials are absent. The provisioner no longer sets a 30-second timeout, like the
+  other two commands, because the API owner has no timeout setting.
+
+  No test reached `rotate()` or the provisioner before. 8 new tests cover the token context,
+  the bucket lookup and its four refusals, a dry-run rotation with no sign-in, the PurpleAir
+  operator-token path, and the provisioner calls. Four probes each failed a test: a PurpleAir
+  sign-in with an operator token, a lookup with no name check, a provisioner that lists every
+  authorization, and a rotation with an empty token. The InfluxDB and PurpleAir tests went from
+  706 to 714. No image stages these commands.

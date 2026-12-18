@@ -255,10 +255,7 @@ def test_environment_io_is_direct_without_provisioning_exports() -> None:
 def test_provisioning_runtime_is_direct_without_cli_exports() -> None:
     """Keep authenticated sink lifecycle out of the dry-run-first command."""
 
-    assert provisioning_runtime.__all__ == [
-        "provision_purpleair_sinks",
-        "resolve_bucket_id",
-    ]
+    assert provisioning_runtime.__all__ == ["provision_purpleair_sinks"]
     assert not hasattr(provision, "provision_purpleair_sinks")
     assert not hasattr(provision, "resolve_bucket_id")
     command_source = Path(provision.__file__).read_text(encoding="utf-8")
@@ -276,25 +273,73 @@ def test_provisioning_runtime_is_direct_without_cli_exports() -> None:
         assert cli_dependency not in runtime_source
 
 
-def test_bucket_id_resolves_exact_live_bucket(monkeypatch) -> None:
-    """Do not depend on a manually copied bucket ID in the operator config."""
+def test_admin_token_provisioning_needs_no_configured_sign_in(monkeypatch, tmp_path) -> None:
+    """Use the operator token alone, so the configured session credentials can be absent."""
 
-    calls: list[str] = []
+    config = tmp_path / "influx.yaml"
+    config.write_text(
+        "influxdb:\n  url: https://influx.example.invalid\n  org: IHV\n  org_id: org-1\n",
+        encoding="utf-8",
+    )
+    contexts: list[InfluxRequestContext] = []
+    written: list[dict[str, str]] = []
     monkeypatch.setattr(
         provisioning_runtime,
-        "api_get_json",
-        lambda _context, path: (
-            calls.append(path) or {"buckets": [{"name": "ihv", "id": "bucket-1"}]}
-        ),
+        "load_request_context",
+        lambda _path: pytest.fail("an operator token must not sign in"),
+    )
+    monkeypatch.setattr(
+        provisioning_runtime,
+        "load_authenticated_session",
+        lambda _path: type("Session", (), {"base_url": "https://tb.example.invalid"})(),
+    )
+    monkeypatch.setattr(
+        provisioning_runtime._reference_device,
+        "ensure_device",
+        lambda _session, **_kwargs: ({"id": {"id": "device-1"}}, False),
+    )
+    monkeypatch.setattr(
+        provisioning_runtime._reference_device,
+        "update_server_attributes",
+        lambda *_a, **_k: None,
+    )
+    monkeypatch.setattr(
+        provisioning_runtime._reference_device,
+        "access_token",
+        lambda *_a, **_k: "device-token",
     )
 
-    assert (
-        provisioning_runtime.resolve_bucket_id(
-            _influx_context(), org_id="org-1", bucket_name="ihv"
-        )
-        == "bucket-1"
+    def resolve_bucket_id(context, *, org_id, bucket_name):
+        contexts.append(context)
+        return "bucket-1"
+
+    monkeypatch.setattr(provisioning_runtime, "resolve_bucket_id", resolve_bucket_id)
+    monkeypatch.setattr(
+        provisioning_runtime,
+        "ensure_bucket_write_token",
+        lambda _context, **_kwargs: ("collector-token", False),
     )
-    assert calls == ["/api/v2/buckets?orgID=org-1&name=ihv"]
+    monkeypatch.setattr(
+        provisioning_runtime,
+        "_write_private_environment_file",
+        lambda _path, values: written.append(values),
+    )
+
+    provisioning_runtime.provision_purpleair_sinks(
+        thingsboard_config=tmp_path / "tb.yaml",
+        influxdb_config=config,
+        env_output=tmp_path / "purpleair.env",
+        sensor_url="http://purpleair.example.invalid/json",
+        bucket_name="ihv",
+        purpleair_api_key="purpleair-key",
+        influxdb_write_url="https://influx.example.invalid",
+        influxdb_admin_token="admin",
+    )
+
+    (context,) = contexts
+    assert context.headers == {"Authorization": "Token admin"}
+    assert context.auth_mode == "operator-token"
+    assert written[0]["INFLUXDB_TOKEN"] == "collector-token"
 
 
 def test_local_environment_loader_reads_only_literal_assignments(tmp_path: Path) -> None:

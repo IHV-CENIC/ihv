@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlencode
 
-from sensors.influxdb.management.influxdb_api import api_get_json
+from sensors.influxdb.management.influxdb_api import resolve_bucket_id
 from sensors.influxdb.management.influxdb_auth import (
-    InfluxRequestContext,
+    load_config,
     load_request_context,
+    token_request_context,
 )
 from sensors.purpleair import thingsboard_device as _device_profile
 from sensors.purpleair.environment import (
@@ -40,46 +39,6 @@ def _required_config_value(config: dict[str, Any], key: str) -> str:
     if not isinstance(value, str) or is_placeholder(value):
         raise ValueError(f"InfluxDB config requires {key}")
     return value
-
-
-def resolve_bucket_id(
-    request_context: InfluxRequestContext,
-    *,
-    org_id: str,
-    bucket_name: str,
-) -> str:
-    """Resolve one exact live InfluxDB bucket ID inside the selected organization.
-
-    Args:
-        request_context: Authenticated InfluxDB request settings.
-        org_id: Organization identifier containing the bucket.
-        bucket_name: Exact bucket name to resolve.
-
-    Returns:
-        Unique live bucket identifier.
-
-    Raises:
-        ValueError: If the response is malformed or has no unique usable match.
-    """
-
-    query = urlencode({"orgID": org_id, "name": bucket_name})
-    payload = api_get_json(request_context, f"/api/v2/buckets?{query}")
-    buckets = payload.get("buckets")
-    if not isinstance(buckets, list):
-        raise ValueError("InfluxDB bucket lookup returned no bucket list")
-    exact = [
-        bucket
-        for bucket in buckets
-        if isinstance(bucket, dict) and bucket.get("name") == bucket_name
-    ]
-    if len(exact) != 1:
-        raise ValueError(
-            f"InfluxDB bucket lookup expected one {bucket_name!r} result, found {len(exact)}"
-        )
-    identifier = exact[0].get("id")
-    if not isinstance(identifier, str) or not identifier:
-        raise ValueError(f"InfluxDB bucket {bucket_name!r} has no ID")
-    return identifier
 
 
 def provision_purpleair_sinks(
@@ -129,13 +88,14 @@ def provision_purpleair_sinks(
         current_device_id=current_device_id,
     )
 
-    influxdb_context = load_request_context(influxdb_config)
-    if influxdb_admin_token:
-        influxdb_context = replace(
-            influxdb_context,
-            headers={"Authorization": f"Token {influxdb_admin_token}"},
-            auth_mode="operator-token",
+    # An operator token needs no sign-in with the configured credentials.
+    influxdb_context = (
+        token_request_context(
+            load_config(influxdb_config), influxdb_admin_token, auth_mode="operator-token"
         )
+        if influxdb_admin_token
+        else load_request_context(influxdb_config)
+    )
     org_id = _required_config_value(influxdb_context.config, "org_id")
     org = _required_config_value(influxdb_context.config, "org")
     bucket_id = resolve_bucket_id(
@@ -172,4 +132,4 @@ def provision_purpleair_sinks(
     }
 
 
-__all__ = ["provision_purpleair_sinks", "resolve_bucket_id"]
+__all__ = ["provision_purpleair_sinks"]

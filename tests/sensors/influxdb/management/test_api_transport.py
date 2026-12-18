@@ -29,11 +29,13 @@ def test_influxdb_direct_owners_replace_the_common_facade() -> None:
         "load_request_context",
         "organization_query_params",
         "signin_session_headers",
+        "token_request_context",
     }
     assert set(influxdb_api.__all__) == {
         "api_empty_request",
         "api_get_json",
         "api_json_request",
+        "resolve_bucket_id",
     }
     assert set(influxdb_flux.__all__) == {
         "INFLUXDB_QUERY_PATHS",
@@ -155,6 +157,61 @@ def test_request_context_centralizes_token_setup(tmp_path: Path) -> None:
     assert context.headers == {"Authorization": "Token token-value"}
     assert context.auth_mode == "token"
     assert influxdb_auth.organization_query_params(context.config) == {"orgID": "org-123"}
+
+
+def test_token_request_context_uses_the_given_token_without_a_sign_in() -> None:
+    """Build an admin or new-token context from the config URL and TLS setting only."""
+
+    config = {"url": "https://influx.example.invalid/api/v2", "verify_tls": False}
+
+    context = influxdb_auth.token_request_context(config, "admin", auth_mode="operator-token")
+
+    assert context.base_url == "https://influx.example.invalid"
+    assert context.headers == {"Authorization": "Token admin"}
+    assert context.auth_mode == "operator-token"
+    assert context.config is config
+    assert context.ssl_context is not None
+    with pytest.raises(ValueError, match="url is required"):
+        influxdb_auth.token_request_context({}, "admin", auth_mode="operator-token")
+
+
+def test_bucket_id_resolves_the_exact_bucket_on_the_server_filter(monkeypatch) -> None:
+    """Filter by organization and name on the server, so one page always holds the bucket."""
+
+    calls: list[str] = []
+    monkeypatch.setattr(
+        influxdb_api,
+        "api_get_json",
+        lambda _context, path: (
+            calls.append(path) or {"buckets": [{"name": "ihv", "id": "bucket-1"}]}
+        ),
+    )
+
+    assert (
+        influxdb_api.resolve_bucket_id(request_context(), org_id="org-1", bucket_name="ihv")
+        == "bucket-1"
+    )
+    assert calls == ["/api/v2/buckets?orgID=org-1&name=ihv"]
+
+
+@pytest.mark.parametrize(
+    ("payload", "message"),
+    [
+        ({}, "returned no bucket list"),
+        ({"buckets": [{"name": "ihv-test", "id": "bucket-2"}]}, "found 0"),
+        ({"buckets": [{"name": "ihv"}, {"name": "ihv"}]}, "found 2"),
+        ({"buckets": [{"name": "ihv", "id": ""}]}, "has no ID"),
+    ],
+)
+def test_bucket_id_refuses_an_unclear_answer(
+    monkeypatch, payload: dict[str, object], message: str
+) -> None:
+    """Resolve no bucket from a malformed, foreign, duplicated, or ID-less answer."""
+
+    monkeypatch.setattr(influxdb_api, "api_get_json", lambda *_: payload)
+
+    with pytest.raises(ValueError, match=message):
+        influxdb_api.resolve_bucket_id(request_context(), org_id="org-1", bucket_name="ihv")
 
 
 def test_request_context_centralizes_basic_session_bootstrap(

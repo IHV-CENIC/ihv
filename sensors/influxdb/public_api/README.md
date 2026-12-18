@@ -340,11 +340,11 @@ kubectl apply -f k8s/monitoring/influx-public-api.yaml
 kubectl -n nrp-thingsboard rollout status deployment/ihv-influx-public-api
 ```
 
-The provisioner obtains the operator token from Kubernetes without printing it. It verifies
-exactly one bucket-read permission and preserves the existing alias key on reruns. Keep that
-key stable to preserve aliases. A key rotation changes every public sensor alias. Build the
-`influx-public-api` image after a source or inventory change. Update the digest in
-`deployment.yaml` before we run the deploy module.
+The provisioner obtains the operator token from Kubernetes without printing it. It calls the
+standby through the shared InfluxDB API owner. It verifies exactly one bucket-read permission
+and preserves the existing alias key on reruns. Keep that key stable to preserve aliases. A key
+rotation changes every public sensor alias. Build the `influx-public-api` image after a source
+or inventory change. Update the digest in `deployment.yaml` before we run the deploy module.
 
 The shared monitoring reconcile script also applies these alert rules. Run focused validation
 with:
