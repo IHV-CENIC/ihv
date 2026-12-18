@@ -9,8 +9,12 @@ module owns resource-specific traversal. In-cluster API transport belongs to
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from datetime import datetime
+import json
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 from typing import Any, Literal
 
@@ -22,6 +26,7 @@ from k8s.runtime.k8s_service_account import (
     KubernetesServiceAccountClient as _KubernetesServiceAccountClient,
 )
 from common.io.json_helpers import write_json as _write_json
+from common.values.time_helpers import parse_aware_rfc3339_utc
 
 
 @dataclass(frozen=True)
@@ -283,7 +288,90 @@ def _capture_selected_pods(
             )
 
 
+def list_items(client: _KubernetesServiceAccountClient, path: str) -> Iterator[dict[str, Any]]:
+    """Read every item of a namespace listing in pages of 100."""
+    query = {"limit": "100"}
+    while True:
+        page = client.request(path, query=query)
+        yield from page["items"]
+        token = page["metadata"].get("continue")
+        if not token:
+            return
+        query = {"limit": "100", "continue": token}
+
+
+# Kubernetes keeps at most 58 characters of a generated-name prefix and adds 5 random ones.
+_PREFIX_LIMIT = 58
+
+
+def _generated_pod_name(job: dict[str, Any], pod_name: str) -> bool:
+    """Check a Pod name against the names that the Job controller generates for the Job."""
+    base, suffix = pod_name[:-5], pod_name[-5:]
+    if re.fullmatch(r"[a-z0-9]{5}", suffix) is None:
+        return False
+    name = job["metadata"]["name"]
+    if job.get("spec", {}).get("completionMode") != "Indexed":
+        # The API server shortens the "<job>-" prefix.
+        return base == f"{name}-"[:_PREFIX_LIMIT]
+    # The Job controller keeps "-<index>-" whole and shortens the Job name.
+    index = re.fullmatch(r".*(-\d+-)", base)
+    if index is None:
+        return False
+    tag = index[1]
+    return base == name[: _PREFIX_LIMIT - len(tag)] + tag
+
+
+def _created(item: dict[str, Any]) -> datetime:
+    return parse_aware_rfc3339_utc(item["metadata"]["creationTimestamp"])
+
+
+def related_events(
+    events: Iterable[dict[str, Any]], job: dict[str, Any], pod_uids: set[str]
+) -> list[dict[str, Any]]:
+    """Return events of the Job and its Pods, including Pods that no longer exist.
+
+    A deleted Pod is known only by its generated name. An event that matches only by name must
+    be no older than the Job, which excludes the Pods of an earlier Job with the same name.
+    """
+    uids = {job["metadata"]["uid"], *pod_uids}
+    created = _created(job)
+    related = []
+    for event in events:
+        target = event.get("involvedObject") or {}
+        if target.get("uid") in uids or (
+            target.get("kind") == "Pod"
+            and _generated_pod_name(job, target.get("name", ""))
+            and _created(event) >= created
+        ):
+            related.append(event)
+    return related
+
+
+def write_job_events(
+    bundle_dir: Path, job: dict[str, Any], events: Iterable[dict[str, Any]]
+) -> None:
+    """Write ``events.json``: the events of one Job and of its Pods, also deleted Pods.
+
+    The Pods are those in the bundle's ``pods.json``, if the capture wrote one. NRP deletes
+    finished Pods within hours, so the events of a deleted Pod match by its generated name.
+
+    Args:
+        bundle_dir: Bundle folder.
+        job: The Job, with its name, UID, creation time, and completion mode.
+        events: The namespace events, from a listing.
+    """
+    pods_file = bundle_dir / "pods.json"
+    pods = json.loads(pods_file.read_text())["items"] if pods_file.exists() else []
+    pod_uids = {pod["metadata"]["uid"] for pod in pods}
+    (bundle_dir / "events.json").write_text(
+        json.dumps(related_events(events, job, pod_uids), indent=2) + "\n"
+    )
+
+
 __all__ = [
     "capture_pod_bundle",
     "capture_workload_bundle",
+    "list_items",
+    "related_events",
+    "write_job_events",
 ]

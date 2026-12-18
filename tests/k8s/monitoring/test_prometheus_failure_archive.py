@@ -14,6 +14,19 @@ from tests.support.prometheus_alert_test_support import (
 )
 
 
+def _job(uid: str, created: str = "2026-11-17T16:50:00Z") -> dict:
+    """Return the Job of the batch failure alert, as the API serves it."""
+    return {
+        "metadata": {
+            "namespace": "ihv-cenic",
+            "name": "video-splat-recovery-test",
+            "uid": uid,
+            "creationTimestamp": created,
+        },
+        "status": {"failed": 1},
+    }
+
+
 def test_controller_archive_uses_stable_prefix_after_native_event_disappears(monkeypatch):
     """Use the existing archive owner without needing the Job or Event to remain live."""
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "fixture")
@@ -58,7 +71,7 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "synthetic")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "synthetic")
     client = Mock()
-    client.request.return_value = {"items": []}
+    client.request.return_value = {"metadata": {}, "items": []}
     monkeypatch.setattr(
         archive.KubernetesServiceAccountClient, "from_environment", lambda: client
     )
@@ -72,7 +85,7 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
             raise KubernetesApiError("GET", "/job", 404, "gone")
         if uid == "uid-b":
             return False
-        (root / "job.json").write_text('{"metadata":{"uid":"uid-a"},"status":{"failed":1}}')
+        (root / "job.json").write_text(json.dumps(_job("uid-a")))
         (root / "pods.json").write_text(
             '{"items":[{"metadata":{"name":"pod-a","uid":"pod-uid-a"}}]}'
         )
@@ -107,15 +120,54 @@ def test_shared_capture_retains_missing_outcome_and_publishes_marker_last(
         "Capture stage: artifact_upload",
         "Capture stage: completion_upload",
     ]
-    selectors = [f"involvedObject.kind=Job,involvedObject.uid={uid}"] if unavailable else []
-    if not unavailable:
-        selectors = [
-            "involvedObject.kind=Job,involvedObject.uid=uid-a",
-            "involvedObject.kind=Pod,involvedObject.uid=pod-uid-a",
-        ]
-    assert [
-        call.kwargs["query"]["fieldSelector"] for call in client.request.call_args_list
-    ] == selectors
+    # A captured Job reads the namespace events. A missing Job reads its own events by UID.
+    queries = (
+        [{"fieldSelector": f"involvedObject.kind=Job,involvedObject.uid={uid}"}]
+        if unavailable
+        else [{"limit": "100"}]
+    )
+    assert [call.kwargs["query"] for call in client.request.call_args_list] == queries
+
+
+def test_alert_capture_keeps_the_events_of_a_deleted_pod(monkeypatch):
+    """Keep the events of a Pod that NRP deleted, which only its generated name identifies."""
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "synthetic")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "synthetic")
+
+    def event(kind, name, uid, created="2026-11-17T16:55:00Z"):
+        return {
+            "metadata": {"creationTimestamp": created},
+            "involvedObject": {"kind": kind, "name": name, "uid": uid},
+        }
+
+    deleted = event("Pod", "video-splat-recovery-test-ab12c", "pod-gone")
+    earlier = event("Pod", "video-splat-recovery-test-zz999", "old", "2026-11-17T16:00:00Z")
+    other = event("Pod", "another-job-ab12c", "other")
+    client = Mock()
+    client.request.return_value = {"metadata": {}, "items": [deleted, earlier, other]}
+    monkeypatch.setattr(
+        archive.KubernetesServiceAccountClient, "from_environment", lambda: client
+    )
+
+    def native(client, root, namespace, **kwargs):
+        (root / "job.json").write_text(json.dumps(_job("uid-a")))
+        (root / "pods.json").write_text('{"items": []}')
+        return True
+
+    written = {}
+
+    def upload_directory(self, directory, prefix):
+        written["events"] = json.loads((directory / "events.json").read_text())
+
+    monkeypatch.setattr(archive, "capture_workload_bundle", native)
+    monkeypatch.setattr(archive.S3Uploader, "list_prefixes", lambda *_, **__: ())
+    monkeypatch.setattr(archive.S3Uploader, "upload_directory", upload_directory)
+    monkeypatch.setattr(archive.S3Uploader, "upload_file", Mock())
+    candidate = batch_failure_alert()
+    candidate["labels"]["job_uid"] = "uid-a"
+
+    assert archive.archive_alert(candidate)["status"] == "resources_captured"
+    assert written["events"] == [deleted]
 
 
 @pytest.mark.parametrize("alertname", ["IHVBatchJobFailed", "IHVBatchJobDisappeared"])
@@ -183,16 +235,14 @@ def test_no_pod_archive_keeps_only_the_observed_job(monkeypatch, outcome):
                 raise KubernetesApiError("GET", job_path, 404, "gone")
             return job
         assert path == event_path and outcome == "matched"
-        assert kwargs["query"] == {
-            "fieldSelector": "involvedObject.kind=Job,involvedObject.uid=uid-a"
-        }
-        return {"items": [event]}
+        assert kwargs["query"] == {"limit": "100"}
+        return {"metadata": {}, "items": [event]}
 
     def upload_directory(self, directory, prefix):
         assert json.loads((directory / "alert.json").read_text()) == candidate
         if outcome == "matched":
             assert json.loads((directory / "job.json").read_text()) == job
-            assert json.loads((directory / "events-0.json").read_text()) == {"items": [event]}
+            assert json.loads((directory / "events.json").read_text()) == [event]
         else:
             assert sorted(item.name for item in directory.iterdir()) == ["alert.json"]
 

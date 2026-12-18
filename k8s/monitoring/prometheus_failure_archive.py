@@ -26,7 +26,11 @@ from k8s.failure_logging.failure_log_upload import (
     publish_bundle,
 )
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
-from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
+from k8s.failure_logging.k8s_failure_capture import (
+    capture_workload_bundle,
+    list_items,
+    write_job_events,
+)
 from k8s.monitoring.prometheus_alert_contract import (
     alert_resource_name,
     terminal_job_reference,
@@ -226,7 +230,6 @@ def archive_alert(
 
         client = KubernetesServiceAccountClient.from_environment()
         status = "resources_captured"
-        selectors: list[str] = []
         _report_stage("workload_read")
         try:
             if no_pod:
@@ -241,7 +244,6 @@ def archive_alert(
                 else:
                     job, uid = snapshot
                     (root / "job.json").write_text(json.dumps(job) + "\n")
-                    selectors.append(f"involvedObject.kind=Job,involvedObject.uid={uid}")
             elif not capture_workload_bundle(
                 client,
                 root,
@@ -256,33 +258,19 @@ def archive_alert(
             if error.status_code != 404:
                 raise
             status = "resource_missing_outcome_unknown"
-        if not no_pod:
-            job_file = root / "job.json"
-            job_uid = expected_uid
-            if job_file.exists():
-                job_uid = json.loads(job_file.read_text()).get("metadata", {}).get("uid")
-            # Events are independent of log availability and explain scheduling and eviction.
-            pods_file = root / "pods.json"
-            pods = (
-                json.loads(pods_file.read_text()).get("items", [])
-                if pods_file.exists()
-                else []
-            )
-            selectors = [
-                f"involvedObject.kind={kind},involvedObject.uid={uid}"
-                for kind, uid in (
-                    ("Job", job_uid),
-                    *(("Pod", pod.get("metadata", {}).get("uid")) for pod in pods),
-                )
-                if isinstance(uid, str) and UID_PATTERN.fullmatch(uid)
-            ]
+        # Events are independent of log availability and explain scheduling and eviction.
         _report_stage("event_read")
-        for index, selector in enumerate(selectors):
-            events = client.request(
-                f"/api/v1/namespaces/{namespace}/events",
-                query={"fieldSelector": selector},
-            )
-            (root / f"events-{index}.json").write_text(json.dumps(events) + "\n")
+        events_path = f"/api/v1/namespaces/{namespace}/events"
+        job_file = root / "job.json"
+        if job_file.exists():
+            # The sweeper writes the same file, with the events of Pods that NRP deleted.
+            job = json.loads(job_file.read_text())
+            write_job_events(root, job, list_items(client, events_path))
+        elif not no_pod:
+            # The Job is gone, so only its own events can still be found, by its UID.
+            selector = f"involvedObject.kind=Job,involvedObject.uid={expected_uid}"
+            events = client.request(events_path, query={"fieldSelector": selector})
+            (root / "events.json").write_text(json.dumps(events["items"], indent=2) + "\n")
         receipt["status"] = status
         return _publish_capture(uploader, root, prefix, receipt)
 

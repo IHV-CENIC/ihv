@@ -24,11 +24,10 @@ wrapper keeps the command output of a wrapped Job.
 from __future__ import annotations
 
 import argparse
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
-import re
 import sys
 import tempfile
 from typing import Any, Protocol
@@ -42,7 +41,11 @@ from k8s.failure_logging.failure_log_upload import (
     publish_bundle,
 )
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
-from k8s.failure_logging.k8s_failure_capture import capture_workload_bundle
+from k8s.failure_logging.k8s_failure_capture import (
+    capture_workload_bundle,
+    list_items,
+    write_job_events,
+)
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
 # The alert capture path writes the same marker and receipt through ``publish_bundle``, so its
@@ -50,8 +53,6 @@ from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServic
 # alone, so it never reuses the folder of a failed-Pod count. The sweeper checks only its own
 # folders, so a Splat Job failure that both paths capture keeps two bundles.
 _FOLDER_TIME = "%Y%m%dT%H%M%SZ"
-# Kubernetes keeps at most 58 characters of a generated-name prefix and adds 5 random ones.
-_PREFIX_LIMIT = 58
 
 
 class _Store(BundleStore, Protocol):
@@ -86,7 +87,8 @@ def _failure_state(job: dict[str, Any], now: datetime) -> tuple[datetime, str] |
         return None
     completed = status.get("completionTime")
     state_time = now if completed is None else parse_aware_rfc3339_utc(completed)
-    return state_time, f"{_created(job).strftime(_FOLDER_TIME)}-failed-pods-{failed_pods}"
+    created = parse_aware_rfc3339_utc(job["metadata"]["creationTimestamp"])
+    return state_time, f"{created.strftime(_FOLDER_TIME)}-failed-pods-{failed_pods}"
 
 
 def select_jobs(
@@ -104,18 +106,6 @@ def select_jobs(
     return selected
 
 
-def _items(client: KubernetesServiceAccountClient, path: str) -> Iterator[dict[str, Any]]:
-    """Read every item of a namespace listing in pages of 100."""
-    query = {"limit": "100"}
-    while True:
-        page = client.request(path, query=query)
-        yield from page["items"]
-        token = page["metadata"].get("continue")
-        if not token:
-            return
-        query = {"limit": "100", "continue": token}
-
-
 def failed_jobs(
     client: KubernetesServiceAccountClient, namespace: str, now: datetime, window: timedelta
 ) -> list[tuple[dict[str, Any], str]]:
@@ -125,51 +115,8 @@ def failed_jobs(
     """
     # Hundreds of retained Jobs make one full listing tens of megabytes.
     return select_jobs(
-        _items(client, f"/apis/batch/v1/namespaces/{namespace}/jobs"), now, window
+        list_items(client, f"/apis/batch/v1/namespaces/{namespace}/jobs"), now, window
     )
-
-
-def _generated_pod_name(job: dict[str, Any], pod_name: str) -> bool:
-    """Check a Pod name against the names that the Job controller generates for the Job."""
-    base, suffix = pod_name[:-5], pod_name[-5:]
-    if re.fullmatch(r"[a-z0-9]{5}", suffix) is None:
-        return False
-    name = job["metadata"]["name"]
-    if job.get("spec", {}).get("completionMode") != "Indexed":
-        # The API server shortens the "<job>-" prefix.
-        return base == f"{name}-"[:_PREFIX_LIMIT]
-    # The Job controller keeps "-<index>-" whole and shortens the Job name.
-    index = re.fullmatch(r".*(-\d+-)", base)
-    if index is None:
-        return False
-    tag = index[1]
-    return base == name[: _PREFIX_LIMIT - len(tag)] + tag
-
-
-def _created(item: dict[str, Any]) -> datetime:
-    return parse_aware_rfc3339_utc(item["metadata"]["creationTimestamp"])
-
-
-def related_events(
-    events: list[dict[str, Any]], job: dict[str, Any], pod_uids: set[str]
-) -> list[dict[str, Any]]:
-    """Return events of the Job and its Pods, including Pods that no longer exist.
-
-    A deleted Pod is known only by its generated name. An event that matches only by name must
-    be no older than the Job, which excludes the Pods of an earlier Job with the same name.
-    """
-    uids = {job["metadata"]["uid"], *pod_uids}
-    created = _created(job)
-    related = []
-    for event in events:
-        target = event.get("involvedObject") or {}
-        if target.get("uid") in uids or (
-            target.get("kind") == "Pod"
-            and _generated_pod_name(job, target.get("name", ""))
-            and _created(event) >= created
-        ):
-            related.append(event)
-    return related
 
 
 def _archive_job(
@@ -206,12 +153,7 @@ def _archive_job(
             # The Job was deleted or replaced after the listing. Keep the listed copy.
             receipt["status"] = "resource_missing_outcome_unknown"
             (bundle / "job.json").write_text(json.dumps(job, indent=2) + "\n")
-        pods_file = bundle / "pods.json"
-        pods = json.loads(pods_file.read_text())["items"] if pods_file.exists() else []
-        pod_uids = {pod["metadata"]["uid"] for pod in pods}
-        (bundle / "events.json").write_text(
-            json.dumps(related_events(events, job, pod_uids), indent=2) + "\n"
-        )
+        write_job_events(bundle, job, events)
         publish_bundle(store, bundle, prefix, receipt)
     return receipt["s3_prefix"]
 
@@ -238,7 +180,7 @@ def archive_jobs(
             if store.read_object(f"{prefix}/{COMPLETION_MARKER}", maximum=4096) is not None:
                 continue
             if events is None:
-                events = list(_items(client, f"/api/v1/namespaces/{namespace}/events"))
+                events = list(list_items(client, f"/api/v1/namespaces/{namespace}/events"))
             location = _archive_job(
                 client, store, settings, namespace, job, prefix, events, tail=tail
             )

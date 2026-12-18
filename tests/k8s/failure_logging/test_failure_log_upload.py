@@ -327,6 +327,9 @@ def test_python_failure_log_consumers_import_direct_owners() -> None:
     assert k8s_failure_capture.__all__ == [
         "capture_pod_bundle",
         "capture_workload_bundle",
+        "list_items",
+        "related_events",
+        "write_job_events",
     ]
     for retired_name in (
         "capture_controller_bundle",

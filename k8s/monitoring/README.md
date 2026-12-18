@@ -276,11 +276,14 @@ namespace read permissions and cannot change workloads or read Secrets. The immu
 package supplies the bridge and capture code in the existing image.
 
 Job captures keep only Pods owned by the captured Job UID. Because Pod log requests use a name,
-the collector checks the Pod UID before and after each set of log reads. The Job and Pod Event
-queries also use UIDs. If a Job was deleted or its name was reused, the collector can still
-archive Events for the alert's confirmed UID. A failure or disappearance alert without a valid
-Job UID keeps the alert alone and records an unknown outcome. The no-Pod warning can use the
-observed Job creation time to confirm the Job identity.
+the collector checks the Pod UID before and after each set of log reads. Events go to
+`events.json` in the same form as the failed-Job sweeper writes. The collector lists the
+namespace Events and keeps those of the Job and its Pods. A Pod that NRP already deleted
+matches by its generated name, if its Event is no older than the Job, so the Pods of an earlier
+Job with the same name stay out. If a Job was deleted or its name was reused, the collector can
+still archive Events for the alert's confirmed UID. A failure or disappearance alert without a
+valid Job UID keeps the alert alone and records an unknown outcome. The no-Pod warning can use
+the observed Job creation time to confirm the Job identity.
 
 For the `ihv-cenic` scope, the bridge also reads native Job controller `FailedCreate` events.
 It queues the event even if a Pod later starts before the no-Pod warning fires. Native event

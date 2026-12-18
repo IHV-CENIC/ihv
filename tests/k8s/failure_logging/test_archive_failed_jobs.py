@@ -12,6 +12,7 @@ from typing import Any, cast
 import pytest
 
 from k8s.failure_logging import archive_failed_jobs as archive
+from k8s.failure_logging import k8s_failure_capture as capture
 from k8s.failure_logging.failure_log_upload_settings import FailureLogUploadSettings
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
@@ -252,7 +253,7 @@ def test_related_events_include_the_job_and_its_deleted_pods() -> None:
         # A Pod of an earlier Job with the same name.
         _event("Pod", "sync-1-zz999", "pod-earlier", created="2026-12-02T20:00:00Z"),
     ]
-    related = archive.related_events(events, _job("sync-1", None), set())
+    related = capture.related_events(events, _job("sync-1", None), set())
     assert related == events[:2]
 
 
@@ -277,7 +278,7 @@ def test_related_events_follow_generated_pod_names(
     """Generated prefixes keep 58 characters, and an Indexed Job keeps its whole index."""
     events = [_event("Pod", pod_name, "pod-gone")]
     job = _job(job_name, None, indexed=indexed)
-    assert archive.related_events(events, job, set()) == (events if related else [])
+    assert capture.related_events(events, job, set()) == (events if related else [])
 
 
 def test_archive_uploads_the_bundle_before_its_completion_marker() -> None:

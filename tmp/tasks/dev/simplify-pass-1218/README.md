@@ -88,13 +88,19 @@ the decision it needs.
 21. [x] One reader for the anonymous sensor API (slice 9). The export scripts, the notebook
         client, and the reporting snapshot each read its pages with their own requests,
         retries, and checks.
-22. [ ] Open the ThingsBoard and map sensor-store PostgreSQL connections through
-        `common/postgres/runtime.open_postgres_connection`. Five modules connect on their own,
-        and two replay CLIs repeat the same `--tb-*` options.
-23. [ ] One reader for `sensors/data/device_block_map.json`. Nine modules keep a path or a
-        read, and three exclusion lists disagree.
-24. [ ] One path to archive a failed Job's bundle. The sweeper and the alert-driven archive
-        each capture the bundle, and only the sweeper keeps the events of deleted Pods.
+22. [ ] One ThingsBoard database setting for the two replay CLIs. `dragino_numeric` and `fleet`
+        each carry the same five `--tb-*` options, four `tb_*` fields, and one connect call.
+        The map owner `open_postgres_connection` does not fit: it adapts UUID columns, and the
+        replay code reads device IDs as text. The reconciliation copy uses the primary host, a
+        read-only session, and a secret file on purpose.
+23. [WAIT] Choose the exclusion rule of the public export. The export reads the published
+    device map, which already passes `sensor_inventory_policy.py`. Its own list adds the
+    retired RAK12027 seismic sensor, which the shared policy keeps. Wait: our choice to exclude
+    RAK12027 on every surface or only in the export. The eight path constants of the map are
+    CLI defaults, so one shared constant would save one line in each module.
+24. [x] One owner for the events of a failed Job (slice 10). The sweeper and the alert-driven
+        archive each wrote the events of a Job bundle, and only the sweeper kept the events of
+        deleted Pods.
 25. [ ] One GitLab API v4 client in `k8s/dev/`. `check_registry_access.py` and
         `gitlab_registry_v4_client.py` make the same project and repository calls with two GET
         helpers.
@@ -237,14 +243,15 @@ the decision it needs.
 
 ## Images and Mac bundles with changed code
 
-| Slice | Image or bundle                               | Change                                                         |
-| ----- | --------------------------------------------- | -------------------------------------------------------------- |
-| 1     | Dagster (`ingestion/odm/`)                    | `batch_transfer_jobs.py` writes its init image on one line.    |
-| 3     | `cvat-semantic-launcher`                      | GPU Jobs read the node list. The Deployment already mounts it. |
-| 5     | Mac `media-landing` and `nextcloud-push`      | Both use the ledger through `landing_ledger.py`.               |
-| 8     | Dagster, `cvat-semantic-launcher`, operations | `cluster_node_exclusions.py` keeps each rule in one place.     |
-| 9     | `sensor-jupyterhub` notebook image            | `public_client.py` reads pages through `public_pages.py`.      |
-| 9     | Public sensor API                             | Docstring only, in `public_readings.py`.                       |
+| Slice | Image or bundle                               | Change                                                             |
+| ----- | --------------------------------------------- | ------------------------------------------------------------------ |
+| 1     | Dagster (`ingestion/odm/`)                    | `batch_transfer_jobs.py` writes its init image on one line.        |
+| 3     | `cvat-semantic-launcher`                      | GPU Jobs read the node list. The Deployment already mounts it.     |
+| 5     | Mac `media-landing` and `nextcloud-push`      | Both use the ledger through `landing_ledger.py`.                   |
+| 8     | Dagster, `cvat-semantic-launcher`, operations | `cluster_node_exclusions.py` keeps each rule in one place.         |
+| 9     | `sensor-jupyterhub` notebook image            | `public_client.py` reads pages through `public_pages.py`.          |
+| 9     | Public sensor API                             | Docstring only, in `public_readings.py`.                           |
+| 10    | `ihv-failure-runtime`                         | The alert capture writes `events.json` through `write_job_events`. |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -287,3 +294,22 @@ the decision it needs.
   of temperature with a Pacific offset and 1 hour with metadata and quality, and the export
   wrote 45,056 weather readings for December 17. The notebook image needs a build, and its
   source list now stages the two new imports.
+
+- Slice 10: the failed-Job sweeper lists the namespace events once and keeps those of the Job
+  and its Pods. A deleted Pod matches by its generated name, if its event is no older than the
+  Job. The alert-driven archive asked for events by UID, and it knew only the UIDs of Pods that
+  still existed. NRP deletes finished Pods within hours, so a late or retried alert capture
+  lost the events that explain a failure. Its bundle also used other files: one `events-N.json`
+  with a full API response for each UID.
+
+  `k8s/failure_logging/k8s_failure_capture.py`, which owns bundle traversal, now owns the paged
+  listing, the name match, and `write_job_events`. Both paths write `events.json` through it. A
+  Job that is gone keeps its UID query for its own events, in the same file. No code reads the
+  event files of a bundle. People read them through the readback Pod.
+
+  The alert test gave a Job with no name or creation time, and listing pages with no
+  `metadata`. Both now have the shape of the API. A new test gives the alert path the event of
+  a deleted Pod, an event of an earlier Pod with the same name, and an event of another Job. A
+  probe that kept only UID matches failed it. The import contract of the capture module now
+  names its three new public functions. The failure logging and monitoring tests went from 690
+  to 691. The failure-runtime image takes the change at its next build.
