@@ -8,8 +8,10 @@ from dataclasses import replace
 from typing import Any
 
 from dagster import (  # type: ignore[import-not-found]
+    DagsterEventType,
     DagsterRunStatus,
     DefaultSensorStatus,
+    RunRequest,
     RunsFilter,
     SkipReason,
     sensor,
@@ -41,6 +43,14 @@ QUEUE_WAIT_SECONDS = 86400
 PROCESSING_LEASE_SECONDS = 46800
 PROCESSING_SECONDS = 43200
 RUN_SLOT_WAIT_SECONDS = PROCESSING_LEASE_SECONDS - PROCESSING_SECONDS
+# The manual requeue tool sets the same tag, so either kind of retry blocks the other.
+RETRY_OF_TAG = "ihv/regenerates_run"
+# The NRP etcd refused all writes for 22 minutes on December 18. A report run that the
+# Kubernetes API refused at launch gets one retry after a longer wait. An older failure stays
+# failed, also after a deploy of this code.
+LAUNCH_RETRY_WAIT_SECONDS = 3600
+LAUNCH_RETRY_WINDOW_SECONDS = 21600
+LAUNCH_REFUSALS = {"DagsterK8sAPIRetryLimitExceeded"}
 
 
 class MediaReportRunCoordinator(QueuedRunCoordinator):
@@ -188,6 +198,84 @@ def report_writers_stopped(run_id: str) -> bool:
     ) and all(
         pod.status is not None and pod.status.phase in ("Succeeded", "Failed") for pod in pods
     )
+
+
+def _refused_at_launch(instance: Any, run_id: str) -> bool:
+    """Return True if the run left the queue and the API refused to create its worker Job."""
+    records = instance.get_records_for_run(
+        run_id,
+        of_type={
+            DagsterEventType.RUN_STARTING,
+            DagsterEventType.RUN_START,
+            DagsterEventType.ENGINE_EVENT,
+        },
+    ).records
+    kinds: set[Any] = set()
+    refused = False
+    for record in records:
+        event = record.event_log_entry.dagster_event
+        if event is None:
+            continue
+        kinds.add(event.event_type)
+        if event.event_type == DagsterEventType.ENGINE_EVENT:
+            error = event.engine_event_data.error
+            refused = refused or (error is not None and error.cls_name in LAUNCH_REFUSALS)
+    return (
+        refused
+        and DagsterEventType.RUN_STARTING in kinds
+        and DagsterEventType.RUN_START not in kinds
+    )
+
+
+def launch_retry_requests(instance: Any, now: datetime) -> list[Any]:
+    """Request one retry of each report run that the Kubernetes API refused at launch.
+
+    A run qualifies from 1 to 6 hours after its failure. A retry, or a run that a newer run of
+    the same job replaces, gets no retry. The retry enters the inventory queue like any report.
+    """
+    window = timedelta(seconds=LAUNCH_RETRY_WINDOW_SECONDS)
+    requests = []
+    for record in instance.get_run_records(
+        filters=RunsFilter(statuses=[DagsterRunStatus.FAILURE], updated_after=now - window)
+    ):
+        run = record.dagster_run
+        if run.job_name not in REPORT_JOBS or RETRY_OF_TAG in run.tags or not record.end_time:
+            continue
+        age = now - datetime.fromtimestamp(record.end_time, timezone.utc)
+        if not timedelta(seconds=LAUNCH_RETRY_WAIT_SECONDS) <= age <= window:
+            continue
+        (newest,) = instance.get_run_records(
+            filters=RunsFilter(job_name=run.job_name), limit=1
+        )
+        if newest.dagster_run.run_id != run.run_id or not _refused_at_launch(
+            instance, run.run_id
+        ):
+            continue
+        requests.append(
+            RunRequest(
+                run_key=f"launch-retry-{run.run_id}",
+                job_name=run.job_name,
+                run_config=run.run_config,
+                tags={RETRY_OF_TAG: run.run_id},
+            )
+        )
+    return requests
+
+
+def build_media_report_retry_sensor(jobs: list[Any]) -> Any:
+    """Retry a report run once when the Kubernetes API refused to create its worker Job."""
+
+    @sensor(
+        name="media_report_launch_retry_sensor",
+        minimum_interval_seconds=300,
+        default_status=DefaultSensorStatus.RUNNING,
+        jobs=jobs,
+    )
+    def media_report_launch_retry_sensor(context):
+        requests = launch_retry_requests(context.instance, datetime.now(timezone.utc))
+        return requests or SkipReason("No report run waits for a launch retry.")
+
+    return media_report_launch_retry_sensor
 
 
 def build_media_report_queue_sensor() -> Any:

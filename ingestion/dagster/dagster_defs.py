@@ -31,6 +31,8 @@ except ImportError:  # pragma: no cover - exercised by callers when Dagster is a
 if _asset is not None:
     from ingestion.dagster.dagster_report_queue import (
         build_media_report_queue_sensor as _build_media_report_queue_sensor,
+        build_media_report_retry_sensor as _build_media_report_retry_sensor,
+        REPORT_JOBS as _REPORT_JOBS,
     )
     from ingestion.dagster.direct_odm.batch_assets import (
         DIRECT_ODM_BATCH_ASSETS as _DIRECT_ODM_BATCH_ASSETS,
@@ -94,6 +96,9 @@ if _asset is not None:
         sensors=[
             *_build_splat_sensors(_dagster_asset_jobs.by_name["map_splat_workflow_job"]),
             _build_media_report_queue_sensor(),
+            _build_media_report_retry_sensor(
+                [_dagster_asset_jobs.by_name[name] for name in sorted(_REPORT_JOBS)]
+            ),
             _build_unified_upload_watcher_sensor(
                 _dagster_asset_jobs.by_name["map_ingestion_production_pipeline_job"]
             ),

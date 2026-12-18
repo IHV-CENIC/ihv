@@ -2,6 +2,13 @@
 
 ## 2026-12-18
 
+- Dagster has a new sensor, `media_report_launch_retry_sensor`. It retries a report run once
+  when the Kubernetes API refused to create the worker Job of the run. The etcd outage at 03:01
+  UTC on December 18 caused such a failure. The retry waits 1 hour, and it skips a failure
+  older than 6 hours. It also skips a run when a newer run of the same job exists. It sets
+  `ihv/regenerates_run`, as the manual requeue tool does. It starts after the next Dagster
+  image rollout.
+  [Record](tmp/tasks/splat/publish-approval-1217/README.md#report-of-december-18)
 - The nightly pre-upload reconciler on the Mac Studio no longer moves its own quarantine
   copies. Its first run on the fix, at 10:00 UTC, kept both files in place.
   [Record](tmp/tasks/dev/pass6-followups-1213/README.md#mac-bundles)

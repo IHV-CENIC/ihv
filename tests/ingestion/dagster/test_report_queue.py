@@ -325,3 +325,70 @@ def test_recovery_keeps_ticket_when_observation_is_missing(monkeypatch, missing)
         ),
     )
     assert not queue.report_writers_stopped("run")
+
+
+def _launch(instance, run, refusal="DagsterK8sAPIRetryLimitExceeded", started=False):
+    """Record the events of a dequeued report whose worker Job the API refused."""
+    from dagster._core.events import EngineEventData
+    from dagster._utils.error import SerializableErrorInfo
+
+    kinds = [DagsterEventType.RUN_STARTING] + ([DagsterEventType.RUN_START] if started else [])
+    for kind in kinds:
+        instance.handle_new_event(
+            EventLogEntry(
+                error_info=None,
+                level=20,
+                user_message="",
+                run_id=run.run_id,
+                timestamp=datetime.now(timezone.utc).timestamp(),
+                dagster_event=DagsterEvent(kind.value, run.job_name),
+            )
+        )
+    error = SerializableErrorInfo(message="etcd full", stack=[], cls_name=refusal)
+    instance.report_engine_event(
+        "Caught an unrecoverable error while dequeuing the run.",
+        instance.get_run_by_id(run.run_id),
+        EngineEventData.engine_error(error),
+    )
+    instance.report_run_failed(instance.get_run_by_id(run.run_id))
+
+
+def test_a_report_that_the_api_refused_at_launch_gets_one_retry_after_an_hour():
+    """Retry the run once, with its config, after a wait longer than an etcd outage."""
+    with DagsterInstance.ephemeral() as instance:
+        _, run = submit(instance, job="standalone_sorted_media_metadata_report_job")
+        _launch(instance, run)
+        failed = datetime.now(timezone.utc)
+        assert queue.launch_retry_requests(instance, failed + timedelta(minutes=30)) == []
+        (request,) = queue.launch_retry_requests(instance, failed + timedelta(hours=2))
+        assert request.job_name == "standalone_sorted_media_metadata_report_job"
+        assert request.run_key == f"launch-retry-{run.run_id}"
+        assert request.tags == {queue.RETRY_OF_TAG: run.run_id}
+        assert request.run_config == run.run_config
+        assert queue.launch_retry_requests(instance, failed + timedelta(hours=7)) == []
+
+
+@pytest.mark.parametrize(
+    "case", ["started", "other-error", "queue-timeout", "retried", "superseded", "retry"]
+)
+def test_a_report_that_failed_for_another_reason_gets_no_retry(case):
+    """Retry only a refused launch that no newer run of its job replaces, and no retry."""
+    with DagsterInstance.ephemeral() as instance:
+        tags = {queue.RETRY_OF_TAG: "earlier"} if case == "retry" else {}
+        _, run = submit(instance)
+        if tags:
+            instance.add_run_tags(run.run_id, tags)
+        if case == "queue-timeout":
+            now = datetime.now(timezone.utc)
+            queue.advance_report_queue(instance, Store(), now + timedelta(hours=25))
+        else:
+            refusal = "DagsterK8sAPIRetryLimitExceeded"
+            if case == "other-error":
+                refusal = "DagsterK8sUnrecoverableAPIError"
+            _launch(instance, run, refusal=refusal, started=case == "started")
+        if case in {"retried", "superseded"}:
+            _, again = submit(instance)
+            if case == "retried":
+                instance.add_run_tags(again.run_id, {queue.RETRY_OF_TAG: run.run_id})
+        later = datetime.now(timezone.utc) + timedelta(hours=2)
+        assert queue.launch_retry_requests(instance, later) == []

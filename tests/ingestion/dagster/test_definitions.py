@@ -60,6 +60,13 @@ def test_dagster_schedules_default_to_running_when_available() -> None:
     assert cron_schedules["operator_review_table_schedule"] == "0 4 * * *"
     assert cron_schedules["standalone_sorted_media_metadata_schedule"] == "0 3 * * *"
     assert cron_schedules["map_direct_odm_batch_schedule"] == "*/10 * * * *"
+    sensors = {sensor.name: sensor for sensor in repo.sensor_defs}
+    retry = sensors["media_report_launch_retry_sensor"]
+    assert getattr(retry.default_status, "name", None) == "RUNNING"
+    assert {target.job_name for target in retry.targets} == {
+        "operator_review_table_job",
+        "standalone_sorted_media_metadata_report_job",
+    }
 
 
 @pytest.mark.parametrize(
