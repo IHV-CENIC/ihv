@@ -26,7 +26,7 @@ successful monthly check does not qualify every interval or prove an older expor
 
 The September 16 monthly-count discrepancy does not reproduce in the bounded February check on
 October 11. The historical cause remains unproven. The
-[disposition](../../tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md)
+[disposition](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/influxdb/count-interval-disposition-2026-10-11.md)
 retains the original counts, current evidence, and reopening criteria.
 
 ## Code folders

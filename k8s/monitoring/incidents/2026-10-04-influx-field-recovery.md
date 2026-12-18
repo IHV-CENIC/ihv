@@ -10,7 +10,7 @@ restore completed after excluding a Fresno node with a missing CephFS driver.
 
 The initial live queries still returned no rows for the five affected July measurements and the
 full-month August DS18B20 query. The original shard 53 and 90 TSM hashes matched the
-[September repair evidence](../../../tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md).
+[September repair evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md).
 
 Job `influxdb-field-rollback-20261004` completed a verified West full backup at
 `/backup/full/2026-10-05T022518Z`. An isolated InfluxDB 2.7.12 restored every archived shard
@@ -176,7 +176,7 @@ A separate read-only Job compared recent data from `2026-10-05T02:00:00Z` throug
 `2026-10-05T05:34:00Z`. The end is five minutes behind query startup to allow replication lag.
 All 13,847 valid field records matched across both buckets, with no missing or extra rows and
 no identity conflicts. The
-[parity receipt](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-04-influx-valid-parity.json)
+[parity receipt](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/evidence/2026-10-04-influx-valid-parity.json)
 retains per-window counts, quality exclusions, and hashes, plus the recent comparison and final
 controller checks. It contains no raw field values or tag payloads.
 

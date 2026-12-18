@@ -119,11 +119,11 @@ remains unknown. The next natural scheduled copies passed full private readback 
 destinations. The same three scheduled archives pass complete isolated native restore on
 October 10. Each table fingerprint matches its own snapshot receipt. Production outage and
 unreachable-writer fencing remain independent gates. See the
-[fresh restore record](../../tmp/tasks/k8s/monitoring/alert-audit-fresh-restore-2026-10-10.md).
+[fresh restore record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/alert-audit-fresh-restore-2026-10-10.md).
 See the
-[scheduled backup record](../../tmp/tasks/k8s/monitoring/alert-audit-natural-2026-10-09.md).
+[scheduled backup record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/alert-audit-natural-2026-10-09.md).
 See the
-[qualification record](../../tmp/tasks/k8s/monitoring/alert-audit-continued-2026-10-09.md).
+[qualification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/alert-audit-continued-2026-10-09.md).
 
 See the [recovery record](incidents/2026-10-03-alert-audit-recovery.md) for measured results
 and the retained evidence path.
@@ -135,7 +135,7 @@ archive and selects retained Map history separately. The October 10 guarded inde
 original 1000-row Map query pass. The archive query also passes with 381 rows. These read-only
 checks send no email and preserve all query fields and deadlines. The separate fresh native
 archive restores pass as recorded above. Unreachable-writer shutdown remains open. See the
-[repair record](../../tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md).
+[repair record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md).
 
 ## Backup recovery key
 
@@ -151,4 +151,4 @@ pass. The check removes disposable keys and plaintext. It adds no new full resto
 proof. See the
 [key retrieval procedure](../../storage/recovery/protection/chirpstack-archive-backup.md#recovery-key-copies)
 and
-[shared-key qualification](../../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+[shared-key qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).

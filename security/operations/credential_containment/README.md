@@ -60,7 +60,8 @@ A journal from before December 4 recorded the PurpleAir CronJob. The helper stop
 journal before it scales the Deployment. A rerun after the restore scales the Deployment down
 and up again. This restarts the Pod, as the two-day restart does.
 
-The [hardening record](../../../tmp/tasks/security/collector-token-resume-2026-10-10.md)
+The
+[hardening record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/security/collector-token-resume-2026-10-10.md)
 contains the local qualification. Completed September rotations remain historical evidence.
 
 ## Before reuse
@@ -79,7 +80,7 @@ Studio. Keep the guide outside Git. Copy it to each workstation before access. W
 revoked credential status when we use historical evidence.
 
 The
-[historical closeout](../../../tmp/tasks/security/credential-inventory-closeout-2026-10-10.md)
+[historical closeout](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/security/credential-inventory-closeout-2026-10-10.md)
 records the unknown cause and reopening criteria for the inventory helper. The October 10
 hardening record qualifies local interrupted collector recovery. A future live cutover still
 needs fresh live proof.

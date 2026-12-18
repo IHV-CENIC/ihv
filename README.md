@@ -142,7 +142,7 @@ Keep maintained setup, usage, architecture, and recovery guides with their proje
 task plans and execution notes in `tmp/tasks/<owner>/<task>/`. Promote reusable guidance to the
 project docs when behavior changes or a feature needs its own guide. Keep cited task evidence
 local and untracked. See the [document policy](dev/TEMPORARY_FILES.md#task-documents) and
-[local task record index](tmp/tasks/README.md).
+[local task record index](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/README.md).
 
 ## Shared JupyterHub Access
 

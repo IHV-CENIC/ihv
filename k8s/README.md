@@ -490,7 +490,7 @@ reason, `ingestion/deploy/` holds the Dagster and sorter Dockerfiles, manifests,
 scripts, and the sensor ingestion manifests. No source list names that folder. A node-exclusion
 sync still rebuilds the Dagster image, because the image reads
 `k8s/config/cluster-node-exclusions.json`. Apply the manifest as a separate deployment. See the
-[qualification record](../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md) for the
-original validation. The
-[completion record](../tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md) tracks
-default-branch activation and live interruption checks.
+[qualification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md)
+for the original validation. The
+[completion record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md)
+tracks default-branch activation and live interruption checks.

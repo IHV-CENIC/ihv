@@ -37,5 +37,5 @@ Command and rollout waits are limited to 60 seconds.
 
 These checks qualify the observed templates and selected ConfigMap. They preserve separate
 writer-fencing, application recovery, and release acceptance requirements. The October 10
-[selection record](../../../tmp/tasks/storage/dagster-instance-selection-2026-10-10.md) records
-the read-only qualification. No release ran during that check.
+[selection record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/dagster-instance-selection-2026-10-10.md)
+records the read-only qualification. No release ran during that check.

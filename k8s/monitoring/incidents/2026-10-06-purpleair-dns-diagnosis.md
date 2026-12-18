@@ -76,4 +76,4 @@ are in:
 `/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-06-purpleair-dns-20261006T172629Z/`.
 
 See the
-[structured results](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-06-purpleair-dns-diagnosis.json).
+[structured results](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/evidence/2026-10-06-purpleair-dns-diagnosis.json).

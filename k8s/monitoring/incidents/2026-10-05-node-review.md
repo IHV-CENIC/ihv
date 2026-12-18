@@ -33,7 +33,8 @@ failures or qualify node recovery.
 | `cph-blade12.humboldt.edu`             | Unknown | `nautilus.io/issue=1744`, `node.kubernetes.io/unreachable=`, `node.kubernetes.io/unschedulable=`                                                  |
 | `cph-blade16.humboldt.edu`             | Unknown | `nautilus.io/issue=1744`, `node.kubernetes.io/unreachable=`, `node.kubernetes.io/unschedulable=`                                                  |
 
-The [per-node record](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-05-node-review.json)
+The
+[per-node record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/evidence/2026-10-05-node-review.json)
 preserves the prior reasons, review dates, node conditions, Pod identities, and scheduler
 messages. Existing workload exclusions stay in place. Each retained record links both review
 files.
@@ -83,8 +84,8 @@ Successful monitoring probes do not establish filesystem recovery.
 
 Keep the parent placement task in progress until the remaining node reviews and natural sorter
 and sync execution checks pass. See the
-[placement record](../../../tmp/tasks/storage/west-compute-preference-2026-10-01.md) and
-[file winddown](2026-10-04-pacific-cephfs-winddown.md).
+[placement record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/west-compute-preference-2026-10-01.md)
+and [file winddown](2026-10-04-pacific-cephfs-winddown.md).
 
 Private definitions, logs, inventories, events, cleanup records, and the immutable baseline are
 in `/tmp/ihv-west-task-20261005T133947Z/`. No Secret resource was read.

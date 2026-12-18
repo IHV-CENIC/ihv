@@ -139,7 +139,7 @@ backend requests. No object or version is changed by these probes.
 
 The retained Dagster East scheduled copy and its independent 91,688-file byte check passed in
 the
-[October 7 copy qualification](../tmp/tasks/storage/dagster-startup-isolation.md#october-7-scheduled-copy-qualification).
+[October 7 copy qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/dagster-startup-isolation.md#october-7-scheduled-copy-qualification).
 That record proves its published receipt. The next active Dagster copy remains running. This
 check does not claim the earliest successful run across missing historical logs.
 
@@ -169,7 +169,7 @@ and older disposable versions pass. A separate West client writes and reads duri
 All six disposable versions are absent after guarded cleanup. This closes the client outage
 read test. The broad report copy and production failover remain open. Central self-redirects
 remain a maintenance task. See the
-[client outage record](../tmp/tasks/storage/recovery/regional-s3-read-drill-2026-10-09.md).
+[client outage record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/regional-s3-read-drill-2026-10-09.md).
 
 ## Report-prefix copy Jobs
 
@@ -235,8 +235,9 @@ update schedule. The Central upload failure cause remains unknown.
 A preflight clone sets `RESUME_PREFLIGHT_ONLY=true` and a 180-second Job deadline. It exits
 before the first original evidence write after checking both retained input files. Both reads
 use verified TLS and bounded rclone transport. The full resume keeps a twelve-hour deadline.
-The [October 10 record](../tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md) retains
-its exact preflight manifest, identities, and launch status.
+The
+[October 10 record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/regional-s3-report-resume-2026-10-10.md)
+retains its exact preflight manifest, identities, and launch status.
 
 Keep the original failed Jobs and their available Pods. The October 10 terminal checkpoint
 finds both the original East Job and Central resume failed. Check the preflight before any new
@@ -281,11 +282,13 @@ that Job to five minutes and one completion. Save its native identities and inpu
 Require exit zero and the no-write marker. Check that no copy remains active for East. Then
 create the indexed manifest once. Preserve its UID and inspect that same Job after other work.
 
-The [execution record](../tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md) tracks
-validation, preflight, and launch. A completed batch supplies only its own comparison evidence.
-The full initial gate requires every index, matching receipts, and exact whole-selection
-coverage. Destination-only reads, report version qualification, and a sustainable update
-schedule remain separate. Central retries remain held. No batch routes clients or changes West.
+The
+[execution record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/regional-s3-report-batches-2026-10-10.md)
+tracks validation, preflight, and launch. A completed batch supplies only its own comparison
+evidence. The full initial gate requires every index, matching receipts, and exact
+whole-selection coverage. Destination-only reads, report version qualification, and a
+sustainable update schedule remain separate. Central retries remain held. No batch routes
+clients or changes West.
 
 ## Full report readback
 

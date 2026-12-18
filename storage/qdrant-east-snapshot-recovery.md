@@ -67,7 +67,7 @@ payload indexes, and the saved vector query also match.
 A normal Pod replacement starts from that claim without another snapshot restore. Count,
 metadata, 100 complete points, and the saved query match. The complete restart scan exceeds its
 90-second client limit. Complete restart parity and production handoff remain open. See the
-[durable staging record](../tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md).
+[durable staging record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/qdrant-east-durable-staging-2026-10-09.md).
 
 Preserve the new claim. Start existing storage without snapshot arguments or snapshot init
 containers. Do not run the snapshot bootstrap against this nonempty claim. Check the claim UID,
@@ -121,7 +121,7 @@ within that same deadline. Require native exit zero and complete proof before ac
 Use normal UID and resource-version guarded deletion after the scan. Allow 120 seconds for
 shutdown. Record the actual terminal result. Preserve the retained claim and source
 controllers. A failed scan or nonzero stop keeps its gate open. See the
-[co-located record](../tmp/tasks/storage/qdrant-east-loopback-parity-2026-10-10.md).
+[co-located record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/qdrant-east-loopback-parity-2026-10-10.md).
 
 Start the native namespace Pod watch with `resourceVersion=0`. Select only the owned Pod name.
 It must report the original Pod UID before deletion. Use the observed resource version for the

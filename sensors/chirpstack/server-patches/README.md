@@ -59,11 +59,11 @@ upgrade requires fresh source state and a controlled cutover. Full original-clie
 regional outage recovery remain separate gates.
 
 See the
-[deployment record](../../../tmp/tasks/storage/recovery/chirpstack-4192-deployment-2026-10-11.md),
+[deployment record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/chirpstack-4192-deployment-2026-10-11.md),
 the
-[MQTT qualification record](../../../tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md)
+[MQTT qualification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/chirpstack-mqtt-persistence-2026-10-11.md)
 and the
-[DevStatus incident](../../../tmp/tasks/sensors/chirpstack/packet-processing-defects-2026-09-09.md).
+[DevStatus incident](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/packet-processing-defects-2026-09-09.md).
 
 ## Running image
 

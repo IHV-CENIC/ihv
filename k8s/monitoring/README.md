@@ -511,7 +511,7 @@ writer and database identity before execution. Keep the query read-only. If a bu
 record the index state before another migration. Do not drop an invalid index automatically.
 
 See the
-[history qualification record](../../tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md).
+[history qualification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md).
 
 Query the sources separately. Preserve original Map history and current archive records. A
 prepared qualification record with no SMTP acceptance time is not an accepted email.
@@ -520,7 +520,8 @@ The October 9 Map query and first index build exceeded their execution limits. T
 October 10 [index repair](alert-delivery-history-reindex.sql) passes in 9.5 minutes. The
 original 1000-row Map query passes in 2.8 seconds, and its plan uses the index without a sort.
 The archive query returns 381 rows. Query fields, ordering, and deadlines remain unchanged. See
-the [repair record](../../tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md).
+the
+[repair record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/alert-audit-history-repair-2026-10-10.md).
 
 The audit starts when we deploy these notification owners. Older Prometheus `ALERTS` time
 series remain available for incident reconstruction. They cannot prove that SMTP accepted a
@@ -782,8 +783,8 @@ original behavior. The original one-hour delay and CrashLoopBackOff exclusion re
 This file is a candidate fragment for the existing shared rule. It is not an additional rule or
 a Kubernetes manifest. The tenant reconciler does not deploy it. Failed Jobs, Pods, logs, and
 historical metrics remain available. See the
-[verification record](../../tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md). We
-skipped deployment on October 16. Retain the candidate for reference.
+[verification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/terminal-pod-waiting-alerts-2026-10-16/README.md).
+We skipped deployment on October 16. Retain the candidate for reference.
 
 Replay the candidate with `promtool` on `PATH`:
 

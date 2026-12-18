@@ -12,8 +12,9 @@ The original Pacific claim pair waits for its archive before its delete. The leg
 quarantine selects no Pod, and its delete waits for our OK. See the
 [November 16 record](../tmp/tasks/k8s/map-replication-recovery-2026-11-16/README.md) for native
 history, streaming and metric qualification. The
-[October cutover](../tmp/tasks/storage/map-postgis-controlled-cutover.md) and
-[extension rehearsal](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md)
+[October cutover](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-postgis-controlled-cutover.md)
+and
+[extension rehearsal](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md)
 retain their earlier scope.
 
 The Map/ThingsBoard regional recovery task closes under our October 12 acceptance scope.
@@ -22,7 +23,7 @@ promotion and routing drills are omitted, not passed. A real promotion must veri
 writer ownership, current data, credentials, replay, and retention before changing client
 routes. If the old writer's stop or storage isolation is unknown, keep the recovery copy
 read-only. Preserve the separate legacy quarantine and history requirements. See the
-[acceptance closeout](../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
+[acceptance closeout](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
 
 This database also contains Dagster state and archived ChirpStack records. Preserve every
 schema and database in physical copies. The dated sections below retain implementation history.
@@ -93,8 +94,8 @@ owners and grants, schema and table permissions, database settings, and locale r
 unchanged. Native STAC, spatial, Dagster, and archive reads pass. The encrypted backup uses the
 existing recovery identity and versioned private East storage. The later complete logical
 recovery also qualifies, as described below. See the
-[upgrade record](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md). Do not
-silently run `ALTER EXTENSION UPDATE` during replication bootstrap.
+[upgrade record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md).
+Do not silently run `ALTER EXTENSION UPDATE` during replication bootstrap.
 
 CNPG accepts compatible custom images with the required PostgreSQL binaries and locale
 settings, as described in its
@@ -164,7 +165,7 @@ fingerprints from the exported snapshot with the restored data. An affected-scop
 restore does not qualify this gate.
 
 The October 11
-[complete recovery record](../tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md)
+[complete recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-sequence-complete-recovery-2026-10-11.md)
 qualifies the retained encrypted backup and final native restore. Full private East readback
 and decryption pass. All 107 stored tables, including 24 PgSTAC tables, retain their full
 counts and digests. All 42 sequence states, catalogs, owners, grants, settings, role passwords,
@@ -172,8 +173,9 @@ and large objects match. Native Map, STAC, authentication, Dagster, and archived
 checks pass. All four restore containers exit zero and stop cleanly. Temporary fixtures are
 absent. This qualifies the retained snapshot, not all later writes.
 
-The [earlier capture](../tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md) keeps
-its timeout outcome. No unchanged retry is required. Existing namespace Secrets and the
+The
+[earlier capture](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-complete-logical-recovery-2026-10-10.md)
+keeps its timeout outcome. No unchanged retry is required. Existing namespace Secrets and the
 recovery identity remain in use. A real promotion still requires current-data and exclusive
 writer checks before routing clients.
 
@@ -748,8 +750,9 @@ The initial native-to-CNPG transition has no operator-generated demotion token. 
 own verified persistent fence, clean shutdown, and checkpoint replay evidence. Never release
 the native fence after another database has accepted writes on a new timeline.
 
-The [controlled cutover procedure](../tmp/tasks/storage/map-postgis-controlled-cutover.md) now
-records the exact phase order and recovery boundaries. Read-only preflight passed all three
+The
+[controlled cutover procedure](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-postgis-controlled-cutover.md)
+now records the exact phase order and recovery boundaries. Read-only preflight passed all three
 replicas and the live STAC collection/search and sensor readiness checks. The procedure and
 adapted fence helper are prepared. Production role and routing changes have not started.
 
@@ -791,8 +794,8 @@ own name. All three regional copies now have inactive self references to their o
 Services. They use the existing replication TLS identity. Live deployment kept all three
 read-only and preserved canonical routing. Self-promotion server dry-runs pass for each region.
 Production promotion remains pending. See the
-[controlled cutover](../tmp/tasks/storage/map-postgis-controlled-cutover.md) for verification
-and recovery steps.
+[controlled cutover](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-postgis-controlled-cutover.md)
+for verification and recovery steps.
 
 ## Complete logical recovery verification
 
@@ -815,7 +818,7 @@ A streaming preflight does not qualify a backup. Full encrypted retention, exact
 regional readback, complete restore, catalog and permission parity, and consumer checks remain
 required. Keep production routing, writer fencing, and regional promotion in their existing
 recovery task. See the
-[October 11 verification record](../tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md).
+[October 11 verification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-complete-streaming-verification-2026-10-11.md).
 
 ## Retired legacy West controller
 

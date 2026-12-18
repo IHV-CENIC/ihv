@@ -13,6 +13,10 @@
   about equal requests, and broker 0's busy Intel SMT node makes each one cost more CPU. A
   stall of broker 0 started KRaft elections at 12:02 UTC. A move to another node waits for a
   coordinated ThingsBoard window. [Record](tmp/tasks/dev/kafka-broker0-load-1218/README.md)
+- 224 doc links to deleted task records now open each record on GitLab, at the last commit that
+  held it. The links were in 58 docs outside `splat/` and the TODO trackers. 80 links to
+  records that no commit holds wait for our choice of which records docs may link to.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - The folder tables of `storage/README.md` list each script folder and each Mac file again, and
   two tests keep them equal to the tracked files. The new rows are `landing/` and the Nextcloud
   temporary-file audit LaunchAgent. The push's dry-run text no longer names the finished

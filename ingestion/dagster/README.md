@@ -91,9 +91,12 @@ desktop QGIS tunnel is documented in [QGIS.md](../../map/QGIS.md).
 
 ## Task evidence
 
-Keep rollout notes and execution results in [task records](../../tmp/tasks/README.md). The
-[startup isolation record](../../tmp/tasks/storage/dagster-startup-isolation.md) preserves the
-rollout evidence and its limits. It does not replace the maintained configuration.
+Keep rollout notes and execution results in
+[task records](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/README.md).
+The
+[startup isolation record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/dagster-startup-isolation.md)
+preserves the rollout evidence and its limits. It does not replace the maintained
+configuration.
 
 ## Run-pod health checks
 

@@ -141,9 +141,10 @@ mount, and browser cache are operational replicas or views and must not be treat
 independent sources of truth.
 
 Dagster service startup isolation is deployed and verified in
-[the rollout record](../tmp/tasks/storage/dagster-startup-isolation.md). The webserver and
-daemon use local scratch space, PostgreSQL state, and S3 compute logs in the new configuration.
-Worker PVCs and historical logs remain on Central until their separate migration is verified.
+[the rollout record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/dagster-startup-isolation.md).
+The webserver and daemon use local scratch space, PostgreSQL state, and S3 compute logs in the
+new configuration. Worker PVCs and historical logs remain on Central until their separate
+migration is verified.
 
 ## Ingestion and publication pipeline
 

@@ -62,16 +62,17 @@ The deployment uses [k8s/cvat-values.yaml](k8s/cvat-values.yaml) for the chart o
 `100Gi` RWX on `rook-cephfs-pacific` so the CVAT server and worker pods can share uploaded
 data. The `ihv-data-cephfs-west-v1` claim is also mounted read-only at the CVAT server-file
 path. Backend file consumers remain paused for source recovery. Follow the
-[migration record](../tmp/tasks/storage/west-primary-file-migration.md) for backend cutover and
-application acceptance. Current source media is under `/ihv-s3/IHV_UPLOAD/_unsorted/` or
-`/ihv-s3/IHV/SORTED/`. Use the matching S3 cloud storage for a new task. The checkout-owned
-[cvat_server/sitecustomize.py](cvat_server/sitecustomize.py) hook is baked into the custom
-`cvat-server-ihv` image. It treats `.insv` as `video/mp4` without a runtime source ConfigMap
-and preserves the original dual-fisheye footage without a lossy transcode. CVAT 2.73 handles
-the former incomplete-import metadata edge case directly, so the old import-hook patch is no
-longer carried. Postgres, Redis, ClickHouse, and Kvrocks use RWO `rook-ceph-block` PVCs.
-Analytics is disabled, but ClickHouse remains enabled. The `2.73.0` OCI chart failed template
-rendering when `clickhouse.enabled=false`, and the 2.84.0 upgrade kept that setting.
+[migration record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/west-primary-file-migration.md)
+for backend cutover and application acceptance. Current source media is under
+`/ihv-s3/IHV_UPLOAD/_unsorted/` or `/ihv-s3/IHV/SORTED/`. Use the matching S3 cloud storage for
+a new task. The checkout-owned [cvat_server/sitecustomize.py](cvat_server/sitecustomize.py)
+hook is baked into the custom `cvat-server-ihv` image. It treats `.insv` as `video/mp4` without
+a runtime source ConfigMap and preserves the original dual-fisheye footage without a lossy
+transcode. CVAT 2.73 handles the former incomplete-import metadata edge case directly, so the
+old import-hook patch is no longer carried. Postgres, Redis, ClickHouse, and Kvrocks use RWO
+`rook-ceph-block` PVCs. Analytics is disabled, but ClickHouse remains enabled. The `2.73.0` OCI
+chart failed template rendering when `clickhouse.enabled=false`, and the 2.84.0 upgrade kept
+that setting.
 
 The CVAT server uses the `jhub-hub-restart-email` Secret in the same namespace for
 authenticated SMTP. The custom server image provides `ihv_cvat_email_settings`, and the Helm

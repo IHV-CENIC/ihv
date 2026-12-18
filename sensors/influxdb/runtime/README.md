@@ -6,7 +6,7 @@
 
 This directory owns five programs recovered from the live `nrp-thingsboard` namespace on
 2026-09-07.
-[recovery-provenance.json](../../../tmp/tasks/sensors/influxdb/runtime/evidence/recovery-provenance.json)
+[recovery-provenance.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/influxdb/runtime/evidence/recovery-provenance.json)
 records the original ConfigMap names and source hashes. The provenance hashes describe the
 recovered source before formatting and compatibility edits. The initial recovery added two list
 annotations. The watchdog accepts the existing cluster CA on Python 3.14 by disabling the new
@@ -91,7 +91,8 @@ each pool. It does not restore time-series shards or qualify full data recovery.
 
 Both restore-drill manifests use `gitlab-registry-pull`. This namespace Secret reuses the
 existing registry credential. Preserve its reference when updating the immutable image digest.
-The [tool upgrade record](../../../tmp/tasks/sensors/influxdb/backup-tools-2026-10-11.md)
+The
+[tool upgrade record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/influxdb/backup-tools-2026-10-11.md)
 retains native acceptance and guarded deployment evidence.
 
 ## Bridge connections and targets
@@ -148,7 +149,7 @@ SQL readiness sidecar separately requests and limits 100m CPU and 64Mi memory.
 
 Together, the database and its readiness sidecar request one CPU. The deployed resource plan
 preserves the database cache and both independent regional recovery copies. See the
-[capacity and recovery record](../../../tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
+[capacity and recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/influx-underutilization-2026-10-16/README.md).
 Spilo can adjust its automatic PostgreSQL memory settings after restart. Apply the patch:
 
 ```bash
@@ -304,7 +305,7 @@ live standby control must reject the same lock.
 The pinned launcher closes engine services before releasing Bolt's writer lock. This permits
 guarded resume when the final Pod exit event is unavailable. Remove the verifier before writer
 resume. Preserve the claim and recovery archives. See the
-[recovery record](../../../tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md).
+[recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/influxdb/primary-health-2026-10-12.md).
 
 The November 26 check found four-day total memory peaks of 0.95 GiB on the primary and 0.85 GiB
 on the standby. Both current containers have zero memory-limit events. The standby peaked at
@@ -462,7 +463,7 @@ a full restore and all 87 captured-prefix comparison windows. The daily full-bac
 resumed after verified evidence capture and historical preservation. Historical full backups
 remain outside retention at `historical-full-preserved-20261010` on the Central claim. Keep
 that directory intact. See the
-[full-backup qualification record](../../../tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
+[full-backup qualification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/influx-central-full-qualification-2026-10-10.md).
 
 The full-backup split was deployed on September 14 with tenant permissions. The West test
 completed in about six minutes during Central maintenance. It published `2026-09-14T232151Z`:
@@ -478,7 +479,8 @@ restore read all 85 and recovered four buckets. Four of five sampled historical 
 matched the live primary. The July 27–August 3 `ihv` window differed: the restore exposed five
 measurements absent from live, totaling 89,013 extra Flux records. Counts for the 52 shared
 measurements matched exactly, and the archived shard TSM file matched the live file by SHA-256.
-See the [restore drill](../../../tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md).
+See the
+[restore drill](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/influx-full-backup-restore-2026-09-28.md).
 
 The October 4 recovery found the cause. Damaged shard field metadata on the live primary hid
 rows that the TSM files still held. A restore rebuilds that metadata, so the rows came back.
@@ -504,8 +506,9 @@ Isolated expired-history reseeding and regional handoff also pass. Production ou
 promotion, return, and routing drills are omitted requirements, not passed tests. Notification
 delivery remains untested. No new notification test or drill is required for this acceptance.
 See the
-[closeout](../../../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md)
-and the [isolated handoff](../../../tmp/tasks/storage/timescaledb-handoff-drill-2026-09-30.md).
+[closeout](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md)
+and the
+[isolated handoff](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/timescaledb-handoff-drill-2026-09-30.md).
 
 Keep West as the production writer. Before a real promotion, verify shutdown or storage
 isolation of the old writer. Keep the recovery copy read-only.
@@ -918,7 +921,7 @@ and the daily full-backup schedule is resumed. These results do not prove a futu
 backup or regional promotion readiness.
 
 See the
-[qualification record](../../../tmp/tasks/storage/influx-central-metadata-recovery-2026-10-10.md)
+[qualification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/influx-central-metadata-recovery-2026-10-10.md)
 for identities, preservation receipts, validation, and remaining gates.
 
 ## Bounded historical forward repair

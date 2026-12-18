@@ -141,23 +141,25 @@ qualification. Preserve the maintained exclusions and review dates during synchr
 The earlier October 10 input update copied all 52 maintained node records and five missing
 profiles. Mounted-file hashes and the exact deadline report passed. Its report found three
 overdue SAM3 records. That synchronization changed no exclusion or date. See the
-[synchronization record](../../tmp/tasks/k8s/monitoring/node-review-config-closeout-2026-10-10.md).
+[synchronization record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/node-review-config-closeout-2026-10-10.md).
 
 The later October 10 bounded workload review retains all three SAM3 exclusions. The original
 CPU dirt segment matches its healthy control. The A10 Jobs cannot obtain GPU admission before
 their native deadlines. The review sets October 17 as the next date, with cause unknown. See
-the [workload review](../../tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md). The
-updated mounted inputs and exact deadline report pass. The weekly schedule remains unchanged.
+the
+[workload review](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/sam3-exclusion-review-2026-10-10.md).
+The updated mounted inputs and exact deadline report pass. The weekly schedule remains
+unchanged.
 
 The October 12 review retains all 48 due exclusions after bounded native controls. Twenty-nine
 controls pass. Eighteen reach their deadline, and one sandbox never starts its container. These
 results do not qualify the original full workload paths. Each retained record includes its
 prior reason and the new evidence. The next review is October 19. The mounted checker passes
 with zero due records. See the
-[review](../../tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json).
+[review](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json).
 
 A later October 12 CVAT autoscaler timeout is followed by node self-remediation and
 out-of-service quarantine. Add `k8s-haosu-18.sdsc.optiputer.net` only to the autoscaler
 profile. Subsequent natural runs pass elsewhere. Preserve its other memberships. Ready=True
 alone does not qualify the quarantined node. See the
-[scoped record](../../tmp/tasks/k8s/monitoring/evidence/2026-10-12-cvat-autoscaler-node-quarantine.json).
+[scoped record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/evidence/2026-10-12-cvat-autoscaler-node-quarantine.json).

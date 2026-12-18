@@ -68,10 +68,15 @@ the decision it needs.
 15. [WAIT] Delete `sensors/diagnostics/rf_attribution/`, the 13 files of the September 9 RF
     attribution. Their input `2026-09-09-sensor-rf-summary.json` is gone, and `read-sink.py`
     runs SQL in Pod `map-postgis-0`, which we deleted. Wait: our OK.
-16. [ ] Docs link to 305 records under `tmp/` that no longer exist in any checkout. For
-        example, `sensors/CHIRPSTACK.md` has 46 and `sensors/dashboard/README.md` has 39. Each
-        link needs its own choice: the commit that held the record, the CHANGELOG entry, or no
-        link.
+16. [x] Dead doc links to deleted records under `tmp/` that git history holds (slice 7).
+17. [WAIT] Choose which records our docs may link to. Of the doc links into `tmp/` outside
+    `splat/`, 38 reach a tracked record, 427 reach a record that exists only on this laptop,
+    and 80 reach a record that no checkout or commit holds. Options: track each linked record,
+    link only to tracked records, or keep local links. Wait: our decision. The 80 links then
+    get the same rule.
+18. [SKIP] Split `storage/scripts/landing/nextcloud_push.py`, 811 lines. Blocker: it has one
+    role, the push, and docstrings make up much of its length. A split by database, transport,
+    and report would add three modules to the Mac bundle for little locality gain.
 
 ## Progress
 
@@ -182,6 +187,17 @@ the decision it needs.
   ended on December 15. They now say that it reviews a sync at any time. The docstring of
   `watchdog_state_checks.py` now names all its users. The 267 landing, push, watchdog, and
   payload tests passed before and after.
+
+- Slice 7: 224 doc links in 58 files pointed at records under `tmp/` that a cleanup deleted.
+  Each link now opens the record on GitLab at the last commit that held it, with its anchor. A
+  script found that commit as the parent of the delete, checked that it holds the file and is
+  on `origin/main`, and chose `blob` or `tree`. GitLab served a sample record at its
+  12-character commit through `glab`. The rewrite left out `splat/`, the TODO trackers, and the
+  CHANGELOG.
+
+  The URLs are longer, so the prose linter counted one unchanged incident sentence as long. We
+  split that sentence in two. The 189 tests that read an edited doc passed. The 80 links to
+  records that no commit holds wait for candidate 17.
 
 ## Images and Mac bundles with changed code
 

@@ -46,8 +46,8 @@ reboot test remains pending. `ihv` owns the migrated rollback bundle at
 `0600` on its files.
 
 The previous 4.13.0 image remains locally tagged for rollback. See
-[chirpstack-upgrade.json](../tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json) for
-credential-free verification details.
+[chirpstack-upgrade.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json)
+for credential-free verification details.
 
 The Postgres copy uses the authenticated JSON HTTP boundary because the existing `map-postgis`
 Service is intentionally ClusterIP-only. Exposing PostgreSQL to the Mac Studio would create a
@@ -221,9 +221,9 @@ installation, backup evidence, and watchdog procedures.
 
 An isolated September 28 PostgreSQL restore matched all archived application and gateway
 payloads at its dump snapshot. See the
-[restore record](../tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md). A
-separate encrypted dump on the Studio external volume also passed off-host restore and full S3
-byte readback. The daily backup wrapper and key-custody limits are in the
+[restore record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/chirpstack-archive-restore-2026-09-28.md).
+A separate encrypted dump on the Studio external volume also passed off-host restore and full
+S3 byte readback. The daily backup wrapper and key-custody limits are in the
 [backup runbook](../storage/recovery/protection/chirpstack-archive-backup.md).
 
 Deploy from the repository root with:
@@ -389,7 +389,7 @@ three sinks. All 25 active devices then produced post-cutover traffic.
 The final SenseCAP 30-minute slot reached all three delivery ledgers, and a stable 143-event
 boundary contained 429 delivered rows with none pending, blocked, or failed. Missing RSSI, SNR,
 or frequency metadata is now omitted instead of blocking an otherwise valid decoded payload.
-[local-archive-sink-parity.json](../tmp/tasks/sensors/chirpstack/evidence/local-archive-sink-parity.json)
+[local-archive-sink-parity.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/local-archive-sink-parity.json)
 retains exact proof.
 
 Rollback is an emergency path that we control. Stop ChirpStack and the replay worker.
@@ -422,7 +422,7 @@ prototype seismic sensor had never joined. The table lists only the 26 project-s
 | RAK WisBlock seismic prototype |       1 | Dormant. Activate only on a user-created task                            | No source telemetry exists to recover                                                                                                                    |
 
 The
-[2026-10-16 Dragino firmware audit](../tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)
+[2026-10-16 Dragino firmware audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/dragino-firmware-audit-2026-10-16/README.md)
 compares the recorded versions with Dragino's public releases and lists individual devices,
 locations, and retained status evidence. These recorded versions are not a fresh device
 readback.
@@ -453,9 +453,9 @@ PYTHONPATH=. .venv/bin/python -m sensors.chirpstack.milesight.device_profiles.sy
 The synchronizer requires the profile to be assigned only to DevEUI `24e124126e471477` in the
 Iron Horse tenant and refuses to continue while its downlink queue is non-empty. The live apply
 and complete pre-apply rollback profile are retained in
-[em500-pp-profile-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-rollout.json)
+[em500-pp-profile-rollout.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-rollout.json)
 and
-[em500-pp-profile-before.json](../tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-before.json).
+[em500-pp-profile-before.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-pp-profile-before.json).
 
 No historical rewrite is required. The legacy and current decoders produce identical battery
 and pressure values for all 14 raw payloads in the retained ChirpStack window. Neither
@@ -465,7 +465,7 @@ no information and could duplicate timestamps. The first post-update uplink, fra
 decoded pressure 224 at `2026-08-09T20:27:28.398482054Z`. ThingsBoard and InfluxDB retained the
 same frame and value within 87 ms. The credential-free evidence and explicit no-backfill
 decision are in
-[em500-pp-runtime-audit.json](../tmp/tasks/sensors/chirpstack/evidence/em500-pp-runtime-audit.json).
+[em500-pp-runtime-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-pp-runtime-audit.json).
 
 ## Historical EM300-DI Record
 
@@ -525,7 +525,7 @@ response omits the canonical field instead of inventing zero.
 
 The guarded codec rollout is complete. Its assignment, retained-payload decode, hashes, and
 live readback remain in
-[apogee-uv-codec-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/apogee-uv-codec-rollout.json).
+[apogee-uv-codec-rollout.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/apogee-uv-codec-rollout.json).
 Correlate the newest ChirpStack object with ThingsBoard through the current runtime audit:
 
 ```bash
@@ -591,7 +591,7 @@ observation, an inclusive window containing no more than three ten-minute record
 range queue items have a matching gateway `txack`, `acknowledged=true`, and `fc6c02` response,
 and all nine queues are empty. This rules out a seconds-level timestamp mismatch for those
 probes, while retaining the older-outage and whole-buffer limits above. The redacted correlated
-[milesight-fleet-history-proof.json](../tmp/tasks/sensors/chirpstack/evidence/milesight-fleet-history-proof.json)
+[milesight-fleet-history-proof.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/milesight-fleet-history-proof.json)
 retains evidence.
 
 On 2026-08-04, all nine active EM500 devices received confirmed enable commands for Data
@@ -602,7 +602,7 @@ application response, and empty final queue. No fresh ChirpStack join event or f
 reset followed the Rejoin Mode reply, so this proves the device accepted the setting but does
 not claim that an immediate OTAA rejoin occurred. This protects future outages. It cannot
 retroactively create May/June records.
-[milesight-reliability-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/milesight-reliability-rollout.json)
+[milesight-reliability-rollout.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/milesight-reliability-rollout.json)
 retains redacted evidence.
 
 A separate live status readback tested whether the deployed EM500-CO2 firmware exposes its
@@ -612,7 +612,7 @@ but every response contains only current measurements. None contains the manual 
 seven-day automatic background-calibration setting. Units 2 and 8 needed approximately 35 and
 21 minutes respectively to complete even this small confirmed exchange, which is additional
 weak-link evidence.
-[em500-co2-status-readback.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-status-readback.json)
+[em500-co2-status-readback.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-status-readback.json)
 retains the correlated negative readback.
 
 The physical follow-up is complete. Milesight ToolBox NFC screenshots captured on 2026-08-05
@@ -623,7 +623,7 @@ factory calibration are action buttons, so the screenshots do not expose or impl
 either action ran previously. No physical or OTA calibration write was approved or applied, and
 no state was inferred from low measurements. The screenshot filenames, capture times, hashes,
 and reviewed configuration are retained in
-[em500-co2-toolbox-calibration.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-toolbox-calibration.json).
+[em500-co2-toolbox-calibration.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-toolbox-calibration.json).
 
 The retained ThingsBoard measurement audit found 181,113 EM500-CO2 observation timestamps
 across all eight devices. At every timestamp, CO2, pressure, temperature, and humidity have
@@ -635,9 +635,9 @@ approximately 20-24 seconds ahead of ThingsBoard arrival timestamps. These check
 integrity of data ThingsBoard retained and current post-enable device storage. They do not
 restore packets lost over RF, the known sitewide gaps, or records from before storage was
 enabled.
-[em500-co2-history-integrity.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-history-integrity.json)
+[em500-co2-history-integrity.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-history-integrity.json)
 retains evidence and
-[em500-co2-local-history-verification.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-local-history-verification.json).
+[em500-co2-local-history-verification.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-local-history-verification.json).
 
 The same future-outage protection was applied where Dragino documents it. SDI-12 units 4–6 and
 all four SE01 units received confirmed `SYNCMOD=1`, status activation, and `PNACKMD=1`
@@ -652,7 +652,7 @@ RF. Its next uplink arrived after two slots with `f_cnt` advancing by two, provi
 rather than by a positive device ACK. All 14 queues are empty and ThingsBoard received the
 correlated timer-boundary uplinks within 0.190 seconds of ChirpStack. No `0x31` history request
 was sent.
-[dragino-datalog-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/dragino-datalog-rollout.json)
+[dragino-datalog-rollout.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/dragino-datalog-rollout.json)
 retains correlated evidence.
 
 On 2026-08-20 the reporting policy was deliberately revised: the ATMOS 41 node
@@ -695,7 +695,7 @@ a 147-uplink counter span at DR3 (17.01%) to 13 out of 149 at DR2 (8.72%). Acros
 38.4-hour DR2 span it lost 20 of 235 (8.51%). Median RSSI stayed at -111 dBm while SNR moved
 from -1.2 to -2.0 dB, so the improvement comes from DR2 link budget rather than a better
 physical path.
-[em500-co2-rf-pilot-audit.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-rf-pilot-audit.json)
+[em500-co2-rf-pilot-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-rf-pilot-audit.json)
 retains the reproducible result.
 
 That completed gate authorized the weak-node extension. Before assigning another device, the
@@ -868,9 +868,9 @@ in the pre-outage Influx series.
 The `device_uplink` fields were not fabricated because ThingsBoard did not retain their
 per-packet Influx `frequency` tag. Frame 70675 has no surviving payload measurement, and the
 periodic `device_status` rows are outside this packet-payload recovery scope. See
-[atmos41-influx-auth-gap.json](../tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-auth-gap.json)
+[atmos41-influx-auth-gap.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-auth-gap.json)
 and
-[atmos41-influx-payload-backfill.json](../tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-payload-backfill.json).
+[atmos41-influx-payload-backfill.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/atmos41-influx-payload-backfill.json).
 
 ## InfluxDB Type and Replica Recovery
 
@@ -897,10 +897,10 @@ unchanged. The replay applies no synthetic sink delta. A current comparison of a
 emitted payload keys found zero ThingsBoard/Influx type mismatches. EM300-DI was then routed
 through an alternate source, so its two resumed packets at 18:54 and 19:04 UTC required the
 final bounded ThingsBoard reconciliation. Both Influx nodes now contain the 19:04 packet. See
-[dragino-numeric-influx-rebuild.json](../tmp/tasks/sensors/chirpstack/evidence/dragino-numeric-influx-rebuild.json),
-[thingsboard-fleet-influx-backfill.json](../tmp/tasks/sensors/chirpstack/evidence/thingsboard-fleet-influx-backfill.json),
+[dragino-numeric-influx-rebuild.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/dragino-numeric-influx-rebuild.json),
+[thingsboard-fleet-influx-backfill.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/thingsboard-fleet-influx-backfill.json),
 and
-[influx-device-replica-replay.json](../tmp/tasks/sensors/chirpstack/evidence/influx-device-replica-replay.json).
+[influx-device-replica-replay.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/influx-device-replica-replay.json).
 
 The production watchdog now limits ingest-freshness alarms to the canonical `ihv` bucket. The
 `ihv-lsn50` recovery bucket has been dormant since 2026-07-31 and is not a target of any
@@ -926,7 +926,7 @@ embedded times were 26 to 936 seconds later. Equal values do not prove event ide
 embedded time as provenance and admit a replay time only with independent source proof. Require
 event identity before skipping a matching value. Hold unmatched or ambiguous observations
 without applying a device-wide time correction. See the
-[SE01 archive audit](../tmp/tasks/sensors/chirpstack/se01-fport3-archive-audit-2026-09-29.md).
+[SE01 archive audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/se01-fport3-archive-audit-2026-09-29.md).
 The prior SE01 FPort 3 `DATALOG` divides conductivity by ten although the same raw field in
 FPort 2 stays unscaled. The pure replay decoder uses the FPort 2 scale for canonical
 `data_conduct_SOIL`. Live FPort 3 codec behavior and idempotent writes into both telemetry
@@ -949,7 +949,7 @@ replay. Do not send `0x31` requests before that proof.
 A bounded SE01 archive plan identifies 40 possible gap records and holds 1,240 others. Its
 clock check uses 387 accepted normal/history pairs and has a maximum held-out receive-time
 error of 1.167 seconds. This does not prove a missing observation's source time. The
-[candidate plan](../tmp/tasks/sensors/chirpstack/evidence/se01-replay-plan-2026-09-30.json)
+[candidate plan](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/se01-replay-plan-2026-09-30.json)
 records each source entry and estimate. `sensors/replay/se01/reconcile_history.py` can store
 these entries in separate ThingsBoard and InfluxDB candidate series. It checks for nearby
 canonical data, rejects source conflicts, and reads back both stores. It does not write
@@ -962,7 +962,7 @@ Reopen natural SDI validation when its first real FPort 3 frame is retained. Reo
 replay when independent sample-time and event-identity proof changes. Repeat the bounded check
 after a codec, firmware, or replay-owner change. A clock estimate and matching values do not
 qualify a canonical observation. See the
-[bounded disposition](../tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md).
+[bounded disposition](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/dragino-history-disposition-2026-10-11.md).
 This check does not qualify complete telemetry delivery or regional recovery.
 
 The shared ThingsBoard history planner compares an existing numeric value at each key and
@@ -1174,50 +1174,50 @@ direction.
   exact primary/standby measurement deletion, primary artifact writes, and repaired
   direct-replication replay. `sensors/replay/dragino_numeric/rebuild_history.py` only parses
   and dispatches the three public modes.
-- [em500-co2-1-history-proof.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-1-history-proof.json)
+- [em500-co2-1-history-proof.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-1-history-proof.json)
   preserves the redacted, correlated original transmission and confirmed no-data repeat
   evidence.
-- [milesight-fleet-history-proof.json](../tmp/tasks/sensors/chirpstack/evidence/milesight-fleet-history-proof.json)
+- [milesight-fleet-history-proof.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/milesight-fleet-history-proof.json)
   preserves all nine confirmed point and bounded-range no-data results.
-- [milesight-reliability-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/milesight-reliability-rollout.json)
+- [milesight-reliability-rollout.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/milesight-reliability-rollout.json)
   preserves all nine correlated setting responses, the isolated unit-5 profile assignment, and
   effective DR2 readback.
-- [em500-co2-status-readback.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-status-readback.json)
+- [em500-co2-status-readback.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-status-readback.json)
   preserves all eight correlated status exchanges and the negative calibration-configuration
   readback.
-- [em500-co2-rf-pilot-audit.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-rf-pilot-audit.json)
+- [em500-co2-rf-pilot-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-rf-pilot-audit.json)
   preserves the current matched-window and available-span frame-counter comparison.
-- [em500-co2-dr2-profile-reconciliation.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-profile-reconciliation.json),
+- [em500-co2-dr2-profile-reconciliation.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-dr2-profile-reconciliation.json),
   `em500-co2-dr2-extension-apply.json`, `em500-co2-dr2-extension-runtime.json`, and
   `em500-co2-dr2-extension-rf-audit.json` preserve the reconciled profile, exact assignments,
   correlated DR2 boundaries, and independent 24-hour extension windows.
-- [em500-co2-history-integrity.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-history-integrity.json)
+- [em500-co2-history-integrity.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-history-integrity.json)
   and
-  [em500-co2-local-history-verification.json](../tmp/tasks/sensors/chirpstack/evidence/em500-co2-local-history-verification.json)
+  [em500-co2-local-history-verification.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/em500-co2-local-history-verification.json)
   preserve the retained ThingsBoard parity audit and recent exact-value device-storage proof.
-- [dragino-datalog-rollout.json](../tmp/tasks/sensors/chirpstack/evidence/dragino-datalog-rollout.json)
+- [dragino-datalog-rollout.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/dragino-datalog-rollout.json)
   preserves the confirmed Dragino setting evidence, status responses, `PNACKMD=1` behavior
   change, empty queues, frame-counter-aware 1,200-second cadence, and ThingsBoard delivery
   boundary.
-- [postgres-sensor-backfill.json](../tmp/tasks/sensors/chirpstack/evidence/postgres-sensor-backfill.json)
+- [postgres-sensor-backfill.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/postgres-sensor-backfill.json)
   and `postgres-sensor-rollout.json` preserve the exact Influx/Postgres identity count,
   decoded- payload boundary, overlap merge, all-application HTTP integration, immutable
   deployment, and credential-free live verification.
-- [sensor-delivery-audit.json](../tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json)
+- [sensor-delivery-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/sensor-delivery-audit.json)
   correlates all 27 configured devices with current ChirpStack and ThingsBoard timestamps
   (under one second apart for the 25 active devices) and records the InfluxDB v2 authorization
   failure without retaining credentials.
-- [lorawan-fleet-rf-audit.json](../tmp/tasks/sensors/chirpstack/evidence/lorawan-fleet-rf-audit.json)
+- [lorawan-fleet-rf-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/lorawan-fleet-rf-audit.json)
   preserves the current 72-hour counter-loss, RSSI/SNR, DR, profile/ADR, gateway-frequency,
   power-observability, and broad-interference assessment across all 27 registered devices.
-- [influxdb-token-creation-attempt.json](../tmp/tasks/sensors/chirpstack/evidence/influxdb-token-creation-attempt.json)
+- [influxdb-token-creation-attempt.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/influxdb-token-creation-attempt.json)
   records the failed least-privilege authorization attempt and proves that no token or
   application mutation occurred.
-- [influxdb-token-recovery.json](../tmp/tasks/sensors/chirpstack/evidence/influxdb-token-recovery.json),
+- [influxdb-token-recovery.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/influxdb-token-recovery.json),
   `influxdb-live-recovery.json`, and `atmos41-influx-auth-gap.json` preserve the redacted
   write/read proof, all-application rotation, fresh cross-sink correlations, and bounded
   no-replay decision for the authentication gap.
-- [chirpstack-upgrade.json](../tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json)
+- [chirpstack-upgrade.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/chirpstack/evidence/chirpstack-upgrade.json)
   preserves the credential-free version, runtime-owner, backup, and post-upgrade health result.
 - `tests/sensors/chirpstack/test_history_recovery.py` protects query byte order, timestamp
   handling, decoding, raw-report authority, deduplication, and settings precedence.
@@ -1249,4 +1249,4 @@ retain the original event for retry. Packet-counter and exact-text checks remain
 A successful delayed check writes a small log record with its poll count and elapsed time. The
 record contains no credential, device identity, or source payload. Existing verified events
 retain the read-only path. See the
-[October 12 recovery](../tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).
+[October 12 recovery](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/alert-reconciliation-2026-10-12.md).

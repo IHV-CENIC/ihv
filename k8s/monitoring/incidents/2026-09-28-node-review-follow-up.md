@@ -209,9 +209,10 @@ on Haosu-15. It showed three failed ODM trial Pods on Map. Two July 27 trials st
 transfer because of a shell argument limit and a local-space guard. The February 8 trial
 completed its uploader after recording an invalid RGB process result. Those Pods do not test
 the production PostGIS claim. The
-[July 27 trial record](../../../tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md) and
-[February 8 record](../../../tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md) retain their own
-failure analysis.
+[July 27 trial record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/map/JULY27_COMBINED_GEOMETRY_REVIEW.md)
+and
+[February 8 record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md)
+retain their own failure analysis.
 
 The September 17 and September 28 CVAT read-only probes passed on both Haosu nodes. The later
 image was cached, and neither probe proves sustained recovery from the earlier deadline

@@ -7,7 +7,7 @@ runs GitLab 19.5.8. Its KAS service is disabled.
 
 Runner 2458 is installed. It is assigned to project 6066, `ihv-cenic1/ihv`, and project 7179,
 `ihv-cenic1/mcp`. Helm release `ihv-image-runner` owns its manager Deployment. See the
-[deployment record](../../tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md#runner-deployment).
+[deployment record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/dev/image-push-pipeline-2026-10-16/README.md#runner-deployment).
 
 ## Ownership and access
 
@@ -135,7 +135,7 @@ logs, checks the Job UID, and sets an unfinished build's deadline to one second.
 Job and receipt. Both cleanup and admission require a terminal Job and no active owned Pods. If
 cleanup cannot finish, later publication stays blocked. Registry reuse does not create a build.
 See the
-[completion record](../../tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
+[completion record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/dev/image-push-pipeline-finish-2026-10-16/README.md).
 
 Pause the project runner before maintenance. Wait for its active CI job and native build Job to
 stop before replacing the runner. Helm upgrades do not prove that a detached native build has

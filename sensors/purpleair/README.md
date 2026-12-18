@@ -36,7 +36,7 @@ The provisioner is idempotent. Each run does four things:
 - publish the device and the dashboard separately
 - export the live result to `sensors/dashboard/thingsboard/purpleair.json`
 - record the anonymous route in
-  [public_dashboard.json](../../tmp/tasks/sensors/purpleair/evidence/public_dashboard.json)
+  [public_dashboard.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/purpleair/evidence/public_dashboard.json)
 
 Two modules split the dashboard definition:
 
@@ -62,7 +62,7 @@ holds the dashboard and both source devices.
 ### ATMOS 41 comparison
 
 Run the aligned comparison to refresh
-[atmos41_comparison.json](../../tmp/tasks/sensors/purpleair/evidence/atmos41_comparison.json)
+[atmos41_comparison.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/purpleair/evidence/atmos41_comparison.json)
 from the latest seven days of 30-minute ThingsBoard averages:
 
 ```bash
@@ -311,7 +311,7 @@ ThingsBoard and direct InfluxDB readback. Its Flux source and exact-value policy
 streaming JSON-dialect transport in `sensors.influxdb.query_transport` rather than owning a
 separate HTTP/CSV implementation. The completed report records exact parity for all 12,983
 historical observations in both sinks at
-[historical_backfill.json](../../tmp/tasks/sensors/purpleair/evidence/historical_backfill.json).
+[historical_backfill.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/purpleair/evidence/historical_backfill.json).
 Verification needs a transient InfluxDB admin token in `INFLUXDB_ADMIN_TOKEN`. Do not write
 that token to disk or the report. It runs in the same Kubernetes execution boundary with the
 cluster-internal InfluxDB service.

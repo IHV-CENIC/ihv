@@ -5,7 +5,7 @@ exclusion stays in place. No further network diagnosis or periodic retry is requ
 closeout. The response fault remains unproved as repaired. Reopen only for required node reuse
 or new workload impact. Before removing the exclusion, verify normal-size authenticated Hub
 responses and a fresh notebook restart on this node. See the
-[closeout](../../../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
+[closeout](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
 The October 7 observations below retain their original outcomes.
 
 The SAM3 restart on `nautilus-it-gpu05.fullerton.edu` passes CUDA, package checks, West

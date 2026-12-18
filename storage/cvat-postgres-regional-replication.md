@@ -6,8 +6,8 @@ the sole writer. The regional-copy task is complete under our October 12 accepta
 Outage, reseed, and recovery drills are omitted requirements, not passed tests. No replacement
 drill or observation task is required. A real promotion must preserve exclusive writer
 ownership and verify recovered data before routing clients. See the
-[closeout](../tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md). The
-sections below retain rollout history.
+[closeout](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/regional-acceptance-closeout-2026-10-12.md).
+The sections below retain rollout history.
 
 ## Source preparation
 
@@ -309,7 +309,8 @@ The alert manifest now carries the required `role: alert-rules` selector and `te
 notification label. All six expressions evaluate empty before activation. Prometheus then loads
 all six alerts with healthy, inactive evaluations. No production failure is injected.
 
-The [monitoring closeout](../tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md)
+The
+[monitoring closeout](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/cvat-monitoring-closeout-2026-10-10.md)
 retains execution and validation evidence. Sustained outages, reseeding, unreachable-writer
 fencing, application routing, and coordinated failover remain separate recovery gates.
 
@@ -334,7 +335,7 @@ credentials, retained claims, retention settings, and writer routing.
 Do not run the PostgreSQL 18 image on a PostgreSQL 15 data directory. Restore the complete
 logical backup into new storage. Preserve the old directory as a fenced rollback copy. Physical
 replicas require the same new major version and a fresh base backup. See the
-[upgrade record](../tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
+[upgrade record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
 
 ## PostgreSQL 18 production cutover: October 11, 2026
 
@@ -364,7 +365,8 @@ returned none. Native before/after evidence verifies all 64 sequence values. Old
 backup code remains available for retained recovery points. The first scheduled capture with
 this code still needs qualification. Central cloud copy verification also remains open.
 
-See the [upgrade record](../tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
+See the
+[upgrade record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/cvat-postgres-stable-upgrade-2026-10-11.md).
 
 ## Retained cluster disruption budgets
 

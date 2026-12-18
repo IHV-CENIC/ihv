@@ -61,7 +61,7 @@ pause. The two earlier unfinished tasks remain open.
 
 The focused transport, history reader, deployment, and build-context checks passed 37 tests.
 The repository gate and independent reviews are recorded in the adjacent
-[release evidence](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-06-flux-reader-release.json).
+[release evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/evidence/2026-10-06-flux-reader-release.json).
 
 Durable evidence is in
 `/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-06-flux-reader-release-20261006T191119Z/`.

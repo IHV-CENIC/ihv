@@ -32,7 +32,7 @@ the earlier MountDevice timeout. It qualifies the remaining separate-day check a
 The c5930 image resolved with Always pull policy in 21 ms. Its separate-day startup and archive
 read passed, but this does not prove a fresh layer download or explain the September 10
 two-hour image-pull failure. Keep its exclusion until that original path is qualified. The
-[structured evidence](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-05-shore-backup-review.json)
+[structured evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/evidence/2026-10-05-shore-backup-review.json)
 preserves both former node records, probe specifications, node conditions, terminal states,
 events, and logs.
 
@@ -73,7 +73,7 @@ gate passed with 4,650 Python tests and 38 skips. Both independent review axes f
 blockers. A naming heuristic in the private payload command was corrected before execution.
 Keep the parent West placement task in progress. Natural sorter and sync proof still depends on
 file recovery. See the
-[placement record](../../../tmp/tasks/storage/west-compute-preference-2026-10-01.md).
+[placement record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/west-compute-preference-2026-10-01.md).
 
 Private evidence and the immutable slice baseline are in
 `/tmp/ihv-shore-task-20261005T142938Z/`. No Secret resource was read.

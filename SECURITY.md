@@ -84,8 +84,8 @@ the retired local MCP plus ngrok LaunchAgent. Heavy data-operation CLIs now reje
 unless the Kubernetes service environment is present. The ChirpStack cross-store modules have
 only one executable owner: the bounded in-cluster reconciliation Job.
 
-[local-runtime-audit.json](tmp/tasks/security/evidence/local-runtime-audit.json) records the
-credential-free audit. Its exception list is deliberately narrow:
+[local-runtime-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/security/evidence/local-runtime-audit.json)
+records the credential-free audit. Its exception list is deliberately narrow:
 
 - Physically local storage/media.
 - The off-cluster ChirpStack archive.
@@ -124,7 +124,7 @@ access key matched a tracked repository file.
 | `ihv-cenic` S3 | Anonymous root listing, private-object GET, and PUT returned `403`. Listing/getting `IHV/PUBLISHED/` returned `200`.    | TiTiler and MCP reference sync use the write-denied read identity. The identity is currently bucket-wide read-only. The public bucket policy itself is limited to `IHV/PUBLISHED/`.                                                 |
 
 The audit retains credential-free evidence in
-[public-write-access-audit.json](tmp/tasks/security/evidence/public-write-access-audit.json).
+[public-write-access-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/security/evidence/public-write-access-audit.json).
 The S3 policy helper now defaults to `IHV/PUBLISHED/` and will not restore the prior
 whole-bucket anonymous-read policy. If Ceph identity policy supports per-prefix restriction,
 further limit `s3-readonly-credentials` to `IHV_UPLOAD/_reference/` and `IHV/PUBLISHED/`. Its

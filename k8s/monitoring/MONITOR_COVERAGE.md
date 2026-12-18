@@ -297,9 +297,9 @@ actual regional outage remain untested. Our October 12 acceptance closes the reg
 task without those exercises. Existing monitoring stays active. Manual TLS, slot, and replay
 checks remain required for actual recovery. No new drill or notification test is required for
 closeout. See the
-[acceptance record](../../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md)
+[acceptance record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md)
 and the
-[verification record](../../tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md).
+[verification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/task-status-verification-2026-10-09.md).
 
 See the
 [TimescaleDB monitoring procedure](../../sensors/influxdb/runtime/README.md#timescaledb-regional-monitoring)

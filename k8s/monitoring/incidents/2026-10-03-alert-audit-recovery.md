@@ -404,5 +404,5 @@ through `--source map-history`. The archive returned 377 rows. The retained Map 
 its 20-second statement limit. One guarded concurrent received-time index build exceeded its
 180-second SQL limit. It left an empty invalid index with no running migration session. The
 parent history task remains open. No email, new synthetic row, or archive restore ran. See the
-[history record](../../../tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md) and
-[query guide](../README.md#alert-delivery-audit).
+[history record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/alert-audit-history-2026-10-09.md)
+and [query guide](../README.md#alert-delivery-audit).

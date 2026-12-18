@@ -1,8 +1,8 @@
 # Regional storage policy
 
 Accepted direction, September 14, 2026. West-primary service recovery is verified. See the
-[September 15 checkpoint](../tmp/tasks/storage/operational-status-2026-09-15.md). Placement and
-replication work continues, and regional failover tests remain pending.
+[September 15 checkpoint](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/operational-status-2026-09-15.md).
+Placement and replication work continues, and regional failover tests remain pending.
 
 US West hosts normal services, their workers, and active primary storage. Other regions run
 backups, recovery copies and drills, and monitoring. A temporary recovery primary outside West
@@ -68,7 +68,7 @@ West compute placement does not satisfy West storage placement. Each active file
 resolve to the verified West primary. A read-only mount of a remote mirror can still block Pod
 startup. Remove unnecessary mirror mounts and migrate required file mounts after verified copy
 and cutover. The current CVAT and shared-media migration is recorded in
-[West primary file migration](../tmp/tasks/storage/west-primary-file-migration.md).
+[West primary file migration](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/west-primary-file-migration.md).
 
 ## Write availability and replica recovery
 

@@ -94,7 +94,7 @@ and Kubernetes snapshots. Never copy them into Git, logs, or chat. The command r
 disposable clone and internal Docker network at exit, including on failure.
 
 The following file documents the verified 2026-08-05 bundle:
-[thingsboard-upgrade-readiness.json](../../tmp/tasks/sensors/thingsboard/evidence/thingsboard-upgrade-readiness.json).
+[thingsboard-upgrade-readiness.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/thingsboard/evidence/thingsboard-upgrade-readiness.json).
 
 Before a later production cutover, create a fresh bundle and require these files to agree:
 
@@ -140,7 +140,7 @@ The native cutover therefore retains HTTP `8080/TCP`, edge `7070/TCP`, MQTT `188
 CoAP `5683/UDP`. It omits the unused MQTT TLS `8883/TCP`, CoAP DTLS `5684/UDP`, and LwM2M
 `5685-5688/UDP` bindings instead of routing them to incompatible native protocols. The
 credential-free evidence is in
-[thingsboard-public-transport-audit.json](../../tmp/tasks/sensors/thingsboard/evidence/thingsboard-public-transport-audit.json).
+[thingsboard-public-transport-audit.json](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/thingsboard/evidence/thingsboard-public-transport-audit.json).
 `public_transport_contract.py` owns procfs/PostgreSQL parsing, Service normalization, and the
 fail-closed decision. `audit_public_transport_contract.py` retains live
 Kubernetes/Docker/socket collection, report persistence, and CLI failure policy.

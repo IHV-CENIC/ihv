@@ -80,8 +80,9 @@ and exclusive writer ownership as separate guarantees.
 ## Task records
 
 Migration plans, cutover checklists, dated drills, and verification notes live in the
-[storage task records](../tmp/tasks/README.md#storage). The completed Nextcloud cutover remains
-there as historical evidence. Use this guide for the supported `local → S3 → CephFS` flow.
+[storage task records](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/README.md#storage).
+The completed Nextcloud cutover remains there as historical evidence. Use this guide for the
+supported `local → S3 → CephFS` flow.
 
 ---
 
@@ -140,9 +141,9 @@ canonical media.
 The shared-media consumers now use the 10 TiB West claim `ihv-data-cephfs-west-v1`. The earlier
 Pacific claim remains intact. Notebook shared-media defaults now use West. CVAT backend
 recovery and YOLO/SAM3 full-profile acceptance remain open. Follow the
-[migration record](../tmp/tasks/storage/west-primary-file-migration.md) before application
-acceptance. The nightly mirror syncs intake and then copies canonical sorted media under the
-same Lease. Sorted copy is additive and preserves destination-only files.
+[migration record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/west-primary-file-migration.md)
+before application acceptance. The nightly mirror syncs intake and then copies canonical sorted
+media under the same Lease. Sorted copy is additive and preserves destination-only files.
 
 ### Daily shared-media copies
 
@@ -298,8 +299,9 @@ ignored mode-0600 `.env` as `CHIRPSTACK_BACKUP_AGE_SECRET_KEY`. The runtime-only
 Secret `chirpstack-backup-recovery-identity` in `ihv-cenic` supplies its independent recovery
 copy. See the
 [key recovery procedure](recovery/protection/chirpstack-archive-backup.md#recovery-key-copies)
-and [qualification record](../tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md). Do
-not put the private key in a tracked manifest or S3 object.
+and
+[qualification record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/shared-archive-key-2026-10-10.md).
+Do not put the private key in a tracked manifest or S3 object.
 
 ```bash
 # Create a new bucket
@@ -785,8 +787,8 @@ recovery evidence supports their cleanup. If uploads continue, capture a finite 
 before each verification phase. Require the complete matched key set to equal that list. Keep
 later arrivals outside that receipt. Fail on source omissions or I/O errors. One-way size
 checks prove source presence and sizes, not bytewise equality. The
-[October 15 recovery](../tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md) records
-these guards and the native execution evidence.
+[October 15 recovery](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/s3-mirror-recovery-2026-10-15/README.md)
+records these guards and the native execution evidence.
 
 ## macOS LaunchAgents (`storage/macos/`)
 

@@ -79,5 +79,6 @@ The alert-audit publisher's latest-object readback remains a documented limitati
 claim an exact uploaded version from its current receipt. The existing backup and independent
 restore results remain valid for the versions captured in those qualification records.
 
-The [audit record](../tmp/tasks/storage/recovery/s3-conditional-write-audit-2026-10-10.md)
+The
+[audit record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/s3-conditional-write-audit-2026-10-10.md)
 retains the source hashes, inventory, validation, and review disposition.

@@ -370,7 +370,7 @@ its database claim is West RBD, and it avoids the same excluded nodes.
 The shared data mounts only permit reads. Extract personal CVAT exports into the writable
 notebook home. Keep shared data as input. CVAT backend recovery and full YOLO/SAM3 profile
 acceptance remain open in the
-[migration record](../tmp/tasks/storage/west-primary-file-migration.md).
+[migration record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/west-primary-file-migration.md).
 
 1. Export a dataset in the
    [CVAT Ultralytics YOLO format](https://docs.cvat.ai/docs/dataset_management/formats/format-yolo-ultralytics/).

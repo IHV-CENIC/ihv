@@ -149,8 +149,9 @@ Run the reader, chart projection, overlay, and shared setting checks with:
 - [TODO.md](TODO.md) - map-specific implementation backlog
 
 Capture audits, processing trials, and rollout notes live in the
-[map task records](../tmp/tasks/README.md#map). Use the guides above for supported behavior.
-Keep open quality holds and publication gates in TODO.md with links to their evidence.
+[map task records](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/README.md#map).
+Use the guides above for supported behavior. Keep open quality holds and publication gates in
+TODO.md with links to their evidence.
 
 ## Manual GIS Import Pod
 
@@ -1375,9 +1376,9 @@ Fixed, float, and unknown solutions can proceed when the other quality checks pa
 position conflicts still hold publication. Absolute accuracy remains unverified. Existing
 source reports keep their original bytes and hashes. Registration applies the current review
 policy after it verifies those reports. See
-[ODM_RTK_GCP_AUDIT.md](../tmp/tasks/map/ODM_RTK_GCP_AUDIT.md) for the review record and
-visual-publication decision. Pause the schedule while editing the durable approval manifest so
-its next tick does not overwrite our review.
+[ODM_RTK_GCP_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/map/ODM_RTK_GCP_AUDIT.md)
+for the review record and visual-publication decision. Pause the schedule while editing the
+durable approval manifest so its next tick does not overwrite our review.
 
 The separate `map_sorted_odm_pipeline_job` also checks the uploaded source summary before its
 registration stage opens the catalog. Set `position_review_path` on that stage to a JSON file
@@ -2275,7 +2276,7 @@ Known successful evidence:
   Job completed the detector check after the first Job stalled on its node. The West v2 run
   launcher, daemon, and webserver now use this digest. Both Deployments are ready, and the
   webserver returned HTTP 200. See
-  [SORTED_SET_DETECTOR_ROLLOUT.md](../tmp/tasks/map/SORTED_SET_DETECTOR_ROLLOUT.md).
+  [SORTED_SET_DETECTOR_ROLLOUT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/map/SORTED_SET_DETECTOR_ROLLOUT.md).
 - `TAG=20260924-odm-source-links-94def5b` passed the published-image check. Its immutable
   digest `sha256:b7240483658060cc97f3de99c25da15defd4b0670b9d2bbfe7538237f83a9d7f` is live on
   the West v2 run launcher, daemon, and webserver. Both Deployments became ready, the webserver
@@ -2481,7 +2482,7 @@ scratch storage. Run workers and WebDAV use the `map-dagster-data-west-v1` ReadW
 verified S3 archive for [later reconciliation](TODO.md). The direct-ODM approval was recovered
 from Pacific storage, and its live catalog was intact. A normal batch run succeeded on West
 with all candidate records unchanged. Its schedule is running again. See the
-[West recovery record](../tmp/tasks/storage/dagster-startup-isolation.md#west-worker-recovery-during-central-maintenance).
+[West recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/dagster-startup-isolation.md#west-worker-recovery-during-central-maintenance).
 
 The [restart CronJob](../ingestion/deploy/dagster/k8s/dagster-restart.yaml) validates the
 `Recreate` strategy on both deployments. It restarts the webserver and waits for readiness
@@ -2560,7 +2561,7 @@ CNPG writer and runs the pgSTAC migration as a Job. It exposes stac-fastapi thro
 These scaffold commands are for new installs. Existing migration Job templates are immutable.
 Production upgrades require verified backup, guarded migration, and coordinated API acceptance.
 See the
-[October 10 upgrade record](../tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
+[October 10 upgrade record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
 
 ```bash
 kubectl -n ihv-cenic apply -f map/k8s/postgis-readonly-roles.job.yaml
@@ -2590,8 +2591,9 @@ both the application and template databases. A complete affected-scope backup an
 old-definition rehearsal qualify that patch. Both standbys replay it, and native consumer
 checks pass. PostgreSQL 18.6 and the production `en_US.utf8` locale remain unchanged. Complete
 shared-database recovery remains a separate task. See the
-[PostGIS record](../tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md) and the
-[upgrade record](../tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
+[PostGIS record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-postgis-extension-rehearsal-2026-10-10.md)
+and the
+[upgrade record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/map-stac-latest-qualification-2026-10-10.md).
 
 Dagster sorted-media registration remains report-local by default. To deliberately write live
 catalog records, set the asset config `store_kind: live` or
@@ -2677,8 +2679,8 @@ queue recovery. The retained v16 ConfigMap still holds the temporary transfer mo
 is historical configuration, not an active controller. For any new approved batch, use a
 current image with the tested root-depth owner and omit the overlay mount. Verify the
 source/scratch boundary on that new run. See
-[ORIENTATION_SOURCE_AUDIT.md](../tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md) for the
-failed-entry disposition.
+[ORIENTATION_SOURCE_AUDIT.md](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md)
+for the failed-entry disposition.
 
 ### Capture Sources gallery
 

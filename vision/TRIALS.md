@@ -1212,8 +1212,9 @@ polygon conversion, click-only checks, preview cancellation, and local tool-sett
 remained unfinished. The test restored SAM3 to zero replicas.
 
 The detailed local evidence is in
-[the acceptance record](../tmp/tasks/yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md). That
-ignored record is unavailable in a fresh checkout. The remaining checks passed on December 7.
+[the acceptance record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/yolo/SAM3_TEXT_PROMPT_ACCEPTANCE_2026-10-09.md).
+That ignored record is unavailable in a fresh checkout. The remaining checks passed on
+December 7.
 
 ## SAM3 text prompts, December 7
 

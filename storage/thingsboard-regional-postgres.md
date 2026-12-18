@@ -4,7 +4,7 @@ The Map/ThingsBoard regional recovery task closes under our October 12 acceptanc
 Regional replication and the October 7 isolated recovery results qualify. Production promotion,
 outage, and application routing drills are omitted requirements, not passed tests. No
 replacement drill or natural-proof task is required. See the
-[acceptance closeout](../tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
+[acceptance closeout](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/native-regional-and-notebook-closeout-2026-10-12.md).
 
 A real promotion must verify exclusive writer ownership, current data, credentials, replay, and
 bounded retention before routing clients. Keep a copy read-only. Verify old-writer shutdown or
@@ -15,7 +15,7 @@ to retest the failed paths.
 This closeout does not claim a repaired SouthEast path. Use qualified healthy copies for
 recovery. Reopen the held path only for a concrete storage change or required use. The dated
 sections below retain historical attempts. See the
-[isolated record](../tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md).
+[isolated record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md).
 
 The existing `thingsboard-native-postgres` cluster remains the primary. Its three instances
 select Nautilus `us-west` compute and keep their existing West RBD volumes. Local synchronous
@@ -565,7 +565,7 @@ All five retained copies pass fresh read-only streaming and sampled device ident
 SouthEast expiration hold remains in force. New West, East, and Pacific fixtures use separate
 database identities, credentials, and claims. Their smaller history limits apply only to
 fixture databases. Production promotion and application routing remain unchanged. See the
-[isolated recovery record](../tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md)
+[isolated recovery record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/thingsboard-isolated-recovery-2026-10-07.md)
 for the qualification state and retained evidence. Retained-history recovery, expired-history
 reseeding, credential rotation, and controlled promotion and return pass on the isolated native
 fixtures. These results do not qualify production promotion or resolve the SouthEast storage

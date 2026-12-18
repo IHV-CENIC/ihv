@@ -56,7 +56,7 @@ collector settings, or deadlines based on the hardware correlation.
 ## Evidence and validation
 
 The adjacent
-[evidence summary](../../../tmp/tasks/k8s/monitoring/evidence/2026-10-06-purpleair-startup-failure.json)
+[evidence summary](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/k8s/monitoring/evidence/2026-10-06-purpleair-startup-failure.json)
 records the source queries, original identities, current control, archive lookup, cleanup, and
 capture process. Durable evidence is in
 `/Users/josephording/Downloads/ihv/tmp/ihv-health-evidence/2026-10-06-purpleair-startup-20261006T194043Z/`.

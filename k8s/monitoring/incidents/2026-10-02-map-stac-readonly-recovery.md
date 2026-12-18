@@ -493,4 +493,4 @@ closed database connection. Later checks passed. Its cause remains unknown.
 The fallback resources were already absent when the guarded cutover began. No DELETE was issued
 by this operation. Their deletion actor and time remain unverified. Broader Dagster GraphQL and
 notification-audit checks remain open. See the
-[retirement verification](../../../tmp/tasks/map/scout-fallback-retirement-2026-10-09.md).
+[retirement verification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/map/scout-fallback-retirement-2026-10-09.md).

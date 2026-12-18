@@ -31,7 +31,7 @@ safe writer recovery. Do not activate restored approvals or bypass the catalog c
 ## October 7 catalog reconciliation
 
 The
-[October 7 reconciliation](../../../tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md)
+[October 7 reconciliation](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/storage/recovery/odm-catalog-reconciliation-2026-10-07.md)
 reproduces the same 14 differences against the recovered West writer. Current audit rows
 explain the six renamed aliases, two retired G views, five sources with alternate products, and
 separately registered H4 product. The live source matches all 142 retained file hashes. The

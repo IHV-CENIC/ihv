@@ -7,7 +7,8 @@ untested.
 
 ## Actual photographed power kit
 
-Source: [solar-kit.png](../../tmp/tasks/sensors/dragino-gateway/evidence/photos/solar-kit.png),
+Source:
+[solar-kit.png](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/dragino-gateway/evidence/photos/solar-kit.png),
 copied from the photo supplied in this discussion.
 
 - Battery: 24,000 mAh / **88.8 Wh**.

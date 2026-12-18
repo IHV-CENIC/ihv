@@ -29,13 +29,13 @@ This qualifies the deployed candidate against the retained defect. It does not i
 internal engine cause or attribute prevention to the separate queue-gauge patch. Keep the
 cache-drain check for operational acceptance. Preserve the original duplicate capture, native
 logs, complete saved export, replay inputs, and failing controls. See the
-[qualification](../../../tmp/tasks/sensors/influxdb/flux-qualification-2026-10-13.md).
+[qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/influxdb/flux-qualification-2026-10-13.md).
 
 The October 12 attempts fail before reading the workload. The October 13 recovery uses a
 placement qualified by a fresh native backup. The complete local evidence copy passes all
 retained checksums. No further evidence-recovery mount is needed for this workload. Earlier
 admission and mount limits remain in the
-[retry record](../../../tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md).
+[retry record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/influxdb/flux-reproduction-retry-2026-10-12.md).
 
 ## Source identity
 
@@ -54,8 +54,8 @@ The archive SHA-256 is:
 
 The patch applies only to that source. Verify the archive and pristine engine hash before
 applying it. The
-[candidate record](../../../tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md) contains
-the remaining qualification gates and private evidence receipts.
+[candidate record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/influxdb/engine-candidate-2026-10-11.md)
+contains the remaining qualification gates and private evidence receipts.
 
 ## Native regression check
 
@@ -201,5 +201,6 @@ separately and replay later writes from the healthy peer or retained ingestion a
 image downgrade cannot restore hashed token access. Keep the recovery Secret and encrypted
 archives until the recovery retention decision releases them.
 
-The [production record](../../../tmp/tasks/sensors/influxdb/production-upgrade-2026-10-11.md)
+The
+[production record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c3/tmp/tasks/sensors/influxdb/production-upgrade-2026-10-11.md)
 retains controller guards, recovery receipts, rollout identities, and live acceptance.
