@@ -518,9 +518,12 @@ done.
   set. `ingestion/config/approved_splats.json` holds its record, with the composed PLY
   (768,358,418 bytes, `089c8c1f…`) as source. Next: read the publication report, then add the
   published row to the catalog and mark the November 19 row as an experiment. The Dagster image
-  with the record runs from 16:41 UTC on December 17. Wait: the next run of
-  `map_splat_workflow_job`, which the splat sensors start (the last one at 03:24 UTC).
-  [Record](../tmp/tasks/splat/publish-approval-1217/README.md)
+  with the record runs from 16:41 UTC on December 17. The nightly sorted metadata report at
+  03:00 UTC starts `map_splat_workflow_job` through the splat sensor. On December 18 the
+  Kubernetes API refused the worker Job of that report during the etcd outage. Dagster marked
+  the run failed at 03:01 UTC and did not retry it, so no splat run started. Wait: the next
+  sorted report at 03:00 UTC on December 19.
+  [Record](../tmp/tasks/splat/publish-approval-1217/README.md#report-of-december-18)
 
 - [WAIT] Raise the detail of the P July 24 drone splats. The source video is 3840 by 2160, but
   training uses 1920 by 1080 frames. The accepted 4k profile stops splitting at step 2,000 and

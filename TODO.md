@@ -272,6 +272,15 @@ done.
     retained WAL limits, and recovery with the production cluster layout before cutover.
     [Probe output](tmp/tasks/dev/cnpg-backup-qualification-1211/walg-namespace-proof.log)
 
+- [ ] Retry a nightly Dagster report when the Kubernetes API refuses its worker Job. On
+      December 18 the NRP etcd refused all writes from about 02:44 to 03:06 UTC. The sorted
+      metadata report of 03:00 UTC failed at 03:01 UTC with `DagsterK8sAPIRetryLimitExceeded`,
+      and Dagster dropped it without a retry. So the splat publication missed its trigger. The
+      etcd also filled on December 17. Let the report queue requeue a report run that failed
+      before its worker Job existed, after a wait longer than such an outage. The rollout of a
+      new Dagster image needs coordination with ihv-7a.
+      [Record](tmp/tasks/splat/publish-approval-1217/README.md#report-of-december-18)
+
 ### Maintenance
 
 - [x] Review [REORG.md](REORG.md) and recommend changes to the migration plan.
