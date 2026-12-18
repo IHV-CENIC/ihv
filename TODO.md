@@ -126,7 +126,7 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 18, 19, 22, and 23 reviews in the subtasks.
+  Wait: the December 19, 22, 23, and 25 reviews in the subtasks.
   - [WAIT] Recheck `hcc-chase-shor-c4709`, which was not Ready at 10:55 UTC on December 16.
     Wait: December 19, 72 hours after that minute.
   - [WAIT] Review the five other records kept on December 16. Wait: their review date,
@@ -134,9 +134,15 @@ done.
   - [WAIT] Recheck `nrp-01.laccd.edu`, which had 30 not-Ready minutes in seven days on
     December 15. Wait: December 19, when they leave the seven-day window.
   - [WAIT] Review the 22 other rules kept on December 15. Wait: their review date, December 22.
-  - [WAIT] Review the 14 records kept on December 11. Each one still had a fault or did not
-    meet the release rule. [December 11 review](tmp/tasks/dev/node-review-1211/README.md) Wait:
-    their review date, December 18.
+  - [WAIT] Review the 11 records kept on December 18. Five nodes failed the time rule or had a
+    fault. The other six keep holds whose workloads have no safe copy, or the TLS holds of
+    `k8s-haosu-07`. [December 18 review](tmp/tasks/dev/node-review-1218/README.md) Wait: their
+    review date, December 25.
+  - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
+        `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
+        profiles that their copies cleared. All 26 copies passed, and the Northwestern DNS
+        probe passed all 450 checks.
+        [December 18 review](tmp/tasks/dev/node-review-1218/README.md)
   - [WAIT] Review the 16 records due January 2. Their workloads have no copy that runs without
     side effects. The `gp-engine.usd.edu` record left the registry on December 18 with its only
     consumer, the native `map-postgis` StatefulSet.
@@ -160,13 +166,15 @@ done.
     [GPU rule review](tmp/tasks/dev/node-review-1013-20261126-3yAIqN/README.md) Blocker: the
     `nautilus.io/issue` taints and GPU capacity block the original workload checks. Only the
     platform can remove the taints.
-  - [WAIT] Qualify production delivery and capture on `bak-hpc1.csub.edu`. The node was
-    cordoned at 02:14 UTC on December 4, so its copies could not run.
-    [CSU retry fixture](tmp/tasks/dev/csub-retry-nPJEGi/README.md) and
-    [December 4 review](tmp/tasks/dev/node-review-1204/README.md#current-faults) On December 11
-    it was no longer cordoned, but it had 13 not-Ready minutes in seven days, the last at 21:05
-    UTC on December 10. [December 11 review](tmp/tasks/dev/node-review-1211/README.md) Wait:
-    the December 18 review.
+  - [x] Qualify production delivery and capture on `bak-hpc1.csub.edu`. The node was cordoned
+        at 02:14 UTC on December 4, so its copies could not run.
+        [CSU retry fixture](tmp/tasks/dev/csub-retry-nPJEGi/README.md) and
+        [December 4 review](tmp/tasks/dev/node-review-1204/README.md#current-faults) On
+        December 11 it was no longer cordoned, but it had 13 not-Ready minutes in seven days,
+        the last at 21:05 UTC on December 10.
+        [December 11 review](tmp/tasks/dev/node-review-1211/README.md) Done December 18: copies
+        of each held workload passed, and the node left the registry.
+        [December 18 review](tmp/tasks/dev/node-review-1218/README.md)
   - [WAIT] Qualify scheduled backend backup and coordinated cloud capture on Fullerton GPU 06.
     Namespace access cannot trace the link that drops full-size TLS segments. Keep the hold.
     Repeat the paired TLS Jobs monthly, and clear the hold only after the default attempts

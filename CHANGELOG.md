@@ -2,6 +2,13 @@
 
 ## 2026-12-18
 
+- The December 18 node review released `bak-hpc1`, `hcc-prp-c5038` and `starlightdtn108` from
+  the node exclusion registry. `bak-hpc2`, `gdc-mren-dtn`, `gp-argo` and `k8s-haosu-07` left
+  the profiles that their copies cleared. All 26 native copies passed, each container started
+  within 40 seconds, and the Northwestern DNS probe passed all 450 checks. Holds whose
+  workloads have no safe copy stay. 20 live CronJobs take the change. A test now checks that
+  the archive heartbeat takes only its own profiles.
+  [Review](tmp/tasks/dev/node-review-1218/README.md)
 - The i360 ground-patch stages now make sky masks. The runtime script `sky_mask_prepare.py`
   writes a binary DA3 sky mask for each view in the sky worker image. The threshold and the
   input size are parameters. The binding stage takes the masks with `--sky-masks`, drops the

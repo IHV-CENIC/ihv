@@ -63,15 +63,18 @@ def test_checked_in_outputs_and_all_static_exclusions_are_managed():
 
 
 def test_archive_heartbeat_releases_keep_other_workload_exclusions():
-    """Release the Northwestern host only from the archive heartbeat, not from monitoring."""
-    data = load_manifest(MANIFEST)
-    archive = (ROOT / "k8s/monitoring/chirpstack-archive-deadman.yaml").read_text()
-    assert "# node-exclusions: archive-heartbeat" in archive
+    """Give the archive heartbeat its own profiles, apart from the monitoring holds.
 
-    northwestern = "starlightdtn108.scidmz.northwestern.edu"
-    assert northwestern in data["profiles"]["monitoring"]
-    assert northwestern not in data["profiles"]["archive-heartbeat"]
-    assert northwestern not in archive
+    A host can then leave the heartbeat profile and keep its monitoring holds, as
+    ``starlightdtn108`` did until it left the registry on December 18.
+    """
+    data = load_manifest(MANIFEST)
+    path = "k8s/monitoring/chirpstack-archive-deadman.yaml"
+    assert "# node-exclusions: archive-heartbeat" in (ROOT / path).read_text()
+    archive = _pod_affinity(path, "CronJob", "ihv-chirpstack-archive-deadman")
+    profiles = data["profiles"]
+    own = set(profiles["archive-heartbeat"]) | set(profiles["archive-deadman"])
+    assert _required_hostname_exclusions(archive) == own
 
     retained_targets = (
         "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
@@ -85,7 +88,6 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
     for target in retained_targets:
         source = (ROOT / target).read_text()
         assert "# node-exclusions: monitoring" in source
-        assert northwestern in source
 
 
 def test_december_3_probe_releases_keep_unprobed_holds():
@@ -219,7 +221,9 @@ def test_minute_alert_senders_avoid_nodes_where_their_startup_stalled():
     # The sync check above keeps each sender manifest in step with these profiles.
     data = load_manifest(MANIFEST)
     senders = {"archive-deadman", "email-bridge", "cvat-tls-cephfs-health", "map-tls-health"}
-    assert _node_profiles(data, "k8s-haosu-07.sdsc.optiputer.net") == senders
+    # On December 18 alert sender copies passed on haosu-07, so only the TLS holds stay.
+    tls = {"cvat-tls-cephfs-health", "map-tls-health"}
+    assert _node_profiles(data, "k8s-haosu-07.sdsc.optiputer.net") == tls
     # The CVAT autoscaler also stalled on haosu-03, so that host holds it too.
     assert _node_profiles(data, "k8s-haosu-03.sdsc.optiputer.net") == senders | {
         "cvat-autoscaler"

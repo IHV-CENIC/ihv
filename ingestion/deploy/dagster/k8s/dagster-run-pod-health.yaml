@@ -61,7 +61,6 @@ spec:
                           - ry-gpu-16.sdsc.optiputer.net
                           - tusk-ps.sox.net
                           - nautilus-ext-gpu01.fullerton.edu
-                          - hcc-prp-c5038.unl.edu
                           - hcc-chase-shor-c4709.unl.edu
           initContainers:
             - name: install-runtime-scripts

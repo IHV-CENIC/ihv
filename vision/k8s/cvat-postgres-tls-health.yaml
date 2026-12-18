@@ -34,15 +34,10 @@ spec:
                           - k8s-chase-ci-05.calit2.optiputer.net
                           - hcc-chase-shor-c4705.unl.edu
                           - nautilus02.hsrn.nyu.edu
-                          - bak-hpc1.csub.edu
-                          - bak-hpc2.csub.edu
                           - ry-gpu-15.sdsc.optiputer.net
                           - ry-gpu-16.sdsc.optiputer.net
                           - nautilus-ext-gpu01.fullerton.edu
-                          - hcc-prp-c5038.unl.edu
                           - hcc-chase-shor-c4709.unl.edu
-                          - starlightdtn108.scidmz.northwestern.edu
-                          - gdc-mren-dtn.scidmz.northwestern.edu
                           - ucm-fiona01.ucmerced.edu
                       - key: kubernetes.io/hostname
                         operator: NotIn
