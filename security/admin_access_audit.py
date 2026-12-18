@@ -12,6 +12,7 @@ from pathlib import Path
 import subprocess
 from typing import Any
 
+from common.io import kubectl
 from common.io.json_helpers import write_json
 
 OWNER = "http://cilogon.org/serverE/users/415358"
@@ -123,22 +124,18 @@ def assess_namespace(
     }
 
 
-def _read_json(command: list[str], payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Read Kubernetes metadata or authorization results, never Secret objects."""
-    result = subprocess.run(
-        command,
-        input=json.dumps(payload) if payload is not None else None,
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    return json.loads(result.stdout)
-
-
 def audit_namespace(namespace: str, owner: str) -> dict[str, Any]:
-    """Read bindings and effective rules for the namespace's interactive identities."""
-    base = ["kubectl", "--request-timeout=20s", "-n", namespace]
-    bindings = _read_json([*base, "get", "rolebindings", "-o", "json"])["items"]
+    """Read bindings and effective rules for the namespace's interactive identities.
+
+    It reads Kubernetes metadata and authorization results, never Secret objects. Empty
+    kubectl output raises ``KeyError``, the same as a response without the expected field.
+    """
+    bindings = (
+        kubectl.run_json(
+            "get", "rolebindings", "-o", "json", namespace=namespace, request_timeout=20
+        )
+        or {}
+    )["items"]
     names = ["default"]
     if namespace == "ihv-cenic":
         names.append("nerfstudio-notebook")
@@ -150,9 +147,21 @@ def audit_namespace(namespace: str, owner: str) -> dict[str, Any]:
             "kind": "SelfSubjectRulesReview",
             "spec": {"namespace": namespace},
         }
-        identities[identity] = _read_json(
-            [*base, "--as", identity, "create", "--validate=false", "-f", "-", "-o", "json"],
-            payload,
+        identities[identity] = (
+            kubectl.run_json(
+                "--as",
+                identity,
+                "create",
+                "--validate=false",
+                "-f",
+                "-",
+                "-o",
+                "json",
+                namespace=namespace,
+                request_timeout=20,
+                body=payload,
+            )
+            or {}
         )["status"]
     return assess_namespace(namespace, bindings, identities, owner)
 

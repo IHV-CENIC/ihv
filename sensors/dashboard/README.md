@@ -191,8 +191,9 @@ credentials.
 - `sensors/thingsboard/upgrade_backup/policy.py`: the pure upgrade-backup request validator and
   live Pod/reconstruction-resource selector
 
-- `sensors/thingsboard/upgrade_backup/kubernetes_io.py`: checked namespace-scoped kubectl
-  queries, streamed remote helpers, and private reconstruction-resource snapshot writes
+- `sensors/thingsboard/upgrade_backup/kubernetes_io.py`: namespace-scoped kubectl queries
+  through `common.io.kubectl`, streamed remote helpers, and private reconstruction-resource
+  snapshot writes
 
 - `sensors/thingsboard/upgrade_backup/backup.py`: guarded backup sequencing, arguments,
   diagnostics, and output for the consistent PostgreSQL dump, full clone restore, and isolated

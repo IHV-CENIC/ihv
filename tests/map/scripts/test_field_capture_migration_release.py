@@ -1,12 +1,17 @@
 """Reject unsafe field-capture migration prerequisites before deployment."""
 
 from copy import deepcopy
+import json
 from pathlib import Path
+import subprocess
+import sys
 from typing import Any
 
 import pytest
 import yaml
 
+from common.io import kubectl
+from map.scripts import verify_field_capture_migration as release_check
 from map.scripts.verify_field_capture_migration import verify_completed_migration
 from tests.support.k8s_manifest_support import pod_spec_of
 
@@ -89,3 +94,48 @@ def test_stack_checks_completed_migration_before_mutations() -> None:
     assert check < script.index("-m k8s.migrations.sensor_migration_deploy")
     assert check < script.index('"$repo_root/map/scripts/deploy_titiler.sh"')
     assert check < script.index('apply -f "$repo_root/$field_capture_manifest"')
+
+
+def test_release_check_reads_the_named_job_through_the_shared_kubectl_owner(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Read one Job with bounded request and process limits, and never change it."""
+    _expected, actual = completed_job()
+    actual["metadata"]["namespace"] = "ihv-cenic"
+    calls = []
+
+    def run_text_command(command, *, input_text=None, timeout=None):
+        calls.append((command, input_text, timeout))
+        return subprocess.CompletedProcess(command, 0, json.dumps(actual), "")
+
+    monkeypatch.setattr(kubectl, "run_text_command", run_text_command)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "verify",
+            "--manifest",
+            "map/k8s/field-capture-schema-migration.yaml",
+            "--job",
+            "map-field-capture-schema-release-1",
+        ],
+    )
+    release_check.main()
+    assert calls == [
+        (
+            [
+                "kubectl",
+                "--request-timeout=15s",
+                "-n",
+                "ihv-cenic",
+                "get",
+                "job",
+                "map-field-capture-schema-release-1",
+                "-o",
+                "json",
+            ],
+            None,
+            30,
+        )
+    ]
+    assert "completed successfully" in capsys.readouterr().out

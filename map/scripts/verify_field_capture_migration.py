@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 import re
-import subprocess
 from typing import Any
 
 import yaml
+
+from common.io import kubectl
 
 
 def _matches(expected: Any, actual: Any) -> bool:
@@ -76,26 +76,18 @@ def main() -> None:
     parser.add_argument("--job", required=True)
     parser.add_argument("--namespace", default="ihv-cenic")
     args = parser.parse_args()
-    result = subprocess.run(
-        [
-            "kubectl",
-            "--request-timeout=15s",
-            "-n",
-            args.namespace,
-            "get",
-            "job",
-            args.job,
-            "-o",
-            "json",
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
+    actual = kubectl.run_json(
+        "get",
+        "job",
+        args.job,
+        "-o",
+        "json",
+        namespace=args.namespace,
+        request_timeout=15,
         timeout=30,
     )
-    verify_completed_migration(
-        yaml.safe_load(args.manifest.read_text()), json.loads(result.stdout), args.namespace
-    )
+    expected = yaml.safe_load(args.manifest.read_text())
+    verify_completed_migration(expected, actual, args.namespace)
     print("Field-capture migration Job matches the release and completed successfully")
 
 

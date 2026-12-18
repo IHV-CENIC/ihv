@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
 
 import pytest
 
+from common.io import kubectl
 from sensors.thingsboard.upgrade_backup import backup as backup_command
 from sensors.thingsboard.upgrade_backup import kubernetes_io as backup_kubernetes
 from sensors.thingsboard.upgrade_backup import policy as backup_policy
@@ -166,10 +168,34 @@ def test_policy_and_kubernetes_transport_are_direct_owners() -> None:
     assert "def kubectl_json(" not in command_source
     assert "def run_remote_helper(" not in command_source
     assert "def snapshot_kubernetes_resources(" not in command_source
-    assert "import subprocess" in transport_source
+    assert "from common.io import kubectl" in transport_source
+    assert "subprocess" not in transport_source
     assert "argparse" not in transport_source
     assert "datetime" not in transport_source
     assert "print(" not in transport_source
+
+
+KubectlCalls = list[tuple[tuple[str, ...], str | None]]
+
+
+def _fake_kubectl(
+    monkeypatch: pytest.MonkeyPatch, *outputs: str, returncode: int = 0
+) -> KubectlCalls:
+    """Answer each kubectl process of the shared owner in order and record its input."""
+
+    calls: KubectlCalls = []
+    answers = iter(outputs)
+
+    def run_text_command(
+        args: list[str], *, input_text: str | None = None, timeout: float | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append((tuple(args), input_text))
+        stderr = "Warning: retrying\nError from server (Forbidden): pods is forbidden\n"
+        stderr = stderr if returncode else ""
+        return subprocess.CompletedProcess(args, returncode, next(answers, ""), stderr)
+
+    monkeypatch.setattr(kubectl, "run_text_command", run_text_command)
+    return calls
 
 
 def test_kubectl_json_owns_scoped_object_decoding(
@@ -177,20 +203,14 @@ def test_kubectl_json_owns_scoped_object_decoding(
 ) -> None:
     """Keep namespace flags, output mode, and object-shape checks in the transport."""
 
-    calls: list[tuple[tuple[str, ...], bytes | None]] = []
-
-    def fake_run_checked(args: tuple[str, ...], *, input_bytes: bytes | None = None) -> bytes:
-        calls.append((args, input_bytes))
-        return b'{"items": []}'
-
-    monkeypatch.setattr(backup_kubernetes, "_run_checked", fake_run_checked)
+    calls = _fake_kubectl(monkeypatch, '{"items": []}', "[]", "")
 
     assert backup_kubernetes.kubectl_json("vineyard", "get", "pods") == {"items": []}
     assert calls == [(("kubectl", "-n", "vineyard", "get", "pods", "-o", "json"), None)]
-
-    monkeypatch.setattr(backup_kubernetes, "_run_checked", lambda _args: b"[]")
     with pytest.raises(ValueError, match="object-shaped"):
-        backup_kubernetes.kubectl_json("vineyard", "get", "pods")
+        backup_kubernetes.kubectl_json("vineyard", "get", "pods")  # a JSON list
+    with pytest.raises(ValueError, match="object-shaped"):
+        backup_kubernetes.kubectl_json("vineyard", "get", "pods")  # no output
 
 
 def test_remote_helper_streams_exact_script_to_selected_manager(
@@ -202,13 +222,7 @@ def test_remote_helper_streams_exact_script_to_selected_manager(
     helper = tmp_path / "helper.sh"
     helper.write_bytes(b"set -eu\nprintf 'verified\\n'\n")
     request = UpgradeBackupRequest(namespace="vineyard", manager_container="manager")
-    calls: list[tuple[tuple[str, ...], bytes | None]] = []
-
-    def fake_run_checked(args: tuple[str, ...], *, input_bytes: bytes | None = None) -> bytes:
-        calls.append((args, input_bytes))
-        return b"verified\n"
-
-    monkeypatch.setattr(backup_kubernetes, "_run_checked", fake_run_checked)
+    calls = _fake_kubectl(monkeypatch, "verified\n")
 
     assert (
         backup_kubernetes.run_remote_helper(
@@ -238,7 +252,7 @@ def test_remote_helper_streams_exact_script_to_selected_manager(
                 "--finalize",
                 "/backup/bundle",
             ),
-            helper.read_bytes(),
+            "set -eu\nprintf 'verified\\n'\n",
         )
     ]
 
@@ -249,13 +263,7 @@ def test_resource_snapshot_pipes_yaml_to_private_remote_file(
     """Preserve reconstruction capture and the remote mode-077 write contract."""
 
     request = UpgradeBackupRequest(namespace="vineyard", manager_container="manager")
-    calls: list[tuple[tuple[str, ...], bytes | None]] = []
-
-    def fake_run_checked(args: tuple[str, ...], *, input_bytes: bytes | None = None) -> bytes:
-        calls.append((args, input_bytes))
-        return b"kind: List\n" if len(calls) == 1 else b""
-
-    monkeypatch.setattr(backup_kubernetes, "_run_checked", fake_run_checked)
+    calls = _fake_kubectl(monkeypatch, "kind: List\n")
 
     backup_kubernetes.snapshot_kubernetes_resources(
         request,
@@ -293,7 +301,24 @@ def test_resource_snapshot_pipes_yaml_to_private_remote_file(
         "--",
         "/backup/bundle",
     )
-    assert calls[1][1] == b"kind: List\n"
+    assert calls[1][1] == "kind: List\n"
+
+
+def test_backup_command_reports_a_kubectl_failure_without_a_traceback(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Report all of kubectl's error text and its status, and exit with status one."""
+
+    calls = _fake_kubectl(monkeypatch, returncode=1)
+
+    assert backup_command.main([]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == (
+        "ThingsBoard upgrade backup failed (1): Warning: retrying\n"
+        "Error from server (Forbidden): pods is forbidden\n"
+    )
+    assert len(calls) == 1
 
 
 def test_remote_helpers_never_stop_or_replace_the_live_compose_service() -> None:

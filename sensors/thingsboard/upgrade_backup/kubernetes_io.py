@@ -1,38 +1,18 @@
 """Execute Kubernetes transport for guarded ThingsBoard upgrade backups.
 
-This module owns checked kubectl subprocesses, object-shaped JSON decoding, streamed remote
-helpers, and reconstruction-resource snapshots. Request validation, resource selection, and
-backup sequencing remain with their direct policy and command owners.
+This module owns object-shaped JSON decoding, streamed remote helpers, and
+reconstruction-resource snapshots. ``common.io.kubectl`` runs each kubectl command. Request
+validation, resource selection, and backup sequencing remain with their direct policy and
+command owners.
 """
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-import subprocess
 from typing import Any, Sequence
 
+from common.io import kubectl
 from sensors.thingsboard.upgrade_backup.policy import UpgradeBackupRequest
-
-
-def _run_checked(
-    args: Sequence[str],
-    *,
-    input_bytes: bytes | None = None,
-) -> bytes:
-    """Run one checked subprocess and return its standard output."""
-
-    completed = subprocess.run(
-        list(args),
-        input=input_bytes,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        check=False,
-    )
-    if completed.returncode:
-        stderr = completed.stderr.decode("utf-8", errors="replace").strip()
-        raise RuntimeError(f"Command failed ({completed.returncode}): {stderr}")
-    return completed.stdout
 
 
 def kubectl_json(namespace: str, *args: str) -> dict[str, Any]:
@@ -49,13 +29,31 @@ def kubectl_json(namespace: str, *args: str) -> dict[str, Any]:
         json.JSONDecodeError: If kubectl emits invalid JSON.
         ValueError: If the decoded response is not an object.
         OSError: If kubectl cannot be launched.
-        RuntimeError: If kubectl exits unsuccessfully.
+        kubectl.KubectlError: If kubectl exits unsuccessfully.
     """
 
-    value = json.loads(_run_checked(("kubectl", "-n", namespace, *args, "-o", "json")))
+    value = kubectl.run_json(*args, "-o", "json", namespace=namespace)
     if not isinstance(value, dict):
         raise ValueError("kubectl did not return an object-shaped JSON response")
     return value
+
+
+def _exec_in_manager(
+    request: UpgradeBackupRequest, pod_name: str, command: Sequence[str], input_text: str
+) -> str:
+    """Run one command in the manager container with text on standard input."""
+
+    return kubectl.run(
+        "exec",
+        "-i",
+        pod_name,
+        "-c",
+        request.manager_container,
+        "--",
+        *command,
+        namespace=request.namespace,
+        input_text=input_text,
+    )
 
 
 def run_remote_helper(
@@ -69,36 +67,24 @@ def run_remote_helper(
     Args:
         request: Validated namespace and manager-container settings.
         pod_name: Ready live Pod selected by the direct policy owner.
-        helper: Checked-in shell helper to stream through kubectl exec.
+        helper: Checked-in UTF-8 shell helper to stream through kubectl exec.
         *remote_args: Arguments presented to the helper after ``sh -s --``.
 
     Returns:
-        Decoded remote-helper standard output.
+        Remote-helper standard output.
 
     Raises:
         OSError: If the helper cannot be read or kubectl cannot be launched.
-        RuntimeError: If kubectl or the remote helper exits unsuccessfully.
+        UnicodeDecodeError: If the helper is not UTF-8 text.
+        kubectl.KubectlError: If kubectl or the remote helper exits unsuccessfully.
     """
 
-    output = _run_checked(
-        (
-            "kubectl",
-            "-n",
-            request.namespace,
-            "exec",
-            "-i",
-            pod_name,
-            "-c",
-            request.manager_container,
-            "--",
-            "sh",
-            "-s",
-            "--",
-            *remote_args,
-        ),
-        input_bytes=helper.read_bytes(),
+    return _exec_in_manager(
+        request,
+        pod_name,
+        ("sh", "-s", "--", *remote_args),
+        helper.read_text(encoding="utf-8"),
     )
-    return output.decode("utf-8", errors="replace")
 
 
 def snapshot_kubernetes_resources(
@@ -117,38 +103,15 @@ def snapshot_kubernetes_resources(
 
     Raises:
         OSError: If kubectl cannot be launched.
-        RuntimeError: If either kubectl command exits unsuccessfully.
+        kubectl.KubectlError: If either kubectl command exits unsuccessfully.
     """
 
-    kubernetes_yaml = _run_checked(
-        (
-            "kubectl",
-            "-n",
-            request.namespace,
-            "get",
-            *resources,
-            "-o",
-            "yaml",
-        )
-    )
-    _run_checked(
-        (
-            "kubectl",
-            "-n",
-            request.namespace,
-            "exec",
-            "-i",
-            pod_name,
-            "-c",
-            request.manager_container,
-            "--",
-            "sh",
-            "-c",
-            'umask 077; cat > "$1/kubernetes.yaml"',
-            "--",
-            backup_dir,
-        ),
-        input_bytes=kubernetes_yaml,
+    kubernetes_yaml = kubectl.run("get", *resources, "-o", "yaml", namespace=request.namespace)
+    _exec_in_manager(
+        request,
+        pod_name,
+        ("sh", "-c", 'umask 077; cat > "$1/kubernetes.yaml"', "--", backup_dir),
+        kubernetes_yaml,
     )
 
 

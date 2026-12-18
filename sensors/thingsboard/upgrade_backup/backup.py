@@ -16,6 +16,7 @@ from typing import Sequence
 
 from sensors.thingsboard.upgrade_backup import policy as _backup_policy
 from sensors.thingsboard.upgrade_backup import kubernetes_io as _kubernetes
+from common.io.kubectl import KubectlError
 from common.values.time_helpers import utc_now_compact
 
 _HELPER_DIR = Path(__file__).resolve().parent
@@ -36,7 +37,7 @@ def _create_upgrade_backup(
 
     Raises:
         OSError: If a helper cannot be read or an executable cannot be launched.
-        RuntimeError: If a local or remote command exits unsuccessfully.
+        KubectlError: If a local or remote command exits unsuccessfully.
         ValueError: If request or live Kubernetes safety policy fails.
         json.JSONDecodeError: If kubectl emits invalid JSON.
     """
@@ -142,7 +143,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         backup_dir, summary = _create_upgrade_backup(_parse_args(argv))
-    except (OSError, RuntimeError, ValueError) as exc:
+    except KubectlError as exc:
+        stderr = (exc.stderr or "").strip()
+        message = f"ThingsBoard upgrade backup failed ({exc.returncode}): {stderr}"
+        print(message, file=sys.stderr)
+        return 1
+    except (OSError, ValueError) as exc:
         print(f"ThingsBoard upgrade backup failed: {exc}", file=sys.stderr)
         return 1
     print(summary, end="" if summary.endswith("\n") else "\n")

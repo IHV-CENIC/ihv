@@ -1,6 +1,7 @@
 """Run kubectl for operator commands and decode its JSON output.
 
-Operator commands in ``k8s``, ``dev``, ``storage``, and ``sensors`` share this one boundary.
+Operator commands in ``k8s``, ``dev``, ``storage``, ``sensors``, ``security``, and ``map``
+share this one boundary.
 It builds the command line (context, request timeout, namespace), sends an optional body on
 standard input, and raises one error type that carries kubectl's own message. Each caller
 keeps its timeouts, resource checks, and failure policy.

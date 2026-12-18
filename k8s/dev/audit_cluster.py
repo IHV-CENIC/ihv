@@ -4,7 +4,7 @@
 The helper queries common workload resources via ``kubectl``, computes each object's age from
 its creation timestamp, and marks resources older than a configurable threshold so cluster
 hygiene checks use one complete report. Time normalization, status projection, and table
-rendering stay private to this command. Kubectl runs through the shared subprocess adapter.
+rendering stay private to this command. Kubectl runs through ``common.io.kubectl``.
 
 Examples:
     python3 -m k8s.dev.audit_cluster
@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, cast
 
-from common.io.subprocess_helpers import run_text_command
+from common.io import kubectl
 from common.values.time_helpers import parse_rfc3339_utc
 
 
@@ -304,12 +304,8 @@ def _fetch_items(namespace: str, kind: str) -> list[dict[str, Any]]:
         The decoded list of Kubernetes API objects for the requested kind.
     """
 
-    result = run_text_command(
-        ["kubectl", "-n", namespace, "get", kind, "-o", "json"],
-        check=True,
-    )
-    payload = json.loads(result.stdout)
-    items = payload.get("items") or []
+    payload = kubectl.run_json("get", kind, "-o", "json", namespace=namespace)
+    items = (payload.get("items") or []) if isinstance(payload, dict) else None
     if not isinstance(items, list):
         raise ValueError(f"kubectl returned malformed items payload for {kind}")
     return [cast(dict[str, Any], item) for item in items if isinstance(item, dict)]

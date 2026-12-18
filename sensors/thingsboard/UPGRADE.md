@@ -74,10 +74,10 @@ pinned numeric target releases. It permits existing-bundle reuse only for a clon
 the configured root. It selects exactly one fully ready Pod from the read-only Pod response. It
 derives the reconstruction-resource snapshot from the Deployment.
 
-The direct `upgrade_backup/kubernetes_io.py` owner executes checked namespace-scoped kubectl
-reads. It streams the checked-in helpers into the selected manager container. It writes the
-reconstruction snapshot with a private umask. The command retains only backup sequencing,
-arguments, diagnostics, and output. It does not re-export policy or transport APIs.
+The direct `upgrade_backup/kubernetes_io.py` owner runs namespace-scoped kubectl reads through
+`common.io.kubectl`. It streams the checked-in helpers into the selected manager container. It
+writes the reconstruction snapshot with a private umask. The command retains only backup
+sequencing, arguments, diagnostics, and output. It does not re-export policy or transport APIs.
 
 The command keeps production online while it:
 

@@ -104,8 +104,10 @@ the decision it needs.
 25. [x] One GitLab API v4 GET in `k8s/dev/` (slice 11). `check_registry_access.py` and
         `gitlab_registry_v4_client.py` made the same project and repository calls with two GET
         helpers.
-26. [ ] kubectl calls that bypass `common/io/kubectl.py`, such as
-        `sensors/thingsboard/upgrade_backup/kubernetes_io.py`.
+26. [x] kubectl calls that bypass `common/io/kubectl.py` (slice 12). Five maintained modules
+        that run with the repository on the path now use the owner. The diagnostic records
+        under `*/diagnostics/` and `security/operations/`, the scripts that run by path, and
+        the SAM3 trial script keep their own calls.
 27. [ ] Merge the three shallow CVAT shim support modules, and the twin `app.py` of the SAM3
         and YOLO26 shims.
 28. [ ] `notebooks/README.md` lists two notebooks at the folder root, but they are in
@@ -252,6 +254,7 @@ the decision it needs.
 | 9     | `sensor-jupyterhub` notebook image            | `public_client.py` reads pages through `public_pages.py`.          |
 | 9     | Public sensor API                             | Docstring only, in `public_readings.py`.                           |
 | 10    | `ihv-failure-runtime`                         | The alert capture writes `events.json` through `write_job_events`. |
+| 12    | Dagster                                       | Docstring only, in `common/io/kubectl.py`.                         |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -329,3 +332,30 @@ the decision it needs.
   each failed its test. The registry tool and entrypoint tests went from 50 to 53. The access
   probe read project 6066 and 20 registry repositories live. No image or Mac bundle stages
   these tools.
+
+- Slice 12: five modules ran kubectl through their own subprocess code: the ThingsBoard upgrade
+  backup transport, the cluster audit, the admin access audit, the field-capture migration
+  check, and the public sensor API deployment. Each now calls `run` or `run_json` in
+  `common/io/kubectl.py`. The upgrade backup loses its `_run_checked`, and its two exec calls
+  share one private helper. The admin access audit loses `_read_json`.
+
+  The pass of December 13 skipped this change because a failed kubectl call raises another
+  error type. Each caller now handles `KubectlError`. The backup command catches it in place of
+  `RuntimeError`, and it still prints the exit status and all of the kubectl error text. The
+  deployment catches it, writes all of the error text, and exits with status one. Before, it
+  let kubectl write to the terminal. It now prints the report of each apply, but it does not
+  show the warnings of a successful apply. The two audits already caught `CalledProcessError`,
+  its base class. The migration check lets the error stop the command, as before. Its message
+  now ends with the last line that kubectl wrote to standard error. The cluster audit reports
+  an empty or non-object reply as malformed. The admin access audit treats an empty reply as a
+  check that is not available, as before.
+
+  The tests now fake the process runner of the owner, so they also run its command build and
+  failure check. New tests give the backup command a forbidden read with two lines of error
+  text, give the deployment a rejected dry run, give the access audit its two reads and an
+  empty reply, and give the migration check its Job read. Seven probes each failed a test. The
+  focused tests went from 576 to 582.
+
+  The slice 12 baseline also found a slice 10 fault: `write_job_events` wrote JSON directly,
+  and the JSON writer contract in `tests/common` failed. Commit 49ae2968d moved it to
+  `write_json`.

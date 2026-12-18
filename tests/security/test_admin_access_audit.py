@@ -180,3 +180,50 @@ def test_get_exec_and_proxy_connections_are_credential_paths() -> None:
             },
         )
         assert not result["verified"]
+
+
+def test_audit_reads_bindings_and_rules_through_the_shared_kubectl_owner(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    """Send each identity's rules review on stdin, and treat empty output as unavailable."""
+    import json
+    import subprocess
+    import sys
+
+    from common.io import kubectl
+    from security import admin_access_audit as audit
+
+    calls = []
+    answers = iter(['{"items": []}', '{"status": {"resourceRules": []}}', ""])
+
+    def run_text_command(args, *, input_text=None, timeout=None):
+        calls.append((args, input_text))
+        return subprocess.CompletedProcess(args, 0, next(answers), "")
+
+    monkeypatch.setattr(kubectl, "run_text_command", run_text_command)
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(
+        sys, "argv", ["audit", "--namespace", "example", "--output", str(output)]
+    )
+    audit.main()
+    capsys.readouterr()
+    base = ["kubectl", "--request-timeout=20s", "-n", "example"]
+    identity = "system:serviceaccount:example:default"
+    assert calls == [
+        ([*base, "get", "rolebindings", "-o", "json"], None),
+        (
+            [*base, "--as", identity, "create", "--validate=false", "-f", "-", "-o", "json"],
+            json.dumps(
+                {
+                    "apiVersion": "authorization.k8s.io/v1",
+                    "kind": "SelfSubjectRulesReview",
+                    "spec": {"namespace": "example"},
+                }
+            ),
+        ),
+    ]
+
+    assert audit.main() == 1  # The third answer, for this run's bindings, is empty.
+    assert json.loads(output.read_text())["namespaces"][0]["findings"] == [
+        {"kind": "check-unavailable"}
+    ]

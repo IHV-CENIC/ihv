@@ -198,6 +198,8 @@ line. These callers use this owner:
   probe
 - the PurpleAir, Weather.gov, Kafka, and transport-audit commands
 - the Job retry command, the data-protection Job check, and the ODM Batch adapter
+- the ThingsBoard upgrade backup, the cluster audit, the admin access audit, the field-capture
+  migration check, and the public sensor API deployment
 
 Each caller keeps its own timeouts and failure policy.
 

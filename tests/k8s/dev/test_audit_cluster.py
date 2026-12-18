@@ -6,11 +6,11 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 import json
 import subprocess
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from common.io import kubectl
 from k8s.dev import audit_cluster
 
 
@@ -37,22 +37,23 @@ def run_audit(
     def run(
         items: list[Any],
         *args: str,
-        error: Exception | None = None,
+        failure: OSError | subprocess.CompletedProcess[str] | None = None,
         payload: str | None = None,
     ) -> AuditOutcome:
         calls: list[tuple[list[str], dict[str, Any]]] = []
         events.clear()
 
-        def command(argv: list[str], **kwargs: Any) -> SimpleNamespace:
+        def command(argv: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
             events.append("query")
             calls.append((argv, kwargs))
-            if error is not None:
-                raise error
-            return SimpleNamespace(
-                stdout=json.dumps({"items": items}) if payload is None else payload
-            )
+            if isinstance(failure, OSError):
+                raise failure
+            if failure is not None:
+                return failure
+            stdout = json.dumps({"items": items}) if payload is None else payload
+            return subprocess.CompletedProcess(argv, 0, stdout, "")
 
-        monkeypatch.setattr(audit_cluster, "run_text_command", command)
+        monkeypatch.setattr(kubectl, "run_text_command", command)
         monkeypatch.setattr("sys.argv", ["audit_cluster", *args])
         code = audit_cluster.main()
         assert events == ["clock", *(["query"] * len(calls))]
@@ -82,7 +83,6 @@ def test_default_resource_order_uses_title_registry(run_audit: AuditRunner) -> N
     kinds = [argv[4] for argv, _kwargs in calls]
     assert kinds == ["pods", "jobs", "deployments", "cronjobs", "statefulsets"]
     assert kinds == list(audit_cluster.RESOURCE_TITLES)
-    assert all(kwargs == {"check": True} for _argv, kwargs in calls)
     assert code == 0 and err == ""
     assert out.endswith("Stale resources older than 3d: 0 (namespace: ihv-cenic)\n")
     assert out.count("(none)") == 5
@@ -196,6 +196,8 @@ def test_repeated_kinds_are_deduplicated_and_rows_sorted(run_audit: AuditRunner)
     [
         ("bad JSON", "kubectl returned invalid JSON:"),
         ('{"items": {"bad": true}}', "kubectl returned malformed items payload for pods"),
+        ("[]", "kubectl returned malformed items payload for pods"),
+        ("", "kubectl returned malformed items payload for pods"),
         (
             '{"items": [{"metadata": {"name": "missing"}}]}',
             "Resource missing is missing metadata.creationTimestamp",
@@ -216,20 +218,19 @@ def test_invalid_responses_fail_without_partial_report(
 
 
 @pytest.mark.parametrize(
-    "error,expected_code,message",
+    "failure,expected_code,message",
     [
         (FileNotFoundError("missing kubectl"), 1, "missing kubectl\n"),
-        (
-            subprocess.CalledProcessError(7, "kubectl", output="fallback", stderr="denied"),
-            7,
-            "denied",
-        ),
-        (subprocess.CalledProcessError(8, "kubectl", output="fallback"), 8, "fallback"),
+        (subprocess.CompletedProcess(["kubectl"], 7, "fallback", "denied"), 7, "denied"),
+        (subprocess.CompletedProcess(["kubectl"], 8, "fallback", ""), 8, "fallback"),
     ],
 )
 def test_kubectl_failures_preserve_exit_code_and_error(
-    run_audit: AuditRunner, error: Exception, expected_code: int, message: str
+    run_audit: AuditRunner,
+    failure: OSError | subprocess.CompletedProcess[str],
+    expected_code: int,
+    message: str,
 ) -> None:
     """Keep missing-command and subprocess errors without a success report."""
-    code, out, err, _calls = run_audit([], "--kind", "pods", error=error)
+    code, out, err, _calls = run_audit([], "--kind", "pods", failure=failure)
     assert code == expected_code and out == "" and err == message

@@ -15,6 +15,7 @@ from tests.support.k8s_manifest_support import (
     pod_spec_of,
 )
 from tests.support.native_image_context import unpack_native_context
+from common.io import kubectl
 from sensors.influxdb.public_api import deploy
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -39,25 +40,46 @@ def test_deployed_source_and_network_boundary() -> None:
     assert ingress["spec"]["rules"][0]["http"]["paths"][0]["path"] == "/anonymous/"
 
 
-def test_deploy_applies_the_bytes_validated_by_the_api(tmp_path, monkeypatch) -> None:
+def test_deploy_applies_the_text_validated_by_the_api(tmp_path, monkeypatch, capsys) -> None:
     """Keep an intervening checkout edit outside the validated apply."""
     manifest = tmp_path / "deployment.yaml"
-    original = b"image: fixture@sha256:original\n"
-    manifest.write_bytes(original)
+    original = "image: fixture@sha256:original\n"
+    manifest.write_text(original)
     monkeypatch.setattr(deploy, "MANIFEST", manifest)
     calls = []
 
-    def run(command, *, input, check):
-        assert check
-        calls.append((command, input))
-        manifest.write_bytes(b"image: fixture@sha256:edited\n")
+    def run_text_command(command, *, input_text=None, timeout=None):
+        calls.append((command, input_text))
+        manifest.write_text("image: fixture@sha256:edited\n")
+        return subprocess.CompletedProcess(command, 0, "deployment configured\n", "")
 
-    monkeypatch.setattr(deploy.subprocess, "run", run)
-    deploy.main()
+    monkeypatch.setattr(kubectl, "run_text_command", run_text_command)
+    assert deploy.main() == 0
     assert calls == [
         (["kubectl", "apply", "--dry-run=server", "-f", "-"], original),
         (["kubectl", "apply", "-f", "-"], original),
     ]
+    assert capsys.readouterr().out == "deployment configured\n" * 2
+
+
+def test_deploy_stops_after_a_rejected_dry_run_with_all_error_text(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    """Never apply a manifest that server validation rejected."""
+    manifest = tmp_path / "deployment.yaml"
+    manifest.write_text("kind: Deployment\n")
+    monkeypatch.setattr(deploy, "MANIFEST", manifest)
+    calls = []
+    errors = 'Error from server: "first" is invalid\nError from server: "second" is invalid\n'
+
+    def run_text_command(command, *, input_text=None, timeout=None):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 1, "", errors)
+
+    monkeypatch.setattr(kubectl, "run_text_command", run_text_command)
+    assert deploy.main() == 1
+    assert calls == [["kubectl", "apply", "--dry-run=server", "-f", "-"]]
+    assert capsys.readouterr() == ("", errors)
 
 
 def test_sustained_throttling_and_recovery(tmp_path: Path) -> None:
