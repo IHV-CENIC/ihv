@@ -2,6 +2,11 @@
 
 ## 2026-12-18
 
+- `thingsboard-timescaledb` runs with Patroni failsafe mode. With our approval
+  `sensors/influxdb/runtime/timescaledb-failsafe.patch.yaml` set it at 04:23 UTC on
+  December 19. The writer has one instance, so it stays primary when the NRP etcd refuses
+  writes, in place of the read-only half hour of December 19. The operator set the value
+  without a restart. [Record](tmp/tasks/dev/timescaledb-failsafe-1219/README.md)
 - The NRP etcd refused writes again, from 00:27 to 01:00 UTC on December 19, the third fault in
   three days. Patroni could not renew its lock and made `thingsboard-timescaledb` read-only. At
   01:01 UTC the bridge wrote the 34 delayed minutes, and its check found no gap. The audit at

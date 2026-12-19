@@ -182,6 +182,34 @@ resumed TLS replication. Their effective shared buffers are 2 GiB. The West writ
 original Pod and reported two streaming receivers after the rollout. See the
 [10 GiB qualification and rollout](../../../tmp/tasks/dev/tb-database-sizing-20261129-noxSrr4K/README.md).
 
+### TimescaleDB failsafe mode
+
+Patroni keeps the leader lock of the West writer in the Kubernetes API. When the NRP etcd
+refuses writes, Patroni cannot renew the lock. Without failsafe mode it then makes the database
+read-only. On December 19 this lasted from 00:27 to 01:00 UTC, and the bridge wrote the delayed
+points after the fault. `timescaledb-failsafe.patch.yaml` sets `failsafe_mode`. In this mode a
+leader that cannot renew its lock asks each member in its failsafe topology to confirm it. The
+writer has one instance, so it stays primary. The East and Pacific copies are separate standby
+clusters, not members.
+
+```bash
+kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb \
+  --type=merge --patch-file sensors/influxdb/runtime/timescaledb-failsafe.patch.yaml
+```
+
+Operator 1.14 ignores `bootstrap.dcs` when it compares the generated StatefulSet, so this
+change does not restart the Pod. The operator sets the value through the Patroni REST API. Keep
+the value in the resource: the operator sets a value that only `patronictl` changed back to its
+global default. Check the value with `patronictl show-config`, and check that the `failsafe`
+annotation of Endpoints `thingsboard-timescaledb` names the writer.
+
+On December 19 the operator also recreated the StatefulSet and kept the Pod. The Pod keeps the
+old `controller-revision-hash`, and the new StatefulSet reports 0 updated replicas.
+`KubeStatefulSetUpdateNotRolledOut` stays quiet, because the current and update revisions of
+the new StatefulSet are equal. The new template differs only in `bootstrap.dcs`, which Patroni
+reads only when it creates a cluster. The next restart of the Pod takes the new revision.
+[Rollout record](../../../tmp/tasks/dev/timescaledb-failsafe-1219/README.md)
+
 ### Target discovery
 
 `INFLUXDB_ORG` supplies the client's default organization. Discovery lists all organizations

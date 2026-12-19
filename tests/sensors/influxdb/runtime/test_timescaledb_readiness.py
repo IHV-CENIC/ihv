@@ -126,3 +126,12 @@ def test_external_replica_slots_survive_source_reconciliation():
         )
         assert source["patroni"]["slots"][slot]["type"] == "physical"
     assert source["postgresql"]["parameters"]["max_slot_wal_keep_size"] == "4096"
+
+
+def test_single_writer_stays_primary_when_the_api_refuses_writes():
+    """Keep the one-instance writer primary in a DCS fault, and change no other setting."""
+    patch = yaml.safe_load((ROOT / "timescaledb-failsafe.patch.yaml").read_text())
+    # On December 19 etcd refused writes, and Patroni made the database read-only for 33
+    # minutes. With no other member in its failsafe topology, a failsafe leader keeps the
+    # primary role.
+    assert patch == {"spec": {"patroni": {"failsafe_mode": True}}}

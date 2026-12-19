@@ -1,0 +1,8 @@
+# Apply to the Zalando PostgreSQL resource of the West writer, not its generated StatefulSet.
+# Patroni keeps its leader lock in the Kubernetes API. When etcd refuses writes, Patroni without
+# failsafe mode makes the database read-only. The writer has one instance, so in failsafe mode
+# it stays primary. Operator 1.14 sets this value through the Patroni REST API and does not
+# restart the Pod.
+spec:
+  patroni:
+    failsafe_mode: true

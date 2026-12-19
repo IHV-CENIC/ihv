@@ -306,14 +306,13 @@ done.
       Guaranteed at one CPU again. SQL was down from 21:48 to 21:54 UTC, and the bridge found
       no gap. [Record](tmp/tasks/dev/timescaledb-guaranteed-1218/README.md)
 
-- [WAIT] Turn on Patroni failsafe mode for `thingsboard-timescaledb`. In the NRP etcd faults of
-  December 18 and 19 Patroni could not renew its leader lock and made the database read-only,
-  from 00:27 to 01:00 UTC on December 19. The bridge wrote the delayed points after each fault
-  and lost none. `spec.patroni.failsafe_mode: true` keeps the single primary writable, and
-  Patroni 4.0.4 applies it without a restart. Change the manifest, apply it, and check the
-  value with `patronictl show-config`.
-  [Record](tmp/tasks/dev/alert-audit-1219/README.md#option-for-the-database) Wait: our approval
-  of the database change.
+- [x] Turn on Patroni failsafe mode for `thingsboard-timescaledb`. In the NRP etcd faults of
+      December 18 and 19 Patroni could not renew its leader lock and made the database
+      read-only, from 00:27 to 01:00 UTC on December 19. The bridge wrote the delayed points
+      after each fault and lost none. With our approval, `timescaledb-failsafe.patch.yaml` set
+      `spec.patroni.failsafe_mode: true` at 04:23 UTC on December 19. The Pod did not restart,
+      and the failsafe topology names only the writer, so the writer stays primary in the next
+      fault. [Record](tmp/tasks/dev/timescaledb-failsafe-1219/README.md)
 
 - [x] Check that the uplinks of 21:43:42 to 21:46:36 UTC on December 18 reached ThingsBoard.
       During the restart of Kafka broker 1, NRP upgraded the node of broker 0, so only broker 2
