@@ -3,10 +3,7 @@
   "podUid": "ac783817-58a8-4b4f-be39-4d4a035f58f8",
   "batchSha256": "f0d538ff0516830312fdba2e2f9a9e827ddbf4f4069aae26a0d41d5244937aca",
   "scheduledRecoveryJob": "ihv-purpleair-sync-29930630",
-  "thingsboardReads": [
-    "thingsboard-native-postgres-5",
-    "thingsboard-native-postgres-1"
-  ],
+  "thingsboardReads": ["thingsboard-native-postgres-5", "thingsboard-native-postgres-1"],
   "influxRead": "West primary",
   "replayPostRequests": 1,
   "exactRecords": [

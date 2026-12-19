@@ -1,1 +1,12 @@
-[{"op":"test","path":"/spec/jobTemplate/spec/template/spec/containers/0/image","value":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:4877d9b5aaf46f3b1bd9c74928342e212e9445b2e4aeeabd35995b0b22a85bc3"},{"op":"replace","path":"/spec/jobTemplate/spec/template/spec/containers/0/image","value":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:55de47c526c6c0894990914b14d2090a6528a356390ce3773546c253fdf4e608"}]
+[
+  {
+    "op": "test",
+    "path": "/spec/jobTemplate/spec/template/spec/containers/0/image",
+    "value": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:4877d9b5aaf46f3b1bd9c74928342e212e9445b2e4aeeabd35995b0b22a85bc3"
+  },
+  {
+    "op": "replace",
+    "path": "/spec/jobTemplate/spec/template/spec/containers/0/image",
+    "value": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:55de47c526c6c0894990914b14d2090a6528a356390ce3773546c253fdf4e608"
+  }
+]

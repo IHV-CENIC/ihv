@@ -1,1 +1,4 @@
-{"image": "colmap-runner-caspar", "inputs_sha256": "6f96687377c7c7e5cb4df1649013965c449917b75538d272c2772b4d73cefac7"}
+{
+  "image": "colmap-runner-caspar",
+  "inputs_sha256": "6f96687377c7c7e5cb4df1649013965c449917b75538d272c2772b4d73cefac7"
+}

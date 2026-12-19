@@ -29,41 +29,40 @@ PGDATA mode `2770`, and Spilo startup changed it to `2700`.
 On December 4 at 19:49 UTC, all three Pods show valid modes. See the
 [readback](live-readback.txt).
 
-| Path | Mode | Owner |
-| --- | --- | --- |
-| `/home/postgres/pgdata` (mount root) | `2775` | `root:postgres` |
-| `/home/postgres/pgdata/pgroot` | `2755` | `postgres:postgres` |
+| Path                                         | Mode   | Owner               |
+| -------------------------------------------- | ------ | ------------------- |
+| `/home/postgres/pgdata` (mount root)         | `2775` | `root:postgres`     |
+| `/home/postgres/pgdata/pgroot`               | `2755` | `postgres:postgres` |
 | `/home/postgres/pgdata/pgroot/data` (PGDATA) | `2700` | `postgres:postgres` |
 
-No file or directory under PGDATA is group-writable. The mount root mode shows that the
-kubelet fsGroup pass ran on each volume.
+No file or directory under PGDATA is group-writable. The mount root mode shows that the kubelet
+fsGroup pass ran on each volume.
 
 ## Open gap
 
-The October 16 outage does not match a container start. The writer Pod was Running, and
-Patroni tried to start PostgreSQL every 10 seconds. PostgreSQL rejected PGDATA mode `2770` each
-time. The last checkpoint was at 18:58:31 UTC on October 16. If that image had the same
-`/launch.sh`, the mode changed after the last container start. Patroni restarts PostgreSQL
-inside the container and does not run `/launch.sh`.
+The October 16 outage does not match a container start. The writer Pod was Running, and Patroni
+tried to start PostgreSQL every 10 seconds. PostgreSQL rejected PGDATA mode `2770` each time.
+The last checkpoint was at 18:58:31 UTC on October 16. If that image had the same `/launch.sh`,
+the mode changed after the last container start. Patroni restarts PostgreSQL inside the
+container and does not run `/launch.sh`.
 
 The probable actor is a second kubelet ownership pass on the mounted volume, for example after
 volume reconstruction. Tenant evidence cannot confirm this. The namespace cannot read kubelet
-logs or the CSI driver settings. A list of `csidrivers` returns Forbidden. Directory
-timestamps do not identify the actor.
+logs or the CSI driver settings. A list of `csidrivers` returns Forbidden. Directory timestamps
+do not identify the actor.
 
 ## Prevention options
 
 1. Set `fsGroupChangePolicy: OnRootMismatch`. The kubelet then skips the recursive pass when
    the mount root already has the correct group. The `postgresql` CRD has no such field. The
-   operator owns the StatefulSet template and replaces a changed pod security context. A
-   direct StatefulSet edit does not last. This option needs an operator change outside the
-   namespace.
+   operator owns the StatefulSet template and replaces a changed pod security context. A direct
+   StatefulSet edit does not last. This option needs an operator change outside the namespace.
 2. Start PostgreSQL through a guard in the custom `ihv-timescaledb-spilo` image. The guard
    removes group write permission from the PGDATA directory only, then starts the normal
    `postgres` binary. East and Pacific already use this image. The writer uses the upstream
    image. This option rolls each Pod, so it needs approval for the writer.
-3. Keep detection only. `IHVTimescaleDBUnavailable` fires when SQL is unavailable. A repeat
-   of the October outage stops writes until a person repairs the mode.
+3. Keep detection only. `IHVTimescaleDBUnavailable` fires when SQL is unavailable. A repeat of
+   the October outage stops writes until a person repairs the mode.
 
 ## Other observation
 

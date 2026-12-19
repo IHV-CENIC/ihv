@@ -1,8 +1,9 @@
 """Archive retained PostgreSQL claims to West S3 and prove each copy by readback.
 
 Each claim mounted read-only under /claims/<claim> becomes one tar stream of its top-level
-entries. The ext4 lost+found folder is root-only and holds no PostgreSQL file, so it stays out. age encrypts the
-stream to the recovery recipient and to a readback identity that exists only in this Pod.
+entries. The ext4 lost+found folder is root-only and holds no PostgreSQL file, so it stays
+out. age encrypts the stream to the recovery recipient and to a readback identity that exists
+only in this Pod.
 After the upload, the Pod reads the object back from S3, decrypts it with the readback
 identity, and requires the same ciphertext hash, the same tar hash, and the same entry count.
 A JSON receipt beside each archive records the result. The script never prints credentials.
@@ -141,11 +142,15 @@ def read_back(s3, key):
     decrypt = subprocess.Popen(
         ["age", "-d", "-i", READBACK_IDENTITY], stdin=subprocess.PIPE, stdout=subprocess.PIPE
     )
-    listing = subprocess.Popen(["tar", "-tf", "-"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    listing = subprocess.Popen(
+        ["tar", "-tf", "-"], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    )
     cipher, plain, errors = Digest(), Digest(), []
     threads = [
         threading.Thread(target=pump, args=(body, decrypt.stdin, cipher, errors)),
-        threading.Thread(target=pump, args=(decrypt.stdout, listing.stdin, plain, errors, True)),
+        threading.Thread(
+            target=pump, args=(decrypt.stdout, listing.stdin, plain, errors, True)
+        ),
     ]
     for thread in threads:
         thread.start()
@@ -173,7 +178,10 @@ def archive_claim(s3, transfer, context, claim):
     if not members:
         sys.exit(f"{claim} has no entry to archive.")
     entries, file_bytes = tree_counts(root, members)
-    print(f"{claim}: {entries} entries, {file_bytes} file bytes, {used_bytes} used bytes", flush=True)
+    print(
+        f"{claim}: {entries} entries, {file_bytes} file bytes, {used_bytes} used bytes",
+        flush=True,
+    )
     started = time.monotonic()
     plain, cipher = upload_archive(
         s3, transfer, root, members, key, [context["recipient"], context["readback_recipient"]]
@@ -259,7 +267,10 @@ def main():
         "stamp": datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
     }
     try:
-        results = [archive_claim(s3, transfer, context, claim) for claim in os.environ["CLAIMS"].split()]
+        results = [
+            archive_claim(s3, transfer, context, claim)
+            for claim in os.environ["CLAIMS"].split()
+        ]
     finally:
         os.remove(READBACK_IDENTITY)
     print(f"{cluster}: {sum(results)} of {len(results)} claims passed", flush=True)

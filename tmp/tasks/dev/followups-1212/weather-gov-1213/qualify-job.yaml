@@ -24,16 +24,17 @@ spec:
       initContainers:
         - name: install-failure-archive
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:498566ebfe28de288073530722d6a876c8048e9a7c77dbdaefe317b9afceec88
-          command: [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
+          command:
+            [cp, /opt/ihv-runtime/failure-logging.pyz, /failure-code/failure-logging.pyz]
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
-            capabilities: {drop: [ALL]}
+            capabilities: { drop: [ALL] }
           resources:
-            requests: {cpu: 50m, memory: 64Mi}
-            limits: {cpu: 50m, memory: 64Mi}
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 50m, memory: 64Mi }
           volumeMounts:
-            - {name: failure-code, mountPath: /failure-code}
+            - { name: failure-code, mountPath: /failure-code }
       containers:
         - name: qualify
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-environmental-collectors@sha256:0e4640e1ca0b18ba5bbd870ae737d57a7a9c8118406768661229b4490b6efdd8
@@ -62,17 +63,17 @@ spec:
               head -5 /tmp/help.txt
               echo "QUALIFY_CLI_HELP_EXIT $code"
           env:
-            - {name: PERSIST_FAILURE_LOGS, value: "0"}
-            - {name: PERSIST_COMMAND_LOGS_ONLY, value: "0"}
-            - {name: SEND_FAILURE_ALERTS, value: "0"}
-            - {name: SLACK_WEBHOOK_URL, value: ""}
+            - { name: PERSIST_FAILURE_LOGS, value: "0" }
+            - { name: PERSIST_COMMAND_LOGS_ONLY, value: "0" }
+            - { name: SEND_FAILURE_ALERTS, value: "0" }
+            - { name: SLACK_WEBHOOK_URL, value: "" }
           securityContext:
             allowPrivilegeEscalation: false
-            capabilities: {drop: [ALL]}
+            capabilities: { drop: [ALL] }
           resources:
-            requests: {cpu: 200m, memory: 256Mi}
-            limits: {cpu: 200m, memory: 256Mi}
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { cpu: 200m, memory: 256Mi }
           volumeMounts:
-            - {name: failure-code, mountPath: /failure-code}
+            - { name: failure-code, mountPath: /failure-code }
       volumes:
-        - {name: failure-code, emptyDir: {}}
+        - { name: failure-code, emptyDir: {} }

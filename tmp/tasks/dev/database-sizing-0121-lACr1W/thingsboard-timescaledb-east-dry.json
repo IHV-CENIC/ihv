@@ -24,24 +24,17 @@
               {
                 "key": "topology.kubernetes.io/region",
                 "operator": "In",
-                "values": [
-                  "us-east"
-                ]
+                "values": ["us-east"]
               },
               {
                 "key": "topology.kubernetes.io/zone",
                 "operator": "In",
-                "values": [
-                  "mghpcc"
-                ]
+                "values": ["mghpcc"]
               },
               {
                 "key": "kubernetes.io/hostname",
                 "operator": "In",
-                "values": [
-                  "service-01.nrp.mghpcc.org",
-                  "service-02.nrp.mghpcc.org"
-                ]
+                "values": ["service-01.nrp.mghpcc.org", "service-02.nrp.mghpcc.org"]
               }
             ]
           }

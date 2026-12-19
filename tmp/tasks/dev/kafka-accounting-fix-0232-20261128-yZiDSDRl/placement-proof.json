@@ -23,8 +23,5 @@
   "updateStrategy": "OnDelete",
   "registryMatches": true,
   "statefulsetUid": "d72ff040-114c-4d09-aaa7-cbded0c8cb1e",
-  "excludedHosts": [
-    "nautilus-it-gpu06.fullerton.edu",
-    "prp-gpu-2.t2.ucsd.edu"
-  ]
+  "excludedHosts": ["nautilus-it-gpu06.fullerton.edu", "prp-gpu-2.t2.ucsd.edu"]
 }

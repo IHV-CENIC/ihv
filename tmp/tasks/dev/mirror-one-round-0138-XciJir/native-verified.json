@@ -10,17 +10,13 @@
         {
           "role": "west",
           "pid": 12,
-          "hashedRounds": [
-            1
-          ],
+          "hashedRounds": [1],
           "reusedRounds": []
         },
         {
           "role": "east",
           "pid": 13,
-          "hashedRounds": [
-            1
-          ],
+          "hashedRounds": [1],
           "reusedRounds": []
         }
       ],
@@ -32,22 +28,14 @@
         {
           "role": "west",
           "pid": 44,
-          "hashedRounds": [
-            2
-          ],
-          "reusedRounds": [
-            1
-          ]
+          "hashedRounds": [2],
+          "reusedRounds": [1]
         },
         {
           "role": "east",
           "pid": 43,
-          "hashedRounds": [
-            2
-          ],
-          "reusedRounds": [
-            1
-          ]
+          "hashedRounds": [2],
+          "reusedRounds": [1]
         }
       ],
       "plannedPaths": 1,

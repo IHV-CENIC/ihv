@@ -24,16 +24,12 @@
               {
                 "key": "topology.kubernetes.io/region",
                 "operator": "In",
-                "values": [
-                  "pacific"
-                ]
+                "values": ["pacific"]
               },
               {
                 "key": "kubernetes.io/hostname",
                 "operator": "In",
-                "values": [
-                  "fiona.its.hawaii.edu"
-                ]
+                "values": ["fiona.its.hawaii.edu"]
               }
             ]
           }

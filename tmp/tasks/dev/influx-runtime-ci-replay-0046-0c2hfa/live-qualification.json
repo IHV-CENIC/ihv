@@ -57,12 +57,7 @@
   "sameSecondProbe": {
     "candidate_sha256": "7701aeee9b99c74cc8667fdcc2058bf64dd0325e501e35348166145ac3c410aa",
     "window_count": 1,
-    "serialized_bounds": [
-      [
-        "2026-11-27T19:00:08Z",
-        "2026-11-28T01:00:08Z"
-      ]
-    ],
+    "serialized_bounds": [["2026-11-27T19:00:08Z", "2026-11-28T01:00:08Z"]],
     "native_query_seconds": 2,
     "native_hourly_rows": 0,
     "counted_hours": 0

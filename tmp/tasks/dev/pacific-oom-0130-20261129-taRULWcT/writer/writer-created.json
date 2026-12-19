@@ -62,9 +62,7 @@
                     {
                       "key": "metadata.name",
                       "operator": "In",
-                      "values": [
-                        "rci-tide-cpu-02.sdsu.edu"
-                      ]
+                      "values": ["rci-tide-cpu-02.sdsu.edu"]
                     }
                   ]
                 }
@@ -91,12 +89,7 @@
               "--bwlimit",
               "48M"
             ],
-            "command": [
-              "python3",
-              "-B",
-              "/opt/ihv/shared_media_mirror.py",
-              "copy"
-            ],
+            "command": ["python3", "-B", "/opt/ihv/shared_media_mirror.py", "copy"],
             "env": [
               {
                 "name": "TMPDIR",
@@ -155,9 +148,7 @@
             "securityContext": {
               "allowPrivilegeEscalation": false,
               "capabilities": {
-                "drop": [
-                  "ALL"
-                ]
+                "drop": ["ALL"]
               },
               "readOnlyRootFilesystem": true
             },

@@ -32,8 +32,8 @@ again before submission.
 - [Native model control](native-model-control.json)
 - [Server admission results](gpu-host-admission.jsonl)
 
-The pinned image completed the synthetic fixture at 02:05:37 UTC on November 28 with one
-RTX 2080 Ti. With CUDA enabled, CASPAR reduced reprojection RMS from 2.0293 pixels to
-0.0000374 pixels. Hiding CUDA caused the control to fail before it wrote a model. The
-qualification observer confirmed that all four held Job specifications still match the
-originals. See the [native GPU proof](gpu-native-qualified.json).
+The pinned image completed the synthetic fixture at 02:05:37 UTC on November 28 with one RTX
+2080 Ti. With CUDA enabled, CASPAR reduced reprojection RMS from 2.0293 pixels to 0.0000374
+pixels. Hiding CUDA caused the control to fail before it wrote a model. The qualification
+observer confirmed that all four held Job specifications still match the originals. See the
+[native GPU proof](gpu-native-qualified.json).

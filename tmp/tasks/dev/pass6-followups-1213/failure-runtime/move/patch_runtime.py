@@ -32,8 +32,10 @@ def runtime_ops(obj: dict, kind: str) -> list[dict]:
                 if image != OLD:
                     raise SystemExit(f"{obj['metadata']['name']}: unexpected runtime {image}")
                 path = f"{base}/{field}/{index}/image"
-                ops += [{"op": "test", "path": path, "value": OLD},
-                        {"op": "replace", "path": path, "value": NEW}]
+                ops += [
+                    {"op": "test", "path": path, "value": OLD},
+                    {"op": "replace", "path": path, "value": NEW},
+                ]
     return ops
 
 
@@ -47,20 +49,36 @@ def main() -> int:
         g, ns, kind, name = line.split()
         if g != group:
             continue
-        live = subprocess.run([KUBECTL, "-n", ns, "get", kind, name, "-o", "json"],
-                              capture_output=True, text=True, check=True).stdout
+        live = subprocess.run(
+            [KUBECTL, "-n", ns, "get", kind, name, "-o", "json"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
         (out / f"{name}.live-before.json").write_text(live)
         ops = runtime_ops(json.loads(live), kind)
         if not ops:
             print(f"{name}: no old runtime reference")
             failures += 1
             continue
-        command = [KUBECTL, "-n", ns, "patch", kind, name, "--type=json", "-p", json.dumps(ops)]
+        command = [
+            KUBECTL,
+            "-n",
+            ns,
+            "patch",
+            kind,
+            name,
+            "--type=json",
+            "-p",
+            json.dumps(ops),
+        ]
         if mode == "dry-run":
             command.append("--dry-run=server")
         result = subprocess.run(command, capture_output=True, text=True)
-        print(f"{name}: {len(ops) // 2} paths, exit {result.returncode}: "
-              f"{(result.stdout + result.stderr).strip()}")
+        print(
+            f"{name}: {len(ops) // 2} paths, exit {result.returncode}: "
+            f"{(result.stdout + result.stderr).strip()}"
+        )
         failures += result.returncode != 0
     return 1 if failures else 0
 

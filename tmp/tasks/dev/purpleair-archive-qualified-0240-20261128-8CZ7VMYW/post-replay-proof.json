@@ -15,8 +15,5 @@
       "fields": 25
     }
   ],
-  "thingsboardNativeReads": [
-    "thingsboard-native-postgres-5",
-    "thingsboard-native-postgres-1"
-  ]
+  "thingsboardNativeReads": ["thingsboard-native-postgres-5", "thingsboard-native-postgres-1"]
 }

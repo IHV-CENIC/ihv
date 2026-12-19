@@ -13,11 +13,11 @@ and restarted the Pod at 03:40 UTC on December 14. All 145 failed deliveries the
 
 ## Watchdog log
 
-At 03:00:54 UTC on December 14, only `delivery-backlog` failed: 13,416 pending, 1 in
-progress, 0 blocked, and the oldest 150,121 seconds old. The other checks passed: the
-mosquitto, mosquitto-archive, chirpstack-local-archive, and chirpstack-local-replay services
-ran, the bridge state was 1, and the newest receipts were 3 seconds old. The watchdog
-suppresses the alert because the check already fails.
+At 03:00:54 UTC on December 14, only `delivery-backlog` failed: 13,416 pending, 1 in progress,
+0 blocked, and the oldest 150,121 seconds old. The other checks passed: the mosquitto,
+mosquitto-archive, chirpstack-local-archive, and chirpstack-local-replay services ran, the
+bridge state was 1, and the newest receipts were 3 seconds old. The watchdog suppresses the
+alert because the check already fails.
 
 ## Replay worker log
 
@@ -56,8 +56,8 @@ ThingsBoard deliveries that are not delivered, by retry state:
 
 ## Cause
 
-1. Rule-engine Pod `thingsboard-native-rule-engine-76c664f5dc-pxz9d` started at 09:19:15 UTC
-   on December 12 on `k8s-gen4-05.calit2.optiputer.net`. Its tenant actor rejected the LoRaWAN
+1. Rule-engine Pod `thingsboard-native-rule-engine-76c664f5dc-pxz9d` started at 09:19:15 UTC on
+   December 12 on `k8s-gen4-05.calit2.optiputer.net`. Its tenant actor rejected the LoRaWAN
    messages of its queue partitions with `RECEIVED INVALID MESSAGE`. It logged 518 in the 15
    minutes before the restart, and the other Pod, `h52n8`, logged none.
    [Log excerpt](rule-engine-invalid-sample.log) Kafka lag stayed near 0, so ThingsBoard read
@@ -81,8 +81,8 @@ use the Mac replay.
 2. At 03:40:52 UTC we deleted Pod `pxz9d`. Its replacement, `zjglj`, was ready at 03:46:36 UTC.
    It logged no invalid message, and its timeouts stopped after the startup minute 03:47.
 3. By 03:56 UTC all 145 failed rows were delivered. 13,254 rows waited, the oldest from 11:16
-   UTC on December 12. The replay delivers about 40 rows each minute: 1.2 seconds for each
-   row, and a 30-second pause after each 100-row batch. So it should finish near 09:30 UTC on
+   UTC on December 12. The replay delivers about 40 rows each minute: 1.2 seconds for each row,
+   and a 30-second pause after each 100-row batch. So it should finish near 09:30 UTC on
    December 14.
 
 ## Drain end

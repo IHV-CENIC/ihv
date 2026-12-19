@@ -8,18 +8,12 @@
     "backend": "CASPAR",
     "solverSha256": "4917eae794f0d16d828801fa0101cb6f501c711de6386e42a6fd1f0da2d654b5",
     "device": "GPU-f5b0501e-bb32-4f27-1162-3e2d4411693b, NVIDIA GeForce RTX 2080 Ti",
-    "modelFiles": [
-      "cameras.bin",
-      "images.bin",
-      "points3D.bin",
-      "rigs.bin",
-      "frames.bin"
-    ],
+    "modelFiles": ["cameras.bin", "images.bin", "points3D.bin", "rigs.bin", "frames.bin"],
     "images": 6,
     "points": 2500,
     "observations": 15000,
     "rmsBeforePixels": 2.0292953167633097,
-    "rmsAfterPixels": 3.744416046423646e-05,
+    "rmsAfterPixels": 3.744416046423646e-5,
     "cudaDisabledExit": -6
   },
   "qualifiedAt": "2026-11-28T02:05:40.587025+00:00"

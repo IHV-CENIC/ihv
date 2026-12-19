@@ -44,7 +44,10 @@ class Count:
 
 
 def pump(read, sink, count, errors):
-    """Copy chunks to ``sink`` and count them, and keep counting after ``tar`` stops reading."""
+    """Copy chunks to ``sink`` and count them.
+
+    Keep counting after ``tar`` stops reading.
+    """
     open_sink = True
     try:
         for chunk in iter(lambda: read(CHUNK), b""):
@@ -73,7 +76,9 @@ def check(s3, receipt_key):
     cipher, plain, errors = Count(), Count(), []
     threads = [
         threading.Thread(target=pump, args=(body.read, decrypt.stdin, cipher, errors)),
-        threading.Thread(target=pump, args=(decrypt.stdout.read, listing.stdin, plain, errors)),
+        threading.Thread(
+            target=pump, args=(decrypt.stdout.read, listing.stdin, plain, errors)
+        ),
     ]
     for thread in threads:
         thread.start()

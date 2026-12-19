@@ -370,6 +370,15 @@ done.
 
 ### Maintenance
 
+<!-- working-on: Choose lint and format files by one rule in ihv, mcp, and coder -->
+
+- [/] Choose lint and format files by one rule in ihv, mcp, and coder. Git decides what is
+  ours, `.gitattributes` marks imported files with `ihv-lint-exclude`, and a command generates
+  the Prettier, Ruff, and markdownlint ignore lists from those two sources. Lint fails when a
+  list is stale or a tool chooses other files. We format the task records once and check them
+  like other docs. `coder` stays standalone, and `make lint-repos` in IHV audits all three.
+  [Plan](tmp/tasks/dev/lint-scope-1219/README.md)
+
 - [x] Carry out our December 18 decisions on the eighth simplify pass: option A for candidate
       42, the deletions of candidates 5, 8, 9, 15, and 33, and the builds and installs of the
       changed images and Mac bundles. All are on `main`, live, or installed. The Secret

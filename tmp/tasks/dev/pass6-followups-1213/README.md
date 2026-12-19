@@ -164,8 +164,7 @@ The deploy scripts ran from a worktree at `b08d3587`, so the Mac got the pushed 
 - The first nightly run on the fix, at 10:00 UTC on December 18, wrote report
   `20261218T100008Z`. It is not a dry run. It has 179,405 `already_reconciled` rows, 2,155
   `missing` rows, and 2 `kept_in_quarantine` rows, and no `moved` row. The 2 kept rows are the
-  two files, and each stays in its quarantine folder.
-  [Report](mac/reconcile-report-1218.txt)
+  two files, and each stays in its quarantine folder. [Report](mac/reconcile-report-1218.txt)
 - The first three-tree audit at 07:59 UTC on December 15 found the chunk from August 20 and 10
   more. [Chunks](../../storage/no-media-loss-1214/chunks/README.md#eleven-more-chunk-files)
 

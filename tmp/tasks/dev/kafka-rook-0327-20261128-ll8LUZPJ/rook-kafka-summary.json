@@ -107,9 +107,7 @@
           "value": 433.0
         }
       },
-      "slowOpsLatest": [
-        2366
-      ]
+      "slowOpsLatest": [2366]
     },
     "1": {
       "brokerRbdPeakWriteMeanSeconds": {
@@ -187,9 +185,7 @@
           "value": 611.0
         }
       },
-      "slowOpsLatest": [
-        2366
-      ]
+      "slowOpsLatest": [2366]
     }
   }
 }

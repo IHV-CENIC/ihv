@@ -26,9 +26,7 @@
         {
           "key": "metadata.name",
           "operator": "In",
-          "values": [
-            "k8s-gpu-2.ucsc.edu"
-          ]
+          "values": ["k8s-gpu-2.ucsc.edu"]
         }
       ]
     }
@@ -73,9 +71,7 @@
       "uid": "9cf390ae-7661-4ad2-88d9-732193c9c76a",
       "volume": "pvc-9cf390ae-7661-4ad2-88d9-732193c9c76a",
       "phase": "Bound",
-      "accessModes": [
-        "ReadWriteMany"
-      ],
+      "accessModes": ["ReadWriteMany"],
       "storageClass": "rook-cephfs"
     },
     {
@@ -83,9 +79,7 @@
       "uid": "6cbe0c17-f03c-49fb-a5dd-699b3b641fe1",
       "volume": "pvc-6cbe0c17-f03c-49fb-a5dd-699b3b641fe1",
       "phase": "Bound",
-      "accessModes": [
-        "ReadWriteMany"
-      ],
+      "accessModes": ["ReadWriteMany"],
       "storageClass": "rook-cephfs"
     }
   ],

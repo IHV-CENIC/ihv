@@ -1,8 +1,5 @@
 {
-  "destinationReadback": [
-    "thingsboard-native-postgres-5",
-    "thingsboard-native-postgres-1"
-  ],
+  "destinationReadback": ["thingsboard-native-postgres-5", "thingsboard-native-postgres-1"],
   "healthyControlTimestampMs": 1795832901000,
   "normalizedBatchSha256": "1c3567804c614fcb050724c1c0b0951591b18aa350557a6597e931bf6b114b6d",
   "normalizedRecordSha256": {
@@ -18,11 +15,6 @@
   "productionWrites": 0,
   "sourceReadback": "InfluxDB primary",
   "timestampsMs": [
-    1795834102000,
-    1795834222000,
-    1795834702000,
-    1795834822000,
-    1795835302000,
-    1795835422000
+    1795834102000, 1795834222000, 1795834702000, 1795834822000, 1795835302000, 1795835422000
   ]
 }

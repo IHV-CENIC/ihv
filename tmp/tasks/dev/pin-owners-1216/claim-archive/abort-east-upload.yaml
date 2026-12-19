@@ -62,14 +62,14 @@ spec:
         - name: HOME
           value: /tmp
         - name: AWS_ACCESS_KEY_ID
-          valueFrom: {secretKeyRef: {name: s3-credentials, key: AWS_ACCESS_KEY_ID}}
+          valueFrom: { secretKeyRef: { name: s3-credentials, key: AWS_ACCESS_KEY_ID } }
         - name: AWS_SECRET_ACCESS_KEY
-          valueFrom: {secretKeyRef: {name: s3-credentials, key: AWS_SECRET_ACCESS_KEY}}
+          valueFrom: { secretKeyRef: { name: s3-credentials, key: AWS_SECRET_ACCESS_KEY } }
         - name: S3_ENDPOINT_URL
-          valueFrom: {secretKeyRef: {name: s3-credentials, key: S3_ENDPOINT_URL}}
+          valueFrom: { secretKeyRef: { name: s3-credentials, key: S3_ENDPOINT_URL } }
       resources:
-        requests: {cpu: 100m, memory: 128Mi}
-        limits: {cpu: 120m, memory: 150Mi}
+        requests: { cpu: 100m, memory: 128Mi }
+        limits: { cpu: 120m, memory: 150Mi }
       securityContext:
         allowPrivilegeEscalation: false
-        capabilities: {drop: [ALL]}
+        capabilities: { drop: [ALL] }
