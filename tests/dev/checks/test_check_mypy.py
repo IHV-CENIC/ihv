@@ -13,10 +13,17 @@ from tests.support.shell_script_test_support import write_executable
 def test_mypy_checks_sources_and_propagates_failure(
     tmp_path, monkeypatch, git_repository
 ) -> None:
-    """A tracked source cannot disappear from the gate because of its subsystem."""
+    """A tracked source cannot disappear from the gate because of its subsystem.
 
-    paths = ["app.py", "map/worker.py", "tests/test_app.py", "reference/vendor.py"]
-    git_repository(tmp_path, {name: "pass\n" for name in paths})
+    Marked imported files and the task records under ``tmp/`` stay out.
+    """
+
+    paths = ["app.py", "map/worker.py", "tests/test_app.py", "reference/vendor.py", "tmp/a.py"]
+    git_repository(
+        tmp_path,
+        {name: "pass\n" for name in paths}
+        | {".gitattributes": "/reference/** ihv-lint-exclude\n"},
+    )
     monkeypatch.setattr(check_mypy, "_REPO_ROOT", tmp_path)
     real_run = subprocess.run
     calls = []

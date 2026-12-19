@@ -2,6 +2,20 @@
 
 ## 2026-12-19
 
+- IHV lint and format commands read one list of files: the files that Git tracks, less the
+  files that `.gitattributes` marks `ihv-lint-exclude`. Before, `.prettierignore` skipped 262
+  tracked files of ours, such as task records and test fixtures, and Ruff skipped the 10
+  tracked scripts under `tmp/`. `python3 -m dev.tools.lint_scope write` now generates
+  `.prettierignore`, `.markdownlint-cli2.jsonc`, and the Ruff `extend-exclude` block from
+  `.gitignore` and `.gitattributes`. `make lint` fails when a list is stale, when a mark
+  matches no tracked file, or when Prettier or Ruff disagrees with the marks. We removed 7
+  marks that matched no tracked file. The type gate and the source audits now skip only marked
+  files and the task records under `tmp/`. Before, they skipped each folder named `_vendor`,
+  `metadata`, `reference`, or `tmp`. The sibling `mcp` and `coder` repositories use the same
+  rule and generated lists, and `make lint-repos` checks all three. `coder` gains its own
+  Prettier and markdownlint, at the IHV versions. `make format` and `make lint` run Prettier
+  directly, so `package.json` drops its `format` and `format:check` scripts.
+  [Plan](tmp/tasks/dev/lint-scope-1219/README.md)
 - The archive dead-man CronJobs and the CVAT autoscaler avoid `patternlab.calit2.optiputer.net`
   again. From 22:45 UTC on December 19 the node could not pull the 17 MiB failure runtime
   image, so three Jobs failed at their deadlines, and pinned probes of both workloads failed

@@ -1,6 +1,7 @@
 # IHV Makefile: operational helper targets
 
 CODER_DIR ?= ../coder
+MCP_DIR ?= ../mcp
 S3_MOUNT_SCRIPT = ./storage/scripts/s3_mount/mount_s3_local.sh
 S3_UNMOUNT_SCRIPT = ./storage/scripts/s3_mount/unmount_s3_local.sh
 S3_BUCKET ?= ihv-s3
@@ -18,6 +19,7 @@ LINT_PATH_EXCLUSIONS = ':(exclude,attr:ihv-lint-exclude)**'
 TRACKED_LINT_FILES = git ls-files -z -- $(LINT_PATH_EXCLUSIONS)
 MARKDOWN_PATHS = '*.md' '*.md.bak'
 MARKDOWN_ARCHIVE_PATHS = '*.md.bak'
+PYTHON_PATHS = '*.py' '*.pyi' '*.ipynb'
 JAVASCRIPT_PATHS = '*.js'
 DOCKERFILE_PATHS = ':(glob)**/Dockerfile*' \
 	':(exclude,glob)**/*.dockerignore' \
@@ -36,7 +38,7 @@ THINGSBOARD_BACKUP_DIR ?=
 KAFKA_TOPIC_DURABILITY_ARGS ?=
 .DEFAULT_GOAL := help
 
-.PHONY: help all format lint mypy build test test-dagster map-typecheck map-build s3-mount s3-unmount \
+.PHONY: help all format lint lint-repos mypy build test test-dagster map-typecheck map-build s3-mount s3-unmount \
 	coder-deploy coder-deploy-wildcard coder-stop coder-status \
 	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
 	thingsboard-upgrade-backup thingsboard-native-stage thingsboard-native-validate \
@@ -51,6 +53,7 @@ help:
 		"  all         Run format, lint, build, and test in that order." \
 		"  format      Format repository-owned files with Prettier, Markdownlint, and Ruff." \
 		"  lint        Run all configured format and lint checks." \
+		"  lint-repos  Check the generated lint lists of ihv, MCP_DIR, and CODER_DIR." \
 		"  mypy        Type-check all tracked first-party Python sources." \
 		"  build       Type-check and build the map frontend." \
 		"  test        Run all first-party JavaScript, shell, and warning-strict Python tests." \
@@ -91,17 +94,19 @@ all:
 	$(MAKE) --no-print-directory test
 
 format:
-	npm run format
+	$(PYTHON) -m dev.tools.lint_scope write
+	$(TRACKED_LINT_FILES) | xargs -0 $(PRETTIER) --write --ignore-unknown --ignore-path .prettierignore
 	$(TRACKED_LINT_FILES) $(MARKDOWN_ARCHIVE_PATHS) | \
 		xargs -0 $(PRETTIER) --write --parser markdown
 	$(TRACKED_LINT_FILES) $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT) --fix
 	$(TRACKED_LINT_FILES) $(POWERSHELL_PATHS) | \
 		xargs -0 pwsh -NoProfile -NonInteractive -File dev/checks/check_powershell.ps1 -Write
-	$(RUFF) format .
+	$(TRACKED_LINT_FILES) $(PYTHON_PATHS) | xargs -0 $(RUFF) format
 
 lint:
 	$(PYTHON) -m k8s.nodes.cluster_node_exclusions check
-	npm run format:check
+	$(PYTHON) -m dev.tools.lint_scope check
+	$(TRACKED_LINT_FILES) | xargs -0 $(PRETTIER) --check --ignore-unknown --ignore-path .prettierignore
 	@set --; \
 		for workflow_file in $$(git ls-files -- $(LINT_PATH_EXCLUSIONS) '.github/workflows/*.yml' '.github/workflows/*.yaml'); do \
 			[ ! -e "$$workflow_file" ] || set -- "$$@" "$$workflow_file"; \
@@ -113,8 +118,8 @@ lint:
 		fi
 	$(TRACKED_LINT_FILES) $(MARKDOWN_ARCHIVE_PATHS) | \
 		xargs -0 $(PRETTIER) --check --parser markdown
-	$(RUFF) format --check .
-	$(RUFF) check .
+	$(TRACKED_LINT_FILES) $(PYTHON_PATHS) | xargs -0 $(RUFF) format --check
+	$(TRACKED_LINT_FILES) $(PYTHON_PATHS) | xargs -0 $(RUFF) check
 	$(TRACKED_LINT_FILES) $(MARKDOWN_PATHS) | xargs -0 $(MARKDOWNLINT)
 	$(TRACKED_LINT_FILES) $(JAVASCRIPT_PATHS) | xargs -0 -n1 node --check
 	$(TRACKED_LINT_FILES) $(DOCKERFILE_PATHS) | xargs -0 hadolint
@@ -129,6 +134,9 @@ lint:
 		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || shellcheck -x -P SCRIPTDIR --severity=warning "$$path" || exit; done' sh
 	git diff --check
 	$(MAKE) --no-print-directory mypy
+
+lint-repos:
+	$(PYTHON) -m dev.tools.lint_scope check --repo . --repo $(MCP_DIR) --repo $(CODER_DIR)
 
 mypy:
 	$(PYTHON) -m dev.checks.check_mypy

@@ -13,7 +13,7 @@ from tests.support.git_repository_support import GitRepository
 
 @pytest.fixture
 def source_repo(tmp_path: Path, git_repository: GitRepository) -> Path:
-    """Stage source, test, vendor, and deleted entries in a private Git index."""
+    """Stage source, test, marked vendor, and deleted entries in a private Git index."""
 
     files = {
         "app.py": "def _unused():\n    return target()\n\ndef _used():\n    return target()\n",
@@ -22,6 +22,7 @@ def source_repo(tmp_path: Path, git_repository: GitRepository) -> Path:
         "reference/vendor.py": "def _vendor_only():\n    return target()\n",
         ".venv/venv.py": "def _venv_only():\n    return target()\n",
         "deleted.py": "pass\n",
+        ".gitattributes": "/reference/** ihv-lint-exclude\n",
     }
     git_repository(tmp_path, files)
     (tmp_path / "deleted.py").unlink()

@@ -11,8 +11,6 @@
     "prettier": "^3.9.6"
   },
   "scripts": {
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
     "map:build": "npm --prefix map/frontend run build",
     "map:dev": "npm --prefix map/frontend run dev --",
     "map:preview": "npm --prefix map/frontend run preview --",

@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import subprocess
-import tomllib
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -55,7 +54,9 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     all_run = run_make("all")
 
     assert format_run.returncode == 0, format_run.stderr
-    assert "npm run format" in format_run.stdout
+    assert (
+        "prettier --write --ignore-unknown --ignore-path .prettierignore" in format_run.stdout
+    )
     assert (
         "git ls-files -z -- ':(exclude,attr:ihv-lint-exclude)**' '*.md' '*.md.bak'"
         in format_run.stdout
@@ -64,17 +65,20 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert "prettier --write --parser markdown" in format_run.stdout
     assert "markdownlint-cli2 --fix" in format_run.stdout
     assert "dev/checks/check_powershell.ps1 -Write" in format_run.stdout
-    assert "-m ruff format ." in format_run.stdout
+    assert "-m dev.tools.lint_scope write" in format_run.stdout
+    assert "'*.py' '*.pyi' '*.ipynb' | xargs -0" in format_run.stdout
+    assert "-m ruff format\n" in format_run.stdout
     assert lint_run.returncode == 0, lint_run.stderr
-    assert "npm run format:check" in lint_run.stdout
+    assert "prettier --check --ignore-unknown --ignore-path .prettierignore" in lint_run.stdout
     assert "actionlint" in lint_run.stdout
     assert (
         "git ls-files -- ':(exclude,attr:ihv-lint-exclude)**' '.github/workflows/*.yml'"
         in lint_run.stdout
     )
     assert "prettier --check --parser markdown" in lint_run.stdout
-    assert "-m ruff format --check ." in lint_run.stdout
-    assert "-m ruff check ." in lint_run.stdout
+    assert "-m dev.tools.lint_scope check" in lint_run.stdout
+    assert "-m ruff format --check\n" in lint_run.stdout
+    assert "-m ruff check\n" in lint_run.stdout
     for command in (
         "markdownlint-cli2",
         "actionlint",
@@ -90,17 +94,12 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert "':(glob)**/Dockerfile*'" in lint_run.stdout
     assert "':(exclude,glob)**/*.dockerignore'" in lint_run.stdout
     assert "git ls-files -z -- ':(exclude,attr:ihv-lint-exclude)**' '*.sh'" in lint_run.stdout
-    attributes = (REPOSITORY_ROOT / ".gitattributes").read_text(encoding="utf-8").splitlines()
-    assert {
-        "/splat/_vendor/** ihv-lint-exclude",
-        "/metadata/iOS_v1.9.2/** ihv-lint-exclude",
-    } <= set(attributes)
     assert "shellcheck -x -P SCRIPTDIR --severity=warning" in lint_run.stdout
     assert "git diff --check" in lint_run.stdout
     assert all_run.returncode == 0, all_run.stderr
     ordered_commands = (
-        "npm run format\n",
-        "npm run format:check",
+        "prettier --write --ignore-unknown",
+        "prettier --check --ignore-unknown",
         "npm run map:typecheck",
         "npm run map:build",
         "npm --prefix map/better_auth test",
@@ -110,30 +109,13 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert command_offsets == sorted(command_offsets)
 
 
-def test_formatter_and_linter_exclude_external_trees() -> None:
-    """Prevent validation from descending into dependencies, SDKs, and vendor material."""
+def test_lint_repos_checks_each_repository_with_one_rule() -> None:
+    """One IHV target checks the generated lint lists of IHV and both sibling checkouts."""
 
-    prettier_ignores = set(
-        (REPOSITORY_ROOT / ".prettierignore").read_text(encoding="utf-8").splitlines()
+    result = run_make("lint-repos", "MCP_DIR=/work/mcp", "CODER_DIR=/work/coder")
+
+    assert result.returncode == 0, result.stderr
+    assert (
+        "-m dev.tools.lint_scope check --repo . --repo /work/mcp --repo /work/coder"
+        in result.stdout
     )
-    with (REPOSITORY_ROOT / "pyproject.toml").open("rb") as pyproject_file:
-        ruff_excludes = set(tomllib.load(pyproject_file)["tool"]["ruff"]["exclude"])
-
-    expected_prettier = {
-        ".playwright-cli/",
-        "node_modules/",
-        "reference/",
-        "splat/_vendor/",
-        "metadata/iOS_v1.9.2/",
-        "metadata/Linux_CameraSDK-2.1.1_MediaSDK-3.1.1/",
-        "metadata/sdk_demo_1.9.11/",
-        "sensors/influxdb/influxdb-oss-v2-api.yml",
-    }
-    expected_ruff = {
-        path.rstrip("/")
-        for path in expected_prettier
-        if path != "sensors/influxdb/influxdb-oss-v2-api.yml"
-    }
-
-    assert expected_prettier <= prettier_ignores
-    assert expected_ruff <= ruff_excludes

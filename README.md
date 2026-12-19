@@ -229,14 +229,31 @@ JavaScript, and shell test in that order. Its tracked-file discovery covers Mark
 Actions workflows, JavaScript, Dockerfiles, PowerShell, QGIS XML, property-list templates, INI
 files, and the maintained Nginx fragment. PowerShell has no test suite, so `make format` and
 `make lint` run the PSScriptAnalyzer formatter and analyzer over the tracked `.ps1` files
-instead. Formatter and linter ignore rules exclude dependencies, vendored SDKs, reference
-material, generated output, and runtime data. macOS supplies the `xmllint` and `plutil` parsers
-used by these checks. The INI and Nginx commands bind their concrete validators and help
-descriptions directly to one shared ordered path-validation command owner.
+instead. macOS supplies the `xmllint` and `plutil` parsers used by these checks. The INI and
+Nginx commands bind their concrete validators and help descriptions directly to one shared
+ordered path-validation command owner.
 
-Mark imported files with `ihv-lint-exclude` in `.gitattributes` for tracked-file checks. Keep
-exclusions for Prettier and Ruff in their own configuration. Git skips whitespace checks on
-`.patch` files to preserve patch context.
+Each lint and format command reads the files that Git tracks, less the files that
+`.gitattributes` marks `ihv-lint-exclude`. A tracked file is ours, also under an ignored folder
+such as `tmp/`. `.gitignore` keeps local output, such as environments, dependencies, and
+runtime data, out of Git. The type gate and the source audits use the same list, less the task
+records under `tmp/`, because those records are not source modules.
+
+`make format` runs `python3 -m dev.tools.lint_scope write` first. That command writes
+`.prettierignore`, `.markdownlint-cli2.jsonc`, and the Ruff `extend-exclude` block in
+`pyproject.toml` from `.gitignore` and `.gitattributes`, so editors and other tool runs skip
+the same files. `make lint` runs `python3 -m dev.tools.lint_scope check`. The check fails when
+a generated list is stale, when a mark matches no tracked file, or when Prettier or Ruff would
+read a marked file or skip a file of ours. Do not edit the generated lists. Mark imported files
+in `.gitattributes`, or add local output to `.gitignore`, then run `make format`.
+
+The sibling `mcp` and `coder` repositories use the same rule. `make lint-repos` runs the check
+on IHV and on the checkouts at `MCP_DIR` and `CODER_DIR`, which default to `../mcp` and
+`../coder`. To refresh their lists, run `python3 dev/tools/lint_scope.py write --repo ../mcp`
+or `--repo ../coder`. The `mcp` lint runs the check too. `coder` stays standalone, so its own
+lint does not.
+
+Git skips whitespace checks on `.patch` files to preserve patch context.
 
 Both development environments use the latest Python 3.14 patch. Dagster and dagster-k8s still
 use the dedicated `map/.venv` environment because their Protobuf constraint is incompatible
@@ -312,9 +329,8 @@ Reload the VS Code window after replacing an environment so extension processes 
 interpreter before rediscovery.
 
 Default pytest discovery is scoped to `tests/`, which keeps vendored or upstream-only suites
-out of normal validation unless we opt into them explicitly. Ruff and Prettier also exclude
-virtual environments, dependency trees, external SDK/reference material, runtime data, and
-vendored sources. ShellCheck discovers only tracked first-party shell scripts.
+out of normal validation unless we opt into them explicitly. The lint and format commands read
+only tracked files, less the files marked `ihv-lint-exclude`.
 
 ## Local Environment Files
 

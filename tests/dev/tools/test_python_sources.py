@@ -14,7 +14,10 @@ from tests.support.git_repository_support import GitRepository
 def test_source_discovery_preserves_filters_order_and_missing_policy(
     tmp_path: Path, git_repository: GitRepository
 ) -> None:
-    """Keep first-party paths in order and exclude marked third-party files."""
+    """Keep first-party paths in order and exclude marked files and task records.
+
+    A folder name alone excludes nothing: ``reference`` and a nested ``tmp`` stay in.
+    """
 
     names = [
         "a space.py",
@@ -24,10 +27,11 @@ def test_source_discovery_preserves_filters_order_and_missing_policy(
         "tests/test_app.py",
         "pkg/adapter.py",
         "pkg/upstream.py",
-        "pkg/reference/skip.py",
+        "pkg/reference/kept.py",
         "_vendor/skip.py",
         "metadata/skip.py",
         "tmp/skip.py",
+        "nested/tmp/kept.py",
         "not-python.txt",
         "tools/run.sh",
         "tmp/skip.sh",
@@ -35,7 +39,11 @@ def test_source_discovery_preserves_filters_order_and_missing_policy(
     git_repository(
         tmp_path,
         {name: "pass\n" for name in names}
-        | {".gitattributes": "/pkg/upstream.py ihv-lint-exclude\n"},
+        | {
+            ".gitattributes": "/pkg/upstream.py ihv-lint-exclude\n"
+            "/_vendor/** ihv-lint-exclude\n"
+            "/metadata/** ihv-lint-exclude\n"
+        },
     )
     (tmp_path / "deleted.py").unlink()
     (tmp_path / "untracked.py").write_text("pass\n", encoding="utf-8")
@@ -44,14 +52,18 @@ def test_source_discovery_preserves_filters_order_and_missing_policy(
         tmp_path / "a space.py",
         tmp_path / "b\nline.py",
         tmp_path / "nested/tests/helper.py",
+        tmp_path / "nested/tmp/kept.py",
         tmp_path / "pkg/adapter.py",
+        tmp_path / "pkg/reference/kept.py",
     ]
     assert tracked_python_paths(tmp_path, include_tests=True, existing_only=False) == [
         tmp_path / "a space.py",
         tmp_path / "b\nline.py",
         tmp_path / "deleted.py",
         tmp_path / "nested/tests/helper.py",
+        tmp_path / "nested/tmp/kept.py",
         tmp_path / "pkg/adapter.py",
+        tmp_path / "pkg/reference/kept.py",
         tmp_path / "tests/test_app.py",
     ]
     assert tracked_source_paths(tmp_path, "*.sh") == [tmp_path / "tools/run.sh"]

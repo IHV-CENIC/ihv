@@ -6,7 +6,9 @@ from pathlib import Path
 import subprocess
 
 
-_SKIPPED_PARTS = {"_vendor", "metadata", "reference", "tmp"}
+# Task records under tmp/ are lint and format input, but they are not source modules.
+# Several records share a file name, so Mypy cannot check them as one program.
+_RECORD_ROOT = "tmp"
 
 
 def tracked_python_paths(
@@ -44,9 +46,8 @@ def tracked_source_paths(
         existing_only: Omit missing files and non-files when true.
 
     Returns:
-        Paths outside vendor, metadata, reference, and scratch directories.
-        The ihv-lint-exclude Git attribute also excludes a path.
-        Any directory segment with an excluded name removes the path.
+        Tracked paths without the ihv-lint-exclude Git attribute, outside the task
+        records under the top ``tmp`` folder.
 
     Raises:
         subprocess.CalledProcessError: If Git cannot list tracked files.
@@ -73,7 +74,7 @@ def tracked_source_paths(
         if not raw_path:
             continue
         relative = Path(raw_path.decode())
-        if any(part in _SKIPPED_PARTS for part in relative.parts):
+        if relative.parts[0] == _RECORD_ROOT:
             continue
         if not include_tests and relative.parts[0] == "tests":
             continue

@@ -33,8 +33,29 @@ under `tmp/tasks/`. No record pins the SHA-256 of any of them.
       and YAML files parses to the same data as before. The 45 Markdown files pass
       markdownlint. Ruff formatted 4 of the 10 tracked Python files under `tmp/`, and we
       wrapped 2 long docstring lines.
-- [ ] Add `dev/tools/lint_scope.py` with `write` and `check`, and wire IHV lint and format to
-      tracked files.
-- [ ] Wire `mcp` to the generated lists and the check.
-- [ ] Give `coder` the same pattern and its own Prettier and markdownlint, and add
-      `make lint-repos` to IHV.
+- [x] Add `dev/tools/lint_scope.py` with `write` and `check`, and wire IHV lint and format to
+      tracked files. Before the change, `check` found 3 stale lists, 7 marks that matched no
+      tracked file, and 264 Prettier disagreements: 225 task records, 35 test fixtures, 2
+      sensor data files, and the parity report that Prettier skipped, and 1 marked
+      `vision/trials` file that it read. Ruff had no disagreement. We removed the 7 marks,
+      generated the lists, and replaced the hand-kept Ruff `exclude` list. Ruff now uses its
+      default list, `.gitignore`, and the generated block. The check then passed. Prettier
+      keeps JSONC trailing commas, so the generated `.markdownlint-cli2.jsonc` uses them.
+- [x] Wire `mcp` to the generated lists and the check, in `mcp` commit `8f09b10`. Before, the
+      check found its 3 lists stale and no tool disagreement. `mcp` lint now runs the check,
+      and Prettier reads only `.prettierignore`. Ruff uses its default list and `.gitignore` in
+      place of the hand-kept `exclude` list.
+- [x] Give `coder` the same pattern and its own Prettier and markdownlint, in `coder` commit
+      `d726018`. Its `package-lock.json` is the IHV lock under the name `coder`, so both use
+      Prettier 3.9.6 and markdownlint-cli2 0.24.1. Prettier rewrapped `README.md` and
+      `CHANGELOG.md`. The 4 YAML files parse to the same data as before. `coder` lint passed,
+      and its 13 tests passed. IHV `make lint-repos` passed on the three new checkouts and
+      failed on the old `mcp` and `coder` checkouts, with 3 stale lists in each.
+
+## Checks
+
+- IHV `make lint` passed. The full suite with `-W error` passed: 9161 passed and 9 skipped.
+  `make test-dagster` passed: 291 tests.
+- An earlier full run without `-W error` showed one fork `DeprecationWarning` in
+  `tests/ingestion/workflows/test_splat_guided_matching.py`. It did not come back in that file
+  alone, with 8 workers, or in the strict full run.
