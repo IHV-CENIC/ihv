@@ -1,8 +1,9 @@
 # Credential containment scripts
 
-These scripts preserve the September 2026 containment workflow. Their dated results stay in
-`tmp/task-credential-containment/`. Those results do not establish current credential validity
-or current service health.
+These scripts keep the tested parts of the September 2026 containment workflow. On December 18
+we deleted the one-off scripts that nothing referenced, and git history holds them. Their dated
+results stay in `tmp/task-credential-containment/`. Those results do not establish current
+credential validity or current service health.
 
 ## Reuse limits
 

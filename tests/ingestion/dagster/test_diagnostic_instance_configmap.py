@@ -1,21 +1,15 @@
-"""Protect mounted instance selection and both operational release callers."""
+"""Protect the selection of the mounted Dagster instance ConfigMap."""
 
-import json
-import subprocess
-import sys
 from copy import deepcopy
 
 import pytest
 import yaml
 from ingestion.dagster.diagnostics import instance_configmap as selection
-from ingestion.dagster.diagnostics.admitted_queue import deploy as admission
-from ingestion.dagster.diagnostics.alerts import deploy as alerts
 
 from tests.support.k8s_manifest_support import pod_spec_of
 
 NAME = "map-dagster-instance-future-v3"
-OLD_IMAGE = alerts.PREFIX + "a" * 64
-NEW_IMAGE = alerts.PREFIX + "b" * 64
+OLD_IMAGE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:" + "a" * 64
 
 
 def objects():
@@ -170,156 +164,3 @@ def test_incomplete_selected_configmap_rejects(missing):
     (cm["data"] if missing == "dagster.yaml" else cm["metadata"]).pop(missing)
     with pytest.raises(ValueError):
         selection.load_instance_configmap(lambda kind, name: fixtures[(kind, name)], NAME)
-
-
-@pytest.mark.parametrize("module", [admission, alerts])
-def test_check_only_reads_current_instance_without_artifacts(
-    module, monkeypatch, tmp_path, capsys
-):
-    """Read-only preflight needs no release artifacts and writes no files."""
-
-    fixtures = objects()
-    calls = []
-    monkeypatch.chdir(tmp_path)
-
-    def get(kind, name):
-        calls.append((kind, name))
-        return fixtures[(kind, name)]
-
-    monkeypatch.setattr(module, "get", get)
-    assert module.main(["--expected-instance-configmap", NAME, "--check-only"]) == 0
-    assert json.loads(capsys.readouterr().out) == {
-        "instance_configmap": NAME,
-        "check_only": True,
-    }
-    assert calls[-1] == ("configmap", NAME)
-    assert list(tmp_path.iterdir()) == []
-
-
-@pytest.mark.parametrize("module", [admission, alerts])
-def test_wrong_expected_name_stops_before_artifacts_or_mutation(
-    module, monkeypatch, tmp_path, capsys
-):
-    """A wrong expectation stops before release artifacts or mutation."""
-
-    fixtures = objects()
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(module, "get", lambda kind, name: fixtures[(kind, name)])
-    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("Unexpected mutation"))
-    with pytest.raises(SystemExit) as error:
-        module.main(["--expected-instance-configmap", "retired-name"])
-    assert error.value.code == 2
-    assert "does not match expected retired-name" in capsys.readouterr().err
-    assert list(tmp_path.iterdir()) == []
-
-
-@pytest.mark.parametrize("module", [admission, alerts])
-def test_missing_expected_name_stops_before_reads(module, monkeypatch):
-    """Release commands must require an expectation before cluster reads."""
-
-    monkeypatch.setattr(module, "get", lambda *a: pytest.fail("Unexpected cluster read"))
-    with pytest.raises(SystemExit) as error:
-        module.main([])
-    assert error.value.code == 2
-
-
-def test_admission_release_patches_resolved_identity_and_preserves_settings(
-    monkeypatch, tmp_path
-):
-    """Admission release guards the active instance and preserves other settings."""
-
-    fixtures = objects()
-    monkeypatch.chdir(tmp_path)
-    root = tmp_path / "tmp/task-admitted-queue"
-    root.mkdir(parents=True)
-    (root / "release-image.txt").write_text(NEW_IMAGE)
-    commands = []
-
-    def k(*args):
-        commands.append(args)
-        if args[0] == "get":
-            return json.dumps(fixtures[(args[1], args[2])])
-        return "done"
-
-    monkeypatch.setattr(admission, "k", k)
-    assert admission.main(["--expected-instance-configmap", NAME]) == 0
-    operation = next(c for c in commands if c[0] == "patch")
-    assert operation[:4] == ("patch", "configmap", NAME, "--type=json")
-    patch = json.loads((root / "instance-patch.json").read_text())
-    assert patch[:3] == [
-        {"op": "test", "path": "/metadata/uid", "value": "instance-uid"},
-        {"op": "test", "path": "/metadata/resourceVersion", "value": "42"},
-        {
-            "op": "test",
-            "path": "/data/dagster.yaml",
-            "value": fixtures[("configmap", NAME)]["data"]["dagster.yaml"],
-        },
-    ]
-    settings = yaml.safe_load(patch[-1]["value"])
-    assert settings["run_launcher"]["config"]["job_image"] == NEW_IMAGE
-    assert settings["retained_setting"] == {"flag": True}
-    assert (root / "instance-before.json").exists()
-    assert [c[2] for c in commands if c[:2] == ("set", "image")] == [
-        "deployment/map-dagster-webserver",
-        "deployment/map-dagster-daemon",
-    ]
-    assert all("--timeout=300s" not in c for c in commands)
-
-
-def test_alert_release_patches_resolved_identity_and_retains_image_contract(
-    monkeypatch, tmp_path
-):
-    """Alert release preserves verified image substitution on the active instance."""
-
-    fixtures = objects()
-    monkeypatch.chdir(tmp_path)
-    root = tmp_path / "tmp/alerts-20260910"
-    root.mkdir(parents=True)
-    (root / "dagster-build.log").write_text("export MAP_DAGSTER_IMAGE=" + NEW_IMAGE + "\n")
-    manifest = tmp_path / "ingestion/deploy/dagster/k8s/dagster.yaml"
-    manifest.parent.mkdir(parents=True)
-    other = "image: registry/other@sha256:" + "d" * 64 + "\n"
-    images = ("job_image: ", "image: ", "image: ")
-    manifest.write_text(other + "".join(field + OLD_IMAGE + "\n" for field in images))
-    calls = []
-    monkeypatch.setattr(alerts, "get", lambda kind, name: fixtures[(kind, name)])
-    monkeypatch.setattr(alerts, "patch", lambda *args: calls.append(args))
-    assert alerts.main(["--expected-instance-configmap", NAME]) == 0
-    assert calls[0][:2] == ("configmap", NAME)
-    assert calls[0][2] == [
-        {"op": "test", "path": "/metadata/uid", "value": "instance-uid"},
-        {"op": "test", "path": "/metadata/resourceVersion", "value": "42"},
-        {
-            "op": "test",
-            "path": "/data/dagster.yaml",
-            "value": fixtures[("configmap", NAME)]["data"]["dagster.yaml"],
-        },
-        {
-            "op": "replace",
-            "path": "/data/dagster.yaml",
-            "value": fixtures[("configmap", NAME)]["data"]["dagster.yaml"].replace(
-                OLD_IMAGE, NEW_IMAGE
-            ),
-        },
-    ]
-    assert [c[1] for c in calls[1:]] == ["map-dagster-webserver", "map-dagster-daemon"]
-    assert manifest.read_text() == other + "".join(
-        field + NEW_IMAGE + "\n" for field in images
-    )
-    assert (root / "deployed-image.txt").read_text() == NEW_IMAGE + "\n"
-
-
-@pytest.mark.parametrize("module", ["admitted_queue", "alerts"])
-def test_module_help_is_inert_without_release_artifacts(module):
-    """Command help works without release artifacts or instance selection."""
-
-    result = subprocess.run(
-        [sys.executable, "-m", f"ingestion.dagster.diagnostics.{module}.deploy", "--help"],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr
-    assert "--expected-instance-configmap" in result.stdout
-    assert "--check-only" in result.stdout

@@ -48,12 +48,16 @@ the decision it needs.
 7. [x] One owner for the landing ledger (slice 5). `media_landing.py` wrote the `landed` table,
        `nextcloud_push.py` read it with its own SQL and its own copy of the `landed:` prefix,
        and its test built a ledger through private helpers.
-8. [WAIT] Delete the one-off Dagster release helpers
-   `ingestion/dagster/diagnostics/alerts/ deploy.py` and `admitted_queue/deploy.py`. Each reads
-   a release file under `tmp/` and rewrites the Dagster pins with its own regex, which
-   `image_pins update` now does. Wait: our OK.
-9. [WAIT] Delete the scripts in `security/operations/` that nothing references. Wait: our OK,
-   because the README says that the folder keeps the September workflow.
+8. [x] Delete the one-off Dagster release helpers
+       `ingestion/dagster/diagnostics/alerts/deploy.py` and `admitted_queue/deploy.py`. We
+       approved this on December 18. Each read a release file under `tmp/` and rewrote the
+       Dagster pins with its own regex, which `image_pins update` now does. Candidate 53
+       records the module they left without a caller.
+9. [x] Delete the scripts in `security/operations/` that nothing references. We approved this
+       on December 18. A scan found 11 scripts that no tracked file outside the folder names,
+       by path or by bare file name, and that no kept script imports. The tested scripts, their
+       imports, and the README stay. A first scan matched only paths and picked 8 scripts that
+       tests run by bare name. The full suite caught it before the push, and we restored them.
 10. [x] `storage/README.md` drift (slice 6).
 11. [WAIT] Merge the TLS reload module into the TLS service. Wait: the `--tls-only` TODO item,
     because the CVAT values name the module path.
@@ -65,9 +69,10 @@ the decision it needs.
 14. [SKIP] One owner for the four "publish a private archive and its receipt" paths. Blocker:
     their receipt, key, and retention formats differ, and each runs a live backup.
 
-15. [WAIT] Delete `sensors/diagnostics/rf_attribution/`, the 13 files of the September 9 RF
-    attribution. Their input `2026-09-09-sensor-rf-summary.json` is gone, and `read-sink.py`
-    runs SQL in Pod `map-postgis-0`, which we deleted. Wait: our OK.
+15. [x] Delete `sensors/diagnostics/rf_attribution/`, the 13 files of the September 9 RF
+        attribution. We approved this on December 18. Their input
+        `2026-09-09-sensor-rf-summary.json` is gone, and `read-sink.py` ran SQL in Pod
+        `map-postgis-0`, which we deleted.
 16. [x] Dead doc links to deleted records under `tmp/` that git history holds (slice 7).
 17. [WAIT] Choose which records our docs may link to. Of the doc links into `tmp/` outside
     `splat/`, 38 reach a tracked record, 427 reach a record that exists only on this laptop,
@@ -122,9 +127,9 @@ the decision it needs.
     the native probe change different fields on purpose.
 32. [SKIP] One owner for "pinned upstream source plus patch". Blocker: two copies with
     different inputs, and one is a manifest-driven tool with receipts.
-33. [WAIT] Delete `notebooks/k8s/notebook-cephfs-pvc.yaml`. Wait: our OK. It is a byte copy of
-    `storage/k8s/notebook-cephfs-pvc.yaml`, and every doc and notebook names the `storage/`
-    copy.
+33. [x] Delete `notebooks/k8s/notebook-cephfs-pvc.yaml`. We approved this on December 18. It
+        was a byte copy of `storage/k8s/notebook-cephfs-pvc.yaml`, and every doc and notebook
+        names the `storage/` copy. The live claim does not change.
 34. [x] One owner for the YOLO26 `model.json` record (slice 17). The provenance writer, the
         detector shim, and the semantic launcher each spelled the record fields, and the two
         readers each checked them.
@@ -166,6 +171,8 @@ the decision it needs.
         `require_incluster_runtime`, but `reconciliation-sources.list` does not stage it, and
         the backfill Job keeps its reports in an `emptyDir` that goes with the Pod. Stage the
         merger, and give the Job reports a place that stays, or delete the merger with our OK.
+53. [WAIT] Delete `ingestion/dagster/diagnostics/instance_configmap.py` and its test. Wait: our
+    OK. The two release helpers of candidate 8 were its only callers, so nothing calls it now.
 
 ## Progress
 

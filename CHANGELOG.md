@@ -7,6 +7,11 @@
   01:01 UTC the bridge wrote the 34 delayed minutes, and its check found no gap. The audit at
   04:09 UTC found one failed Job, a health check that passed its deadline while it pulled an
   image. We saved and deleted that Job. [Record](tmp/tasks/dev/alert-audit-1219/README.md)
+- With our approval we deleted 27 files that nothing used: the two one-off Dagster release
+  helpers, which `image_pins update` replaced, 11 September containment scripts in
+  `security/operations/` that no tracked file names, the 13 files of the September 9 RF
+  attribution, and the notebook copy of `notebook-cephfs-pvc.yaml`. Git history holds them.
+  [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - The sensor history backfill and its report merger read their Postgres destination from the
   `POSTGRES_*` variables that the Job sets, through the reader of the reconciliation Job.
   Before, they read only the password and took the host, port, database, and user from option
