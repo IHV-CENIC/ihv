@@ -29,13 +29,14 @@ done.
         push part runs from 04:36 UTC on December 19, and its first run reported
         `server_replaced=0` for both shares. The watchdog alert runs from 04:52 UTC on December
         19, and its next runs passed all 27 checks. Done December 19.
-  - [WAIT] Install the `media-holds` watchdog fix on the Mac Studio. At 09:43 UTC on December
-    19 one listing of `/Volumes/ihv-cenic-nvme/IHV-UPLOAD-HOLD` stopped with an interrupted
-    system call. The check then lost the first-seen times of the 12 files there, and from 09:44
-    UTC it reported them as a new batch for six hours. The fix keeps the times of a folder that
-    a run cannot list, and it lists an interrupted folder one more time.
-    [Record](tmp/tasks/dev/alert-audit-1219/README.md#media-holds-at-0943) Wait: our approval
-    of the Mac Studio install.
+  - [x] Install the `media-holds` watchdog fix on the Mac Studio. At 09:43 UTC on December 19
+        one listing of `/Volumes/ihv-cenic-nvme/IHV-UPLOAD-HOLD` stopped with an interrupted
+        system call. The check then lost the first-seen times of the 12 files there, and from
+        09:44 UTC it reported them as a new batch for six hours. The fix keeps the times of a
+        folder that a run cannot list, and it lists an interrupted folder one more time.
+        [Record](tmp/tasks/dev/alert-audit-1219/README.md#media-holds-at-0943) We installed it
+        with our approval at 22:11 UTC on December 19, and the runs at 22:11 and 22:12 UTC
+        passed all 27 checks. Done December 19.
   - [SKIP] Find why the server lists chunk-named pieces in place of a finished upload. It
     happened with client 4.0.8 in March and July, and with client 34.0.2 in August. Blocker: no
     client sync log covers those days, and the Nextcloud client has not run on the Mac Studio
@@ -269,15 +270,17 @@ done.
   - [x] Install staggered daily base backups for alert-audit, ThingsBoard, and Map PostGIS.
         Keep the existing East S3 destinations and leave expiry off.
         [Schedules and retention](storage/README.md#postgresql-base-backups)
-  - [WAIT] Verify each first scheduled backup and measure restores from the fresh December 11
+  - [/] Verify each first scheduled backup and measure restores from the fresh December 11
     backups. Alert-audit restored backup `20261211T182656` and matched 6,857 source events. The
     first scheduled runs passed: each daily base backup of the three databases completed from
-    December 12 to December 18. [Check](tmp/tasks/dev/waits-check-1219/README.md) Wait: our
-    approval to start the ThingsBoard and Map PostGIS restores, because each one makes a
-    cluster and claims on East storage. On December 18 we deleted, with our approval, the stuck
-    alert-audit restore `ihv-alert-audit-wal-restore-1211` and the idle ThingsBoard restore
-    copy `thingsboard-wal-restore-east-1211`. Copy `ihv-alert-audit-wal-restore-1211-r2` holds
-    the verified alert-audit restore and stays.
+    December 12 to December 18. [Check](tmp/tasks/dev/waits-check-1219/README.md) With our
+    approval, the ThingsBoard and Map PostGIS restores of the December 19 scheduled backups
+    started at 22:18 UTC on December 19, as `thingsboard-wal-restore-east-1219` and
+    `map-postgis-wal-restore-east-1219` on East claims.
+    [Drills](tmp/tasks/dev/restore-drills-1219/README.md) On December 18 we deleted, with our
+    approval, the stuck alert-audit restore `ihv-alert-audit-wal-restore-1211` and the idle
+    ThingsBoard restore copy `thingsboard-wal-restore-east-1211`. Copy
+    `ihv-alert-audit-wal-restore-1211-r2` holds the verified alert-audit restore and stays.
     [Record](tmp/tasks/dev/alert-zero-1218/README.md)
   - [WAIT] Qualify a namespace-owned WAL archiver before CloudNativePG 1.31.0 removes in-tree
     `barmanObjectStore` archiving. The operator ran 1.29.2 on December 18, and its admission

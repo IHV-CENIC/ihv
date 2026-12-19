@@ -13,8 +13,12 @@
 - The `media-holds` watchdog check keeps the first-seen times of a hold folder that a run
   cannot list, and it lists a folder again after an interrupted system call. At 09:43 UTC on
   December 19 one interrupted listing made the check report 12 held chunk files as new for six
-  hours. No file moved. The Mac Studio runs the earlier code until we approve an install.
+  hours. No file moved. We installed the fix on the Mac Studio with our approval at 22:11 UTC,
+  and the next runs passed all 27 checks.
   [Record](tmp/tasks/dev/alert-audit-1219/README.md#media-holds-at-0943)
+- The Mac Studio clone `/Users/ihv/ihv` is back on `main` and matches `origin/main`. It had a
+  detached HEAD 297 commits behind. We now fast-forward it after each push.
+  [Record](tmp/tasks/dev/mac-clone-sync-1219/README.md)
 
 ## 2026-12-18
 

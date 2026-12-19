@@ -843,6 +843,11 @@ The `run-*.sh` wrappers document their `launchctl` entrypoints, env-file contrac
 modes inline. We can therefore debug LaunchAgent issues from the script headers without chasing
 the installed plist templates first.
 
+The Mac Studio clone `/Users/ihv/ihv` stays on `main`, and we run `install.sh` from it. After
+each push to `main` we fast-forward it with
+`ssh ihv-mac-studio 'cd ~/ihv && git fetch -q origin && git merge --ff-only origin/main'`. The
+agents run from their installed copies, so this update changes no running code.
+
 The nightly uploader, the `IHV-UPLOAD` bisync agent, and the media-landing agent share one
 installed `storage.scripts.locks.local_operation_lock` runtime. The nightly and bisync wrappers
 expose the installed payload root through `PYTHONPATH` and invoke that package owner directly.
