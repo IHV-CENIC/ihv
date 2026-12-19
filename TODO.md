@@ -270,18 +270,24 @@ done.
   - [x] Install staggered daily base backups for alert-audit, ThingsBoard, and Map PostGIS.
         Keep the existing East S3 destinations and leave expiry off.
         [Schedules and retention](storage/README.md#postgresql-base-backups)
-  - [/] Verify each first scheduled backup and measure restores from the fresh December 11
-    backups. Alert-audit restored backup `20261211T182656` and matched 6,857 source events. The
-    first scheduled runs passed: each daily base backup of the three databases completed from
-    December 12 to December 18. [Check](tmp/tasks/dev/waits-check-1219/README.md) With our
-    approval, the ThingsBoard and Map PostGIS restores of the December 19 scheduled backups
-    started at 22:18 UTC on December 19, as `thingsboard-wal-restore-east-1219` and
-    `map-postgis-wal-restore-east-1219` on East claims.
-    [Drills](tmp/tasks/dev/restore-drills-1219/README.md) On December 18 we deleted, with our
-    approval, the stuck alert-audit restore `ihv-alert-audit-wal-restore-1211` and the idle
-    ThingsBoard restore copy `thingsboard-wal-restore-east-1211`. Copy
-    `ihv-alert-audit-wal-restore-1211-r2` holds the verified alert-audit restore and stays.
-    [Record](tmp/tasks/dev/alert-zero-1218/README.md)
+  - [x] Verify each first scheduled backup and measure restores from fresh backups. Alert-audit
+        restored backup `20261211T182656` and matched 6,857 source events. Each daily base
+        backup of the three databases completed from December 12 to December 18.
+        [Check](tmp/tasks/dev/waits-check-1219/README.md) With our approval, the ThingsBoard
+        and Map PostGIS restores of the December 19 scheduled backups passed on the first try
+        at 22:24 UTC on December 19. Each copy was ready in 6 minutes, replayed to the end LSN
+        of its backup, and matched the system identifier and rows of its source. Copy
+        `ihv-alert-audit-wal-restore-1211-r2` holds the verified alert-audit restore and stays.
+        [Drills](tmp/tasks/dev/restore-drills-1219/README.md) Done December 19.
+  - [WAIT] Delete the hibernated drill copies `thingsboard-wal-restore-east-1219` in
+    `nrp-thingsboard` and `map-postgis-wal-restore-east-1219` in `ihv-cenic`. Their claims on
+    `rook-ceph-block-east` hold 25 and 5 GiB, and 30 and 5 GiB. We saved their specifications.
+    [Drills](tmp/tasks/dev/restore-drills-1219/README.md) Wait: our approval for each cluster.
+  - [WAIT] Choose a retention rule for the base backups and WAL of alert-audit, ThingsBoard,
+    and Map PostGIS, and then turn on expiry. Restores from fresh backups passed for all three,
+    so the rule is the last condition.
+    [Recovery target](storage/README.md#postgresql-base-backups) Wait: our decision on the
+    rule.
   - [WAIT] Qualify a namespace-owned WAL archiver before CloudNativePG 1.31.0 removes in-tree
     `barmanObjectStore` archiving. The operator ran 1.29.2 on December 18, and its admission
     warning names 1.31.0. A WAL-G Job backed up an isolated PostgreSQL fixture, streamed its

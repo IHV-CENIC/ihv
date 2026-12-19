@@ -19,6 +19,11 @@
 - The Mac Studio clone `/Users/ihv/ihv` is back on `main` and matches `origin/main`. It had a
   detached HEAD 297 commits behind. We now fast-forward it after each push.
   [Record](tmp/tasks/dev/mac-clone-sync-1219/README.md)
+- Restores of the December 19 scheduled base backups passed for ThingsBoard and Map PostGIS on
+  the first try. Each copy on East claims was ready in 6 minutes, replayed to the end LSN of
+  its backup, and matched the system identifier and rows of its source. We hibernated both
+  copies. Expiry of base backups now waits only for a retention rule.
+  [Drills](tmp/tasks/dev/restore-drills-1219/README.md)
 
 ## 2026-12-18
 
