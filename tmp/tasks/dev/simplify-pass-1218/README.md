@@ -174,8 +174,9 @@ the decision it needs.
         `require_incluster_runtime`, but `reconciliation-sources.list` does not stage it, and
         the backfill Job keeps its reports in an `emptyDir` that goes with the Pod. Stage the
         merger, and give the Job reports a place that stays, or delete the merger with our OK.
-53. [WAIT] Delete `ingestion/dagster/diagnostics/instance_configmap.py` and its test. Wait: our
-    OK. The two release helpers of candidate 8 were its only callers, so nothing calls it now.
+53. [x] Delete `ingestion/dagster/diagnostics/instance_configmap.py` and its test. We approved
+        this on December 18. The two release helpers of candidate 8 were its only callers. The
+        Dagster build of `312cda6d8` still holds it, and the next build drops it.
 
 ## Progress
 

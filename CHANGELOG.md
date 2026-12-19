@@ -2,6 +2,9 @@
 
 ## 2026-12-18
 
+- With our approval we deleted `ingestion/dagster/diagnostics/instance_configmap.py` and its
+  test. The two Dagster release helpers that we deleted earlier the same day were its only
+  callers. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - `thingsboard-timescaledb` runs with Patroni failsafe mode. With our approval
   `sensors/influxdb/runtime/timescaledb-failsafe.patch.yaml` set it at 04:23 UTC on
   December 19. The writer has one instance, so it stays primary when the NRP etcd refuses

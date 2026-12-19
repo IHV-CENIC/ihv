@@ -407,7 +407,6 @@ family is easier to follow from the notes below than from one row for each part.
 | `storage/scripts/preupload/test_preupload_reconcile_reports.py`                  | report retrieval, URI normalization, and owners                                   |
 | `storage/scripts/preupload/test_preupload_reconcile_unsorted.py`                 | processed-unsorted typed planning and execution                                   |
 | `storage/scripts/preupload/test_preupload_reconcile_sorted.py`                   | sorted-prefix local reconciliation                                                |
-| `ingestion/dagster/test_diagnostic_instance_configmap.py`                        | active instance selection                                                         |
 | `storage/scripts/preupload/test_preupload_reconcile_cli.py`                      | required report handling, defaults, and package entrypoints                       |
 | `storage/scripts/nightly_upload/test_nightly_upload_payload.py`                  | offline payload, wheel integrity, private state, and durable claims               |
 | `storage/scripts/locks/test_s3_operation_lock.py`                                | queued lease policy and direct S3 store ownership                                 |
