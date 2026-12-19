@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- The `mcp` CronJobs `ihv-mcp-restart` and `qdrant-restart` run failure runtime `9d9ef59e` from
+  22:11 UTC on December 19, so every failure-logging consumer that we own runs one build. We
+  applied only the two CronJobs, and the MCP and Qdrant Pods did not restart. The `mcp` commit
+  is `59746ef`. [Rollout](tmp/tasks/dev/simplify-pass-1218/README.md#rollout)
 - The December 19 node review kept `hcc-chase-shor-c4709` and `nrp-01.laccd.edu` on the time
   rule. The first had 14 not-Ready minutes in seven days, and the second had its last one less
   than 72 hours before. Their reviews are due on December 23 and December 20.

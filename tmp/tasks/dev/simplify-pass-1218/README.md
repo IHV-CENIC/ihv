@@ -379,7 +379,10 @@ image whose inputs changed.
   rollout needed only the init image, so we changed that field with `kubectl set image`, after
   a server dry run showed that it was the only change. The sorter Job, the scene runner Job,
   and the failure log validation Jobs take the pin at their next submission. `ihv-mcp-restart`
-  and `qdrant-restart` come from the `mcp` repository, and they stay on `0421e1c4c6b2`.
+  and `qdrant-restart` come from the `mcp` repository. On December 19 at 22:11 UTC we applied
+  only those two CronJobs on `9d9ef59e399a`, after `kubectl diff` showed only their image
+  lines, so the MCP Deployment and the Qdrant StatefulSet kept their Pods. The `mcp` commit is
+  `59746ef`.
 - The rclone, Python, and digest probes passed on `9d9ef59e399a` with every alert channel off,
   so `QUALIFIED_RUNTIME_IMAGE` in the image test names it.
   [Qualification](../failure-runtime-qualify-1219/README.md)
