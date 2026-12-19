@@ -21,14 +21,14 @@ done.
     a failed share tries again after one hour, not one day. This push code runs on the Mac
     Studio from 04:36 UTC on December 19: the install of the simplify rollout, which we
     approved, carried it. Wait: the next 403.
-  - [WAIT] Alert when a daily sync replaces a server file version that the Mac never had. The
-    push now keeps the size and time of each version that the Mac had. After a sync that
-    replaced files, it lists the held old versions and records each one that differs as
-    `server_replaced`, and the `nextcloud-push` watchdog check alerts on them. The first sync
-    after the deploy has no versions yet, so each file that it replaces alerts. The push part
-    runs from 04:36 UTC on December 19, and its first run reported `server_replaced=0` for both
-    shares. Wait: our approval for the Mac Studio deploy with
-    `storage/macos/deploy_mac_watchdog.sh`.
+  - [x] Alert when a daily sync replaces a server file version that the Mac never had. The push
+        now keeps the size and time of each version that the Mac had. After a sync that
+        replaced files, it lists the held old versions and records each one that differs as
+        `server_replaced`, and the `nextcloud-push` watchdog check alerts on them. The first
+        sync after the deploy has no versions yet, so each file that it replaces alerts. The
+        push part runs from 04:36 UTC on December 19, and its first run reported
+        `server_replaced=0` for both shares. The watchdog alert runs from 04:52 UTC on December
+        19, and its next runs passed all 27 checks. Done December 19.
   - [SKIP] Find why the server lists chunk-named pieces in place of a finished upload. It
     happened with client 4.0.8 in March and July, and with client 34.0.2 in August. Blocker: no
     client sync log covers those days, and the Nextcloud client has not run on the Mac Studio

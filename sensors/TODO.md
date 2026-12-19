@@ -27,14 +27,17 @@ in a fresh checkout.
       [Evidence](../tmp/tasks/dev/alert-audit-1216/README.md#mac-watchdog-heartbeat-gaps),
       [Deploy](../tmp/tasks/storage/watchdog-audit-agent-1216/README.md)
 
-- [WAIT] Rotate the Mac Studio watchdog logs. `chirpstack-archive-watchdog.log` was 727 MB on
-  December 16, because launchd adds one record each minute and nothing rotates it. On December
-  17 we chose a new log each month, with the old months kept compressed. Before each agent
-  module, `storage/macos/run-mac-watchdog.sh` now runs
-  `storage.scripts.mac_watchdog.log_rotation`. It moves a log that began in an earlier month to
-  `~/Library/Logs/ihv/archive/`, and a later run compresses it. The first run after the deploy
-  moves the 727 MB log. Wait: our approval of a Mac Studio deploy with
-  `storage/macos/deploy_mac_watchdog.sh`.
+- [x] Rotate the Mac Studio watchdog logs. `chirpstack-archive-watchdog.log` was 727 MB on
+      December 16, because launchd adds one record each minute and nothing rotates it. On
+      December 17 we chose a new log each month, with the old months kept compressed. Before
+      each agent module, `storage/macos/run-mac-watchdog.sh` now runs
+      `storage.scripts.mac_watchdog.log_rotation`. It moves a log that began in an earlier
+      month to `~/Library/Logs/ihv/archive/`, and a later run compresses it. The first run
+      after the deploy moves the 727 MB log. Done December 19: we approved the deploy on
+      December 18, and `storage/macos/deploy_mac_watchdog.sh` ran at 04:52 UTC. The first run
+      moved the 751 MB log to `archive/`, and the next run compressed it to
+      `chirpstack-archive-watchdog.2026-08-21_to_2026-12-19.log.gz`, 24.9 MB. The next runs
+      passed all 27 checks. [Rollout](../tmp/tasks/dev/simplify-pass-1218/README.md#rollout)
 
 - [x] Restore the daily ChirpStack service-state backup on the Mac Studio. Its run at 09:20 UTC
       on December 8 failed within 55 seconds, before the Redis upload. West S3 has no December
@@ -60,9 +63,8 @@ in a fresh checkout.
       [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md#drain-end)
 - [WAIT] Keep failed ThingsBoard rows from blocking the later rows. The replay claims the
   oldest due row of a sink first, so on December 12 the 145 failed rows took every ThingsBoard
-  claim for about 40 hours. Wait: our approval to build the replay image on the Mac Studio and
-  restart the replay service.
-  [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md#cause)
+  claim for about 40 hours. We approved the build and the replay restart on December 18. Wait:
+  the subitem. [Evidence](../tmp/tasks/sensors/chirpstack-backlog-1214/README.md#cause)
   - [x] Claim rows without an attempt before retried rows within each sink, each group in event
         order. A test on a real PostgreSQL 18 ledger shows that later untried rows get the
         claim and that retried rows fill a claim the untried rows leave open. The compose file
@@ -70,7 +72,11 @@ in a fresh checkout.
   - [WAIT] On the Mac Studio, build `ihv/chirpstack-local-archive:untried-first-20261214` from
     the runtime bundle, install the overlay with the new tag, and recreate only
     `chirpstack-local-replay`. Then check that the replay claims new ThingsBoard rows while a
-    retried row is due. Wait: our approval for this Mac Studio deploy.
+    retried row is due. Done December 19 except the check: image `8131a1288e2a` from the bundle
+    of `d1bf5b7fb`, and replay recreated at 04:55 UTC. Replay is healthy and delivers each
+    batch, and the archive writer still runs `sink-fairness-20261002` until its next recreate.
+    Wait: a retried row that is due, for the check.
+    [Rollout](../tmp/tasks/dev/simplify-pass-1218/README.md#rollout)
 - [x] Alert when LoRaWAN data stops reaching a sink, and on each failed Mac watchdog check. On
       December 12 a rule-engine Pod dropped LoRaWAN messages for 40 hours. Only the first
       deadman failure sent an alert, and we found the fault by chance. Prometheus stays the

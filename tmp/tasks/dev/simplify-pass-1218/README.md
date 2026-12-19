@@ -328,12 +328,32 @@ image whose inputs changed.
   exited 0 at 04:40 UTC. It synced the files of slices 10, 18, and 24 and a December 15 cleanup
   of `time_helpers.py`. The environment file has the same 21 keys and values, by digest, and
   the next runs passed all 5 checks. [Dry run](mac/monitor-dryrun-1218.txt)
-- Wait: the Mac watchdog. Its deploy also ships the monthly log rotation of `sensors/TODO.md`
-  and the `server_replaced` alert, which wait for our approval of
-  `storage/macos/deploy_mac_watchdog.sh`. [Dry run](mac/watchdog-dryrun.txt)
-- Wait: the ChirpStack archive image. A build on the Mac Studio also ships the replay change
-  `untried-first-20261214`, which waits for our approval to build the image and recreate
-  `chirpstack-local-replay`.
+- Mac watchdog: we approved its deploy on December 18, with the monthly log rotation and the
+  `server_replaced` alert that it also ships. `deploy_mac_watchdog.sh` exited 0 at 04:52 UTC.
+  The environment file has the same 31 keys and values, by digest, and the synced files match
+  the Mac checkout. The first run moved the 751 MB watchdog log to
+  `~/Library/Logs/ihv/archive/`, and the next run compressed it to 24.9 MB. The runs at
+  04:52:44 and 04:53:48 UTC passed all 27 checks. [Dry run](mac/watchdog-dryrun.txt)
+- ChirpStack archive image: we approved the build and the replay restart on December 18. We
+  saved the overlay and the bundle in
+  `/Users/ihv/.local/share/ihv/backups/archive-untried-first-20261218/` on the Mac and synced
+  the 19 changed bundle files from `d1bf5b7fb`. `docker build` made
+  `ihv/chirpstack-local-archive:untried-first-20261214` (`8131a1288e2a`), and its modules
+  imported with no network. We installed the overlay, which changes only the two image tags,
+  and recreated only `chirpstack-local-replay` at 04:55:09 UTC. Replay was healthy with 0
+  restarts, each batch delivered its 9 claimed rows, and `delivered` rose from 2,780,787 to
+  2,780,805. The archive writer still runs `sink-fairness-20261002`. The overlay names the new
+  tag for it too, so its next recreate moves it.
+- The replay recreate also removed a stopped container,
+  `chirpstack-docker-chirpstack-local-replay-1-rollback-timeout-20261024`, which compose
+  counted as a copy of the service. It was the October 24 rollback copy of replay, with a
+  read-only file system, `tmpfs` for `/tmp`, and no volume. So it held no data. Each earlier
+  image tag stays on the Mac for a rollback.
+- Dagster: the receipt of job 211902 names `312cda6d8` and
+  `ihv-map-dagster@sha256:8e37ce9dfc01`. `kubectl diff` showed only the three image references
+  of `dagster.yaml`, and we applied it at 04:57 UTC. Both Deployments rolled out, the Pods have
+  0 restarts, and the daemon runs its sensors with no error. The migration Job, the database
+  role Job, and the ODM resubmitter stay on the builds that we qualified them with.
 
 ## Images and Mac bundles with changed code
 

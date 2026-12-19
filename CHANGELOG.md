@@ -2,6 +2,15 @@
 
 ## 2026-12-18
 
+- With our approval the Mac Studio runs the code of the simplify pass. Media landing and the
+  Nextcloud push moved to `312cda6d8` at 04:36 UTC on December 19, the external cluster monitor
+  at 04:40 UTC, and the watchdog at 04:52 UTC. These installs also shipped held changes: the
+  rclone debug log and `server_replaced` records of the push, the `server_replaced` alert, and
+  the monthly watchdog log rotation, which moved the 751 MB log to a 24.9 MB archive. The
+  replay service runs `untried-first-20261214` from 04:55 UTC, so untried rows get claims
+  before retried rows. [Rollout](tmp/tasks/dev/simplify-pass-1218/README.md#rollout)
+- Dagster runs the build of `312cda6d8` from 04:57 UTC on December 19.
+  [Rollout](tmp/tasks/dev/simplify-pass-1218/README.md#rollout)
 - With our approval we deleted `ingestion/dagster/diagnostics/instance_configmap.py` and its
   test. The two Dagster release helpers that we deleted earlier the same day were its only
   callers. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
