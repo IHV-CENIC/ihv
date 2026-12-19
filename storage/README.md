@@ -638,8 +638,10 @@ Two more checks list small folders on every watchdog run. `media-trash` fails wh
 file sits in our user's Trash: `~/.Trash` and `.Trashes/<uid>` on each volume.
 `IHV_MEDIA_TRASH_ROOTS` overrides that list. `media-holds` fails for six hours after a file
 first appears in an `IHV-UPLOAD-HOLD` folder, so each new batch raises one alert. The held
-files stay until we decide what to do with them. `IHV_MEDIA_HOLD_ROOTS` and
-`IHV_MEDIA_HOLD_ALERT_SECONDS` set the folders and the window.
+files stay until we decide what to do with them. A hold folder that a run cannot list fails the
+check, and its files keep their first-seen times. So the next run does not report them as a new
+batch. A listing that stops with an interrupted system call is tried one more time.
+`IHV_MEDIA_HOLD_ROOTS` and `IHV_MEDIA_HOLD_ALERT_SECONDS` set the folders and the window.
 
 The processed-unsorted path keeps report interpretation separate from local mutation. The
 `preupload_reconcile_unsorted_report.py` module filters completed operations and validates

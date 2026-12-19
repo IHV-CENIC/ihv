@@ -6,6 +6,11 @@
   rule. The first had 14 not-Ready minutes in seven days, and the second had its last one less
   than 72 hours before. Their reviews are due on December 23 and December 20.
   [Review](tmp/tasks/dev/node-review-1219/README.md)
+- The `media-holds` watchdog check keeps the first-seen times of a hold folder that a run
+  cannot list, and it lists a folder again after an interrupted system call. At 09:43 UTC on
+  December 19 one interrupted listing made the check report 12 held chunk files as new for six
+  hours. No file moved. The Mac Studio runs the earlier code until we approve an install.
+  [Record](tmp/tasks/dev/alert-audit-1219/README.md#media-holds-at-0943)
 
 ## 2026-12-18
 

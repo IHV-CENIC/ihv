@@ -29,6 +29,13 @@ done.
         push part runs from 04:36 UTC on December 19, and its first run reported
         `server_replaced=0` for both shares. The watchdog alert runs from 04:52 UTC on December
         19, and its next runs passed all 27 checks. Done December 19.
+  - [WAIT] Install the `media-holds` watchdog fix on the Mac Studio. At 09:43 UTC on December
+    19 one listing of `/Volumes/ihv-cenic-nvme/IHV-UPLOAD-HOLD` stopped with an interrupted
+    system call. The check then lost the first-seen times of the 12 files there, and from 09:44
+    UTC it reported them as a new batch for six hours. The fix keeps the times of a folder that
+    a run cannot list, and it lists an interrupted folder one more time.
+    [Record](tmp/tasks/dev/alert-audit-1219/README.md#media-holds-at-0943) Wait: our approval
+    of the Mac Studio install.
   - [SKIP] Find why the server lists chunk-named pieces in place of a finished upload. It
     happened with client 4.0.8 in March and July, and with client 34.0.2 in August. Blocker: no
     client sync log covers those days, and the Nextcloud client has not run on the Mac Studio

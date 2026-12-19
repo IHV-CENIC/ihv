@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
+
 from storage.scripts.mac_watchdog import media_folder_checks
 from tests.support.mac_watchdog_test_support import watchdog_config
 
@@ -105,3 +107,51 @@ def test_missing_hold_folder_fails(tmp_path: Path) -> None:
 
     assert not result.ok
     assert "cannot list a hold folder" in result.summary
+
+
+def test_a_failed_listing_keeps_the_first_seen_record(tmp_path: Path) -> None:
+    """Keep held files out of a new batch after one run could not list their hold folder."""
+
+    config = watchdog_config(tmp_path)
+    hold = config.media_hold_roots[0]
+    held = _touch(hold / "chunks/20261215T070137Z/M3M/DJI_0001_D.MP4-chunking-1-2-0")
+    media_folder_checks.media_hold_check(config, now=NOW)
+    hold.chmod(0)
+    try:
+        blocked = media_folder_checks.media_hold_check(config, now=NOW + timedelta(days=4))
+    finally:
+        hold.chmod(0o755)
+    # On December 19 one listing failed, and the next run reported 12 held files as new.
+    listed = media_folder_checks.media_hold_check(
+        config, now=NOW + timedelta(days=4, minutes=1)
+    )
+
+    assert "cannot list a hold folder" in blocked.summary
+    assert listed.ok, listed.summary
+    assert listed.details["held_count"] == 1
+    assert str(held) not in listed.details["new_files"]
+
+
+def test_an_interrupted_listing_is_tried_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pass when the first listing of a hold folder stops with an interrupted system call."""
+
+    config = watchdog_config(tmp_path)
+    hold = config.media_hold_roots[0]
+    _touch(hold / "bisync/a/one.MP4")
+    media_folder_checks.media_hold_check(config, now=NOW)
+    walk = media_folder_checks.os.walk
+    calls: list[Path] = []
+
+    def interrupted_once(top: Path, **kwargs: object) -> object:
+        calls.append(top)
+        if len(calls) == 1:
+            raise InterruptedError(4, "Interrupted system call")
+        return walk(top, **kwargs)
+
+    monkeypatch.setattr(media_folder_checks.os, "walk", interrupted_once)
+    result = media_folder_checks.media_hold_check(config, now=NOW + timedelta(hours=7))
+
+    assert result.ok, result.summary
+    assert len(calls) == 2

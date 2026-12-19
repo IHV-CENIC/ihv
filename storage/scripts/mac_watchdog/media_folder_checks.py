@@ -61,7 +61,7 @@ def media_trash_check(config: watchdog_contracts.WatchdogConfig) -> monitor_chec
     for trash in config.media_trash_roots:
         try:
             found.extend(
-                str(path) for path in _files(trash) if path.suffix.lower() in MEDIA_EXTENSIONS
+                str(path) for path in _listed(trash) if path.suffix.lower() in MEDIA_EXTENSIONS
             )
         except FileNotFoundError:
             continue
@@ -94,7 +94,8 @@ def media_hold_check(
 
     The check records when it first saw each held file. It fails while any held file was
     first seen less than ``media_hold_alert_seconds`` ago, so each new batch raises one alert
-    and then passes. The files stay held until we decide what to do with them.
+    and then passes. The files stay held until we decide what to do with them. A hold folder
+    that the run cannot list fails the check and keeps its earlier first-seen times.
 
     Args:
         config: Hold folders, the first-seen state file, and the alert window.
@@ -107,13 +108,22 @@ def media_hold_check(
     observed_at = now or datetime.now(timezone.utc)
     held: list[str] = []
     problems: list[str] = []
+    unlisted: list[Path] = []
     for hold in config.media_hold_roots:
         try:
-            held.extend(str(path) for path in _files(hold))
+            held.extend(str(path) for path in _listed(hold))
         except OSError as exc:
             problems.append(f"{hold}: {exc.strerror or exc}")
+            unlisted.append(hold)
     previous = load_json_object_or_empty(config.media_hold_state_file).get("first_seen") or {}
     first_seen = {path: str(previous.get(path) or observed_at.isoformat()) for path in held}
+    # Keep the record of a folder that this run could not list. Without it, the next run
+    # that lists the folder reports every file there as new.
+    first_seen.update(
+        (path, str(seen))
+        for path, seen in previous.items()
+        if any(Path(path).is_relative_to(hold) for hold in unlisted)
+    )
     if first_seen != previous:
         write_json_object_atomically(
             config.media_hold_state_file,
@@ -145,6 +155,18 @@ def media_hold_check(
             "problems": problems,
         },
     )
+
+
+def _listed(root: Path) -> list[Path]:
+    """Return every file below one folder, and list it again after an interrupted call.
+
+    On December 19 one listing of the Mac Studio hold folder stopped with ``EINTR``.
+    """
+
+    try:
+        return list(_files(root))
+    except InterruptedError:
+        return list(_files(root))
 
 
 def _files(root: Path) -> Iterator[Path]:
