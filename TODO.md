@@ -279,15 +279,15 @@ done.
         of its backup, and matched the system identifier and rows of its source. Copy
         `ihv-alert-audit-wal-restore-1211-r2` holds the verified alert-audit restore and stays.
         [Drills](tmp/tasks/dev/restore-drills-1219/README.md) Done December 19.
-  - [WAIT] Delete the hibernated drill copies `thingsboard-wal-restore-east-1219` in
-    `nrp-thingsboard` and `map-postgis-wal-restore-east-1219` in `ihv-cenic`. Their claims on
-    `rook-ceph-block-east` hold 25 and 5 GiB, and 30 and 5 GiB. We saved their specifications.
-    [Drills](tmp/tasks/dev/restore-drills-1219/README.md) Wait: our approval for each cluster.
-  - [WAIT] Choose a retention rule for the base backups and WAL of alert-audit, ThingsBoard,
-    and Map PostGIS, and then turn on expiry. Restores from fresh backups passed for all three,
-    so the rule is the last condition.
-    [Recovery target](storage/README.md#postgresql-base-backups) Wait: our decision on the
-    rule.
+  - [x] Delete the hibernated drill copies `thingsboard-wal-restore-east-1219` in
+        `nrp-thingsboard` and `map-postgis-wal-restore-east-1219` in `ihv-cenic`, with their
+        claims of 25 and 5 GiB, and 30 and 5 GiB, on `rook-ceph-block-east`. We saved their
+        specifications and deleted both with our approval at 22:36 UTC on December 19. No claim
+        remains. [Drills](tmp/tasks/dev/restore-drills-1219/README.md#delete) Done December 19.
+  - [x] Choose a retention rule for the base backups and WAL of alert-audit, ThingsBoard, and
+        Map PostGIS. On December 19 we chose to keep them indefinitely, so expiry stays off and
+        no cluster sets `retentionPolicy`.
+        [Retention](storage/README.md#postgresql-base-backups) Done December 19.
   - [WAIT] Qualify a namespace-owned WAL archiver before CloudNativePG 1.31.0 removes in-tree
     `barmanObjectStore` archiving. The operator ran 1.29.2 on December 18, and its admission
     warning names 1.31.0. A WAL-G Job backed up an isolated PostgreSQL fixture, streamed its

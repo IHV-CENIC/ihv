@@ -22,8 +22,12 @@
 - Restores of the December 19 scheduled base backups passed for ThingsBoard and Map PostGIS on
   the first try. Each copy on East claims was ready in 6 minutes, replayed to the end LSN of
   its backup, and matched the system identifier and rows of its source. We hibernated both
-  copies. Expiry of base backups now waits only for a retention rule.
+  copies. We deleted both copies and their claims with our approval at 22:36 UTC. We keep every
+  base backup and WAL segment indefinitely, so expiry stays off.
   [Drills](tmp/tasks/dev/restore-drills-1219/README.md)
+- The storage guide, the ThingsBoard native README, and the Map PostGIS replication guide now
+  say that CloudNativePG 1.31.0 removes in-tree archiving, as the admission warning of the
+  1.29.2 operator says. They named version 1.32.
 
 ## 2026-12-18
 

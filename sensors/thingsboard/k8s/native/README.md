@@ -163,10 +163,10 @@ ready, the primary takes it. The manifest sets no `retentionPolicy`, so CloudNat
 no archived object. Each deletion needs our approval.
 
 See the [daily base backup schedule](../../../../storage/README.md#postgresql-base-backups),
-the recovery window, and the plan for a namespace-owned archive writer. CloudNativePG 1.32
-removes in-tree archiving. If CloudNativePG stops reading the in-tree settings, its archive
-command does nothing and reports success, as it did before the manifest had a `backup` section.
-The failure alert cannot see that case. The CronJob
+the retention rule, and the plan for a namespace-owned archive writer. The admission warning of
+CloudNativePG 1.29.2 says that version 1.31.0 removes in-tree archiving. If CloudNativePG stops
+reading the in-tree settings, its archive command does nothing and reports success, as it did
+before the manifest had a `backup` section. The failure alert cannot see that case. The CronJob
 [`ihv-wal-archive-receipt-check`](../../../../storage/k8s/wal-archive-receipt-check.yaml) sees
 it. Every 15 minutes it compares the newest object in the archive path with the last archive
 time of the primary. A failed run pages.

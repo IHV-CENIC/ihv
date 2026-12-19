@@ -130,10 +130,10 @@ On December 7 a drill cluster in East recovered from the first base backup, `202
 Its rows matched West in each compared table. The only difference was skipped Dagster sensor
 ticks, which West deleted at their age limit of 7 days after the drill's recovery point.
 
-CloudNativePG 1.31 keeps in-tree archiving. Version 1.32 removes it. Qualify the namespace
-replacement before an upgrade to 1.32. Without a `backup` section, the archive command succeeds
-and stores nothing. `IHVMapPostgresWALArchiveFailing` cannot see that case, because each
-attempt succeeds. The CronJob
+The admission warning of CloudNativePG 1.29.2 says that version 1.31.0 removes in-tree
+archiving. Qualify the namespace replacement before an upgrade to 1.31.0. Without a `backup`
+section, the archive command succeeds and stores nothing. `IHVMapPostgresWALArchiveFailing`
+cannot see that case, because each attempt succeeds. The CronJob
 [`ihv-wal-archive-receipt-check`](k8s/wal-archive-receipt-check.yaml) sees it, because it
 compares the newest object in the archive path with the last archive time of the primary. The
 metric `cnpg_collector_pg_wal_archive_status` with `value="ready"` counts the WAL files that
