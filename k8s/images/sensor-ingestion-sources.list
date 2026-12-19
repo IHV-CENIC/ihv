@@ -10,4 +10,5 @@ k8s/runtime/incluster_runtime.py
 sensors/influxdb/query_transport.py
 sensors/influxdb/sensor_notebook.py
 sensors/influxdb/sensor_notebook_sources.py
+sensors/reconciliation/sensor_store/connections.py
 sensors/transport/http_transport.py

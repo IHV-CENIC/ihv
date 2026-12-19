@@ -321,7 +321,7 @@ two warnings come from a Splat test, and this pass leaves Splat alone. Candidate
 | 20    | ChirpStack archive image, Mac archive bundle        | Both stage `common/io/private_files.py`.                                                     |
 | 22    | `cvat-semantic-launcher`                            | `storage.py` owns the optional record read and the checked upload.                           |
 | 24    | Mac `media-landing`, `nextcloud-push`, and watchdog | Both agents stage `run_state.py`. All three read state through `load_json_object_or_empty`.  |
-| 26    | `sensor-reconciliation`                             | The backfill commands and the reconciliation Job read `POSTGRES_*` through one reader.       |
+| 26    | `sensor-reconciliation`, `sensor`                   | The backfill commands and the reconciliation Job read `POSTGRES_*` through one reader.       |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -669,6 +669,12 @@ two warnings come from a Splat test, and this pass leaves Splat alone. Candidate
   destination of each command. Four probes each failed a test: a reader that ignores
   `POSTGRES_DB`, a default user, and each command with its old defaults. The focused tests went
   from 225 to 231. The `sensor-reconciliation` image takes the change at its next build.
+
+  The focused run left out `tests/dev`, so the slice went to `main` with a gap in the sensor
+  ingestion image. That image stages all of `ingestion/sensors/` and imports `backfill_influx`
+  at build time, but it did not stage `connections.py`. The full suite found the gap in the
+  source list test before any build. A fix commit adds `connections.py` to the list and to the
+  Dockerfile. A copy of only the staged files imported the API, the backfill, and the merger.
 
   `merge_backfill_reports.py` refuses to run outside the cluster, but the image source list
   does not stage it, and the Job writes its reports to an `emptyDir`. Candidate 52 records
