@@ -82,9 +82,9 @@ done.
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx
   response. The hub restarts at 03:00 UTC on odd days and loses its log, so read the log before
-  each restart. At 10:10 UTC on December 18 the log since 05:55 UTC on December 17 had 170
+  each restart. At 02:45 UTC on December 19 the log since 05:55 UTC on December 17 had 269
   culler polls with HTTP 200 and no user server. Next: read the log at 02:45 UTC on
-  December 19. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md) and
+  December 21. [Culler role](tmp/tasks/dev/jhub-culler-role-1203/README.md) and
   [checks](tmp/tasks/dev/waits-check-1218/README.md#jupyterhub-culler) Wait: a user server that
   stays idle for one hour.
 
