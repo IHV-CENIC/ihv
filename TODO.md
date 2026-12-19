@@ -270,12 +270,15 @@ done.
         Keep the existing East S3 destinations and leave expiry off.
         [Schedules and retention](storage/README.md#postgresql-base-backups)
   - [WAIT] Verify each first scheduled backup and measure restores from the fresh December 11
-    backups. Alert-audit restored backup `20261211T182656` and matched 6,857 source events.
-    Wait: the first scheduled runs and the fresh ThingsBoard and Map PostGIS restores. On
-    December 18 we deleted, with our approval, the stuck alert-audit restore
-    `ihv-alert-audit-wal-restore-1211` and the idle ThingsBoard restore copy
-    `thingsboard-wal-restore-east-1211`. Copy `ihv-alert-audit-wal-restore-1211-r2` holds the
-    verified alert-audit restore and stays. [Record](tmp/tasks/dev/alert-zero-1218/README.md)
+    backups. Alert-audit restored backup `20261211T182656` and matched 6,857 source events. The
+    first scheduled runs passed: each daily base backup of the three databases completed from
+    December 12 to December 18. [Check](tmp/tasks/dev/waits-check-1219/README.md) Wait: our
+    approval to start the ThingsBoard and Map PostGIS restores, because each one makes a
+    cluster and claims on East storage. On December 18 we deleted, with our approval, the stuck
+    alert-audit restore `ihv-alert-audit-wal-restore-1211` and the idle ThingsBoard restore
+    copy `thingsboard-wal-restore-east-1211`. Copy `ihv-alert-audit-wal-restore-1211-r2` holds
+    the verified alert-audit restore and stays.
+    [Record](tmp/tasks/dev/alert-zero-1218/README.md)
   - [WAIT] Qualify a namespace-owned WAL archiver before CloudNativePG 1.31.0 removes in-tree
     `barmanObjectStore` archiving. The operator ran 1.29.2 on December 18, and its admission
     warning names 1.31.0. A WAL-G Job backed up an isolated PostgreSQL fixture, streamed its
