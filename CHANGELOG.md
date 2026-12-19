@@ -2,6 +2,11 @@
 
 ## 2026-12-18
 
+- The sensor history backfill and its report merger read their Postgres destination from the
+  `POSTGRES_*` variables that the Job sets, through the reader of the reconciliation Job.
+  Before, they read only the password and took the host, port, database, and user from option
+  defaults, so the Job's other four variables had no effect. The five `--postgres-*` options
+  are gone. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - The TimescaleDB Pod is Guaranteed at one CPU again. The sidecar fix of the afternoon gave the
   probe a request below its limit, which made the 16 GiB database Pod Burstable with a high OOM
   score, and raised the Pod to 1.1 CPU, so `IHVPodCPUUnderutilized` fired. With our approval

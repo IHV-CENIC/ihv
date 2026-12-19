@@ -2,7 +2,9 @@
 
 The reconciliation Job and the sensor diagnostics share these openers. Both database
 connections identify themselves as ``ihv-sensor-store-reconciliation`` and stop a
-connection attempt after 20 seconds.
+connection attempt after 20 seconds. The history backfill commands read the map store
+settings through :func:`map_postgres_settings`, so every command in the sensor image reads
+the same ``POSTGRES_*`` variables.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from typing import Any
 import psycopg2
 
 from common.config.environment import required_raw_env
+from common.postgres.runtime import PostgresSettings
 
 
 def secret_value(name: str) -> str:
@@ -71,6 +74,31 @@ def connect_thingsboard() -> Any:
     return connection
 
 
+def map_postgres_settings() -> PostgresSettings:
+    """Read the map PostgreSQL settings from the ``POSTGRES_*`` environment.
+
+    Our Jobs set ``POSTGRES_DB``, ``POSTGRES_USER``, and ``POSTGRES_PASSWORD`` from the
+    ``map-postgis-credentials`` Secret. An unset host, port, or database selects the map
+    writer Service, port 5432, and ``ihv-cenic``.
+
+    Returns:
+        The connection settings.
+
+    Raises:
+        ValueError: If ``POSTGRES_USER`` is unset, ``POSTGRES_PORT`` is not an integer, or
+            no password is set.
+        OSError: If ``POSTGRES_PASSWORD_FILE`` names a file that cannot be read.
+    """
+
+    return PostgresSettings(
+        host=os.getenv("POSTGRES_HOST", "map-postgis.ihv-cenic.svc.cluster.local"),
+        port=int(os.getenv("POSTGRES_PORT", "5432")),
+        database=os.getenv("POSTGRES_DB", "ihv-cenic"),
+        user=required_raw_env("POSTGRES_USER"),
+        password=secret_value("POSTGRES_PASSWORD"),
+    )
+
+
 def connect_map_postgres(*, readonly: bool) -> Any:
     """Open the map PostgreSQL sensor store, read-only unless the run will mutate.
 
@@ -84,19 +112,17 @@ def connect_map_postgres(*, readonly: bool) -> Any:
         The open connection.
 
     Raises:
-        ValueError: If ``POSTGRES_USER`` is unset or no password is set.
+        ValueError: If :func:`map_postgres_settings` rejects the environment.
         psycopg2.OperationalError: If the database refuses or cannot take the connection.
     """
 
+    settings = map_postgres_settings()
     connection = psycopg2.connect(
-        host=os.getenv(
-            "POSTGRES_HOST",
-            "map-postgis.ihv-cenic.svc.cluster.local",
-        ),
-        port=int(os.getenv("POSTGRES_PORT", "5432")),
-        dbname=os.getenv("POSTGRES_DB", "ihv-cenic"),
-        user=required_raw_env("POSTGRES_USER"),
-        password=secret_value("POSTGRES_PASSWORD"),
+        host=settings.host,
+        port=settings.port,
+        dbname=settings.database,
+        user=settings.user,
+        password=settings.password,
         connect_timeout=20,
         application_name="ihv-sensor-store-reconciliation",
     )
@@ -104,4 +130,9 @@ def connect_map_postgres(*, readonly: bool) -> Any:
     return connection
 
 
-__all__ = ["connect_map_postgres", "connect_thingsboard", "secret_value"]
+__all__ = [
+    "connect_map_postgres",
+    "connect_thingsboard",
+    "map_postgres_settings",
+    "secret_value",
+]

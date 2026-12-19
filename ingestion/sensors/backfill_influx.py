@@ -21,7 +21,6 @@ from sensors.influxdb.sensor_notebook import (
     DEFAULT_ORG,
     DEFAULT_URL,
 )
-from common.postgres.runtime import PostgresSettings
 from ingestion.sensors import backfill_reports
 from ingestion.sensors.backfill_windows import (
     InfluxWindowSource,
@@ -29,6 +28,7 @@ from ingestion.sensors.backfill_windows import (
 )
 from ingestion.sensors.repository import SensorRepository
 from k8s.runtime.incluster_runtime import require_incluster_runtime
+from sensors.reconciliation.sensor_store.connections import map_postgres_settings
 from common.io.json_helpers import emit_json_report
 from common.values.time_helpers import (
     format_aware_rfc3339,
@@ -63,7 +63,7 @@ def main() -> int:
             refresh_existing=args.refresh_existing,
         )
         if args.apply:
-            repository = _open_repository(args)
+            repository = _open_repository()
 
         total = 0
         payload_uplinks = 0
@@ -140,14 +140,6 @@ def _parse_args() -> argparse.Namespace:
         "--device",
         help="Refresh only this exact Influx device name",
     )
-    parser.add_argument(
-        "--postgres-host",
-        default="map-postgis.ihv-cenic.svc.cluster.local",
-    )
-    parser.add_argument("--postgres-port", type=int, default=5432)
-    parser.add_argument("--postgres-db", default="ihv-cenic")
-    parser.add_argument("--postgres-user", default="ihv-cenic")
-    parser.add_argument("--postgres-password-env", default="POSTGRES_PASSWORD")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument(
         "--refresh-existing",
@@ -187,30 +179,21 @@ def _validated_range(args: argparse.Namespace) -> tuple[datetime, datetime]:
     return start, end
 
 
-def _open_repository(args: argparse.Namespace) -> SensorRepository:
+def _open_repository() -> SensorRepository:
     """Open and check the existing destination schema for an applied run.
 
-    Args:
-        args: Parsed command options carrying the Postgres destination.
+    The destination comes from the ``POSTGRES_*`` environment through
+    :func:`map_postgres_settings`.
 
     Returns:
         A schema-checked repository the caller must close.
 
     Raises:
-        ValueError: If the configured password environment variable is empty.
+        ValueError: If the ``POSTGRES_*`` environment gives no user or no password.
     """
 
-    password = os.getenv(args.postgres_password_env, "")
-    if not password:
-        raise ValueError(f"{args.postgres_password_env} is required with --apply")
     repository = SensorRepository.from_settings(
-        PostgresSettings(
-            host=args.postgres_host,
-            port=args.postgres_port,
-            database=args.postgres_db,
-            user=args.postgres_user,
-            password=password,
-        ),
+        map_postgres_settings(),
         connect_timeout_seconds=5,
         statement_timeout_ms=10_000,
         lock_timeout_ms=5_000,

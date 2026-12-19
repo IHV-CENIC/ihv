@@ -146,13 +146,9 @@ the decision it needs.
         optional JSON object, and two upload and then check the size.
 41. [x] (slice 23) The Apogee UV device lookup. Two modules page through every device, although
         `thingsboard_reference_device.find_device` reads one name.
-42. [WAIT] The `--postgres-*` options of the two sensor backfill commands. Wait: our choice.
-    The only Job that runs `backfill_influx` sets `POSTGRES_HOST`, `POSTGRES_PORT`,
-    `POSTGRES_DB`, and `POSTGRES_USER`, but both commands read only `POSTGRES_PASSWORD` and
-    take the other four values from option defaults. `connect_map_postgres` in the same image
-    reads all five variables. Option A: the commands read the variables as
-    `connect_map_postgres` does, and the options go. Option B: one owner for the five options,
-    as in slice 14, with no change in behavior.
+42. [x] (slice 26) The `--postgres-*` options of the two sensor backfill commands. We chose
+        option A on December 18: the commands read the `POSTGRES_*` variables, and the options
+        go.
 43. [x] (slice 25) The JSON reads and writes of `sensors/reporting/` through the shared owners.
 44. [ ] Four recovery scripts write their report without `write_recovery_report`.
 45. [ ] Private UTC-now stamps in three sensor modules.
@@ -166,6 +162,10 @@ the decision it needs.
 50. [SKIP] One dotenv parser. Blocker: a strict parser can break the ChirpStack commands that
     read the shared `.env`.
 51. [SKIP] One option set for the Milesight capture commands. Blocker: about four lines each.
+52. [ ] The backfill report merger cannot run where it must run. It calls
+        `require_incluster_runtime`, but `reconciliation-sources.list` does not stage it, and
+        the backfill Job keeps its reports in an `emptyDir` that goes with the Pod. Stage the
+        merger, and give the Job reports a place that stays, or delete the merger with our OK.
 
 ## Progress
 
@@ -314,6 +314,7 @@ two warnings come from a Splat test, and this pass leaves Splat alone. Candidate
 | 20    | ChirpStack archive image, Mac archive bundle        | Both stage `common/io/private_files.py`.                                                     |
 | 22    | `cvat-semantic-launcher`                            | `storage.py` owns the optional record read and the checked upload.                           |
 | 24    | Mac `media-landing`, `nextcloud-push`, and watchdog | Both agents stage `run_state.py`. All three read state through `load_json_object_or_empty`.  |
+| 26    | `sensor-reconciliation`                             | The backfill commands and the reconciliation Job read `POSTGRES_*` through one reader.       |
 
 - Slice 8: `cluster_node_exclusions.py` checked a hostname with its own pattern in the registry
   load and in Job placement, although `_HOST` holds that pattern. The profile name check also
@@ -646,3 +647,22 @@ two warnings come from a Splat test, and this pass leaves Splat alone. Candidate
   only on the Mac, so no image needs a build.
 
   This is the last slice of the pass. Candidates 44, 45, and 46 stay open for the next pass.
+
+- Slice 26: after the pass, we chose option A for candidate 42. The history backfill Job sets
+  `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`,
+  but `backfill_influx` and `merge_backfill_reports` read only the password and took the other
+  four values from option defaults. With those defaults, the Job connected as user `ihv-cenic`
+  to database `ihv-cenic`, whatever the Secret held. `map_postgres_settings` in
+  `sensors/reconciliation/sensor_store/connections.py` now reads the five variables with the
+  defaults of `connect_map_postgres`, which uses it too. Both commands lose their five
+  `--postgres-*` options. A user is now required, and the password can also come from
+  `POSTGRES_PASSWORD_FILE`. A dry run still needs no database.
+
+  6 new tests cover the Job variables, the defaults, a missing user or password, and the
+  destination of each command. Four probes each failed a test: a reader that ignores
+  `POSTGRES_DB`, a default user, and each command with its old defaults. The focused tests went
+  from 225 to 231. The `sensor-reconciliation` image takes the change at its next build.
+
+  `merge_backfill_reports.py` refuses to run outside the cluster, but the image source list
+  does not stage it, and the Job writes its reports to an `emptyDir`. Candidate 52 records
+  this.

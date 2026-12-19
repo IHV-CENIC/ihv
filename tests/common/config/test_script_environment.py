@@ -202,7 +202,7 @@ def test_exact_environment_consumers_use_the_shared_owner() -> None:
         Path("sensors/replay/fleet/backfill_thingsboard.py"),
         Path("sensors/replay/dragino_numeric/rebuild_history.py"),
         Path("sensors/replay/primary_device_window.py"),
-        Path("ingestion/sensors/merge_backfill_reports.py"),
+        Path("sensors/reconciliation/sensor_store/connections.py"),
     )
     for path in consumers:
         source = path.read_text(encoding="utf-8")

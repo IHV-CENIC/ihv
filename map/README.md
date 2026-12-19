@@ -380,6 +380,11 @@ was replayed into Influx and identity-verified before this export. Repeating any
 window is safe. The command reuses a non-empty window only after an independent Influx identity
 count exactly matches Postgres.
 
+The backfill and the merger read their Postgres destination from the `POSTGRES_HOST`,
+`POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` variables, as the
+reconciliation Job does. The Job sets the database, user, and password from the
+`map-postgis-credentials` Secret. They have no `--postgres-*` options.
+
 The sensor image includes the exact Influx transport for this CLI, notebook runtime and
 source-contract dependencies, and report helpers. Thus, large recovery ranges run beside their
 cluster services.
