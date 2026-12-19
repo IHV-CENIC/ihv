@@ -28,6 +28,11 @@
 - The storage guide, the ThingsBoard native README, and the Map PostGIS replication guide now
   say that CloudNativePG 1.31.0 removes in-tree archiving, as the admission warning of the
   1.29.2 operator says. They named version 1.32.
+- We deleted the unusable ThingsBoard base backup `20261207T173712` with our approval: its 2 S3
+  objects and its Backup resource. It began in WAL segment `B7`, which the archive never had,
+  and no instance or mirror still held it. The oldest backup is now `20261207T183640`, so the
+  earliest restore point is 19:15:08 UTC on December 7.
+  [Delete](tmp/tasks/dev/delete-backup1-1219/README.md)
 
 ## 2026-12-18
 

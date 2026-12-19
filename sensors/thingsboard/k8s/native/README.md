@@ -187,11 +187,11 @@ do these steps:
    archived segment or a later one.
 
 On December 7, 2026 the first base backup `20261207T173712` started one segment before the
-first archived segment. No recovery can use it. The second base backup `20261207T183640` ended
-at 19:15:08 UTC. On that day a drill cluster in East recovered from it, and its rows matched
-the West rows up to the last segment that it replayed. A recovery target must be after that
-time. CloudNativePG uses the newest backup that ended before the target, so an earlier target
-selects the first backup.
+first archived segment. No recovery can use it, and we deleted it on December 19, 2026. The
+second base backup `20261207T183640` ended at 19:15:08 UTC. On that day a drill cluster in East
+recovered from it, and its rows matched the West rows up to the last segment that it replayed.
+A recovery target must be after that time. An earlier target finds no base backup that ended
+before it, so the recovery stops.
 
 `IHVThingsBoardWALArchiveFailing` pages when the newest archive attempt on the primary failed
 and the primary archived no segment for ten minutes. While archiving fails, WAL stays on its 10
