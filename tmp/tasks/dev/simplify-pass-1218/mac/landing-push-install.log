@@ -1,0 +1,24 @@
+checkout: e53872760 -> 312cda6d8
+agents idle at 04:36:51Z
+Existing env file found: /Users/ihv/.config/ihv/upload.env (not modified)
+Installed plist: /Users/ihv/Library/LaunchAgents/com.ihv.media-landing.plist
+Loaded agent: com.ihv.media-landing
+
+Installation complete.
+
+Existing configuration retained:
+    /Users/ihv/.config/ihv/upload.env
+
+The selected agents were reinstalled with that configuration. No fresh-setup steps are needed.
+media-landing install rc=0
+Existing env file found: /Users/ihv/.config/ihv/upload.env (not modified)
+Installed plist: /Users/ihv/Library/LaunchAgents/com.ihv.nextcloud-push.plist
+Loaded agent: com.ihv.nextcloud-push
+
+Installation complete.
+
+Existing configuration retained:
+    /Users/ihv/.config/ihv/upload.env
+
+The selected agents were reinstalled with that configuration. No fresh-setup steps are needed.
+nextcloud-push install rc=0

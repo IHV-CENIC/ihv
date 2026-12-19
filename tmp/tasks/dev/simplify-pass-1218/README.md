@@ -305,6 +305,35 @@ suite passed with 9141 tests and 9 skips, and `make test-dagster` passed with 32
 two warnings come from a Splat test, and this pass leaves Splat alone. Candidates 44, 45, and
 46 stay open for the next pass. The `[WAIT]` candidates need our decision.
 
+## Rollout
+
+On December 18 we approved the builds and installs in the table below. Commit `312cda6d8` went
+to `main` without `ci.skip` at 04:34 UTC on December 19, and pipeline 98822 builds each catalog
+image whose inputs changed.
+
+- Mac media landing and Nextcloud push: at 04:36 UTC on December 19 the Mac checkout moved from
+  `e53872760` to `312cda6d8`, and `storage/macos/install.sh --only-media-landing` and
+  `--only-nextcloud-push` exited 0. Both agents were idle. Before the install we saved the
+  payload, both plists, and the venv package list in
+  `/Users/ihv/.local/share/ihv/backups/reinstall-20261218-landing-push/` on the Mac. After it,
+  the 43 files of the landing, push, and nightly payloads match the checkout, both plists are
+  unchanged, and 29 payload modules import. The first landing run at 04:41:51 UTC and the first
+  push run at 04:46:52 UTC wrote `ok`. [Install log](mac/landing-push-install.log)
+- The push code on the Mac dated from December 14. So the install also shipped two changes that
+  waited for our approval: the debug log of each failed rclone command with a retry after one
+  hour, and the `server_replaced` records. The push run at 04:46:52 UTC reported
+  `server_replaced=0` for both shares. The two `TODO.md` items now record this.
+- Mac external cluster monitor (the Mac alert bundle): `deploy_external_cluster_monitor.sh`
+  exited 0 at 04:40 UTC. It synced the files of slices 10, 18, and 24 and a December 15 cleanup
+  of `time_helpers.py`. The environment file has the same 21 keys and values, by digest, and
+  the next runs passed all 5 checks. [Dry run](mac/monitor-dryrun-1218.txt)
+- Wait: the Mac watchdog. Its deploy also ships the monthly log rotation of `sensors/TODO.md`
+  and the `server_replaced` alert, which wait for our approval of
+  `storage/macos/deploy_mac_watchdog.sh`. [Dry run](mac/watchdog-dryrun.txt)
+- Wait: the ChirpStack archive image. A build on the Mac Studio also ships the replay change
+  `untried-first-20261214`, which waits for our approval to build the image and recreate
+  `chirpstack-local-replay`.
+
 ## Images and Mac bundles with changed code
 
 | Slice | Image or bundle                                     | Change                                                                                       |
