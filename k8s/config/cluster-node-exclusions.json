@@ -111,7 +111,8 @@
       "k8s-chase-ci-07.calit2.optiputer.net",
       "ucm-fiona01.ucmerced.edu",
       "k8s-haosu-03.sdsc.optiputer.net",
-      "prp-gpu-2.t2.ucsd.edu"
+      "prp-gpu-2.t2.ucsd.edu",
+      "patternlab.calit2.optiputer.net"
     ],
     "cvat-tls-cephfs-health": [
       "prp-gpu-2.t2.ucsd.edu",
@@ -192,7 +193,8 @@
       "prp-gpu-2.t2.ucsd.edu",
       "k8s-haosu-03.sdsc.optiputer.net",
       "k8s-haosu-11.sdsc.optiputer.net",
-      "k8s-haosu-23.sdsc.optiputer.net"
+      "k8s-haosu-23.sdsc.optiputer.net",
+      "patternlab.calit2.optiputer.net"
     ],
     "purpleair": [
       "pas.hart2.net.internet2.edu",
@@ -888,7 +890,7 @@
       "review_due": "2026-12-20"
     },
     "patternlab.calit2.optiputer.net": {
-      "reason": "The September 28 containerd start errors also stopped the reference ingest Job on this node. On December 3 native copies of both archive dead-man Jobs and an alert email start copy passed, which removed the archive-deadman and email-bridge holds. The reference ingest workload belongs to the MCP repository and has no probe here, so its hold stays.",
+      "reason": "The September 28 containerd start errors also stopped the reference ingest Job on this node, and the reference ingest hold stays because that workload has no probe here. From 22:45 UTC on December 19 the node could not pull the 17 MiB failure runtime image `9d9ef59e` from the NRP GitLab registry. Two archive dead-man Jobs and one CVAT autoscaler Job failed at their deadlines, and pinned probes of both at 23:05 UTC failed the same pull after 10 minutes. A release needs passing probes of both profiles.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-28-patternlab-start-errors.md",
         "mcp/k8s/reference-ingest-cronjob.yaml",
@@ -900,10 +902,11 @@
         "tmp/tasks/k8s/monitoring/evidence/2026-10-12-alert-node-review.json",
         "k8s/monitoring/incidents/2026-11-17-node-review.md",
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-patternlab.calit2.optiputer.net.json",
-        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md"
+        "tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md",
+        "tmp/tasks/dev/alert-audit-1219/README.md"
       ],
-      "last_reviewed": "2026-12-03",
-      "review_due": "2027-01-02"
+      "last_reviewed": "2026-12-19",
+      "review_due": "2026-12-26"
     },
     "bw6600-01.ts.fresnostate.edu": {
       "reason": "Retain after December 15 review. The node carried a reservation taint. No IHV workload can be scheduled there for a probe.",

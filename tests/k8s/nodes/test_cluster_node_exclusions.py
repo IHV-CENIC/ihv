@@ -108,10 +108,31 @@ def test_december_3_probe_releases_keep_unprobed_holds():
         assert node not in bridge
 
     patternlab = "patternlab.calit2.optiputer.net"
-    assert _node_profiles(data, patternlab) == {"reference-ingest"}
+    assert "reference-ingest" in _node_profiles(data, patternlab)
     assert patternlab not in bridge
     prp_gpu_2 = _node_profiles(data, "prp-gpu-2.t2.ucsd.edu")
     assert {"cvat-tls-cephfs-health", "thingsboard-kafka", "core-services"} <= prp_gpu_2
+
+
+def test_december_19_image_pull_faults_hold_patternlab_again():
+    """Hold patternlab from the deadman and autoscaler Jobs after its December 19 pull faults.
+
+    The December 3 probe released it from the deadman Jobs. On December 19 it could not pull
+    the failure runtime image, so two deadman Jobs, one autoscaler Job, and pinned probes of
+    both failed at their deadlines. The email bridge stays free of a patternlab hold.
+    """
+    data = load_manifest(MANIFEST)
+    node = "patternlab.calit2.optiputer.net"
+    held = {"archive-deadman", "cvat-autoscaler", "reference-ingest"}
+    assert held <= _node_profiles(data, node)
+    assert "tmp/tasks/dev/alert-audit-1219/README.md" in data["nodes"][node]["evidence"]
+    for path in (
+        "k8s/monitoring/chirpstack-archive-deadman.yaml",
+        "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
+        "vision/k8s/cvat-import-worker-autoscaler.yaml",
+    ):
+        assert node in (ROOT / path).read_text()
+    assert node not in (ROOT / "k8s/monitoring/prometheus-email-bridge.yaml").read_text()
 
 
 def test_december_17_deadman_faults_hold_prp_gpu_2_again():

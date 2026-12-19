@@ -120,7 +120,7 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 20, 22, 23, and 25 reviews in the subtasks.
+  Wait: the December 20, 22, 23, 25, and 26 reviews in the subtasks.
   - [WAIT] Recheck `hcc-chase-shor-c4709`. On December 19 it had 14 not-Ready minutes in seven
     days, the last at 14:19 UTC on December 18.
     [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: December 23, when the
@@ -131,6 +131,12 @@ done.
     the last at 14:06 UTC on December 17.
     [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: 14:06 UTC on December
     20, 72 hours after that minute.
+  - [WAIT] Recheck `patternlab.calit2.optiputer.net` with pinned probes of the archive dead-man
+    and CVAT autoscaler. From 22:45 UTC on December 19 it could not pull the 17 MiB failure
+    runtime image, and probes of both failed the same pull after 10 minutes. Its record moved
+    from January 2 to December 26.
+    [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-2300) Wait: its review date,
+    December 26.
   - [WAIT] Review the 22 other rules kept on December 15. Wait: their review date, December 22.
   - [WAIT] Review the 11 records kept on December 18. Five nodes failed the time rule or had a
     fault. The other six keep holds whose workloads have no safe copy, or the TLS holds of
@@ -141,7 +147,7 @@ done.
         profiles that their copies cleared. All 26 copies passed, and the Northwestern DNS
         probe passed all 450 checks.
         [December 18 review](tmp/tasks/dev/node-review-1218/README.md)
-  - [WAIT] Review the 16 records due January 2. Their workloads have no copy that runs without
+  - [WAIT] Review the 15 records due January 2. Their workloads have no copy that runs without
     side effects. The `gp-engine.usd.edu` record left the registry on December 18 with its only
     consumer, the native `map-postgis` StatefulSet.
     [December 3 probes](tmp/tasks/dev/node-review-1202-Kp3sWq8z/health-probes-8x50uj/README.md#registry-result)

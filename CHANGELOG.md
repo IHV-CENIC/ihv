@@ -2,6 +2,12 @@
 
 ## 2026-12-19
 
+- The archive dead-man CronJobs and the CVAT autoscaler avoid `patternlab.calit2.optiputer.net`
+  again. From 22:45 UTC on December 19 the node could not pull the 17 MiB failure runtime
+  image, so three Jobs failed at their deadlines, and pinned probes of both workloads failed
+  the same pull after 10 minutes. We patched the three live CronJobs at 23:19 UTC and published
+  the registry. Its review is due December 26.
+  [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-2300)
 - The `mcp` CronJobs `ihv-mcp-restart` and `qdrant-restart` run failure runtime `9d9ef59e` from
   22:11 UTC on December 19, so every failure-logging consumer that we own runs one build. We
   applied only the two CronJobs, and the MCP and Qdrant Pods did not restart. The `mcp` commit
