@@ -1,4 +1,6 @@
 # Namespace-owned TLS identities for native Map PostGIS replication.
+# The source server Certificate map-postgis-native-server served the StatefulSet map-postgis,
+# and we deleted both on December 18. Each recovery Cluster has its own server Certificate.
 # Apply these before enabling TLS on the source or creating replica clusters.
 # This manifest does not mount certificates, enable replication, or change routing.
 ---
@@ -41,32 +43,6 @@ metadata:
 spec:
   ca:
     secretName: map-postgis-native-ca
----
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: map-postgis-native-server
-  namespace: ihv-cenic
-spec:
-  secretName: map-postgis-native-server
-  duration: 2160h
-  renewBefore: 720h
-  dnsNames:
-    - map-postgis
-    - map-postgis.ihv-cenic
-    - map-postgis.ihv-cenic.svc
-    - map-postgis.ihv-cenic.svc.cluster.local
-  privateKey:
-    algorithm: ECDSA
-    size: 256
-    rotationPolicy: Always
-  usages:
-    - digital signature
-    - server auth
-  issuerRef:
-    name: map-postgis-native-ca
-    kind: Issuer
-    group: cert-manager.io
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate

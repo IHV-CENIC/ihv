@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-import yaml
-
 from tests.support.k8s_manifest_support import manifest_documents
 
 NAME = "map-postgis-west-recovery-20261002"
@@ -49,18 +47,3 @@ def test_recovery_keeps_verified_server_and_replication_trust() -> None:
     assert east["connectionParameters"]["sslmode"] == "verify-full"
     assert east["sslKey"]["name"] == "map-postgis-native-replication"
     assert east["sslRootCert"]["name"] == "map-postgis-native-ca"
-
-
-def test_original_writer_quarantine_keeps_management_access_and_spares_copies() -> None:
-    """Block original-writer clients while preserving stop reconciliation and other copies."""
-    path = MANIFEST.with_name("postgis-west-client-quarantine.yaml")
-    policy = yaml.safe_load(path.read_text())
-    assert policy["kind"] == "NetworkPolicy"
-    assert policy["metadata"]["namespace"] == "ihv-cenic"
-    spec = policy["spec"]
-    assert spec["podSelector"] == {"matchLabels": {"cnpg.io/cluster": "map-postgis-west"}}
-    assert spec["policyTypes"] == ["Ingress"]
-    assert "egress" not in spec
-    ports = [port for rule in spec["ingress"] for port in rule["ports"]]
-    assert ports == [{"protocol": "TCP", "port": 8000}, {"protocol": "TCP", "port": 9187}]
-    assert all(set(rule) == {"ports"} for rule in spec["ingress"])

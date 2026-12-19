@@ -13,7 +13,7 @@ def test_replication_certificates_use_only_namespace_owned_issuers() -> None:
     documents = manifest_documents(MANIFEST)
     issuers = {item["metadata"]["name"] for item in documents if item["kind"] == "Issuer"}
     certificates = [item for item in documents if item["kind"] == "Certificate"]
-    assert len(certificates) == 3
+    assert len(certificates) == 2
     for item in documents:
         assert item["apiVersion"] == "cert-manager.io/v1"
         assert item["kind"] in {"Issuer", "Certificate"}
@@ -25,24 +25,20 @@ def test_replication_certificates_use_only_namespace_owned_issuers() -> None:
         assert reference["group"] == "cert-manager.io"
 
 
-def test_server_and_replication_client_have_separate_tls_identities() -> None:
-    """Prevent a client identity from becoming a server or certificate authority."""
+def test_replication_client_and_ca_have_separate_tls_identities() -> None:
+    """Prevent the client identity from becoming a server or certificate authority."""
     certificates = {
         item["metadata"]["name"]: item["spec"]
         for item in manifest_documents(MANIFEST)
         if item["kind"] == "Certificate"
     }
     ca = certificates["map-postgis-native-ca"]
-    server = certificates["map-postgis-native-server"]
     client = certificates["map-postgis-native-replication"]
-    assert len({item["secretName"] for item in certificates.values()}) == 3
+    assert len({item["secretName"] for item in certificates.values()}) == 2
     assert ca["isCA"] is True
     assert set(ca["usages"]) == {"cert sign", "crl sign"}
-    assert "map-postgis.ihv-cenic.svc" in server["dnsNames"]
     assert client["commonName"] == "streaming_replica"
-    assert set(server["usages"]) == {"digital signature", "server auth"}
     assert set(client["usages"]) == {"digital signature", "client auth"}
-    for leaf in (server, client):
-        assert not leaf.get("isCA", False)
-        assert leaf["privateKey"]["rotationPolicy"] == "Always"
-        assert leaf["issuerRef"]["name"] == "map-postgis-native-ca"
+    assert not client.get("isCA", False)
+    assert client["privateKey"]["rotationPolicy"] == "Always"
+    assert client["issuerRef"]["name"] == "map-postgis-native-ca"

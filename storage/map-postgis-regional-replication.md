@@ -183,9 +183,11 @@ writer checks before routing clients.
 
 ## TLS prerequisites
 
-[Certificate resources](../map/k8s/postgis-regional-certificates.yaml) define a private CA, a
-source server certificate, and a separate `streaming_replica` client certificate. All Issuers
-and Certificates belong to `ihv-cenic`. They require no ClusterIssuer or administrator setup.
+[Certificate resources](../map/k8s/postgis-regional-certificates.yaml) define a private CA and
+a separate `streaming_replica` client certificate. All Issuers and Certificates belong to
+`ihv-cenic`. They require no ClusterIssuer or administrator setup. The source server
+certificate `map-postgis-native-server` served the StatefulSet `map-postgis`. We deleted both
+on December 18, and each recovery Cluster has its own server certificate.
 
 On September 15, the deployment created these resources after the full gate passed. The gate
 included 3,727 main tests and 144 Dagster tests. All three Certificates became Ready.
@@ -198,7 +200,7 @@ metadata: `/tmp/ihv-map-postgis-tls/certificate-verification.json`. This deploym
 TLS identities. Source TLS and reload monitoring are now deployed. Regional replicas and
 failover remain pending.
 
-The server certificate covers the existing `map-postgis` Service names. The client certificate
+The deleted server certificate covered the `map-postgis` Service names. The client certificate
 permits client authentication only. Leaf certificates last ninety days and renew thirty days
 before expiry with new keys. The CA lasts two years, renews six months before expiry, and keeps
 its key during certificate renewal. This is not a CA key-rotation procedure.

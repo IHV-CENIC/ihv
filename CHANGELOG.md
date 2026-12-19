@@ -7,6 +7,11 @@
   December 19. The writer has one instance, so it stays primary when the NRP etcd refuses
   writes, in place of the read-only half hour of December 19. The operator set the value
   without a restart. [Record](tmp/tasks/dev/timescaledb-failsafe-1219/README.md)
+- With our approval we deleted the Certificate `map-postgis-native-server` and the
+  NetworkPolicy `map-postgis-west-client-quarantine`, live and in the repository. The
+  Certificate served only the deleted StatefulSet `map-postgis`, and the policy selected no Pod
+  after we deleted Cluster `map-postgis-west`. The Secret of the Certificate stays until we
+  decide. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
 - The NRP etcd refused writes again, from 00:27 to 01:00 UTC on December 19, the third fault in
   three days. Patroni could not renew its lock and made `thingsboard-timescaledb` read-only. At
   01:01 UTC the bridge wrote the 34 delayed minutes, and its check found no gap. The audit at

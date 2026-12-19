@@ -36,10 +36,13 @@ the decision it needs.
        `vision/semantic_launcher/jobs.py` wrote the `sam3-gpu` hosts itself, so the registry
        was not the only source of node exclusions.
 4. [x] Docs that still described the deleted map database objects (slice 4).
-5. [WAIT] Delete the Certificate `map-postgis-native-server` and the client quarantine
-   NetworkPolicy of `map-postgis-west`, live and in the repository. The deleted StatefulSet was
-   the only user of the Certificate, and the policy selects a deleted Cluster. Wait: our OK for
-   each live object.
+5. [x] Delete the Certificate `map-postgis-native-server` and the client quarantine
+       NetworkPolicy of `map-postgis-west`, live and in the repository. We approved this on
+       December 18. No Pod, workload, or Cluster named the server Secret, and the policy
+       selected no Pod. We deleted the Certificate (UID `7f78d81d`) and the policy (UID
+       `7122f29d`) at 20:30 PT on December 18. cert-manager does not own the Secret
+       `map-postgis-native-server`, so it stays until we decide. The CA and replication
+       Certificates stay, because the recovery Clusters use them.
 6. [SKIP] One owner for the Mac rclone file-list copy. `media_landing.py`, `nextcloud_push.py`,
    and `upload_metadata.py` each build a `--files-from-raw` copy. Blocker: they share only the
    temporary list file. Their flags differ on purpose: S3 upload concurrency, the

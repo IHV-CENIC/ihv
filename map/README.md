@@ -47,9 +47,8 @@ Use the [deployed map](https://map-ihv-cenic.nrp-nautilus.io/). Production datab
 backfills, and reconciliations run as bounded Kubernetes Jobs.
 
 Cluster `map-postgis-west` was the original West writer until the October 2 recovery. We
-archived its claims to S3 and deleted it on December 18. Its
-[client quarantine](k8s/postgis-west-client-quarantine.yaml) NetworkPolicy remains, and it now
-selects no Pod. Its delete waits for our OK. See the
+archived its claims to S3 and deleted it on December 18. Later that day we deleted its client
+quarantine NetworkPolicy, which then selected no Pod. See the
 [retirement record](../tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 and the
 [recovery record](../k8s/monitoring/incidents/2026-10-02-map-stac-readonly-recovery.md).
