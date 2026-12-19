@@ -70,7 +70,7 @@ spec:
         - name: gitlab-registry-push
       containers:
         - name: web
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:85dca999567d8633accd92120482bea3518679e8012c2a17c50b2af5e2df07b2
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:66abb70b96a3798e39731b6d8dfab6912e54716863e7b679ebde280e48331109
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -81,7 +81,7 @@ spec:
                 fieldRef:
                   fieldPath: metadata.namespace
             - name: SEMANTIC_LAUNCHER_IMAGE
-              value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:85dca999567d8633accd92120482bea3518679e8012c2a17c50b2af5e2df07b2
+              value: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-semantic-launcher@sha256:66abb70b96a3798e39731b6d8dfab6912e54716863e7b679ebde280e48331109
             - name: AWS_EC2_METADATA_DISABLED
               value: "true"
             # GPU Job placement reads the node exclusion list from this mounted file.

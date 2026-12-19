@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: backfill
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-store-reconciliation@sha256:d66b04b37cc42bb7766d26639e037627d42b9e65c5d9239d464bad89ebb00ee1
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-store-reconciliation@sha256:9052a42ad4d92f9a93b5e20c97ad17086cfcc856d164b5f2adc9c4d1419074bc
           imagePullPolicy: IfNotPresent
           command: ["sh", "-ec"]
           args:

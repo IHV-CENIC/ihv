@@ -349,11 +349,50 @@ image whose inputs changed.
   counted as a copy of the service. It was the October 24 rollback copy of replay, with a
   read-only file system, `tmpfs` for `/tmp`, and no volume. So it held no data. Each earlier
   image tag stays on the Mac for a rollback.
+- The recreate also failed one deadman run. At 04:55:57 UTC the watchdog's `container-restarts`
+  check saw the new replay container, and Job `ihv-chirpstack-archive-deadman-29960936` failed.
+  The next runs passed. The failed Job stays in `nrp-thingsboard` for the alert audit.
 - Dagster: the receipt of job 211902 names `312cda6d8` and
   `ihv-map-dagster@sha256:8e37ce9dfc01`. `kubectl diff` showed only the three image references
   of `dagster.yaml`, and we applied it at 04:57 UTC. Both Deployments rolled out, the Pods have
   0 restarts, and the daemon runs its sensors with no error. The migration Job, the database
   role Job, and the ODM resubmitter stay on the builds that we qualified them with.
+- Pipeline 98822 passed all 31 jobs at 06:09 UTC, and each receipt that we used names
+  `312cda6d8`. For each image we moved only the references to the build that runs live, with
+  `image_pins update --from`, and `kubectl diff` showed only the image lines before each apply.
+  The one other line was the `nrp.ai/username` annotation of `ihv-purpleair-sync`, which NRP
+  admission writes to name the last editor.
+- `cvat-semantic-launcher@sha256:66abb70b96a3`: the diff also moved the image variable of the
+  GPU Jobs. No semantic Job was active. We applied it at 06:16 UTC, and the new Pod answers
+  `/healthz` with 0 restarts.
+- `cvat-sam3-shim@sha256:39f771553d63` and `cvat-yolo26-shim@sha256:dbeaf990e945`: we applied
+  them at 06:16 UTC, and the three shim Deployments stay at 0 replicas.
+- `ihv-operations@sha256:a435acfe2529`: of the consumers of this image, only the weekly node
+  review CronJob in `nrp-thingsboard` runs `cluster_node_exclusions.py`, so only its pin moved.
+  Its first run on the new build is on December 21 at 16:00 UTC. The Dagster queue reader, the
+  hub chart scripts, TiTiler, the CVAT database scripts, the ZooKeeper startup, and the CVAT
+  import autoscaler do not run the changed code, and they stay on `5cb177484e4b`.
+- `ihv-failure-runtime@sha256:9d9ef59e399a`: 40 references in 31 files moved from
+  `0421e1c4c6b2`, and 36 CronJobs and Deployments in `ihv-cenic` and `nrp-thingsboard` changed
+  at 06:16 UTC. `ihv-purpleair-sync` rolled out, and its next cycle succeeded. The installer of
+  `ihv-sort-unsorted-nightly` renders its whole template again, with the node exclusions. The
+  rollout needed only the init image, so we changed that field with `kubectl set image`, after
+  a server dry run showed that it was the only change. The sorter Job, the scene runner Job,
+  and the failure log validation Jobs take the pin at their next submission. `ihv-mcp-restart`
+  and `qdrant-restart` come from the `mcp` repository, and they stay on `0421e1c4c6b2`.
+- The rclone, Python, and digest probes passed on `9d9ef59e399a` with every alert channel off,
+  so `QUALIFIED_RUNTIME_IMAGE` in the image test names it.
+  [Qualification](../failure-runtime-qualify-1219/README.md)
+- `ihv-sensor-jupyterhub@sha256:029542ced1cb`: the live Helm values matched
+  `notebooks/k8s/config.yaml`. A server dry run of the upgrade changed only the image of the
+  sensor export profile in the hub values and the checksum that restarts the hub.
+  `notebooks/scripts/deploy_jupyterhub.sh` made revision 65 at 06:18 UTC, and the hub ran again
+  at 06:19 UTC with 0 restarts. No notebook server ran, so the next server of that profile
+  starts on the new image.
+- `ihv-sensor-store-reconciliation@sha256:9052a42ad4d9`: the pins of the backfill and
+  reconciliation Jobs moved, and a server dry run of each Job passed. We start them on demand.
+- `ihv-map-sensor-ingestion@sha256:35f590743cf1`: we did not deploy it. Its change affects only
+  the import of the backfill, so the next pin of the sensor ingestion image takes it.
 
 ## Images and Mac bundles with changed code
 

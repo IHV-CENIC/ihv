@@ -102,7 +102,7 @@ spec:
               mountPath: /models/yolo26
       containers:
         - name: shim
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:d38447de7320d96f86bdbe7808bf092e580dbc5628a4cd68227fd182b6f49476
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:dbeaf990e9455d5dbda61b898f4c762f15589bdf39cdc05f3e68b6510e939d82
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -263,7 +263,7 @@ spec:
               mountPath: /models/yolo26
       containers:
         - name: shim
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:d38447de7320d96f86bdbe7808bf092e580dbc5628a4cd68227fd182b6f49476
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/cvat-yolo26-shim@sha256:dbeaf990e9455d5dbda61b898f4c762f15589bdf39cdc05f3e68b6510e939d82
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

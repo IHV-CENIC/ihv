@@ -11,6 +11,14 @@
   before retried rows. [Rollout](tmp/tasks/dev/simplify-pass-1218/README.md#rollout)
 - Dagster runs the build of `312cda6d8` from 04:57 UTC on December 19.
   [Rollout](tmp/tasks/dev/simplify-pass-1218/README.md#rollout)
+- The cluster runs the other images of the simplify pass from 06:16 UTC on December 19: the
+  semantic launcher, the failure runtime in 36 CronJobs and Deployments and the sorter CronJob,
+  and the node review CronJob on the new operations build. The SAM3 and YOLO26 shims have new
+  pins and stay at 0 replicas. JupyterHub revision 65 gives the sensor export profile the new
+  notebook image. The reconciliation Jobs have new pins, and the sensor ingestion build waits
+  for its next pin. The new failure runtime passed the rclone, Python, and digest probes with
+  every alert channel off. [Rollout](tmp/tasks/dev/simplify-pass-1218/README.md#rollout) and
+  [qualification](tmp/tasks/dev/failure-runtime-qualify-1219/README.md)
 - With our approval we deleted `ingestion/dagster/diagnostics/instance_configmap.py` and its
   test. The two Dagster release helpers that we deleted earlier the same day were its only
   callers. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)

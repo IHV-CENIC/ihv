@@ -1,0 +1,37 @@
+2026/12/19 06:27:18 NOTICE: Config file "/tmp/.rclone.conf" not found - using defaults
+      186 2026-12-19 06:27:11.690000000 20261219T062711Z/metadata.env
+        0 2026-12-19 06:27:12.043000000 20261219T062711Z/stderr.log
+      112 2026-12-19 06:27:12.460000000 20261219T062711Z/stdout.log
+      515 2026-12-19 06:27:12.783000000 20261219T062711Z/wrapped-command.env
+2026/12/19 06:27:19 NOTICE: Config file "/tmp/.rclone.conf" not found - using defaults
+=== 20261219T062711Z/metadata.env
+2026/12/19 06:27:20 NOTICE: Config file "/tmp/.rclone.conf" not found - using defaults
+resource_type=job
+resource_name=keys-probe-python-9d9e-0626
+namespace=ihv-cenic
+reason=wrapped command failed with exit code 143
+timestamp=20261219T062711Z
+bucket=ihv-cenic
+prefix=_logs
+=== 20261219T062711Z/stderr.log
+2026/12/19 06:27:21 NOTICE: Config file "/tmp/.rclone.conf" not found - using defaults
+=== 20261219T062711Z/stdout.log
+2026/12/19 06:27:22 NOTICE: Config file "/tmp/.rclone.conf" not found - using defaults
+probe started 06:26:57Z
+command lacks the access key ID
+command lacks the secret key
+command got TERM 06:27:07Z
+=== 20261219T062711Z/wrapped-command.env
+2026/12/19 06:27:23 NOTICE: Config file "/tmp/.rclone.conf" not found - using defaults
+namespace=ihv-cenic
+resource_type=job
+resource_name=keys-probe-python-9d9e-0626
+exit_code=143
+command=/bin/sh -c echo "probe started $(date -u +%H:%M:%SZ)"
+if [ -n "${AWS_ACCESS_KEY_ID:-}" ]; then echo "command sees the access key ID"; else echo "command lacks the access key ID"; fi
+if [ -n "${AWS_SECRET_ACCESS_KEY:-}" ]; then echo "command sees the secret key"; else echo "command lacks the secret key"; fi
+trap 'echo "command got TERM $(date -u +%H:%M:%SZ)"; exit 143' TERM
+sleep 600 &
+wait
+
+received_signal=15

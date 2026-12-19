@@ -412,7 +412,7 @@ singleuser:
       profile_group: IHV
       description: Export public sensor observations to CSV, JSON, and Excel.
       kubespawner_override:
-        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:bc7b24e1b4f0ba102a378539bb62d32feacffb76116aa96684939aa8d26ef776
+        image_spec: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sensor-jupyterhub@sha256:029542ced1cb309dbbeb63923c3f2677de812868805d5ad2d39d64d8969fde26
         image_pull_policy: Always
         image_pull_secrets: ["gitlab-registry-push"]
         uid: 1000

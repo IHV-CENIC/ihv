@@ -339,11 +339,11 @@ done.
 
 ### Maintenance
 
-<!-- working-on: Carry out our December 18 decisions on the eighth simplify pass -->
-
-- [/] Carry out our December 18 decisions on the eighth simplify pass: option A for candidate
-  42, the deletions of candidates 5, 8, 9, 15, and 33, and the builds and installs of the
-  changed images and Mac bundles. [Plan](tmp/tasks/dev/simplify-pass-1218/README.md)
+- [x] Carry out our December 18 decisions on the eighth simplify pass: option A for candidate
+      42, the deletions of candidates 5, 8, 9, 15, and 33, and the builds and installs of the
+      changed images and Mac bundles. All are on `main`, live, or installed. The Secret
+      `map-postgis-native-server` stays until we decide. Candidate 52 stays open.
+      [Rollout](tmp/tasks/dev/simplify-pass-1218/README.md#rollout)
 
 - [x] Run an eighth simplify/docs pass of up to 25 slices. Prefer refactors that span several
       modules, and look first at the code added since the seventh pass. Commit each slice after
