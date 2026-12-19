@@ -265,8 +265,9 @@ done.
         after we saved its specification. [Record](tmp/tasks/dev/alert-zero-1218/README.md)
   - [WAIT] Keep or delete the ThingsBoard base backup 1 objects under
     `thingsboard-native-postgres/base/20261207T173712/` in the archive path. That backup began
-    in a segment that the archive does not have, so it cannot start a restore. Wait: our
-    decision.
+    in a segment that the archive does not have, so it cannot start a restore. On December 19
+    no instance or mirror held that segment, so it cannot be recovered.
+    [Search](tmp/tasks/dev/wal-b7-search-1219/README.md) Wait: our decision.
   - [x] Install staggered daily base backups for alert-audit, ThingsBoard, and Map PostGIS.
         Keep the existing East S3 destinations and leave expiry off.
         [Schedules and retention](storage/README.md#postgresql-base-backups)
