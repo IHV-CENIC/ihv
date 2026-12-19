@@ -775,7 +775,7 @@
       "review_due": "2026-12-22"
     },
     "hcc-chase-shor-c4709.unl.edu": {
-      "reason": "Retain after December 16 review. The node was not Ready for 10 minutes in seven days, the last at 10:55 UTC on December 16. A release needs at most 10, none in the last 72 hours.",
+      "reason": "Retain after December 19 review. The node was not Ready for 14 minutes in seven days, the last at 14:19 UTC on December 18. Its first pass can come after 10:56 UTC on December 23, when the December 16 minutes leave the window. A release needs at most 10, none in the last 72 hours.",
       "evidence": [
         "k8s/monitoring/incidents/2026-09-10-platform-followup.md",
         "k8s/monitoring/README.md",
@@ -789,10 +789,11 @@
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-hcc-chase-shor-c4709.unl.edu.json",
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/autoscaler-probes-m2c20y/README.md",
         "tmp/tasks/dev/node-review-1209/README.md",
-        "tmp/tasks/dev/node-review-1216/README.md"
+        "tmp/tasks/dev/node-review-1216/README.md",
+        "tmp/tasks/dev/node-review-1219/README.md"
       ],
-      "last_reviewed": "2026-12-16",
-      "review_due": "2026-12-19"
+      "last_reviewed": "2026-12-19",
+      "review_due": "2026-12-23"
     },
     "k8s-haosu-15.sdsc.optiputer.net": {
       "reason": "Retain after December 15 review. The node was not Ready and cordoned, reported CPUFailed, GPUFailed, and NVRMRPCFailed, and carried out-of-service, unreachable, and NRP issue taints. No IHV workload can be scheduled there for a probe.",
@@ -871,7 +872,7 @@
       "review_due": "2027-01-02"
     },
     "nrp-01.laccd.edu": {
-      "reason": "Retain after December 15 review. The node was Ready with no blocking taint, but it had 30 not-Ready minutes in seven days, the last near 02:30 UTC on December 12. A release needs at most 10, none in the last 72 hours.",
+      "reason": "Retain after December 19 review. The node was not Ready for 6 minutes in seven days, the last at 14:06 UTC on December 17. Its first pass can come after 14:06 UTC on December 20. A release needs at most 10, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-admin-assistance.txt",
         "k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md",
@@ -880,10 +881,11 @@
         "tmp/tasks/k8s/node-exclusion-review-2026-11-16/decision-nrp-01.laccd.edu.json",
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
-        "tmp/tasks/dev/node-review-1215/README.md"
+        "tmp/tasks/dev/node-review-1215/README.md",
+        "tmp/tasks/dev/node-review-1219/README.md"
       ],
-      "last_reviewed": "2026-12-15",
-      "review_due": "2026-12-19"
+      "last_reviewed": "2026-12-19",
+      "review_due": "2026-12-20"
     },
     "patternlab.calit2.optiputer.net": {
       "reason": "The September 28 containerd start errors also stopped the reference ingest Job on this node. On December 3 native copies of both archive dead-man Jobs and an alert email start copy passed, which removed the archive-deadman and email-bridge holds. The reference ingest workload belongs to the MCP repository and has no probe here, so its hold stays.",

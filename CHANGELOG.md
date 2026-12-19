@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19
+
+- The December 19 node review kept `hcc-chase-shor-c4709` and `nrp-01.laccd.edu` on the time
+  rule. The first had 14 not-Ready minutes in seven days, and the second had its last one less
+  than 72 hours before. Their reviews are due on December 23 and December 20.
+  [Review](tmp/tasks/dev/node-review-1219/README.md)
+
 ## 2026-12-18
 
 - With our approval the Mac Studio runs the code of the simplify pass. Media landing and the

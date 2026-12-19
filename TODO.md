@@ -112,13 +112,17 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 19, 22, 23, and 25 reviews in the subtasks.
-  - [WAIT] Recheck `hcc-chase-shor-c4709`, which was not Ready at 10:55 UTC on December 16.
-    Wait: December 19, 72 hours after that minute.
+  Wait: the December 20, 22, 23, and 25 reviews in the subtasks.
+  - [WAIT] Recheck `hcc-chase-shor-c4709`. On December 19 it had 14 not-Ready minutes in seven
+    days, the last at 14:19 UTC on December 18.
+    [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: December 23, when the
+    December 16 minutes leave the window.
   - [WAIT] Review the five other records kept on December 16. Wait: their review date,
     December 23.
-  - [WAIT] Recheck `nrp-01.laccd.edu`, which had 30 not-Ready minutes in seven days on
-    December 15. Wait: December 19, when they leave the seven-day window.
+  - [WAIT] Recheck `nrp-01.laccd.edu`. On December 19 it had 6 not-Ready minutes in seven days,
+    the last at 14:06 UTC on December 17.
+    [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: 14:06 UTC on December
+    20, 72 hours after that minute.
   - [WAIT] Review the 22 other rules kept on December 15. Wait: their review date, December 22.
   - [WAIT] Review the 11 records kept on December 18. Five nodes failed the time rule or had a
     fault. The other six keep holds whose workloads have no safe copy, or the TLS holds of
@@ -580,8 +584,9 @@ done.
   passed. [Check](tmp/tasks/dev/data-protection-check-1217/README.md) The December 18 check at
   09:25 UTC found one failed Job. Its node failed during a recovery check of the retained map
   claims. A repeat by the peer session passed.
-  [Check](tmp/tasks/dev/data-protection-check-1218/README.md) Wait: the December 19 run, after
-  the Mac Studio backup at 09:20 UTC.
+  [Check](tmp/tasks/dev/data-protection-check-1218/README.md) The December 19 check at 11:01
+  UTC found no Job to review. [Check](tmp/tasks/dev/data-protection-check-1219/README.md) Wait:
+  the December 20 run, after the Mac Studio backup at 09:20 UTC.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in
