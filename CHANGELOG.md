@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- Each test runs without the variables of a GitLab CI job. The first check pipeline failed 2 of
+  9204 main tests. GitLab sets `CI_PROJECT_ID` and `CI_JOB_ID`, so two publish tests took the
+  native build path that they did not fake. An autouse fixture in `tests/conftest.py` now
+  removes `CI`, `CI_*`, and `GITLAB_*` before each test, and a test that needs one sets it.
 - The writer source of the Pacific map copy now has the `barmanObjectStore` of the West
   writer's WAL archive in the repository, as the East copy has. A test checks both copies. We
   apply it at the copy's next coordinated restart, because a copy reads the archive Secret only

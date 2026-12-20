@@ -1,12 +1,14 @@
 """Root pytest configuration for repo-local package imports.
 
 Pytest loads this module before collecting tests so the repository packages
-are importable without requiring an editable install. The optional launcher fixture scopes its
-synthetic image and disables local or in-cluster configuration discovery before module loading.
+are importable without requiring an editable install. Each test runs without the variables of
+a GitLab CI job. The optional launcher fixture scopes its synthetic image and disables local or
+in-cluster configuration discovery before module loading.
 """
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -16,6 +18,19 @@ pytest_plugins = ["dev.checks.pytest_timeout_policy"]
 
 repo_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(repo_root))
+
+
+@pytest.fixture(autouse=True)
+def _without_gitlab_job_variables(monkeypatch):
+    """Remove the variables that a GitLab CI job sets, so a test sees our local environment.
+
+    Code such as ``NativeBuild.from_environment`` reads ``CI_JOB_ID``. A test that needs a CI
+    variable sets it itself.
+    """
+    for name in [
+        name for name in os.environ if name == "CI" or name.startswith(("CI_", "GITLAB_"))
+    ]:
+        monkeypatch.delenv(name)
 
 
 @pytest.fixture

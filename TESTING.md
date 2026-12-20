@@ -76,6 +76,8 @@ pipeline that we start from the Run pipeline form.
 - The jobs run as the `ihv-check-jobs` service account, which no Role binds. They also unset
   the cluster API address, so a test cannot reach the cluster.
 - Each job stops after 30 minutes, and `titiler-cases` after 15 minutes.
+- The tests see our local environment. `tests/conftest.py` removes `CI`, `CI_*`, and `GITLAB_*`
+  before each test, so a test that needs a CI variable sets it.
 - GitLab emails the pusher when a job fails. Fix the failure with a new commit.
 
 ## Files that each runner reads
