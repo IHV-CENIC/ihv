@@ -726,6 +726,11 @@ done.
         We approved a July 24 Ca–Cc retry that registers the omitted shots or adds a source
         over the gap belt on December 20.
         [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+    - [/] Retry July 24 Ca–Cc with triangulation. On December 20 a sparse sweep on the kept
+      October checkpoint put 477 of 480 shots in one model with a 3° minimum ray angle.
+      Incremental SfM made 23 parts. Next: a full-source trial when the August 7 trial ends,
+      because the trials run one at a time.
+      [Sweep](../tmp/tasks/map/july24-cacc-retry-1220/README.md)
     - [x] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
           missing camera positions, full block edges, and bands. Keep the map private.
       - [x] Count native valid pixels across Ca, Cb, and Cc; map the internal gaps and edge
