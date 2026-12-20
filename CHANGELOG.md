@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- The Nerfstudio checkpoint probe finds its flags in a long `ns-train --help` text again. It
+  piped the text into `grep -q` under `pipefail`, so the pipe failed whenever grep stopped at
+  its match before the writer finished. A training run on December 14 then trained without
+  periodic saves, and on December 20 the same race failed a CI test on short text. grep now
+  reads a here-string, and a test feeds it a 184 KB help text. The fix reaches training at the
+  next trainer image build.
 - The four December 2025 block products that we chose on December 20 (E, Ce, H4, and Cd) are
   held. A header check of all 13 same-day captures found the gimbal at −60° in 21,435 of 21,535
   images. The September 20 capture-eligibility rule excludes whole oblique sets, so the build

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shlex
 
 from tests.support.shell_script_test_support import run_shell
 
@@ -64,3 +65,34 @@ def test_resolve_checkpoint_args_returns_empty_when_help_has_no_checkpoint_flags
     assert (
         resolve_checkpoint_args("usage: ns-train\n  --viewer.quit-on-train-completion\n") == []
     )
+
+
+def test_resolve_checkpoint_args_reads_a_long_help_text_under_pipefail(tmp_path: Path) -> None:
+    """Find the flags early in real-sized help text, where grep -q stops reading at a match.
+
+    The helper runs under ``set -o pipefail``. A pipe from printf into ``grep -q`` failed when
+    grep exited at its match while printf still had help text to write: printf died of SIGPIPE
+    and the pipe reported failure. On December 14 a training run logged that it found no
+    checkpoint flag and trained without periodic saves.
+    """
+    padding = "".join(f"  --option-{i:05d} VALUE\n" for i in range(8000))
+    help_file = tmp_path / "help.txt"
+    help_file.write_text(
+        "usage: ns-train\n  --logging.steps-per-save STEPS\n"
+        "  --logging.max-num-checkpoints COUNT\n" + padding,
+        encoding="utf-8",
+    )
+    script = (
+        f"help_out=$(cat {shlex.quote(str(help_file))})\n"
+        'resolve_nerfstudio_checkpoint_args "$help_out" 5000 3\n'
+    )
+
+    proc = run_shell(script, sources=[COMMAND_HELPERS])
+
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.splitlines() == [
+        "--logging.steps-per-save",
+        "5000",
+        "--logging.max-num-checkpoints",
+        "3",
+    ]

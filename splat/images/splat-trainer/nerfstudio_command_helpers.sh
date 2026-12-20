@@ -64,18 +64,21 @@ resolve_nerfstudio_checkpoint_args() {
 	local max_checkpoints="$3"
 	local steps_flag=""
 	local max_flag=""
+	# grep reads a here-string, not a pipe from printf. Under pipefail, grep -q exits at its
+	# first match, and a printf that still had help text to write died of SIGPIPE and failed
+	# the whole test, so a long help text looked like one without the flag.
 
-	if printf '%s\n' "$help_out" | grep -Eq -- '(^|[[:space:]])--steps-per-save([[:space:]]|$)'; then
+	if grep -Eq -- '(^|[[:space:]])--steps-per-save([[:space:]]|$)' <<<"$help_out"; then
 		steps_flag="--steps-per-save"
-	elif printf '%s\n' "$help_out" | grep -Eq -- '(^|[[:space:]])--logging\.steps-per-save([[:space:]]|$)'; then
+	elif grep -Eq -- '(^|[[:space:]])--logging\.steps-per-save([[:space:]]|$)' <<<"$help_out"; then
 		steps_flag="--logging.steps-per-save"
 	else
 		return 0
 	fi
 
-	if printf '%s\n' "$help_out" | grep -Eq -- '(^|[[:space:]])--max-num-checkpoints([[:space:]]|$)'; then
+	if grep -Eq -- '(^|[[:space:]])--max-num-checkpoints([[:space:]]|$)' <<<"$help_out"; then
 		max_flag="--max-num-checkpoints"
-	elif printf '%s\n' "$help_out" | grep -Eq -- '(^|[[:space:]])--logging\.max-num-checkpoints([[:space:]]|$)'; then
+	elif grep -Eq -- '(^|[[:space:]])--logging\.max-num-checkpoints([[:space:]]|$)' <<<"$help_out"; then
 		max_flag="--logging.max-num-checkpoints"
 	fi
 
