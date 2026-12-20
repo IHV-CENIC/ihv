@@ -512,8 +512,11 @@ done.
     3 B-North RGB work on December 20. That day a visible-upper-face check found the grid face
     at every window pixel of both retained meshes, with the same pixel counts, controls, and
     verdicts. texrecon picks different views between runs (14% of candidate faces), so a 3D
-    candidate needs the baseline in the same Job and three texture runs of each. Next: a
-    screened Poisson surface from the 496,320-point crop.
+    candidate needs the baseline in the same Job and three texture runs of each. A screened
+    Poisson surface from the 496,320-point crop then removed the stretch in all three regions
+    (0.04%, 0.11%, and 0.08%) and fit the controls better, but it leaves 3.48 m² of the window
+    without surface. The fused cloud already has no points there, although the cameras saw that
+    ground. Next: read the kept depth maps over that gap.
     [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
 
 - [/] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
