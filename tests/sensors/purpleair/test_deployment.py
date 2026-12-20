@@ -7,6 +7,8 @@ import re
 from typing import Any
 
 from common.io import kubectl
+from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
+from k8s.nodes.cluster_node_exclusions import load_manifest
 from k8s.failure_logging import run_with_python_failure_logging as failure_wrapper
 from sensors.purpleair import deployment, service
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
@@ -64,11 +66,7 @@ def test_deployment_runs_one_non_root_pod_with_private_environment() -> None:
         {
             "key": "kubernetes.io/hostname",
             "operator": "NotIn",
-            "values": [
-                "pas.hart2.net.internet2.edu",
-                "hcc-nrp-sec-c1109.unl.edu",
-                "hcc-chase-shor-c4705.unl.edu",
-            ],
+            "values": load_manifest(NODE_MANIFEST)["profiles"]["purpleair"],
         }
     ]
     assert pod["automountServiceAccountToken"] is False

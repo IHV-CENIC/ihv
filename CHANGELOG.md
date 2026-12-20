@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Three tests failed after commit `88db1db3e` added `service-01.nrp.mghpcc.org` to the node
+  exclusion registry. The InfluxDB full backup, PurpleAir, and S3 to CephFS tests kept their
+  own copies of the host lists. Each test now reads its list from the registry profile that its
+  manifest names, so a registry change no longer breaks them.
+
 - We went through the 26 TODO items that waited on our decision. Twenty items now have a
   decision and move to open work, among them a restart window on the night of December 19
   Pacific and four approved map trials. The four splat viewer reviews and the choice of a

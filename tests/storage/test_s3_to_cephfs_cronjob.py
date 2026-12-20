@@ -7,6 +7,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
+from k8s.nodes.cluster_node_exclusions import load_manifest
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
@@ -50,20 +52,12 @@ def test_mirror_failure_runtime_includes_audited_smtp_configuration() -> None:
 def test_cephfs_cronjobs_keep_scoped_exclusions_and_west_preference() -> None:
     """Keep the nightly mirror and free-space check on their separate hold lists."""
 
-    excluded_hosts = {
-        "ihv-s3-to-cephfs-nightly": [
-            ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
-        ],
-        "ihv-cephfs-free-space-health": [
-            ["pas.hart2.net.internet2.edu"],
-            [
-                "prp-gpu-2.t2.ucsd.edu",
-                "k8s-haosu-07.sdsc.optiputer.net",
-                "k8s-haosu-03.sdsc.optiputer.net",
-            ],
-        ],
+    profiles = load_manifest(NODE_MANIFEST)["profiles"]
+    excluded_profiles = {
+        "ihv-s3-to-cephfs-nightly": ["s3-cephfs-mirror"],
+        "ihv-cephfs-free-space-health": ["internet2-hartford", "cvat-tls-cephfs-health"],
     }
-    for name, host_groups in excluded_hosts.items():
+    for name, profile_names in excluded_profiles.items():
         pod_spec = pod_spec_of(_cronjob(name))
         assert pod_spec["affinity"]["nodeAffinity"][
             "preferredDuringSchedulingIgnoredDuringExecution"
@@ -89,9 +83,9 @@ def test_cephfs_cronjobs_keep_scoped_exclusions_and_west_preference() -> None:
                     {
                         "key": "kubernetes.io/hostname",
                         "operator": "NotIn",
-                        "values": hosts,
+                        "values": profiles[profile],
                     }
-                    for hosts in host_groups
+                    for profile in profile_names
                 ]
             }
         ]

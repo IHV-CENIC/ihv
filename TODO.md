@@ -78,6 +78,11 @@ done.
 
 ### Priority
 
+- [x] Repair the three tests that commit `88db1db3e` broke when it added
+      `service-01.nrp.mghpcc.org` to the node exclusion registry. The InfluxDB full backup,
+      PurpleAir, and S3 to CephFS tests kept their own copies of the host lists. Each test now
+      reads its list from the registry profile that its manifest names.
+
 - [x] Stop the WAL receipt check before its Job deadline, so a slow run keeps its log. On
       December 9 two runs at 18:36 and 20:36 UTC reached the 300-second deadline. Kubernetes
       deleted the Pods, so no log stayed, and each failure paged.

@@ -9,6 +9,8 @@ import subprocess
 import pytest
 import yaml
 
+from k8s.nodes.cluster_node_exclusions import MANIFEST as NODE_MANIFEST
+from k8s.nodes.cluster_node_exclusions import load_manifest
 from tests.support.k8s_manifest_support import pod_spec_of
 from tests.support.shell_script_test_support import write_executable
 
@@ -45,7 +47,9 @@ def test_full_backup_jobs_have_independent_pvc_dependencies():
                 {
                     "key": "kubernetes.io/hostname",
                     "operator": "NotIn",
-                    "values": ["bw6600-01.ts.fresnostate.edu"],
+                    "values": load_manifest(NODE_MANIFEST)["profiles"][
+                        "influx-full-backup-west"
+                    ],
                 }
             ]
         elif claim == "influx-backup-central":
