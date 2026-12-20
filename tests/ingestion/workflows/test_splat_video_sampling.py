@@ -116,7 +116,7 @@ def test_cached_panorama_finalization_records_terminal_omission_without_restitch
     assert result["requested_frame_indices"] == [0, 30, 60]
     assert result["frame_indices"] == [0, 30]
     assert result["omitted_terminal_frame_indices"] == [60]
-    expected_yaws = projection.get("yaws", (0, 90, -180, -90))
+    expected_yaws = projection.get("yaws", (0, 45, 90, -180, -90, -45))
     assert tuple(camera["yaw_degrees"] for camera in result["cameras"]) == expected_yaws
     assert len(result["frames"]) == 2 * len(expected_yaws)
     if "eval_captures" in projection:
@@ -126,6 +126,42 @@ def test_cached_panorama_finalization_records_terminal_omission_without_restitch
         assert "evaluation_captures" not in result
     assert result["source_identity"]["source_version"] == "current"
     assert result["original_source_identity"]["source_version"] == "original"
+
+
+def _fake_finalize(frames, received):
+    """Return a finalizer stub that writes one view folder for each requested face."""
+    import json
+
+    def finalize(path, **kwargs):
+        received.append(kwargs)
+        selection = json.loads((path / "sampling.json").read_text())
+        cameras = [
+            {"folder": f"perspective/images/view-{i:02d}"} for i in range(len(kwargs["yaws"]))
+        ]
+        rows = []
+        for camera in cameras:
+            folder = path / camera["folder"]
+            folder.mkdir(parents=True)
+            for index in selection["frame_indices"]:
+                file = folder / f"{index}.jpg"
+                file.write_bytes(b"frame")
+                rows.append(
+                    {
+                        "image_path": str(file.relative_to(path)),
+                        "source_frame_index": index,
+                        "sha256": frames.sha256_file(file),
+                    }
+                )
+        return {
+            **selection,
+            "status": "prepared_images",
+            "requested_frame_indices": selection["frame_indices"],
+            "omitted_terminal_frame_indices": [],
+            "frames": rows,
+            "cameras": cameras,
+        }
+
+    return finalize
 
 
 def test_i360_batches_reuse_completed_native_samples_after_failure(tmp_path, monkeypatch):
@@ -152,34 +188,8 @@ def test_i360_batches_reuse_completed_native_samples_after_failure(tmp_path, mon
         if len(calls) == 2:
             raise RuntimeError("interrupted native export")
 
-    def finalize(path, **kwargs):
-        selection = json.loads((path / "sampling.json").read_text())
-        rows = []
-        cameras = [{"folder": f"perspective/images/view-{i:02d}"} for i in range(4)]
-        for camera in cameras:
-            folder = path / camera["folder"]
-            folder.mkdir(parents=True)
-            for index in selection["frame_indices"]:
-                file = folder / f"{index}.jpg"
-                file.write_bytes(b"frame")
-                rows.append(
-                    {
-                        "image_path": str(file.relative_to(path)),
-                        "source_frame_index": index,
-                        "sha256": frames.sha256_file(file),
-                    }
-                )
-        return {
-            **selection,
-            "status": "prepared_images",
-            "requested_frame_indices": selection["frame_indices"],
-            "omitted_terminal_frame_indices": [],
-            "frames": rows,
-            "cameras": cameras,
-        }
-
     monkeypatch.setattr(frames, "run_adapter", export)
-    monkeypatch.setattr(frames, "finalize_i360_source", finalize)
+    monkeypatch.setattr(frames, "finalize_i360_source", _fake_finalize(frames, []))
     with pytest.raises(RuntimeError, match="interrupted native export"):
         frames.prepare_i360_source([source], destination, batch_size=3, scratch_dir=tmp_path)
 
@@ -207,8 +217,7 @@ def test_i360_batches_reuse_completed_native_samples_after_failure(tmp_path, mon
 def test_i360_batches_bind_and_verify_custom_faces(tmp_path, monkeypatch):
     """Store custom faces in the batch plan and expect one view folder for each face.
 
-    A default plan keeps its earlier binding, so batches published before faces became
-    parameters still resume.
+    A new default plan records its six faces.
     """
     import json
 
@@ -225,36 +234,7 @@ def test_i360_batches_bind_and_verify_custom_faces(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(frames, "run_adapter", lambda args: None)
     received = []
-
-    def finalize(path, **kwargs):
-        received.append(kwargs)
-        selection = json.loads((path / "sampling.json").read_text())
-        count = len(kwargs.get("yaws", frames.DEFAULT_PANORAMA_YAWS))
-        cameras = [{"folder": f"perspective/images/view-{i:02d}"} for i in range(count)]
-        rows = []
-        for camera in cameras:
-            folder = path / camera["folder"]
-            folder.mkdir(parents=True)
-            for index in selection["frame_indices"]:
-                file = folder / f"{index}.jpg"
-                file.write_bytes(b"frame")
-                rows.append(
-                    {
-                        "image_path": str(file.relative_to(path)),
-                        "source_frame_index": index,
-                        "sha256": frames.sha256_file(file),
-                    }
-                )
-        return {
-            **selection,
-            "status": "prepared_images",
-            "requested_frame_indices": selection["frame_indices"],
-            "omitted_terminal_frame_indices": [],
-            "frames": rows,
-            "cameras": cameras,
-        }
-
-    monkeypatch.setattr(frames, "finalize_i360_source", finalize)
+    monkeypatch.setattr(frames, "finalize_i360_source", _fake_finalize(frames, received))
     custom = frames.prepare_i360_source(
         [source],
         tmp_path / "custom",
@@ -283,12 +263,56 @@ def test_i360_batches_bind_and_verify_custom_faces(tmp_path, monkeypatch):
         "perspective_size": 1280,
         "fov_degrees": 110,
         "pitch_degrees": -20,
+        "yaws": [0, 45, 90, 180, -90, -45],
     }
-    assert {row["views"] for row in default["batches"]} == {12}
+    assert {row["views"] for row in default["batches"]} == {18}
     # The plan holds the global list, so a batch boundary does not move the held-out captures.
     captures = held["requested_frame_indices"]
     assert held["projection"]["eval_captures"] == captures[1::2]
     assert received[-1]["eval_captures"] == captures[1::2]
+
+
+def test_i360_plan_without_faces_resumes_only_with_the_four_faces(tmp_path, monkeypatch):
+    """Read a plan that records no faces as the four faces of plans before December 20.
+
+    Such a plan keeps its binding and verifies four view folders in each resumed batch. A
+    request with the six default faces does not match it.
+    """
+    import json
+
+    from ingestion.workflows import splat_video_frames as frames
+
+    source = tmp_path / "source.insv"
+    source.write_bytes(b"native source")
+    monkeypatch.setattr(
+        frames.subprocess,
+        "check_output",
+        lambda *args, **kwargs: json.dumps(
+            {"streams": [{"r_frame_rate": "30/1", "nb_frames": "90"}]}
+        ),
+    )
+    exports = []
+    monkeypatch.setattr(frames, "run_adapter", exports.append)
+    received = []
+    monkeypatch.setattr(frames, "finalize_i360_source", _fake_finalize(frames, received))
+    destination = tmp_path / "four-faces"
+    four = (0, 90, 180, -90)
+
+    first = frames.prepare_i360_source(
+        [source], destination, batch_size=3, scratch_dir=tmp_path, yaws=four
+    )
+    plan = json.loads((destination / "batch-plan.json").read_text())
+    assert "yaws" not in plan["projection"]
+    assert {tuple(row["yaws"]) for row in received} == {four}
+    assert {row["views"] for row in first["batches"]} == {12}
+
+    with pytest.raises(ValueError, match="differs"):
+        frames.prepare_i360_source([source], destination, batch_size=3, scratch_dir=tmp_path)
+    resumed = frames.prepare_i360_source(
+        [source], destination, batch_size=3, scratch_dir=tmp_path, yaws=list(four)
+    )
+    assert resumed["batches"] == first["batches"]
+    assert len(exports) == 2
 
 
 def test_i360_cli_passes_comma_separated_faces(tmp_path, monkeypatch):

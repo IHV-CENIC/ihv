@@ -9,7 +9,11 @@ from pathlib import Path
 import subprocess
 from typing import Any
 
-DEFAULT_PANORAMA_YAWS = (0, 90, 180, -90)
+# New i360 batches use six faces from December 20: the four sides and the two front oblique
+# faces, which matched best in the December 14 and 17 face trials.
+DEFAULT_PANORAMA_YAWS = (0, 45, 90, 180, -90, -45)
+# A batch plan that records no faces used these four, the default before December 20.
+UNRECORDED_PANORAMA_YAWS = (0, 90, 180, -90)
 
 
 def _axis_quaternion(axis: int, degrees: float) -> tuple[float, float, float, float]:
@@ -224,6 +228,7 @@ def prepare_equirectangular_views(
 
 __all__ = [
     "DEFAULT_PANORAMA_YAWS",
+    "UNRECORDED_PANORAMA_YAWS",
     "colmap_panorama_rig",
     "held_out_captures",
     "prepare_equirectangular_views",

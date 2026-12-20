@@ -132,10 +132,14 @@ done.
         the production face, with median inliers of 641.5 against 327. The native ranking
         agrees with the December 14 test.
         [Record](../tmp/tasks/splat/face-yaw-native-1217/README.md#result-of-v8)
-  - [ ] Use six faces for new i360 batches, at yaws `0, 45, 90, 180, -90, -45`. The change
+  - [x] Use six faces for new i360 batches, at yaws `0, 45, 90, 180, -90, -45`. The change
         applies to every new i360 batch and to the split recipe. On December 20 we chose six
-        faces over a move of the side faces, so the side coverage stays.
-        [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+        faces over a move of the side faces, so the side coverage stays. Done December 20:
+        `DEFAULT_PANORAMA_YAWS` in `ingestion/workflows/splat_video_projection.py` holds the
+        six faces, and a new plan records them. A plan that records no faces keeps the four
+        earlier faces. The trainer checks the image cache against `TRAIN_HOST_MEMORY_BYTES` (6
+        GiB in the split recipe) before training, so a six-face scene that does not fit stops
+        there. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
   - [x] Native admission from `prepare_ground_geometry.py` in
         `ingestion/workflows/splat_ground_admission.py`. It screens the candidate, prunes
         unsupported views with COLMAP's image deleter until the subset passes, and holds when a

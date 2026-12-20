@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Use six faces for new i360 batches, at yaws 0, 45, 90, 180, -90 and -45 degrees. A new batch
+  plan records its faces. A plan made before December 20 records none, keeps its four faces,
+  and resumes only with `--yaws 0,90,180,-90`. Six faces give about 50% more images, and the
+  trainer checks the larger image cache against the recipe's host memory limit before training.
+  [Decisions](tmp/tasks/dev/decisions-1220/README.md)
 - Remove the public STAC item `derived-odm-202603261402-002`, the March 26 Big 3 + Big 4 raster
   from the attempt with a blur run. Public STAC keeps the product `b22371747acc526d` from the
   better attempt. The COG and the dataset record stay, and audit row 6829 holds the removed

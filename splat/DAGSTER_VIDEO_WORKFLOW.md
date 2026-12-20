@@ -126,11 +126,13 @@ exception permits only the missing final native frame; all interior samples rema
 Cached samples can finish projection without repeating stitching, with object identity checks
 before rebinding updated inventory metadata.
 
-Four perspective views use known pinhole intrinsics and relative camera rotations. COLMAP can
-load their calibrated rig before matching, with fixed relative sensor poses. The prepared
-manifest keeps physical capture membership for evaluation splits. Person masks use pinned local
-Torchvision weights from the existing trainer stack. Mask artifacts retain input hashes,
-detections, settings and static-pixel conventions for both COLMAP and Nerfstudio.
+Six perspective views, at yaws 0, 45, 90, 180, -90 and -45 degrees, use known pinhole
+intrinsics and relative camera rotations. A batch plan made before December 20 records no yaws
+and keeps its four faces at 0, 90, 180 and -90 degrees, so it resumes only with those faces.
+COLMAP can load their calibrated rig before matching, with fixed relative sensor poses. The
+prepared manifest keeps physical capture membership for evaluation splits. Person masks use
+pinned local Torchvision weights from the existing trainer stack. Mask artifacts retain input
+hashes, detections, settings and static-pixel conventions for both COLMAP and Nerfstudio.
 
 The `balanced_video` COLMAP preset uses 1920-pixel images, 16,384 SIFT features, guided
 matching and 20 sequential neighbors. A 16,384-match limit and one matching worker bound GPU

@@ -20,6 +20,7 @@ from common.io.json_helpers import write_json_object_atomically
 from ingestion.media.i360_media_sdk_adapter import run_adapter, validate_mediasdk_frame_export
 from ingestion.workflows.splat_video_projection import (
     DEFAULT_PANORAMA_YAWS,
+    UNRECORDED_PANORAMA_YAWS,
     held_out_captures,
     prepare_equirectangular_views,
 )
@@ -164,8 +165,9 @@ def prepare_i360_source(
         "fov_degrees": fov_degrees,
         "pitch_degrees": pitch_degrees,
     }
-    # Only custom faces enter the plan, so the binding of an earlier default plan still holds.
-    if tuple(yaws) != DEFAULT_PANORAMA_YAWS:
+    # A plan records its faces unless they are the four that earlier plans left out, so the
+    # binding of a plan made before December 20 still holds.
+    if tuple(yaws) != UNRECORDED_PANORAMA_YAWS:
         projection["yaws"] = list(yaws)
     if pitches is not None:
         projection["pitches"] = list(pitches)
@@ -206,7 +208,12 @@ def _export_selection(
         args.append("--allow-terminal-frame-missing")
     print(f"Exporting {len(indices)} stabilized panoramas", flush=True)
     run_adapter(args)
-    return finalize_i360_source(output, **projection)
+    return finalize_i360_source(output, **{**projection, "yaws": _plan_yaws(projection)})
+
+
+def _plan_yaws(projection: dict[str, Any]) -> list[float]:
+    """Return the face yaws of a plan projection, the four early faces when it records none."""
+    return list(projection.get("yaws", UNRECORDED_PANORAMA_YAWS))
 
 
 def _prepare_batches(
@@ -283,7 +290,7 @@ def _prepare_batches(
             receipt,
             actual,
             check_digests=reused,
-            view_count=len(projection.get("yaws", DEFAULT_PANORAMA_YAWS)),
+            view_count=len(_plan_yaws(projection)),
         )
         retained.extend(actual)
         omitted.extend(missing)
@@ -432,7 +439,8 @@ def main(argv: list[str] | None = None) -> int:
         "--yaws",
         type=_angles,
         default=list(DEFAULT_PANORAMA_YAWS),
-        help="Comma-separated face yaws in degrees",
+        help="Comma-separated face yaws in degrees. A plan made before December 20 resumes "
+        "only with 0,90,180,-90",
     )
     parser.add_argument(
         "--pitches", type=_angles, help="Comma-separated face pitches, one for each yaw"
