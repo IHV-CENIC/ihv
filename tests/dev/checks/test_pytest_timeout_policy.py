@@ -17,7 +17,7 @@ def configure(pytester, monkeypatch):
 
 @pytest.mark.parametrize("workers", [0, 2])
 def test_timeouts_continue_without_becoming_passes(pytester, monkeypatch, workers):
-    """Both transports preserve timeout evidence and run later checks."""
+    """Both transports keep timeout evidence, run later checks, and fail the run."""
     configure(pytester, monkeypatch)
     pytester.makepyfile(
         test_checks="""
@@ -59,8 +59,9 @@ def test_after():
         "--junitxml=results.xml",
         timeout=120,
     )
-    assert result.ret == 0, result.stdout.str()
+    assert result.ret == pytest.ExitCode.TESTS_FAILED, result.stdout.str()
     assert "4 inconclusive" in result.stdout.str()
+    assert "4 timed-out checks fail this run." in result.stdout.str()
     assert "3 passed" in result.stdout.str()
     assert (pytester.path / "continued").read_text() == "yes"
     cases = ET.parse(pytester.path / "results.xml").findall(".//testcase")
@@ -103,7 +104,7 @@ def test_timeout_text():
 
 @pytest.mark.parametrize("options", [("-n", "0"), ("-n", "2"), ("--no-summary",)])
 def test_setup_and_teardown_timeouts_remain_inconclusive(pytester, monkeypatch, options):
-    """Fixture deadlines continue the run without hiding incomplete cleanup."""
+    """Fixture deadlines continue the run and fail it, without hiding incomplete cleanup."""
     configure(pytester, monkeypatch)
     pytester.makepyfile(
         test_checks="""
@@ -131,7 +132,7 @@ def test_after():
         "--junitxml=results.xml",
         timeout=120,
     )
-    assert result.ret == 0, result.stdout.str()
+    assert result.ret == pytest.ExitCode.TESTS_FAILED, result.stdout.str()
     assert "2 inconclusive" in result.stdout.str()
     assert "1 passed" in result.stdout.str()
     if "--no-summary" not in options:
@@ -142,7 +143,7 @@ def test_after():
 
 
 def test_collection_timeout_keeps_other_modules_runnable(pytester, monkeypatch):
-    """A module import timeout remains visible without aborting collection."""
+    """A module import timeout stays visible and fails the run without aborting collection."""
     configure(pytester, monkeypatch)
     pytester.makepyfile(
         test_import="""
@@ -158,7 +159,21 @@ raise URLError(TimeoutError('private detail'))
         "--junitxml=results.xml",
         timeout=120,
     )
-    assert result.ret == 0, result.stdout.str()
+    assert result.ret == pytest.ExitCode.TESTS_FAILED, result.stdout.str()
     result.assert_outcomes(passed=1, skipped=1)
     assert "[collect]" in result.stdout.str()
     assert "private detail" not in result.stdout.str()
+
+
+def test_a_run_without_timeouts_still_passes(pytester, monkeypatch):
+    """The policy changes the exit status only when a check timed out."""
+    configure(pytester, monkeypatch)
+    pytester.makepyfile(test_checks="def test_ok():\n    assert True")
+    result = pytester.runpytest_subprocess(
+        "-p",
+        "dev.checks.pytest_timeout_policy",
+        "-q",
+        timeout=120,
+    )
+    assert result.ret == pytest.ExitCode.OK, result.stdout.str()
+    assert "Inconclusive timeouts" not in result.stdout.str()

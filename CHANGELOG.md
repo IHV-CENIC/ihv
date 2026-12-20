@@ -11,6 +11,11 @@
 
 ## 2026-12-19
 
+- A test that times out now fails `make test`. `dev.checks.pytest_timeout_policy` still labels
+  it `inconclusive` with a `TIMEOUT` status and runs the later tests. At the end of the run it
+  sets the exit status to `TESTS_FAILED` and states how many timed-out checks fail the run.
+  Before, a run with only timeouts exited 0, so a hang could pass the gate.
+  [Audit](tmp/tasks/dev/test-audit-1219/README.md#timeouts)
 - The 7 TiTiler reader tests run in `make test`. Before, each run skipped them, because only
   the pinned TiTiler image has `rio_tiler` and `titiler`. The cases moved to
   `tests/map/tiler/titiler_alpha_cases.py`, and `tests/map/tiler/test_titiler_alpha.py` runs

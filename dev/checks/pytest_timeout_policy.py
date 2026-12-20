@@ -1,4 +1,9 @@
-"""Record timed-out checks separately from semantic test failures."""
+"""Record timed-out checks separately from semantic test failures, and fail the run.
+
+A check that ends in a timeout gets the ``inconclusive`` status, and the run continues to the
+later checks. At the end, the run exits with ``TESTS_FAILED`` when any check timed out, so a
+timeout cannot pass a gate.
+"""
 
 from __future__ import annotations
 
@@ -91,28 +96,36 @@ def pytest_report_teststatus(report):
     return None
 
 
+def _timeout_reports(reporter) -> list:
+    """Return the runtime and collection reports that this policy recorded as timeouts."""
+    return [
+        report
+        for category in ("inconclusive", "skipped")
+        for report in reporter.stats.get(category, ())
+        if _detail(report) is not None
+    ]
+
+
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session) -> None:
-    """Remove body-pass counts when the same check times out during cleanup."""
+    """Drop body-pass counts of timed-out checks, and fail a run that had a timeout."""
     reporter = session.config.pluginmanager.get_plugin("terminalreporter")
     if reporter is None:
         return
-    timed_out = {report.nodeid for report in reporter.stats.get("inconclusive", ())}
+    timeouts = _timeout_reports(reporter)
+    timed_out = {report.nodeid for report in timeouts}
     for category in ("passed", "xpassed"):
         if category in reporter.stats:
             reporter.stats[category] = [
                 report for report in reporter.stats[category] if report.nodeid not in timed_out
             ]
+    if timeouts and session.exitstatus == pytest.ExitCode.OK:
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
 def pytest_terminal_summary(terminalreporter) -> None:
     """List every inconclusive check without exposing command bodies or credentials."""
-    reports = [
-        report
-        for category in ("inconclusive", "skipped")
-        for report in terminalreporter.stats.get(category, ())
-        if _detail(report) is not None
-    ]
+    reports = _timeout_reports(terminalreporter)
     if reports:
         terminalreporter.section("Inconclusive timeouts", sep="=")
         for report in reports:
@@ -122,3 +135,4 @@ def pytest_terminal_summary(terminalreporter) -> None:
             terminalreporter.write_line(
                 f"{report.nodeid} [{detail['phase']}]: {detail['kind']}{limit}"
             )
+        terminalreporter.write_line(f"{len(reports)} timed-out checks fail this run.")

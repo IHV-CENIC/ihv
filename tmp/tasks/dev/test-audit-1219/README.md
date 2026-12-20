@@ -90,6 +90,12 @@ the pinned image. The first run took 64 s because Docker pulled the image.
   the cases with `python -W error -m unittest`. It requires `Ran N tests` and a plain `OK`.
   With each case skipped, the test failed on `OK (skipped=7)`.
 
-## Open decisions
+## Decisions
 
-- Whether a timeout fails `make test`.
+On December 19 we chose to make a timeout fail `make test` while it keeps its `TIMEOUT` label,
+and to start Docker Desktop at login. The plugin tests now require `TESTS_FAILED` after a
+runtime, fixture, or collection timeout, and exit 0 for a run without one. Before the plugin
+change, 6 of those tests failed.
+
+Docker Desktop kept its own login entry disabled after we set `AutoStart` in its settings file
+and restarted it. We added `/Applications/Docker.app` to the macOS login items instead.

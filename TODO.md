@@ -386,9 +386,9 @@ done.
       temporary `postgres_socket` server, and `tests/map/better_auth/test_node_suite.py` runs
       the Better Auth suite with a database on the new `postgres_tcp` server. All 4 tests pass.
       [Audit](tmp/tasks/dev/test-audit-1219/README.md#follow-up)
-- [WAIT] Decide whether a timeout fails `make test`. `dev.checks.pytest_timeout_policy` reports
-  a timed-out test as `inconclusive`, and the run exits 0.
-  [Audit](tmp/tasks/dev/test-audit-1219/README.md#timeouts) Wait: our decision.
+- [x] Make a timeout fail `make test`. Done December 19: `dev.checks.pytest_timeout_policy`
+      keeps the `inconclusive` label and runs the later tests, then exits with `TESTS_FAILED`
+      when any test timed out. [Audit](tmp/tasks/dev/test-audit-1219/README.md#timeouts)
 
 ### Maintenance
 

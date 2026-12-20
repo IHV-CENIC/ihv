@@ -959,7 +959,8 @@ The shared `dev.checks.pytest_timeout_policy` plugin records unhandled process a
 timeouts as inconclusive. It keeps the existing deadlines and lets the suite continue. Runtime
 timeouts have a separate `inconclusive` count and a `TIMEOUT` status. Collection timeouts are
 skipped and listed in the timeout summary. JUnit records these checks as skipped with
-`ihv_timeout` metadata. Report these outcomes separately from passes.
+`ihv_timeout` metadata. When any check timed out, the run exits with `TESTS_FAILED`, so a
+timeout cannot pass a gate. Report these outcomes separately from passes.
 
 Assertion failures, nonzero command results and other errors still fail. A test that expects
 and checks a timeout keeps its normal result. The plugin does not change production retries,

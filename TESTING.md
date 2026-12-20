@@ -44,9 +44,10 @@ The README section on [common commands](README.md#common-commands) has the insta
   fails. It does not skip.
 - Node comes from `.nvmrc`. Run `npm ci` in the root, in `map/frontend`, and in
   `map/better_auth`.
-- Docker Desktop must run. `tests/map/tiler/test_titiler_alpha.py` runs the TiTiler reader
-  cases in the pinned TiTiler image, which `map/k8s/titiler.yaml` names. The first run pulls
-  the image. When Docker cannot run the image, the test fails.
+- Docker Desktop must run. It starts at login on our Mac.
+  `tests/map/tiler/test_titiler_alpha.py` runs the TiTiler reader cases in the pinned TiTiler
+  image, which `map/k8s/titiler.yaml` names. The first run pulls the image. When Docker cannot
+  run the image, the test fails.
 - Some tests use host tools. A test skips when FFmpeg, jq, a C compiler, rclone, kubectl, or
   the PostgreSQL 18 server tools are missing. A test fails when Helm, Nginx, Prometheus
   `promtool`, or PostGIS for PostgreSQL 18 is missing.
@@ -79,9 +80,9 @@ The README section on [common commands](README.md#common-commands) has the insta
   results.
 - `--durations=25` lists the 25 slowest tests of each suite.
 - The `dev.checks.pytest_timeout_policy` plugin records a test that ends in a timeout as
-  `inconclusive`, with a `TIMEOUT` status. The run continues, and the run still exits 0. Read
-  the `Inconclusive timeouts` section of the output. Do not count an inconclusive test as a
-  pass.
+  `inconclusive`, with a `TIMEOUT` status. The run continues to the later tests. At the end,
+  the run fails when any test timed out. The `Inconclusive timeouts` section of the output
+  lists each one.
 - We have no coverage tool and no coverage threshold.
 
 ## Skipped tests
@@ -106,5 +107,4 @@ These times are from our Mac on December 19, 2026, at commit `424ec5fdf`:
 ## Known risks
 
 - No server checks a push. Only the local gate checks our work.
-- A test that times out does not fail the gate. See [Rules for a run](#rules-for-a-run).
 - `--maxfail=1` shows only the first failure of a run.
