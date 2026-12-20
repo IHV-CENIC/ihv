@@ -2,6 +2,14 @@
 
 ## 2026-12-20
 
+- We have a Python code index and an orphan report in `dev/analysis/`.
+  `python3 -m dev.analysis.code_index` writes each module, class, function, and method, and
+  each reference between them, as JSON Lines to `tmp/analysis/`. Dockerfiles, manifests, shell
+  scripts, and Makefiles count as callers. `python3 -m dev.analysis.orphans` then lists the
+  code that no entrypoint reaches, or that only the tests reach. The first report has 57 rows:
+  6 unreachable and 51 test-only. `dev/analysis/analysis.toml` holds the entrypoints and the
+  file settings, and the TODO Analysis checklist runs both commands.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md)
 - Label Studio can ask SAM3 for a polygon. The SAM3 shim now also serves the Label Studio ML
   backend protocol for click, box, and text prompts, and returns one polygon per object for
   YOLO segmentation. Project 1 has a leaf and grape cluster instance config, and project 2 a

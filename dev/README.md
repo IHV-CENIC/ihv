@@ -24,7 +24,7 @@ one-call forwarding wrappers across tracked first-party source. The audit exclud
 vendored or scratch trees by default. Pass `--include-tests` when test helpers are also in
 scope.
 
-`dev.tools.python_sources` owns Git discovery for the audit, Mypy, and six analysis commands.
+`dev.tools.python_sources` owns Git discovery for the audit, Mypy, and the analysis commands.
 The audit and Mypy omit missing files. The similarity and forwarding-family commands retain
 missing paths so reads fail. They exclude test directories at every depth. Private-function and
 forwarder-reference scans count uses from tests and omit missing files. The complexity scan can
@@ -124,6 +124,60 @@ and each line that still holds an old name. A source-text assertion on an old na
 without checking anything, so review each `check` line. After a move, run `ruff format` on the
 rewritten Python files and prettier on the rewritten Markdown. The tool does not change the Git
 index.
+
+## Code index and orphan report
+
+We keep facts about our Python code in JSON Lines files, so a script or `grep` can read them.
+Run both commands from the repository root:
+
+```sh
+python3 -m dev.analysis.code_index
+python3 -m dev.analysis.orphans
+```
+
+`dev/analysis/analysis.toml` holds the settings of both commands. They write to
+`tmp/analysis/`, which Git ignores, so each run makes new files. They read the tracked
+first-party files that `dev.tools.python_sources` selects, with the tests. A tracked notebook
+is a module that runs from top to bottom. Its IPython lines and its `%%` cells in other
+languages, such as `%%bash`, stay blank, so its line numbers count the lines of its code cells.
+
+`code_index` writes three files:
+
+- `symbols.jsonl`: one record for each module, class, function, and method. A record holds its
+  `symbol_id`, such as `pkg.mod:Class.method`, and its `kind`, `file`, `start_line`,
+  `end_line`, `signature`, and `docstring`. When one body defines a name again, as a property
+  setter does, the later definition adds `@` and its line to its ID, and `variant_of` names the
+  first ID. `mentions` counts the name in other tracked files, without the change logs.
+- `references.jsonl`: one record for each reference, with `caller`, `callee`, `kind`, `file`,
+  and `line`. The records of the kind `call` are the call graph, with recursive calls. The
+  callee `?.name` is an attribute of an object of unknown type, so it can be any symbol with
+  that name. A text file, such as a Dockerfile, is the caller `text:<path>`.
+- `manifest.json`: the schema version, the commit, the counts, and the files that did not
+  parse. The command exits 1 when a file does not parse, and `orphans` stops when the schema
+  version is not its own.
+
+The index resolves a name through imports, re-exports, `self`, and our base classes. It also
+reads module names, Python paths, `module:name` targets, and `from X import Y` lines in the
+configured text files, such as Dockerfiles, manifests, shell scripts, and Makefiles. A name in
+a text file can start in the folder of that file or in a folder above it, because a container
+often runs from the folder of its code. A text file names modules and symbols, so a name in it
+never becomes a `?.name` callee.
+
+`orphans` writes `orphans.jsonl`. An entrypoint of production code is a module with a
+`__main__` guard, a module that does work on import, or a module or symbol that a text file
+names. The entrypoints of the test suite are the files that pytest collects, with the test
+names that the settings list. A test class also runs the test methods that it inherits. A
+framework calls some functions by itself, such as a function with the decorator `app.get`, a
+`pytest_*` hook, or `setup_method`, and the settings list them. Each record names the outermost
+symbol of an orphan tree and counts the `members` below it:
+
+- `unreachable`: no entrypoint reaches the symbol.
+- `test-only`: only the test suite reaches this production code.
+
+The `confidence` is `high` when no other tracked file names the symbol, else `medium`.
+`dead_callers` lists the unreachable symbols whose references resolve to it. The index does not
+infer types, so an attribute call on an object of unknown type keeps each symbol with that name
+live, and it is not a dead caller. An orphan is a candidate to check, not a symbol to delete.
 
 ## Image dependency installers
 

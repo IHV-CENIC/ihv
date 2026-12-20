@@ -98,10 +98,10 @@ def parse_module(root: Path, path: Path) -> ParsedModule:
 
     source, tree = _read_tree(path)
     relative_path = _relative_path(root, path)
-    package = _import_parts(relative_path)[:-1]
+    package = package_parts(relative_path)
     return ParsedModule(
         path=relative_path,
-        module_name=_module_name(relative_path),
+        module_name=module_name(relative_path),
         line_count=len(source.splitlines()),
         definition_count=sum(
             isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
@@ -195,13 +195,29 @@ def imported_names(nodes: Iterable[ast.AST], package: Sequence[str]) -> set[str]
         if isinstance(node, ast.Import):
             names.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
-            if node.level > len(package):
+            module = from_import_module(node, package)
+            if module is None:
                 continue
-            base = package[: len(package) - node.level + 1] if node.level else ()
-            module = ".".join((*base, *([node.module] if node.module else [])))
             names.add(module)
             names.update(f"{module}.{alias.name}" for alias in node.names if alias.name != "*")
     return names
+
+
+def from_import_module(node: ast.ImportFrom, package: Sequence[str]) -> str | None:
+    """Return the absolute module of a ``from`` import, or ``None`` above the top package.
+
+    Args:
+        node: The ``from`` import.
+        package: The parts of the importing file's package, as ``package_parts`` gives them.
+
+    Returns:
+        The dotted module name. ``from .. import c`` in package ``pkg.sub`` gives ``pkg``.
+    """
+
+    if node.level > len(package):
+        return None
+    base = package[: len(package) - node.level + 1] if node.level else ()
+    return ".".join((*base, *([node.module] if node.module else [])))
 
 
 def normalized_python(source: str) -> str:
@@ -314,7 +330,16 @@ def _import_parts(path: Path) -> list[str]:
     return parts
 
 
-def _module_name(path: Path) -> str:
+def package_parts(path: Path) -> list[str]:
+    """Return the package parts of a repository-relative Python path.
+
+    The package of ``pkg/sub/mod.py`` and of ``pkg/sub/__init__.py`` is ``["pkg", "sub"]``.
+    """
+
+    return _import_parts(path)[:-1]
+
+
+def module_name(path: Path) -> str:
     """Convert a repository-relative Python path to its absolute import name."""
 
     parts = _import_parts(path)
@@ -347,8 +372,11 @@ __all__ = [
     "ParsedModule",
     "collected_tests",
     "direct_forwarders",
+    "from_import_module",
     "imported_names",
+    "module_name",
     "normalized_python",
+    "package_parts",
     "parse_module",
     "parse_modules",
 ]

@@ -37,6 +37,25 @@ done.
 
 ### Priority
 
+- [/] Finish the code analysis pipeline in `dev/analysis/`.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md)
+  - [x] Write the symbol index, the reference graph, and the orphan report as JSON Lines.
+  - [ ] Add review batches and a decisions log, so that a later run does not review a settled
+        orphan again. Then review the 57 orphans of December 20 with that log.
+  - [ ] Write the duplicate groups of `dev.tools.python_maintainability` and
+        `dev/analysis/cross_name_similarity.py` as JSON Lines with group IDs.
+  - [ ] Propose shared-module candidates from the duplicate groups and the reference graph.
+        Give each group a theme, an interface, its callers, and the deletion test.
+  - [ ] Resolve an attribute of an annotated parameter through its type. Without the attribute
+        name fallback, the report finds 482 more orphan trees. Types can show which of them are
+        dead.
+  - [ ] Add a `languages` setting, then index the TypeScript of `map/frontend/` and our shell
+        scripts.
+  - [ ] Close the index gaps of the December 20 review: resolve a decorator name through its
+        import, such as `@fixture`, and accept a folder match in a text file only for a name
+        that looks like code. Then put the record forms `text:` and `?.` and the shared command
+        helpers in one module. [Review](tmp/tasks/dev/code-analysis-1220/README.md#review)
+
 - [x] Keep the log of each wrapped CronJob run that reaches its Job deadline. At that deadline
       the Job controller deletes the running Pod, so the failed-Job archive saves no log. The
       failure wrapper uploads its own log after SIGTERM, but that upload needs the network that
@@ -299,6 +318,16 @@ done.
   frame selection loses no sensor pass. Wait: an original copy from the flight's SD card or
   upload computer, which only we can supply.
   [Record](tmp/tasks/splat/route-frames-1213/README.md#truncated-sidecar)
+
+#### Analysis
+
+- [x] Refresh the code index and the orphan report. Run `python3 -m dev.analysis.code_index`,
+      then `python3 -m dev.analysis.orphans`. Check that `tmp/analysis/manifest.json` names the
+      current commit and no failed file. Check that `tmp/analysis/orphans.jsonl` holds no
+      module with a `__main__` guard, no notebook, and no function with a registration
+      decorator.
+
+Last completed: 2026-12-20
 
 ## Deferred
 

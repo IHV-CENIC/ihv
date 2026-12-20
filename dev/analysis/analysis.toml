@@ -1,0 +1,118 @@
+# Settings for `python3 -m dev.analysis.code_index` and `python3 -m dev.analysis.orphans`.
+# Path patterns use fnmatch on repository-relative paths, so `*` also matches `/`.
+# Both commands read tracked first-party files only: Git leaves out tmp/ and the files that
+# .gitattributes marks with ihv-lint-exclude, such as k8s/archive/.
+
+[output]
+dir = "tmp/analysis"
+
+[files]
+# A file is a test file when a folder in its path has one of these names, or when its name
+# matches test_files. Pytest collects the files that match test_files.
+test_dirs = ["tests"]
+test_files = ["test_*.py", "*_test.py", "conftest.py"]
+
+# Tracked files other than Python whose module names, Python paths, `module:name` targets,
+# and `from X import Y` lines start code. Documents only describe code, so they are left out.
+# The index reads notebooks as Python modules, so they are not text files.
+text_files = [
+  "*Dockerfile*",
+  "*Makefile",
+  "*.mk",
+  "*.sh",
+  "*.ps1",
+  "*.yaml",
+  "*.yml",
+  "*.toml",
+  "*.cfg",
+  "*.ini",
+  "*.json",
+  "*.plist",
+  "*.service",
+  "*.conf",
+  "*.list",
+  ".githooks/*",
+]
+text_exclude = ["*.md", "*CHANGELOG*", "package-lock.json", "*/package-lock.json"]
+
+# The name mention counts leave out the change logs, because they record the past.
+mention_exclude = ["*CHANGELOG*"]
+
+max_text_bytes = 2000000
+
+[entrypoints]
+# A framework calls a function with one of these decorators by itself. Each pattern matches
+# the dotted decorator name, such as `app.get` or `pytest.fixture`.
+registration_decorators = [
+  "pytest.fixture",
+  "pytest.hookimpl",
+  "*.get",
+  "*.post",
+  "*.put",
+  "*.patch",
+  "*.delete",
+  "*.route",
+  "*.websocket",
+  "*.on_event",
+  "*.middleware",
+  "*.exception_handler",
+  "*asset",
+  "*asset_check",
+  "*op",
+  "*job",
+  "*graph",
+  "*sensor",
+  "*schedule",
+  "*resource",
+  "*model_validator",
+  "*field_validator",
+  "*.register",
+  "*.command",
+]
+
+# Pytest collects the functions and methods whose names match test_functions, the classes
+# whose names match test_classes, and the classes with a base that matches test_case_bases.
+# These are the defaults of pytest and unittest.
+test_functions = ["test*"]
+test_classes = ["Test*"]
+test_case_bases = ["*TestCase"]
+
+# A framework calls a module function or a method with one of these names by itself, such
+# as the hooks of a pytest plugin and the setup and teardown functions of a test module.
+hook_functions = [
+  "pytest_*",
+  "setup_module",
+  "teardown_module",
+  "setup_function",
+  "teardown_function",
+  "setUpModule",
+  "tearDownModule",
+]
+hook_methods = [
+  "pytest_*",
+  "setup_method",
+  "teardown_method",
+  "setup_class",
+  "teardown_class",
+]
+
+# A base class with another name can call the methods of a subclass, as ast.NodeVisitor
+# calls visit_Name, so the methods of a subclass live as long as the class.
+inert_bases = [
+  "object",
+  "ABC",
+  "Protocol",
+  "Generic",
+  "NamedTuple",
+  "TypedDict",
+  "Enum",
+  "IntEnum",
+  "StrEnum",
+  "*Error",
+  "*Exception",
+  "*Warning",
+]
+
+# Modules and symbol IDs that run for reasons that the scan cannot see.
+modules = []
+symbols = []

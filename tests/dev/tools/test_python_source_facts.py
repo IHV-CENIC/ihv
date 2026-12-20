@@ -11,8 +11,11 @@ from dev.tools import python_maintainability as maintainability
 from dev.analysis import forwarding_families as families
 from dev.tools.python_source_facts import (
     collected_tests,
+    from_import_module,
     imported_names,
+    module_name,
     normalized_python,
+    package_parts,
     parse_module,
     parse_modules,
 )
@@ -188,6 +191,31 @@ def test_imported_names_resolve_relative_imports_and_submodule_candidates() -> N
         "pkg.sub.k",
     }
     assert imported_names(tree.body[:1], ("pkg",)) == {"a.b"}
+
+
+def test_module_and_package_names_come_from_the_repository_path() -> None:
+    """Name a module and its package from its path, without the ``mcp/src`` root."""
+
+    assert module_name(Path("pkg/sub/mod.py")) == "pkg.sub.mod"
+    assert module_name(Path("pkg/sub/__init__.py")) == "pkg.sub"
+    assert module_name(Path("mcp/src/server/app.py")) == "server.app"
+    assert package_parts(Path("pkg/sub/mod.py")) == ["pkg", "sub"]
+    assert package_parts(Path("pkg/sub/__init__.py")) == ["pkg", "sub"]
+
+
+def test_from_import_module_resolves_relative_levels() -> None:
+    """Give the absolute module of each ``from`` import, and ``None`` above the top package."""
+
+    def module(source: str) -> str | None:
+        node = ast.parse(source).body[0]
+        assert isinstance(node, ast.ImportFrom)
+        return from_import_module(node, ["pkg", "sub"])
+
+    assert module("from os import path") == "os"
+    assert module("from . import mod") == "pkg.sub"
+    assert module("from .tools import run") == "pkg.sub.tools"
+    assert module("from .. import base") == "pkg"
+    assert module("from ...outside import name") is None
 
 
 def test_collected_tests_ignore_helpers_and_non_test_classes() -> None:
