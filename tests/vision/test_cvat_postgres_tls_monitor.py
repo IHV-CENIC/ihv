@@ -42,7 +42,7 @@ def test_cvat_monitor_checks_certificate_without_database_private_credentials():
     assert not {"readinessProbe", "livenessProbe", "startupProbe"} & reloader.keys()
     assert reloader["image"] == container["image"]
     assert reloader["args"][:3] == ["python", "-m", "map.postgres.postgres_tls_service"]
-    assert "--tls-only" in reloader["args"]
+    assert "--tls-only" not in reloader["args"]
 
 
 def test_cvat_tls_check_and_reloader_share_the_postgis_tls_image():

@@ -71,10 +71,6 @@ def deployment_mode(
         raise RuntimeError(
             "CVAT source TLS is incomplete. Finish or reconcile the guarded rollout."
         )
-    if "--tls-only" not in reloaders[0].get("args", []):
-        raise RuntimeError(
-            "The CVAT source reloader differs from the maintained configuration."
-        )
     if source.get("status", {}).get("readyReplicas") != 1:
         raise RuntimeError("The CVAT source must be ready before an ordinary upgrade.")
     generation = certificate.get("metadata", {}).get("generation")

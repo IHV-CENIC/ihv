@@ -52,7 +52,7 @@ spec:
                           - service-01.nrp.mghpcc.org
           containers:
             - name: tls-health
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:acab97cefb664d2ec91df77157a7e066db724e2084295bb59e6e0e4dd94772ee
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:448188064e3bf6f0eee731d2e388179155d3bc79a86075da23415f195cf86222
               command:
                 - python
                 - -m

@@ -16,7 +16,7 @@ def resources():
                 "spec": {
                     "containers": [
                         {"name": "postgresql"},
-                        {"name": "tls-reload", "args": ["--tls-only"]},
+                        {"name": "tls-reload", "args": ["--hostname", "cvat"]},
                     ]
                 }
             },
@@ -45,6 +45,13 @@ def test_fresh_install_and_existing_tls_have_distinct_values():
     pod_spec_of(legacy[0])["containers"].pop()
     legacy[1] = {}
     assert deployment_mode(*legacy) == "bootstrap"
+
+
+def test_reloader_with_the_retired_tls_only_flag_can_still_upgrade():
+    """A live reloader that still passes `--tls-only` must reach the rollout that drops it."""
+    live = resources()
+    pod_spec_of(live[0])["containers"][1]["args"] = ["--tls-only", "--hostname", "cvat"]
+    assert deployment_mode(*live) == "regional"
 
 
 @pytest.mark.parametrize(
