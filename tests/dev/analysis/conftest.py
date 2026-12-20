@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from dev.analysis.code_index import build_index, load_config, write_index, write_jsonl
+from dev.analysis.orphans import find_orphans
 from tests.support.git_repository_support import GitRepository
 
 ANALYSIS_FILES = {
@@ -270,3 +272,17 @@ def analysis_repo(tmp_path: Path, git_repository: GitRepository) -> Path:
     """Stage the analysis example repository and return its root."""
 
     return git_repository(tmp_path, ANALYSIS_FILES)
+
+
+@pytest.fixture
+def analysis_output(analysis_repo: Path, tmp_path: Path) -> Path:
+    """Write the index and the orphan report of the example repository in one folder."""
+
+    config = load_config()
+    index = build_index(analysis_repo, config)
+    output = tmp_path / "analysis"
+    write_index(index, output, commit="fixture-commit")
+    write_jsonl(
+        output / "orphans.jsonl", find_orphans(index.symbols, index.references, config)
+    )
+    return output

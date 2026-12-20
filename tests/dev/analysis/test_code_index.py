@@ -3,7 +3,16 @@
 import json
 from pathlib import Path
 
-from dev.analysis.code_index import CodeIndex, build_index, load_config, write_index
+import pytest
+
+from dev.analysis.code_index import (
+    SCHEMA_VERSION,
+    CodeIndex,
+    build_index,
+    load_config,
+    read_index,
+    write_index,
+)
 
 
 def _index(root: Path) -> CodeIndex:
@@ -113,3 +122,38 @@ def test_write_index_writes_jsonl_rows_and_a_manifest(
     assert manifest["commit"] == "abc123"
     assert manifest["symbols"] == len(index.symbols)
     assert manifest["references"] == len(index.references)
+
+
+def test_a_source_hash_changes_only_with_the_lines_of_its_symbol(analysis_repo: Path) -> None:
+    """Give each symbol a hash of its own lines, so an edit elsewhere keeps the hash."""
+
+    before = {row["symbol_id"]: row for row in _index(analysis_repo).symbols}
+    impl = analysis_repo / "pkg" / "impl.py"
+    impl.write_text(impl.read_text().replace("return dead_leaf()", "return dead_leaf() + 0"))
+
+    after = {row["symbol_id"]: row for row in _index(analysis_repo).symbols}
+
+    assert len(before["pkg.impl:dead_root"]["source_hash"]) == 16
+    assert (
+        after["pkg.impl:dead_root"]["source_hash"]
+        != before["pkg.impl:dead_root"]["source_hash"]
+    )
+    assert (
+        after["pkg.impl:exported"]["source_hash"] == before["pkg.impl:exported"]["source_hash"]
+    )
+    assert after["pkg.impl"]["source_hash"] != before["pkg.impl"]["source_hash"]
+
+
+def test_reading_an_index_of_another_schema_asks_for_a_new_index(
+    analysis_repo: Path, tmp_path: Path
+) -> None:
+    """Stop with a clear error when the index files come from an older schema."""
+
+    output = tmp_path / "out"
+    write_index(_index(analysis_repo), output, commit="abc123")
+    manifest = json.loads((output / "manifest.json").read_text())
+    (output / "manifest.json").write_text(json.dumps({**manifest, "schema": 1}))
+
+    assert manifest["schema"] == SCHEMA_VERSION
+    with pytest.raises(ValueError, match="code_index"):
+        read_index(output)

@@ -145,9 +145,10 @@ languages, such as `%%bash`, stay blank, so its line numbers count the lines of 
 
 - `symbols.jsonl`: one record for each module, class, function, and method. A record holds its
   `symbol_id`, such as `pkg.mod:Class.method`, and its `kind`, `file`, `start_line`,
-  `end_line`, `signature`, and `docstring`. When one body defines a name again, as a property
-  setter does, the later definition adds `@` and its line to its ID, and `variant_of` names the
-  first ID. `mentions` counts the name in other tracked files, without the change logs.
+  `end_line`, `signature`, `docstring`, and `source_hash`, a hash of its lines. When one body
+  defines a name again, as a property setter does, the later definition adds `@` and its line
+  to its ID, and `variant_of` names the first ID. `mentions` counts the name in other tracked
+  files, without the change logs.
 - `references.jsonl`: one record for each reference, with `caller`, `callee`, `kind`, `file`,
   and `line`. The records of the kind `call` are the call graph, with recursive calls. The
   callee `?.name` is an attribute of an object of unknown type, so it can be any symbol with
@@ -178,6 +179,30 @@ The `confidence` is `high` when no other tracked file names the symbol, else `me
 `dead_callers` lists the unreachable symbols whose references resolve to it. The index does not
 infer types, so an attribute call on an object of unknown type keeps each symbol with that name
 live, and it is not a dead caller. An orphan is a candidate to check, not a symbol to delete.
+
+### Review batches and decisions
+
+`dev/analysis/decisions.jsonl` is our tracked log of review decisions. A decision about an
+orphan stays settled until the category of the orphan or the code of the symbol changes. Then a
+later review does not decide it again.
+
+```sh
+python3 -m dev.analysis.review_batches
+python3 -m dev.analysis.decisions record 'pkg.mod:name' --decision remove --reason 'EVIDENCE'
+python3 -m dev.analysis.decisions approve 'pkg.mod:name'
+python3 -m dev.analysis.decisions summary
+```
+
+`review_batches` writes `tmp/analysis/review/orphans-*.md` for the orphans that no decision
+settles. A batch holds at most `batch_size` orphans and keeps the orphans of one folder
+together. Each entry shows the facts, the test files that reach the orphan, its source, and the
+command that records a decision. The decisions are `keep`, `remove`, `move`, `wire`, and
+`fix-index`. Each decision starts as `proposed`. A `remove`, `move`, `wire`, or `fix-index`
+decision waits for our approval before the code changes. `approve` refuses a decision whose
+orphan changed after the review. `summary` writes `tmp/analysis/decisions.md` with the
+decisions and the counts of the pending, changed, and closed orphans and of the decisions that
+wait for our approval. Git merges the log with the `union` driver, so the lines of two clones
+stay.
 
 ## Image dependency installers
 

@@ -2,6 +2,14 @@
 
 ## 2026-12-20
 
+- The orphan report has a review step. `python3 -m dev.analysis.review_batches` writes small
+  Markdown batches of the orphans that no decision settles, and
+  `python3 -m dev.analysis.decisions` records, approves, and summarizes the decisions in the
+  tracked log `dev/analysis/decisions.jsonl`. A decision stays settled until the code or the
+  category of its orphan changes, because each symbol record now has a `source_hash`. Each
+  decision starts as `proposed`, and a decision that changes code waits for our approval. The
+  index schema is now version 2, so run `python3 -m dev.analysis.code_index` again before the
+  other commands. [Record](tmp/tasks/dev/code-analysis-1220/README.md#layer-2-review)
 - We have a Python code index and an orphan report in `dev/analysis/`.
   `python3 -m dev.analysis.code_index` writes each module, class, function, and method, and
   each reference between them, as JSON Lines to `tmp/analysis/`. Dockerfiles, manifests, shell

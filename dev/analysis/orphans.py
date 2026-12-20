@@ -118,7 +118,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         0 after the report is written.
     """
 
-    config, output = parse_command(argv, __doc__.split("\n", 1)[0])
+    config, output, _ = parse_command(argv, __doc__.split("\n", 1)[0])
     orphans = find_orphans(*read_index(output), config)
     write_jsonl(output / "orphans.jsonl", orphans)
     counts: dict[tuple[str, str], int] = defaultdict(int)

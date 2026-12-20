@@ -116,3 +116,10 @@ inert_bases = [
 # Modules and symbol IDs that run for reasons that the scan cannot see.
 modules = []
 symbols = []
+
+[review]
+# Git tracks the decisions log, so a decision stays settled in each later run and clone.
+decisions = "dev/analysis/decisions.jsonl"
+# A small batch gives a better review than a long list.
+batch_size = 8
+source_lines = 40

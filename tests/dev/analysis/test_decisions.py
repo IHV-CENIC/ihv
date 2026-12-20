@@ -1,0 +1,192 @@
+"""Check that a decision settles an orphan until its code or its category changes."""
+
+from datetime import date
+import json
+from pathlib import Path
+
+import pytest
+
+from dev.analysis.code_index import read_index, read_jsonl, write_jsonl
+from dev.analysis.decisions import (
+    approve_decisions,
+    load_decisions,
+    pending_orphans,
+    record_decisions,
+    summary_markdown,
+)
+
+TODAY = date(2026, 12, 20)
+
+
+def _symbols(output: Path) -> dict[str, dict[str, object]]:
+    """Return the symbol records of the index by symbol ID."""
+
+    return {row["symbol_id"]: row for row in read_index(output)[0]}
+
+
+def _record(log: Path, output: Path, subjects: list[str], decision: str, reason: str) -> list:
+    """Record one decision for the subjects on the test date."""
+
+    return record_decisions(
+        log, output, subjects, decision=decision, reason=reason, today=TODAY
+    )
+
+
+def _change_source_hash(output: Path, symbol_id: str) -> None:
+    """Rewrite the index so that one symbol has another source hash."""
+
+    rows = read_jsonl(output / "symbols.jsonl")
+    for row in rows:
+        if row["symbol_id"] == symbol_id:
+            row["source_hash"] = "changed"
+    write_jsonl(output / "symbols.jsonl", rows)
+
+
+def test_a_recorded_decision_keeps_the_facts_of_the_review(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Store the category, source hash, and index commit with the decision and its reason."""
+
+    log = tmp_path / "decisions.jsonl"
+
+    [row] = _record(log, analysis_output, ["pkg.impl:dead_root"], "remove", "No caller.")
+
+    assert row == {
+        "report": "orphans",
+        "subject": "pkg.impl:dead_root",
+        "category": "unreachable",
+        "source_hash": _symbols(analysis_output)["pkg.impl:dead_root"]["source_hash"],
+        "commit": "fixture-commit",
+        "decision": "remove",
+        "status": "proposed",
+        "reason": "No caller.",
+        "date": "2026-12-20",
+    }
+    assert load_decisions(log) == {("orphans", "pkg.impl:dead_root"): row}
+
+
+@pytest.mark.parametrize(
+    ("subject", "decision", "reason", "message"),
+    [
+        ("pkg.impl:exported", "remove", "Live.", "not a current orphan"),
+        ("pkg.impl:dead_root", "delete", "Unknown decision.", "unknown decision"),
+        ("pkg.impl:dead_root", "keep", " ", "needs a reason"),
+    ],
+)
+def test_a_decision_needs_a_current_orphan_a_known_decision_and_a_reason(
+    analysis_output: Path,
+    tmp_path: Path,
+    subject: str,
+    decision: str,
+    reason: str,
+    message: str,
+) -> None:
+    """Refuse a live symbol, an unknown decision, and an empty reason, and write nothing."""
+
+    log = tmp_path / "decisions.jsonl"
+
+    with pytest.raises(ValueError, match=message):
+        _record(log, analysis_output, [subject], decision, reason)
+    assert not log.exists()
+
+
+def test_a_decision_needs_an_orphan_report_of_the_current_index(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Refuse an orphan that the index no longer holds, because the report is older."""
+
+    rows = read_jsonl(analysis_output / "symbols.jsonl")
+    write_jsonl(
+        analysis_output / "symbols.jsonl",
+        [row for row in rows if row["symbol_id"] != "pkg.impl:dead_root"],
+    )
+
+    with pytest.raises(ValueError, match="orphans again"):
+        _record(
+            tmp_path / "decisions.jsonl", analysis_output, ["pkg.impl:dead_root"], "keep", "x"
+        )
+
+
+def test_a_settled_orphan_is_pending_again_when_its_code_or_category_changes(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Leave a decided orphan out of the review until a fact that the decision used changes."""
+
+    log = tmp_path / "decisions.jsonl"
+    subjects = ["pkg.impl:dead_root", "pkg.impl:only_tested"]
+    _record(log, analysis_output, subjects, "keep", "Manual tool.")
+    orphans = read_jsonl(analysis_output / "orphans.jsonl")
+    symbols = _symbols(analysis_output)
+
+    def pending() -> set[str]:
+        return {
+            row["symbol_id"] for row in pending_orphans(orphans, symbols, load_decisions(log))
+        }
+
+    assert set(subjects).isdisjoint(pending())
+    assert "pkg.impl:dead_leaf" in pending()
+
+    symbols["pkg.impl:dead_root"] = {**symbols["pkg.impl:dead_root"], "source_hash": "changed"}
+    for orphan in orphans:
+        if orphan["symbol_id"] == "pkg.impl:only_tested":
+            orphan["category"] = "unreachable"
+    assert set(subjects) <= pending()
+
+
+def test_approval_appends_a_record_and_keeps_the_history(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Add an approved copy of the proposal, and keep the proposal as history."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.impl:dead_root"], "remove", "No caller.")
+
+    approve_decisions(log, analysis_output, ["pkg.impl:dead_root"], today=date(2026, 12, 21))
+
+    assert [row["status"] for row in read_jsonl(log)] == ["proposed", "approved"]
+    assert load_decisions(log)[("orphans", "pkg.impl:dead_root")]["date"] == "2026-12-21"
+
+
+def test_approval_needs_a_decision_about_the_current_code(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Refuse to approve a missing decision, or one whose code changed after the review."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.impl:dead_root"], "remove", "No caller.")
+    _change_source_hash(analysis_output, "pkg.impl:dead_root")
+
+    with pytest.raises(ValueError, match="no decision"):
+        approve_decisions(log, analysis_output, ["pkg.impl:dead_leaf"], today=TODAY)
+    with pytest.raises(ValueError, match="review it again"):
+        approve_decisions(log, analysis_output, ["pkg.impl:dead_root"], today=TODAY)
+    assert len(read_jsonl(log)) == 1
+
+
+def test_the_summary_groups_decisions_and_counts_each_state(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Count pending, changed, closed, and waiting decisions, and show each reason."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.impl:dead_root"], "remove", "No caller.")
+    _record(log, analysis_output, ["pkg.impl:dead_leaf"], "keep", "Manual tool.")
+    _record(log, analysis_output, ["pkg.job:unused_job"], "remove", "Old job.")
+    approve_decisions(log, analysis_output, ["pkg.impl:dead_leaf"], today=TODAY)
+    orphans = [
+        row
+        for row in read_jsonl(analysis_output / "orphans.jsonl")
+        if row["symbol_id"] != "pkg.impl:dead_leaf"
+    ]
+    symbols = _symbols(analysis_output)
+    symbols["pkg.impl:dead_root"] = {**symbols["pkg.impl:dead_root"], "source_hash": "changed"}
+
+    text = summary_markdown(orphans, symbols, load_decisions(log))
+
+    assert f"Pending: {len(orphans) - 1}" in text
+    assert "Changed since the decision: 1" in text
+    assert "Closed: 1" in text
+    assert "Waiting for our approval: 1" in text
+    assert "`pkg.impl:dead_root`" in text and "No caller." in text
+    assert "`pkg.impl:dead_leaf`" in text
+    assert json.loads(log.read_text().splitlines()[-1])["status"] == "approved"

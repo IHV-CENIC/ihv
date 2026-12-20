@@ -40,8 +40,13 @@ done.
 - [/] Finish the code analysis pipeline in `dev/analysis/`.
   [Record](tmp/tasks/dev/code-analysis-1220/README.md)
   - [x] Write the symbol index, the reference graph, and the orphan report as JSON Lines.
-  - [ ] Add review batches and a decisions log, so that a later run does not review a settled
-        orphan again. Then review the 57 orphans of December 20 with that log.
+  - [x] Add review batches and a decisions log, so that a later run does not review a settled
+        orphan again.
+  - [/] Review the 57 orphans of December 20 with that log. Ask us to approve each `remove`,
+    `move`, and `wire` decision before any code changes.
+    [Review](tmp/tasks/dev/code-analysis-1220/README.md#layer-2-review)
+  - [WAIT] Add a recurring Analysis step that reviews the pending orphans with `review_batches`
+    and `decisions`. Wait: our approval of a new recurring routine.
   - [ ] Write the duplicate groups of `dev.tools.python_maintainability` and
         `dev/analysis/cross_name_similarity.py` as JSON Lines with group IDs.
   - [ ] Propose shared-module candidates from the duplicate groups and the reference graph.
@@ -55,6 +60,9 @@ done.
         import, such as `@fixture`, and accept a folder match in a text file only for a name
         that looks like code. Then put the record forms `text:` and `?.` and the shared command
         helpers in one module. [Review](tmp/tasks/dev/code-analysis-1220/README.md#review)
+  - [ ] Make the decisions log robust. Hash the code without its format and docstring, check
+        each log line when we read it, and give a clear error for a missing `[review]` table.
+        [Review](tmp/tasks/dev/code-analysis-1220/README.md#layer-2-code-review)
 
 - [x] Keep the log of each wrapped CronJob run that reaches its Job deadline. At that deadline
       the Job controller deletes the running Pod, so the failed-Job archive saves no log. The

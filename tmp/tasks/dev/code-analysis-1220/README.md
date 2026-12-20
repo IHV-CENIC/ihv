@@ -1,10 +1,10 @@
-# Code analysis pipeline, layer 1
+# Code analysis pipeline
 
 December 20, 2026. Request: the `$code` workflow. Baseline: `c2a9cbab8`.
 
-This run builds layer 1 of our code analysis for Python: a symbol index, a reference graph, and
-an orphan report. Layer 2, which turns these facts into review batches and a decisions log, is
-the next run.
+The first run builds layer 1 of our code analysis for Python: a symbol index, a reference
+graph, and an orphan report. The second run adds layer 2, which turns these facts into review
+batches and a decisions log. [Layer 2 review](#layer-2-review) records it.
 
 ## Commands
 
@@ -185,3 +185,88 @@ failed first, and the live report kept the same 57 rows.
   reference.
 - An import by a computed name, such as `importlib.import_module(name)`, has no reference.
 - The line numbers of a notebook count the lines of its code cells, not its JSON lines.
+
+## Layer 2 review
+
+December 20, 2026. Request: start the layer 2 review batches for the 57 orphans. Baseline:
+`ea568b3bc`.
+
+### Layer 2 commands
+
+```sh
+python3 -m dev.analysis.code_index
+python3 -m dev.analysis.orphans
+python3 -m dev.analysis.review_batches
+python3 -m dev.analysis.decisions record SUBJECT... --decision KIND --reason TEXT
+python3 -m dev.analysis.decisions approve SUBJECT...
+python3 -m dev.analysis.decisions summary
+```
+
+### Layer 2 design
+
+- Each symbol record has a `source_hash`: the first 16 hex digits of the SHA-256 hash of its
+  lines. The index schema is now 2. A command that reads an index of schema 1 asks for a new
+  index.
+- `dev/analysis/decisions.jsonl` is the tracked log. It only grows, and the latest line of a
+  subject wins. Git merges it with the `union` driver, so the lines of two clones stay.
+- A decision settles an orphan while the category and the source hash stay the same. A changed
+  orphan goes back to the review. A decision whose subject is no longer an orphan is closed.
+- Each decision starts as `proposed`. The kinds `remove`, `move`, `wire`, and `fix-index`
+  change code, so they wait for our approval. `approve` refuses a decision about older code.
+- `review_batches` puts at most 8 pending orphans in a batch and keeps a folder whole when it
+  fits. Each entry shows the facts, the test files that reach the orphan, at most 40 source
+  lines, and the record command.
+
+### Layer 2 verification
+
+- `tests/dev/analysis`: 57 passed. Before the review fixes, 11 new or changed tests failed.
+- Ruff check and Ruff format are clean. `dev.checks.check_mypy` is clean on 1330 files.
+- The live run on `ea568b3bc` with this diff found 18,639 symbols, 102,680 references, no
+  failures, and the same 57 orphans: 3 test-only high, 48 test-only medium, and 6 unreachable
+  high.
+- `review_batches` wrote 9 batches of 6, 8, 7, 8, 2, 8, 7, 8, and 3 orphans. Only
+  `ingestion/workflows` spans two batches, because it has 10 orphans.
+
+### Layer 2 code review
+
+One review checked snapshot `ca32c18be6c811be` on two axes: our standards, and the request.
+
+Request blockers. We fixed each one with a test that failed first:
+
+- `plan_batches` split a folder when a subfolder sorted between its files. It now sorts by
+  folder first.
+- `approve` accepted a decision about older code. It now refuses it and asks for a new review.
+- `record --approved` let a review approve its own decision. That flag is gone. The batch
+  header names the kinds that wait for our approval.
+
+Request follow-ups that we fixed:
+
+- `record` refuses a subject that the index no longer holds. This catches an old orphan report.
+- The summary counts the settled decisions that wait for our approval.
+- `.gitattributes` gives the log the `union` merge driver.
+
+Standards findings that we fixed:
+
+- `approve_decisions` has Args and Returns, and three long sentences are now shorter.
+- One `python_code` function in `code_index` gives the Python source of a tracked file to the
+  index and to the batch entries. We did not add a `symbol_lines` function. The index splits
+  each file one time, and the slice is one expression.
+- `DECISIONS` is now `DECISION_KINDS`, and `CHANGES_CODE` lists the kinds that wait for our
+  approval. The type alias is now `LatestDecisions`.
+- An entry keeps the case of the orphan reason after its first letter. `str.capitalize` made
+  the other letters lower case.
+- `write_jsonl(append=True)` replaces a copy of its code in `decisions`. `_Context` is now
+  `_EntryWriter`.
+
+The TODO task holds these follow-ups:
+
+- Hash the code without its format and docstring, so that a format change does not reopen a
+  decision.
+- Check each line of the log when we read it. A line without a key now stops with `KeyError`.
+- Give a clear error when `analysis.toml` has no `[review]` table.
+- Build the symbol map in one place, and read the manifest one time in `record`.
+- Show the imports of a module entry, and share the member rule of `_test_callers` with the
+  orphan report.
+
+We did not run a second review round. Each change answers one finding, each behavior change has
+a test that failed first, and the live report kept its 57 orphans.

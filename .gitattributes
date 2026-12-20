@@ -14,3 +14,6 @@
 
 # Context lines in patches have a leading space before the original content.
 *.patch -whitespace
+
+# Two clones can add decisions at the same time. A union merge keeps the lines of both.
+/dev/analysis/decisions.jsonl merge=union

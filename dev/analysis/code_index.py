@@ -24,9 +24,10 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
+import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -42,7 +43,7 @@ from dev.tools.python_sources import tracked_python_paths, tracked_source_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = Path(__file__).with_name("analysis.toml")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # IPython cell magics whose cell body is Python.
@@ -78,6 +79,9 @@ class AnalysisConfig:
             the last part of the base name.
         entry_modules: Modules that run for reasons that the scan cannot see.
         entry_symbols: Symbol IDs that run for reasons that the scan cannot see.
+        decisions_path: The tracked decisions log, relative to the repository root.
+        batch_size: The most orphans in one review batch.
+        source_lines: The most source lines that a review batch shows for one orphan.
     """
 
     output_dir: Path
@@ -96,6 +100,9 @@ class AnalysisConfig:
     inert_bases: tuple[str, ...]
     entry_modules: tuple[str, ...]
     entry_symbols: tuple[str, ...]
+    decisions_path: Path
+    batch_size: int
+    source_lines: int
 
     def is_test(self, path: str) -> bool:
         """Return whether a repository-relative path belongs to the test suite."""
@@ -139,6 +146,7 @@ def load_config(path: Path = DEFAULT_CONFIG) -> AnalysisConfig:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     files = data["files"]
     entrypoints = data["entrypoints"]
+    review = data["review"]
     return AnalysisConfig(
         output_dir=Path(data["output"]["dir"]),
         test_dirs=tuple(files["test_dirs"]),
@@ -156,6 +164,9 @@ def load_config(path: Path = DEFAULT_CONFIG) -> AnalysisConfig:
         inert_bases=tuple(entrypoints["inert_bases"]),
         entry_modules=tuple(entrypoints["modules"]),
         entry_symbols=tuple(entrypoints["symbols"]),
+        decisions_path=Path(review["decisions"]),
+        batch_size=int(review["batch_size"]),
+        source_lines=int(review["source_lines"]),
     )
 
 
@@ -199,13 +210,17 @@ def build_index(root: Path, config: AnalysisConfig) -> CodeIndex:
         notebook = file.endswith(".ipynb")
         try:
             text = path.read_text(encoding="utf-8")
-            tree = ast.parse(_notebook_code(text) if notebook else text, filename=file)
+            code = python_code(file, text)
+            tree = ast.parse(code, filename=file)
         except (OSError, SyntaxError, UnicodeDecodeError, ValueError) as error:
             failures.append({"file": file, "error": str(error)})
             continue
         sources[file] = text
         facts = read_module(module_name(Path(file)), file, tree, test=config.is_test(file))
         facts.symbols[0]["runs_on_import"] = facts.symbols[0]["runs_on_import"] or notebook
+        lines = code.splitlines()
+        for row in facts.symbols:
+            row["source_hash"] = source_hash(lines[row["start_line"] - 1 : row["end_line"]])
         symbols.extend(facts.symbols)
         raw_references.extend((file, reference) for reference in facts.references)
     table = SymbolTable(symbols)
@@ -240,6 +255,41 @@ def write_index(index: CodeIndex, output_dir: Path, *, commit: str) -> None:
     (output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
+def source_hash(lines: Sequence[str]) -> str:
+    """Return the first 16 hex digits of the SHA-256 hash of some source lines.
+
+    ``symbols.jsonl`` holds this hash of the lines of each symbol, so a later run can
+    see that the code of a symbol changed.
+    """
+
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16]
+
+
+def read_manifest(output_dir: Path) -> dict[str, Any]:
+    """Read the manifest that ``write_index`` wrote, and check its schema version.
+
+    Args:
+        output_dir: Folder of the index files.
+
+    Returns:
+        The manifest, with the schema version, the commit, the counts, and the failures.
+
+    Raises:
+        OSError: If the manifest cannot be read.
+        ValueError: If the manifest names another schema version than this code writes.
+    """
+
+    manifest: dict[str, Any] = json.loads(
+        (output_dir / "manifest.json").read_text(encoding="utf-8")
+    )
+    if manifest.get("schema") != SCHEMA_VERSION:
+        raise ValueError(
+            f"{output_dir / 'manifest.json'} has schema {manifest.get('schema')}, not "
+            f"{SCHEMA_VERSION}. Run python3 -m dev.analysis.code_index again."
+        )
+    return manifest
+
+
 def read_index(output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Read the symbols and references that ``write_index`` wrote.
 
@@ -254,12 +304,7 @@ def read_index(output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, A
         ValueError: If the manifest names another schema version than this code writes.
     """
 
-    manifest = json.loads((output_dir / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("schema") != SCHEMA_VERSION:
-        raise ValueError(
-            f"{output_dir / 'manifest.json'} has schema {manifest.get('schema')}, not "
-            f"{SCHEMA_VERSION}. Run python3 -m dev.analysis.code_index again."
-        )
+    read_manifest(output_dir)
     return read_jsonl(output_dir / "symbols.jsonl"), read_jsonl(
         output_dir / "references.jsonl"
     )
@@ -283,37 +328,47 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+def write_jsonl(
+    path: Path, rows: Iterable[Mapping[str, Any]], *, append: bool = False
+) -> None:
     """Write one compact JSON object for each record, one record on each line.
 
     Args:
-        path: The file to write. It is replaced when it exists.
+        path: The file to write.
         rows: The records to write.
+        append: Add the records at the end of the file. Else the file is replaced.
     """
 
-    with path.open("w", encoding="utf-8") as handle:
+    with path.open("a" if append else "w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, separators=(",", ":")) + "\n")
 
 
-def parse_command(argv: Sequence[str] | None, description: str) -> tuple[AnalysisConfig, Path]:
-    """Read the ``--config`` and ``--output`` options that both analysis commands take.
+def parse_command(
+    argv: Sequence[str] | None,
+    description: str,
+    add_arguments: Callable[[argparse.ArgumentParser], None] | None = None,
+) -> tuple[AnalysisConfig, Path, argparse.Namespace]:
+    """Read the ``--config`` and ``--output`` options that all analysis commands take.
 
     Args:
         argv: Command-line arguments, or ``None`` for ``sys.argv``.
         description: The command description for ``--help``.
+        add_arguments: Adds the other arguments of one command to the parser.
 
     Returns:
-        The settings, and the output folder: ``--output``, or the folder of the settings
-        below the repository root.
+        The settings, the output folder, and all parsed arguments. The output folder is
+        ``--output``, or the folder of the settings below the repository root.
     """
 
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output", type=Path)
+    if add_arguments is not None:
+        add_arguments(parser)
     args = parser.parse_args(argv)
     config = load_config(args.config)
-    return config, args.output or ROOT / config.output_dir
+    return config, args.output or ROOT / config.output_dir, args
 
 
 def current_commit(root: Path) -> str:
@@ -351,7 +406,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         0 when every file parsed, else 1.
     """
 
-    config, output = parse_command(argv, __doc__.split("\n", 1)[0])
+    config, output, _ = parse_command(argv, __doc__.split("\n", 1)[0])
     index = build_index(ROOT, config)
     write_index(index, output, commit=current_commit(ROOT))
     print(
@@ -361,6 +416,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     for failure in index.failures:
         print(f"failed: {failure['file']}: {failure['error']}", file=sys.stderr)
     return 1 if index.failures else 0
+
+
+def python_code(file: str, text: str) -> str:
+    """Return the Python source of a tracked file: the code cells of a notebook, else the text.
+
+    Raises:
+        ValueError: If a notebook is not valid JSON.
+    """
+
+    return _notebook_code(text) if file.endswith(".ipynb") else text
 
 
 def _notebook_code(text: str) -> str:
