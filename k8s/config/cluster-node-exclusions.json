@@ -901,7 +901,7 @@
       "review_due": "2027-01-02"
     },
     "nrp-01.laccd.edu": {
-      "reason": "Retain after December 19 review. The node was not Ready for 6 minutes in seven days, the last at 14:06 UTC on December 17. Its first pass can come after 14:06 UTC on December 20. A release needs at most 10, none in the last 72 hours.",
+      "reason": "Retain after December 20 review. The node was not Ready for 8 minutes in seven days, the last at 03:54 UTC on December 20. Its first pass can come after 03:54 UTC on December 23. A release needs at most 10, none in the last 72 hours.",
       "evidence": [
         "tmp/tasks/k8s/monitoring/evidence/2026-10-05-admin-assistance.txt",
         "k8s/monitoring/incidents/2026-10-05-laccd-monitoring-placement.md",
@@ -911,10 +911,11 @@
         "tmp/tasks/dev/node-review-1202-Kp3sWq8z/overdue-state.json",
         "tmp/tasks/dev/node-review-1208/README.md",
         "tmp/tasks/dev/node-review-1215/README.md",
-        "tmp/tasks/dev/node-review-1219/README.md"
+        "tmp/tasks/dev/node-review-1219/README.md",
+        "tmp/tasks/dev/node-review-1220/README.md"
       ],
-      "last_reviewed": "2026-12-19",
-      "review_due": "2026-12-20"
+      "last_reviewed": "2026-12-20",
+      "review_due": "2026-12-23"
     },
     "patternlab.calit2.optiputer.net": {
       "reason": "The September 28 containerd start errors also stopped the reference ingest Job on this node, and the reference ingest hold stays because that workload has no probe here. From 22:45 UTC on December 19 the node could not pull the 17 MiB failure runtime image `9d9ef59e` from the NRP GitLab registry. Two archive dead-man Jobs and one CVAT autoscaler Job failed at their deadlines, and pinned probes of both at 23:05 UTC failed the same pull after 10 minutes. A release needs passing probes of both profiles.",

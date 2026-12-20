@@ -71,7 +71,7 @@ done.
   for diagnostics. Keep each hold until its workload passes. Track exact CronJob ownership when
   qualifying natural runs.
   [Reviewer and ownership audit](tmp/tasks/dev/cron-integrity-2330-20261126-KHDsmC/README.md#cronjob-ownership)
-  Wait: the December 20, 22, 23, 25, and 26 reviews in the subtasks.
+  Wait: the December 22, 23, 25, and 26 reviews in the subtasks.
   - [WAIT] Recheck `hcc-chase-shor-c4709`. On December 19 it had 14 not-Ready minutes in seven
     days, the last at 14:19 UTC on December 18.
     [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: December 23, when the
@@ -87,10 +87,10 @@ done.
     07:40. The node was Ready, and it has no registry record.
     [Stall](tmp/tasks/dev/alert-audit-1219/README.md#email-bridge-stall-at-0723-on-december-20)
     Wait: a second fault there, or the December 23 review.
-  - [WAIT] Recheck `nrp-01.laccd.edu`. On December 19 it had 6 not-Ready minutes in seven days,
-    the last at 14:06 UTC on December 17.
-    [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: 14:06 UTC on December
-    20, 72 hours after that minute.
+  - [WAIT] Recheck `nrp-01.laccd.edu`. On December 20 it had 8 not-Ready minutes in seven days,
+    the last at 03:54 UTC on December 20.
+    [December 20 review](tmp/tasks/dev/node-review-1220/README.md) Wait: 03:54 UTC on December
+    23, 72 hours after that minute.
   - [WAIT] Recheck `patternlab.calit2.optiputer.net` with pinned probes of the archive dead-man
     and CVAT autoscaler. From 22:45 UTC on December 19 it could not pull the 17 MiB failure
     runtime image, and probes of both failed the same pull after 10 minutes. Its record moved
