@@ -1,14 +1,8 @@
 # Merge patch for the West writer thingsboard-timescaledb. Its postgresql resource has no
 # checked-in manifest, so we change it with patches. The writer runs the standby image, whose
-# PGDATA guard prevents the October 16 and December 15 outages, at 12 GiB from December 20.
+# PGDATA guard prevents the October 16 and December 15 outages. timescaledb-resources.patch.yaml
+# owns its CPU and memory.
 # kubectl -n nrp-thingsboard patch postgresql thingsboard-timescaledb --type=merge \
 #   --patch-file sensors/influxdb/runtime/timescaledb-writer.patch.yaml
 spec:
   dockerImage: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:b3a1052a44d09e2257a9db38ea3581d1f3431f5bfa449bc5f888ac90794cd620
-  resources:
-    requests:
-      cpu: 750m
-      memory: 12Gi
-    limits:
-      cpu: 750m
-      memory: 12Gi

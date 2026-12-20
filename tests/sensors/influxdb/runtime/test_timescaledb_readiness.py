@@ -135,3 +135,28 @@ def test_single_writer_stays_primary_when_the_api_refuses_writes():
     # minutes. With no other member in its failsafe topology, a failsafe leader keeps the
     # primary role.
     assert patch == {"spec": {"patroni": {"failsafe_mode": True}}}
+
+
+def test_sidecar_exits_on_sigterm():
+    """Let the sidecar's PID 1 handle SIGTERM, so a writer restart skips the grace period."""
+    import signal
+    import sys
+    import time
+
+    sidecar = yaml.safe_load((ROOT / "timescaledb-readiness.patch.yaml").read_text())["spec"][
+        "initContainers"
+    ][0]
+    command = sidecar["command"].copy()
+    assert command[0] == "python3"
+    command[0] = sys.executable
+    process = subprocess.Popen(command)
+    try:
+        # Wait until Python runs the script, so the signal meets the script's handler.
+        time.sleep(1)
+        process.send_signal(signal.SIGTERM)
+        # A container's PID 1 ignores a signal it has no handler for. On December 20 the
+        # sidecar ignored SIGTERM, and the writer Pod waited the full 300 s grace period.
+        # Without a handler the process here dies by the signal and returns -15.
+        assert process.wait(timeout=5) == 0
+    finally:
+        process.kill()

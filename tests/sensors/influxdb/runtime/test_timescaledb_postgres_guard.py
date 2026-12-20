@@ -157,8 +157,13 @@ def test_writer_and_standbys_run_the_same_guard_image():
                 images.add(document["spec"]["dockerImage"])
     writer = yaml.safe_load((RUNTIME / "timescaledb-writer.patch.yaml").read_text())["spec"]
     images.add(writer["dockerImage"])
+    resources = yaml.safe_load((RUNTIME / "timescaledb-resources.patch.yaml").read_text())[
+        "spec"
+    ]["resources"]
 
     assert len(images) == 1
     assert images.pop().startswith("gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/")
-    assert writer["resources"]["requests"] == writer["resources"]["limits"]
-    assert writer["resources"]["limits"] == {"cpu": "750m", "memory": "12Gi"}
+    # One patch file owns the writer's resources, so a later apply cannot undo the resize.
+    assert "resources" not in writer
+    assert resources["requests"] == resources["limits"]
+    assert resources["limits"] == {"cpu": "750m", "memory": "12Gi"}

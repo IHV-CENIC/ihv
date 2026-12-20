@@ -1,11 +1,12 @@
 # Apply to the Zalando PostgreSQL resource, not its generated StatefulSet.
-# Preserve database settings and cache capacity. With the SQL probe's 250m the Pod requests one
-# CPU, and equal requests and limits keep it Guaranteed.
+# The writer used 2.35 to 4.39 GiB in the 14 days to December 8, so it runs at 12 GiB from
+# December 20. With the SQL probe's 250m the Pod requests one CPU, and equal requests and limits
+# keep it Guaranteed.
 spec:
   resources:
     requests:
       cpu: 750m
-      memory: 16Gi
+      memory: 12Gi
     limits:
       cpu: 750m
-      memory: 16Gi
+      memory: 12Gi

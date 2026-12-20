@@ -143,10 +143,10 @@ such a controller replacement. See the
 ### TimescaleDB memory capacity
 
 The historical replay uses the file cache as well as PostgreSQL shared memory.
-`timescaledb-resources.patch.yaml` sets the database memory request and limit to 16 GiB. It
-sets the database CPU request and limit to 750m. The observed 72-hour peak is 0.284 CPU. From
-December 11 to 18 the database used 0.022 CPU on average and 0.059 CPU at the 99th percentile.
-The SQL readiness sidecar requests and limits 250m CPU and 64Mi memory.
+`timescaledb-resources.patch.yaml` sets the database memory request and limit to 12 GiB from
+December 20. It sets the database CPU request and limit to 750m. The observed 72-hour peak is
+0.284 CPU. From December 11 to 18 the database used 0.022 CPU on average and 0.059 CPU at the
+99th percentile. The SQL readiness sidecar requests and limits 250m CPU and 64Mi memory.
 
 Together, the database and its readiness sidecar request one CPU. Equal requests and limits
 keep the Pod Guaranteed, so the kernel kills it last under memory pressure.
@@ -660,6 +660,13 @@ calls `/usr/lib/postgresql/17/bin/psql` directly. `/usr/bin/psql` is Debian's Pe
 `pg_wrapper`, which tripled the CPU of each probe. A direct probe uses 13 to 19 ms of CPU. The
 sidecar requests and limits 250m CPU, so its quota of 25 ms in each 100 ms CFS period fits one
 probe. At 100m every probe was throttled, and `CPUThrottlingHigh` fired from December 13 to 18.
+
+The sidecar's process waits for a signal as the container's PID 1. A PID 1 ignores each signal
+that it has no handler for, so the sidecar installs a SIGTERM handler that exits. Before that
+handler, each writer restart waited the full 300-second grace period for the kubelet's SIGKILL.
+On December 20 PostgreSQL stopped 13 seconds after the Pod deletion, and the Pod stayed for 5
+minutes. The handler goes live at the next writer restart.
+[Evidence](../../../tmp/tasks/dev/restart-window-1220/README.md)
 
 Patroni's existing primary Service has no selector and publishes its own endpoints. It can
 advertise a ready endpoint while the Pod is unready. `timescaledb-ready-service.yaml` selects
