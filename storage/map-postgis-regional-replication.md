@@ -124,8 +124,9 @@ The writer keeps only 2 GB of WAL for its copies. From December 16 the East copy
 this archive through the `barmanObjectStore` of its writer source, so it can catch up after a
 longer outage. After a 26-hour outage it restored 308 segments from the archive. The archive
 source only reads. A copy reads the archive Secret only after its instance restarts. The
-Pacific copy runs the archive image from December 20, but its writer source has no
-`barmanObjectStore` yet. So it still catches up only through streaming.
+Pacific copy runs the archive image from December 20. Its writer source in the repository has
+the same `barmanObjectStore` from December 20, and we apply it at the copy's next coordinated
+restart. Until then it catches up only through streaming.
 
 On December 7 a drill cluster in East recovered from the first base backup, `20261207T185512`.
 Its rows matched West in each compared table. The only difference was skipped Dagster sensor

@@ -245,12 +245,14 @@ done.
   `dev/install/install_exiftool.sh`, and build the Dagster and sorter images to qualify it.
   Wait: the next review, about March 16, 2027.
 
-- [ ] Let the Pacific map copy `map-postgis-pacific-recovery-20261116` read the West writer's
-      WAL archive, as the East copy does from December 16. It runs the archive image from
-      December 20. Add the `barmanObjectStore` of the writer source to its entry in
-      `map/k8s/postgis-regional-recovery-20261116.yaml`, and apply it at the copy's next
-      coordinated restart. A copy reads the archive Secret only after its instance restarts.
-      [Replication](storage/map-postgis-regional-replication.md#wal-archive)
+- [WAIT] Let the Pacific map copy `map-postgis-pacific-recovery-20261116` read the West
+  writer's WAL archive, as the East copy does from December 16. It runs the archive image from
+  December 20. On December 20 its writer source in
+  `map/k8s/postgis-regional-recovery-20261116.yaml` gained the `barmanObjectStore` of the East
+  copy, and a test checks both copies. `kubectl diff` shows only that block. Apply it at the
+  copy's next coordinated restart, because a copy reads the archive Secret only after its
+  instance restarts. [Replication](storage/map-postgis-regional-replication.md#wal-archive)
+  Wait: the copy's next coordinated restart.
 
 - [WAIT] Daily: run the data-protection Job check with `--log-dir`. Record each new failed or
   late Job in its task, with the saved logs. The check sends no message. Earlier checks:

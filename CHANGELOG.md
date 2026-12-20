@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- The writer source of the Pacific map copy now has the `barmanObjectStore` of the West
+  writer's WAL archive in the repository, as the East copy has. A test checks both copies. We
+  apply it at the copy's next coordinated restart, because a copy reads the archive Secret only
+  after a restart. [Replication](storage/map-postgis-regional-replication.md#wal-archive)
 - Keep the log of a short CronJob run that stalls until its deadline. The 16 running CronJobs
   with a Job deadline of 600 s or less now set a Pod `activeDeadlineSeconds` 60 s below it, so
   the kubelet ends a stalled Pod before the Job controller deletes it, and the failed-Job

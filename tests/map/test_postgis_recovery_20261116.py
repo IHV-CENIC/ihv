@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from tests.support.image_pin_support import assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 
@@ -128,16 +130,19 @@ def test_east_copy_runs_on_any_east_node_outside_the_registry_profile():
     assert east["spec"]["storage"]["storageClass"] == "rook-ceph-block-east"
 
 
-def test_east_copy_reads_the_wal_that_the_writer_no_longer_keeps():
-    """Let the East copy catch up from the writer's WAL archive after a long outage."""
+@pytest.mark.parametrize(
+    "copy", ["map-postgis-east-recovery-20261116", "map-postgis-pacific-recovery-20261116"]
+)
+def test_copy_reads_the_wal_that_the_writer_no_longer_keeps(copy):
+    """Let each regional copy catch up from the writer's WAL archive after a long outage."""
     writer = manifest_resource(
         manifest_documents(ROOT / "postgis-west-recovery-20261002.yaml"), "Cluster"
     )
     archive = writer["spec"]["backup"]["barmanObjectStore"]
     documents = manifest_documents(ROOT / "postgis-regional-recovery-20261116.yaml")
-    east = manifest_resource(documents, "Cluster", "map-postgis-east-recovery-20261116")
-    sources = {source["name"]: source for source in east["spec"]["externalClusters"]}
-    source = sources[east["spec"]["replica"]["source"]]
+    cluster = manifest_resource(documents, "Cluster", copy)
+    sources = {source["name"]: source for source in cluster["spec"]["externalClusters"]}
+    source = sources[cluster["spec"]["replica"]["source"]]
     assert source["barmanObjectStore"] == {
         "destinationPath": archive["destinationPath"],
         "endpointURL": archive["endpointURL"],
