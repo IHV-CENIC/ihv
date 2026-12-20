@@ -51,11 +51,11 @@ done.
         and restore local tool settings. All four passed on December 7, and task `13` kept its
         saved annotations. [Browser checks](TRIALS.md#sam3-text-prompts-december-7)
 
-- [ ] Upgrade the CVAT, YOLO, and SAM stack to the newest stable versions. On December 6 we
+- [x] Upgrade the CVAT, YOLO, and SAM stack to the newest stable versions. On December 6 we
       chose the newest stable versions. Upgrade in this order, so each step has one cause for a
       regression: CVAT, the SAM3 shim packages, Ultralytics, then the YOLO base image. All
-      version steps are done. On December 20 we approved the delete of task `42` after an
-      export. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+      version steps are done, and on December 20 we deleted the acceptance task `42` after an
+      S3 backup. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
   - [x] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
         Check compatible Ultralytics, Transformers, PyTorch/CUDA, and SAM checkpoint versions.
         Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow. On
@@ -84,9 +84,11 @@ done.
         02:16 UTC on December 7 with 0 unapplied migrations. All acceptance checks passed, and
         tasks `13` and `41` kept their annotation digests.
         [Rollout and acceptance evidence](../tmp/tasks/yolo/cvat-284-1207/README.md)
-  - [ ] Delete CVAT task `42`, which the import acceptance made. It holds one test frame and
+  - [x] Delete CVAT task `42`, which the import acceptance made. It holds one test frame and
         one test polygon. On December 20 we approved the delete. Save a CVAT task backup to S3
-        and verify it first.
+        and verify it first. At 07:24 UTC on December 20 the backup went to
+        `_backups/cvat_tasks/v1/` and its readback matched. The task was deleted at 07:25 UTC.
+        [Record](../tmp/tasks/yolo/cvat-task42-delete-1220/README.md)
   - [x] Pin the `cvat/server` and `cvat/ui` base images by digest at the next CVAT build. Both
         Dockerfiles use only a version tag. Both now pin the digest that the 2.84.0 builds
         used. [Digest evidence](../tmp/tasks/yolo/cvat-284-1207/base-digests.md)

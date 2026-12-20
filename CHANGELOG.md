@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- Delete the CVAT acceptance task `42` after a verified backup. Its backup, with one frame and
+  one polygon, is in `s3://ihv-cenic/_backups/cvat_tasks/v1/`, and the readback matched the
+  SHA-256. This closes the CVAT, YOLO, and SAM upgrade item.
+  [Record](tmp/tasks/yolo/cvat-task42-delete-1220/README.md)
 - Each push to `main` now runs our gate on our NRP runner, in the `ci-check` image:
   `make lint`, `make build`, `make test-main` with `make test-dagster`, and the TiTiler cases
   in the TiTiler image. The jobs run as `ihv-check-jobs`, which no Role binds, and they cannot
