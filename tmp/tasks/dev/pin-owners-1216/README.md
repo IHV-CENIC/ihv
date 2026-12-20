@@ -495,7 +495,9 @@ delete that Failed Job, UID `91aabe6e`. We saved its YAML and deleted it.
 
 Certificate `map-postgis-west-regional-server` and its Secret stay live until we approve their
 delete. Only the deleted `map-postgis-west` Cluster used them. On December 18 we chose to keep
-both objects for now.
+both objects for now. On December 20 we approved the delete, and we deleted both at 07:01 UTC.
+We kept the Certificate and the Secret metadata, without the key.
+[Delete](../west-cert-delete-1220/)
 
 ## Retained claims without a database (December 18)
 

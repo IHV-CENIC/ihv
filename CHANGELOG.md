@@ -2,6 +2,16 @@
 
 ## 2026-12-20
 
+- We archived the 2 GiB claim of the retired StatefulSet `thingsboard-native-valkey-v2` to
+  `s3://ihv-cenic/_backups/thingsboard-retained-claims/`. The readback and a check with the
+  recovery identity both passed. At 07:04 UTC we deleted the StatefulSet, its claim, and the
+  unused ConfigMaps `map-dagster-instance` and `map-dagster-instance-object-v1`.
+  [Archive](tmp/tasks/dev/valkey-v2-archive-1220/README.md)
+
+- At 07:01 UTC we deleted Certificate `map-postgis-west-regional-server` and its Secret, which
+  only the retired `map-postgis-west` used. We kept the Certificate and the Secret metadata,
+  without the key. [Delete](tmp/tasks/dev/west-cert-delete-1220/delete.log)
+
 - A restart window from 06:02 to 06:53 UTC applied five database changes, copies first, with a
   health check after each step. The Pacific map copy moved to `ihv-map-postgis:18.6-ihv.1`.
   Both map copies and the West map writer lost the `externalClusters` entry of the retired

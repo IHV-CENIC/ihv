@@ -59,8 +59,8 @@ done.
   receipt passes an independent destination-only readback. The CronJob run at 10:13 UTC on
   December 11 published the first full East receipt at 12:09 UTC, with 1,021,082 files and 8.94
   TB. The East reader passed it on December 12, and the East schedule is active again. The run
-  of December 13 reused proofs and took 54 minutes. Wait: the reader check in the subtasks, and
-  the Pacific repair.
+  of December 13 reused proofs and took 54 minutes. Wait: the Pacific Ceph repair in the
+  subtask.
   [December 11 run](tmp/tasks/dev/backup-retries-1210/README.md#cronjob-run-of-december-11)
   [Natural copy](tmp/tasks/dev/east-natural-copy-1205/README.md)
   - [SKIP] Retry the Pacific seed after a repair of Pacific Ceph. Do not recheck Pacific Ceph
@@ -534,10 +534,11 @@ done.
       registry targets. The claims of 3 deleted Clusters went to S3 before their delete.
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
-- [ ] Delete Certificate `map-postgis-west-regional-server` and its Secret in `ihv-cenic`,
-      after our OK for each object. Only the old West replica `map-postgis-west` used them. On
-      December 18 we chose to keep both objects for now. On December 20 we approved the delete.
-      [Decisions](tmp/tasks/dev/decisions-1220/README.md)
+- [x] Delete Certificate `map-postgis-west-regional-server` and its Secret in `ihv-cenic`. Only
+      the old West replica `map-postgis-west` used them. Done December 20 with our approval. No
+      live object or tracked file referred to them. We saved the Certificate and the Secret
+      metadata, without the key, and deleted both at 07:01 UTC after a UID check.
+      [Delete](tmp/tasks/dev/west-cert-delete-1220/delete.log)
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
 - [x] Remove the `map-postgis-west` entry from the `externalClusters` of the West writer and of
@@ -619,14 +620,13 @@ done.
       hourly standby reconcile. The standby answered again at 15:39 UTC.
       [Record](tmp/tasks/dev/node-review-1218/README.md#approved-changes)
 
-- [ ] Choose what to do with the 3 old live objects that hold a hostname list outside our
-      index. No Pod or workload mounts ConfigMaps `map-dagster-instance` and
-      `map-dagster-instance-object-v1`. StatefulSet
-      `nrp-thingsboard/thingsboard-native-valkey-v2` has 0 replicas and keeps its 2 GiB claim.
-      We applied `mcp/k8s/qdrant.yaml` at 15:39 UTC on December 18, so the live `qdrant` list
-      now has `ry-gpu-06.sdsc.optiputer.net`. On December 20 we decided to archive the claim to
-      S3, verify it, and then delete all four objects.
-      [Decisions](tmp/tasks/dev/decisions-1220/README.md)
+- [x] Choose what to do with the 3 old live objects that hold a hostname list outside our
+      index: ConfigMaps `map-dagster-instance` and `map-dagster-instance-object-v1`, and
+      StatefulSet `nrp-thingsboard/thingsboard-native-valkey-v2` with its 2 GiB claim. Done
+      December 20 with our approval. The claim's `appendonlydir` is archived in
+      `_backups/thingsboard-retained-claims/` on West S3, and both the readback and the
+      recovery identity check passed. At 07:04 UTC we deleted the four objects after UID
+      checks. [Archive](tmp/tasks/dev/valkey-v2-archive-1220/README.md)
       [Record](tmp/tasks/dev/node-review-1218/README.md#objects-outside-the-index)
 
 - [x] Delete ConfigMap `ihv-cluster-node-review-registry-gzip` in `nrp-thingsboard`, after our
