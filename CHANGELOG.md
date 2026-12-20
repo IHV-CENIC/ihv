@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- Source qualification now leaves out a last capture that holds only its RGB image, and the
+  report names it in `excluded_trailing_rgb_images`. An RGB-only capture before the last, or a
+  last capture with some band images, still holds the source. `QUALIFICATION_RULES_VERSION`
+  lets a report held under older rules qualify once more from its stored rows. The held
+  Ironhorse March 26 upload is checked again after the next Dagster image rollout.
+  [Decisions](tmp/tasks/dev/decisions-1220/README.md)
 - We archived the 2 GiB claim of the retired StatefulSet `thingsboard-native-valkey-v2` to
   `s3://ihv-cenic/_backups/thingsboard-retained-claims/`. The readback and a check with the
   recovery identity both passed. At 07:04 UTC we deleted the StatefulSet, its claim, and the

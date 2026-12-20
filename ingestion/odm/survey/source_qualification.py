@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 from common.values.geographic_distance import haversine_distance
 from ingestion.odm.survey.source_inventory import native_objects
 from ingestion.odm.survey.source_headers import (
+    NativeSurveyHeaders,
     validate_native_survey_headers,
     native_tag_number,
 )
@@ -27,6 +28,35 @@ from ingestion.media.capture.telemetry_time import (
 )
 from ingestion.spatial.capture.boundary_policy import big_route_boundaries_apply_to
 from ingestion.media.gps_evidence.sidecar import parse_sidecar_gps_points_text
+
+
+def _without_last_rgb_only_capture(
+    name: str,
+    native: Mapping[str, Mapping[str, Any]],
+    rows: Sequence[Mapping[str, Any]],
+    headers: NativeSurveyHeaders,
+) -> tuple[NativeSurveyHeaders, list[dict[str, Any]]]:
+    """Leave out a last capture that holds only its RGB image, and return it by name.
+
+    A flight can stop after the RGB shutter and before the band images, as the last image of
+    the Ironhorse March 26 upload did. Only the last capture may lack its band images. The
+    other headers are validated again without that image, so every later check stays strict.
+    """
+    if len(headers.rgb) < 2:
+        return headers, []
+    item = headers.rgb[-1][0]
+    members = headers.grouped[item["capture_uuid"]]
+    if len(members) != 1 or members[0]["band"] != "RGB":
+        return headers, []
+    kept = {key: obj for key, obj in native.items() if key != item["key"]}
+    reduced = validate_native_survey_headers(
+        name, kept, [row for row in rows if row["key"] != item["key"]]
+    )
+    excluded = {
+        **deepcopy(item),
+        "exclusion_reason": "rgb_only_last_capture_without_band_images",
+    }
+    return reduced, [excluded]
 
 
 def qualify_survey_source(
@@ -64,9 +94,10 @@ def qualify_survey_source(
             raise ValueError("Native MRK exposures must be unique and timed")
         positions[number], lines[number] = (points[0], when), line
     headers = validate_native_survey_headers(name, native, rows)
+    headers, trailing = _without_last_rgb_only_capture(name, native, rows, headers)
     if (
         not headers.rgb
-        or len(native) != len(headers.rgb) * 5 + len(headers.auxiliary_images)
+        or len(native) != len(headers.rgb) * 5 + len(headers.auxiliary_images) + len(trailing)
         or len({r[0]["exposure_id"] for r in headers.rgb}) != len(headers.rgb)
     ):
         raise ValueError("Native inventory family counts differ")
@@ -192,6 +223,7 @@ def qualify_survey_source(
             if headers.auxiliary_images
             else {}
         ),
+        **({"excluded_trailing_rgb_images": trailing} if trailing else {}),
     )
 
 

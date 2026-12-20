@@ -19,6 +19,11 @@ from ingestion.odm.survey.source_qualification import qualify_survey_source
 from ingestion.odm.survey.source_inventory import native_objects
 from ingestion.odm.survey.source_headers import NATIVE_HEADER_TAGS
 
+# Raise this when a qualification rule changes. A held report with complete headers from an
+# older version is then qualified once more from its stored rows. Version 2 leaves out a last
+# RGB-only capture.
+QUALIFICATION_RULES_VERSION = 2
+
 
 def _read_object(client: Any, bucket: str, obj: Mapping[str, Any], *, header: bool) -> bytes:
     """Require complete conditional S3 bytes and exact range framing."""
@@ -168,9 +173,12 @@ def advance_survey_source_review(
         )
         write_json_object_atomically(path, state)
         return state
-    if state["status"] == "held":
-        return state
     native = native_objects(inventory)
+    if state["status"] == "held" and (
+        state.get("rules_version", 1) == QUALIFICATION_RULES_VERSION
+        or len(state["rows"]) != len(native)
+    ):
+        return state
     done = {r["key"] for r in state["rows"]}
     remaining = [o for o in native if o["key"] not in done][:max_headers]
     deadline = time.monotonic() + budget_seconds
@@ -240,6 +248,7 @@ def advance_survey_source_review(
                 raise ValueError("One native MRK is required")
             mrk = _read_object(client, str(inventory["bucket"]), sidecars[0], header=False)
             state = qualify_survey_source(inventory, state["rows"], mrk)
+            state["rules_version"] = QUALIFICATION_RULES_VERSION
             _bind_multipart_layouts(
                 client,
                 state,
@@ -249,12 +258,15 @@ def advance_survey_source_review(
                 save=lambda: write_json_object_atomically(path, state),
             )
         except ValueError as exc:
-            state.update(status="held", reason=str(exc))
+            state.update(
+                status="held", reason=str(exc), rules_version=QUALIFICATION_RULES_VERSION
+            )
         write_json_object_atomically(path, state)
     return state
 
 
 __all__ = [
+    "QUALIFICATION_RULES_VERSION",
     "advance_survey_source_review",
     "persist_qualified_survey_source",
 ]

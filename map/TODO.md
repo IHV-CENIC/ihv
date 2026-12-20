@@ -174,13 +174,17 @@ done.
         `IHV_UPLOAD/_unsorted/M3M/DJI_202603261147_001/`, and each readback matched the source
         SHA-256. Image 87 is truncated and has no band images.
         [Record](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md)
-  - [ ] Verify the ingestion readback in the survey journal. At 08:01 UTC on December 13 the
-        source review held the folder with `Native inventory family counts differ`. The report
-        has 87 RGB images and 86 images for each band, because image 87 has no band images. The
-        review matched the MRK object first. On December 20 we decided that qualification skips
-        an RGB-only image only when it is the last capture and has no band images, and the
-        report names it. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
-        [Source review](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md#source-review)
+  - [WAIT] Verify the ingestion readback in the survey journal. At 08:01 UTC on December 13 the
+    source review held the folder with `Native inventory family counts differ`. The report has
+    87 RGB images and 86 images for each band, because image 87 has no band images. On December
+    20 we decided that qualification skips an RGB-only image only when it is the last capture
+    and has no band images, and the report names it. The code is in
+    `odm/survey/source_qualification.py`. `QUALIFICATION_RULES_VERSION` 2 makes the next review
+    qualify the held report once more from its stored rows. Check that the report names
+    `DJI_20260326115327_0087_D.JPG` in `excluded_trailing_rgb_images`.
+    [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+    [Source review](../tmp/tasks/map/ironhorse-0326-ingest-1212/README.md#source-review) Wait:
+    the next coordinated Dagster image rollout.
 
 - [WAIT] Resolve the discovery holds that need a source selection. On December 5 the journal
   held 175 sources: 153 not qualified, 10 with too few area families, 2 with too little field

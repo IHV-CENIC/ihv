@@ -119,24 +119,32 @@ def _ratio(value: Mapping[str, Any] | None) -> float:
 
 
 def _family_header_review(source: Mapping[str, Any]) -> dict[str, Any]:
-    """Bind the family header count while retaining the complete camera review."""
+    """Bind the family header count while retaining the complete camera review.
+
+    Companion camera views and a left-out last RGB-only capture count as reviewed headers, but
+    not as family images.
+    """
     quality: dict[str, Any] = deepcopy(source["summary"])
-    companions = source.get("excluded_auxiliary_images")
-    if companions:
+    excluded = {
+        field: source.get(field) or []
+        for field in ("excluded_auxiliary_images", "excluded_trailing_rgb_images")
+    }
+    images = [image for field_images in excluded.values() for image in field_images]
+    if images:
         family_objects = source["source_objects"]
-        keys = {image["key"] for image in companions}
+        keys = {image["key"] for image in images}
         total = quality["native_headers_checked"]
         if (
             type(total) is not int
-            or len(keys) != len(companions)
+            or len(keys) != len(images)
             or any(image["key"] in keys for image in family_objects)
-            or total != len(family_objects) + len(companions)
+            or total != len(family_objects) + len(images)
         ):
-            raise ValueError("Companion header count differs from the native review")
+            raise ValueError("Excluded header count differs from the native review")
         quality.update(
             native_headers_checked=len(family_objects),
             total_native_headers_checked=total,
-            excluded_auxiliary_images=deepcopy(companions),
+            **{field: deepcopy(value) for field, value in excluded.items() if value},
         )
     return quality
 

@@ -295,6 +295,12 @@ and one local capture day. `odm/survey/area_sources.py` owns conditional S3 read
 evidence and resumable source checkpoints. Both the reviewer and retained-evidence import call
 the same qualification.
 
+Each family needs its RGB image and one image of each band. One exception exists: a last
+capture with only its RGB image, as when a flight stops after the RGB shutter, is left out and
+named in `excluded_trailing_rgb_images`. A held checkpoint records `rules_version`. When
+`QUALIFICATION_RULES_VERSION` rises, a held checkpoint with complete headers is qualified once
+more from its stored rows, and no header is read again.
+
 `odm/survey/source_inventory.py` owns approved physical prefixes and native-image inventory
 rules. Policy validation and source listing use the same prefix check.
 `odm/survey/source_collection.py` owns bounded crawling, stable-upload checks and fair review
