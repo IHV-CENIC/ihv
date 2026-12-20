@@ -496,22 +496,25 @@ done.
       We approved the full grouped trial on December 20.
       [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
 
-- [ ] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
-      only on request. Keep the RGB output held and preserve the public Multispectral NDVI
-      layer, original imagery, outputs, and catalog records. Both products use nadir source
-      `DJI_202607031154_002`.
-      [Source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md) and
-      [fixed-crop comparison](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
-      We resumed this work on December 20.
-      [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+- [/] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
+  only on request. Keep the RGB output held and preserve the public Multispectral NDVI layer,
+  original imagery, outputs, and catalog records. Both products use nadir source
+  `DJI_202607031154_002`.
+  [Source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md) and
+  [fixed-crop comparison](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
+  We resumed this work on December 20. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
   - [/] Resolve surface-model support and source admission before a full-scene trial. Test a 3D
     surface from the retained normal-bearing points. Verify visible upper-face labels and UV
     mapping on the retained grid. Exclude hidden faces from visible smear and reject uncovered
     upper faces. Keep photographic controls and verify correspondence over changed areas.
     Missing or untextured areas fail repair. Maintain the source-position and publication
     holds. [Surface and photographic controls](../CHANGELOG.md#2026-10-16) We resumed the July
-    3 B-North RGB work on December 20. The first step builds a visible-upper-face check and
-    proves it on the retained grid. [Plan](../tmp/tasks/map/july3-surface-1220/README.md)
+    3 B-North RGB work on December 20. That day a visible-upper-face check found the grid face
+    at every window pixel of both retained meshes, with the same pixel counts, controls, and
+    verdicts. texrecon picks different views between runs (14% of candidate faces), so a 3D
+    candidate needs the baseline in the same Job and three texture runs of each. Next: a
+    screened Poisson surface from the 496,320-point crop.
+    [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
 
 - [/] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
   the failed processor and checkpoint. Qualify an isolated full-source repair. Keep the extent
