@@ -258,39 +258,34 @@ bench checks. Component implementation work stays in the component repository's 
 
 ## Sensor databases
 
-- [/] Prevent invalid Timescale PGDATA permissions while the writer container runs. At each
-  mount, the kubelet fsGroup pass writes mode `2770`. Spilo startup repairs it to `2700` on all
-  three Pods. The October 16 outage needs a second change after startup. On December 20 we
-  chose option 2, a guard in `ihv-timescaledb-spilo`. Test it on the standbys, then move the
-  writer at the restart window that night, or at the next approved window.
-  [Decisions](../tmp/tasks/dev/decisions-1220/README.md) On December 20 the guard went into the
-  image source, and a local PostgreSQL 16 test passed.
-  [Guard](../tmp/tasks/sensors/timescale-pgdata-guard-1220/README.md) The operator CRD has no
-  `fsGroupChangePolicy`, so each tenant prevention changes the writer image. Preserve PVC
-  contents, ownership, SQL readiness, and role guards. See the
-  [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md). The outage came back on
-  December 15: the writer served no SQL from about 09:06 to 18:10 UTC. At 18:10 UTC we ran the
-  two Spilo mode commands in the running container, without a restart. The writer became the
-  leader on timeline 77, and both standbys stream it.
-  [Repair](../tmp/tasks/sensors/timescale-pgdata-1215/README.md) On December 18 a sidecar CPU
-  change restarted the writer on `rci-tide-cpu-04.sdsu.edu` at 17:55 UTC. Spilo set PGDATA to
-  `2700` at start, and the writer is the leader on timeline 80.
-  [Restart](../tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md)
+- [x] Prevent invalid Timescale PGDATA permissions while the writer container runs. At each
+      mount, the kubelet fsGroup pass writes mode `2770`, and the October 16 and December 15
+      outages followed. Done December 20. Image `ihv-timescaledb-spilo` `b3a1052a` wraps each
+      `bin/postgres` in a guard that sets PGDATA to `0700` and then runs the real binary. On
+      both standbys a live test set `2770` and restarted PostgreSQL through Patroni, and the
+      guard repaired the mode before the start. The writer runs the image from 06:49 UTC.
+      [Guard](../tmp/tasks/sensors/timescale-pgdata-guard-1220/README.md)
+      [Window](../tmp/tasks/dev/restart-window-1220/README.md)
 
 - [x] Decide whether `IHVWorkloadMemoryCritical` subtracts active file cache for the native
       ThingsBoard PostgreSQL Pods. On December 16 we chose the Kafka estimate for every CNPG
       `postgres` container, in the warning and the critical alert.
       [Change](../tmp/tasks/dev/postgres-active-file-1216/README.md)
 
-- [ ] Stop the memory underuse warning on the West TimescaleDB writer, or resize the writer.
-      `IHVPodMemoryUnderutilized` started to fire for `thingsboard-timescaledb-0` at 11:47 UTC
-      on December 7. In 14 days its memory use was 2.35 to 4.39 GiB of the 16 GiB request, with
-      no restart. On September 9 the 16 GiB size was kept for the database cache. The alert
-      already skips the 10 GiB standbys. Choices: let the alert skip the writer too, or resize
-      it at its next approved restart. At 12 GiB the alert can still fire.
-      [Evidence](../tmp/tasks/sensors/timescale-memory-1208/README.md) On December 20 we chose
-      to resize the writer to 12 GiB at the restart window that night.
-      [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+- [x] Stop the memory underuse warning on the West TimescaleDB writer, or resize the writer. In
+      14 days its memory use was 2.35 to 4.39 GiB of the 16 GiB request. Done December 20. The
+      writer runs at 12 GiB from 06:49 UTC, and `shared_buffers` fell to 2457 MB. At 12 GiB the
+      alert can still fire: it became pending at 06:53 UTC, with a 6-hour `for` period.
+      [Evidence](../tmp/tasks/sensors/timescale-memory-1208/README.md)
+      [Window](../tmp/tasks/dev/restart-window-1220/README.md)
+
+- [WAIT] Apply the SIGTERM handler of the writer's `sql-readiness` sidecar. Its PID 1 had no
+  handler, so each writer restart waited the full 300-second grace period. On December 20
+  PostgreSQL stopped 13 seconds after the Pod deletion, but SQL stayed down for 6 minutes.
+  `sensors/influxdb/runtime/timescaledb-readiness.patch.yaml` now exits on SIGTERM, and a local
+  PID 1 test stopped in 0 seconds instead of the full grace period. Applying the patch restarts
+  the writer, so it needs our approval.
+  [Evidence](../tmp/tasks/dev/restart-window-1220/README.md) Wait: an approved writer restart.
 
 - [x] Explain and qualify InfluxDB full-restore behavior for the five restored-only
       measurements in the July 27–August 3 window. The September 28 restore contains 89,013

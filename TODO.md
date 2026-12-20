@@ -100,6 +100,16 @@ done.
         `ihv-alert-audit-postgres-1`, created at 17:26 UTC on December 17, holds all 10
         `core-services` hosts and runs on `rci-tide-cpu-01.sdsu.edu`, outside the list.
 
+- [ ] Keep the log of each wrapped CronJob run that reaches its Job deadline. At that deadline
+      the Job controller deletes the running Pod, so the failed-Job archive saves no log. The
+      failure wrapper uploads its own log after SIGTERM, but that upload needs the network that
+      may have caused the stall. At 05:40 UTC on December 20 the backup dead-man and the email
+      bridge stalled on `k8s-chase-ci-01` with both images cached, and neither left a log. Set
+      a Pod `activeDeadlineSeconds` below the Job deadline on the short CronJobs. Then the
+      kubelet ends a stalled Pod, the Pod stays `Failed`, and the archive copies its log. Check
+      that the deadline alerts still read the Job deadline.
+      [Evidence](tmp/tasks/dev/alert-audit-1219/recheck-0640/README.md)
+
 - [WAIT] Confirm the first idle user server cull after the culler role fix. When a user server
   stays idle for one hour, check the hub log for the culler's delete request and a 2xx
   response. The hub restarts at 03:00 UTC on odd days and loses its log, so read the log before
@@ -273,11 +283,11 @@ done.
   The Pacific replica memory task ends when that replica retires. Delete no claim or database
   resource without our approval for that object, because an operator can delete its claim.
   [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) ThingsBoard and Map
-  PostGIS West began archiving on December 7. Wait: the remaining subtasks.
-  - [ ] Move the Map PostGIS regional recovery clusters to `ihv-map-postgis:18.6-ihv.1` at
-        their next coordinated restart. The active East replica has the image. Apply it to
-        Pacific at its next coordinated restart. On December 20 we chose the restart window
-        that night. [Decisions](tmp/tasks/dev/decisions-1220/README.md)
+  PostGIS West began archiving on December 7. Wait: the WAL archiver subtask.
+  - [x] Move the Map PostGIS regional recovery clusters to `ihv-map-postgis:18.6-ihv.1` at
+        their next coordinated restart. Done December 20. The Pacific copy restarted on the
+        image at 06:02 UTC in the restart window and streams again.
+        [Window](tmp/tasks/dev/restart-window-1220/README.md)
   - [x] Delete the drill cluster `thingsboard-wal-drill-east` in `nrp-thingsboard` and its
         claims `thingsboard-wal-drill-east-1` (25 GiB) and `thingsboard-wal-drill-east-1-wal`
         (5 GiB) on `rook-ceph-block-east`. We deleted it with our approval at 17:10 UTC on
@@ -375,24 +385,17 @@ done.
       check, so no replay is needed.
       [Record](tmp/tasks/dev/kafka-roll-1218/README.md#rejected-writes)
 
-- [/] Keep our East Pods off `service-01.nrp.mghpcc.org` while it cannot start containers.
-  Since December 15 runc fails there with `pipe2: too many open files in system`, and a test
-  Pod failed the same way at 21:09 UTC on December 18. The node still reports Ready, so the
-  scheduler can place Pods on it. `cvat-postgres18-east-1`, `thingsboard-postgres-east-1`, and
-  `thingsboard-timescaledb-east-0` may run only on `service-01` or `service-02`. All three run
-  on `service-02` now, so a restart can leave one stuck in `ContainerCreating`. The CPU
-  placement lists of our runtime Jobs also allow the node. At 23:31 UTC on December 19 the East
-  alert-audit backup failed there after 45 sandbox start failures.
-  [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) Add a
-  registry record and the affected profiles, and drop the node from the East lists at their
-  next restarts. Only the NRP admins can repair the node.
-  [Canary](tmp/tasks/map/service01-canary-1218/events-full.txt) On December 20 we decided:
-  exclude the node from our CronJobs now, and replace the East hostname pin with any `us-east`
-  node and a soft MGHPCC preference at the restart window that night.
-  [Decisions](tmp/tasks/dev/decisions-1220/README.md) On December 20 the registry got a
-  `service-01` record in 25 profiles, and the four East copies, including the map copy, lost
-  their hostname pins in the repository. Next: the live CronJob patch, then the copies in the
-  window. [Exclusion](tmp/tasks/dev/service01-exclusion-1220/README.md)
+- [x] Keep our East Pods off `service-01.nrp.mghpcc.org` while it cannot start containers.
+      Since December 15 runc fails there with `pipe2: too many open files in system`. Done
+      December 20. The registry has a `service-01` record in 25 profiles, and at 05:53 UTC a
+      guarded patch added the node to the required lists of 32 live CronJobs. In the restart
+      window the four East database copies lost their hostname pins. They may run on any
+      `us-east` node outside the registry profile, with a soft MGHPCC preference. Three went to
+      `gpu-12.nrp.mghpcc.org` and the map copy to `service-02`. The other synced lists go live
+      at each workload's next normal restart, and the weekly drift report shows them. Only the
+      NRP admins can repair the node.
+      [Exclusion](tmp/tasks/dev/service01-exclusion-1220/README.md)
+      [Window](tmp/tasks/dev/restart-window-1220/README.md)
 
 <!-- working-on: Check each push to main on our NRP runner -->
 
@@ -537,13 +540,19 @@ done.
       [Decisions](tmp/tasks/dev/decisions-1220/README.md)
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
 
-- [ ] Remove the `map-postgis-west` entry from the `externalClusters` of the West writer and of
-      the two November 16 copies. Its Service left with that Cluster on December 18, and no
-      Cluster uses the entry as a source. Apply each change at a coordinated database restart,
-      unless a server dry run shows no Pod change. On December 20 we chose the restart window
-      that night, with ihv-7a. [Decisions](tmp/tasks/dev/decisions-1220/README.md) The choice
-      for the 5 CNPG Clusters before the node review can use the same restart.
+- [x] Remove the `map-postgis-west` entry from the `externalClusters` of the West writer and of
+      the two November 16 copies. Its Service left with that Cluster on December 18. Done
+      December 20 in the restart window. The two copies restarted with the change at 06:02 and
+      06:12 UTC. At 06:51 UTC a guarded JSON patch removed the entry from the West writer, and
+      both writer Pods kept running. [Window](tmp/tasks/dev/restart-window-1220/README.md)
       [Record](tmp/tasks/dev/pin-owners-1216/README.md#old-map-database-objects-retired-december-18)
+
+- [ ] Let the Pacific map copy `map-postgis-pacific-recovery-20261116` read the West writer's
+      WAL archive, as the East copy does from December 16. It runs the archive image from
+      December 20. Add the `barmanObjectStore` of the writer source to its entry in
+      `map/k8s/postgis-regional-recovery-20261116.yaml`, and apply it at the copy's next
+      coordinated restart. A copy reads the archive Secret only after its instance restarts.
+      [Replication](storage/map-postgis-regional-replication.md#wal-archive)
 
 - [x] Remove the native writer guard and the suspended CronJobs `map-postgis-restart` and
       `map-postgis-native-reload-health`. They served only the native `map-postgis`
@@ -562,14 +571,13 @@ done.
       deleted the 3 live objects at 11:08 UTC.
       [Record](tmp/tasks/dev/native-guard-removal-1218/README.md#source-metrics)
 
-- [ ] Drop `--tls-only` from `vision/k8s/cvat-postgres-regional-source-values.yaml`, from the
+- [x] Drop `--tls-only` from `vision/k8s/cvat-postgres-regional-source-values.yaml`, from the
       CVAT upgrade guard in `vision/cvat/cvat_postgres_deployment.py`, and from the parser of
-      `map/postgres/postgres_tls_service.py`. The service ignores the flag since December 18.
-      The CVAT source runs postgres-tls image `acab97cefb66`, which still has the map source
-      metrics. So its values must keep the flag until a new image replaces it. Build the image,
-      then change the values, the guard, and the parser in one rollout. On December 20 we chose
-      the restart window that night. [Decisions](tmp/tasks/dev/decisions-1220/README.md)
-      [Record](tmp/tasks/dev/native-guard-removal-1218/README.md#source-metrics)
+      `map/postgres/postgres_tls_service.py`. Done December 20. Build `448188064e3b` of
+      `ihv-map-postgres-tls` has no source metrics. At 06:29 UTC the Helm revision 45 moved the
+      CVAT source sidecar to it without the flag, and `cvat-postgresql-0` was down for about 40
+      seconds. Both TLS check CronJobs run the same build, and a manual check passed.
+      [Window](tmp/tasks/dev/restart-window-1220/README.md)
 
 - [x] Abort the unfinished S3 upload of the first East archive run, after our OK for that
       object. It held 1,744,830,464 bytes with stamp `20261218T005704Z`. The retry archive of

@@ -108,9 +108,9 @@ since passed, as described below.
 From December 7, 2026, the West writer `map-postgis-west-recovery-20261002` runs
 [`ihv-map-postgis:18.6-ihv.1`](../map/k8s/Dockerfile.postgis-archive). That image starts from
 the same digest and adds the barman-cloud tools for WAL archiving. It keeps the Alpine base,
-because musl sorts `en_US.utf8` by bytes and the existing text indexes use that order. The
-active East replica uses the same archive image. The Pacific replica still uses the base image.
-Public STAC reads use the West standby.
+because musl sorts `en_US.utf8` by bytes and the existing text indexes use that order. The East
+and Pacific replicas use the same archive image, Pacific from December 20. Public STAC reads
+use the West standby.
 
 ## WAL archive
 
@@ -124,7 +124,8 @@ The writer keeps only 2 GB of WAL for its copies. From December 16 the East copy
 this archive through the `barmanObjectStore` of its writer source, so it can catch up after a
 longer outage. After a 26-hour outage it restored 308 segments from the archive. The archive
 source only reads. A copy reads the archive Secret only after its instance restarts. The
-Pacific copy runs the base image, so it cannot read the archive yet.
+Pacific copy runs the archive image from December 20, but its writer source has no
+`barmanObjectStore` yet. So it still catches up only through streaming.
 
 On December 7 a drill cluster in East recovered from the first base backup, `20261207T185512`.
 Its rows matched West in each compared table. The only difference was skipped Dagster sensor

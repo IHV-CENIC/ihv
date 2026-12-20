@@ -2,6 +2,44 @@
 
 ## 2026-12-20
 
+- A restart window from 06:02 to 06:53 UTC applied five database changes, copies first, with a
+  health check after each step. The Pacific map copy moved to `ihv-map-postgis:18.6-ihv.1`.
+  Both map copies and the West map writer lost the `externalClusters` entry of the retired
+  `map-postgis-west`, the writer without a restart. The CVAT source sidecar runs without
+  `--tls-only`, and the CVAT source was down for about 40 seconds. All three TimescaleDB Pods
+  run the PGDATA guard image, and the writer runs at 12 GiB. Its SQL was down for about 6
+  minutes. Every copy streamed at the end.
+  [Window](tmp/tasks/dev/restart-window-1220/README.md)
+
+- Image `ihv-timescaledb-spilo` `b3a1052a` wraps each `bin/postgres` in a PGDATA guard. The
+  guard sets PGDATA to `0700` when the group can write it or others can use it. Then it runs
+  the real binary in the same process, so Patroni still accepts the postmaster. This prevents
+  the mode `2770` outages of October 16 and December 15. On each standby a live test set `2770`
+  and restarted PostgreSQL, and the guard repaired the mode before the start.
+  [Guard](tmp/tasks/sensors/timescale-pgdata-guard-1220/README.md)
+
+- The node registry has a `service-01.nrp.mghpcc.org` record in 25 profiles, because runc
+  cannot start containers there. At 05:53 UTC a guarded patch added the node to the required
+  lists of 32 live CronJobs. The four East database copies lost their hostname pins. Each may
+  run on any `us-east` node outside the `monitoring` profile, with a soft MGHPCC preference,
+  and `sensors/thingsboard/regional_postgres.py` reads that profile from the registry.
+  [Exclusion](tmp/tasks/dev/service01-exclusion-1220/README.md)
+
+- `map/postgres/postgres_tls_service.py` no longer accepts `--tls-only`, which it ignored from
+  December 18. Build `448188064e3b` of `ihv-map-postgres-tls` runs the CVAT source sidecar and
+  both TLS check CronJobs.
+
+- The `sql-readiness` sidecar of the TimescaleDB writer now exits on SIGTERM in
+  `timescaledb-readiness.patch.yaml`. As PID 1 without a handler, it made each writer restart
+  wait the full 300-second grace period after PostgreSQL stopped. The change goes live at the
+  next approved writer restart. `timescaledb-resources.patch.yaml` now sets 12 GiB, and
+  `timescaledb-writer.patch.yaml` sets only the image, so a later apply keeps the resize.
+
+- At 05:40 UTC the backup dead-man and the email bridge stalled on `k8s-chase-ci-01` and
+  reached their Job deadlines. Neither the failed-Job archive nor the failure wrapper kept a
+  log. Later runs on the node passed. We saved and deleted both Jobs, and a TODO item proposes
+  a Pod deadline below the Job deadline, so a stalled run keeps its log.
+  [Recheck](tmp/tasks/dev/alert-audit-1219/recheck-0640/README.md)
 - The gate runs on Linux in a new `ci-check` image, the first step of a check for each push.
   `k8s/ci/Dockerfile.ci-check` holds both Python environments, Node, PostgreSQL 18 with
   PostGIS, Nginx, and the pinned lint tools. `make test` now runs `make test-main`,
