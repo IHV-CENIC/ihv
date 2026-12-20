@@ -485,7 +485,7 @@ done.
       We approved an isolated full-source RGB trial on December 20. On December 4 no October 15
       Pod remained, and the namespace cannot read host logs. Only a new trial with failure
       capture can supply evidence. The trial `trial-july3-bnorth-rgb-full-1220` waits in the
-      one-at-a-time queue behind August 7 v2 and July 24 v2. It keeps production options,
+      one-at-a-time queue behind July 24 v2 and August 7 v3. It keeps production options,
       because the DJI roll fault affects only triangulation, and incremental sweeps with
       corrected priors split as before.
       [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
@@ -499,8 +499,8 @@ done.
       [Spectral qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
       We approved the full grouped trial on December 20.
       [Decisions](../tmp/tasks/dev/decisions-1220/README.md) The trial
-      `trial-big2-grouped-full-1220` waits in the one-at-a-time queue behind August 7 v2 and
-      July 24 v2, with production options.
+      `trial-big2-grouped-full-1220` waits in the one-at-a-time queue behind July 24 v2 and
+      August 7 v3, with production options.
       [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
 
 - [/] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
@@ -523,8 +523,12 @@ done.
     Poisson surface from the 496,320-point crop then removed the stretch in all three regions
     (0.04%, 0.11%, and 0.08%) and fit the controls better, but it leaves 3.48 m² of the window
     without surface. The fused cloud already has no points there, although the cameras saw that
-    ground. Next: read the kept depth maps over that gap.
-    [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
+    ground. The gap is one corner of a 32.6 m² void over ordinary vine rows. In the 13 kept
+    depth maps that see it, 8.7% of void pixels have a depth, against 41.3% of the ground
+    around it, and most void depths are wrong. So depth estimation lost that ground, and
+    neighbor support explains only part of it (median 4 supported views against 6). Next: rerun
+    depth estimation over the void with more neighbor views, or fill the void from its
+    boundary. [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
 
 - [/] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
   the failed processor and checkpoint. Qualify an isolated full-source repair. Keep the extent
@@ -541,10 +545,13 @@ done.
   point. The trial Job `trial-aug7-bnorth-full-1220` ran on December 20, but 154 of 307 cameras
   looked up and only 12.33% of B North has valid pixels. ODM 3.6.2 adds the DJI return-leg
   gimbal roll of 180° to a heading that already holds the turn. With corrected priors a sweep
-  put all 306 cameras above the ground. Trial v2 `trial-aug7-bnorth-full-1220-v2` patches
-  `photo.py` and was created at 17:00 UTC. It waited for room in West and started at 17:36 UTC
-  on a us-central node, which its West preference allows.
-  [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md)
+  put all 306 cameras above the ground. Trial v2 `trial-aug7-bnorth-full-1220-v2` patched
+  `photo.py`, and all 306 cameras looked down. But the default triangulation threshold of 0.006
+  kept only 3,589 points, so its orthophoto covers less than a tenth of B North. In a threshold
+  sweep, 0.06 with a 3° minimum ray angle is the first setting where the median shot has more
+  than 1,000 reconstructed observations, with 2 extreme points of 147,947. Next: trial v3
+  `trial-aug7-bnorth-full-1220-v3` with that setting, after July 24 v2, because the trials run
+  one at a time. [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the
@@ -748,8 +755,10 @@ done.
       Incremental SfM made 23 parts. Its return-leg priors were upside down too, from the ODM
       roll fault in the August 7 task. With corrected priors the 3° setting still kept 477
       shots in one model, and every camera looks down. We suspended the first trial during its
-      fetch. Next: `trial-july24-cacc-full-1220-v2` with the roll fix, when the August 7 v2
-      trial ends, because the trials run one at a time.
+      fetch. The August 7 v2 trial then showed that the default triangulation threshold keeps
+      too few points. A threshold sweep here chose 0.06, where the median shot has 1,025
+      reconstructed observations. We created `trial-july24-cacc-full-1220-v2` with the roll fix
+      and that threshold at 22:41 UTC on December 20.
       [Sweep](../tmp/tasks/map/july24-cacc-retry-1220/README.md)
     - [x] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
           missing camera positions, full block edges, and bands. Keep the map private.
