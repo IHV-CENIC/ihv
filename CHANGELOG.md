@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- The Splat scene configs train on `splat-trainer@sha256:fa7c0c8a…`, which carries the
+  checkpoint probe fix, in place of the December 12 image. On the image's own `ns-train` help
+  text the fixed probe enables `--steps-per-save 5000`, and the old pipe probe missed the flag
+  in all 20 tries, so runs from these configs again save periodic checkpoints.
+  [Record](tmp/tasks/splat/trainer-checkpoint-fix-1220/README.md)
 - The PurpleAir service test that SIGKILLs a cycle's process group now names a survivor. On
   December 20 one CI run saw the cycle's grandchild still write 0.7 s after the kill, and the
   next run passed. Each beat now carries the grandchild's PID and group, and a failure prints

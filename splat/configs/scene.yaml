@@ -10,7 +10,7 @@ env:
 
   # Container images (set to your registry)
   COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner-caspar@sha256:d50f357be2eea56a47a54fcbbcc7e44aa8f3969f01563dc3f21d36362c23e15c
-  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer@sha256:1bb2b7a7d2a9224a7978173dbbfa183fd5c6dc0990cc67a2384fece7f2a50bc0
+  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer@sha256:fa7c0c8ae94ebfbab6cb3dcec33e266245fc3791d506084a6fd2763093e22201
 
   # Scene identifiers
   SCENE_ID: H4-2026-01-07

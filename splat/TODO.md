@@ -12,12 +12,14 @@ done.
 
 ## Priority Tasks
 
-- [ ] Rebuild the splat trainer image with the checkpoint-flag fix, and move the `TRAIN_IMAGE`
-      pins in `splat/configs/scene.yaml` and the scene configs to it. Until then Nerfstudio
-      training runs save no periodic checkpoints: on December 14 a run logged that it found no
-      checkpoint flag in the `ns-train --help` text. The helper read that text through a pipe
-      into `grep -q`, and under `pipefail` the pipe failed when grep stopped at its match.
-      Check the build for other trainer source changes since the pinned image.
+- [x] Rebuild the splat trainer image with the checkpoint-flag fix, and move the `TRAIN_IMAGE`
+      pins in `splat/configs/scene.yaml` and the scene configs to it. On December 14 a run
+      logged that it found no checkpoint flag in the `ns-train --help` text. The crane runtime
+      build at `96fb50f7` made `splat-trainer@sha256:fa7c0c8a…` on the pinned runtime base. The
+      base-owned trainer files did not change after `e4e41674`, the source of the old pin. On
+      its real 52 KB help text the fixed probe chose `--steps-per-save 5000`, and the old pipe
+      probe missed the flag in 20 of 20 tries. The four scene pins moved on December 20.
+      [Record](../tmp/tasks/splat/trainer-checkpoint-fix-1220/README.md)
 
 - [SKIP] Compare DA3 and PaGeR on the 190-position stitched i360 section. Source image,
   panorama, and calibration checks qualify reuse of 548 score maps per model. Run the pinned
