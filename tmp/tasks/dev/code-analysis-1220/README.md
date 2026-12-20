@@ -270,3 +270,65 @@ The TODO task holds these follow-ups:
 
 We did not run a second review round. Each change answers one finding, each behavior change has
 a test that failed first, and the live report kept its 57 orphans.
+
+### Orphan decisions of December 20
+
+Three reviewers read the 9 batches in parallel, three batches each. Each proposal names its
+evidence: the callers, the commit that removed the last caller, and the documents and TODO
+tasks that plan a use. We checked a sample of each reviewer with `git grep` and `git log -S`.
+The sample held, with one gap: `tests/common/values/test_numeric_values.py` also imports
+`sensors.purpleair.telemetry`, so we added it to that reason.
+
+We recorded all 57 decisions as `proposed` on the index of `e8e93096d`. Each reason ends with
+the confidence of the review. The log now holds 30 `keep`, 18 `remove`, 6 `move`, and 3 `wire`
+decisions. `decisions summary` reports 0 pending orphans and 27 decisions that wait for our
+approval, and `review_batches` now writes no batch.
+
+These decisions wait for our approval before any code changes. Run
+`python3 -m dev.analysis.decisions summary` for the reasons in `tmp/analysis/decisions.md`.
+
+| Decision | Confidence | Subject                                                                                    |
+| -------- | ---------- | ------------------------------------------------------------------------------------------ |
+| remove   | high       | `common.gis.coordinate_parsing:parse_first_kml_coordinate_point`                           |
+| remove   | high       | `ingestion.dagster.standalone.assets:StandaloneDagsterAssetSet.review_table_job_assets`    |
+| remove   | high       | `ingestion.dagster.standalone.assets:StandaloneDagsterAssetSet.sorted_metadata_job_assets` |
+| remove   | medium     | `ingestion.kubernetes.splat_training_image`                                                |
+| remove   | high       | `ingestion.sorter.scan.inventory_reports:describe_inventory_change`                        |
+| remove   | high       | `ingestion.spatial.assignment.best_fit:is_weak_route_boundary_best_fit`                    |
+| remove   | medium     | `ingestion.storage.prefixes:processed_prefix`                                              |
+| remove   | high       | `sensors.chirpstack.dragino_numeric_codec_types`                                           |
+| remove   | low        | `sensors.chirpstack.history_recovery:dragino_uplink_interval_command`                      |
+| remove   | high       | `sensors.dashboard.thingsboard.thingsboard_template_payloads:first_widget_payload`         |
+| remove   | high       | `sensors.influxdb.matric_response:decode_matric`                                           |
+| remove   | high       | `sensors.influxdb.sensor_export_files:write_sensor_export`                                 |
+| remove   | high       | `sensors.influxdb.sensor_export_files:write_sensor_exports`                                |
+| remove   | medium     | `sensors.purpleair.source:fetch_local_sample`                                              |
+| remove   | medium     | `sensors.purpleair.telemetry`                                                              |
+| remove   | medium     | `sensors.purpleair.telemetry_values:parse_sensor_timestamp`                                |
+| remove   | high       | `sensors.thingsboard.gdd.block_telemetry:daily_means_from_rows`                            |
+| remove   | high       | `tests.ingestion.intake.test_spatial_classifier:_h4_kml`                                   |
+| move     | medium     | `ingestion.odm.survey.area_sources:persist_qualified_survey_source`                        |
+| move     | medium     | `sensors.influxdb.public_api.decoded_measurements:decode_value`                            |
+| move     | medium     | `sensors.influxdb.sensor_csv_analysis:read_sensor_csv`                                     |
+| move     | high       | `sensors.thingsboard.rainfall.contract:desired_calculated_fields`                          |
+| move     | medium     | `vision.scripts.cvat_instance_export_to_yolo:convert_export`                               |
+| move     | medium     | `vision.scripts.cvat_semantic_export_to_yolo:convert_export`                               |
+| wire     | low        | `ingestion.workflows.splat_execution_budget:incremental_mapping_budget`                    |
+| wire     | medium     | `splat.images.splat-trainer.runtime.prepared_cache:save_native_cache`                      |
+| wire     | low        | `splat.scripts.colmap_ba_input:detach_prior_summary`                                       |
+
+These `keep` decisions have low confidence, because a plan or a gate keeps them and no caller
+is due: `ingestion.contracts.note_contracts:_note_search_text`,
+`ingestion.contracts.note_contracts:_validate_geometry`,
+`ingestion.contracts.note_contracts:_validate_media_uris`,
+`ingestion.contracts.note_contracts:validate_note_record`,
+`ingestion.workflows.splat_colmap_inputs:metric_frame`,
+`ingestion.workflows.splat_execution_budget:gpu_compute_budget`.
+
+Two findings of the review are outside the orphan report:
+
+- The mcp repository imports three parsers of `common/config/environment.py`, and the index
+  reads only this repository. The `keep` decisions settle them, but the index could read the
+  files that `ihv-dependencies.json` of the mcp repository lists.
+- `splat/BASELINE.md:76` says that a current launcher packages `splat_feature_binding`. No
+  image ships it now.

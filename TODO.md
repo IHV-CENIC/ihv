@@ -42,9 +42,13 @@ done.
   - [x] Write the symbol index, the reference graph, and the orphan report as JSON Lines.
   - [x] Add review batches and a decisions log, so that a later run does not review a settled
         orphan again.
-  - [/] Review the 57 orphans of December 20 with that log. Ask us to approve each `remove`,
-    `move`, and `wire` decision before any code changes.
-    [Review](tmp/tasks/dev/code-analysis-1220/README.md#layer-2-review)
+  - [x] Review the 57 orphans of December 20 with that log. Ask us to approve each `remove`,
+        `move`, and `wire` decision before any code changes.
+        [Review](tmp/tasks/dev/code-analysis-1220/README.md#layer-2-review)
+  - [WAIT] Apply the 18 `remove`, 6 `move`, and 3 `wire` decisions of December 20 that we
+    approve, then record each approval with `decisions approve`. Wait: our approval of each
+    decision.
+    [Decisions](tmp/tasks/dev/code-analysis-1220/README.md#orphan-decisions-of-december-20)
   - [WAIT] Add a recurring Analysis step that reviews the pending orphans with `review_batches`
     and `decisions`. Wait: our approval of a new recurring routine.
   - [ ] Write the duplicate groups of `dev.tools.python_maintainability` and
@@ -58,8 +62,9 @@ done.
         scripts.
   - [ ] Close the index gaps of the December 20 review: resolve a decorator name through its
         import, such as `@fixture`, and accept a folder match in a text file only for a name
-        that looks like code. Then put the record forms `text:` and `?.` and the shared command
-        helpers in one module. [Review](tmp/tasks/dev/code-analysis-1220/README.md#review)
+        that looks like code. Read the files that the mcp repository imports from us as
+        entrypoints. Then put the record forms `text:` and `?.` and the shared command helpers
+        in one module. [Review](tmp/tasks/dev/code-analysis-1220/README.md#review)
   - [ ] Make the decisions log robust. Hash the code without its format and docstring, check
         each log line when we read it, and give a clear error for a missing `[review]` table.
         [Review](tmp/tasks/dev/code-analysis-1220/README.md#layer-2-code-review)

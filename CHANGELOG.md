@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- We reviewed the 57 orphans of December 20 in 9 batches and recorded a `proposed` decision for
+  each in `dev/analysis/decisions.jsonl`: 30 `keep`, 18 `remove`, 6 `move`, and 3 `wire`. No
+  code changed. The 27 code-changing decisions wait for our approval.
+  [Decisions](tmp/tasks/dev/code-analysis-1220/README.md#orphan-decisions-of-december-20)
 - Each SAM3 answer to Label Studio now has its own region IDs. The shim named the regions of
   every answer `sam3-0`, `sam3-1`, and so on, and the editor treats results with one ID as one
   region. So a second smart click on the same image could join the first instance. Each answer
