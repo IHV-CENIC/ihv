@@ -144,3 +144,21 @@ def test_image_installs_the_guard_for_every_version_and_keeps_the_binary_name():
     assert "for bin in /usr/lib/postgresql/*/bin/postgres" in dockerfile
     assert 'mv "$bin" "$real/postgres"' in dockerfile
     assert 'real="${bin%/bin/postgres}/ihv-real-bin"' in dockerfile
+
+
+def test_writer_and_standbys_run_the_same_guard_image():
+    """All three TimescaleDB Pods run one image. The writer Pod is Guaranteed at 12 GiB."""
+    import yaml
+
+    images = set()
+    for name in ("timescaledb-east.yaml", "timescaledb-pacific.yaml"):
+        for document in yaml.safe_load_all((RUNTIME / name).read_text()):
+            if document and document["kind"] == "postgresql":
+                images.add(document["spec"]["dockerImage"])
+    writer = yaml.safe_load((RUNTIME / "timescaledb-writer.patch.yaml").read_text())["spec"]
+    images.add(writer["dockerImage"])
+
+    assert len(images) == 1
+    assert images.pop().startswith("gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/")
+    assert writer["resources"]["requests"] == writer["resources"]["limits"]
+    assert writer["resources"]["limits"] == {"cpu": "750m", "memory": "12Gi"}
