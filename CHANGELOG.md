@@ -11,6 +11,12 @@
 
 ## 2026-12-19
 
+- The 7 TiTiler reader tests run in `make test`. Before, each run skipped them, because only
+  the pinned TiTiler image has `rio_tiler` and `titiler`. The cases moved to
+  `tests/map/tiler/titiler_alpha_cases.py`, and `tests/map/tiler/test_titiler_alpha.py` runs
+  them in the image that `map/k8s/titiler.yaml` pins, with Docker, the checkout mounted
+  read-only, and no network. It fails when a case skips or Docker cannot run the image. A full
+  `make test` now skips no test. [Audit](tmp/tasks/dev/test-audit-1219/README.md#follow-up)
 - The 4 database tests run in `make test`. Before, each run skipped them, because no gate set
   `FIELD_CAPTURE_TEST_POSTGIS_DSN` or `IHV_AUTH_MIGRATION_TEST_DATABASE_URL`. The 2 Field
   Capture tests now use the temporary PostgreSQL 18 server of `postgres_socket`, which needs

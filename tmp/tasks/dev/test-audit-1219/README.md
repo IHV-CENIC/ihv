@@ -81,7 +81,15 @@ temporary server, then in the suite:
 - The first wrapper run failed, and its server teardown timed out at 15 s. A smart shutdown
   waits for each open session. The helper now sends SIGINT, a fast shutdown.
 
+We started Docker Desktop (Docker 29.10.2, Linux arm64). The 7 TiTiler cases passed by hand in
+the pinned image. The first run took 64 s because Docker pulled the image.
+
+- `tests/map/tiler/titiler_alpha_cases.py` holds the cases, without the skip guard. Pytest does
+  not collect it.
+- `tests/map/tiler/test_titiler_alpha.py` reads the image from `map/k8s/titiler.yaml` and runs
+  the cases with `python -W error -m unittest`. It requires `Ran N tests` and a plain `OK`.
+  With each case skipped, the test failed on `OK (skipped=7)`.
+
 ## Open decisions
 
-- How to run the 7 TiTiler tests in a gate.
 - Whether a timeout fails `make test`.

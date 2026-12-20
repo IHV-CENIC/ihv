@@ -695,9 +695,9 @@ The COG reader handles float rasters whose alpha band stores byte values from 0 
 corrects their mask before statistics, expressions, or image scaling. Standard byte alpha,
 full-range float alpha, and explicit nodata retain their normal behavior. This prevents empty
 map tiles from valid ODM rasters without changing the source COG. To check real raster
-fixtures, run `python -W error -m unittest tests.map.tiler.test_titiler_alpha` from the
-repository root in the pinned TiTiler image. These tests skip when the image dependencies are
-absent from the local Python environment.
+fixtures, `tests/map/tiler/test_titiler_alpha.py` runs the cases of
+`tests/map/tiler/titiler_alpha_cases.py` in the pinned TiTiler image with Docker. The cases
+need `rio_tiler` and `titiler`, which only that image has.
 
 The deployment reads the dedicated `s3-readonly-credentials` Secret when it needs private S3
 access. Published HTTPS COGs work without exposing credentials to the browser.

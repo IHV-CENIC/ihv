@@ -44,6 +44,9 @@ The README section on [common commands](README.md#common-commands) has the insta
   fails. It does not skip.
 - Node comes from `.nvmrc`. Run `npm ci` in the root, in `map/frontend`, and in
   `map/better_auth`.
+- Docker Desktop must run. `tests/map/tiler/test_titiler_alpha.py` runs the TiTiler reader
+  cases in the pinned TiTiler image, which `map/k8s/titiler.yaml` names. The first run pulls
+  the image. When Docker cannot run the image, the test fails.
 - Some tests use host tools. A test skips when FFmpeg, jq, a C compiler, rclone, kubectl, or
   the PostgreSQL 18 server tools are missing. A test fails when Helm, Nginx, Prometheus
   `promtool`, or PostGIS for PostgreSQL 18 is missing.
@@ -83,14 +86,8 @@ The README section on [common commands](README.md#common-commands) has the insta
 
 ## Skipped tests
 
-A full `make test` on our Mac shows 7 skipped pytest cases. No gate runs these 7 tests:
-
-| Tests                                   | Count | Needs                                                    |
-| --------------------------------------- | ----: | -------------------------------------------------------- |
-| `tests/map/tiler/test_titiler_alpha.py` |     7 | `rio_tiler` and `titiler`, from the pinned TiTiler image |
-
-[map/README.md](map/README.md) explains how to run the TiTiler tests in the image by hand. A
-different skip count means that a host tool is missing or that a test changed.
+A full `make test` on our Mac skips no test. Each skip means that a host tool is missing or
+that a test changed.
 
 ## Run times
 
@@ -109,6 +106,5 @@ These times are from our Mac on December 19, 2026, at commit `424ec5fdf`:
 ## Known risks
 
 - No server checks a push. Only the local gate checks our work.
-- The 7 tests in [Skipped tests](#skipped-tests) do not run in any gate.
 - A test that times out does not fail the gate. See [Rules for a run](#rules-for-a-run).
 - `--maxfail=1` shows only the first failure of a run.

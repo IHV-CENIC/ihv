@@ -377,11 +377,10 @@ done.
   [Canary](tmp/tasks/map/service01-canary-1218/events-full.txt) Wait: our approval, because the
   change touches shared node lists and East restarts.
 
-- [WAIT] Run the 7 TiTiler tests in `tests/map/tiler/test_titiler_alpha.py` in a gate. They
-  need `rio_tiler` and `titiler`, which only the pinned TiTiler image has, so each run skips
-  them. [Audit](tmp/tasks/dev/test-audit-1219/README.md#skips) Wait: our choice between a
-  `make test` step that runs them in the pinned image and a test environment with the same
-  packages.
+- [x] Run the 7 TiTiler tests in a gate. Done December 19: Docker Desktop runs, and
+      `tests/map/tiler/test_titiler_alpha.py` runs the cases of `titiler_alpha_cases.py` in the
+      image that `map/k8s/titiler.yaml` pins. The test fails when a case skips or Docker cannot
+      run the image. [Audit](tmp/tasks/dev/test-audit-1219/README.md#follow-up)
 - [x] Give the 4 database tests a test database in `make test`. Done December 19: we installed
       PostGIS 3.7.0 for PostgreSQL 18 with Homebrew. The 2 Field Capture tests use the
       temporary `postgres_socket` server, and `tests/map/better_auth/test_node_suite.py` runs
