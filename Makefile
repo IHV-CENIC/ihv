@@ -29,9 +29,7 @@ XML_PATHS = '*.qgs' '*.qlr' '*.qmd'
 PLIST_TEMPLATE_PATHS = '*.plist.tpl'
 SHELLCHECK_PATHS = '*.sh' \
 	':(glob)**/.envrc'
-SHELL_TESTS = tests/storage/macos/test_macos_install_summary.sh \
-	tests/storage/macos/test_macos_s3_mount_health.sh \
-	tests/storage/macos/test_macos_s3_mount_recovery.sh
+SHELL_TEST_PATHS = ':(glob)tests/**/test_*.sh'
 K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m k8s.dev.check_k8s_resource_ratio
 THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
 THINGSBOARD_BACKUP_DIR ?=
@@ -147,9 +145,7 @@ build:
 
 test:
 	npm --prefix map/better_auth test
-	@for test_script in $(SHELL_TESTS); do \
-		bash "$$test_script"; \
-	done
+	$(TRACKED_LINT_FILES) $(SHELL_TEST_PATHS) | xargs -0 -n1 bash
 	$(PYTEST) -W error -n $(TEST_WORKERS) --durations=25 --ignore=tests/ingestion/dagster
 	$(MAKE) --no-print-directory test-dagster
 

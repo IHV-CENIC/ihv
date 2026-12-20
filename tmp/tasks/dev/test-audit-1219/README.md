@@ -1,0 +1,74 @@
+# Test suite audit (December 19)
+
+Goal: check that each gate reads all of our code, that a failure fails the gate, and that the
+skips are known. Then write [TESTING.md](../../../../TESTING.md) and
+[GIT.md](../../../../GIT.md).
+
+## Kickoff
+
+We ran `make lint`, `make build`, and `make test` in a clean worktree at `424ec5fdf`. All three
+exited 0.
+
+| Step                         | Result                 | Time  |
+| ---------------------------- | ---------------------- | ----- |
+| `make lint`                  | passed                 | 40 s  |
+| `make build`                 | passed                 | 2 s   |
+| Better Auth Node tests       | 9 passed, 2 skipped    | <1 s  |
+| Shell tests                  | 3 scripts passed       | <1 s  |
+| Main pytest suite, 2 workers | 9162 passed, 9 skipped | 317 s |
+| `make test-dagster`          | 291 passed             | 22 s  |
+| `make test` in all           | passed                 | 351 s |
+
+The main suite with `-n 8` gave the same 9162 passed and 9 skipped in 129 s on this 12-core Mac
+with 32 GiB of memory. We kept the default of 2 workers, because other sessions share the Mac.
+
+## Collection
+
+- pytest collected 947 main files and 39 Dagster files. Git tracks 986 test files under
+  `tests/`, so pytest collects each one. The other 36 tracked matches of `*test_*.py` are the
+  helpers in `tests/support/`.
+- Git tracks 6 Node test files. `npm --prefix map/better_auth test` runs 4.
+  `tests/splat/test_review_catalog.py` ran `splat/review/review-catalog.test.mjs`. No gate ran
+  `splat/review/comments.test.mjs`. Its 4 tests pass.
+- Git tracks 3 shell tests under `tests/`. The `make test` loop ran each one, but the loop exit
+  status was the status of the last script. A scratch Makefile with a first script that exits 3
+  returned 0.
+- The 2 `test_*.py` files under `tmp/tasks/dev/simplify-pass-1212/` are task scripts. pytest
+  does not collect `tmp/`.
+- The 2 scripts in `splat/scripts/test/` submit GPU Jobs. They are live checks.
+
+## Repairs
+
+- `tests/splat/test_review_catalog.py` moved to `tests/dev/test_node_tests.py`. It now runs
+  each tracked `*.test.js`, `*.test.mjs`, or `*.test.cjs` file outside `map/better_auth` under
+  `node --test`. It collects both Splat viewer files. With one changed line in
+  `comments.test.mjs`, the suite failed.
+- `make test` runs `$(TRACKED_LINT_FILES) ':(glob)tests/**/test_*.sh' | xargs -0 -n1 bash`. The
+  same scratch case now returns 1. The discovery finds the same 3 scripts.
+
+## Skips
+
+All 11 skips need a resource that no gate gives:
+
+- 7 tests in `tests/map/tiler/test_titiler_alpha.py` need `rio_tiler` and `titiler`. Only the
+  pinned image `ghcr.io/developmentseed/titiler:2.2.1` has them, and no gate runs the tests
+  there.
+- 2 tests in `tests/map/field_capture/persistence/test_revisions_db.py` need
+  `FIELD_CAPTURE_TEST_POSTGIS_DSN`. Local PostgreSQL 18 has no PostGIS extension.
+- 2 Better Auth tests need `IHV_AUTH_MIGRATION_TEST_DATABASE_URL`.
+
+FFmpeg, jq, a C compiler, rclone, kubectl, and the PostgreSQL 18 tools are on this Mac, so
+their tests ran.
+
+## Timeouts
+
+`dev.checks.pytest_timeout_policy` reports a test that ends in a timeout as `inconclusive`.
+pytest counts it as skipped, so the run exits 0.
+`tests/dev/checks/test_pytest_timeout_policy.py` requires that exit status. The kickoff had no
+inconclusive test.
+
+## Open decisions
+
+- How to run the 7 TiTiler tests in a gate.
+- How to give the 4 database tests a test database.
+- Whether a timeout fails `make test`.

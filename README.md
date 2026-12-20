@@ -129,6 +129,8 @@ bytecode caches.
 - NRP Coder deployment and access: [coder/README.md](../coder/README.md)
 - Map application planning: [map/README.md](map/README.md)
 - Test suite notes: [tests/README.md](tests/README.md)
+- Test gates, their scope, and known gaps: [TESTING.md](TESTING.md)
+- Commit and push rules: [GIT.md](GIT.md)
 - Security audit and deployment credential rules: [SECURITY.md](SECURITY.md)
 - Scratch workspace policy and cleanup inventory:
   [temporary-file policy](dev/TEMPORARY_FILES.md)

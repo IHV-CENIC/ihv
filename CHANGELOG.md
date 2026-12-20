@@ -11,6 +11,14 @@
 
 ## 2026-12-19
 
+- [TESTING.md](TESTING.md) describes our gates, the files that each runner reads, the 11 tests
+  that no gate runs, and the run times. [GIT.md](GIT.md) describes our commit, push, and hook
+  rules. The test audit found two gaps. No gate ran the 4 tests in
+  `splat/review/comments.test.mjs`. Now `tests/dev/test_node_tests.py` runs each tracked Node
+  test file outside `map/better_auth`. It replaces `tests/splat/test_review_catalog.py`. The
+  `make test` shell loop passed when any script but the last failed. Now it runs each tracked
+  `tests/**/test_*.sh` script, and each failure fails the target.
+  [Audit](tmp/tasks/dev/test-audit-1219/README.md)
 - IHV lint and format commands read one list of files: the files that Git tracks, less the
   files that `.gitattributes` marks `ihv-lint-exclude`. Before, `.prettierignore` skipped 262
   tracked files of ours, such as task records and test fixtures, and Ruff skipped the 10

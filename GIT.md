@@ -1,0 +1,82 @@
+# Git
+
+How we commit and push in IHV. [TESTING.md](TESTING.md) lists the checks to run before a push.
+The sibling `mcp` and `coder` repositories, at `../mcp` and `../coder`, use the same rules.
+Their CI differs, as [Push](#push) shows.
+
+## Branch and remote
+
+We commit and push straight to `main`. The remote `origin` is
+`https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv.git`.
+
+## What Git tracks
+
+- A tracked file is ours. Lint and format read every tracked file, as the README section on
+  [common commands](README.md#common-commands) explains.
+- `.gitignore` keeps local output out of Git, such as environments, dependencies, and runtime
+  data. It also ignores `tmp/`, so add a task record with `git add -f`.
+- `.gitattributes` marks imported files with `ihv-lint-exclude`. Lint and format skip a marked
+  file. Git skips whitespace checks on `.patch` files.
+- Do not commit secrets, such as `.env` files, credentials, kubeconfigs, or tokens. See
+  [SECURITY.md](SECURITY.md).
+
+## One commit for each task
+
+1. Put each completed task in one commit. The commit holds the code, the tests, and the
+   records: the `TODO.md` status, a `CHANGELOG.md` entry, and the task record under
+   `tmp/tasks/`.
+2. Write the subject as one sentence in the imperative mood that states the result, without a
+   final period. An example is `Keep held-file times when a hold folder cannot be listed`.
+3. Add a body only when the reason is not clear from the subject and the records.
+4. End a commit that an agent writes with that agent's `Co-Authored-By:` line.
+5. Include changes that a person staged in the next commit and push. Do not hold them back.
+
+## Shared checkout
+
+Several sessions work in the main checkout at the same time. They commit, push, and stage files
+while we work. Keep their work safe:
+
+- Do the work in a separate worktree, made with `git worktree add --detach <path> origin/main`.
+  Or commit from a private index: set `GIT_INDEX_FILE` to a new file, run `git read-tree HEAD`,
+  add our files, then use `git write-tree`, `git commit-tree`, and `git update-ref`.
+- Do not use `git stash`. It also takes the changes of other sessions.
+- Do not reset, restore, or check out files that we did not change.
+
+## Before a push
+
+1. Commit first. The contract tests read tracked files, so they skip a file that Git does not
+   track yet.
+2. Run `make lint`. It includes the Mypy type gate, which the tests do not run.
+3. Run the tests that [TESTING.md](TESTING.md#which-checks-to-run) names for the change.
+
+## Push
+
+- Push with `git push -o ci.skip origin main`. Each push to `main` without `ci.skip` starts the
+  review image pipeline in `.gitlab-ci.yml`, with one job for each catalog image. Content tags
+  decide which images need a build.
+- To build one image, push with
+  `git push -o ci.variable="REVIEW_IMAGE_FILTER=<name>" origin main`. The name is the
+  `REVIEW_IMAGE` matrix name in `.gitlab-ci.yml`, such as `dagster`. A name that is not in the
+  matrix starts no pipeline. [k8s/README.md](k8s/README.md) explains the pipeline.
+- A push can carry the committed work of other sessions on `main`. That is expected.
+- When the push fails because `origin/main` moved, fetch it, rebase our commit onto it, run the
+  checks again, and push.
+- An `mcp` pipeline starts only from the Run pipeline form or the pipeline API, so an `mcp`
+  push builds nothing. `coder` has no CI.
+
+## After a push
+
+1. Fast-forward the main checkout with `git merge --ff-only origin/main`, when it has no
+   changes that conflict.
+2. Fast-forward the Mac Studio clone at `/Users/ihv/ihv`:
+   `ssh ihv-mac-studio 'cd ~/ihv && GIT_TERMINAL_PROMPT=0 git fetch -q origin && git merge --ff-only origin/main'`.
+   That clone stays on `main`. If it has local changes or cannot fast-forward, stop and report.
+   Never reset it. No LaunchAgent or CI runner reads that clone, so the update changes no
+   running code.
+
+## Hooks
+
+`make install-git-hooks` sets `core.hooksPath` to `.githooks` for the clone. The `pre-commit`
+hook reads the staged `*.yaml` and `*.yml` files. It runs `k8s.dev.check_k8s_resource_ratio` on
+them and stops the commit when a staged manifest has a request/limit ratio violation. Do not
+skip the hook with `--no-verify`. Fix the manifest.

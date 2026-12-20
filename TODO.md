@@ -377,7 +377,27 @@ done.
   [Canary](tmp/tasks/map/service01-canary-1218/events-full.txt) Wait: our approval, because the
   change touches shared node lists and East restarts.
 
+- [WAIT] Run the 7 TiTiler tests in `tests/map/tiler/test_titiler_alpha.py` in a gate. They
+  need `rio_tiler` and `titiler`, which only the pinned TiTiler image has, so each run skips
+  them. [Audit](tmp/tasks/dev/test-audit-1219/README.md#skips) Wait: our choice between a
+  `make test` step that runs them in the pinned image and a test environment with the same
+  packages.
+- [WAIT] Give the 4 database tests a test database in `make test`. The 2 Field Capture tests
+  need `FIELD_CAPTURE_TEST_POSTGIS_DSN` with PostGIS, and the 2 Better Auth tests need
+  `IHV_AUTH_MIGRATION_TEST_DATABASE_URL`. Without them, each run skips the tests.
+  [Audit](tmp/tasks/dev/test-audit-1219/README.md#skips) Wait: our choice of database source,
+  such as a temporary local PostgreSQL 18 server with PostGIS or a container.
+- [WAIT] Decide whether a timeout fails `make test`. `dev.checks.pytest_timeout_policy` reports
+  a timed-out test as `inconclusive`, and the run exits 0.
+  [Audit](tmp/tasks/dev/test-audit-1219/README.md#timeouts) Wait: our decision.
+
 ### Maintenance
+
+- [x] Create [TESTING.md](TESTING.md) and [GIT.md](GIT.md), and close two gaps that the test
+      audit found. No gate ran `splat/review/comments.test.mjs`. Now
+      `tests/dev/test_node_tests.py` runs each tracked Node test file outside
+      `map/better_auth`. The `make test` shell loop passed when any script but the last failed.
+      Now each failure fails the target. [Audit](tmp/tasks/dev/test-audit-1219/README.md)
 
 - [x] Choose lint and format files by one rule in ihv, mcp, and coder. Git decides what is
       ours, `.gitattributes` marks imported files with `ihv-lint-exclude`, and a command
