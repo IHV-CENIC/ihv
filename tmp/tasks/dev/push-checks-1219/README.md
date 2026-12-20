@@ -88,4 +88,18 @@ Two failures came from outside this work, and each has its own commit:
   the check account, the three allowed images, and the 4 CPU and 8 GiB caps. The new manager
   was ready after its 90-second image pull, and we unpaused the runner.
 
-Next: confirm that the first check pipeline passes.
+## First pipelines
+
+| Pipeline | Commit      | `lint` | `build` | `test`                     | `titiler-cases` |
+| -------- | ----------- | ------ | ------- | -------------------------- | --------------- |
+| 98978    | `374b9e1c3` | 417 s  | 210 s   | Failed, 2 of 9204 tests    | 239 s           |
+| 98984    | `7a307312b` | 465 s  | 396 s   | 1156 s, 9207 and 291 tests | 79 s            |
+
+Pipeline 98978 failed two publish tests. GitLab sets `CI_PROJECT_ID` and `CI_JOB_ID` in each
+job, so `NativeBuild.from_environment()` sent the tests down the native build path that they
+did not fake. Commit `7a307312b` removes `CI`, `CI_*`, and `GITLAB_*` before each test, and the
+main and Dagster suites passed on our Mac with those variables set.
+
+Pipeline 98984 ran from 23:58 on December 19 to 00:18 on December 20 Pacific. Its main pytest
+suite took 950 s with 4 workers, where the local container took 214 s. The `test` job used 19
+of its 30 minutes.

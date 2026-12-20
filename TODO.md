@@ -218,13 +218,11 @@ done.
     limits, and recovery with the production cluster layout before cutover.
     [Probe output](tmp/tasks/dev/cnpg-backup-qualification-1211/walg-namespace-proof.log)
 
-<!-- working-on: Check each push to main on our NRP runner -->
-
-- [/] Check each push to `main` on our NRP runner. On December 19 we chose lint, build, and the
-  tests on Linux from a new `ci-check` image, with image builds on demand and no more
-  `ci.skip`. The gate passes in the image and on our Mac, after six Linux repairs. The image is
-  published, the runner takes the check jobs, and `.gitlab-ci.yml` runs them. Next: confirm
-  that the first check pipeline passes. [Record](tmp/tasks/dev/push-checks-1219/README.md)
+- [x] Check each push to `main` on our NRP runner. On December 19 we chose lint, build, and the
+      tests on Linux from a new `ci-check` image, with image builds on demand and no more
+      `ci.skip`. Done December 20: pipeline 98984 passed `lint`, `build`, `test` with 9207 main
+      and 291 Dagster tests, and `titiler-cases` in 20 minutes.
+      [Record](tmp/tasks/dev/push-checks-1219/README.md)
 
 ### Maintenance
 

@@ -131,6 +131,7 @@ These times are from our Mac on December 19, 2026, at commit `424ec5fdf`:
 | `make test-main`                                    | The shell tests, and the main pytest suite with the Node tests                |
 | Main pytest suite, 2 workers                        | 317 s                                                                         |
 | Main pytest suite, 8 workers                        | 129 s                                                                         |
+| NRP `test` job, 4 CPUs                              | 19 min, with 16 min for the main suite                                        |
 | Dagster suite, 2 workers                            | 22 s                                                                          |
 | Slowest test, `test_resource_rules_with_prometheus` | 60 s                                                                          |
 
@@ -138,5 +139,7 @@ These times are from our Mac on December 19, 2026, at commit `424ec5fdf`:
 
 - The push checks start after the push. A commit that fails them stays on `main` until a new
   commit repairs it.
+- The NRP `test` job uses about 19 of its 30 minutes. A slower node or a larger suite can reach
+  the limit.
 - The `ci-check` image holds the requirements of the commit that built it. A newer requirement
   installs at the start of each job until we publish the image again.
