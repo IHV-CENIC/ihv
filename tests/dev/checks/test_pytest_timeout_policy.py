@@ -73,6 +73,36 @@ def test_after():
     assert "private timeout detail" not in result.stdout.str()
 
 
+@pytest.mark.parametrize("workers", [0, 2])
+def test_a_timeout_shows_the_evidence_its_test_attached(pytester, monkeypatch, workers):
+    """The summary prints bounded evidence that a timed-out test attached for itself."""
+    configure(pytester, monkeypatch)
+    pytester.makepyfile(
+        test_checks="""
+import subprocess, sys
+
+def test_stalled(request):
+    evidence = "wrapper state S\\nchild state Z\\n" + "x" * 9000
+    request.node.user_properties.append(("ihv_timeout_evidence", evidence))
+    subprocess.run([sys.executable, '-c', 'import time; time.sleep(30)'], timeout=.05)
+
+def test_failed(request):
+    request.node.user_properties.append(("ihv_timeout_evidence", "not a timeout"))
+    assert False
+"""
+    )
+    result = pytester.runpytest_subprocess(
+        "-p", "dev.checks.pytest_timeout_policy", "-q", "-n", str(workers), timeout=120
+    )
+    output = result.stdout.str()
+    summary = output[output.index("Inconclusive timeouts") :]
+    assert "    wrapper state S" in summary
+    assert "    child state Z" in summary
+    assert "    [evidence cut at 4000 characters]" in summary
+    assert "x" * 4000 not in summary
+    assert "not a timeout" not in summary
+
+
 def test_assertions_and_command_errors_still_fail(pytester, monkeypatch):
     """An exception cause or timeout-shaped text cannot hide a semantic failure."""
     configure(pytester, monkeypatch)

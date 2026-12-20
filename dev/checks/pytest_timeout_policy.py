@@ -3,6 +3,10 @@
 A check that ends in a timeout gets the ``inconclusive`` status, and the run continues to the
 later checks. At the end, the run exits with ``TESTS_FAILED`` when any check timed out, so a
 timeout cannot pass a gate.
+
+The summary hides the timeout's own text. A test can attach evidence that it knows is safe to
+show, as an ``ihv_timeout_evidence`` user property, and the summary prints its first
+``_EVIDENCE_CHARS`` characters under the check.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ _TRANSPORT_TIMEOUTS = {
     "urllib3.exceptions.TimeoutError",
     "multiprocessing.context.TimeoutError",
 }
+_EVIDENCE_CHARS = 4000
 
 
 def _timeout(error: BaseException) -> BaseException | None:
@@ -135,4 +140,12 @@ def pytest_terminal_summary(terminalreporter) -> None:
             terminalreporter.write_line(
                 f"{report.nodeid} [{detail['phase']}]: {detail['kind']}{limit}"
             )
+            for key, value in report.user_properties:
+                if key == "ihv_timeout_evidence":
+                    for line in str(value)[:_EVIDENCE_CHARS].splitlines():
+                        terminalreporter.write_line(f"    {line}")
+                    if len(str(value)) > _EVIDENCE_CHARS:
+                        terminalreporter.write_line(
+                            f"    [evidence cut at {_EVIDENCE_CHARS} characters]"
+                        )
         terminalreporter.write_line(f"{len(reports)} timed-out checks fail this run.")

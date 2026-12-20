@@ -111,7 +111,8 @@ pipeline that we start from the Run pipeline form.
 - The `dev.checks.pytest_timeout_policy` plugin records a test that ends in a timeout as
   `inconclusive`, with a `TIMEOUT` status. The run continues to the later tests. At the end,
   the run fails when any test timed out. The `Inconclusive timeouts` section of the output
-  lists each one.
+  lists each one. A test can attach evidence that is safe to show as an `ihv_timeout_evidence`
+  user property, and the section prints its first 4,000 characters.
 - We have no coverage tool and no coverage threshold.
 
 ## Skipped tests

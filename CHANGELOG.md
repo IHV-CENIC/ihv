@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- A CI timeout of the termination test of the Python failure wrapper now leaves evidence, and
+  it no longer fails the next test. Three push pipelines on December 20 timed out in that test,
+  and local runs do not reproduce it. The test now closes its pipes on a timeout. Before it
+  stops the processes, it records the state of the wrapper and its child and the stack of each
+  Python thread. The timeout policy prints up to 4,000 characters of that
+  `ihv_timeout_evidence` property under the check in `Inconclusive timeouts`.
+  [Record](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md)
 - The name mention count of the code index leaves out `dev/analysis/decisions.jsonl`. Its
   reasons name each orphan, so the log made every orphan look mentioned and lowered the
   confidence of the orphan report.

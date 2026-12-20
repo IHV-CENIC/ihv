@@ -37,11 +37,15 @@ done.
 
 ### Priority
 
-- [ ] Stop the CI timeout of the failure wrapper termination test. Three push pipelines on
-      December 20 failed on it. After SIGTERM the wrapper does not end within 5 s on the loaded
-      runner. The test then leaves its pipes open, and the next test fails at `gc.collect()`.
-      Close the pipes first, then find the slow exit. Keep the 5 s limit.
-      [Record](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md)
+- [WAIT] Stop the CI timeout of the failure wrapper termination test. Three push pipelines on
+  December 20 failed on it, because the wrapper did not end within 5 s after SIGTERM on the CI
+  runner. Local runs do not reproduce it. Keep the 5 s limit. Wait: the next CI timeout of
+  `test_wrapper_forwards_termination_to_its_original_child`. Its `Inconclusive timeouts` entry
+  now holds the state of each process and the stack of each Python thread.
+  [Record](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md)
+  - [x] Close the pipes of the test, so a timeout no longer fails the next test.
+  - [x] Print the process states and stacks under the timeout in the test summary.
+  - [WAIT] Find the slow exit from that evidence. Wait: the next CI timeout of the test.
 - [/] Finish the code analysis pipeline in `dev/analysis/`.
   [Record](tmp/tasks/dev/code-analysis-1220/README.md)
   - [x] Write the symbol index, the reference graph, and the orphan report as JSON Lines.

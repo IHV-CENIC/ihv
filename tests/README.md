@@ -962,6 +962,11 @@ skipped and listed in the timeout summary. JUnit records these checks as skipped
 `ihv_timeout` metadata. When any check timed out, the run exits with `TESTS_FAILED`, so a
 timeout cannot pass a gate. Report these outcomes separately from passes.
 
+The summary hides the text of each timeout. A test can attach evidence that is safe to show as
+an `ihv_timeout_evidence` user property, and the summary prints its first 4,000 characters
+under that check. The termination test of the Python failure wrapper attaches the state of each
+process and the stack of each Python thread.
+
 Assertion failures, nonzero command results and other errors still fail. A test that expects
 and checks a timeout keeps its normal result. The plugin does not change production retries,
 service timeouts or test cleanup.

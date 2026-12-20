@@ -233,19 +233,32 @@ def test_logging_helper_deadline_keeps_failure_status_available(tmp_path, monkey
     assert "deadline" in capsys.readouterr().err
 
 
+# SIGUSR1 makes a Python process print the stack of each thread, and then it continues.
+_DUMP_STACKS = (
+    "import faulthandler, signal; faulthandler.register(signal.SIGUSR1, all_threads=True)"
+)
+
+
 def _start_module_wrapper(
     tmp_path: Path, *command: str, **popen: Any
 ) -> subprocess.Popen[str]:
     """Start the wrapper module as its own process, with persistence and alerts off.
+
+    The wrapper runs as its package module, as in our manifests, after a short launcher that
+    lets ``_timeout_evidence`` read its stacks.
 
     Args:
         tmp_path: Temporary directory for the wrapper's bundle.
         command: The command for the wrapper to run.
         popen: Extra ``subprocess.Popen`` arguments, such as ``stdout``.
     """
+    launcher = (
+        f"{_DUMP_STACKS}; import runpy; runpy.run_module("
+        "'k8s.failure_logging.run_with_python_failure_logging', run_name='__main__', "
+        "alter_sys=True)"
+    )
     return subprocess.Popen(
-        [sys.executable, "-m", "k8s.failure_logging.run_with_python_failure_logging", "--"]
-        + list(command),
+        [sys.executable, "-c", launcher, "--"] + list(command),
         env={
             **os.environ,
             "SEND_FAILURE_ALERTS": "0",
@@ -258,27 +271,133 @@ def _start_module_wrapper(
     )
 
 
+def _process_states(root: int) -> dict[int, str]:
+    """Return one state line for the root process and each of its descendants.
+
+    A line holds the process ID, parent, state, thread count, CPU time, and executable name.
+    It leaves out the command line. Linux states come from ``/proc``, because the CI image has
+    no ``ps``.
+    """
+    rows: dict[int, tuple[int, str]] = {}
+    if Path("/proc/self/stat").exists():
+        for stat in Path("/proc").glob("[0-9]*/stat"):
+            with contextlib.suppress(OSError, ValueError):
+                text = stat.read_text()
+                name = text[text.index("(") + 1 : text.rindex(")")]
+                fields = text[text.rindex(")") + 2 :].split()
+                wchan = (stat.parent / "wchan").read_text().strip()
+                rows[int(stat.parent.name)] = (
+                    int(fields[1]),
+                    f"pid {stat.parent.name} ppid {fields[1]} state {fields[0]} "
+                    f"wchan {wchan} threads {fields[17]} utime {fields[11]} "
+                    f"stime {fields[12]} name {name}",
+                )
+    else:
+        listing = subprocess.run(
+            ["ps", "-A", "-o", "pid=,ppid=,stat=,time=,comm="],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        for line in listing.stdout.splitlines():
+            pid, ppid, _rest = line.split(None, 2)
+            rows[int(pid)] = (int(ppid), " ".join(line.split()))
+    states: dict[int, str] = {}
+    pending = [root]
+    while pending:
+        pid = pending.pop()
+        if pid in rows:
+            states[pid] = rows[pid][1]
+        pending += [child for child, (parent, _line) in rows.items() if parent == pid]
+    return states
+
+
+def _timeout_evidence(process: subprocess.Popen[str]) -> str:
+    """Record why a wrapper missed its deadline, then stop it and its descendants.
+
+    The evidence holds the state of each process and the Python stacks that SIGUSR1 prints.
+    The children print first, so the wrapper relays their stacks if its readers still run.
+    SIGUSR1 ends a process that does not handle it, so each process must run ``_DUMP_STACKS``.
+    """
+    states = _process_states(process.pid)
+    for pid in reversed(list(states)):
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGUSR1)
+        time.sleep(0.2)
+    for pid in states:
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+    try:
+        _, stderr = process.communicate(timeout=5)
+    except subprocess.TimeoutExpired as error:
+        stderr = error.stderr
+    if isinstance(stderr, bytes):
+        stderr = stderr.decode(errors="replace")
+    lines = list(states.values()) or [f"pid {process.pid} not found"]
+    return "\n".join(["Processes:", *lines, "Wrapper stderr:", stderr or ""])
+
+
 @pytest.mark.parametrize("handle_signal, expected", [(True, 23), (False, 143)])
-def test_wrapper_forwards_termination_to_its_original_child(tmp_path, handle_signal, expected):
-    """Kubernetes termination reaches the application and retains its chosen exit status."""
+def test_wrapper_forwards_termination_to_its_original_child(
+    request, tmp_path, handle_signal, expected
+):
+    """Kubernetes termination reaches the application and retains its chosen exit status.
+
+    A wrapper that misses the deadline leaves its process states and stacks in the timeout
+    summary.
+    """
     handler = (
         "signal.signal(signal.SIGTERM, lambda *_: sys.exit(23)); " if handle_signal else ""
     )
-    code = "import signal,sys,time; " + handler + "print('ready',flush=True); time.sleep(30)"
+    code = (
+        f"import signal,sys,time; {_DUMP_STACKS}; "
+        + handler
+        + "print('ready',flush=True); time.sleep(30)"
+    )
     process = _start_module_wrapper(
         tmp_path, sys.executable, "-c", code, stdout=subprocess.PIPE
     )
-    try:
+    # Leaving the block closes the pipes, so a timeout here cannot fail a later test.
+    with process:
+        try:
+            assert process.stdout is not None
+            assert process.stdout.readline() == "ready\n"
+            process.send_signal(signal.SIGTERM)
+            try:
+                _, stderr = process.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                evidence = _timeout_evidence(process)
+                request.node.user_properties.append(("ihv_timeout_evidence", evidence))
+                raise
+            assert process.returncode == expected, stderr
+            assert not list(tmp_path.iterdir())
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=5)
+
+
+def test_timeout_evidence_shows_states_and_stacks_without_command_lines(tmp_path) -> None:
+    """The evidence of a stalled wrapper names each process and shows both Python stacks."""
+    marker = "command-line-text-stays-out"
+    code = (
+        f"import time; {_DUMP_STACKS}; print('ready', flush=True); time.sleep(30)  # {marker}"
+    )
+    process = _start_module_wrapper(
+        tmp_path, sys.executable, "-c", code, stdout=subprocess.PIPE
+    )
+    with process:
         assert process.stdout is not None
         assert process.stdout.readline() == "ready\n"
-        process.send_signal(signal.SIGTERM)
-        _, stderr = process.communicate(timeout=5)
-        assert process.returncode == expected, stderr
-        assert not list(tmp_path.iterdir())
-    finally:
-        if process.poll() is None:
-            process.kill()
-            process.wait(timeout=5)
+        evidence = _timeout_evidence(process)
+    processes = evidence.split("Wrapper stderr:")[0].splitlines()[1:]
+    assert len(processes) == 2, evidence
+    assert f"pid {process.pid} " in processes[0] or processes[0].startswith(f"{process.pid} ")
+    assert "_wait_for_command" in evidence, evidence
+    assert 'File "<string>", line 1 in <module>' in evidence, evidence
+    assert marker not in evidence
+    assert process.returncode == -signal.SIGKILL
 
 
 @pytest.fixture
@@ -451,20 +570,24 @@ def test_wrapper_forwards_an_interrupt_to_the_command(tmp_path) -> None:
     process = _start_module_wrapper(
         tmp_path, "sh", "-c", command, stdout=subprocess.DEVNULL, start_new_session=True
     )
-    try:
-        deadline = time.monotonic() + 10
-        while not ready.exists() and time.monotonic() < deadline:
-            time.sleep(0.02)
-        process.send_signal(signal.SIGINT)
-        _, stderr = process.communicate(timeout=10)
-        assert process.returncode == 9, stderr
-    finally:
-        # The command runs in its own session, so stop that group as well as the wrapper.
-        for group in (process.pid, int(pid_file.read_text()) if pid_file.exists() else None):
-            if group is not None:
-                with contextlib.suppress(ProcessLookupError, PermissionError):
-                    os.killpg(group, signal.SIGKILL)
-        process.wait(timeout=5)
+    with process:
+        try:
+            deadline = time.monotonic() + 10
+            while not ready.exists() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            process.send_signal(signal.SIGINT)
+            _, stderr = process.communicate(timeout=10)
+            assert process.returncode == 9, stderr
+        finally:
+            # The command runs in its own session, so stop that group as well as the wrapper.
+            for group in (
+                process.pid,
+                int(pid_file.read_text()) if pid_file.exists() else None,
+            ):
+                if group is not None:
+                    with contextlib.suppress(ProcessLookupError, PermissionError):
+                        os.killpg(group, signal.SIGKILL)
+            process.wait(timeout=5)
 
 
 def test_wrapper_leaves_an_ignored_interrupt_ignored(
