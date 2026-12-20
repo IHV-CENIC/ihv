@@ -85,12 +85,48 @@ def shape_from_mask(
 
     return {
         "type": "mask",
-        "points": mask_to_cvat_rle(mask, width, height),
+        "points": _mask_points(mask, width, height),
         "group": 0,
         "attributes": attributes,
         "occluded": False,
         "rotation": 0,
     }
+
+
+def _mask_points(mask: Sequence[int] | Iterable[int], width: int, height: int) -> list[int]:
+    """Encode one mask as CVAT RLE, with a vectorized path for NumPy arrays.
+
+    The list encoder visits each pixel in Python, which took about 1.1 s for one 5280 by
+    3956 drone photo. Arrays give the same runs, bounds, and five-zero sentinel from NumPy.
+
+    Args:
+        mask: Row-major binary-like values for one image-sized mask.
+        width: Source image width in pixels.
+        height: Source image height in pixels.
+
+    Returns:
+        CVAT's run-length encoding followed by full-image bounds, as ``mask_to_cvat_rle``
+        returns it.
+    """
+    if not hasattr(mask, "dtype"):
+        return mask_to_cvat_rle(mask, width, height)
+    import numpy as np
+
+    values = np.asarray(mask).reshape(-1)
+    if values.dtype.kind == "f":
+        # int() in the list encoder truncates, so 0.5 counts as background there too.
+        values = np.trunc(values)
+    flags = values != 0
+    if not flags.size:
+        return [0, 0, 0, 0, 0]
+    edges = np.flatnonzero(flags[1:] != flags[:-1]) + 1
+    runs = np.diff(np.concatenate(([0], edges, [flags.size])))
+    if flags[0]:
+        # CVAT runs start with background, so a mask that starts with foreground leads with 0.
+        runs = np.concatenate(([0], runs))
+    if runs.size < 2:
+        return [0, 0, 0, 0, 0]
+    return [int(run) for run in runs.tolist()] + [0, 0, width - 1, height - 1]
 
 
 def normalize_points(points: object) -> list[list[float]]:

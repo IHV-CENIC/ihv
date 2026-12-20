@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import threading
 from collections.abc import Callable, Mapping
+from types import SimpleNamespace
 from typing import Any, Protocol
 
 from vision.cvat.cvat_shim import (
@@ -13,6 +14,10 @@ from vision.cvat.cvat_shim import (
 from vision.cvat.cvat_shim import decode_cvat_image as _decode_image
 from vision.cvat.cvat_shim import model_output_array as _model_output_array
 from vision.sam3_shim.cvat import normalize_first_box, normalize_points, shape_from_mask
+
+# Concept queries post-processed at once. Each kept mask is upsampled to the full photo, and
+# a 5280 by 3956 drone photo with 90 kept masks needed 7 GiB of float32 on a 10.6 GiB GPU.
+CONCEPT_CHUNK = 8
 
 
 class SegmentationBackend(Protocol):
@@ -176,14 +181,24 @@ class Sam3TrackerBackend:
         inputs = self._concept_processor(**kwargs).to(self._concept_model.device)
         with self._torch.no_grad():
             outputs = self._concept_model(**inputs)
-        result = self._concept_processor.post_process_instance_segmentation(
-            outputs,
-            threshold=0.05,
-            mask_threshold=0.5,
-            target_sizes=inputs["original_sizes"].tolist(),
-        )[0]
-        scores = _model_output_array(result["scores"]).reshape(-1).tolist()
-        return _masks_to_response(result["masks"], scores)
+        target_sizes = inputs["original_sizes"].tolist()
+        shapes: list[dict[str, Any]] = []
+        # Post-processing scores, thresholds, and resizes each query on its own, so chunks of
+        # the query axis give the same instances as one call with less GPU memory.
+        for start in range(0, outputs.pred_logits.shape[1], CONCEPT_CHUNK):
+            queries = slice(start, start + CONCEPT_CHUNK)
+            chunk = SimpleNamespace(
+                pred_logits=outputs.pred_logits[:, queries],
+                pred_boxes=outputs.pred_boxes[:, queries],
+                pred_masks=outputs.pred_masks[:, queries],
+                presence_logits=outputs.presence_logits,
+            )
+            result = self._concept_processor.post_process_instance_segmentation(
+                chunk, threshold=0.05, mask_threshold=0.5, target_sizes=target_sizes
+            )[0]
+            scores = _model_output_array(result["scores"]).reshape(-1).tolist()
+            shapes.extend(_masks_to_response(result["masks"], scores)["shapes"])
+        return {"shapes": shapes}
 
 
 def _text_prompt(value: object) -> str | None:
@@ -262,7 +277,7 @@ def _masks_to_response(masks: object, scores: list[float]) -> dict[str, Any]:
         height, width = binary.shape
         confidence = scores[index] if index < len(scores) else None
         shapes.append(
-            shape_from_mask(binary.reshape(-1).tolist(), width, height, confidence=confidence)
+            shape_from_mask(binary.reshape(-1), width, height, confidence=confidence)
         )
 
     return {"shapes": shapes}

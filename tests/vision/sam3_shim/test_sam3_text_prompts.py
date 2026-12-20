@@ -37,8 +37,19 @@ class Model:
         return self
 
     def __call__(self, **kwargs):
-        """Return outputs after recording the complete inference payload."""
+        """Return outputs after recording the complete inference payload.
+
+        Concept outputs hold two queries, and their logits carry the query numbers so the fake
+        processor can return the masks of a slice of queries.
+        """
         self.events.append((self.name, "call", kwargs))
+        if self.name == "concept":
+            return SimpleNamespace(
+                pred_logits=np.array([[0, 1]]),
+                pred_boxes=np.zeros((1, 2, 4)),
+                pred_masks=np.zeros((1, 2, 1, 1)),
+                presence_logits=None,
+            )
         return SimpleNamespace(pred_masks=SimpleNamespace(cpu=lambda: "tracker-mask"))
 
 
@@ -59,19 +70,16 @@ class Processor:
         return [np.array([[[0, 0, 0, 0], [0, 1, 1, 0], [0, 0, 0, 0]]])]
 
     def post_process_instance_segmentation(self, outputs, **kwargs):
-        """Return two distinct instances at the original frame dimensions."""
+        """Return the instances of the given queries at the original frame dimensions."""
         self.events.append(("post-process", kwargs))
-        return [
-            {
-                "masks": np.array(
-                    [
-                        [[1, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
-                        [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 1, 1]],
-                    ]
-                ),
-                "scores": np.array([0.9, 0.7]),
-            }
-        ]
+        masks = np.array(
+            [
+                [[1, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+                [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 1, 1]],
+            ]
+        )
+        queries = [int(query) for query in outputs.pred_logits[0]]
+        return [{"masks": masks[queries], "scores": np.array([0.9, 0.7])[queries]}]
 
 
 @pytest.fixture
@@ -120,6 +128,22 @@ def test_text_prompt_with_click_returns_separate_full_image_instances(runtime):
             "target_sizes": [[3, 4]],
         },
     ) in events
+
+
+def test_concept_queries_post_process_in_chunks(runtime, monkeypatch):
+    """Each chunk of concept queries is upsampled to full size on its own.
+
+    Post-processing all kept masks of a 5280 by 3956 photo at once needed 7 GiB on the GPU,
+    so the backend post-processes CONCEPT_CHUNK queries at a time.
+    """
+    backend, events = runtime
+    monkeypatch.setattr(backends, "CONCEPT_CHUNK", 1)
+    response = backend.invoke({"image": "base64", "text_prompts": ["leaf"]})
+    calls = [event[1] for event in events if event[0] == "post-process"]
+    assert calls == [{"threshold": 0.05, "mask_threshold": 0.5, "target_sizes": [[3, 4]]}] * 2
+    shapes = response["shapes"]
+    assert [shape["attributes"][0]["value"] for shape in shapes] == ["0.900000", "0.700000"]
+    assert shapes[0]["points"] != shapes[1]["points"]
 
 
 class FakeTensor:
