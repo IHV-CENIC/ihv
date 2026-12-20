@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sys
 from typing import Any, TextIO
 
 MAX_FRAME_BYTES = 3 * 1024**2
@@ -62,7 +63,7 @@ def _decode(request: dict[str, Any], expected_index: int) -> bytes:
 
 def _sync_file(fd: int) -> None:
     os.fsync(fd)
-    if os.uname().sysname == "Darwin":
+    if sys.platform == "darwin":
         import fcntl
 
         fcntl.fcntl(fd, fcntl.F_FULLFSYNC)

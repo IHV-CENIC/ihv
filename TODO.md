@@ -78,6 +78,12 @@ done.
 
 ### Priority
 
+- [x] Make the Mypy gate pass in a fresh environment. In the `ci-check` container it found 9
+      errors that our Mac `.venv` hid. Pika 1.5 ships its types, PyJWT came only through the
+      `mcp` package, and Mypy on Linux rejected the macOS `F_FULLFSYNC` constant.
+      `requirements-dev.txt` now names `pika` and `PyJWT`, the Waggle agent checks its typed
+      values, and the fsync helper tests `sys.platform`.
+
 - [x] Repair the three tests that commit `88db1db3e` broke when it added
       `service-01.nrp.mghpcc.org` to the node exclusion registry. The InfluxDB full backup,
       PurpleAir, and S3 to CephFS tests kept their own copies of the host lists. Each test now

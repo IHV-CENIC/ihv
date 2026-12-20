@@ -13,7 +13,7 @@ import json
 import sys
 from typing import Any, TextIO
 
-import pika  # type: ignore[import-untyped]
+import pika
 
 
 def run_agent(config: dict[str, Any], incoming: TextIO, outgoing: TextIO) -> None:
@@ -47,7 +47,7 @@ def run_agent(config: dict[str, Any], incoming: TextIO, outgoing: TextIO) -> Non
             last_tag = None
             for _ in range(min(250, limit - completed)):
                 method, properties, body = channel.basic_get(config["queue"], auto_ack=False)
-                if method is None:
+                if method is None or properties is None or body is None:
                     raise ValueError("Source queue ended before the captured record count.")
                 if len(body) > 65536:
                     raise ValueError("Source body exceeds the admitted archive size.")
@@ -67,6 +67,8 @@ def run_agent(config: dict[str, Any], incoming: TextIO, outgoing: TextIO) -> Non
                 body_bytes += len(body)
                 if body_bytes >= 1024**2:
                     break
+            if last_tag is None:
+                raise ValueError("Source batch has no delivery tag to acknowledge.")
             raw = (
                 b"\n".join(
                     json.dumps(row, sort_keys=True, separators=(",", ":")).encode()

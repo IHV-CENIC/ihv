@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Mypy passes in a fresh environment. In the `ci-check` container it found 9 errors that our
+  Mac `.venv` hid. Pika 1.5 ships its own types, so the Waggle archive agent now checks the
+  values that can be `None`. PyJWT came only through the `mcp` package. `requirements-dev.txt`
+  now names `pika>=1.5.2` and `PyJWT`. The fsync helper tests `sys.platform`, so Mypy on Linux
+  skips the macOS `F_FULLFSYNC` constant.
 - Three tests failed after commit `88db1db3e` added `service-01.nrp.mghpcc.org` to the node
   exclusion registry. The InfluxDB full backup, PurpleAir, and S3 to CephFS tests kept their
   own copies of the host lists. Each test now reads its list from the registry profile that its

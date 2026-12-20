@@ -36,6 +36,10 @@ types-protobuf>=7.35.1.20260906
 django-stubs>=6.0.6
 paho-mqtt>=2.1.0,<3
 pywaggle>=0.56.3
+# Type-check the Waggle queue archive agent. Pika ships its types from 1.5.
+pika>=1.5.2,<2
+# Type-check the field capture token check against the field capture image's PyJWT.
+PyJWT[crypto]>=2.13.0,<3
 # Qualify each generated-model major before lifting this development cap.
 kubernetes>=35.0.0,<38
 
