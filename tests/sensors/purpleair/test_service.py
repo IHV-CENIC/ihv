@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import queue
@@ -155,6 +156,24 @@ def _metric(body: str, name: str) -> str | None:
     return None
 
 
+def _survivor_report(beat: str, child_ids: Path) -> str:
+    """Describe a grandchild that still beats after the group SIGKILL, for the CI log."""
+
+    try:
+        _, pid, group = ast.literal_eval(beat)
+    except (SyntaxError, ValueError):
+        return f"beat {beat!r} moved on after the group SIGKILL"
+    try:
+        status = Path(f"/proc/{pid}/status").read_text().splitlines()
+        state = " ".join(line for line in status if line.startswith(("State:", "PPid:")))
+    except OSError as error:
+        state = f"/proc/{pid}/status: {type(error).__name__}"
+    return (
+        f"grandchild {pid} in group {group} still ran after the group SIGKILL. "
+        f"Cycle child (PID, group): {child_ids.read_text()}. {state}"
+    )
+
+
 def _stop(running: RunningService, timeout: float = 10.0) -> int:
     running.process.send_signal(signal.SIGTERM)
     return running.process.wait(timeout=timeout)
@@ -235,17 +254,21 @@ def test_cycle_that_ignores_sigterm_is_killed_with_the_processes_it_started(
     """SIGKILL the cycle's process group after the grace, so no process in it keeps running."""
 
     beat = tmp_path / "beat.txt"
+    child_ids = tmp_path / "child.txt"
     grandchild = tmp_path / "grandchild.py"
+    # Each beat carries the grandchild's PID and group, so a failure names its group.
     grandchild.write_text(
-        "import time\n"
+        "import os, time\n"
         "end = time.time() + 30\n"
         "while time.time() < end:\n"
-        f"    open({str(beat)!r}, 'w').write(repr(time.time()))\n"
+        "    ids = (time.time(), os.getpid(), os.getpgid(0))\n"
+        f"    open({str(beat)!r}, 'w').write(repr(ids))\n"
         "    time.sleep(0.05)\n"
     )
     child = _python(
-        "import signal, subprocess, sys, time\n"
+        "import os, signal, subprocess, sys, time\n"
         "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+        f"open({str(child_ids)!r}, 'w').write(repr((os.getpid(), os.getpgid(0))))\n"
         f"subprocess.Popen([sys.executable, {str(grandchild)!r}])\n"
         "time.sleep(60)\n"
     )
@@ -265,7 +288,8 @@ def test_cycle_that_ignores_sigterm_is_killed_with_the_processes_it_started(
         time.sleep(0.2)
         last_beat = beat.read_text()
         time.sleep(0.5)
-        assert beat.read_text() == last_beat
+        later_beat = beat.read_text()
+        assert later_beat == last_beat, _survivor_report(later_beat, child_ids)
         assert _stop(running) == 0
 
 

@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- The PurpleAir service test that SIGKILLs a cycle's process group now names a survivor. On
+  December 20 one CI run saw the cycle's grandchild still write 0.7 s after the kill, and the
+  next run passed. Each beat now carries the grandchild's PID and group, and a failure prints
+  them with the cycle child's group and the `/proc` state of the survivor.
 - The Nerfstudio checkpoint probe finds its flags in a long `ns-train --help` text again. It
   piped the text into `grep -q` under `pipefail`, so the pipe failed whenever grep stopped at
   its match before the writer finished. A training run on December 14 then trained without
