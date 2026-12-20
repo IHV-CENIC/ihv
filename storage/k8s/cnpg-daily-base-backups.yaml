@@ -44,3 +44,18 @@ spec:
     name: map-postgis-west-recovery-20261002
   method: barmanObjectStore
   target: prefer-standby
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: label-studio-postgres-base-daily
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  schedule: "0 15 13 * * *"
+  backupOwnerReference: none
+  cluster:
+    name: label-studio-postgres
+  method: barmanObjectStore
+  target: prefer-standby

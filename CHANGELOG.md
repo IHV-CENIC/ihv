@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Label Studio Community 1.23.2 runs as a pilot in West at
+  <https://labelstudio-ihv-cenic.nrp-nautilus.io>, beside CVAT. It has its own CloudNativePG
+  database with WAL archiving to East S3 and a daily base backup. A drill cluster restored the
+  archive with the same rows. Open sign-up is off, and the admin password is only in a Secret.
+  [Pilot record](tmp/tasks/yolo/label-studio-pilot-1220/README.md)
 - Each of the two June 26 forward videos that exist only as 1 GiB partial upload chunks now has
   a playable 139.8 s clip beside its chunk, named `<chunk>.carved.mp4`. `untrunc` recovered one
   frame, because it does not know the DJI `djmd` track. A structural carve skips the protobuf

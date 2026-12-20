@@ -85,6 +85,7 @@ rules:
       - hub
       - ihv-alert-audit
       - ihv-purpleair-sync
+      - label-studio
       - map-better-auth
       - map-dagster-daemon
       - map-dagster-webserver
@@ -132,6 +133,7 @@ rules:
       - cvat-postgres18-east
       - cvat-postgres18-pacific
       - ihv-alert-audit-postgres
+      - label-studio-postgres
       - map-postgis-east-recovery-20261116
       - map-postgis-pacific-recovery-20261116
       - map-postgis-west-recovery-20261002

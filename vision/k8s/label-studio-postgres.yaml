@@ -1,0 +1,125 @@
+# Label Studio pilot database. Create and qualify the Certificate before the Cluster.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: label-studio-postgres
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: label-studio
+    app.kubernetes.io/component: database
+spec:
+  secretName: label-studio-postgres-server
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - label-studio-postgres-rw
+    - label-studio-postgres-rw.ihv-cenic
+    - label-studio-postgres-rw.ihv-cenic.svc
+    - label-studio-postgres-rw.ihv-cenic.svc.cluster.local
+    - label-studio-postgres-r
+    - label-studio-postgres-r.ihv-cenic
+    - label-studio-postgres-r.ihv-cenic.svc
+    - label-studio-postgres-r.ihv-cenic.svc.cluster.local
+    - label-studio-postgres-ro
+    - label-studio-postgres-ro.ihv-cenic
+    - label-studio-postgres-ro.ihv-cenic.svc
+    - label-studio-postgres-ro.ihv-cenic.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+  issuerRef:
+    name: map-postgis-native-ca
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: label-studio-postgres
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: label-studio
+    app.kubernetes.io/component: database
+spec:
+  instances: 1
+  # The alert audit image: PostgreSQL 18 with barman-cloud, data owner 70:70.
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-postgres:18.7-ihv.1@sha256:74479a54f34789e9dc12651a9c9daf9ad3626b8f5bec630d8efb6a55a91721c1
+  postgresUID: 70
+  postgresGID: 70
+  enableSuperuserAccess: false
+  enablePDB: true
+  certificates:
+    serverTLSSecret: label-studio-postgres-server
+    serverCASecret: map-postgis-native-ca
+  bootstrap:
+    initdb:
+      database: label_studio
+      owner: label_studio
+      dataChecksums: true
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: us-west
+      kubernetes.io/arch: amd64
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: # node-exclusions: core-services
+                  - bak-hpc2.csub.edu
+                  - ucm-fiona01.ucmerced.edu
+                  - fiona8-1.calit2.uci.edu
+                  - ry-gpu-08.sdsc.optiputer.net
+                  - prp-gpu-2.t2.ucsd.edu
+                  - k8s-chase-ci-07.calit2.optiputer.net
+                  - k8s-haosu-09.sdsc.optiputer.net
+                  - suncave-14
+                  - k8s-haosu-06.sdsc.optiputer.net
+                  - ry-gpu-06.sdsc.optiputer.net
+                  - service-01.nrp.mghpcc.org
+  postgresql:
+    parameters:
+      max_connections: "100"
+      shared_buffers: 256MB
+      effective_cache_size: 768MB
+      max_wal_size: 1GB
+      min_wal_size: 256MB
+      wal_compression: "on"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "1"
+      memory: 1200Mi
+  storage:
+    storageClass: rook-ceph-block
+    size: 10Gi
+  walStorage:
+    storageClass: rook-ceph-block
+    size: 5Gi
+  # Archive WAL off-region. No retentionPolicy: removing archived objects needs approval.
+  backup:
+    barmanObjectStore:
+      destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/label-studio-postgres
+      endpointURL: https://s3-east.nrp-nautilus.io
+      s3Credentials:
+        accessKeyId:
+          name: s3-credentials
+          key: AWS_ACCESS_KEY_ID
+        secretAccessKey:
+          name: s3-credentials
+          key: AWS_SECRET_ACCESS_KEY
+      wal:
+        compression: gzip
+        maxParallel: 2
+      data:
+        compression: gzip

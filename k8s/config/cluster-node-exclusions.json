@@ -1299,6 +1299,8 @@
     "k8s/monitoring/failed-job-archive.yaml",
     "storage/k8s/wal-archive-receipt-check.yaml",
     "sensors/influxdb/runtime/timescaledb-east.yaml",
-    "sensors/thingsboard/k8s/regional/postgres-replicas.yaml"
+    "sensors/thingsboard/k8s/regional/postgres-replicas.yaml",
+    "vision/k8s/label-studio-postgres.yaml",
+    "vision/k8s/label-studio.yaml"
   ]
 }

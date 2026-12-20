@@ -195,12 +195,21 @@ done.
   still imports it in `sam3/model_builder.py`. At 19:58 UTC on December 10, `main` is still
   `931158ed`. At 03:22 UTC on December 13, `main` at `e5c4f025` still imports it.
 
-- [ ] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
-      annotation workflow. On December 20 we chose a pilot, compared with CVAT on the same
-      images. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
-  - [ ] Select and pin stable application and Helm chart versions. Configure persistent
-        storage, PostgreSQL, HTTPS, authentication, resource limits, and backup/restore.
-        Connect the required S3 source paths with read-only access.
+- [/] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
+  annotation workflow. On December 20 we chose a pilot, compared with CVAT on the same images.
+  [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+  - [x] Select and pin stable application and Helm chart versions. Configure persistent
+        storage, PostgreSQL, HTTPS, authentication, resource limits, and backup/restore. Label
+        Studio 1.23.2 runs from plain manifests in West at
+        <https://labelstudio-ihv-cenic.nrp-nautilus.io>. Open sign-up is off. A drill cluster
+        restored the WAL archive with the same rows on December 20.
+        [Pilot record](../tmp/tasks/yolo/label-studio-pilot-1220/README.md)
+  - [ ] Connect the required S3 source paths with read-only access. Our only S3 key can write,
+        and Label Studio stores the key of a source storage in its database. Put a read-only
+        gateway in the namespace in front of S3, and give Label Studio only the gateway key.
+  - [WAIT] Delete the restore drill cluster `label-studio-postgres-drill-1220`. It is
+    hibernated, and its deletion also deletes its 2 GiB claim. Wait: our approval of that
+    deletion.
   - [ ] Configure image classification and leaf/grape instance segmentation. Connect SAM3
         through a Label Studio ML backend with text, click, and box prompts. Document model
         startup, shutdown, and GPU resource use.
