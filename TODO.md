@@ -125,8 +125,11 @@ done.
     days, the last at 14:19 UTC on December 18.
     [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: December 23, when the
     December 16 minutes leave the window.
-  - [WAIT] Review the five other records kept on December 16. Wait: their review date,
-    December 23.
+  - [WAIT] Review the five other records kept on December 16. `k8s-haosu-23` was not Ready at
+    01:13 UTC on December 20, had a `disk-pressure` taint from 01:15 to 01:19, and stalled an
+    email bridge run. A pinned copy passed there at 04:33.
+    [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) Wait:
+    their review date, December 23.
   - [WAIT] Recheck `nrp-01.laccd.edu`. On December 19 it had 6 not-Ready minutes in seven days,
     the last at 14:06 UTC on December 17.
     [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: 14:06 UTC on December
@@ -140,8 +143,11 @@ done.
   - [WAIT] Review the 22 other rules kept on December 15. Wait: their review date, December 22.
   - [WAIT] Review the 11 records kept on December 18. Five nodes failed the time rule or had a
     fault. The other six keep holds whose workloads have no safe copy, or the TLS holds of
-    `k8s-haosu-07`. [December 18 review](tmp/tasks/dev/node-review-1218/README.md) Wait: their
-    review date, December 25.
+    `k8s-haosu-07`. [December 18 review](tmp/tasks/dev/node-review-1218/README.md) On December
+    20 three image pulls waited 7 to 10 minutes in the kubelet pull queue of `k8s-haosu-07`,
+    and a pinned copy passed at 04:33.
+    [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) Wait:
+    their review date, December 25.
   - [x] Review the 14 records kept on December 11. Done December 18. `bak-hpc1`,
         `hcc-prp-c5038` and `starlightdtn108` left the registry, and four more nodes left the
         profiles that their copies cleared. All 26 copies passed, and the Northwestern DNS
@@ -363,10 +369,13 @@ done.
   scheduler can place Pods on it. `cvat-postgres18-east-1`, `thingsboard-postgres-east-1`, and
   `thingsboard-timescaledb-east-0` may run only on `service-01` or `service-02`. All three run
   on `service-02` now, so a restart can leave one stuck in `ContainerCreating`. The CPU
-  placement lists of our runtime Jobs also allow the node. Add a registry record and the
-  affected profiles, and drop the node from the East lists at their next restarts. Only the NRP
-  admins can repair the node. [Canary](tmp/tasks/map/service01-canary-1218/events-full.txt)
-  Wait: our approval, because the change touches shared node lists and East restarts.
+  placement lists of our runtime Jobs also allow the node. At 23:31 UTC on December 19 the East
+  alert-audit backup failed there after 45 sandbox start failures.
+  [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) Add a
+  registry record and the affected profiles, and drop the node from the East lists at their
+  next restarts. Only the NRP admins can repair the node.
+  [Canary](tmp/tasks/map/service01-canary-1218/events-full.txt) Wait: our approval, because the
+  change touches shared node lists and East restarts.
 
 ### Maintenance
 

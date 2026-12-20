@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-20
+
+- An alert audit at 04:26 UTC found six Jobs that failed at their deadlines between 23:31 on
+  December 19 and 02:19. One ran on `service-01.nrp.mghpcc.org`, which still cannot start
+  containers. Five ran on `k8s-haosu-07`, `k8s-haosu-23`, and `suncave-1` while image pulls or
+  the node stalled. Pinned copies passed on those three nodes at 04:33, so we added no hold. We
+  saved and deleted the six Jobs. The `service-01` item still waits for our approval.
+  [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20)
+
 ## 2026-12-19
 
 - IHV lint and format commands read one list of files: the files that Git tracks, less the
