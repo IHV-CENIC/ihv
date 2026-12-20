@@ -504,13 +504,14 @@ done.
       [fixed-crop comparison](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
       We resumed this work on December 20.
       [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
-  - [ ] Resolve surface-model support and source admission before a full-scene trial. Test a 3D
-        surface from the retained normal-bearing points. Verify visible upper-face labels and
-        UV mapping on the retained grid. Exclude hidden faces from visible smear and reject
-        uncovered upper faces. Keep photographic controls and verify correspondence over
-        changed areas. Missing or untextured areas fail repair. Maintain the source-position
-        and publication holds. [Surface and photographic controls](../CHANGELOG.md#2026-10-16)
-        We resumed the July 3 B-North RGB work on December 20.
+  - [/] Resolve surface-model support and source admission before a full-scene trial. Test a 3D
+    surface from the retained normal-bearing points. Verify visible upper-face labels and UV
+    mapping on the retained grid. Exclude hidden faces from visible smear and reject uncovered
+    upper faces. Keep photographic controls and verify correspondence over changed areas.
+    Missing or untextured areas fail repair. Maintain the source-position and publication
+    holds. [Surface and photographic controls](../CHANGELOG.md#2026-10-16) We resumed the July
+    3 B-North RGB work on December 20. The first step builds a visible-upper-face check and
+    proves it on the retained grid. [Plan](../tmp/tasks/map/july3-surface-1220/README.md)
 
 - [/] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
   the failed processor and checkpoint. Qualify an isolated full-source repair. Keep the extent
