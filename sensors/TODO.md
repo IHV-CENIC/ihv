@@ -258,22 +258,24 @@ bench checks. Component implementation work stays in the component repository's 
 
 ## Sensor databases
 
-- [ ] Prevent invalid Timescale PGDATA permissions while the writer container runs. At each
-      mount, the kubelet fsGroup pass writes mode `2770`. Spilo startup repairs it to `2700` on
-      all three Pods. The October 16 outage needs a second change after startup. On December 20
-      we chose option 2, a guard in `ihv-timescaledb-spilo`. Test it on the standbys, then move
-      the writer at the restart window that night, or at the next approved window.
-      [Decisions](../tmp/tasks/dev/decisions-1220/README.md) The operator CRD has no
-      `fsGroupChangePolicy`, so each tenant prevention changes the writer image. Preserve PVC
-      contents, ownership, SQL readiness, and role guards. See the
-      [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md). The outage came back on
-      December 15: the writer served no SQL from about 09:06 to 18:10 UTC. At 18:10 UTC we ran
-      the two Spilo mode commands in the running container, without a restart. The writer
-      became the leader on timeline 77, and both standbys stream it.
-      [Repair](../tmp/tasks/sensors/timescale-pgdata-1215/README.md) On December 18 a sidecar
-      CPU change restarted the writer on `rci-tide-cpu-04.sdsu.edu` at 17:55 UTC. Spilo set
-      PGDATA to `2700` at start, and the writer is the leader on timeline 80.
-      [Restart](../tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md)
+- [/] Prevent invalid Timescale PGDATA permissions while the writer container runs. At each
+  mount, the kubelet fsGroup pass writes mode `2770`. Spilo startup repairs it to `2700` on all
+  three Pods. The October 16 outage needs a second change after startup. On December 20 we
+  chose option 2, a guard in `ihv-timescaledb-spilo`. Test it on the standbys, then move the
+  writer at the restart window that night, or at the next approved window.
+  [Decisions](../tmp/tasks/dev/decisions-1220/README.md) On December 20 the guard went into the
+  image source, and a local PostgreSQL 16 test passed.
+  [Guard](../tmp/tasks/sensors/timescale-pgdata-guard-1220/README.md) The operator CRD has no
+  `fsGroupChangePolicy`, so each tenant prevention changes the writer image. Preserve PVC
+  contents, ownership, SQL readiness, and role guards. See the
+  [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md). The outage came back on
+  December 15: the writer served no SQL from about 09:06 to 18:10 UTC. At 18:10 UTC we ran the
+  two Spilo mode commands in the running container, without a restart. The writer became the
+  leader on timeline 77, and both standbys stream it.
+  [Repair](../tmp/tasks/sensors/timescale-pgdata-1215/README.md) On December 18 a sidecar CPU
+  change restarted the writer on `rci-tide-cpu-04.sdsu.edu` at 17:55 UTC. Spilo set PGDATA to
+  `2700` at start, and the writer is the leader on timeline 80.
+  [Restart](../tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md)
 
 - [x] Decide whether `IHVWorkloadMemoryCritical` subtracts active file cache for the native
       ThingsBoard PostgreSQL Pods. On December 16 we chose the Kafka estimate for every CNPG

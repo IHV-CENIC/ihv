@@ -2,3 +2,16 @@ FROM ghcr.io/zalando/spilo-17:4.0-p2@sha256:23861da069941ff5345e6a97455e60a63fc2
 
 COPY --chown=0:0 --chmod=0755 sensors/influxdb/runtime/timescaledb-patroni-run.sh /etc/runit/runsvdir/default/patroni/run
 COPY --chown=0:0 --chmod=0644 sensors/influxdb/runtime/licenses/spilo/LICENSE /usr/share/doc/ihv-timescaledb-spilo/LICENSE
+COPY --chown=0:0 --chmod=0755 sensors/influxdb/runtime/timescaledb-postgres-guard.sh /usr/local/lib/ihv-timescaledb-spilo/postgres-guard.sh
+
+# Patroni starts bin/postgres of each version. Put the PGDATA guard there, and keep the real
+# binary named postgres in a sibling folder so the process name stays the same.
+RUN set -eu; \
+    for bin in /usr/lib/postgresql/*/bin/postgres; do \
+        real="${bin%/bin/postgres}/ihv-real-bin"; \
+        mkdir -m 0755 "$real"; \
+        mv "$bin" "$real/postgres"; \
+        cp /usr/local/lib/ihv-timescaledb-spilo/postgres-guard.sh "$bin"; \
+        chmod 0755 "$bin"; \
+        "$bin" -V; \
+    done
