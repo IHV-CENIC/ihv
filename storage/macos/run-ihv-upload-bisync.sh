@@ -122,6 +122,8 @@ rclone mkdir "${QUARANTINE_ROOT}"
 rclone mkdir "${EXTERNAL_HOLD_ROOT}"
 rclone mkdir "${NVME_HOLD_ROOT}"
 run_stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+run_started="${SECONDS}"
+echo "IHV-UPLOAD bisync started at ${run_stamp}." >&2
 
 filters=(
     # Preserve app-bundle links as links on both local volumes, without following targets.
@@ -143,6 +145,10 @@ bisync_args=(
     --compare "size,modtime"
     --max-delete "${IHV_UPLOAD_BISYNC_MAX_DELETE:-10}"
     --max-lock 2h
+    # A run that holds the media-tree lock for long leaves its progress in the log.
+    --stats 10m
+    --stats-one-line
+    --stats-log-level NOTICE
     --resilient
     --recover
     # The built-in final history comparison is optional and pathological at this tree's scale.
@@ -185,4 +191,5 @@ fi
 
 quarantine_conflicts "${EXTERNAL_UPLOAD}" "external" "${CONFLICT_MARKER}"
 quarantine_conflicts "${NVME_UPLOAD}" "nvme" "${CONFLICT_MARKER}"
-echo "IHV-UPLOAD bisync completed at ${run_stamp}." >&2
+echo "IHV-UPLOAD bisync completed at $(date -u +%Y%m%dT%H%M%SZ)," \
+    "$((SECONDS - run_started)) s after its start at ${run_stamp}." >&2

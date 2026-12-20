@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- The Mac Studio `IHV-UPLOAD` bisync wrapper logs the start, end, and length of each run, and
+  rclone's one-line stats every 10 minutes. On December 20 one run held the media-tree lock for
+  83 minutes and logged only its start stamp. The change waits for a Mac Studio deploy.
+  [Check](tmp/tasks/dev/alert-check-1220-1414/README.md#chirpstack-archive-dead-man)
 - Every running CronJob with a Job deadline now ends a stalled Pod 60 s before it, not only the
   CronJobs with 600 s or less. At 12:10 UTC the failed-Job archive reached its 900 s Job
   deadline, and its bundle kept no log. The 30 CronJobs with longer deadlines, two of them in

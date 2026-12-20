@@ -86,7 +86,10 @@ done.
     container after its Job deadline. The Pod blocked the CronJob until we force-deleted it at
     07:40. The node was Ready, and it has no registry record.
     [Stall](tmp/tasks/dev/alert-audit-1219/README.md#email-bridge-stall-at-0723-on-december-20)
-    Wait: a second fault there, or the December 23 review.
+    At 08:47 UTC the kubelet of `k8s-haosu-05` reported a passed email bridge run only after
+    its Pod deadline, so the run failed.
+    [Check](tmp/tasks/dev/alert-check-1220-1414/README.md#email-bridge-on-k8s-haosu-05) Wait: a
+    second fault there, or the December 23 review.
   - [WAIT] Recheck `nrp-01.laccd.edu`. On December 20 it had 8 not-Ready minutes in seven days,
     the last at 03:54 UTC on December 20.
     [December 20 review](tmp/tasks/dev/node-review-1220/README.md) Wait: 03:54 UTC on December
@@ -275,8 +278,18 @@ done.
   09:25 UTC found one failed Job. Its node failed during a recovery check of the retained map
   claims. A repeat by the peer session passed.
   [Check](tmp/tasks/dev/data-protection-check-1218/README.md) The December 19 check at 11:01
-  UTC found no Job to review. [Check](tmp/tasks/dev/data-protection-check-1219/README.md) Wait:
-  the December 20 run, after the Mac Studio backup at 09:20 UTC.
+  UTC found no Job to review. [Check](tmp/tasks/dev/data-protection-check-1219/README.md) The
+  December 20 check at 14:12 UTC found no Job to review.
+  [Check](tmp/tasks/dev/data-protection-check-1220/README.md) Wait: the December 21 run, after
+  the Mac Studio backup at 09:20 UTC.
+
+- [WAIT] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on
+  December 20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media
+  landing had no success for over an hour, so the ChirpStack archive dead-man failed. The
+  bisync log showed only the run's start stamp. `storage/macos/run-ihv-upload-bisync.sh` now
+  logs the start, end, and length of each run, and rclone's stats every 10 minutes.
+  [Check](tmp/tasks/dev/alert-check-1220-1414/README.md#chirpstack-archive-dead-man) Wait: our
+  approval of a Mac Studio deploy.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in

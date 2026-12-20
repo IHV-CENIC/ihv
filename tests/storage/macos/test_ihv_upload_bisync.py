@@ -89,8 +89,8 @@ def _run_wrapper(wrapper: Path, cwd: Path, **env: str) -> subprocess.CompletedPr
 
 
 def _run_stamp(result: subprocess.CompletedProcess[str]) -> str:
-    """Return the UTC run stamp from the wrapper's completion line."""
-    match = re.search(r"IHV-UPLOAD bisync completed at (\d{8}T\d{6}Z)\.", result.stderr)
+    """Return the UTC run stamp from the wrapper's start line."""
+    match = re.search(r"IHV-UPLOAD bisync started at (\d{8}T\d{6}Z)\.", result.stderr)
     assert match, result.stderr
     return match.group(1)
 
@@ -160,7 +160,9 @@ def test_bisync_preserves_links_and_quarantines_link_conflicts(
     )
     assert result.returncode == 0, result.stderr
     assert "Can't follow symlink" not in result.stderr
-    assert "IHV-UPLOAD bisync completed" in result.stderr
+    stamp = _run_stamp(result)
+    completed = r"IHV-UPLOAD bisync completed at \d{8}T\d{6}Z, \d+ s after its start"
+    assert re.search(rf"{completed} at {stamp}\.", result.stderr), result.stderr
     for root in (external, nvme):
         link = root / "OTA_Update.app/Contents/Resources/OTA_Runtime/base_library.zip"
         assert link.is_symlink()
@@ -277,6 +279,7 @@ def test_bisync_agent_is_guarded_and_quarantines_conflicts_on_external() -> None
     assert "--recover" in script
     assert "--max-delete" in script
     assert "--track-renames" in script
+    assert "--stats 10m\n    --stats-one-line\n    --stats-log-level NOTICE" in script
     assert (
         'rclone bisync "${EXTERNAL_UPLOAD}" "${NVME_UPLOAD}" "${bisync_args[@]}" \\\n'
         "        --track-renames"
