@@ -94,10 +94,8 @@ def test_http_endpoint_reports_reload_state_without_database_access():
             connection.close()
 
 
-@pytest.mark.parametrize("tls_only", [False, True])
-def test_cli_serves_health_and_no_metrics_with_or_without_tls_only(tmp_path, tls_only):
-    """Run the real daemon CLI, which serves health and no metrics, and still accepts the
-    `--tls-only` flag that the pinned CVAT source values pass."""
+def test_cli_serves_health_and_no_metrics(tmp_path):
+    """Run the real daemon CLI, which serves health and no metrics."""
     import socket
     import subprocess
     import sys
@@ -121,8 +119,6 @@ def test_cli_serves_health_and_no_metrics_with_or_without_tls_only(tmp_path, tls
         "--health-port",
         str(port),
     ]
-    if tls_only:
-        args.append("--tls-only")
     process = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         deadline = time.monotonic() + 10

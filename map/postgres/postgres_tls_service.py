@@ -119,9 +119,6 @@ def main() -> int:
     parser.add_argument("--private-key", type=Path, required=True)
     parser.add_argument("--authority", type=Path, required=True)
     parser.add_argument("--health-port", type=int, default=8081)
-    # The CVAT source values pass this flag, and the CVAT upgrade guard requires it while the
-    # pinned image still has the retired map source metrics. The service ignores it.
-    parser.add_argument("--tls-only", action="store_true", help="Ignored. Health only.")
     args = parser.parse_args()
     reloader = CertificateReloader(
         CertificateFiles(args.certificate, args.private_key, args.authority),
