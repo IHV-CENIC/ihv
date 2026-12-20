@@ -484,7 +484,11 @@ done.
       [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
       We approved an isolated full-source RGB trial on December 20. On December 4 no October 15
       Pod remained, and the namespace cannot read host logs. Only a new trial with failure
-      capture can supply evidence.
+      capture can supply evidence. The trial `trial-july3-bnorth-rgb-full-1220` waits in the
+      one-at-a-time queue behind August 7 v2 and July 24 v2. It keeps production options,
+      because the DJI roll fault affects only triangulation, and incremental sweeps with
+      corrected priors split as before.
+      [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
 
 - [ ] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
       Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row
@@ -494,7 +498,10 @@ done.
       CPUs, 320 GiB, and up to 48 hours.
       [Spectral qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
       We approved the full grouped trial on December 20.
-      [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+      [Decisions](../tmp/tasks/dev/decisions-1220/README.md) The trial
+      `trial-big2-grouped-full-1220` waits in the one-at-a-time queue behind August 7 v2 and
+      July 24 v2, with production options.
+      [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
 
 - [/] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
   only on request. Keep the RGB output held and preserve the public Multispectral NDVI layer,
@@ -535,7 +542,8 @@ done.
   looked up and only 12.33% of B North has valid pixels. ODM 3.6.2 adds the DJI return-leg
   gimbal roll of 180° to a heading that already holds the turn. With corrected priors a sweep
   put all 306 cameras above the ground. Trial v2 `trial-aug7-bnorth-full-1220-v2` patches
-  `photo.py` and was created at 17:00 UTC.
+  `photo.py` and was created at 17:00 UTC. It waited for room in West and started at 17:36 UTC
+  on a us-central node, which its West preference allows.
   [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
