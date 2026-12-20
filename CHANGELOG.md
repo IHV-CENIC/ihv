@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Each SAM3 answer to Label Studio now has its own region IDs. The shim named the regions of
+  every answer `sam3-0`, `sam3-1`, and so on, and the editor treats results with one ID as one
+  region. So a second smart click on the same image could join the first instance. Each answer
+  now draws a new ID prefix, and a test checks that two prompts on one task get different IDs.
+  [Pilot record](tmp/tasks/yolo/label-studio-pilot-1220/README.md)
 - The orphan report has a review step. `python3 -m dev.analysis.review_batches` writes small
   Markdown batches of the orphans that no decision settles, and
   `python3 -m dev.analysis.decisions` records, approves, and summarizes the decisions in the

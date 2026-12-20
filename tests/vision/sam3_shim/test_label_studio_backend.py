@@ -131,6 +131,23 @@ def test_clicks_become_pixel_points_and_the_mask_a_percent_polygon(roots):
     assert (min(ys), max(ys)) == (20.0, 45.0)
 
 
+def test_each_prediction_gets_new_region_ids(roots):
+    """Two prompts on one task return regions with different IDs.
+
+    The editor treats results that share an ID as one region, so a fixed ID would merge the
+    second smart click into the first instance instead of adding a new one.
+    """
+    http = client(Backend(square_mask()), roots)
+    ids = [
+        http.post("/predict", json=request([click(25, 50)])).json()["results"][0]["result"][0][
+            "id"
+        ]
+        for _ in range(2)
+    ]
+    assert ids[0] != ids[1]
+    assert all(region_id.startswith("sam3-") for region_id in ids)
+
+
 def test_box_and_text_prompt_reach_sam3_and_text_names_the_label(roots):
     """A rectangle becomes CVAT corners, and a text prompt that names a label sets it."""
     backend = Backend(square_mask())

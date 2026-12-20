@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
+from uuid import uuid4
 from xml.etree import ElementTree
 
 from fastapi import APIRouter, HTTPException
@@ -267,8 +268,13 @@ def polygon_regions(
     height: int,
     tolerance: float,
 ) -> list[dict[str, Any]]:
-    """Convert SAM3's CVAT mask shapes to Label Studio polygon regions in percent."""
+    """Convert SAM3's CVAT mask shapes to Label Studio polygon regions in percent.
+
+    Each call draws a new ID prefix. The editor merges results that share an ID into one
+    region, so a second prompt on the same task must not reuse the first prompt's IDs.
+    """
     regions = []
+    prefix = f"sam3-{uuid4().hex[:8]}"
     for index, shape in enumerate(shapes):
         if shape.get("type") != "mask":
             continue
@@ -283,7 +289,7 @@ def polygon_regions(
         attributes = shape.get("attributes") or []
         score = float(attributes[0]["value"]) if attributes else None
         region: dict[str, Any] = {
-            "id": f"sam3-{index}",
+            "id": f"{prefix}-{index}",
             "from_name": config.polygon_name,
             "to_name": config.image_name,
             "type": "polygonlabels",
