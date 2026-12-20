@@ -231,9 +231,9 @@ JavaScript, and shell test in that order. Its tracked-file discovery covers Mark
 Actions workflows, JavaScript, Dockerfiles, PowerShell, QGIS XML, property-list templates, INI
 files, and the maintained Nginx fragment. PowerShell has no test suite, so `make format` and
 `make lint` run the PSScriptAnalyzer formatter and analyzer over the tracked `.ps1` files
-instead. macOS supplies the `xmllint` and `plutil` parsers used by these checks. The INI and
-Nginx commands bind their concrete validators and help descriptions directly to one shared
-ordered path-validation command owner.
+instead. `xmllint` parses the XML files. The property-list, INI, and Nginx commands bind their
+concrete validators and help descriptions directly to one shared ordered path-validation
+command owner.
 
 Each lint and format command reads the files that Git tracks, less the files that
 `.gitattributes` marks `ihv-lint-exclude`. A tracked file is ours, also under an ignored folder
@@ -264,6 +264,7 @@ checked-in `map/environment/.envrc` selects that environment through
 `direnv exec map/environment <command>` from the repository root. `make all` excludes Dagster
 modules from the general pytest phase and runs every matching Dagster test once through
 `make test-dagster`. A missing isolated environment is a hard failure rather than a skip.
+`make test-titiler` then runs the TiTiler reader cases in the pinned TiTiler image with Docker.
 `requirements-dagster.txt` pins the same five direct Dagster packages used by the runtime image
 build, so rerun its install command after that file changes.
 

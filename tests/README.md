@@ -976,6 +976,9 @@ make all
 
 # Dagster/Kubernetes tests in the isolated dependency environment
 make test-dagster
+
+# TiTiler reader cases in the pinned TiTiler image, with Docker
+make test-titiler
 ```
 
 For optional coverage, use the configured repository `.venv` and install `pytest-cov` in that

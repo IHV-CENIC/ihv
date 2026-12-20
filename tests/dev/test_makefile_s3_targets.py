@@ -86,7 +86,7 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
         "hadolint",
         "dev/checks/check_powershell.ps1",
         "xmllint --noout",
-        "plutil -lint",
+        "dev.checks.check_plist_files",
         "dev.checks.check_ini_files",
         "dev.checks.check_nginx_config",
     ):
@@ -104,6 +104,7 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
         "npm run map:build",
         "xargs -0 -n1 bash",
         "-m pytest -W error",
+        "-m tests.map.tiler.run_titiler_cases",
     )
     command_offsets = [all_run.stdout.index(command) for command in ordered_commands]
     assert command_offsets == sorted(command_offsets)

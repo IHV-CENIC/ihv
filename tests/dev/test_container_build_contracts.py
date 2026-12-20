@@ -36,6 +36,7 @@ INSTALLER_DOCKERFILES = {
     "install_exiftool.sh": {
         "ingestion/deploy/dagster/k8s/Dockerfile.dagster",
         "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted",
+        "k8s/ci/Dockerfile.ci-check",
         "map/k8s/Dockerfile.i360-media-sdk",
     },
     "install_npm.sh": {"map/k8s/Dockerfile.better-auth", "map/k8s/Dockerfile.frontend"},

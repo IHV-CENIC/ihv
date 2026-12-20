@@ -36,7 +36,7 @@ THINGSBOARD_BACKUP_DIR ?=
 KAFKA_TOPIC_DURABILITY_ARGS ?=
 .DEFAULT_GOAL := help
 
-.PHONY: help all format lint lint-repos mypy build test test-dagster map-typecheck map-build s3-mount s3-unmount \
+.PHONY: help all format lint lint-repos mypy build test test-main test-dagster test-titiler map-typecheck map-build s3-mount s3-unmount \
 	coder-deploy coder-deploy-wildcard coder-stop coder-status \
 	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
 	thingsboard-upgrade-backup thingsboard-native-stage thingsboard-native-validate \
@@ -55,7 +55,9 @@ help:
 		"  mypy        Type-check all tracked first-party Python sources." \
 		"  build       Type-check and build the map frontend." \
 		"  test        Run all first-party JavaScript, shell, and warning-strict Python tests." \
+		"  test-main   Run the shell tests and the warning-strict main Python suite." \
 		"  test-dagster  Run Dagster tests in their isolated dependency environment." \
+		"  test-titiler  Run the TiTiler reader cases in the pinned TiTiler image with Docker." \
 		"  map-typecheck  Type-check the map frontend." \
 		"  map-build   Build the map frontend." \
 		"  cluster-nodes-sync  Regenerate workload node exclusions from the registry." \
@@ -124,8 +126,7 @@ lint:
 	$(TRACKED_LINT_FILES) $(POWERSHELL_PATHS) | \
 		xargs -0 pwsh -NoProfile -NonInteractive -File dev/checks/check_powershell.ps1
 	$(TRACKED_LINT_FILES) $(XML_PATHS) | xargs -0 xmllint --noout
-	$(TRACKED_LINT_FILES) $(PLIST_TEMPLATE_PATHS) | \
-		xargs -0 sh -c 'for path; do [ ! -e "$$path" ] || plutil -lint "$$path" || exit; done' sh
+	$(TRACKED_LINT_FILES) $(PLIST_TEMPLATE_PATHS) | xargs -0 $(PYTHON) -m dev.checks.check_plist_files
 	$(PYTHON) -m dev.checks.check_ini_files mypy.ini setup.cfg
 	$(PYTHON) -m dev.checks.check_nginx_config map/frontend/nginx.conf
 	$(TRACKED_LINT_FILES) $(SHELLCHECK_PATHS) | \
@@ -144,9 +145,13 @@ build:
 	$(MAKE) --no-print-directory map-build
 
 test:
+	$(MAKE) --no-print-directory test-main
+	$(MAKE) --no-print-directory test-dagster
+	$(MAKE) --no-print-directory test-titiler
+
+test-main:
 	$(TRACKED_LINT_FILES) $(SHELL_TEST_PATHS) | xargs -0 -n1 bash
 	$(PYTEST) -W error -n $(TEST_WORKERS) --durations=25 --ignore=tests/ingestion/dagster
-	$(MAKE) --no-print-directory test-dagster
 
 test-dagster:
 	@test -x "$(DAGSTER_PYTHON)" || { \
@@ -157,6 +162,9 @@ test-dagster:
 		exit 1; \
 	}
 	$(DAGSTER_PYTEST) -W error -n $(TEST_WORKERS) --durations=25 $(DAGSTER_TEST_PATHS)
+
+test-titiler:
+	$(PYTHON) -m tests.map.tiler.run_titiler_cases
 
 map-typecheck:
 	npm run map:typecheck

@@ -43,6 +43,7 @@ publish-review-image:
           - influx-restore
           - timescaledb-spilo
           - gitlab-runner
+          - ci-check
           - postgres-tls
           - map-postgis
           - cvat-postgres

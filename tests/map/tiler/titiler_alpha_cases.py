@@ -1,13 +1,14 @@
 """Exercise the deployed TiTiler reader against actual float-alpha GeoTIFFs.
 
-Only the pinned TiTiler image has ``rio_tiler`` and ``titiler``, so
-``test_titiler_alpha.py`` runs these cases there with ``python -m unittest``. Pytest does not
+Only the pinned TiTiler image has ``rio_tiler`` and ``titiler``, so ``make test-titiler`` and
+the ``titiler-cases`` CI job run this module there with ``python -W error -m``. Pytest does not
 collect this module.
 """
 
 import importlib
 from pathlib import Path
 import tempfile
+from types import ModuleType
 import unittest
 from typing import Any
 
@@ -168,5 +169,21 @@ class TiTilerAlphaTests(unittest.TestCase):
             )
 
 
+def run_cases(module: str | ModuleType = "__main__") -> int:
+    """Run the cases of one module and fail unless at least one ran and none failed or skipped.
+
+    A skipped reader case would pass ``unittest`` without checking the deployed reader, so a
+    skip fails this run.
+
+    Args:
+        module: The module whose cases run, or the name of an imported module.
+
+    Returns:
+        Zero when at least one case ran and each case passed, otherwise one.
+    """
+    result = unittest.main(module=module, argv=["titiler_alpha_cases"], exit=False).result
+    return int(not (result.testsRun and result.wasSuccessful() and not result.skipped))
+
+
 if __name__ == "__main__":
-    unittest.main()
+    raise SystemExit(run_cases())

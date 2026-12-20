@@ -81,7 +81,7 @@ def running_frontend_nginx(
     log_path = directory / "nginx.log"
     with log_path.open("wb") as log:
         process = subprocess.Popen(
-            [binary, "-c", str(config), "-p", f"{directory}/", "-g", "daemon off;"],
+            [binary, *check_nginx_config.testable_nginx_options(config), "-g", "daemon off;"],
             stdout=log,
             stderr=subprocess.STDOUT,
         )

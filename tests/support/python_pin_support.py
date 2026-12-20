@@ -103,11 +103,28 @@ _VALUE_OPTIONS = _FILE_OPTIONS | {
 _NOT_A_PACKAGE = re.compile(r"[-/.$~]|\d*>|\S*://")
 
 
-def _copied_pins(source: str) -> dict[str, str]:
-    """Return the pins of a copied file, whose source can start with a context folder."""
-    if not (REPO_ROOT / source).is_file():
-        source = source.split("/", 1)[1]
-    return file_pins(source)
+def _option_file(value: str, copied: dict[str, str]) -> str | None:
+    """Return the repository path of a ``-r`` or ``-c`` file, or ``None`` when none is known.
+
+    An image installs a file that its Dockerfile copies. A copied source can start with a
+    context folder, which the repository path leaves out. A script that runs from the checkout
+    installs a tracked file by its relative path.
+    """
+    if value in copied:
+        source = copied[value]
+        return source if (REPO_ROOT / source).is_file() else source.split("/", 1)[1]
+    if not value.startswith("/") and (REPO_ROOT / value).is_file():
+        return value
+    return None
+
+
+def _requirement_lines(path: str) -> list[str]:
+    """Return the requirement lines of a requirements file, without comments or hashes."""
+    lines = (
+        line.split(" #")[0].split(" --hash=")[0].strip()
+        for line in (REPO_ROOT / path).read_text(encoding="utf-8").splitlines()
+    )
+    return [line for line in lines if line and not line.startswith("#")]
 
 
 def _command_requirements(
@@ -118,11 +135,11 @@ def _command_requirements(
     pinned: dict[str, str] = {}
     option = ""
     for value in (argument.strip("'\"") for argument in arguments):
-        if option in {"-c", "--constraint"} and value in copied:
-            pinned.update(_copied_pins(copied[value]))
-        elif option in _FILE_OPTIONS and value in copied:
-            pins = _copied_pins(copied[value])
-            named += [f"{name}=={pin}" if pin else name for name, pin in pins.items()]
+        source = _option_file(value, copied) if option in _FILE_OPTIONS else None
+        if option in {"-c", "--constraint"} and source:
+            pinned.update(file_pins(source))
+        elif source:
+            named += _requirement_lines(source)
         elif option in _FILE_OPTIONS:
             written = rf">\s*{re.escape(value)}\b"
             assert re.search(written, text), f"{option} {value} is not a copied file"
@@ -142,8 +159,9 @@ def pip_requirements(path: str) -> list[str]:
     """Return the package requirements of the ``pip install`` commands in one file.
 
     The commands come from Dockerfiles, manifests, shell scripts, and scripts that Python
-    code runs. A requirement comes from an argument or from a requirements file that a
-    Dockerfile copies and installs with ``-r``. A package that a ``-c`` file of the same
+    code runs. A requirement comes from an argument, from a requirements file that a
+    Dockerfile copies and installs with ``-r``, or from a tracked file that a script installs
+    from the checkout. A package that a ``-c`` file of the same
     command pins comes back with that version, and ``${NAME}`` takes its ``ARG`` default.
     Comment lines, local paths, options, shell values, and redirections are left out. The
     check fails when a ``-r`` or ``-c`` file is not copied in and no command writes it.

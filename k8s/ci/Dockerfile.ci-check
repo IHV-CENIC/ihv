@@ -1,0 +1,103 @@
+# CI check image: the Linux toolchain of `make lint`, `make build`, and `make test` for IHV.
+# The check jobs of .gitlab-ci.yml run k8s/ci/prepare_check_checkout.sh, and then the same Make
+# targets as a local checkout. Tool versions match our local gate. Each download is pinned by
+# version and SHA-256.
+FROM python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PATH=/opt/node/bin:/opt/tools/bin:/usr/lib/postgresql/18/bin:$PATH
+
+# Debian packages, and PostgreSQL 18 with PostGIS from the PostgreSQL project repository.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl ffmpeg gdal-bin git gnupg jq libgdal-dev \
+        libxml2-utils make nginx perl postgresql-common rsync unzip xz-utils \
+    && sed -i 's/^#\?create_main_cluster.*/create_main_cluster = false/' \
+        /etc/postgresql-common/createcluster.conf \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y --no-install-recommends postgresql-18 postgresql-18-postgis-3 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Pinned tool downloads. Each case selects the archive of the image architecture, which dpkg
+# reports in the same amd64 and arm64 names on each builder.
+RUN mkdir -p /opt/tools/bin /tmp/tools && cd /tmp/tools \
+    && fetch() { curl --fail --silent --show-error --location --retry 4 --max-time 600 "$1" -o "$2" \
+        && printf '%s  %s\n' "$3" "$2" | sha256sum --check --strict; } \
+    && arch="$(dpkg --print-architecture)" \
+    && case "${arch}" in \
+        amd64) node=x64; k8s=amd64; gnu=x86_64; sc=x86_64; ps=x64; \
+            node_sum=982aa24dd8be4c889c6a8ab337ddff3b0896645b20f4239356e80552c16277ee; \
+            kubectl_sum=8f92535a14b567adbda5b48f8192105ad42f53027d9b5f9edb869451809917e6; \
+            helm_sum=6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656; \
+            hadolint_sum=a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244; \
+            actionlint_sum=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8; \
+            prometheus_sum=68727009472a2c02e1ff7f062fd5b3e637285bffc8fc2d340c76fb449d6e0f34; \
+            shellcheck_sum=28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754; \
+            rclone_sum=76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31; \
+            pwsh_sum=a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb ;; \
+        arm64) node=arm64; k8s=arm64; gnu=arm64; sc=aarch64; ps=arm64; \
+            node_sum=afc7a004018485092ac8985b817b0d5684472bd9472e0b57d2ab88737e50090d; \
+            kubectl_sum=5b00a68918f73c03b370264504ba5d378b39493d3267130b69f29cab0e019569; \
+            helm_sum=4df87b2eb63600185b960efb3eb16524e4cc50a0165555943639fae4ca462637; \
+            hadolint_sum=1456de767eff1cdd566a4a2f73d600f98d9f7af7e010212de98b40a02e02802e; \
+            actionlint_sum=325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6; \
+            prometheus_sum=fd8571b8162f4020232d886f17340bcf92e1722985ae3b4c1d096157826c0fbe; \
+            shellcheck_sum=ce1d8583a588c1065afc6808ee2d80746d463228323281e625300b3c5df35491; \
+            rclone_sum=3eef4b7ed3f71f9d8c37ab63939caafb35f61441819bb91c53b4ce5c1181c698; \
+            pwsh_sum=e406d329edfec0a7c14b97acfce69c58365a4c709c8b682f1b4f71c0988d8ea1 ;; \
+        *) echo "unsupported architecture ${arch}" >&2; exit 1 ;; \
+    esac \
+    && fetch "https://nodejs.org/dist/v26.7.0/node-v26.7.0-linux-${node}.tar.xz" node.tar.xz "${node_sum}" \
+    && mkdir -p /opt/node && tar -xJf node.tar.xz -C /opt/node --strip-components=1 \
+    && fetch "https://dl.k8s.io/release/v1.35.12/bin/linux/${k8s}/kubectl" /opt/tools/bin/kubectl "${kubectl_sum}" \
+    && fetch "https://get.helm.sh/helm-v4.3.3-linux-${k8s}.tar.gz" helm.tar.gz "${helm_sum}" \
+    && tar -xzf helm.tar.gz --strip-components=1 -C /opt/tools/bin "linux-${k8s}/helm" \
+    && fetch "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-${gnu}" /opt/tools/bin/hadolint "${hadolint_sum}" \
+    && fetch "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_${k8s}.tar.gz" actionlint.tar.gz "${actionlint_sum}" \
+    && tar -xzf actionlint.tar.gz -C /opt/tools/bin actionlint \
+    && fetch "https://github.com/prometheus/prometheus/releases/download/v3.16.0/prometheus-3.16.0.linux-${k8s}.tar.gz" prometheus.tar.gz "${prometheus_sum}" \
+    && tar -xzf prometheus.tar.gz --strip-components=1 -C /opt/tools/bin "prometheus-3.16.0.linux-${k8s}/promtool" \
+    && fetch "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.${sc}.tar.xz" shellcheck.tar.xz "${shellcheck_sum}" \
+    && tar -xJf shellcheck.tar.xz --strip-components=1 -C /opt/tools/bin shellcheck-v0.12.0/shellcheck \
+    && fetch "https://downloads.rclone.org/v1.76.1/rclone-v1.76.1-linux-${k8s}.zip" rclone.zip "${rclone_sum}" \
+    && unzip -q -j rclone.zip "rclone-v1.76.1-linux-${k8s}/rclone" -d /opt/tools/bin \
+    && fetch "https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/powershell-7.7.1-linux-${ps}.tar.gz" pwsh.tar.gz "${pwsh_sum}" \
+    && mkdir -p /opt/pwsh && tar -xzf pwsh.tar.gz -C /opt/pwsh && ln -s /opt/pwsh/pwsh /opt/tools/bin/pwsh \
+    && chmod 0755 /opt/tools/bin/* /opt/pwsh/pwsh \
+    && /opt/tools/bin/pwsh -NoProfile -NonInteractive -Command \
+        'Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope AllUsers -Force' \
+    && cd / && rm -rf /tmp/tools
+
+COPY dev/install/install_exiftool.sh /usr/local/src/install_exiftool.sh
+RUN sh /usr/local/src/install_exiftool.sh \
+    && rm -f /usr/local/src/install_exiftool.sh
+
+# GDAL bindings for the base interpreter, which the GIS group of the type gate uses. The
+# bindings must equal the GDAL that PostGIS brings from the PostgreSQL project repository.
+ARG GDAL_VERSION=3.13.3
+RUN test "$(gdal-config --version)" = "${GDAL_VERSION}" \
+    && pip install "GDAL==${GDAL_VERSION}" \
+    && python -c "from osgeo import gdal"
+
+# PostgreSQL refuses to run as root, so the jobs run as this user. It owns both environments,
+# so a check job can install a requirement that a newer commit adds. Its home has no skeleton
+# files. The shell tests start login shells, and the login shell of an `exit` inside a function
+# fails when it runs ~/.bash_logout.
+RUN useradd --uid 1000 --home-dir /home/ci --no-create-home ci \
+    && install -d -o 1000 -g 1000 /home/ci /opt/venv /opt/dagster-venv
+USER 1000:1000
+WORKDIR /home/ci
+
+# The main and Dagster environments of `make lint` and `make test`.
+COPY requirements.txt /opt/requirements/requirements.txt
+COPY requirements-dev.txt /opt/requirements/requirements-dev.txt
+COPY requirements-dagster.txt /opt/requirements/requirements-dagster.txt
+RUN python -m venv /opt/venv \
+    && /opt/venv/bin/pip install -r /opt/requirements/requirements.txt \
+        -r /opt/requirements/requirements-dev.txt \
+    && python -m venv /opt/dagster-venv \
+    && /opt/dagster-venv/bin/pip install -r /opt/requirements/requirements-dagster.txt \
+        -r /opt/requirements/requirements-dev.txt

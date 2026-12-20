@@ -2,6 +2,14 @@
 
 ## 2026-12-20
 
+- The gate runs on Linux in a new `ci-check` image, the first step of a check for each push.
+  `k8s/ci/Dockerfile.ci-check` holds both Python environments, Node, PostgreSQL 18 with
+  PostGIS, Nginx, and the pinned lint tools. `make test` now runs `make test-main`,
+  `make test-dagster`, and `make test-titiler`, so a CI Pod without Docker can run the TiTiler
+  cases in their own image. A Python property-list check replaces `plutil`, which only macOS
+  has. Six Linux failures are repaired: Nginx temporary folders, `rsync`, the logout file of a
+  login shell, a Dash exit status, and two pin rules.
+  [Record](tmp/tasks/dev/push-checks-1219/README.md)
 - Mypy passes in a fresh environment. In the `ci-check` container it found 9 errors that our
   Mac `.venv` hid. Pika 1.5 ships its own types, so the Waggle archive agent now checks the
   values that can be `None`. PyJWT came only through the `mcp` package. `requirements-dev.txt`

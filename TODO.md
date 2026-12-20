@@ -394,10 +394,17 @@ done.
   their hostname pins in the repository. Next: the live CronJob patch, then the copies in the
   window. [Exclusion](tmp/tasks/dev/service01-exclusion-1220/README.md)
 
+<!-- working-on: Check each push to main on our NRP runner -->
+
+- [/] Check each push to `main` on our NRP runner. On December 19 we chose lint, build, and the
+  tests on Linux from a new `ci-check` image, with image builds on demand and no more
+  `ci.skip`. The gate passes in the image and on our Mac, after six Linux repairs. Next:
+  publish the image, give the runner the `ihv-check-jobs` account and larger jobs, and add the
+  check jobs to `.gitlab-ci.yml`. [Record](tmp/tasks/dev/push-checks-1219/README.md)
 - [x] Run the 7 TiTiler tests in a gate. Done December 19: Docker Desktop runs, and
-      `tests/map/tiler/test_titiler_alpha.py` runs the cases of `titiler_alpha_cases.py` in the
-      image that `map/k8s/titiler.yaml` pins. The test fails when a case skips or Docker cannot
-      run the image. [Audit](tmp/tasks/dev/test-audit-1219/README.md#follow-up)
+      `make test-titiler` runs the cases of `titiler_alpha_cases.py` in the image that
+      `map/k8s/titiler.yaml` pins. It fails when a case skips or Docker cannot run the image.
+      [Audit](tmp/tasks/dev/test-audit-1219/README.md#follow-up)
 - [x] Give the 4 database tests a test database in `make test`. Done December 19: we installed
       PostGIS 3.7.0 for PostgreSQL 18 with Homebrew. The 2 Field Capture tests use the
       temporary `postgres_socket` server, and `tests/map/better_auth/test_node_suite.py` runs

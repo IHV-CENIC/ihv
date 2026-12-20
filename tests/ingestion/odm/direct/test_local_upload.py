@@ -359,7 +359,11 @@ def test_upload_diagnostics_setup_failure_prevents_unlogged_transfer(tmp_path):
 @pytest.mark.parametrize("upload_exit", [0, 13])
 @pytest.mark.parametrize("blocked", ["local-upload.exit", "local-upload-capture.exit"])
 def test_upload_receipt_failure_preserves_upload_error(tmp_path, upload_exit, blocked):
-    """Failed receipt writes cannot replace a transfer error or permit false success."""
+    """Failed receipt writes cannot replace a transfer error or permit false success.
+
+    A failed redirection exits 1 in Bash and 2 in Dash, so a successful upload with a failed
+    receipt only needs a nonzero exit.
+    """
     diagnostics = tmp_path / "diagnostics"
     (diagnostics / blocked).mkdir(parents=True)
     script = _local_upload_script(f"exit {upload_exit}", str(diagnostics)).replace(
@@ -368,7 +372,10 @@ def test_upload_receipt_failure_preserves_upload_error(tmp_path, upload_exit, bl
     result = subprocess.run(
         ["/bin/sh", "-c", script], capture_output=True, text=True, timeout=10, check=False
     )
-    assert result.returncode == (upload_exit or 1)
+    if upload_exit:
+        assert result.returncode == upload_exit
+    else:
+        assert result.returncode != 0
 
 
 @pytest.mark.parametrize("upload_exit", [0, 13])

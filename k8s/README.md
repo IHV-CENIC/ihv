@@ -423,7 +423,7 @@ native build Job publishes the image. CI saves the registry digest as a job arti
 
 `image_push_pipeline.py` owns the image catalog, input hashes, registry reuse, and receipts.
 Builders own context selection, native build Jobs, publication, and runtime checks. Review CI
-covers the 31 catalog images: the runtime family, Dagster, frontend, the two COLMAP runners,
+covers the 32 catalog images: the runtime family, Dagster, frontend, the two COLMAP runners,
 sorter, and the CVAT images. The MCP repository builds its image in its own CI with the support
 builder. The COLMAP runner uses the existing Splat archive and build Job. I360, Splat trainer
 images, other notebook profiles, and the CVAT semantic frontend use separate build workflows.
