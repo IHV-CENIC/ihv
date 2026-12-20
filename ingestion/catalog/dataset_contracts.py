@@ -79,6 +79,12 @@ class DatasetRecord:
         return str(self.data["processing_state"])
 
     @property
+    def stac_listed(self) -> bool:
+        """Return whether public STAC lists the dataset. ``stac_listed: false`` unlists it."""
+
+        return self.data.get("stac_listed", True) is not False
+
+    @property
     def block_id(self) -> str | None:
         """Return the assigned vineyard block when present."""
 
@@ -128,6 +134,8 @@ def validate_dataset_record(record: Mapping[str, Any]) -> DatasetRecord:
     _validate_timestamp("capture_start", str(data["capture_start"]))
     _validate_timestamp("capture_end", str(data["capture_end"]))
     _validate_optional_bbox(data.get("bbox"))
+    if not isinstance(data.get("stac_listed", True), bool):
+        raise _ValidationError("stac_listed must be true or false")
     now = _utc_now_iso(timespec="seconds")
     data.setdefault("created_at", now)
     data.setdefault("updated_at", data["created_at"])

@@ -123,6 +123,16 @@ def test_validate_dataset_record_rejects_unknown_asset_class() -> None:
         validate_dataset_record(payload)
 
 
+def test_validate_dataset_record_rejects_a_non_boolean_stac_listing() -> None:
+    """Accept only true or false as the STAC listing flag, so "false" cannot list a dataset."""
+
+    payload = load_metadata(FIXTURES / "i360_h4_20260107.json")
+    payload["stac_listed"] = "false"
+
+    with pytest.raises(ValidationError, match="stac_listed must be true or false"):
+        validate_dataset_record(payload)
+
+
 def test_validate_note_record_supports_point_area_and_global_scopes() -> None:
     """Notes have first-class point, area, and global schema validation."""
 

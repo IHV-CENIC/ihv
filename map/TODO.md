@@ -285,11 +285,12 @@ done.
       `tests/support/survey_area_planning_support.py`. The pipeline tests now also pass with
       `--import-mode=importlib`.
 
-- [ ] Keep a dataset that we removed from public STAC out of it when a pipeline write rebuilds
-      its item. Each audited dataset write in `ingestion/workflows/pipeline.py` calls
-      `_write_stac_snapshot`, so a later write of `derived-odm-202603261402-002`, such as the
-      boundary coverage update of December 8, would list it again. Its dataset record still
-      says `published`. [Removal](../tmp/tasks/map/stac-unlist-1402-1220/README.md)
+- [WAIT] Keep a dataset that we removed from public STAC out of it when a pipeline write
+  rebuilds its item. On December 20 a dataset record field `stac_listed: false` made
+  `_write_stac_snapshot` skip the item, and a re-registration keeps the saved value. At 14:48
+  UTC audit row 6830 set the field on `derived-odm-202603261402-002`.
+  [Removal](../tmp/tasks/map/stac-unlist-1402-1220/README.md) Wait: the next coordinated
+  Dagster image rollout, which carries the change to the pipeline writes.
 
 ## Sensor charts and map overlays
 

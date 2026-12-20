@@ -99,3 +99,40 @@ def test_transition_errors_preserve_write_order_without_publication_audit(
     products = store.related_record_queries.load(original.dataset_id, kind="product")
     assert len(products) == (1 if operation == "process" else 0)
     assert not any(event["action"] == "dataset_published" for event in _audit_events(tmp_path))
+
+
+def test_unlisted_dataset_writes_keep_it_out_of_stac(tmp_path: Path) -> None:
+    """Skip an unlisted dataset's STAC item on each pipeline write and re-registration."""
+    store = CatalogStore.from_path(tmp_path)
+    metadata = {**pipeline.load_metadata(FIXTURE), "stac_listed": False}
+    original = pipeline.register_dataset(metadata, store)
+    items = tmp_path / "catalog/stac/items" / original.data["stac_collection_id"]
+    item_path = items / f"{original.dataset_id}.json"
+    pipeline.process_dataset(store, original.dataset_id, product_name="orthomosaic")
+    pipeline.attach_asset(
+        store, original.dataset_id, asset_uri="s3://products/map.tif", role="derived"
+    )
+    pipeline.publish_dataset(store, original.dataset_id)
+    again = pipeline.register_dataset(pipeline.load_metadata(FIXTURE), store)
+    assert again.stac_listed is False
+    assert store.dataset_queries.load(original.dataset_id).stac_listed is False
+    assert not item_path.exists()
+    assert not any(event["action"] == "stac_item_saved" for event in _audit_events(tmp_path))
+
+
+def test_listed_dataset_keeps_its_stac_item(tmp_path: Path) -> None:
+    """Write the STAC item of a dataset that has no listing flag or an explicit true one."""
+    store = CatalogStore.from_path(tmp_path)
+    original = pipeline.register_dataset(pipeline.load_metadata(FIXTURE), store)
+    assert original.stac_listed is True
+    relisted = pipeline.register_dataset(
+        {**pipeline.load_metadata(FIXTURE), "stac_listed": True}, store
+    )
+    item_path = (
+        tmp_path
+        / "catalog/stac/items"
+        / relisted.data["stac_collection_id"]
+        / f"{relisted.dataset_id}.json"
+    )
+    assert relisted.stac_listed is True
+    assert item_path.exists()

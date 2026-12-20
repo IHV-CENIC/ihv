@@ -45,10 +45,21 @@ def load_metadata(path: str | Path) -> dict[str, Any]:
 
 
 def register_dataset(metadata: Mapping[str, Any], store: CatalogBackend) -> DatasetRecord:
-    """Validate and register a dataset in the local catalog store."""
+    """Validate and register a dataset in the local catalog store.
+
+    A re-registration without ``stac_listed`` keeps the saved value, so it cannot list again a
+    dataset that we removed from public STAC.
+    """
 
     record = validate_dataset_record(metadata)
     enriched = dict(record.to_dict())
+    if "stac_listed" not in enriched:
+        try:
+            saved = store.dataset_queries.load(record.dataset_id)
+        except FileNotFoundError:
+            saved = None
+        if saved is not None and "stac_listed" in saved.data:
+            enriched["stac_listed"] = saved.stac_listed
     enriched.setdefault("ihv_storage_prefix", dataset_storage_prefix(record))
     enriched.setdefault("stac_collection_id", stac_collection_id(record))
     enriched.setdefault("stac_item_id", record.dataset_id)
@@ -303,11 +314,15 @@ def search_datasets(
 def _write_stac_snapshot(store: CatalogBackend, record: DatasetRecord) -> None:
     """Refresh the local STAC snapshot for a dataset record.
 
+    A dataset with ``stac_listed: false`` gets no item. The write leaves the catalog as it is.
+
     Args:
         store: Catalog store used to persist the collections and item snapshot.
         record: Dataset record whose STAC item should be rewritten.
     """
 
+    if not record.stac_listed:
+        return
     collections = cast(list[Mapping[str, Any]], initial_stac_collections())
     store.stac.save_collections(collections)
     store.stac.save_item(

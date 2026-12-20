@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- A dataset record with `stac_listed: false` stays out of public STAC. Pipeline writes skip its
+  item, and a re-registration without the field keeps the saved value. Before this change, a
+  later write of the March 26 `1402_002` raster, which we unlisted at 07:17 UTC, would have
+  listed it again. At 14:48 UTC audit row 6830 set the field on its live record. The pipeline
+  change waits for the next coordinated Dagster image rollout.
+  [Removal](tmp/tasks/map/stac-unlist-1402-1220/README.md#listing-flag-at-1448-utc-on-december-20)
 - The Mac Studio `IHV-UPLOAD` bisync wrapper logs the start, end, and length of each run, and
   rclone's one-line stats every 10 minutes. On December 20 one run held the media-tree lock for
   83 minutes and logged only its start stamp. The change waits for a Mac Studio deploy.
