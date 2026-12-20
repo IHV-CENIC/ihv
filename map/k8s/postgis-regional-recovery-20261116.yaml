@@ -113,22 +113,6 @@ spec:
       sslRootCert:
         name: map-postgis-native-ca
         key: tls.crt
-    - name: map-postgis-west
-      connectionParameters:
-        host: map-postgis-west-rw.ihv-cenic.svc
-        user: streaming_replica
-        sslmode: verify-full
-        connect_timeout: "5"
-        application_name: map-postgis-east
-      sslKey:
-        name: map-postgis-native-replication
-        key: tls.key
-      sslCert:
-        name: map-postgis-native-replication
-        key: tls.crt
-      sslRootCert:
-        name: map-postgis-native-ca
-        key: tls.crt
     - name: map-postgis-east
       connectionParameters:
         host: map-postgis-east-rw.ihv-cenic.svc
@@ -258,7 +242,7 @@ metadata:
     ihv-storage-region: pacific
 spec:
   instances: 1
-  imageName: postgis/postgis:18-3.6-alpine@sha256:ffcf0c4b904e41b9779f8098007fb5a9484025319c18c70cf8e1bcebb742b9b7
+  imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgis:18.6-ihv.1@sha256:bb47baad633c94a89a4945e7562bf5f103bf5adf9f96d5a3390c8a84a1a27fce
   postgresUID: 70
   postgresGID: 70
   enablePDB: true
@@ -344,22 +328,6 @@ spec:
     - name: map-postgis-east
       connectionParameters:
         host: map-postgis-east-rw.ihv-cenic.svc
-        user: streaming_replica
-        sslmode: verify-full
-        connect_timeout: "5"
-        application_name: map-postgis-pacific
-      sslKey:
-        name: map-postgis-native-replication
-        key: tls.key
-      sslCert:
-        name: map-postgis-native-replication
-        key: tls.crt
-      sslRootCert:
-        name: map-postgis-native-ca
-        key: tls.crt
-    - name: map-postgis-west
-      connectionParameters:
-        host: map-postgis-west-rw.ihv-cenic.svc
         user: streaming_replica
         sslmode: verify-full
         connect_timeout: "5"
