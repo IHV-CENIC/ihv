@@ -507,12 +507,17 @@ def _text_references(
 def _count_mentions(
     root: Path, config: AnalysisConfig, symbols: list[dict[str, Any]], sources: dict[str, str]
 ) -> None:
-    """Set ``mentions``: how often each symbol's name appears in other tracked files."""
+    """Set ``mentions``: how often each symbol's name appears in other tracked files.
+
+    The count leaves out the decisions log, because its reasons name the orphans that it
+    decides.
+    """
 
     names = {row["name"] for row in symbols}
     total: Counter[str] = Counter()
     own_counts: dict[str, Counter[str]] = {}
-    for file, text in _tracked_texts(root, config, ("*",), config.mention_exclude, sources):
+    exclude = (*config.mention_exclude, config.decisions_path.as_posix())
+    for file, text in _tracked_texts(root, config, ("*",), exclude, sources):
         counts = Counter(word for word in _WORD.findall(text) if word in names)
         total.update(counts)
         if file in sources:

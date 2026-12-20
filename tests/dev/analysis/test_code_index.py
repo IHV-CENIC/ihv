@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import subprocess
 
 import pytest
 
@@ -102,6 +103,19 @@ def test_mentions_count_the_name_outside_its_own_file(analysis_repo: Path) -> No
     assert symbols["pkg.impl:dead_root"]["mentions"] == 0
     assert symbols["pkg.impl:dead_leaf"]["mentions"] == 1
     assert symbols["pkg.impl:only_tested"]["mentions"] == 2
+
+
+def test_mentions_leave_out_the_decisions_log(analysis_repo: Path) -> None:
+    """Leave out our decisions log, because its reasons name the orphans that it decides."""
+
+    log = analysis_repo / load_config().decisions_path
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text('{"subject":"pkg.impl:dead_root","reason":"dead_root has no caller."}\n')
+    subprocess.run(["git", "-C", str(analysis_repo), "add", str(log)], check=True)
+
+    symbols = {row["symbol_id"]: row for row in _index(analysis_repo).symbols}
+
+    assert symbols["pkg.impl:dead_root"]["mentions"] == 0
 
 
 def test_write_index_writes_jsonl_rows_and_a_manifest(

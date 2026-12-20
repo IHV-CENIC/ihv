@@ -35,7 +35,8 @@ text_files = [
 ]
 text_exclude = ["*.md", "*CHANGELOG*", "package-lock.json", "*/package-lock.json"]
 
-# The name mention counts leave out the change logs, because they record the past.
+# The name mention counts leave out the change logs, because they record the past. They also
+# leave out the decisions log of [review].
 mention_exclude = ["*CHANGELOG*"]
 
 max_text_bytes = 2000000

@@ -332,3 +332,12 @@ Two findings of the review are outside the orphan report:
   files that `ihv-dependencies.json` of the mcp repository lists.
 - `splat/BASELINE.md:76` says that a current launcher packages `splat_feature_binding`. No
   image ships it now.
+
+### Mentions and the decisions log
+
+After the decisions commit, the orphan report gave `medium` confidence to all 57 orphans. The
+reasons in `dev/analysis/decisions.jsonl` name each orphan, and the name mention count read the
+log as a tracked file. The count now leaves out the configured decisions log, as it leaves out
+the change logs. A test failed first, and the live report is back to 3 test-only `high`, 48
+test-only `medium`, and 6 unreachable `high` orphans. The decisions stay settled, because the
+confidence is not a fact that a decision uses.

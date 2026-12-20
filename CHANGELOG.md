@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- The name mention count of the code index leaves out `dev/analysis/decisions.jsonl`. Its
+  reasons name each orphan, so the log made every orphan look mentioned and lowered the
+  confidence of the orphan report.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md#mentions-and-the-decisions-log)
 - We reviewed the 57 orphans of December 20 in 9 batches and recorded a `proposed` decision for
   each in `dev/analysis/decisions.jsonl`: 30 `keep`, 18 `remove`, 6 `move`, and 3 `wire`. No
   code changed. The 27 code-changing decisions wait for our approval.
