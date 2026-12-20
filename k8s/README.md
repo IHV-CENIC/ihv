@@ -417,9 +417,11 @@ calculation.
 
 ## Review image pipeline
 
-Publish images in the catalog through GitLab CI. A push to the default branch starts the
-pipeline in `.gitlab-ci.yml`. The Kubernetes runner prepares and uploads the build context. The
-native build Job publishes the image. CI saves the registry digest as a job artifact.
+Publish images in the catalog through GitLab CI. Each push to the default branch starts the
+pipeline in `.gitlab-ci.yml`. It runs the check jobs that
+[TESTING.md](../TESTING.md#checks-on-each-push) describes, and it publishes only on request.
+The Kubernetes runner prepares and uploads the build context. The native build Job publishes
+the image. CI saves the registry digest as a job artifact.
 
 `image_push_pipeline.py` owns the image catalog, input hashes, registry reuse, and receipts.
 Builders own context selection, native build Jobs, publication, and runtime checks. Review CI
@@ -462,19 +464,23 @@ both reads of this check. It returns only Jobs that have not succeeded and only 
 live Pod of a succeeded build Job still blocks publication. Registry reuse does not submit
 another build.
 
-Set `REVIEW_IMAGE_FILTER` through a per-push CI variable to select one catalog image. Omit the
-filter for the full catalog. Content tags still determine which images need a build.
+Set `REVIEW_IMAGE_FILTER` through a per-push CI variable to publish one catalog image, for
+example `git push -o ci.variable="REVIEW_IMAGE_FILTER=ci-check" origin main`. A push without
+the filter publishes no image. For the full catalog, start a pipeline from the Run pipeline
+form without the filter. Content tags still determine which images need a build.
 
 The pipeline selects the project-owned `ihv-review-images` runner. See
-[the runner configuration](ci/README.md) for its two namespace identities and installation
-steps. CI job Pods use the `ihv-image-builder` service account and mounted credentials. Both CI
-shells initialize kubectl with the `k8s/runtime/kubectl_runtime.sh` helper. The main script and
-cleanup run in separate shells. Each shell uses the mounted service-account token and CA to
-create its own runtime configuration. No stored CI kubeconfig is required.
+[the runner configuration](ci/README.md) for its namespace identities and installation steps.
+Publish job Pods use the `ihv-image-builder` service account and mounted credentials. Check job
+Pods use `ihv-check-jobs`, which no Role binds. Both CI shells initialize kubectl with the
+`k8s/runtime/kubectl_runtime.sh` helper. The main script and cleanup run in separate shells.
+Each shell uses the mounted service-account token and CA to create its own runtime
+configuration. No stored CI kubeconfig is required.
 
 The runner must reach the Kubernetes API, registry, and public S3 endpoint. The pinned job
 image supplies Python, Bash, Git, kubectl, tar, and the AWS CLI. The registration accepts
-tagged jobs from IHV and MCP on protected refs only, one job at a time.
+tagged jobs from IHV and MCP on protected refs only, up to four jobs at a time. The resource
+group still runs one publication at a time.
 
 Prepare one context for local inspection:
 

@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- Each push to `main` now runs our gate on our NRP runner, in the `ci-check` image:
+  `make lint`, `make build`, `make test-main` with `make test-dagster`, and the TiTiler cases
+  in the TiTiler image. The jobs run as `ihv-check-jobs`, which no Role binds, and they cannot
+  reach the cluster API. GitLab emails the pusher when a job fails. A push publishes an image
+  only when `REVIEW_IMAGE_FILTER` names it, so we no longer push with `ci.skip`. The runner
+  takes up to four jobs, each with up to 4 CPUs and 8 GiB.
+  [Record](tmp/tasks/dev/push-checks-1219/README.md)
 - Use six faces for new i360 batches, at yaws 0, 45, 90, 180, -90 and -45 degrees. A new batch
   plan records its faces. A plan made before December 20 records none, keeps its four faces,
   and resumes only with `--yaws 0,90,180,-90`. Six faces give about 50% more images, and the

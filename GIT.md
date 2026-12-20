@@ -51,13 +51,18 @@ while we work. Keep their work safe:
 
 ## Push
 
-- Push with `git push -o ci.skip origin main`. Each push to `main` without `ci.skip` starts the
-  review image pipeline in `.gitlab-ci.yml`, with one job for each catalog image. Content tags
-  decide which images need a build.
-- To build one image, push with
+- Push with `git push origin main`. Each push to `main` starts a pipeline in `.gitlab-ci.yml`
+  on the project runner. Its `lint`, `build`, `test`, and `titiler-cases` jobs run the gate of
+  [TESTING.md](TESTING.md) on Linux. GitLab emails the pusher when a job fails. The pipeline
+  starts after the push, so it does not stop a bad commit from reaching `main`. Fix a failure
+  with a new commit.
+- A push publishes no image unless it names one. To publish one image, push with
   `git push -o ci.variable="REVIEW_IMAGE_FILTER=<name>" origin main`. The name is the
   `REVIEW_IMAGE` matrix name in `.gitlab-ci.yml`, such as `dagster`. A name that is not in the
-  matrix starts no pipeline. [k8s/README.md](k8s/README.md) explains the pipeline.
+  matrix publishes nothing. To publish each catalog image, start a pipeline on `main` from the
+  Run pipeline form. Content tags decide which images need a build.
+  [k8s/README.md](k8s/README.md) explains the pipeline.
+- Do not push with `-o ci.skip`. It skips the checks too.
 - A push can carry the committed work of other sessions on `main`. That is expected.
 - When the push fails because `origin/main` moved, fetch it, rebase our commit onto it, run the
   checks again, and push.

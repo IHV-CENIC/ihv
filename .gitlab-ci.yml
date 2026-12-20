@@ -1,13 +1,74 @@
 workflow:
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: "$CI_PIPELINE_SOURCE =~ /^(push|web|api)$/ && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
     - when: never
 
-stages: [publish]
+stages: [check, publish]
 
+# Each pipeline checks its commit. The jobs run as ihv-check-jobs, which no Role binds, and
+# drop the in-cluster API address, so a test cannot reach the cluster API.
+.check:
+  stage: check
+  tags: [ihv-review-images]
+  image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-ci-check@sha256:16d20a8887aab40e49fcee916f7f4d198d1486813087f4eb3ce5fbcfc56cd567
+  timeout: 30m
+  variables:
+    KUBERNETES_SERVICE_ACCOUNT_OVERWRITE: ihv-check-jobs
+    KUBERNETES_CPU_REQUEST: "2"
+    KUBERNETES_CPU_LIMIT: "2"
+    KUBERNETES_MEMORY_REQUEST: 4Gi
+    KUBERNETES_MEMORY_LIMIT: 4Gi
+    # The runner gives the checkout to the image's non-root user, so file modes match a local
+    # checkout and PostgreSQL can start.
+    FF_DISABLE_UMASK_FOR_KUBERNETES_EXECUTOR: "true"
+  before_script:
+    - unset KUBERNETES_SERVICE_HOST KUBERNETES_SERVICE_PORT
+    - k8s/ci/prepare_check_checkout.sh
+
+lint:
+  extends: .check
+  script:
+    - make lint
+
+build:
+  extends: .check
+  script:
+    - make build
+
+test:
+  extends: .check
+  variables:
+    KUBERNETES_CPU_REQUEST: "4"
+    KUBERNETES_CPU_LIMIT: "4"
+    KUBERNETES_MEMORY_REQUEST: 8Gi
+    KUBERNETES_MEMORY_LIMIT: 8Gi
+    TEST_WORKERS: "4"
+  script:
+    - make test-main test-dagster
+
+# make test-titiler runs these cases with Docker. A CI Pod has no Docker, so this job runs the
+# same command in the same pinned TiTiler image.
+titiler-cases:
+  stage: check
+  tags: [ihv-review-images]
+  image: ghcr.io/developmentseed/titiler:2.2.1@sha256:bf753ccf0fe0f231bc51a0ddbaebf7c0c82253a26db8ab25d1c30ea417e704ff
+  timeout: 15m
+  variables:
+    KUBERNETES_SERVICE_ACCOUNT_OVERWRITE: ihv-check-jobs
+    PYTHONDONTWRITEBYTECODE: "1"
+  before_script:
+    - unset KUBERNETES_SERVICE_HOST KUBERNETES_SERVICE_PORT
+  script:
+    - python -W error -m tests.map.tiler.titiler_alpha_cases
+
+# A push publishes images only when it names one with REVIEW_IMAGE_FILTER. A pipeline that we
+# start from the web page or the API publishes each image, or the one that the filter names.
 publish-review-image:
   stage: publish
+  needs: []
   rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && ($REVIEW_IMAGE_FILTER == null || $REVIEW_IMAGE_FILTER == "")'
+      when: never
     - if: "$REVIEW_IMAGE_FILTER && $REVIEW_IMAGE != $REVIEW_IMAGE_FILTER"
       when: never
     - when: on_success

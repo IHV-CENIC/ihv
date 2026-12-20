@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 
 import pytest
-import tomllib
 import yaml
 
 from k8s.ci.runner_postrenderer import render
+from tests.support.gitlab_runner_support import load_runner
 from tests.support.k8s_manifest_support import pod_spec_of
 
 
@@ -105,7 +105,7 @@ def test_runner_version_pins_agree() -> None:
     """Use one upstream image and chart in the renderer, values, recipe, and install step."""
 
     root = SCRIPTS.parents[3]
-    image = yaml.safe_load((root / "k8s/ci/runner-values.yaml").read_text())["image"]
+    image = load_runner()[0]["image"]
     recipe = (root / "k8s/ci/Dockerfile.gitlab-runner").read_text().splitlines()[0]
     readme = (root / "k8s/ci/README.md").read_text()
 
@@ -118,8 +118,8 @@ def test_runner_job_pods_avoid_the_registry_ci_nodes() -> None:
     """Keep CI job Pods off every node in the registry's ci-runner-jobs profile."""
 
     root = SCRIPTS.parents[3]
-    values = yaml.safe_load((root / "k8s/ci/runner-values.yaml").read_text())
-    kubernetes = tomllib.loads(values["runners"]["config"])["runners"][0]["kubernetes"]
+    values, runner = load_runner()
+    kubernetes = runner["kubernetes"]
     affinity = kubernetes["affinity"]["node_affinity"]
     required = affinity["required_during_scheduling_ignored_during_execution"]
     terms = required["node_selector_terms"]
@@ -135,8 +135,8 @@ def test_runner_job_pods_avoid_the_registry_ci_nodes() -> None:
 def test_runner_and_native_image_jobs_stay_in_west() -> None:
     """Keep the manager, CI Pods, and the native builders they start on West."""
     root = SCRIPTS.parents[3]
-    values = yaml.safe_load((root / "k8s/ci/runner-values.yaml").read_text())
-    kubernetes = tomllib.loads(values["runners"]["config"])["runners"][0]["kubernetes"]
+    values, runner = load_runner()
+    kubernetes = runner["kubernetes"]
     region = "topology.kubernetes.io/region"
     assert values["nodeSelector"][region] == kubernetes["node_selector"][region] == "us-west"
     for manifest in (

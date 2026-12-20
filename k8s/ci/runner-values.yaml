@@ -7,7 +7,7 @@ image:
   image: gitlab-org/gitlab-runner
   tag: alpine-v19.5.4@sha256:3fee5b2d222661e4d05041beda3fabb7c48fa035ba389f9d09e59fb398e2b4f5
 replicas: 1
-concurrent: 2
+concurrent: 4
 checkInterval: 5
 shutdown_timeout: 60
 terminationGracePeriodSeconds: 10860
@@ -52,23 +52,31 @@ runners:
     [[runners]]
       name = "ihv-review-images"
       executor = "kubernetes"
-      limit = 1
+      limit = 4
       request_concurrency = 2
       [runners.kubernetes]
         namespace = "ihv-cenic"
         service_account = "ihv-image-builder"
         automount_service_account_token = true
         namespace_overwrite_allowed = ""
-        service_account_overwrite_allowed = ""
+        service_account_overwrite_allowed = "^ihv-check-jobs$"
         bearer_token_overwrite_allowed = false
         privileged = false
         image = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3"
-        allowed_images = ["gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3"]
+        allowed_images = [
+          "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/alpine-k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3",
+          "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-ci-check@sha256:16d20a8887aab40e49fcee916f7f4d198d1486813087f4eb3ce5fbcfc56cd567",
+          "ghcr.io/developmentseed/titiler:2.2.1@sha256:bf753ccf0fe0f231bc51a0ddbaebf7c0c82253a26db8ab25d1c30ea417e704ff",
+        ]
         image_pull_secrets = ["gitlab-registry-push"]
         cpu_request = "500m"
         cpu_limit = "500m"
         memory_request = "1Gi"
         memory_limit = "1Gi"
+        cpu_request_overwrite_max_allowed = "4"
+        cpu_limit_overwrite_max_allowed = "4"
+        memory_request_overwrite_max_allowed = "8Gi"
+        memory_limit_overwrite_max_allowed = "8Gi"
         helper_cpu_request = "100m"
         helper_cpu_limit = "100m"
         helper_memory_request = "256Mi"

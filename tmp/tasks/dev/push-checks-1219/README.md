@@ -76,4 +76,16 @@ Two failures came from outside this work, and each has its own commit:
   only through the `mcp` package, and the macOS `F_FULLFSYNC` constant. Commit `bd7158e98`
   repairs them, and our Mac environments now have pika 1.5.2.
 
-Next: publish the `ci-check` image, then commit B adds the check jobs and the runner changes.
+## Rollout
+
+- At 23:12 Pacific on December 19, pipeline 98973 published
+  `ihv-ci-check@sha256:16d20a8887aab40e49fcee916f7f4d198d1486813087f4eb3ce5fbcfc56cd567` from
+  commit `ded764ee6`. The native build took 18 minutes.
+- We applied `k8s/ci/runner-rbac.yaml`. It created `ihv-check-jobs`, and the Role
+  `ihv-image-runner` can read it. No RoleBinding names it.
+- We paused runner 2458 and found no active CI job or native build. After a server dry-run,
+  Helm revision 9 of `ihv-image-runner` went live at 23:17 with `limit = 4`, `concurrent = 4`,
+  the check account, the three allowed images, and the 4 CPU and 8 GiB caps. The new manager
+  was ready after its 90-second image pull, and we unpaused the runner.
+
+Next: confirm that the first check pipeline passes.

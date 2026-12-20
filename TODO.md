@@ -401,9 +401,9 @@ done.
 
 - [/] Check each push to `main` on our NRP runner. On December 19 we chose lint, build, and the
   tests on Linux from a new `ci-check` image, with image builds on demand and no more
-  `ci.skip`. The gate passes in the image and on our Mac, after six Linux repairs. Next:
-  publish the image, give the runner the `ihv-check-jobs` account and larger jobs, and add the
-  check jobs to `.gitlab-ci.yml`. [Record](tmp/tasks/dev/push-checks-1219/README.md)
+  `ci.skip`. The gate passes in the image and on our Mac, after six Linux repairs. The image is
+  published, the runner takes the check jobs, and `.gitlab-ci.yml` runs them. Next: confirm
+  that the first check pipeline passes. [Record](tmp/tasks/dev/push-checks-1219/README.md)
 - [x] Run the 7 TiTiler tests in a gate. Done December 19: Docker Desktop runs, and
       `make test-titiler` runs the cases of `titiler_alpha_cases.py` in the image that
       `map/k8s/titiler.yaml` pins. It fails when a case skips or Docker cannot run the image.

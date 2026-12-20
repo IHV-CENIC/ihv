@@ -1,7 +1,8 @@
-# Project image runner
+# Project runner
 
-This configuration defines one project-owned runner in `ihv-cenic`. It uses the official GitLab
-Runner chart 0.94.4 and a pinned Runner 19.5.4 image. The chart archive hash is recorded in the
+This configuration defines one project-owned runner in `ihv-cenic`. It runs the check jobs of
+each push to `main` and the image publish jobs. It uses the official GitLab Runner chart 0.94.4
+and a pinned Runner 19.5.4 image. The chart archive hash is recorded in the
 [upgrade evidence](../../tmp/tasks/dev/runner-upgrade-1202-Vw2kNp8r/README.md). The instance
 runs GitLab 19.5.8. Its KAS service is disabled.
 
@@ -14,8 +15,13 @@ Runner 2458 is installed. It is assigned to project 6066, `ihv-cenic1/ihv`, and 
 `ihv-image-runner` manages CI job Pods and their temporary Secrets. `ihv-image-builder` submits
 native build Jobs and reads their status and logs. The build identity reads the named S3 and
 registry Secrets. Neither Role grants application Deployment, persistent volume, or
-cluster-wide API operations. The runner disables namespace and service-account overrides. It
-permits the pinned CI job image and uses one job slot. CI job Pods avoid the nodes in the
+cluster-wide API operations. The publish jobs run as `ihv-image-builder`, the default account.
+The `lint`, `build`, `test`, and `titiler-cases` jobs run first-party code from each push, so
+they select `ihv-check-jobs` through `KUBERNETES_SERVICE_ACCOUNT_OVERWRITE`. No Role binds that
+account, and the runner allows no other override. The runner disables namespace overrides. It
+permits three pinned images: the publish image, the `ci-check` image, and the TiTiler image of
+`map/k8s/titiler.yaml`. It runs up to four jobs at a time. The `review-image-builds` resource
+group still runs one publish job at a time in each project. CI job Pods avoid the nodes in the
 `ci-runner-jobs` profile of the [node exclusion registry](../config/README.md), which
 `make cluster-nodes-sync` writes into the runner configuration.
 
@@ -26,7 +32,7 @@ before publication can start. Protected `main` rejects force-push. Keep that res
 updating branch protection.
 
 MCP was part of IHV and now has its own project. Its image CI uses this registration, so both
-projects share one job slot. The registration stays locked.
+projects share the four job slots. The registration stays locked.
 
 Assign the registration to another project only when the [trust boundary](#trust-boundary)
 covers that project's protected-branch maintainers:
@@ -36,9 +42,12 @@ covers that project's protected-branch maintainers:
 3. Assign the registration with `POST /projects/:id/runners`.
 4. Lock the registration again.
 
-The manager requests 100m CPU and 512Mi memory. Each CI job requests 500m CPU and 1Gi memory
-for its build container. Its helper requests 100m CPU and 256Mi memory. Limits match requests.
-The native image-build Jobs retain their existing resource settings.
+The manager requests 200m CPU and 512Mi memory. A CI job requests 500m CPU and 1Gi memory for
+its build container by default. The `lint` and `build` jobs ask for 2 CPU and 4Gi, and the
+`test` job asks for 4 CPU and 8Gi, through the `KUBERNETES_CPU_*` and `KUBERNETES_MEMORY_*`
+variables. The runner caps each request and limit at 4 CPU and 8Gi. Each helper requests 100m
+CPU and 256Mi memory. Limits match requests. The native image-build Jobs retain their existing
+resource settings.
 
 ## Trust boundary
 
@@ -46,6 +55,10 @@ Use this runner only when the protected-branch maintainers of each assigned proj
 to operate the `ihv-cenic` namespace. Job templates can select other service accounts in the
 namespace. They can mount namespace Secrets or PVCs. The manager can also create Pods and
 manage namespace Secrets.
+
+The runner mounts a token in each job Pod. The token of `ihv-check-jobs` has no namespace Role.
+The check jobs also unset `KUBERNETES_SERVICE_HOST` and `KUBERNETES_SERVICE_PORT`, so a test
+cannot find the cluster API.
 
 The two Roles separate direct API permissions. They do not isolate effective access to
 publication resources. The named Secret rule restricts direct Secret reads by the build

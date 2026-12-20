@@ -4,8 +4,8 @@ How we check IHV before a push: the gates, their environments, the files that ea
 reads, and the known gaps. [tests/README.md](tests/README.md) explains the test layout and the
 shared test helpers. [GIT.md](GIT.md) explains commit and push.
 
-No CI runs these checks. The GitLab pipeline only publishes images, so the local gate is our
-only gate.
+Each push to `main` also runs these gates on our NRP GitLab runner, on Linux. That check starts
+after the push, so run the local gate first.
 
 ## Gates
 
@@ -54,6 +54,29 @@ The README section on [common commands](README.md#common-commands) has the insta
 - Some tests use host tools. A test skips when FFmpeg, jq, a C compiler, rclone, kubectl, or
   the PostgreSQL 18 server tools are missing. A test fails when Helm, Nginx, Prometheus
   `promtool`, or PostGIS for PostgreSQL 18 is missing.
+
+## Checks on each push
+
+The pipeline in `.gitlab-ci.yml` runs four check jobs for each push to `main`, and for each
+pipeline that we start from the Run pipeline form.
+
+| Job             | What it runs                                         | Size           |
+| --------------- | ---------------------------------------------------- | -------------- |
+| `lint`          | `make lint`                                          | 2 CPUs, 4 GiB  |
+| `build`         | `make build`                                         | 2 CPUs, 4 GiB  |
+| `test`          | `make test-main test-dagster` with 4 workers         | 4 CPUs, 8 GiB  |
+| `titiler-cases` | The TiTiler reader cases in the pinned TiTiler image | 0.5 CPU, 1 GiB |
+
+- The first three jobs run in the `ci-check` image, which `k8s/ci/Dockerfile.ci-check` builds.
+  It holds both Python environments, Node, PostgreSQL 18 with PostGIS, Nginx, and the pinned
+  lint tools. `k8s/ci/prepare_check_checkout.sh` links the environments into the checkout,
+  installs a requirement that a newer commit adds, and runs `npm ci`.
+- A CI Pod has no Docker, so the `titiler-cases` job runs the command of `make test-titiler` in
+  the TiTiler image itself.
+- The jobs run as the `ihv-check-jobs` service account, which no Role binds. They also unset
+  the cluster API address, so a test cannot reach the cluster.
+- Each job stops after 30 minutes, and `titiler-cases` after 15 minutes.
+- GitLab emails the pusher when a job fails. Fix the failure with a new commit.
 
 ## Files that each runner reads
 
@@ -111,4 +134,7 @@ These times are from our Mac on December 19, 2026, at commit `424ec5fdf`:
 
 ## Known risks
 
-- No server checks a push. Only the local gate checks our work.
+- The push checks start after the push. A commit that fails them stays on `main` until a new
+  commit repairs it.
+- The `ci-check` image holds the requirements of the commit that built it. A newer requirement
+  installs at the start of each job until we publish the image again.

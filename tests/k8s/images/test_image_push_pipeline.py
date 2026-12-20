@@ -6,13 +6,13 @@ import os
 from pathlib import Path
 import subprocess
 import tarfile
-import tomllib
 import urllib.error
 
 import pytest
 import yaml
 
 from k8s.images import image_push_pipeline as pipeline
+from tests.support.gitlab_runner_support import load_runner
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 from tests.support.shell_script_test_support import write_executable
@@ -479,13 +479,16 @@ def test_registry_only_treats_authenticated_manifest_404_as_absent(monkeypatch, 
     assert calls["manifest"] == 1 and calls["sleep"] == []
 
 
-def test_pipeline_covers_catalog_and_only_publishes_on_default_branch_pushes():
-    """Run the publish matrix for every catalog image only on default branch pushes."""
+def test_pipeline_covers_catalog_and_publishes_on_request_from_the_default_branch():
+    """Publish catalog images from the default branch only when a pipeline asks for them."""
     config = yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text())
     job = config["publish-review-image"]
     assert set(job["parallel"]["matrix"][0]["REVIEW_IMAGE"]) == set(pipeline.IMAGES)
     assert config["workflow"]["rules"] == [
-        {"if": '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'},
+        {
+            "if": "$CI_PIPELINE_SOURCE =~ /^(push|web|api)$/"
+            " && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+        },
         {"when": "never"},
     ]
     assert job["resource_group"] == "review-image-builds"
@@ -501,29 +504,33 @@ def test_pipeline_covers_catalog_and_only_publishes_on_default_branch_pushes():
     assert "--reconcile" in job["after_script"][-1]
     assert job["rules"] == [
         {
+            "if": '$CI_PIPELINE_SOURCE == "push"'
+            ' && ($REVIEW_IMAGE_FILTER == null || $REVIEW_IMAGE_FILTER == "")',
+            "when": "never",
+        },
+        {
             "if": "$REVIEW_IMAGE_FILTER && $REVIEW_IMAGE != $REVIEW_IMAGE_FILTER",
             "when": "never",
         },
         {"when": "on_success"},
     ]
+    assert job["needs"] == []
     assert "--publish" in job["script"][-1]
-    assert set(config["stages"]) == {"publish"}
+    assert config["stages"] == ["check", "publish"]
 
 
 def test_project_runner_keeps_management_and_publication_permissions_separate():
     """Split runner and builder accounts, scope both to the namespace, and lock the runner."""
-    values = yaml.safe_load((ROOT / "k8s/ci/runner-values.yaml").read_text())
-    config = tomllib.loads(values["runners"]["config"])
-    runner = config["runners"][0]
+    values, runner = load_runner()
     kubernetes = runner["kubernetes"]
-    assert runner["limit"] == 1
+    assert runner["limit"] == values["concurrent"] == 4
     assert runner["request_concurrency"] <= values["concurrent"]
     assert values["rbac"] == {"create": False, "clusterWideAccess": False}
     assert values["serviceAccount"]["name"] == "ihv-image-runner"
     assert kubernetes["service_account"] == "ihv-image-builder"
     assert kubernetes["namespace"] == "ihv-cenic"
     assert kubernetes["namespace_overwrite_allowed"] == ""
-    assert kubernetes["service_account_overwrite_allowed"] == ""
+    assert kubernetes["service_account_overwrite_allowed"] == "^ihv-check-jobs$"
     assert kubernetes["bearer_token_overwrite_allowed"] is False
     assert kubernetes["privileged"] is False
     assert kubernetes["image"] in kubernetes["allowed_images"]
