@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- Remove the public STAC item `derived-odm-202603261402-002`, the March 26 Big 3 + Big 4 raster
+  from the attempt with a blur run. Public STAC keeps the product `b22371747acc526d` from the
+  better attempt. The COG and the dataset record stay, and audit row 6829 holds the removed
+  item. [Removal](tmp/tasks/map/stac-unlist-1402-1220/README.md)
 - Source qualification now leaves out a last capture that holds only its RGB image, and the
   report names it in `excluded_trailing_rgb_images`. An RGB-only capture before the last, or a
   last capture with some band images, still holds the source. `QUALIFICATION_RULES_VERSION`

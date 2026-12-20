@@ -230,11 +230,13 @@ done.
           and the COG at 19:44 UTC. The product passed map readback, and public STAC lists it
           with a route coverage of 59.06% of the two routes, as the dry run measured.
           [Publication](../tmp/tasks/map/march26-route-group-1208/README.md#publication)
-  - [ ] Decide what to do with the public raster `derived-odm-202603261402-002`. It comes from
+  - [x] Decide what to do with the public raster `derived-odm-202603261402-002`. It comes from
         `1402_002`, the March 26 attempt with a blur run. Since December 8 public STAC also
         lists the Big 3 + Big 4 product `b22371747acc526d` from the better attempt `1335_001`.
-        On December 20 we decided to remove its public STAC item and keep the COG.
-        [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+        On December 20 we decided to remove its public STAC item and keep the COG. At 07:17 UTC
+        an audited transaction deleted the item. Public search and the item URL no longer
+        return it, and the COG still reads.
+        [Removal](../tmp/tasks/map/stac-unlist-1402-1220/README.md)
   - [x] June 26 Ca–Cc: `DJI_202606261026_001` and `DJI_202606261057_002` each exist under
         `IHV/SORTED/` and `IHV_UPLOAD/_unsorted/`. Compare the two copies object by object. On
         December 5 both captures held only MP4 video and SRT files, so neither is a mapping
@@ -282,6 +284,12 @@ done.
       `tests/support`. Done on December 8: `planning_inputs` in
       `tests/support/survey_area_planning_support.py`. The pipeline tests now also pass with
       `--import-mode=importlib`.
+
+- [ ] Keep a dataset that we removed from public STAC out of it when a pipeline write rebuilds
+      its item. Each audited dataset write in `ingestion/workflows/pipeline.py` calls
+      `_write_stac_snapshot`, so a later write of `derived-odm-202603261402-002`, such as the
+      boundary coverage update of December 8, would list it again. Its dataset record still
+      says `published`. [Removal](../tmp/tasks/map/stac-unlist-1402-1220/README.md)
 
 ## Sensor charts and map overlays
 
