@@ -100,6 +100,13 @@ spec:
               value: "false"
             - name: DJANGO_DB
               value: default
+            # SSRF protection stays on. The app's default banned networks include 10.0.0.0/8,
+            # which holds the S3 gateway, so this list repeats them with only the gateway's
+            # pinned ClusterIP left out. tests/vision/test_label_studio_manifest.py checks it.
+            - name: USE_DEFAULT_BANNED_SUBNETS
+              value: "false"
+            - name: USER_ADDITIONAL_BANNED_SUBNETS
+              value: 0.0.0.0/8,10.0.0.0/10,10.64.0.0/11,10.96.0.0/13,10.104.0.0/16,10.105.0.0/17,10.105.128.0/20,10.105.144.0/21,10.105.152.0/23,10.105.154.0/24,10.105.155.0/25,10.105.155.128/28,10.105.155.144/29,10.105.155.152/30,10.105.155.157/32,10.105.155.158/31,10.105.155.160/27,10.105.155.192/26,10.105.156.0/22,10.105.160.0/19,10.105.192.0/18,10.106.0.0/15,10.108.0.0/14,10.112.0.0/12,10.128.0.0/9,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,192.0.0.0/24,192.0.2.0/24,192.88.99.0/24,192.168.0.0/16,198.18.0.0/15,198.51.100.0/24,203.0.113.0/24,224.0.0.0/4,233.252.0.0/24,240.0.0.0/4,255.255.255.255/32,::/128,::1/128,::ffff:0:0/96,::ffff:0:0:0/96,64:ff9b::/96,64:ff9b:1::/48,100::/64,2001:0000::/32,2001:20::/28,2001:db8::/32,2002::/16,fc00::/7,fe80::/10,ff00::/8
             - name: POSTGRE_HOST
               valueFrom:
                 secretKeyRef:
@@ -243,3 +250,182 @@ spec:
                 name: label-studio
                 port:
                   name: http
+---
+# Read-only S3 gateway for Label Studio source storage. Label Studio saves the key of each
+# source storage in its database, so it gets only this gateway's key, from Secret
+# label-studio-s3-gateway (keys access_key_id, secret_access_key). We create that Secret in
+# the cluster with random values and never save them. The gateway reads S3 with s3-credentials,
+# shows each root in UPSTREAMS as one bucket, and --read-only refuses every write.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: label-studio-s3-gateway
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: label-studio
+    app.kubernetes.io/component: s3-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: label-studio
+      app.kubernetes.io/component: s3-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: label-studio
+        app.kubernetes.io/component: s3-gateway
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values: # node-exclusions: core-services
+                      - bak-hpc2.csub.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - fiona8-1.calit2.uci.edu
+                      - ry-gpu-08.sdsc.optiputer.net
+                      - prp-gpu-2.t2.ucsd.edu
+                      - k8s-chase-ci-07.calit2.optiputer.net
+                      - k8s-haosu-09.sdsc.optiputer.net
+                      - suncave-14
+                      - k8s-haosu-06.sdsc.optiputer.net
+                      - ry-gpu-06.sdsc.optiputer.net
+                      - service-01.nrp.mghpcc.org
+      containers:
+        - name: rclone
+          image: rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
+          # Kubernetes expands $(VAR) here. An env value would not work, because rclone
+          # splits a list flag from the environment at the comma inside the key pair.
+          args:
+            - serve
+            - s3
+            - "gw:"
+            - --addr=:8080
+            - --read-only
+            - --auth-key=$(GATEWAY_ACCESS_KEY_ID),$(GATEWAY_SECRET_ACCESS_KEY)
+            - --etag-hash=
+            - --use-server-modtime
+            - --buffer-size=4M
+          ports:
+            - name: s3
+              containerPort: 8080
+          env:
+            - name: HOME
+              value: /tmp
+            - name: RCLONE_CONFIG_S_TYPE
+              value: s3
+            - name: RCLONE_CONFIG_S_PROVIDER
+              value: Ceph
+            - name: RCLONE_CONFIG_S_ENDPOINT
+              value: https://s3-west.nrp-nautilus.io
+            - name: RCLONE_CONFIG_S_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: RCLONE_CONFIG_S_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+            # The only roots Label Studio can read: bucket "sorted" and bucket "seed".
+            - name: RCLONE_CONFIG_GW_TYPE
+              value: combine
+            - name: RCLONE_CONFIG_GW_UPSTREAMS
+              value: sorted=s:ihv-cenic/IHV/SORTED seed=s:ihv-cenic/_cvat/seed
+            - name: GATEWAY_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: label-studio-s3-gateway
+                  key: access_key_id
+            - name: GATEWAY_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: label-studio-s3-gateway
+                  key: secret_access_key
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 300Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            tcpSocket:
+              port: s3
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: s3
+            periodSeconds: 30
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: label-studio-s3-gateway
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: label-studio
+    app.kubernetes.io/component: s3-gateway
+spec:
+  # Pinned, because the app's SSRF list allows only this address. It is the first one assigned.
+  clusterIP: 10.105.155.156
+  selector:
+    app.kubernetes.io/name: label-studio
+    app.kubernetes.io/component: s3-gateway
+  ports:
+    - name: s3
+      port: 8080
+      targetPort: s3
+---
+# Only the Label Studio web Pod may reach the gateway.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: label-studio-s3-gateway
+  namespace: ihv-cenic
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: label-studio
+      app.kubernetes.io/component: s3-gateway
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: label-studio
+              app.kubernetes.io/component: web
+      ports:
+        - protocol: TCP
+          port: 8080

@@ -204,9 +204,13 @@ done.
         <https://labelstudio-ihv-cenic.nrp-nautilus.io>. Open sign-up is off. A drill cluster
         restored the WAL archive with the same rows on December 20.
         [Pilot record](../tmp/tasks/yolo/label-studio-pilot-1220/README.md)
-  - [ ] Connect the required S3 source paths with read-only access. Our only S3 key can write,
+  - [x] Connect the required S3 source paths with read-only access. Our only S3 key can write,
         and Label Studio stores the key of a source storage in its database. Put a read-only
         gateway in the namespace in front of S3, and give Label Studio only the gateway key.
+        `rclone serve s3 --read-only` shows only `IHV/SORTED` and `_cvat/seed`, and only the
+        Label Studio Pod reaches it. Project 1 resolves `s3://` task URIs through it. Import
+        task lists, and do not sync its storages.
+        [Gateway](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#read-only-s3-gateway)
   - [WAIT] Delete the restore drill cluster `label-studio-postgres-drill-1220`. It is
     hibernated, and its deletion also deletes its 2 GiB claim. Wait: our approval of that
     deletion.

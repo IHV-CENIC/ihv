@@ -86,6 +86,7 @@ rules:
       - ihv-alert-audit
       - ihv-purpleair-sync
       - label-studio
+      - label-studio-s3-gateway
       - map-better-auth
       - map-dagster-daemon
       - map-dagster-webserver

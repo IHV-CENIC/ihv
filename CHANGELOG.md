@@ -7,6 +7,11 @@
   database with WAL archiving to East S3 and a daily base backup. A drill cluster restored the
   archive with the same rows. Open sign-up is off, and the admin password is only in a Secret.
   [Pilot record](tmp/tasks/yolo/label-studio-pilot-1220/README.md)
+- Label Studio reads S3 only through a read-only gateway in our namespace, so it never holds
+  our writable S3 key. The gateway shows only `IHV/SORTED` and `_cvat/seed`, refuses writes and
+  deletes, and admits only the Label Studio Pod. Label Studio SSRF protection stays on, with
+  only the gateway address taken out of its banned networks. A test checks that list.
+  [Gateway](tmp/tasks/yolo/label-studio-pilot-1220/README.md#read-only-s3-gateway)
 - Each of the two June 26 forward videos that exist only as 1 GiB partial upload chunks now has
   a playable 139.8 s clip beside its chunk, named `<chunk>.carved.mp4`. `untrunc` recovered one
   frame, because it does not know the DJI `djmd` track. A structural carve skips the protobuf
