@@ -10,7 +10,7 @@ source "$script_dir/colmap_output_helpers.sh"
 # shellcheck source=colmap_reconstruction_helpers.sh
 source "$script_dir/colmap_reconstruction_helpers.sh"
 
-phase="${1:?Specify features, matches, or mapping}"
+phase="${1:?Specify features, matches, mapping, or a ground-patch phase}"
 require COLMAP_INPUT
 require COLMAP_PREPARED_ID
 require COLMAP_REQUEST_ID
@@ -153,6 +153,18 @@ mapping)
 	mv --no-clobber --no-target-directory "$published" "$root/model"
 	[[ ! -d "$published" ]] || die "A COLMAP model was already published"
 	sync "$root"
+	;;
+guided | triangulate | admit | screen)
+	# The runner publishes each phase under the patch root and resumes a published one.
+	# Its exit status reaches the owner: 3 marks a hold. The log stays with the patch.
+	require COLMAP_MAPPING_ROOT
+	require COLMAP_PATCH_ROOT
+	require COLMAP_PATCH_SPEC
+	spec="$WORK_DIR/patch-spec.json"
+	printf '%s\n' "$COLMAP_PATCH_SPEC" >"$spec"
+	python3 -m ingestion.workflows.splat_ground_phases "$phase" --base "$COLMAP_MAPPING_ROOT" \
+		--root "$COLMAP_PATCH_ROOT" --prepared "$COLMAP_INPUT" --spec "$spec" \
+		--threads "$COLMAP_PHASE_THREADS" 2>&1 | tee "$COLMAP_PHASE_OUTPUT/phase.log"
 	;;
 *)
 	die "Unknown COLMAP phase: $phase"

@@ -192,9 +192,8 @@ def map_splat_02_reconstruction(context, map_splat_01_discovery: dict[str, Any])
         receipt_root = join_artifact_uri(root, context.run.run_id, "colmap")
 
         def record(receipt):
-            suffix = (
-                "" if receipt["status"] in {"complete", "failed"} else f".{receipt['status']}"
-            )
+            terminal = {"complete", "failed", "held"}
+            suffix = "" if receipt["status"] in terminal else f".{receipt['status']}"
             path = join_artifact_uri(
                 receipt_root, f"{receipt['stage']}-{receipt['attempt']}{suffix}.json"
             )
@@ -219,6 +218,14 @@ def map_splat_02_reconstruction(context, map_splat_01_discovery: dict[str, Any])
             "phase_receipts": str(receipt_root),
         }
         report["execution_status"] = "colmap_registration_screened"
+        if patch := result.get("ground_patch"):
+            # A held patch keeps its work under its root. The run ends without a failure.
+            report["execution_status"] = f"colmap_ground_patch_{patch['status']}"
+            if patch["status"] == "held":
+                context.log.warning(
+                    f"Ground patch {patch['patch_id']} held at {patch['phase']}. "
+                    f"Its work is under {patch['root']}"
+                )
     bind_route_intervals(
         report, read_sidecar=_sidecar_reader(), load_sensors=lambda: _route_sensors(context)
     )

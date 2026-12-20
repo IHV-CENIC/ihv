@@ -487,6 +487,22 @@ checkpoints and diagnostics on the workspace claim. Mapping runs the camera regi
 before it exposes an accepted model. GPS and geometry qualification still precede training.
 Incoming capture sensors continue to produce plans until prepared inputs are wired in.
 
+A plan can also give a `ground_patch` spec for an i360 capture. The spec has
+`holdout_directions`, and the optional `guided_directions`, `guided_policy`,
+`admission_policy`, `audit_policy` and `name_pattern`. Dagster checks the spec before it starts
+a Job. After mapping, CPU Jobs run the `guided`, `triangulate`, `admit` and `screen` phases of
+`ingestion/workflows/splat_ground_phases.py`. Each phase writes under
+`colmap-checkpoints/<capture identity>/patches/<patch ID>`. The patch ID comes from the spec,
+so a changed spec reuses the mapping and runs the four phases again. The phases read the split
+and capture of each view from its image name. Prepare the i360 input with `--eval-every` and
+`--eval-offset`, or the `guided` phase fails before it matches.
+
+The phase runner exits with status 3 when a phase holds. Dagster then records a `held` receipt,
+ends the chain without a failure, and sets the report status to `colmap_ground_patch_held`. The
+held work stays in `<phase>-held-<UTC time>` under the patch root. The Job keeps the hold as
+its failure reason after the cluster deletes the Pod, so a later run reads the same hold. A
+patch that passes the screen gives `colmap_ground_patch_admitted`.
+
 Override COLMAP preset config without rebuilding the image
 
 If we want to tune `splat/configs/colmap.yaml` (e.g., thread counts) without rebuilding

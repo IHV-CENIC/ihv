@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import time
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, NamedTuple
 from urllib.error import URLError
 
 from ingestion.kubernetes.kubernetes_job_identity import (
@@ -29,10 +30,29 @@ from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
 from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServiceAccountClient
 
 _PHASES = ("features", "matches", "mapping")
+# The phases of a ground patch on the accepted model, all on CPU.
+_GROUND_PHASES = ("guided", "triangulate", "admit", "screen")
 _DEFAULTS = {
     "features": (8, "32Gi", 7200, "features.db"),
     "matches": (4, "24Gi", 5400, "matched.db"),
     "mapping": (8, "48Gi", 28800, "model"),
+    # With 8 CPUs on B North the ground phases took 216, 97, 19 and 3 s on December 17.
+    # The runner stops a triangulation after 3600 s.
+    "guided": (8, "16Gi", 3600, "guided"),
+    "triangulate": (8, "16Gi", 5400, "triangulate"),
+    "admit": (4, "16Gi", 3600, "admit"),
+    "screen": (2, "8Gi", 1800, "screen"),
+}
+# splat_ground_phases.HOLD_EXIT_CODE. We do not import the runner and its NumPy stages here.
+_GROUND_HOLD_EXIT = 3
+# The keys of a patch spec that the runner reads, with their JSON types.
+_GROUND_SPEC_TYPES = {
+    "guided_directions": list,
+    "holdout_directions": list,
+    "guided_policy": dict,
+    "admission_policy": dict,
+    "audit_policy": dict,
+    "name_pattern": str,
 }
 _INTERRUPTED = {"Evicted", "NodeLost", "Shutdown", "Preempted", "UnexpectedAdmissionError"}
 # Job-level reason for an attempt deleted because its GPU sat idle before any container ran.
@@ -40,6 +60,31 @@ _GPU_STARTUP_RELEASE = "GPUStartupIdle"
 _GPU_CHECK_SECONDS = 30
 # Default queue allowance. Each phase deadline bounds only its run, from the Pod's start.
 _SCHEDULING_WAIT_SECONDS = 1800
+
+
+class _GroundPatch(NamedTuple):
+    """One patch spec under a capture identity, and the root of its phase folders."""
+
+    patch_id: str
+    root: str
+    spec: Mapping[str, Any]
+
+
+def _check_ground_patch(spec: Any) -> None:
+    """Reject a patch spec that the phase runner cannot read, before any Job starts."""
+    if not isinstance(spec, dict):
+        raise ValueError("ground_patch must be a JSON object")
+    unknown = sorted(set(spec) - set(_GROUND_SPEC_TYPES))
+    if unknown:
+        raise ValueError(f"ground_patch has unknown keys: {unknown}")
+    if not spec.get("holdout_directions"):
+        raise ValueError("ground_patch must name its holdout_directions")
+    for key, kind in _GROUND_SPEC_TYPES.items():
+        if key in spec and not isinstance(spec[key], kind):
+            raise ValueError(f"ground_patch {key} must be a JSON {kind.__name__}")
+    for key in ("guided_directions", "holdout_directions"):
+        if not all(isinstance(name, str) and name for name in spec.get(key, [])):
+            raise ValueError(f"ground_patch {key} must list direction names")
 
 
 def _check_plan(plan: Mapping[str, Any]) -> None:
@@ -60,6 +105,8 @@ def _check_plan(plan: Mapping[str, Any]) -> None:
         raise ValueError("Supply a pool with the pinned match image already warmed")
     if not plan["request_id"] or not plan["preset"] or not plan["workspace_claim"]:
         raise ValueError("Supply a request ID, COLMAP preset, and workspace claim")
+    if "ground_patch" in plan:
+        _check_ground_patch(plan["ground_patch"])
 
 
 def _job(
@@ -69,8 +116,12 @@ def _job(
     stage: str,
     attempt: int,
     previous: str,
+    patch: _GroundPatch | None = None,
 ) -> tuple[dict[str, Any], str]:
-    """Assemble the native phase command with a deterministic attempt name and output path."""
+    """Assemble the native phase command with a deterministic attempt name and output path.
+
+    A ground-patch phase reads the capture's mapping root and writes under the patch root.
+    """
     cpu, memory, deadline, artifact = _DEFAULTS[stage]
     overrides = plan.get("resources", {}).get(stage, {})
     cpu = int(overrides.get("cpu", cpu))
@@ -81,10 +132,15 @@ def _job(
     if cpu < 1 or deadline < 1:
         raise ValueError(f"{stage} requires positive CPU and deadline values")
     gpu = stage == "matches"
+    checkpoints = f"/workspace/colmap-checkpoints/{identity}"
+    contract, logs, output = f"{identity}:{stage}:{attempt}", checkpoints, checkpoints
+    if patch is not None:
+        contract = f"{identity}:{patch.patch_id}:{stage}:{attempt}"
+        logs, output = f"{patch.root}/logs", patch.root
     name = bounded_kubernetes_job_name(
-        f"splat-{stage}", plan["request_id"], hash_value=f"{identity}:{stage}:{attempt}"
+        f"splat-{stage}", plan["request_id"], hash_value=contract
     )
-    directory = f"/workspace/colmap-checkpoints/{identity}/{stage}-{attempt}"
+    directory = f"{logs}/{stage}-{attempt}"
     env = {
         "WORK_DIR": "/scratch",
         "COLMAP_PRESET": plan["preset"],
@@ -103,6 +159,10 @@ def _job(
     }
     if not gpu:
         env["NVIDIA_VISIBLE_DEVICES"] = "void"
+    if patch is not None:
+        env["COLMAP_MAPPING_ROOT"] = checkpoints
+        env["COLMAP_PATCH_ROOT"] = patch.root
+        env["COLMAP_PATCH_SPEC"] = json.dumps(patch.spec, sort_keys=True)
     container = {
         "name": "colmap",
         "image": plan["image"],
@@ -141,7 +201,21 @@ def _job(
         },
     )
     metadata = job["metadata"]
-    metadata["annotations"] = {"ihv.cenic/colmap-contract": f"{identity}:{stage}:{attempt}"}
+    metadata["annotations"] = {"ihv.cenic/colmap-contract": contract}
+    if patch is not None:
+        # The Job keeps the hold as its failure reason after the cluster deletes the Pod.
+        job["spec"]["podFailurePolicy"] = {
+            "rules": [
+                {
+                    "action": "FailJob",
+                    "onExitCodes": {
+                        "containerName": "colmap",
+                        "operator": "In",
+                        "values": [_GROUND_HOLD_EXIT],
+                    },
+                }
+            ]
+        }
     pod = job["spec"]["template"]["spec"]
     pod["imagePullSecrets"] = [{"name": plan.get("image_pull_secret", "gitlab-registry-push")}]
     pod["automountServiceAccountToken"] = False
@@ -151,7 +225,7 @@ def _job(
         gpu_process="video-splat-gpu",
         phase="colmap",
         eligible_nodes=plan["gpu_nodes"] if gpu else plan.get("cpu_nodes"),
-    ), f"/workspace/colmap-checkpoints/{identity}/{artifact}"
+    ), f"{output}/{artifact}"
 
 
 def _request(client: KubernetesServiceAccountClient, path: str, **kwargs: Any) -> Any:
@@ -409,12 +483,30 @@ def _failed_pods(
     return result
 
 
+def _held(condition: Mapping[str, Any], pods: list[dict[str, Any]]) -> bool:
+    """Return whether a ground-patch Job ended on the phase runner's hold status.
+
+    The hold is the only rule of the Job's Pod failure policy. The Pod's exit code also shows
+    it while the Pod exists.
+    """
+    return condition.get("reason") == "PodFailurePolicy" or any(
+        container["state"].get("terminated", {}).get("exitCode") == _GROUND_HOLD_EXIT
+        for pod in pods
+        for container in pod["containers"]
+    )
+
+
 def run_colmap_phases(
     plan: Mapping[str, Any],
     client: KubernetesServiceAccountClient,
     record: Callable[[dict[str, Any]], None],
 ) -> dict[str, Any]:
-    """Advance the prepared capture and retry a transient worker interruption once."""
+    """Advance the prepared capture and retry a transient worker interruption once.
+
+    With a ``ground_patch`` spec, the guided, triangulate, admit and screen phases follow
+    mapping. The spec gives the patch its own identity under the capture, so a changed spec
+    reuses the mapping. A phase that holds ends the chain with a ``held`` patch, not an error.
+    """
     _check_plan(plan)
     namespace = os.environ.get("MAP_SPLAT_JOB_NAMESPACE", "ihv-cenic")
     # Placement and budgets can change without invalidating an accepted computation.
@@ -438,16 +530,29 @@ def run_colmap_phases(
             },
         }
     )[:32]
-    previous = ""
-    for stage in _PHASES:
+    patch: _GroundPatch | None = None
+    if "ground_patch" in plan:
+        patch_id = content_id(
+            {"version": 1, "capture_identity": identity, "spec": plan["ground_patch"]}
+        )[:16]
+        root = f"/workspace/colmap-checkpoints/{identity}/patches/{patch_id}"
+        patch = _GroundPatch(patch_id, root, plan["ground_patch"])
+    stages: list[tuple[str, _GroundPatch | None]] = [(stage, None) for stage in _PHASES]
+    stages += [(stage, patch) for stage in _GROUND_PHASES if patch is not None]
+    previous = mapping = ""
+    for stage, stage_patch in stages:
         for attempt in (1, 2):
             receipt: dict[str, Any] = {
                 "stage": stage,
                 "attempt": attempt,
                 "namespace": namespace,
             }
+            if stage_patch is not None:
+                receipt["patch_id"] = stage_patch.patch_id
             try:
-                job, output = _job(plan, namespace, identity, stage, attempt, previous)
+                job, output = _job(
+                    plan, namespace, identity, stage, attempt, previous, stage_patch
+                )
             except (OSError, ValueError) as error:
                 record({**receipt, "status": "placement_failed", "reason": str(error)})
                 raise
@@ -471,10 +576,28 @@ def run_colmap_phases(
             except (KubernetesApiError, URLError, TimeoutError) as error:
                 record({**receipt, "status": "failed", "diagnostic_error": str(error)})
                 raise
+            if stage_patch is not None and _held(condition, pods):
+                record({**receipt, "status": "held", "pods": pods})
+                held = {**_patch_summary(stage_patch, "held"), "phase": stage}
+                return {
+                    "capture_identity": identity,
+                    "mapping_path": mapping,
+                    "ground_patch": held,
+                }
             retryable = receipt["reason"] == _GPU_STARTUP_RELEASE or any(
                 pod["reason"] in _INTERRUPTED for pod in pods
             )
             record({**receipt, "status": "failed", "pods": pods, "retryable": retryable})
             if not retryable or attempt == 2:
                 raise RuntimeError(f"COLMAP {stage} failed in {name}: {receipt['reason']}")
-    return {"capture_identity": identity, "mapping_path": previous}
+        if stage == "mapping":
+            mapping = previous
+    result: dict[str, Any] = {"capture_identity": identity, "mapping_path": mapping}
+    if patch is not None:
+        result["ground_patch"] = _patch_summary(patch, "admitted")
+    return result
+
+
+def _patch_summary(patch: _GroundPatch, status: str) -> dict[str, Any]:
+    """Name the patch and its root for the Dagster report."""
+    return {"patch_id": patch.patch_id, "root": patch.root, "status": status}

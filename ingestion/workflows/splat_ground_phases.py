@@ -40,6 +40,8 @@ from ingestion.workflows.splat_holdout_audit import (
 
 PHASES = ("guided", "triangulate", "admit", "screen")
 TRIANGULATION_TIMEOUT_SECONDS = 3600
+# The exit status of a hold. The Dagster owner ends the chain on it without a failure.
+HOLD_EXIT_CODE = 3
 
 
 class PhaseHold(RuntimeError):
@@ -54,7 +56,24 @@ def accepted_model(base: Path) -> Path:
     return base / "raw-models" / accepted[0]
 
 
-def _guided(base: Path, root: Path, work: Path, spec: Mapping[str, Any], threads: int) -> dict:
+def _check_held_out_views(expected: Path, spec: Mapping[str, Any]) -> None:
+    """Reject prepared views that hold out no capture in a held-out direction of the spec.
+
+    The admission and the screen read each split and capture from the image name. The i360
+    preparation writes them with ``--eval-every`` and ``--eval-offset``.
+    """
+    names = [row["name"] for row in json.loads(expected.read_text())]
+    roles = view_roles_from_names(names, spec.get("name_pattern", DEFAULT_NAME_PATTERN))
+    held_out = {role.direction for role in roles.values() if role.split == "eval"}
+    missing = sorted(set(spec["holdout_directions"]) - held_out)
+    if missing:
+        raise ValueError(f"the prepared views hold out no capture in {missing}")
+
+
+def _guided(
+    base: Path, work: Path, expected: Path, spec: Mapping[str, Any], threads: int
+) -> dict:
+    _check_held_out_views(expected, spec)
     database = work / "guided.db"
     directions = list(spec.get("guided_directions", []))
     if not directions:
@@ -209,7 +228,7 @@ def run_phase(
     expected = prepared / "expected-images.json"
     work = Path(tempfile.mkdtemp(prefix=f".{phase}-", dir=root))
     steps: dict[str, Callable[[], dict]] = {
-        "guided": lambda: _guided(base, root, work, spec, threads),
+        "guided": lambda: _guided(base, work, expected, spec, threads),
         "triangulate": lambda: _triangulate(
             base, root, work, prepared / "images", threads, colmap
         ),
@@ -235,7 +254,7 @@ def run_phase(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run one phase. Exit 1 on a hold, so the Job fails without a retry."""
+    """Run one phase. Exit ``HOLD_EXIT_CODE`` on a hold, so the Job fails without a retry."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("phase", choices=PHASES)
     parser.add_argument("--base", type=Path, required=True, help="COLMAP mapping root")
@@ -257,7 +276,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     except PhaseHold as hold:
         print("GROUND_PHASE_HELD", json.dumps({"phase": args.phase, "reason": str(hold)}))
-        return 1
+        return HOLD_EXIT_CODE
     print("GROUND_PHASE", json.dumps({"phase": args.phase, "status": result["status"]}))
     return 0
 

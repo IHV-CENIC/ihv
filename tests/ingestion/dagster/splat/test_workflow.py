@@ -224,6 +224,63 @@ def test_dagster_colmap_failure_leaves_phase_receipts(tmp_path, monkeypatch):
     assert observation["reason"] == "API unavailable"
 
 
+def test_dagster_held_ground_patch_ends_the_run_without_a_failure(tmp_path, monkeypatch):
+    """A ground patch that holds keeps its receipt, and the report names the hold."""
+    from ingestion.workflows.splat_capture_planning import build_splat_capture_plan
+    from ingestion.workflows.splat_workflow import build_splat_reconstruction_requests
+
+    from ingestion.dagster.splat import assets
+
+    inventory = report(video_set())
+    input_path = tmp_path / "input.json"
+    input_path.write_text(json.dumps(inventory))
+    requests = build_splat_reconstruction_requests(build_splat_capture_plan([inventory]))
+    request_id = requests["requests"][0]["request_id"]
+    execution = tmp_path / "execution.json"
+    execution.write_text(json.dumps({"request_id": request_id, "workspace_claim": "claim"}))
+    monkeypatch.setattr(assets.KubernetesServiceAccountClient, "from_environment", object)
+    patch = {"patch_id": "p1", "root": "/workspace/patches/p1", "status": "held"}
+
+    def hold(prepared, client, record):
+        record(
+            {"stage": "admit", "attempt": 1, "status": "held", "reason": "PodFailurePolicy"}
+        )
+        return {
+            "capture_identity": "capture",
+            "mapping_path": "/workspace/model",
+            "ground_patch": {**patch, "phase": "admit"},
+        }
+
+    monkeypatch.setattr(assets, "run_colmap_phases", hold)
+    result = (
+        load_definitions()
+        .resolve_job_def("map_splat_workflow_job")
+        .execute_in_process(
+            run_config={
+                "ops": {
+                    "map_splat_01_discovery": {"config": {"report_paths": [str(input_path)]}},
+                    "map_splat_02_reconstruction": {
+                        "config": {
+                            "drone_flight_registry_path": "",
+                            "prepared_colmap_plan_path": str(execution),
+                        }
+                    },
+                    **_empty_registry(tmp_path),
+                }
+            },
+            tags={"splat/output-root": str(tmp_path / "out")},
+        )
+    )
+    assert result.success
+    output = result.output_for_node("map_splat_02_reconstruction")
+    reconstruction = json.loads(Path(output["output_path"]).read_text())
+    assert reconstruction["execution_status"] == "colmap_ground_patch_held"
+    [request] = [row for row in reconstruction["requests"] if row["request_id"] == request_id]
+    assert request["colmap"]["ground_patch"] == {**patch, "phase": "admit"}
+    receipts = tmp_path / "out" / result.run_id / "colmap"
+    assert json.loads((receipts / "admit-1.json").read_text())["status"] == "held"
+
+
 def _serve_routes(monkeypatch, sidecars):
     """Serve an H4 sensor reference and the given S3 sidecars, and return the S3 reads."""
     from types import SimpleNamespace

@@ -87,7 +87,7 @@ done.
   spec, gets its counts from its inputs, and writes a status file for the next stage. A `tmp/`
   Job only qualifies a stage on one set.
   [Stage plan](../tmp/tasks/splat/ground-patch-stages-1214/README.md) Wait: our review of the
-  sky arms in its WAIT subtasks.
+  sky arms in its WAIT subtasks, and the Dagster qualification.
   - [x] Held-out audit and directional gate in `ingestion/workflows/splat_holdout_audit.py`. On
         the persisted B North guided model it gives the same gate and held-out rows as the
         December 14 screen.
@@ -112,12 +112,19 @@ done.
         and the deletion runs on the model without its rig. The next `colmap-runner` build
         carries the fixes.
         [Qualification](../tmp/tasks/splat/ground-phase-runner-qualify-1217/README.md)
-  - [ ] Add the four phases to the Dagster COLMAP phase chain when the plan has a patch spec.
+  - [x] Add the four phases to the Dagster COLMAP phase chain when the plan has a patch spec.
         Dispatch them from `run_colmap_phase.sh`. Pass the held-out rule of the patch spec to
-        the projection, so the screen reads each split and capture from the image name. On
-        December 15 we put visual quality first. On December 20 we resumed this work.
+        the projection, so the screen reads each split and capture from the image name. Done
+        December 20. A plan with a `ground_patch` spec runs the four phases on CPU under a
+        patch identity. The runner exits with status 3 on a hold, and Dagster ends the chain
+        with a `held` receipt and no failure. Dagster does not run the i360 preparation yet, so
+        the `guided` phase fails at once when the prepared names hold out no capture in a
+        held-out direction. [Usage](README.md#run-a-prepared-colmap-capture-with-dagster)
         [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
-        [Parked patch](../tmp/tasks/splat/ground-patch-stages-1214/dagster-wiring-parked/README.md)
+  - [WAIT] Qualify the Dagster ground-patch chain on one i360 capture set other than B North,
+    from a prepared plan with a `ground_patch` spec and the new `colmap-runner` digest. Wait:
+    the next coordinated Dagster image rollout, and our approval of a `map_splat_workflow_job`
+    run.
   - [x] A yaw and pitch for each face in `splat_video_projection`, with a matching rig, and
         `--yaws` and `--pitches` in the i360 preparation CLI. A plan with the default faces
         keeps its binding, so earlier batches still resume.

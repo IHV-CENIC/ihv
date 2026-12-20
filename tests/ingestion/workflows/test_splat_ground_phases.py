@@ -76,6 +76,17 @@ def test_guided_without_directions_copies_matches_and_reruns_as_published(tmp_pa
     assert run("guided", base, root, prepared) == first
 
 
+def test_guided_rejects_views_without_a_held_out_capture_in_a_held_out_direction(tmp_path):
+    """Fail before matching when the prepared names hold out nothing in a spec direction."""
+    base, root, prepared = write_base(tmp_path)
+    spec = {**SPEC, "holdout_directions": ["view-00", "view-01"]}
+    with pytest.raises(ValueError, match=r"hold out no capture in \['view-01'\]"):
+        run("guided", base, root, prepared, spec)
+    assert not (root / "guided").exists()
+    (failed,) = root.glob("guided-failed-*")
+    assert "view-01" in json.loads((failed / "status.json").read_text())["reason"]
+
+
 def test_guided_directions_reach_the_matching_stage(tmp_path, monkeypatch):
     """Pass the directions, policy and threads of the spec to the guided matching stage."""
     base, root, prepared = write_base(tmp_path)
@@ -192,7 +203,7 @@ def test_admission_hold_and_screen_gate_reach_the_cli(tmp_path, monkeypatch):
     spec = tmp_path / "spec.json"
     spec.write_text(json.dumps(SPEC))
     arguments = ["--base", str(base), "--root", str(root), "--prepared", str(prepared)]
-    assert phases.main(["admit", *arguments, "--spec", str(spec)]) == 1
+    assert phases.main(["admit", *arguments, "--spec", str(spec)]) == phases.HOLD_EXIT_CODE
     (held,) = root.glob("admit-held-*")
     assert "too few captures" in json.loads((held / "status.json").read_text())["reason"]
 

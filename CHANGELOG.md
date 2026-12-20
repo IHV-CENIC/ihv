@@ -2,6 +2,14 @@
 
 ## 2026-12-20
 
+- The Dagster COLMAP chain runs the i360 ground-patch phases `guided`, `triangulate`, `admit`
+  and `screen` on CPU when a prepared plan has a `ground_patch` spec. `run_colmap_phase.sh`
+  dispatches them to the phase runner, which now exits with status 3 on a hold. A hold ends the
+  chain with a `held` receipt and no Dagster failure. A Pod failure policy keeps the hold on
+  the Job after the cluster deletes the Pod. The `guided` phase fails at once when the prepared
+  names hold out no capture in a held-out direction of the spec. This push builds
+  `colmap-runner`, and the Dagster rollout waits for the next coordinated one.
+  [Usage](splat/README.md#run-a-prepared-colmap-capture-with-dagster)
 - Each test runs without the variables of a GitLab CI job. The first check pipeline failed 2 of
   9204 main tests. GitLab sets `CI_PROJECT_ID` and `CI_JOB_ID`, so two publish tests took the
   native build path that they did not fake. An autouse fixture in `tests/conftest.py` now

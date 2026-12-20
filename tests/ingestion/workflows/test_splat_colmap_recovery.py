@@ -1,6 +1,7 @@
 """Verify split COLMAP stage recovery through the Kubernetes handoff."""
 
 from datetime import datetime, timedelta, timezone
+import json
 
 import pytest
 
@@ -456,3 +457,174 @@ def test_colmap_phase_deadlines_keep_the_queue_wait_out_of_the_run():
     }
     assert deadlines["features"] == (720, 600)
     assert deadlines["mapping"] == (28800 + 1800, 28800)
+
+
+SPEC = {"guided_directions": ["view-02"], "holdout_directions": ["view-01", "view-02"]}
+
+
+class PatchCluster(FakeCluster):
+    """Complete every Job except an optional held ground-patch phase."""
+
+    def __init__(self, *, hold: str = "") -> None:
+        super().__init__()
+        self.failed_matching = True
+        self.hold = hold
+
+    def request(self, path, *, method="GET", payload=None, query=None, **kwargs):
+        if method == "POST":
+            document = super().request(path, method=method, payload=payload, **kwargs)
+            if payload["metadata"]["labels"]["ihv.cenic/stage"] == self.hold:
+                document["status"]["conditions"] = [
+                    {"type": "Failed", "status": "True", "reason": "BackoffLimitExceeded"}
+                ]
+            return document
+        if path.endswith("/pods"):
+            terminated = {"exitCode": recovery._GROUND_HOLD_EXIT, "reason": "Error"}
+            owner = query["labelSelector"].split("=")[1]
+            return {
+                "items": [
+                    {
+                        "metadata": {"name": "worker", "ownerReferences": [{"uid": owner}]},
+                        "status": {
+                            "reason": None,
+                            "containerStatuses": [
+                                {"name": "colmap", "state": {"terminated": terminated}}
+                            ],
+                        },
+                    }
+                ]
+            }
+        return super().request(path, method=method, payload=payload, query=query, **kwargs)
+
+
+def _env(job: dict) -> dict:
+    return {item["name"]: item["value"] for item in pod_spec_of(job)["containers"][0]["env"]}
+
+
+def test_colmap_runs_the_ground_patch_phases_after_mapping():
+    """Run guided, triangulate, admit and screen on CPU when the plan has a patch spec."""
+    cluster = PatchCluster()
+    receipts = []
+    result = recovery.run_colmap_phases(
+        {**plan(), "ground_patch": SPEC}, cluster, receipts.append
+    )
+    stages = [stage for stage, _ in cluster.launched]
+    assert stages == [
+        "features",
+        "matches",
+        "mapping",
+        "guided",
+        "triangulate",
+        "admit",
+        "screen",
+    ]
+    identity = result["capture_identity"]
+    patch = result["ground_patch"]
+    root = f"/workspace/colmap-checkpoints/{identity}/patches/{patch['patch_id']}"
+    assert patch == {"patch_id": patch["patch_id"], "root": root, "status": "admitted"}
+    assert result["mapping_path"] == f"/workspace/colmap-checkpoints/{identity}/model"
+    for stage, job in cluster.launched[3:]:
+        env = _env(job)
+        assert json.loads(env["COLMAP_PATCH_SPEC"]) == SPEC
+        assert env["COLMAP_PATCH_ROOT"] == root
+        assert env["COLMAP_MAPPING_ROOT"] == f"/workspace/colmap-checkpoints/{identity}"
+        assert env["COLMAP_PHASE_OUTPUT"] == f"{root}/logs/{stage}-1"
+        assert "nvidia.com/gpu" not in pod_spec_of(job)["containers"][0]["resources"]["limits"]
+    assert receipts[-1]["output"] == f"{root}/screen"
+    recovery.run_colmap_phases({**plan(), "ground_patch": SPEC}, cluster, receipts.append)
+    assert len(cluster.launched) == 7
+
+
+def test_colmap_patch_hold_ends_the_chain_without_a_failure():
+    """Return a held patch, with its phase, when the runner exits with the hold status."""
+    cluster = PatchCluster(hold="admit")
+    receipts = []
+    result = recovery.run_colmap_phases(
+        {**plan(), "ground_patch": SPEC}, cluster, receipts.append
+    )
+    assert [stage for stage, _ in cluster.launched][3:] == ["guided", "triangulate", "admit"]
+    assert result["ground_patch"]["status"] == "held"
+    assert result["ground_patch"]["phase"] == "admit"
+    assert receipts[-1]["status"] == "held"
+    assert receipts[-1]["pods"][0]["containers"][0]["log_tail"]
+
+
+def test_colmap_hold_status_applies_only_to_ground_patch_phases():
+    """A mapping Job that exits with the hold status is still a failure."""
+    cluster = PatchCluster(hold="mapping")
+    with pytest.raises(RuntimeError, match="mapping"):
+        recovery.run_colmap_phases({**plan(), "ground_patch": SPEC}, cluster, lambda r: None)
+
+
+def test_colmap_patch_spec_changes_only_the_patch_identity():
+    """Reuse the mapping Jobs for a second patch spec, and give its phases a new root."""
+    cluster = PatchCluster()
+    first = recovery.run_colmap_phases(
+        {**plan(), "ground_patch": SPEC}, cluster, lambda r: None
+    )
+    other = {**SPEC, "admission_policy": {"minimum_training_views": 4}}
+    second = recovery.run_colmap_phases(
+        {**plan(), "ground_patch": other}, cluster, lambda r: None
+    )
+    assert first["capture_identity"] == second["capture_identity"]
+    assert first["ground_patch"]["patch_id"] != second["ground_patch"]["patch_id"]
+    stages = [stage for stage, _ in cluster.launched]
+    assert stages.count("mapping") == 1
+    assert stages.count("guided") == 2
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        {"guided_directions": ["view-02"]},
+        {**SPEC, "holdout_directions": "view-01"},
+        {**SPEC, "admission_policy": [3]},
+        {**SPEC, "holdout_direction": ["view-01"]},
+    ],
+)
+def test_colmap_rejects_an_invalid_patch_spec_before_submitting(spec):
+    """Reject a patch spec without held-out directions, or with a wrong or unknown key."""
+    cluster = PatchCluster()
+    with pytest.raises(ValueError, match="ground_patch"):
+        recovery.run_colmap_phases({**plan(), "ground_patch": spec}, cluster, lambda r: None)
+    assert not cluster.launched
+
+
+def test_colmap_hold_status_matches_the_phase_runner():
+    """The owner reads a hold from the exit status that the phase runner gives."""
+    from ingestion.workflows import splat_ground_phases
+
+    assert recovery._GROUND_HOLD_EXIT == splat_ground_phases.HOLD_EXIT_CODE
+
+
+class CollectedPatchCluster(PatchCluster):
+    """Fail the held phase by the Job's Pod failure policy, after its Pod was deleted."""
+
+    def request(self, path, *, method="GET", payload=None, query=None, **kwargs):
+        if path.endswith("/pods"):
+            return {"items": []}
+        document = super().request(path, method=method, payload=payload, query=query, **kwargs)
+        if method == "POST" and payload["metadata"]["labels"]["ihv.cenic/stage"] == self.hold:
+            document["status"]["conditions"] = [
+                {"type": "Failed", "status": "True", "reason": "PodFailurePolicy"}
+            ]
+        return document
+
+
+def test_colmap_patch_hold_outlasts_the_deletion_of_its_pod():
+    """Read a hold from the Job's failure reason when the cluster has deleted the Pod."""
+    cluster = CollectedPatchCluster(hold="screen")
+    result = recovery.run_colmap_phases(
+        {**plan(), "ground_patch": SPEC}, cluster, lambda r: None
+    )
+    assert result["ground_patch"]["status"] == "held"
+    assert result["ground_patch"]["phase"] == "screen"
+    policies = {stage: job["spec"].get("podFailurePolicy") for stage, job in cluster.launched}
+    hold = {"containerName": "colmap", "operator": "In", "values": [3]}
+    assert {stage: policies[stage] for stage in ("features", "matches", "mapping")} == {
+        "features": None,
+        "matches": None,
+        "mapping": None,
+    }
+    for stage in ("guided", "triangulate", "admit", "screen"):
+        assert policies[stage] == {"rules": [{"action": "FailJob", "onExitCodes": hold}]}
