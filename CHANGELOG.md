@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- Each of the two June 26 forward videos that exist only as 1 GiB partial upload chunks now has
+  a playable 139.8 s clip beside its chunk, named `<chunk>.carved.mp4`. `untrunc` recovered one
+  frame, because it does not know the DJI `djmd` track. A structural carve skips the protobuf
+  metadata samples of each frame and keeps the H.264 units. On the first 1 GiB of a whole
+  reference video, each of its 4,189 decoded frames matched the reference. The chunks stay.
+  [Recovery](tmp/tasks/map/june26-untrunc-1220/README.md)
 - A dataset record with `stac_listed: false` stays out of public STAC. Pipeline writes skip its
   item, and a re-registration without the field keeps the saved value. Before this change, a
   later write of the March 26 `1402_002` raster, which we unlisted at 07:17 UTC, would have

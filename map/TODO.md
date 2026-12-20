@@ -244,10 +244,14 @@ done.
         holds them as absent after the next Dagster deploy. Its verified review image is
         `ihv-map-dagster@sha256:7c7efc1637c8…`.
         [Comparison](../tmp/tasks/map/june26-copies-1205/README.md)
-  - [ ] Each June 26 sorted copy is missing one `F` video. The unsorted copy holds only a 1 GiB
-        partial chunk of that video. On December 20 we found that the cards no longer hold
-        them. Keep both chunks, and try an `untrunc` recovery with a sibling `F` video as the
-        reference. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+  - [x] Each June 26 sorted copy is missing one `F` video. The unsorted copy holds only a 1 GiB
+        partial chunk of that video, and the cards no longer hold them. On December 20 a carve
+        of the H.264 samples gave a 139.8 s clip of each chunk with no decode errors. Each clip
+        is stored beside its chunk as `<chunk>.carved.mp4`, and the chunks stay. `untrunc` had
+        recovered one frame. [Recovery](../tmp/tasks/map/june26-untrunc-1220/README.md)
+  - [WAIT] Delete the two one-frame `<chunk>.untrunc.mp4` objects of the first June 26
+    `untrunc` run. [Recovery](../tmp/tasks/map/june26-untrunc-1220/README.md#open-items) Wait:
+    our approval of each deletion.
 
 - [WAIT] Qualify same-day survey-area recovery for new sources. Preserve the published
   September 25 Big 1–4 products and their recorded visual acceptance limits.
