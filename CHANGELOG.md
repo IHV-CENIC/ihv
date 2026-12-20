@@ -17,6 +17,9 @@
 
 ## 2026-12-19
 
+- A pytest run reports every failure. Before, `pyproject.toml` set `--maxfail=1`, so a run
+  stopped at its first failure and hid the others. To stop early while we find a cause, add
+  `-x`. The full `make test` still passed: 9169 main tests and 291 Dagster tests.
 - A test that times out now fails `make test`. `dev.checks.pytest_timeout_policy` still labels
   it `inconclusive` with a `TIMEOUT` status and runs the later tests. At the end of the run it
   sets the exit status to `TESTS_FAILED` and states how many timed-out checks fail the run.

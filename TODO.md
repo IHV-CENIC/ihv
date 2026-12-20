@@ -396,6 +396,8 @@ done.
 
 ### Maintenance
 
+- [x] Report every test failure of a run. Done December 19: `pyproject.toml` no longer sets
+      `--maxfail=1`, so a run shows each failure instead of the first.
 - [x] Create [TESTING.md](TESTING.md) and [GIT.md](GIT.md), and close two gaps that the test
       audit found. No gate ran `splat/review/comments.test.mjs`. Now
       `tests/dev/test_node_tests.py` runs each tracked Node test file outside

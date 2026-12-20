@@ -73,8 +73,7 @@ The README section on [common commands](README.md#common-commands) has the insta
 ## Rules for a run
 
 - `-W error` makes each warning fail the run.
-- `pyproject.toml` sets `--maxfail=1`, so a run stops at the first failure. To see more
-  failures while we find a cause, add a larger value, such as `--maxfail=100`.
+- A run reports every failure. To stop at the first failure while we find a cause, add `-x`.
 - `TEST_WORKERS` sets the pytest-xdist workers. The default is 2. On our 12-core Mac,
   `TEST_WORKERS=8 make test` ran the main suite in 129 s instead of 317 s, with the same
   results.
@@ -107,4 +106,3 @@ These times are from our Mac on December 19, 2026, at commit `424ec5fdf`:
 ## Known risks
 
 - No server checks a push. Only the local gate checks our work.
-- `--maxfail=1` shows only the first failure of a run.
