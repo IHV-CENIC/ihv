@@ -600,11 +600,16 @@ done.
     - [x] Deploy a Dagster image that includes commit `286546d9`. On December 8 at 02:23 UTC,
           between two batch runs, `ihv-map-dagster@sha256:64a4aa15…` replaced `93a920bd…`. The
           first run on it passed. [Deploy](../tmp/tasks/map/dagster-deploy-1208/README.md)
-    - [ ] Build a combined product for E, Ce, H4, or Cd from the same-day sets that the union
-          analysis names. Each needs new ODM runs. A block group also needs a reviewed path,
-          because survey discovery groups only the Big route areas. On December 20 we chose all
-          four: E, Ce, H4, and Cd, which keeps its 92.4% coverage label.
-          [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+    - [WAIT] Build a combined product for E, Ce, H4, or Cd from the same-day sets that the
+      union analysis names. Each needs new ODM runs. A block group also needs a reviewed path,
+      because survey discovery groups only the Big route areas. On December 20 we chose all
+      four: E, Ce, H4, and Cd, which keeps its 92.4% coverage label.
+      [Decisions](../tmp/tasks/dev/decisions-1220/README.md) The same day a header check found
+      that all 13 December 2025 captures were flown with the gimbal at −60°. 21,435 of 21,535
+      images fail the nadir rule, and the September 20 capture-eligibility rule excludes whole
+      oblique sets.
+      [Pitch check](../tmp/tasks/map/raster-coverage-union-1207/README.md#pitch-check-on-december-20)
+      Wait: our choice between that rule and an exception for these four block products.
     - [SKIP] Check the March 3 repair and N-only positions against independent control. Revisit
       their visual scopes and the two retired standalone G COG objects after the position
       audit. Do not claim precise ground position from the current raster comparisons. Blocker:

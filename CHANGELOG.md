@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- The four December 2025 block products that we chose on December 20 (E, Ce, H4, and Cd) are
+  held. A header check of all 13 same-day captures found the gimbal at −60° in 21,435 of 21,535
+  images. The September 20 capture-eligibility rule excludes whole oblique sets, so the build
+  waits for our choice between that rule and an exception.
+  [Pitch check](tmp/tasks/map/raster-coverage-union-1207/README.md#pitch-check-on-december-20)
 - Label Studio Community 1.23.2 runs as a pilot in West at
   <https://labelstudio-ihv-cenic.nrp-nautilus.io>, beside CVAT. It has its own CloudNativePG
   database with WAL archiving to East S3 and a daily base backup. A drill cluster restored the
