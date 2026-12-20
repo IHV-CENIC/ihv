@@ -513,7 +513,9 @@ file keeps that evidence.
 ## Apogee SU-221 UV-A
 
 The deployed SU-221 is `SDI-12-LS-US915-6`, DevEUI `a8404117585fd05d`, on the isolated
-`SDI-12-LS-Apogee` profile. The vineyard reference manual is
+`SDI-12-LS-Apogee` profile. A bench SDI-12 sensor with DevEUI ending `B1F0` carries the same
+label. On December 20 we decided that the deployed sensor keeps the name, and our records call
+the bench sensor `SDI-12-LS bench B1F0`. The vineyard reference manual is
 `IHV_UPLOAD/sensor reference/Apogee UV sensor/SU-221-SS.pdf` in the `ihv-cenic` S3 bucket. The
 current [Apogee SU-221 manual](https://www.apogeeinstruments.com/content/SU-221-SS.pdf) defines
 the default `M`/`M0` result as UV-A energy flux in W/m² and places the one-character SDI-12
