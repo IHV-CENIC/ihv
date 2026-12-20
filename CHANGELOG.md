@@ -21,14 +21,15 @@
   every answer `sam3-0`, `sam3-1`, and so on, and the editor treats results with one ID as one
   region. So a second smart click on the same image could join the first instance. Each answer
   now draws a new ID prefix, and a test checks that two prompts on one task get different IDs.
-  The shim Deployment runs `cvat-sam3-shim@sha256:ac1b5242…`, built from that commit.
+  The image `cvat-sam3-shim@sha256:ac1b5242…` holds the fix.
   [Pilot record](tmp/tasks/yolo/label-studio-pilot-1220/README.md)
 - Text prompts to the SAM3 shim no longer run out of GPU memory on full-size drone photos. The
   shim upsampled every kept concept mask to the 5280 by 3956 photo in one call. That call asked
   for 7 GiB on a 10.6 GiB GPU, so in the Label Studio pilot 8 of 12 text prompts failed with a
   500 and one timed out. The shim now post-processes 8 concept queries at a time with the same
   thresholds. It also encodes NumPy masks in about 9 ms instead of 1.2 s with the same CVAT
-  points, which shortens click and box answers too.
+  points, which shortens click and box answers too. The shim Deployment runs
+  `cvat-sam3-shim@sha256:af07d249…`, built from that commit, with both fixes.
   [Pilot record](tmp/tasks/yolo/label-studio-pilot-1220/README.md#annotation-pilot)
 - The orphan report has a review step. `python3 -m dev.analysis.review_batches` writes small
   Markdown batches of the orphans that no decision settles, and
