@@ -528,8 +528,11 @@ done.
   full-source repair trial (32 CPU, 320 GiB, up to 48 hours) on December 20.
   [Decisions](../tmp/tasks/dev/decisions-1220/README.md) Two sparse sweeps on the checkpoint
   chose triangulation with a 5° minimum ray angle: one component, all 306 shots, and no extreme
-  point. The trial Job `trial-aug7-bnorth-full-1220` started at 15:39 UTC on December 20. Its
-  sparse model has one component with 307 of 308 shots.
+  point. The trial Job `trial-aug7-bnorth-full-1220` ran on December 20, but 154 of 307 cameras
+  looked up and only 12.33% of B North has valid pixels. ODM 3.6.2 adds the DJI return-leg
+  gimbal roll of 180° to a heading that already holds the turn. With corrected priors a sweep
+  put all 306 cameras above the ground. Trial v2 `trial-aug7-bnorth-full-1220-v2` patches
+  `photo.py` and was created at 17:00 UTC.
   [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
@@ -731,8 +734,11 @@ done.
         [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
     - [/] Retry July 24 Ca–Cc with triangulation. On December 20 a sparse sweep on the kept
       October checkpoint put 477 of 480 shots in one model with a 3° minimum ray angle.
-      Incremental SfM made 23 parts. Next: a full-source trial when the August 7 trial ends,
-      because the trials run one at a time.
+      Incremental SfM made 23 parts. Its return-leg priors were upside down too, from the ODM
+      roll fault in the August 7 task. With corrected priors the 3° setting still kept 477
+      shots in one model, and every camera looks down. We suspended the first trial during its
+      fetch. Next: `trial-july24-cacc-full-1220-v2` with the roll fix, when the August 7 v2
+      trial ends, because the trials run one at a time.
       [Sweep](../tmp/tasks/map/july24-cacc-retry-1220/README.md)
     - [x] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
           missing camera positions, full block edges, and bands. Keep the map private.
