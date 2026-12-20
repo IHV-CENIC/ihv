@@ -14,6 +14,7 @@
   every answer `sam3-0`, `sam3-1`, and so on, and the editor treats results with one ID as one
   region. So a second smart click on the same image could join the first instance. Each answer
   now draws a new ID prefix, and a test checks that two prompts on one task get different IDs.
+  The shim Deployment runs `cvat-sam3-shim@sha256:ac1b5242…`, built from that commit.
   [Pilot record](tmp/tasks/yolo/label-studio-pilot-1220/README.md)
 - The orphan report has a review step. `python3 -m dev.analysis.review_batches` writes small
   Markdown batches of the orphans that no decision settles, and
