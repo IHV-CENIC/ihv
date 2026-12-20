@@ -76,6 +76,7 @@ spec:
                           - k8s-haosu-11.sdsc.optiputer.net
                           - k8s-haosu-23.sdsc.optiputer.net
                           - patternlab.calit2.optiputer.net
+                          - service-01.nrp.mghpcc.org
           securityContext:
             seccompProfile:
               type: RuntimeDefault

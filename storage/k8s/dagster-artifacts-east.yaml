@@ -69,6 +69,7 @@ spec:
                           - k8s-chase-ci-07.calit2.optiputer.net
                           - nautilus-ext-gpu01.fullerton.edu
                           - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
 
           securityContext:
             runAsNonRoot: false

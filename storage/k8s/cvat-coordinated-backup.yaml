@@ -59,16 +59,19 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
                           - cph-blade12.humboldt.edu
                           - cph-blade16.humboldt.edu
+                          - service-01.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: cvat-coordinated-backup
                           - k8s-haosu-15.sdsc.optiputer.net
                           - nautilus-it-gpu06.fullerton.edu
+                          - service-01.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000

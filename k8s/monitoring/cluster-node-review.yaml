@@ -43,6 +43,16 @@ rules:
       - influxdb-restore-drill
       - influxdb-snapshot-check-west
     verbs: [get]
+  - apiGroups: [postgresql.cnpg.io]
+    resources: [clusters]
+    resourceNames: # node-consumers: nrp-thingsboard Cluster
+      - thingsboard-postgres-east
+    verbs: [get]
+  - apiGroups: [acid.zalan.do]
+    resources: [postgresqls]
+    resourceNames: # node-consumers: nrp-thingsboard postgresql
+      - thingsboard-timescaledb-east
+    verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -201,6 +211,7 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

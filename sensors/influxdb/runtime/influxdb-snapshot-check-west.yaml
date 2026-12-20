@@ -57,6 +57,7 @@ spec:
                         values: # node-exclusions: influx-snapshot-west
                           - gpu-01.csusb.edu
                           - bw6600-01.ts.fresnostate.edu
+                          - service-01.nrp.mghpcc.org
           restartPolicy: Never
           schedulerName: default-scheduler
           securityContext: {}

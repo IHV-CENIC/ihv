@@ -106,14 +106,24 @@ def test_copies_keep_regional_identity_and_stream_without_a_synchronous_dependen
         assert east[field]["size"] == pacific[field]["size"], field
 
 
-def test_east_copy_avoids_the_host_whose_file_table_is_full():
-    """Keep the East copy at MGHPCC, next to East Ceph, but off service-01."""
+def test_east_copy_runs_on_any_east_node_outside_the_registry_profile():
+    """Let the East copy use any us-east node, prefer MGHPCC, and avoid service-01."""
     documents = manifest_documents(ROOT / "postgis-regional-recovery-20261116.yaml")
     east = manifest_resource(documents, "Cluster", "map-postgis-east-recovery-20261116")
     affinity = east["spec"]["affinity"]
     assert affinity["nodeSelector"]["topology.kubernetes.io/region"] == "us-east"
-    assert [expression["values"] for expression in _host_terms(affinity)] == [
-        ["service-02.nrp.mghpcc.org"]
+    assert _host_terms(affinity) == []
+    required = affinity["nodeAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+    [not_in] = [
+        expression
+        for term in required["nodeSelectorTerms"]
+        for expression in term["matchExpressions"]
+        if expression["operator"] == "NotIn"
+    ]
+    assert "service-01.nrp.mghpcc.org" in not_in["values"]
+    [preferred] = affinity["nodeAffinity"]["preferredDuringSchedulingIgnoredDuringExecution"]
+    assert preferred["preference"]["matchExpressions"] == [
+        {"key": "topology.kubernetes.io/zone", "operator": "In", "values": ["mghpcc"]}
     ]
     assert east["spec"]["storage"]["storageClass"] == "rook-ceph-block-east"
 

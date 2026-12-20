@@ -27,6 +27,7 @@ spec:
                     operator: NotIn
                     values: # node-exclusions: internet2-hartford
                       - pas.hart2.net.internet2.edu
+                      - service-01.nrp.mghpcc.org
       automountServiceAccountToken: false
       containers:
         - args:

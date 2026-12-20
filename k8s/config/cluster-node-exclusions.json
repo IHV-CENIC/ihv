@@ -65,7 +65,11 @@
     }
   },
   "profiles": {
-    "influx-snapshot-west": ["gpu-01.csusb.edu", "bw6600-01.ts.fresnostate.edu"],
+    "influx-snapshot-west": [
+      "gpu-01.csusb.edu",
+      "bw6600-01.ts.fresnostate.edu",
+      "service-01.nrp.mghpcc.org"
+    ],
     "monitoring": [
       "k8s-chase-ci-05.calit2.optiputer.net",
       "hcc-chase-shor-c4705.unl.edu",
@@ -74,7 +78,8 @@
       "ry-gpu-16.sdsc.optiputer.net",
       "nautilus-ext-gpu01.fullerton.edu",
       "hcc-chase-shor-c4709.unl.edu",
-      "ucm-fiona01.ucmerced.edu"
+      "ucm-fiona01.ucmerced.edu",
+      "service-01.nrp.mghpcc.org"
     ],
     "map-tls-health": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -88,7 +93,8 @@
       "k8s-haosu-03.sdsc.optiputer.net",
       "k8s-haosu-07.sdsc.optiputer.net",
       "k8s-haosu-12.sdsc.optiputer.net",
-      "k8s-haosu-23.sdsc.optiputer.net"
+      "k8s-haosu-23.sdsc.optiputer.net",
+      "service-01.nrp.mghpcc.org"
     ],
     "archive-heartbeat": [
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -97,14 +103,16 @@
       "ry-gpu-15.sdsc.optiputer.net",
       "ry-gpu-16.sdsc.optiputer.net",
       "nautilus-ext-gpu01.fullerton.edu",
-      "hcc-chase-shor-c4709.unl.edu"
+      "hcc-chase-shor-c4709.unl.edu",
+      "service-01.nrp.mghpcc.org"
     ],
     "email-bridge": [
       "nrp-01.laccd.edu",
       "k8s-haosu-21.sdsc.optiputer.net",
       "k8s-chase-ci-07.calit2.optiputer.net",
       "k8s-haosu-03.sdsc.optiputer.net",
-      "prp-gpu-2.t2.ucsd.edu"
+      "prp-gpu-2.t2.ucsd.edu",
+      "service-01.nrp.mghpcc.org"
     ],
     "archive-deadman": [
       "nrp-01.laccd.edu",
@@ -112,15 +120,17 @@
       "ucm-fiona01.ucmerced.edu",
       "k8s-haosu-03.sdsc.optiputer.net",
       "prp-gpu-2.t2.ucsd.edu",
-      "patternlab.calit2.optiputer.net"
+      "patternlab.calit2.optiputer.net",
+      "service-01.nrp.mghpcc.org"
     ],
     "cvat-tls-cephfs-health": [
       "prp-gpu-2.t2.ucsd.edu",
       "k8s-haosu-07.sdsc.optiputer.net",
-      "k8s-haosu-03.sdsc.optiputer.net"
+      "k8s-haosu-03.sdsc.optiputer.net",
+      "service-01.nrp.mghpcc.org"
     ],
-    "internet2-hartford": ["pas.hart2.net.internet2.edu"],
-    "csub-storage": ["bak-hpc2.csub.edu"],
+    "internet2-hartford": ["pas.hart2.net.internet2.edu", "service-01.nrp.mghpcc.org"],
+    "csub-storage": ["bak-hpc2.csub.edu", "service-01.nrp.mghpcc.org"],
     "dagster-runs": [
       "k8s-a100-01.suncorridor.org",
       "k8s-chase-ci-05.calit2.optiputer.net",
@@ -145,14 +155,16 @@
       "ry-gpu-16.sdsc.optiputer.net",
       "tusk-ps.sox.net",
       "nautilus-ext-gpu01.fullerton.edu",
-      "hcc-chase-shor-c4709.unl.edu"
+      "hcc-chase-shor-c4709.unl.edu",
+      "service-01.nrp.mghpcc.org"
     ],
     "dagster-services": [
       "ren-gp-argo-01.madren.org",
       "ry-gpu-15.sdsc.optiputer.net",
       "k8s-haosu-09.sdsc.optiputer.net",
       "ry-gpu-06.sdsc.optiputer.net",
-      "ry-gpu-08.sdsc.optiputer.net"
+      "ry-gpu-08.sdsc.optiputer.net",
+      "service-01.nrp.mghpcc.org"
     ],
     "dagster-steps": [
       "k8s-a100-01.suncorridor.org",
@@ -167,7 +179,8 @@
       "nrp-c17.nysernet.org",
       "dtn-sp.testbeds.rnp.br",
       "nrp-c11.nysernet.org",
-      "gpu-17.nrp.mghpcc.org"
+      "gpu-17.nrp.mghpcc.org",
+      "service-01.nrp.mghpcc.org"
     ],
     "reference-ingest": [
       "hcc-chase-shor-c4705.unl.edu",
@@ -194,26 +207,37 @@
       "k8s-haosu-03.sdsc.optiputer.net",
       "k8s-haosu-11.sdsc.optiputer.net",
       "k8s-haosu-23.sdsc.optiputer.net",
-      "patternlab.calit2.optiputer.net"
+      "patternlab.calit2.optiputer.net",
+      "service-01.nrp.mghpcc.org"
     ],
     "purpleair": [
       "pas.hart2.net.internet2.edu",
       "hcc-nrp-sec-c1109.unl.edu",
-      "hcc-chase-shor-c4705.unl.edu"
+      "hcc-chase-shor-c4705.unl.edu",
+      "service-01.nrp.mghpcc.org"
     ],
-    "weather-gov": ["nautilus-ext-gpu01.fullerton.edu"],
+    "weather-gov": ["nautilus-ext-gpu01.fullerton.edu", "service-01.nrp.mghpcc.org"],
     "notebook-gpu": ["nautilus-it-gpu05.fullerton.edu"],
     "sam3-gpu": ["hcc-nrp-shor-c5809.unl.edu", "hcc-nrp-shor-c6017.unl.edu"],
     "sam3-dirt": ["node-1-1.sdsc.optiputer.net"],
-    "map-west-outage-recovery": ["cph-blade12.humboldt.edu", "cph-blade16.humboldt.edu"],
-    "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu"],
-    "influx-restore-west": ["bw6600-01.ts.fresnostate.edu"],
+    "map-west-outage-recovery": [
+      "cph-blade12.humboldt.edu",
+      "cph-blade16.humboldt.edu",
+      "service-01.nrp.mghpcc.org"
+    ],
+    "influx-full-backup-west": ["bw6600-01.ts.fresnostate.edu", "service-01.nrp.mghpcc.org"],
+    "influx-restore-west": ["bw6600-01.ts.fresnostate.edu", "service-01.nrp.mghpcc.org"],
     "dagster-artifacts-east": [
       "k8s-chase-ci-07.calit2.optiputer.net",
       "nautilus-ext-gpu01.fullerton.edu",
-      "ucm-fiona01.ucmerced.edu"
+      "ucm-fiona01.ucmerced.edu",
+      "service-01.nrp.mghpcc.org"
     ],
-    "s3-cephfs-mirror": ["pas.hart2.net.internet2.edu", "nautilus-ext-gpu01.fullerton.edu"],
+    "s3-cephfs-mirror": [
+      "pas.hart2.net.internet2.edu",
+      "nautilus-ext-gpu01.fullerton.edu",
+      "service-01.nrp.mghpcc.org"
+    ],
     "thingsboard-kafka": [
       "nautilus-it-cpu13.fullerton.edu",
       "nautilus-it-gpu06.fullerton.edu",
@@ -222,15 +246,17 @@
     "audit-backup-central": [
       "gp-argo.usd.edu",
       "oru.gp-argo.greatplains.net",
-      "pas.minn.net.internet2.edu"
+      "pas.minn.net.internet2.edu",
+      "service-01.nrp.mghpcc.org"
     ],
     "cvat-redis": ["fiona-dtn-1.calit2.uci.edu"],
-    "cvat-backend-backup": ["nautilus-it-gpu06.fullerton.edu"],
+    "cvat-backend-backup": ["nautilus-it-gpu06.fullerton.edu", "service-01.nrp.mghpcc.org"],
     "cvat-coordinated-backup": [
       "k8s-haosu-15.sdsc.optiputer.net",
-      "nautilus-it-gpu06.fullerton.edu"
+      "nautilus-it-gpu06.fullerton.edu",
+      "service-01.nrp.mghpcc.org"
     ],
-    "direct-odm-resubmitter": ["k8s-haosu-06.sdsc.optiputer.net"],
+    "direct-odm-resubmitter": ["k8s-haosu-06.sdsc.optiputer.net", "service-01.nrp.mghpcc.org"],
     "ci-runner-jobs": ["gdc-mren-dtn.scidmz.northwestern.edu"],
     "jupyterhub-hub": ["ren-gp-argo-01.madren.org"],
     "core-services": [
@@ -243,7 +269,8 @@
       "k8s-haosu-09.sdsc.optiputer.net",
       "suncave-14",
       "k8s-haosu-06.sdsc.optiputer.net",
-      "ry-gpu-06.sdsc.optiputer.net"
+      "ry-gpu-06.sdsc.optiputer.net",
+      "service-01.nrp.mghpcc.org"
     ]
   },
   "nodes": {
@@ -1203,6 +1230,15 @@
       "evidence": ["tmp/tasks/dev/kafka-broker0-load-1218/README.md"],
       "last_reviewed": "2026-12-18",
       "review_due": "2026-12-25"
+    },
+    "service-01.nrp.mghpcc.org": {
+      "reason": "The node cannot start containers. On December 19 runc failed with 'pipe2: too many open files in system' in 45 FailedCreatePodSandBox events, and the East alert-audit backup Job reached its deadline there at 23:31 UTC. On December 20 we chose to exclude it from our CronJobs at once, and from the Deployment and East database copy lists at their next restart. Release it after a native copy of a bounded CronJob starts and completes there.",
+      "evidence": [
+        "tmp/tasks/dev/alert-audit-1219/README.md",
+        "tmp/tasks/dev/decisions-1220/README.md"
+      ],
+      "last_reviewed": "2026-12-20",
+      "review_due": "2027-01-19"
     }
   },
   "targets": [
@@ -1260,6 +1296,8 @@
     "map/k8s/direct-odm-big-sets-resubmitter.yaml",
     "k8s/ci/runner-values.yaml",
     "k8s/monitoring/failed-job-archive.yaml",
-    "storage/k8s/wal-archive-receipt-check.yaml"
+    "storage/k8s/wal-archive-receipt-check.yaml",
+    "sensors/influxdb/runtime/timescaledb-east.yaml",
+    "sensors/thingsboard/k8s/regional/postgres-replicas.yaml"
   ]
 }

@@ -279,6 +279,7 @@ hub:
                     - suncave-14
                     - k8s-haosu-06.sdsc.optiputer.net
                     - ry-gpu-06.sdsc.optiputer.net
+                    - service-01.nrp.mghpcc.org
         preferredDuringSchedulingIgnoredDuringExecution:
           - weight: 100
             preference:
@@ -320,6 +321,7 @@ proxy:
                       - suncave-14
                       - k8s-haosu-06.sdsc.optiputer.net
                       - ry-gpu-06.sdsc.optiputer.net
+                      - service-01.nrp.mghpcc.org
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               preference:

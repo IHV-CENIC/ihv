@@ -51,6 +51,7 @@ spec:
                       - pas.hart2.net.internet2.edu
                       - hcc-nrp-sec-c1109.unl.edu
                       - hcc-chase-shor-c4705.unl.edu
+                      - service-01.nrp.mghpcc.org
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532

@@ -98,6 +98,7 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: email-bridge
@@ -106,6 +107,7 @@ spec:
                           - k8s-chase-ci-07.calit2.optiputer.net
                           - k8s-haosu-03.sdsc.optiputer.net
                           - prp-gpu-2.t2.ucsd.edu
+                          - service-01.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532

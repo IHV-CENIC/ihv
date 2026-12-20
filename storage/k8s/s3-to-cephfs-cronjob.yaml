@@ -101,6 +101,7 @@ spec:
                         values: # node-exclusions: s3-cephfs-mirror
                           - pas.hart2.net.internet2.edu
                           - nautilus-ext-gpu01.fullerton.edu
+                          - service-01.nrp.mghpcc.org
           initContainers:
             - name: install-runtime-scripts
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:9d9ef59e399a1d05fff93269e2bb7fe183479a7ae824b3a25f61a8e29b6ed8ce
@@ -364,12 +365,14 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: internet2-hartford
                           - pas.hart2.net.internet2.edu
+                          - service-01.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: cvat-tls-cephfs-health
                           - prp-gpu-2.t2.ucsd.edu
                           - k8s-haosu-07.sdsc.optiputer.net
                           - k8s-haosu-03.sdsc.optiputer.net
+                          - service-01.nrp.mghpcc.org
           containers:
             - name: free-space-health
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:9d9ef59e399a1d05fff93269e2bb7fe183479a7ae824b3a25f61a8e29b6ed8ce

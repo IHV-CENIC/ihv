@@ -37,12 +37,6 @@ spec:
         nodeSelectorTerms:
           - matchExpressions:
               - key: kubernetes.io/hostname
-                operator: In
-                # service-01 is out from December 16, 2026: ENFILE ("too many open files
-                # in system") restarted this copy 273 times. Add it back when it recovers.
-                values:
-                  - service-02.nrp.mghpcc.org
-              - key: kubernetes.io/hostname
                 operator: NotIn
                 values: # node-exclusions: monitoring
                   - k8s-chase-ci-05.calit2.optiputer.net
@@ -53,6 +47,16 @@ spec:
                   - nautilus-ext-gpu01.fullerton.edu
                   - hcc-chase-shor-c4709.unl.edu
                   - ucm-fiona01.ucmerced.edu
+                  - service-01.nrp.mghpcc.org
+      preferredDuringSchedulingIgnoredDuringExecution:
+        # Prefer MGHPCC, the only site whose path to East Ceph we measured.
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: topology.kubernetes.io/zone
+                operator: In
+                values:
+                  - mghpcc
   postgresql:
     parameters:
       max_connections: "100"
@@ -296,6 +300,7 @@ spec:
                   - nautilus-ext-gpu01.fullerton.edu
                   - hcc-chase-shor-c4709.unl.edu
                   - ucm-fiona01.ucmerced.edu
+                  - service-01.nrp.mghpcc.org
   postgresql:
     parameters:
       max_connections: "100"

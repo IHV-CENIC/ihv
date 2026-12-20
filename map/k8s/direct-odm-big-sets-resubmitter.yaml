@@ -96,5 +96,6 @@ spec:
                         operator: NotIn
                         values: # node-exclusions: direct-odm-resubmitter
                           - k8s-haosu-06.sdsc.optiputer.net
+                          - service-01.nrp.mghpcc.org
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3

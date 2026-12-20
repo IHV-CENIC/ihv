@@ -35,6 +35,7 @@ spec:
                     operator: NotIn
                     values: # node-exclusions: csub-storage
                       - bak-hpc2.csub.edu
+                      - service-01.nrp.mghpcc.org
       containers:
         - name: migrate
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-sensor-ingestion@sha256:f34d1773fbdd5601b0c3b3faec665e898bef875bdff2f6435e131f7af3092cea

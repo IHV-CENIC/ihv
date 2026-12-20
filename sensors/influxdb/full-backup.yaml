@@ -110,6 +110,7 @@ items:
                             operator: NotIn
                             values: # node-exclusions: influx-full-backup-west
                               - bw6600-01.ts.fresnostate.edu
+                              - service-01.nrp.mghpcc.org
       schedule: 17 3 * * *
       successfulJobsHistoryLimit: 3
       suspend: false

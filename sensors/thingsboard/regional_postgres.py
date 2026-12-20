@@ -8,18 +8,26 @@ from typing import Any
 
 import yaml
 
+from k8s.nodes.cluster_node_exclusions import load_manifest
+
 REGIONS = ("east", "south-east", "pacific")
 # These copies keep their claims as data mirrors with no running Pod. Failover recovers from
 # the WAL archive and base backups of the West primary.
 HIBERNATED_REGIONS = ("south-east", "pacific")
+# The East copy may run on any us-east node outside this registry profile.
+EAST_EXCLUSION_PROFILE = "monitoring"
 
 
-def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
+def replica_manifest(
+    primary: dict[str, Any], region: str, excluded: list[str] | None = None
+) -> dict[str, Any]:
     """Build one read-only regional copy with independent data and WAL storage.
 
     Args:
         primary: Maintained native primary Cluster manifest, including its namespace.
         region: NRP storage region from ``REGIONS``.
+        excluded: Hostnames the East copy must avoid. ``None`` reads the
+            ``EAST_EXCLUSION_PROFILE`` profile of the node exclusion registry.
 
     Returns:
         A Cluster using source-compatible settings and existing replication credentials. A
@@ -75,7 +83,44 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
         "tolerations": deepcopy(common["affinity"]["tolerations"]),
     }
     if region == "east":
-        hosts = ["service-01.nrp.mghpcc.org", "service-02.nrp.mghpcc.org"]
+        # Any us-east node outside the registry profile. MGHPCC is preferred, because it is
+        # the only site whose path to East Ceph we measured.
+        affinity["nodeSelector"] = {
+            "topology.kubernetes.io/region": "us-east",
+            "kubernetes.io/arch": "amd64",
+        }
+        if excluded is None:
+            excluded = load_manifest()["profiles"][EAST_EXCLUSION_PROFILE]
+        affinity["nodeAffinity"] = {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+                "nodeSelectorTerms": [
+                    {
+                        "matchExpressions": [
+                            {
+                                "key": "kubernetes.io/hostname",
+                                "operator": "NotIn",
+                                "values": list(excluded),
+                            }
+                        ]
+                    }
+                ]
+            },
+            "preferredDuringSchedulingIgnoredDuringExecution": [
+                {
+                    "weight": 100,
+                    "preference": {
+                        "matchExpressions": [
+                            {
+                                "key": "topology.kubernetes.io/zone",
+                                "operator": "In",
+                                "values": ["mghpcc"],
+                            }
+                        ]
+                    },
+                }
+            ],
+        }
+        hosts = []
     elif region == "pacific":
         hosts = ["fiona.its.hawaii.edu"]
         affinity["nodeSelector"] = {
@@ -160,16 +205,24 @@ def replica_manifest(primary: dict[str, Any], region: str) -> dict[str, Any]:
 
 
 def main() -> None:
-    """Print all regional manifests for checked-in generation and review."""
+    """Print all regional manifests for checked-in generation and review.
+
+    The East hostname list carries the registry marker, so ``make cluster-nodes-sync`` keeps
+    it current. Format the output with Prettier before check-in.
+    """
     primary = yaml.safe_load(
         (Path(__file__).parent / "k8s/native/00-postgres.yaml").read_text()
     )
-    print(
-        yaml.safe_dump_all(
-            [replica_manifest(primary, region) for region in REGIONS], sort_keys=False
-        ),
-        end="",
+    text = yaml.safe_dump_all(
+        [replica_manifest(primary, region) for region in REGIONS], sort_keys=False
     )
+    lines = text.splitlines(keepends=True)
+    for index, line in enumerate(lines[1:], start=1):
+        if lines[index - 1].strip() == "operator: NotIn" and line.strip() == "values:":
+            lines[index] = (
+                line.rstrip("\n") + f" # node-exclusions: {EAST_EXCLUSION_PROFILE}\n"
+            )
+    print("".join(lines), end="")
 
 
 if __name__ == "__main__":

@@ -51,6 +51,7 @@ spec:
                       - suncave-14
                       - k8s-haosu-06.sdsc.optiputer.net
                       - ry-gpu-06.sdsc.optiputer.net
+                      - service-01.nrp.mghpcc.org
       containers:
         - name: nginx
           image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:c9633e22aac03258e9dad20ed0cd67be2b678262a89f414d23dbd454836de616

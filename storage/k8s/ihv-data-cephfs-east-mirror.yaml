@@ -69,6 +69,7 @@ spec:
                         values: # node-exclusions: s3-cephfs-mirror
                           - pas.hart2.net.internet2.edu
                           - nautilus-ext-gpu01.fullerton.edu
+                          - service-01.nrp.mghpcc.org
           securityContext:
             runAsUser: 0
             runAsGroup: 0

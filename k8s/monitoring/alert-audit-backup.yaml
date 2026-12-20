@@ -58,11 +58,13 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
                           - cph-blade12.humboldt.edu
                           - cph-blade16.humboldt.edu
+                          - service-01.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 70
@@ -274,17 +276,20 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
                           - cph-blade12.humboldt.edu
                           - cph-blade16.humboldt.edu
+                          - service-01.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: audit-backup-central
                           - gp-argo.usd.edu
                           - oru.gp-argo.greatplains.net
                           - pas.minn.net.internet2.edu
+                          - service-01.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 70
@@ -496,11 +501,13 @@ spec:
                           - nautilus-ext-gpu01.fullerton.edu
                           - hcc-chase-shor-c4709.unl.edu
                           - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
                       - key: kubernetes.io/hostname
                         operator: NotIn
                         values: # node-exclusions: map-west-outage-recovery
                           - cph-blade12.humboldt.edu
                           - cph-blade16.humboldt.edu
+                          - service-01.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
             runAsUser: 70

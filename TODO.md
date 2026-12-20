@@ -364,22 +364,24 @@ done.
       check, so no replay is needed.
       [Record](tmp/tasks/dev/kafka-roll-1218/README.md#rejected-writes)
 
-- [ ] Keep our East Pods off `service-01.nrp.mghpcc.org` while it cannot start containers.
-      Since December 15 runc fails there with `pipe2: too many open files in system`, and a
-      test Pod failed the same way at 21:09 UTC on December 18. The node still reports Ready,
-      so the scheduler can place Pods on it. `cvat-postgres18-east-1`,
-      `thingsboard-postgres-east-1`, and `thingsboard-timescaledb-east-0` may run only on
-      `service-01` or `service-02`. All three run on `service-02` now, so a restart can leave
-      one stuck in `ContainerCreating`. The CPU placement lists of our runtime Jobs also allow
-      the node. At 23:31 UTC on December 19 the East alert-audit backup failed there after 45
-      sandbox start failures.
-      [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) Add a
-      registry record and the affected profiles, and drop the node from the East lists at their
-      next restarts. Only the NRP admins can repair the node.
-      [Canary](tmp/tasks/map/service01-canary-1218/events-full.txt) On December 20 we decided:
-      exclude the node from our CronJobs now, and replace the East hostname pin with any
-      `us-east` node and a soft MGHPCC preference at the restart window that night.
-      [Decisions](tmp/tasks/dev/decisions-1220/README.md)
+- [/] Keep our East Pods off `service-01.nrp.mghpcc.org` while it cannot start containers.
+  Since December 15 runc fails there with `pipe2: too many open files in system`, and a test
+  Pod failed the same way at 21:09 UTC on December 18. The node still reports Ready, so the
+  scheduler can place Pods on it. `cvat-postgres18-east-1`, `thingsboard-postgres-east-1`, and
+  `thingsboard-timescaledb-east-0` may run only on `service-01` or `service-02`. All three run
+  on `service-02` now, so a restart can leave one stuck in `ContainerCreating`. The CPU
+  placement lists of our runtime Jobs also allow the node. At 23:31 UTC on December 19 the East
+  alert-audit backup failed there after 45 sandbox start failures.
+  [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) Add a
+  registry record and the affected profiles, and drop the node from the East lists at their
+  next restarts. Only the NRP admins can repair the node.
+  [Canary](tmp/tasks/map/service01-canary-1218/events-full.txt) On December 20 we decided:
+  exclude the node from our CronJobs now, and replace the East hostname pin with any `us-east`
+  node and a soft MGHPCC preference at the restart window that night.
+  [Decisions](tmp/tasks/dev/decisions-1220/README.md) On December 20 the registry got a
+  `service-01` record in 25 profiles, and the four East copies, including the map copy, lost
+  their hostname pins in the repository. Next: the live CronJob patch, then the copies in the
+  window. [Exclusion](tmp/tasks/dev/service01-exclusion-1220/README.md)
 
 - [x] Run the 7 TiTiler tests in a gate. Done December 19: Docker Desktop runs, and
       `tests/map/tiler/test_titiler_alpha.py` runs the cases of `titiler_alpha_cases.py` in the

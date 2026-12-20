@@ -26,11 +26,11 @@ asynchronous and never enter the local write quorum.
 Two separate CloudNativePG clusters copy the primary through authenticated streaming
 replication. Both remain in recovery and cannot accept writes.
 
-| Cluster                           | Data and WAL storage class   | Compute region and site                       |
-| --------------------------------- | ---------------------------- | --------------------------------------------- |
-| `thingsboard-native-postgres`     | `rook-ceph-block`            | `us-west`                                     |
-| `thingsboard-postgres-east`       | `rook-ceph-block-east`       | `us-east`, `mghpcc`, service-01 or service-02 |
-| `thingsboard-postgres-south-east` | `rook-ceph-block-south-east` | `us-east`, `gatech`                           |
+| Cluster                           | Data and WAL storage class   | Compute region and site                                         |
+| --------------------------------- | ---------------------------- | --------------------------------------------------------------- |
+| `thingsboard-native-postgres`     | `rook-ceph-block`            | `us-west`                                                       |
+| `thingsboard-postgres-east`       | `rook-ceph-block-east`       | `us-east`, outside the `monitoring` profile, `mghpcc` preferred |
+| `thingsboard-postgres-south-east` | `rook-ceph-block-south-east` | `us-east`, `gatech`                                             |
 
 These are [Nautilus storage regions](https://nrp.ai/documentation/userdocs/storage/ceph/).
 South East has no separate compute-region label. The site constraints keep the remote copies on

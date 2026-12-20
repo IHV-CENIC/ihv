@@ -72,6 +72,7 @@ spec:
                       - suncave-14
                       - k8s-haosu-06.sdsc.optiputer.net
                       - ry-gpu-06.sdsc.optiputer.net
+                      - service-01.nrp.mghpcc.org
       securityContext:
         seccompProfile:
           type: RuntimeDefault

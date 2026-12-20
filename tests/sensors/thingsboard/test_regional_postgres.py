@@ -8,6 +8,7 @@ import subprocess
 import pytest
 import yaml
 
+from k8s.nodes.cluster_node_exclusions import load_manifest
 from tests.support.k8s_manifest_support import manifest_documents, manifest_resource
 
 ROOT = Path(__file__).parents[3]
@@ -68,14 +69,37 @@ def test_regional_replicas_use_independent_storage_and_preserve_identity():
         assert "minSyncReplicas" not in spec and "maxSyncReplicas" not in spec
         for field, size in [("storage", "40Gi"), ("walStorage", "10Gi")]:
             assert spec[field] == {"storageClass": "rook-ceph-block-" + region, "size": size}
-        expected_selector = (
-            {"topology.kubernetes.io/region": "pacific", "kubernetes.io/arch": "amd64"}
-            if region == "pacific"
-            else {
+        if region == "pacific":
+            expected_selector = {
+                "topology.kubernetes.io/region": "pacific",
+                "kubernetes.io/arch": "amd64",
+            }
+        elif region == "east":
+            # Any us-east node outside the registry profile, with MGHPCC preferred.
+            expected_selector = {
+                "topology.kubernetes.io/region": "us-east",
+                "kubernetes.io/arch": "amd64",
+            }
+            node_affinity = spec["affinity"]["nodeAffinity"]
+            required = node_affinity["requiredDuringSchedulingIgnoredDuringExecution"]
+            assert required["nodeSelectorTerms"] == [
+                {
+                    "matchExpressions": [
+                        {
+                            "key": "kubernetes.io/hostname",
+                            "operator": "NotIn",
+                            "values": load_manifest()["profiles"]["monitoring"],
+                        }
+                    ]
+                }
+            ]
+            [preferred] = node_affinity["preferredDuringSchedulingIgnoredDuringExecution"]
+            assert preferred["preference"]["matchExpressions"][0]["values"] == [zone]
+        else:
+            expected_selector = {
                 "topology.kubernetes.io/region": "us-east",
                 "topology.kubernetes.io/zone": zone,
             }
-        )
         assert spec["affinity"]["nodeSelector"] == expected_selector
         # A woken mirror is Ready only when it streams again. The refresh job waits for that.
         assert spec.get("probes") == (

@@ -62,6 +62,7 @@ spec:
                           - tusk-ps.sox.net
                           - nautilus-ext-gpu01.fullerton.edu
                           - hcc-chase-shor-c4709.unl.edu
+                          - service-01.nrp.mghpcc.org
           initContainers:
             - name: install-runtime-scripts
               image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:9d9ef59e399a1d05fff93269e2bb7fe183479a7ae824b3a25f61a8e29b6ed8ce

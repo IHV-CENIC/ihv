@@ -22,6 +22,11 @@ from tests.support.map_ingestion_dagster_test_support import (
 from tests.support.python_pin_support import pip_packages
 
 
+def _step_avoid_nodes() -> str:
+    """Return the media step hostname list that the registry renders into the manifest."""
+    return ",".join(load_manifest(MANIFEST)["profiles"]["dagster-steps"])
+
+
 def test_dagster_services_use_scratch_while_workers_keep_shared_artifacts() -> None:
     """Service startup has no PVC dependency; current step workers retain shared outputs."""
 
@@ -150,13 +155,7 @@ def test_dagster_runtime_image_includes_ps_and_sorted_set_pod_cap() -> None:
     assert "MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12" in launcher_config["env_vars"]
     assert "MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2" in launcher_config["env_vars"]
     assert (
-        "MAP_SORTED_MEDIA_STEP_AVOID_NODES="
-        "k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,"
-        "pas.loui.net.internet2.edu,msu-nrp.aglt2.org,"
-        "nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,"
-        "nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,"
-        "ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"
-        "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org"
+        "MAP_SORTED_MEDIA_STEP_AVOID_NODES=" + _step_avoid_nodes()
         in launcher_config["env_vars"]
     )
     assert (
@@ -204,15 +203,7 @@ def test_dagster_manifest_declares_direct_unsorted_step_pod_settings() -> None:
         ),
         "MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT": "2",
         "MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS": "14400",
-        "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES": (
-            "k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,"
-            "pas.loui.net.internet2.edu,"
-            "msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,"
-            "nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,"
-            "hpc-nrp-g1.nmsu.edu,"
-            "ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,"
-            "dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org"
-        ),
+        "MAP_UNSORTED_MEDIA_STEP_AVOID_NODES": _step_avoid_nodes(),
     }
 
     for name, value in expected_env.items():

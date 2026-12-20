@@ -41,6 +41,8 @@ PLURALS = {
     "Deployment": "deployments",
     "StatefulSet": "statefulsets",
     "Cluster": "clusters",
+    # The Zalando operator kind of the TimescaleDB clusters.
+    "postgresql": "postgresqls",
 }
 # A Job or a Pod runs once, so its manifest has no lasting live object to compare.
 ONE_OFF_KINDS = {"Job", "Pod"}

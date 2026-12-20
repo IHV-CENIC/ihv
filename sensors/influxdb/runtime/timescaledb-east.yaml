@@ -57,12 +57,29 @@ spec:
             - key: topology.kubernetes.io/region
               operator: In
               values: [us-east]
+            - key: kubernetes.io/arch
+              operator: In
+              values: [amd64]
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values: # node-exclusions: monitoring
+                - k8s-chase-ci-05.calit2.optiputer.net
+                - hcc-chase-shor-c4705.unl.edu
+                - nautilus02.hsrn.nyu.edu
+                - ry-gpu-15.sdsc.optiputer.net
+                - ry-gpu-16.sdsc.optiputer.net
+                - nautilus-ext-gpu01.fullerton.edu
+                - hcc-chase-shor-c4709.unl.edu
+                - ucm-fiona01.ucmerced.edu
+                - service-01.nrp.mghpcc.org
+    preferredDuringSchedulingIgnoredDuringExecution:
+      # Prefer MGHPCC, the only site whose path to East Ceph we measured.
+      - weight: 100
+        preference:
+          matchExpressions:
             - key: topology.kubernetes.io/zone
               operator: In
               values: [mghpcc]
-            - key: kubernetes.io/hostname
-              operator: In
-              values: [service-01.nrp.mghpcc.org, service-02.nrp.mghpcc.org]
   spiloFSGroup: 103
   tls:
     secretName: thingsboard-timescaledb-east-server
