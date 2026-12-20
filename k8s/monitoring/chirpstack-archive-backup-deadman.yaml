@@ -71,6 +71,8 @@ spec:
             app.kubernetes.io/name: ihv-chirpstack-archive-backup-deadman
             app.kubernetes.io/part-of: ihv-observability
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 240
           serviceAccountName: ihv-chirpstack-archive-backup-deadman
           automountServiceAccountToken: true
           restartPolicy: Never

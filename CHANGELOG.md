@@ -2,6 +2,15 @@
 
 ## 2026-12-20
 
+- Keep the log of a short CronJob run that stalls until its deadline. The 16 running CronJobs
+  with a Job deadline of 600 s or less now set a Pod `activeDeadlineSeconds` 60 s below it, so
+  the kubelet ends a stalled Pod before the Job controller deletes it, and the failed-Job
+  archive copies its log. A test checks each tracked CronJob, and the change is live since
+  07:36 UTC. [Record](tmp/tasks/dev/cronjob-pod-deadlines-1220/README.md)
+- At 07:23 UTC an email bridge Pod on `k8s-haosu-09` passed its Job deadline, and the kubelet
+  could not stop its container. The Pod blocked the bridge CronJob until we force-deleted it at
+  07:40, after we saved its Pod, Job, log, and events. The 07:41 run passed on another node.
+  [Stall](tmp/tasks/dev/alert-audit-1219/README.md#email-bridge-stall-at-0723-on-december-20)
 - Delete the CVAT acceptance task `42` after a verified backup. Its backup, with one frame and
   one polygon, is in `s3://ihv-cenic/_backups/cvat_tasks/v1/`, and the readback matched the
   SHA-256. This closes the CVAT, YOLO, and SAM upgrade item.

@@ -24,6 +24,8 @@ spec:
             app.kubernetes.io/name: ihv-weather-gov-observation-sync
             app.kubernetes.io/component: telemetry-ingestion
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 540
           restartPolicy: Never
           affinity:
             nodeAffinity:

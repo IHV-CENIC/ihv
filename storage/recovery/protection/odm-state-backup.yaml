@@ -31,6 +31,8 @@ spec:
             app: direct-odm-state-backup
             destination: s3
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 540
           restartPolicy: Never
           automountServiceAccountToken: false
           nodeSelector:
@@ -210,6 +212,8 @@ spec:
             app: direct-odm-state-backup
             destination: east
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 540
           restartPolicy: Never
           automountServiceAccountToken: false
           nodeSelector:

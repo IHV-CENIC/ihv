@@ -37,15 +37,17 @@ done.
 
 ### Priority
 
-- [ ] Keep the log of each wrapped CronJob run that reaches its Job deadline. At that deadline
+- [x] Keep the log of each wrapped CronJob run that reaches its Job deadline. At that deadline
       the Job controller deletes the running Pod, so the failed-Job archive saves no log. The
       failure wrapper uploads its own log after SIGTERM, but that upload needs the network that
       may have caused the stall. At 05:40 UTC on December 20 the backup dead-man and the email
       bridge stalled on `k8s-chase-ci-01` with both images cached, and neither left a log. Set
       a Pod `activeDeadlineSeconds` below the Job deadline on the short CronJobs. Then the
       kubelet ends a stalled Pod, the Pod stays `Failed`, and the archive copies its log. Check
-      that the deadline alerts still read the Job deadline.
-      [Evidence](tmp/tasks/dev/alert-audit-1219/recheck-0640/README.md)
+      that the deadline alerts still read the Job deadline. Done December 20: the 16 running
+      CronJobs with a Job deadline of 600 s or less have a Pod deadline 60 s below it, live
+      since 07:36 UTC. The alerts read the Job deadline and any failure reason.
+      [Record](tmp/tasks/dev/cronjob-pod-deadlines-1220/README.md)
 
 - [SKIP] Act on the NRP admins' answer about the CSI `MountDevice` stalls. From 02:45 to about
   14:40 UTC on December 3 the Central InfluxDB backup claim on `nrp-c16.nysernet.org` waited up
@@ -79,6 +81,12 @@ done.
     email bridge run. A pinned copy passed there at 04:33.
     [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-0426-on-december-20) Wait:
     their review date, December 23.
+  - [WAIT] Recheck `k8s-haosu-09.sdsc.optiputer.net`. At 07:23 UTC on December 20 an email
+    bridge init container there took 5 minutes, and the kubelet could not stop the bridge
+    container after its Job deadline. The Pod blocked the CronJob until we force-deleted it at
+    07:40. The node was Ready, and it has no registry record.
+    [Stall](tmp/tasks/dev/alert-audit-1219/README.md#email-bridge-stall-at-0723-on-december-20)
+    Wait: a second fault there, or the December 23 review.
   - [WAIT] Recheck `nrp-01.laccd.edu`. On December 19 it had 6 not-Ready minutes in seven days,
     the last at 14:06 UTC on December 17.
     [December 19 review](tmp/tasks/dev/node-review-1219/README.md) Wait: 14:06 UTC on December

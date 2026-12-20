@@ -19,6 +19,8 @@ spec:
           labels:
             app: map-postgis-tls-health
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 540
           restartPolicy: Never
           automountServiceAccountToken: false
           affinity:

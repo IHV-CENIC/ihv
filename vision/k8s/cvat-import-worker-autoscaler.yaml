@@ -52,6 +52,8 @@ spec:
           labels:
             app: cvat-import-worker-autoscaler
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 240
           serviceAccountName: cvat-import-worker-autoscaler
           restartPolicy: Never
           nodeSelector:

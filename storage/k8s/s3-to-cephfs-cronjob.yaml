@@ -344,6 +344,8 @@ spec:
           labels:
             app: ihv-cephfs-free-space-health
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 240
           restartPolicy: Never
           serviceAccountName: ihv-s3-to-cephfs-sync
           nodeSelector:

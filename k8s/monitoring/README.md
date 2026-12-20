@@ -888,6 +888,13 @@ To find a bundle, list `s3://ihv-cenic/_logs/job/<namespace>/<Job name>/`. Each 
 time of a `FailureTarget` or `Failed` condition as its name. A complete folder contains
 `capture-complete.json`. A Pod that is deleted before the next run keeps only its events.
 
+At its Job deadline the Job controller deletes the running Pod. So each CronJob with a Job
+deadline of 600 s or less sets a Pod `activeDeadlineSeconds` 60 s below it. The kubelet then
+ends a stalled Pod first, and the failed Pod keeps its log for the sweeper.
+`tests/k8s/failure_logging/test_cronjob_pod_deadlines.py` checks each tracked CronJob. A
+kubelet that cannot stop a container keeps the Pod `Terminating`, and a Pod deadline does not
+help there.
+
 A failed sweeper run is itself a failed Job, so the next run archives it. The staleness rule
 reports a sweeper that has not succeeded for 30 minutes. To deploy the manifest, run:
 

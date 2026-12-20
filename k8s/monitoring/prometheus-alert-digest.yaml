@@ -71,6 +71,8 @@ spec:
             app.kubernetes.io/name: ihv-prometheus-alert-digest
             app.kubernetes.io/part-of: ihv-observability
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 540
           serviceAccountName: ihv-prometheus-alert-digest
           automountServiceAccountToken: true
           restartPolicy: Never
