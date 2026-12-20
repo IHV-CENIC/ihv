@@ -1,0 +1,23 @@
+<!--
+  Label Studio project: one polygon per leaf or grape cluster, for YOLO segmentation export.
+  The SAM3 ML backend answers the smart click and box tools with a polygon of the chosen label.
+  A text in the prompt box asks SAM3 for that concept too. vision/sam3_shim/label_studio.py
+  reads this file's tag names. tests/vision/sam3_shim/test_label_studio_backend.py checks it.
+-->
+<View>
+  <Image name="image" value="$image" zoom="true" zoomControl="true"/>
+  <PolygonLabels name="polygon" toName="image" strokeWidth="2" opacity="0.4">
+    <Label value="leaf" background="#2E7D32"/>
+    <Label value="grape_cluster" background="#7B1FA2"/>
+  </PolygonLabels>
+  <KeyPointLabels name="click" toName="image" smart="true" smartOnly="true">
+    <Label value="leaf" background="#2E7D32"/>
+    <Label value="grape_cluster" background="#7B1FA2"/>
+  </KeyPointLabels>
+  <RectangleLabels name="box" toName="image" smart="true" smartOnly="true">
+    <Label value="leaf" background="#2E7D32"/>
+    <Label value="grape_cluster" background="#7B1FA2"/>
+  </RectangleLabels>
+  <TextArea name="prompt" toName="image" editable="true" maxSubmissions="1"
+            placeholder="Optional SAM3 text prompt, for example grape cluster"/>
+</View>

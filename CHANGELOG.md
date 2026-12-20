@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- Label Studio can ask SAM3 for a polygon. The SAM3 shim now also serves the Label Studio ML
+  backend protocol for click, box, and text prompts, and returns one polygon per object for
+  YOLO segmentation. Project 1 has a leaf and grape cluster instance config, and project 2 a
+  leaf-crop classification config. In a live test Label Studio connected the backend, and one
+  click returned a 75-point `leaf` polygon. The shim Service pins its address, and the SSRF
+  list leaves out only it and the S3 gateway.
+  [Backend test](tmp/tasks/yolo/label-studio-pilot-1220/README.md#sam3-ml-backend)
 - The Splat scene configs train on `splat-trainer@sha256:fa7c0c8a…`, which carries the
   checkpoint probe fix, in place of the December 12 image. On the image's own `ns-train` help
   text the fixed probe enables `--steps-per-save 5000`, and the old pipe probe missed the flag

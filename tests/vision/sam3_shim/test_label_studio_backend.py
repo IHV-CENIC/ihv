@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+from pathlib import Path
+from xml.etree import ElementTree
 
 from fastapi.testclient import TestClient
 import numpy as np
@@ -11,7 +13,7 @@ import pytest
 
 from vision.sam3_shim.app import create_app
 from vision.sam3_shim.cvat import shape_from_mask
-from vision.sam3_shim.label_studio import label_studio_router
+from vision.sam3_shim.label_studio import label_studio_router, parse_label_config
 
 CONFIG = """
 <View>
@@ -194,3 +196,22 @@ def test_shim_app_serves_cvat_and_label_studio_routes(roots, monkeypatch):
     assert http.get("/health").json()["status"] == "UP"
     assert http.get("/healthz").status_code == 200
     assert http.post("/predict", json=request([click(25, 50)])).status_code == 200
+
+
+def test_shipped_instance_config_matches_the_backend():
+    """The repo's Label Studio config parses, and its prompt tools share the polygon labels."""
+    path = Path(__file__).parents[3] / "vision/config/label-studio/leaf-cluster-instances.xml"
+    xml = path.read_text(encoding="utf-8")
+    config = parse_label_config(xml)
+    root = ElementTree.fromstring(xml)
+
+    assert config.image_key == "image"
+    assert config.polygon_labels == ("leaf", "grape_cluster")
+    for tag in ("KeyPointLabels", "RectangleLabels"):
+        tool = next(root.iter(tag))
+        assert tool.get("smart") == "true"
+        assert tool.get("toName") == config.image_name
+        assert tuple(label.get("value") for label in tool.iter("Label")) == (
+            config.polygon_labels
+        )
+    assert next(root.iter("TextArea")).get("toName") == config.image_name

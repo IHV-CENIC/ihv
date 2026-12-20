@@ -214,13 +214,19 @@ done.
   - [WAIT] Delete the restore drill cluster `label-studio-postgres-drill-1220`. It is
     hibernated, and its deletion also deletes its 2 GiB claim. Wait: our approval of that
     deletion.
-  - [ ] Configure image classification and leaf/grape instance segmentation. Connect SAM3
+  - [x] Configure image classification and leaf/grape instance segmentation. Connect SAM3
         through a Label Studio ML backend with text, click, and box prompts. Document model
-        startup, shutdown, and GPU resource use.
+        startup, shutdown, and GPU resource use. Project 1 uses
+        `vision/config/label-studio/leaf-cluster-instances.xml`, and project 2
+        `IHV leaf-crop classification` uses `leaf-crop-classification.xml` and has no tasks
+        yet. The SAM3 shim serves the backend. On December 20 Label Studio connected it, and
+        one live click returned a `leaf` polygon of 75 points. Box and text prompts pass the
+        unit tests. `vision/README.md` documents the start, stop, and GPU use.
+        [Backend test](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#sam3-ml-backend)
   - [ ] Run a representative annotation pilot. Verify mask editing, separate instances, label
         mapping, and COCO/Ultralytics YOLO segmentation exports through a training data load.
         Record any mask-to-polygon conversion and edition limits. Preserve existing CVAT tasks
-        and annotations.
+        and annotations. Try one live box prompt and one live text prompt.
 
 - [WAIT] Build the vineyard semantic-to-instance YOLO26 annotation pipeline. Wait: the subtasks
   below.

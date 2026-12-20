@@ -386,6 +386,53 @@ the requested replica. A Pod can remain Pending beyond the 15-minute wait and st
 Expired events cannot explain an earlier delay. Capture events during a recurrence to identify
 the specific scheduling blocker.
 
+## Label Studio pilot
+
+Label Studio 1.23.2 runs from [`k8s/label-studio.yaml`](k8s/label-studio.yaml) at
+<https://labelstudio-ihv-cenic.nrp-nautilus.io>, next to CVAT for a comparison on the same
+images. Open sign-up is off. The admin login is in the `label-studio-admin` Secret. Label
+Studio reads images only through the read-only S3 gateway in the same manifest, which shows
+`IHV/SORTED` as bucket `sorted` and `_cvat/seed` as bucket `seed`. Import task lists that name
+`s3://sorted/...` or `s3://seed/...` images. Do not sync the storages.
+
+| Project                          | Label config                                                                       | Use                                                               |
+| -------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1 `IHV seed pilot`               | [`leaf-cluster-instances.xml`](config/label-studio/leaf-cluster-instances.xml)     | One polygon per leaf or grape cluster, with SAM3 prompts          |
+| 2 `IHV leaf-crop classification` | [`leaf-crop-classification.xml`](config/label-studio/leaf-crop-classification.xml) | One condition per reviewed leaf crop, never whole vineyard scenes |
+
+### SAM3 in Label Studio
+
+The `cvat-sam3-shim` Deployment also serves the Label Studio ML backend protocol (`/health`,
+`/setup`, `/versions`, and `/predict`). Project 1 connects to it at
+`http://cvat-sam3-shim:8070` as an interactive backend. It is the same Pod that CVAT uses, so
+start and stop it with the commands in
+[Start and stop SAM3 for CVAT](#start-and-stop-sam3-for-cvat). While it runs, it holds one GPU,
+4 CPUs, and 24 GiB of memory. Scale it to zero after each session.
+
+To annotate with SAM3 in project 1:
+
+1. Start the shim and wait for its rollout.
+2. Open a task and turn on **Auto-Annotation** below the image.
+3. Choose the smart point or box tool and a label.
+4. Click or drag on one object. SAM3 returns one polygon with that label.
+5. Accept the polygon, or edit its points.
+
+To ask for a concept, type it in the prompt box before the click or box, for example
+`grape cluster`. A prompt that equals a label name also sets the label. The backend keeps the
+largest part of each mask and fills its holes, because a YOLO segmentation polygon has one
+outline.
+
+The backend reads each task image from the SORTED tree on its CephFS mount, not through S3.
+`LABEL_STUDIO_BUCKET_ROOTS` maps each bucket name to a mounted folder, by default
+`sorted=/data/ihv/IHV/SORTED`. A task from the `seed` bucket gets an error, because that bucket
+has no mounted copy.
+
+Label Studio checks every storage and ML backend address against its banned networks, and
+10.0.0.0/8 holds both the gateway and the shim. Each of their Services pins its address, and
+the app's `USER_ADDITIONAL_BANNED_SUBNETS` leaves out only those two addresses.
+`tests/vision/test_label_studio_manifest.py` checks the list against the defaults of Label
+Studio 1.23.2. Check it again at each upgrade.
+
 ## Scale dense SAM3 video runs from CVAT
 
 The **Dense SAM3 video** launcher starts its own batch workers. It does not need the

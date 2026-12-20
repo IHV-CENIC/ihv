@@ -1,0 +1,15 @@
+<!--
+  Label Studio project: one condition per leaf crop, for the reviewed IHV leaf-crop test.
+  Classify single leaf crops only, never whole vineyard scenes.
+-->
+<View>
+  <Image name="image" value="$image" zoom="true"/>
+  <Choices name="condition" toName="image" choice="single-radio" showInline="true"
+           required="true">
+    <Choice value="healthy"/>
+    <Choice value="abnormal"/>
+    <Choice value="unsure"/>
+  </Choices>
+  <TextArea name="symptom" toName="image" editable="true" maxSubmissions="1"
+            placeholder="Visible symptom, when abnormal"/>
+</View>
