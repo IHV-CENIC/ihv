@@ -51,10 +51,11 @@ done.
         and restore local tool settings. All four passed on December 7, and task `13` kept its
         saved annotations. [Browser checks](TRIALS.md#sam3-text-prompts-december-7)
 
-- [WAIT] Upgrade the CVAT, YOLO, and SAM stack to the newest stable versions. On December 6 we
-  chose the newest stable versions. Upgrade in this order, so each step has one cause for a
-  regression: CVAT, the SAM3 shim packages, Ultralytics, then the YOLO base image. All version
-  steps are done. Wait: our approval to delete CVAT task `42`.
+- [ ] Upgrade the CVAT, YOLO, and SAM stack to the newest stable versions. On December 6 we
+      chose the newest stable versions. Upgrade in this order, so each step has one cause for a
+      regression: CVAT, the SAM3 shim packages, Ultralytics, then the YOLO base image. All
+      version steps are done. On December 20 we approved the delete of task `42` after an
+      export. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
   - [x] Recheck official stable releases. Align the CVAT chart, server, UI, and CLI versions.
         Check compatible Ultralytics, Transformers, PyTorch/CUDA, and SAM checkpoint versions.
         Evaluate SAM 3.1 for video tracking and preserve the image annotation workflow. On
@@ -83,8 +84,9 @@ done.
         02:16 UTC on December 7 with 0 unapplied migrations. All acceptance checks passed, and
         tasks `13` and `41` kept their annotation digests.
         [Rollout and acceptance evidence](../tmp/tasks/yolo/cvat-284-1207/README.md)
-  - [WAIT] Delete CVAT task `42`, which the import acceptance made. It holds one test frame and
-    one test polygon. Wait: our approval to delete the task.
+  - [ ] Delete CVAT task `42`, which the import acceptance made. It holds one test frame and
+        one test polygon. On December 20 we approved the delete. Save a CVAT task backup to S3
+        and verify it first.
   - [x] Pin the `cvat/server` and `cvat/ui` base images by digest at the next CVAT build. Both
         Dockerfiles use only a version tag. Both now pin the digest that the 2.84.0 builds
         used. [Digest evidence](../tmp/tasks/yolo/cvat-284-1207/base-digests.md)
@@ -191,18 +193,19 @@ done.
   still imports it in `sam3/model_builder.py`. At 19:58 UTC on December 10, `main` is still
   `931158ed`. At 03:22 UTC on December 13, `main` at `e5c4f025` still imports it.
 
-- [WAIT] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
-  annotation workflow. Wait: our decision to deploy a new service.
-  - [WAIT] Select and pin stable application and Helm chart versions. Configure persistent
-    storage, PostgreSQL, HTTPS, authentication, resource limits, and backup/restore. Connect
-    the required S3 source paths with read-only access. Wait: the decision above.
-  - [WAIT] Configure image classification and leaf/grape instance segmentation. Connect SAM3
-    through a Label Studio ML backend with text, click, and box prompts. Document model
-    startup, shutdown, and GPU resource use. Wait: the decision above.
-  - [WAIT] Run a representative annotation pilot. Verify mask editing, separate instances,
-    label mapping, and COCO/Ultralytics YOLO segmentation exports through a training data load.
-    Record any mask-to-polygon conversion and edition limits. Preserve existing CVAT tasks and
-    annotations. Wait: the decision above.
+- [ ] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
+      annotation workflow. On December 20 we chose a pilot, compared with CVAT on the same
+      images. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+  - [ ] Select and pin stable application and Helm chart versions. Configure persistent
+        storage, PostgreSQL, HTTPS, authentication, resource limits, and backup/restore.
+        Connect the required S3 source paths with read-only access.
+  - [ ] Configure image classification and leaf/grape instance segmentation. Connect SAM3
+        through a Label Studio ML backend with text, click, and box prompts. Document model
+        startup, shutdown, and GPU resource use.
+  - [ ] Run a representative annotation pilot. Verify mask editing, separate instances, label
+        mapping, and COCO/Ultralytics YOLO segmentation exports through a training data load.
+        Record any mask-to-polygon conversion and edition limits. Preserve existing CVAT tasks
+        and annotations.
 
 - [WAIT] Build the vineyard semantic-to-instance YOLO26 annotation pipeline. Wait: the subtasks
   below.

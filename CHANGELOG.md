@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- We went through the 26 TODO items that waited on our decision. Twenty items now have a
+  decision and move to open work, among them a restart window on the night of December 19
+  Pacific and four approved map trials. The four splat viewer reviews and the choice of a
+  public viewer variant keep waiting, and the MediaSDK item waits for our download.
+  [Decisions](tmp/tasks/dev/decisions-1220/README.md)
+
 - An alert audit at 04:26 UTC found six Jobs that failed at their deadlines between 23:31 on
   December 19 and 02:19. One ran on `service-01.nrp.mghpcc.org`, which still cannot start
   containers. Five ran on `k8s-haosu-07`, `k8s-haosu-23`, and `suncave-1` while image pulls or

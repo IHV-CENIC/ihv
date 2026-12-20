@@ -86,8 +86,8 @@ done.
   pipeline can run them on other capture sets. Each stage takes the parameters of one patch
   spec, gets its counts from its inputs, and writes a status file for the next stage. A `tmp/`
   Job only qualifies a stage on one set.
-  [Stage plan](../tmp/tasks/splat/ground-patch-stages-1214/README.md) Wait: our choices in its
-  WAIT subtasks, the Dagster wiring, the yaw 45 default and the review of the sky arms.
+  [Stage plan](../tmp/tasks/splat/ground-patch-stages-1214/README.md) Wait: our review of the
+  sky arms in its WAIT subtasks.
   - [x] Held-out audit and directional gate in `ingestion/workflows/splat_holdout_audit.py`. On
         the persisted B North guided model it gives the same gate and held-out rows as the
         December 14 screen.
@@ -112,12 +112,12 @@ done.
         and the deletion runs on the model without its rig. The next `colmap-runner` build
         carries the fixes.
         [Qualification](../tmp/tasks/splat/ground-phase-runner-qualify-1217/README.md)
-  - [WAIT] Add the four phases to the Dagster COLMAP phase chain when the plan has a patch
-    spec. Dispatch them from `run_colmap_phase.sh`. Pass the held-out rule of the patch spec to
-    the projection, so the screen reads each split and capture from the image name. Wait: on
-    December 15 we put visual quality first: a larger P lane-crossing i360 splat and more
-    detail in the drone splats.
-    [Parked patch](../tmp/tasks/splat/ground-patch-stages-1214/dagster-wiring-parked/README.md)
+  - [ ] Add the four phases to the Dagster COLMAP phase chain when the plan has a patch spec.
+        Dispatch them from `run_colmap_phase.sh`. Pass the held-out rule of the patch spec to
+        the projection, so the screen reads each split and capture from the image name. On
+        December 15 we put visual quality first. On December 20 we resumed this work.
+        [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+        [Parked patch](../tmp/tasks/splat/ground-patch-stages-1214/dagster-wiring-parked/README.md)
   - [x] A yaw and pitch for each face in `splat_video_projection`, with a matching rig, and
         `--yaws` and `--pitches` in the i360 preparation CLI. A plan with the default faces
         keeps its binding, so earlier batches still resume.
@@ -132,9 +132,10 @@ done.
         the production face, with median inliers of 641.5 against 327. The native ranking
         agrees with the December 14 test.
         [Record](../tmp/tasks/splat/face-yaw-native-1217/README.md#result-of-v8)
-  - [WAIT] Use yaw 45 for the right face of new i360 batches, and test yaw -45 for the left
-    face. The change applies to every new i360 batch and to the split recipe. Wait: our choice
-    to change the default faces.
+  - [ ] Use six faces for new i360 batches, at yaws `0, 45, 90, 180, -90, -45`. The change
+        applies to every new i360 batch and to the split recipe. On December 20 we chose six
+        faces over a move of the side faces, so the side coverage stays.
+        [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
   - [x] Native admission from `prepare_ground_geometry.py` in
         `ingestion/workflows/splat_ground_admission.py`. It screens the candidate, prunes
         unsupported views with COLMAP's image deleter until the subset passes, and holds when a

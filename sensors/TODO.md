@@ -199,14 +199,15 @@ in a fresh checkout.
     other models, and recovery. See the
     [full-flash qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/ihv-android-tools/docs/validation/2026-10-18-full-flash.md).
     Blocker: the bench sensors need a person with the LA66 adapter.
-  - [WAIT] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory
-    identity. Preserve historical measurements, firmware records and credentials by DevEUI. See
-    the
-    [bench record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md).
-    Wait: our choice of which device keeps the name. The deployed Apogee UV device
-    (`a8404117585fd05d`) and the bench SDI-12 sensor (DevEUI ending `B1F0`) share it. A rename
-    changes live ChirpStack and ThingsBoard records, and past InfluxDB readings keep the old
-    name.
+  - [ ] Reconcile the older Apogee SDI-6 alias with the new SDI-12-LS-US915-6 inventory
+        identity. Preserve historical measurements, firmware records and credentials by DevEUI.
+        See the
+        [bench record](https://gitlab.nrp-nautilus.io/ihv-cenic1/dragino-la66-mobile-app/-/blob/la66-config-capture/docs/validation/2026-10-17-la66-bench.md).
+        The deployed Apogee UV device (`a8404117585fd05d`) and the bench SDI-12 sensor (DevEUI
+        ending `B1F0`) share the name. A rename changes live ChirpStack and ThingsBoard
+        records, and past InfluxDB readings keep the old name. On December 20 we decided that
+        the deployed sensor keeps the name, and the bench node is `SDI-12-LS bench B1F0` in our
+        records. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
   - [WAIT] Configure those three upgraded SDI nodes. Enable synchronized datalog, status
     reporting, and PNACKMD=1; verify device ACKs, status packets, confirmed uplinks, empty
     queues, and a recent locally stored record. Wait: the three firmware upgrades above.
@@ -257,33 +258,37 @@ bench checks. Component implementation work stays in the component repository's 
 
 ## Sensor databases
 
-- [WAIT] Prevent invalid Timescale PGDATA permissions while the writer container runs. At each
-  mount, the kubelet fsGroup pass writes mode `2770`. Spilo startup repairs it to `2700` on all
-  three Pods. The October 16 outage needs a second change after startup. Wait: our choice of a
-  prevention and approval of a writer restart. The operator CRD has no `fsGroupChangePolicy`,
-  so each tenant prevention changes the writer image. Preserve PVC contents, ownership, SQL
-  readiness, and role guards. See the
-  [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md). The outage came back on
-  December 15: the writer served no SQL from about 09:06 to 18:10 UTC. At 18:10 UTC we ran the
-  two Spilo mode commands in the running container, without a restart. The writer became the
-  leader on timeline 77, and both standbys stream it.
-  [Repair](../tmp/tasks/sensors/timescale-pgdata-1215/README.md) On December 18 a sidecar CPU
-  change restarted the writer on `rci-tide-cpu-04.sdsu.edu` at 17:55 UTC. Spilo set PGDATA to
-  `2700` at start, and the writer is the leader on timeline 80.
-  [Restart](../tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md)
+- [ ] Prevent invalid Timescale PGDATA permissions while the writer container runs. At each
+      mount, the kubelet fsGroup pass writes mode `2770`. Spilo startup repairs it to `2700` on
+      all three Pods. The October 16 outage needs a second change after startup. On December 20
+      we chose option 2, a guard in `ihv-timescaledb-spilo`. Test it on the standbys, then move
+      the writer at the restart window that night, or at the next approved window.
+      [Decisions](../tmp/tasks/dev/decisions-1220/README.md) The operator CRD has no
+      `fsGroupChangePolicy`, so each tenant prevention changes the writer image. Preserve PVC
+      contents, ownership, SQL readiness, and role guards. See the
+      [record](../tmp/tasks/sensors/timescale-pgdata-1204/README.md). The outage came back on
+      December 15: the writer served no SQL from about 09:06 to 18:10 UTC. At 18:10 UTC we ran
+      the two Spilo mode commands in the running container, without a restart. The writer
+      became the leader on timeline 77, and both standbys stream it.
+      [Repair](../tmp/tasks/sensors/timescale-pgdata-1215/README.md) On December 18 a sidecar
+      CPU change restarted the writer on `rci-tide-cpu-04.sdsu.edu` at 17:55 UTC. Spilo set
+      PGDATA to `2700` at start, and the writer is the leader on timeline 80.
+      [Restart](../tmp/tasks/dev/timescaledb-sidecar-cpu-1218/README.md)
 
 - [x] Decide whether `IHVWorkloadMemoryCritical` subtracts active file cache for the native
       ThingsBoard PostgreSQL Pods. On December 16 we chose the Kafka estimate for every CNPG
       `postgres` container, in the warning and the critical alert.
       [Change](../tmp/tasks/dev/postgres-active-file-1216/README.md)
 
-- [WAIT] Stop the memory underuse warning on the West TimescaleDB writer, or resize the writer.
-  `IHVPodMemoryUnderutilized` started to fire for `thingsboard-timescaledb-0` at 11:47 UTC on
-  December 7. In 14 days its memory use was 2.35 to 4.39 GiB of the 16 GiB request, with no
-  restart. On September 9 the 16 GiB size was kept for the database cache. The alert already
-  skips the 12 GiB standbys. Choices: let the alert skip the writer too, or resize it at its
-  next approved restart. At 12 GiB the alert can still fire.
-  [Evidence](../tmp/tasks/sensors/timescale-memory-1208/README.md) Wait: our choice.
+- [ ] Stop the memory underuse warning on the West TimescaleDB writer, or resize the writer.
+      `IHVPodMemoryUnderutilized` started to fire for `thingsboard-timescaledb-0` at 11:47 UTC
+      on December 7. In 14 days its memory use was 2.35 to 4.39 GiB of the 16 GiB request, with
+      no restart. On September 9 the 16 GiB size was kept for the database cache. The alert
+      already skips the 10 GiB standbys. Choices: let the alert skip the writer too, or resize
+      it at its next approved restart. At 12 GiB the alert can still fire.
+      [Evidence](../tmp/tasks/sensors/timescale-memory-1208/README.md) On December 20 we chose
+      to resize the writer to 12 GiB at the restart window that night.
+      [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
 
 - [x] Explain and qualify InfluxDB full-restore behavior for the five restored-only
       measurements in the July 27–August 3 window. The September 28 restore contains 89,013
