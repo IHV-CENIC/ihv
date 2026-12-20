@@ -10,6 +10,9 @@ metadata:
   labels:
     app.kubernetes.io/name: cvat-sam3-shim
 spec:
+  # Pinned, because the Label Studio SSRF list allows only this address for its ML backend.
+  # It is the address the Service already had on December 20.
+  clusterIP: 10.111.49.13
   selector:
     app.kubernetes.io/name: cvat-sam3-shim
   ports:
@@ -137,6 +140,10 @@ spec:
               value: pth-facebookresearch-sam3
             - name: SAM3_PUBLIC_PORT
               value: "8070"
+            # Each bucket=path pair maps a Label Studio task URI s3://bucket/key to the
+            # file key under that mounted path.
+            - name: LABEL_STUDIO_BUCKET_ROOTS
+              value: sorted=/data/ihv/IHV/SORTED
             - name: SAM3_SHIM_VERSION
               value: 0.1.0
             - name: SAM3_LOAD_ON_STARTUP

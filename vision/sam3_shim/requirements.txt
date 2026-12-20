@@ -11,3 +11,5 @@ safetensors
 transformers
 huggingface-hub
 kernels==0.19.1
+# The Label Studio backend traces SAM3 masks into polygons with OpenCV.
+opencv-python-headless==5.1.0.95

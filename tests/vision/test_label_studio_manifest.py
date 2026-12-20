@@ -9,6 +9,7 @@ from tests.support.k8s_manifest_support import (
 )
 
 MANIFEST = "vision/k8s/label-studio.yaml"
+SAM3_MANIFEST = "vision/k8s/cvat-sam3-shim.yaml"
 # validate_ip() in label_studio/core/utils/io.py of Label Studio 1.23.2. Check it again at
 # each upgrade, because USE_DEFAULT_BANNED_SUBNETS=false drops the app's own list.
 LABEL_STUDIO_DEFAULT_BANNED = (
@@ -31,27 +32,45 @@ def _env(container: dict) -> dict:
     return {e["name"]: e for e in container["env"]}
 
 
-def test_ssrf_list_bans_every_default_network_except_the_gateway_address():
-    """Allow only the pinned gateway ClusterIP out of the app's default banned networks."""
+def _allowed_addresses() -> list[ipaddress.IPv4Address]:
+    """Return the pinned ClusterIPs of the S3 gateway and the SAM3 ML backend."""
     gateway = manifest_resource(MANIFEST, "Service", "label-studio-s3-gateway")
-    address = ipaddress.ip_address(gateway["spec"]["clusterIP"])
+    sam3 = manifest_resource(SAM3_MANIFEST, "Service", "cvat-sam3-shim")
+    return [ipaddress.IPv4Address(s["spec"]["clusterIP"]) for s in (gateway, sam3)]
+
+
+def test_ssrf_list_bans_every_default_network_except_the_two_pinned_services():
+    """Allow only the gateway and SAM3 ClusterIPs out of the app's default banned networks."""
+    allowed = _allowed_addresses()
     env = _env(_container("label-studio", "app"))
     assert env["USE_DEFAULT_BANNED_SUBNETS"]["value"] == "false"
     assert "SSRF_PROTECTION_ENABLED" not in env
+    # The ML client checks each backend request against the same list.
+    assert "ML_BLOCK_LOCAL_IP" not in env
     banned = [
         ipaddress.ip_network(subnet)
         for subnet in env["USER_ADDITIONAL_BANNED_SUBNETS"]["value"].split(",")
     ]
-    assert not any(address in network for network in banned)
+    for address in allowed:
+        assert not any(address in network for network in banned)
+        for neighbour in (int(address) - 1, int(address) + 1):
+            assert any(ipaddress.ip_address(neighbour) in network for network in banned)
+    expected: set[ipaddress.IPv4Network | ipaddress.IPv6Network] = set()
     for subnet in LABEL_STUDIO_DEFAULT_BANNED:
-        network = ipaddress.ip_network(subnet)
-        if network.version == 4 and address in network:
-            remaining = set(network.address_exclude(ipaddress.ip_network(f"{address}/32")))
-            assert remaining <= set(banned)
-        else:
-            assert network in banned
-    for neighbour in (int(address) - 1, int(address) + 1):
-        assert any(ipaddress.ip_address(neighbour) in network for network in banned)
+        parts = [ipaddress.ip_network(subnet)]
+        for address in allowed:
+            hole = ipaddress.IPv4Network(address)
+            parts = [
+                piece
+                for part in parts
+                for piece in (
+                    part.address_exclude(hole)
+                    if isinstance(part, ipaddress.IPv4Network) and hole.subnet_of(part)
+                    else [part]
+                )
+            ]
+        expected.update(parts)
+    assert set(banned) == expected
 
 
 def test_label_studio_never_receives_the_writable_s3_key():
