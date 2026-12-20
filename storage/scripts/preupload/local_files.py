@@ -7,12 +7,14 @@ fail-closed file comparison, conflict-path allocation, and directory pruning.
 
 from __future__ import annotations
 
-import filecmp
 from pathlib import Path
 
 
 def same_file_contents(left: Path, right: Path) -> bool:
     """Compare two existing regular files by size and complete contents.
+
+    The bytes are read on each call. ``filecmp.cmp`` caches its result by size and
+    modification time, so it can match a file that was rewritten with both kept.
 
     Args:
         left: First candidate file.
@@ -29,7 +31,13 @@ def same_file_contents(left: Path, right: Path) -> bool:
             or left.stat().st_size != right.stat().st_size
         ):
             return False
-        return filecmp.cmp(left, right, shallow=False)
+        with left.open("rb") as left_stream, right.open("rb") as right_stream:
+            while True:
+                chunk = left_stream.read(1024 * 1024)
+                if chunk != right_stream.read(1024 * 1024):
+                    return False
+                if not chunk:
+                    return True
     except OSError:
         return False
 

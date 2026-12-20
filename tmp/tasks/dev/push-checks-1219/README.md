@@ -94,6 +94,7 @@ Two failures came from outside this work, and each has its own commit:
 | -------- | ----------- | ------ | ------- | -------------------------- | --------------- |
 | 98978    | `374b9e1c3` | 417 s  | 210 s   | Failed, 2 of 9204 tests    | 239 s           |
 | 98984    | `7a307312b` | 465 s  | 396 s   | 1156 s, 9207 and 291 tests | 79 s            |
+| 99015    | `de63506d7` | 303 s  | 161 s   | Failed, 1 of 9224 tests    | 83 s            |
 
 Pipeline 98978 failed two publish tests. GitLab sets `CI_PROJECT_ID` and `CI_JOB_ID` in each
 job, so `NativeBuild.from_environment()` sent the tests down the native build path that they
@@ -103,3 +104,8 @@ main and Dagster suites passed on our Mac with those variables set.
 Pipeline 98984 ran from 23:58 on December 19 to 00:18 on December 20 Pacific. Its main pytest
 suite took 950 s with 4 workers, where the local container took 214 s. The `test` job used 19
 of its 30 minutes.
+
+Pipeline 99015 found a stale match in `same_file_contents`. `filecmp.cmp` caches its result by
+size and modification time, and the test rewrote a file with the same size in the same
+timestamp tick of the Linux node. The check now reads the bytes on each call, and the test
+keeps the size and the time, so it fails on our Mac too when a cache answers.

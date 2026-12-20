@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from storage.scripts.preupload import local_files
@@ -25,7 +26,11 @@ def test_local_files_exposes_only_generic_filesystem_mechanics() -> None:
 
 
 def test_same_file_contents_requires_matching_regular_file_bytes(tmp_path: Path) -> None:
-    """Content checks reject directories, size changes, and same-sized byte changes."""
+    """Content checks reject directories, size changes, and same-sized byte changes.
+
+    The rewrite keeps the size and the modification time, as a copy that preserves times does,
+    so a result cached by size and time would still report a match.
+    """
 
     left = tmp_path / "left.jpg"
     right = tmp_path / "right.jpg"
@@ -33,7 +38,9 @@ def test_same_file_contents_requires_matching_regular_file_bytes(tmp_path: Path)
     right.write_bytes(b"image")
     assert same_file_contents(left, right)
 
+    before = right.stat()
     right.write_bytes(b"other")
+    os.utime(right, ns=(before.st_atime_ns, before.st_mtime_ns))
     assert not same_file_contents(left, right)
     assert not same_file_contents(left, tmp_path)
 

@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- The preupload content check now reads both files on each call. In check pipeline 99015,
+  `filecmp.cmp` reused a cached match after a test rewrote a file with the same size in the
+  same timestamp tick. So `same_file_contents` could call a changed capture a duplicate, and a
+  copy that keeps the modification time could do the same. The test now keeps the size and the
+  time, so it fails on each platform when a cache answers.
 - The Dagster COLMAP chain runs the i360 ground-patch phases `guided`, `triangulate`, `admit`
   and `screen` on CPU when a prepared plan has a `ground_patch` spec. `run_colmap_phase.sh`
   dispatches them to the phase runner, which now exits with status 3 on a hold. A hold ends the
