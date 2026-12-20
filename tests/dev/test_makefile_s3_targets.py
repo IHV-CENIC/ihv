@@ -102,7 +102,7 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
         "prettier --check --ignore-unknown",
         "npm run map:typecheck",
         "npm run map:build",
-        "npm --prefix map/better_auth test",
+        "xargs -0 -n1 bash",
         "-m pytest -W error",
     )
     command_offsets = [all_run.stdout.index(command) for command in ordered_commands]

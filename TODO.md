@@ -382,11 +382,11 @@ done.
   them. [Audit](tmp/tasks/dev/test-audit-1219/README.md#skips) Wait: our choice between a
   `make test` step that runs them in the pinned image and a test environment with the same
   packages.
-- [WAIT] Give the 4 database tests a test database in `make test`. The 2 Field Capture tests
-  need `FIELD_CAPTURE_TEST_POSTGIS_DSN` with PostGIS, and the 2 Better Auth tests need
-  `IHV_AUTH_MIGRATION_TEST_DATABASE_URL`. Without them, each run skips the tests.
-  [Audit](tmp/tasks/dev/test-audit-1219/README.md#skips) Wait: our choice of database source,
-  such as a temporary local PostgreSQL 18 server with PostGIS or a container.
+- [x] Give the 4 database tests a test database in `make test`. Done December 19: we installed
+      PostGIS 3.7.0 for PostgreSQL 18 with Homebrew. The 2 Field Capture tests use the
+      temporary `postgres_socket` server, and `tests/map/better_auth/test_node_suite.py` runs
+      the Better Auth suite with a database on the new `postgres_tcp` server. All 4 tests pass.
+      [Audit](tmp/tasks/dev/test-audit-1219/README.md#follow-up)
 - [WAIT] Decide whether a timeout fails `make test`. `dev.checks.pytest_timeout_policy` reports
   a timed-out test as `inconclusive`, and the run exits 0.
   [Audit](tmp/tasks/dev/test-audit-1219/README.md#timeouts) Wait: our decision.

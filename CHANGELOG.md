@@ -11,6 +11,14 @@
 
 ## 2026-12-19
 
+- The 4 database tests run in `make test`. Before, each run skipped them, because no gate set
+  `FIELD_CAPTURE_TEST_POSTGIS_DSN` or `IHV_AUTH_MIGRATION_TEST_DATABASE_URL`. The 2 Field
+  Capture tests now use the temporary PostgreSQL 18 server of `postgres_socket`, which needs
+  PostGIS for PostgreSQL 18. `tests/map/better_auth/test_node_suite.py` runs the Better Auth
+  Node suite with a database on the new `postgres_tcp` server, and it fails when a test skips,
+  so the Makefile no longer runs that suite by itself. The temporary servers now stop with a
+  fast shutdown, so an open session cannot hold a server past its teardown limit.
+  [Audit](tmp/tasks/dev/test-audit-1219/README.md#follow-up)
 - [TESTING.md](TESTING.md) describes our gates, the files that each runner reads, the 11 tests
   that no gate runs, and the run times. [GIT.md](GIT.md) describes our commit, push, and hook
   rules. The test audit found two gaps. No gate ran the 4 tests in

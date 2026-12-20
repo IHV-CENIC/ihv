@@ -144,7 +144,6 @@ build:
 	$(MAKE) --no-print-directory map-build
 
 test:
-	npm --prefix map/better_auth test
 	$(TRACKED_LINT_FILES) $(SHELL_TEST_PATHS) | xargs -0 -n1 bash
 	$(PYTEST) -W error -n $(TEST_WORKERS) --durations=25 --ignore=tests/ingestion/dagster
 	$(MAKE) --no-print-directory test-dagster

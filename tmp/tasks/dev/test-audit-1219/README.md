@@ -67,8 +67,21 @@ pytest counts it as skipped, so the run exits 0.
 `tests/dev/checks/test_pytest_timeout_policy.py` requires that exit status. The kickoff had no
 inconclusive test.
 
+## Follow-up
+
+On December 19 we installed PostGIS 3.7.0 for PostgreSQL 18 with Homebrew. That install also
+moved Homebrew `protobuf` from 36.2 to 37.0. The 4 database tests passed by hand against a
+temporary server, then in the suite:
+
+- The 2 Field Capture tests use `postgres_socket`. The schema setup creates the PostGIS
+  extension.
+- `tests/map/better_auth/test_node_suite.py` creates `ihv_auth_migration_control` on the new
+  `postgres_tcp` server and runs `npm test` in `map/better_auth`. It requires `ℹ skipped 0`.
+  The Better Auth run has 19 tests with its subtests.
+- The first wrapper run failed, and its server teardown timed out at 15 s. A smart shutdown
+  waits for each open session. The helper now sends SIGINT, a fast shutdown.
+
 ## Open decisions
 
 - How to run the 7 TiTiler tests in a gate.
-- How to give the 4 database tests a test database.
 - Whether a timeout fails `make test`.

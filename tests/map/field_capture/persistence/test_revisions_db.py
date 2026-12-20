@@ -1,8 +1,11 @@
-"""Exercise Scout version triggers and recovery against an isolated PostGIS database."""
+"""Exercise Scout version triggers and recovery against an isolated PostGIS database.
+
+Each test uses the temporary PostgreSQL 18 server of ``postgres_socket``. The schema setup
+creates the PostGIS extension, so the host must have PostGIS for PostgreSQL 18.
+"""
 
 from __future__ import annotations
 
-import os
 from uuid import uuid4
 
 import pytest
@@ -12,19 +15,16 @@ from map.field_capture.persistence.ownership import (
     FieldCaptureRevisionConflictError,
 )
 from map.field_capture.persistence.repository import FieldCaptureRepository
+from tests.support.postgres_runtime_test_support import postgres_socket as postgres_socket
 
 
-@pytest.mark.skipif(
-    not os.environ.get("FIELD_CAPTURE_TEST_POSTGIS_DSN"),
-    reason="isolated PostGIS test database is not configured",
-)
-def test_versions_keep_original_edits_deletion_and_recovery() -> None:
+def test_versions_keep_original_edits_deletion_and_recovery(postgres_socket: str) -> None:
     """A hidden record and its media survive while every state remains immutable."""
 
     import psycopg2
     from psycopg2.extras import register_uuid
 
-    connection = psycopg2.connect(os.environ["FIELD_CAPTURE_TEST_POSTGIS_DSN"])
+    connection = psycopg2.connect(host=postgres_socket, user="testuser", dbname="postgres")
     register_uuid(conn_or_curs=connection)
     schema = f"scout_test_{uuid4().hex[:12]}"
     repository = FieldCaptureRepository(connection, schema=schema)
@@ -138,17 +138,13 @@ def test_versions_keep_original_edits_deletion_and_recovery() -> None:
         connection.close()
 
 
-@pytest.mark.skipif(
-    not os.environ.get("FIELD_CAPTURE_TEST_POSTGIS_DSN"),
-    reason="isolated PostGIS test database is not configured",
-)
-def test_upgrade_backfills_existing_note_before_new_changes() -> None:
+def test_upgrade_backfills_existing_note_before_new_changes(postgres_socket: str) -> None:
     """The first upgraded schema stores the existing note as its baseline."""
 
     import psycopg2
     from psycopg2.extras import register_uuid
 
-    connection = psycopg2.connect(os.environ["FIELD_CAPTURE_TEST_POSTGIS_DSN"])
+    connection = psycopg2.connect(host=postgres_socket, user="testuser", dbname="postgres")
     register_uuid(conn_or_curs=connection)
     schema = f"scout_test_{uuid4().hex[:12]}"
     repository = FieldCaptureRepository(connection, schema=schema)

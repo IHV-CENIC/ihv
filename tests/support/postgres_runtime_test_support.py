@@ -1,9 +1,13 @@
 """Share an isolated PostgreSQL server for SQL integration contracts."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
 import shutil
+import signal
+import socket
 import subprocess
 import tempfile
 import time
@@ -70,9 +74,14 @@ def postgres_bin_dir() -> Path:
     pytest.skip("PostgreSQL 18 server tools are required. Set INFLUX_TEST_POSTGRES_BIN.")
 
 
-@pytest.fixture(scope="module")
-def postgres_socket():
-    """Run an isolated database over a private Unix socket, with no TCP listener."""
+@contextmanager
+def _temporary_postgres(listen: str, port: int) -> Iterator[str]:
+    """Run an isolated server that trusts ``testuser``, and yield its socket directory.
+
+    Args:
+        listen: TCP listen address, or an empty string for the Unix socket alone.
+        port: Port of the TCP listener and of the Unix socket file.
+    """
     bindir = postgres_bin_dir()
     with tempfile.TemporaryDirectory(prefix="ihv-pg-", dir="/tmp") as root:
         data = Path(root) / "data"
@@ -95,7 +104,18 @@ def postgres_socket():
         )
         with (Path(root) / "postgres.log").open("w") as output:
             process = subprocess.Popen(
-                [str(bindir / "postgres"), "-D", str(data), "-k", root, "-h", "", "-F"],
+                [
+                    str(bindir / "postgres"),
+                    "-D",
+                    str(data),
+                    "-k",
+                    root,
+                    "-h",
+                    listen,
+                    "-p",
+                    str(port),
+                    "-F",
+                ],
                 stdout=output,
                 stderr=subprocess.STDOUT,
             )
@@ -103,7 +123,7 @@ def postgres_socket():
                 for _ in range(100):
                     try:
                         connection = psycopg2.connect(
-                            host=root, user="testuser", dbname="postgres"
+                            host=root, port=port, user="testuser", dbname="postgres"
                         )
                         connection.close()
                         break
@@ -115,5 +135,26 @@ def postgres_socket():
                     pytest.fail("temporary PostgreSQL did not start")
                 yield root
             finally:
-                process.terminate()
+                # Fast shutdown ends open sessions, so a failed test cannot hold the server.
+                process.send_signal(signal.SIGINT)
                 process.wait(timeout=15)
+
+
+@pytest.fixture(scope="module")
+def postgres_socket() -> Iterator[str]:
+    """Run an isolated database over a private Unix socket, with no TCP listener."""
+    with _temporary_postgres("", 5432) as root:
+        yield root
+
+
+@pytest.fixture(scope="module")
+def postgres_tcp() -> Iterator[int]:
+    """Run an isolated database on a free 127.0.0.1 port, and yield that port.
+
+    The server trusts ``testuser`` on the loopback address, so each password works.
+    """
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    with _temporary_postgres("127.0.0.1", port):
+        yield port

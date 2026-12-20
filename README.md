@@ -213,7 +213,7 @@ npm --prefix map/better_auth ci
 
 # macOS validation binaries and PowerShell analyzer
 brew install actionlint coreutils exiftool ffmpeg gdal hadolint helm nginx \
-  postgresql@18 powershell prometheus rclone shellcheck
+  postgis postgresql@18 powershell prometheus rclone shellcheck
 pwsh -NoProfile -NonInteractive -Command \
   'Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Scope CurrentUser -Force'
 

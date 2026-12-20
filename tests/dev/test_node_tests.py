@@ -1,8 +1,8 @@
-"""Run each tracked Node test file that the npm package suite of ``make test`` does not run.
+"""Run each tracked Node test file outside the Better Auth package under ``node --test``.
 
-``npm --prefix map/better_auth test`` runs the Better Auth tests with that package's own
-settings. Every other tracked ``*.test.js``, ``*.test.mjs``, or ``*.test.cjs`` file runs here
-under ``node --test``, so a new Node test file joins the gate when Git tracks it.
+``tests/map/better_auth/test_node_suite.py`` runs the Better Auth tests with that package's
+own settings and a test database. Every other tracked ``*.test.js``, ``*.test.mjs``, or
+``*.test.cjs`` file runs here, so a new Node test file joins the gate when Git tracks it.
 """
 
 from pathlib import Path

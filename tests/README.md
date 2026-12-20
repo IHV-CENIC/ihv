@@ -941,13 +941,15 @@ Homebrew GDAL supplies a separate Python interpreter for the native GIS type che
 
 Helm, FFmpeg, rclone, Prometheus `promtool`, and PostgreSQL 18 enable local integration checks.
 These checks use local files, rendered manifests, or temporary database sockets. Each alert
-replay test fails when `promtool` is missing. It does not skip. The two Field Capture database
-tests separately require `FIELD_CAPTURE_TEST_POSTGIS_DSN` for an isolated PostGIS database.
-Without that setting, those two cases skip.
+replay test fails when `promtool` is missing. It does not skip.
 
-The two Better Auth database cases require `IHV_AUTH_MIGRATION_TEST_DATABASE_URL` for an
-isolated PostgreSQL database. Without that setting, those two cases skip. Local unit tests do
-not need production credentials.
+`support/postgres_runtime_test_support.py` starts each temporary PostgreSQL 18 server. The
+`postgres_socket` fixture listens on a private Unix socket only. The `postgres_tcp` fixture
+listens on a free `127.0.0.1` port. Both trust `testuser`, and both stop with a fast shutdown,
+so an open session cannot hold the server. The two Field Capture database tests use
+`postgres_socket` and need PostGIS for PostgreSQL 18. `map/better_auth/test_node_suite.py` runs
+the Better Auth Node suite with a database on `postgres_tcp`, so its two database cases run
+too. Local tests do not need production credentials.
 
 The full Make targets use two pytest workers in each Python environment. Both suites retain
 their full collection and warning failures. Each suite reports its 25 slowest cases. The

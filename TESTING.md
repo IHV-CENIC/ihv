@@ -13,7 +13,7 @@ only gate.
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `make lint`         | The node exclusion registry check, the lint scope check, Prettier, actionlint, Ruff format and Ruff check, markdownlint, `node --check`, hadolint, PSScriptAnalyzer, xmllint, plutil, the INI and Nginx checks, ShellCheck, `git diff --check`, and the Mypy type gate |
 | `make build`        | The map frontend typecheck (`tsc`) and the Vite build                                                                                                                                                                                                                  |
-| `make test`         | The Better Auth Node tests, the shell tests, the main pytest suite, and then `make test-dagster`                                                                                                                                                                       |
+| `make test`         | The shell tests, the main pytest suite with the Node tests, and then `make test-dagster`                                                                                                                                                                               |
 | `make test-dagster` | The Dagster tests in `map/.venv`                                                                                                                                                                                                                                       |
 | `make all`          | `make format`, `make lint`, `make build`, and `make test`, in that order                                                                                                                                                                                               |
 | `make lint-repos`   | The lint scope check of IHV, `mcp`, and `coder`                                                                                                                                                                                                                        |
@@ -45,17 +45,19 @@ The README section on [common commands](README.md#common-commands) has the insta
 - Node comes from `.nvmrc`. Run `npm ci` in the root, in `map/frontend`, and in
   `map/better_auth`.
 - Some tests use host tools. A test skips when FFmpeg, jq, a C compiler, rclone, kubectl, or
-  the PostgreSQL 18 server tools are missing. A test fails when Helm, Nginx, or Prometheus
-  `promtool` is missing.
+  the PostgreSQL 18 server tools are missing. A test fails when Helm, Nginx, Prometheus
+  `promtool`, or PostGIS for PostgreSQL 18 is missing.
 
 ## Files that each runner reads
 
 - **pytest** collects the `test_*.py` files under `tests/`. The main suite skips
   `tests/ingestion/dagster/`, which `make test-dagster` runs. Files in `tests/support/`, such
   as `postgres_runtime_test_support.py`, are helpers, not test files.
-- **Node**: `npm --prefix map/better_auth test` runs the `map/better_auth` tests one at a time.
-  `tests/dev/test_node_tests.py` runs every other tracked `*.test.js`, `*.test.mjs`, or
-  `*.test.cjs` file with `node --test`. A new Node test file joins the gate when Git tracks it.
+- **Node**: `tests/map/better_auth/test_node_suite.py` runs `npm test` in `map/better_auth`,
+  which runs those tests one at a time. It gives them a temporary PostgreSQL 18 database, and
+  it fails when a test skips. `tests/dev/test_node_tests.py` runs every other tracked
+  `*.test.js`, `*.test.mjs`, or `*.test.cjs` file with `node --test`. A new Node test file
+  joins the gate when Git tracks it.
 - **Shell**: `make test` runs every tracked `tests/**/test_*.sh` file with `bash`. A failure in
   any script fails `make test`. The scripts in `splat/scripts/test/` submit GPU Jobs to the
   cluster. They are live checks, not part of `make test`. ShellCheck reads them.
@@ -81,15 +83,11 @@ The README section on [common commands](README.md#common-commands) has the insta
 
 ## Skipped tests
 
-A full `make test` on our Mac shows 9 skipped pytest cases and 2 skipped Node cases. No gate
-runs these 11 tests:
+A full `make test` on our Mac shows 7 skipped pytest cases. No gate runs these 7 tests:
 
-| Tests                                                      | Count | Needs                                                                       |
-| ---------------------------------------------------------- | ----: | --------------------------------------------------------------------------- |
-| `tests/map/tiler/test_titiler_alpha.py`                    |     7 | `rio_tiler` and `titiler`, from the pinned TiTiler image                    |
-| `tests/map/field_capture/persistence/test_revisions_db.py` |     2 | `FIELD_CAPTURE_TEST_POSTGIS_DSN`, for an isolated PostGIS database          |
-| `map/better_auth/test/account_issuer_migration.test.js`    |     1 | `IHV_AUTH_MIGRATION_TEST_DATABASE_URL`, for an isolated PostgreSQL database |
-| `map/better_auth/test/account_schema_runtime.test.js`      |     1 | `IHV_AUTH_MIGRATION_TEST_DATABASE_URL`, for an isolated PostgreSQL database |
+| Tests                                   | Count | Needs                                                    |
+| --------------------------------------- | ----: | -------------------------------------------------------- |
+| `tests/map/tiler/test_titiler_alpha.py` |     7 | `rio_tiler` and `titiler`, from the pinned TiTiler image |
 
 [map/README.md](map/README.md) explains how to run the TiTiler tests in the image by hand. A
 different skip count means that a host tool is missing or that a test changed.
@@ -111,6 +109,6 @@ These times are from our Mac on December 19, 2026, at commit `424ec5fdf`:
 ## Known risks
 
 - No server checks a push. Only the local gate checks our work.
-- The 11 tests in [Skipped tests](#skipped-tests) do not run in any gate.
+- The 7 tests in [Skipped tests](#skipped-tests) do not run in any gate.
 - A test that times out does not fail the gate. See [Rules for a run](#rules-for-a-run).
 - `--maxfail=1` shows only the first failure of a run.
