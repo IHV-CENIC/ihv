@@ -1,0 +1,13 @@
+213:209Z 01O ______ test_wrapper_does_not_wait_for_a_child_that_left_the_process_group ______
+248:205Z 01O     |   File "/builds/ihv-cenic1/ihv/tests/k8s/failure_logging/test_run_with_python_failure_logging.py", line 414, in test_wrapper_does_not_wait_for_a_child_that_left_the_process_group
+251:205Z 01O     | ResourceWarning: unclosed file <_io.TextIOWrapper name=13 encoding='UTF-8'>
+259:204Z 01O     | pytest.PytestUnraisableExceptionWarning: Exception ignored while finalizing file <_io.FileIO name=13 mode='rb' closefd=True>: None
+263:203Z 01O     |   File "/builds/ihv-cenic1/ihv/tests/k8s/failure_logging/test_run_with_python_failure_logging.py", line 414, in test_wrapper_does_not_wait_for_a_child_that_left_the_process_group
+266:203Z 01O     | ResourceWarning: unclosed file <_io.TextIOWrapper name=15 encoding='UTF-8'>
+274:200Z 01O     | pytest.PytestUnraisableExceptionWarning: Exception ignored while finalizing file <_io.FileIO name=15 mode='rb' closefd=True>: None
+279:208Z 01O ============================ Inconclusive timeouts =============================
+280:208Z 01O tests/k8s/failure_logging/test_run_with_python_failure_logging.py::test_wrapper_forwards_termination_to_its_original_child[True-23] [call]: subprocess.TimeoutExpired, limit 5s
+281:200Z 01O 1 timed-out checks fail this run.
+283:201Z 01O 318.12s call     tests/k8s/monitoring/test_pod_resource_alerts.py::test_resource_rules_with_prometheus
+309:200Z 01O FAILED tests/k8s/failure_logging/test_run_with_python_failure_logging.py::test_wrapper_does_not_wait_for_a_child_that_left_the_process_group - ExceptionGroup: multiple unraisable exception warnings (2 sub-exceptions)
+310:202Z 01O ========== 1 failed, 9291 passed, 1 inconclusive in 723.64s (0:12:03) ==========
