@@ -17,6 +17,8 @@ items:
           template:
             metadata: {}
             spec:
+              # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+              activeDeadlineSeconds: 17940
               containers:
                 - args: &full-backup-command
                     - |
@@ -130,6 +132,8 @@ items:
           template:
             metadata: {}
             spec:
+              # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+              activeDeadlineSeconds: 17940
               containers:
                 - &regional-backup-container
                   args: *full-backup-command
@@ -198,6 +202,8 @@ items:
           backoffLimit: 2
           template:
             spec:
+              # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+              activeDeadlineSeconds: 17940
               automountServiceAccountToken: false
               containers:
                 - <<: *regional-backup-container

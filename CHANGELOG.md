@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- Every running CronJob with a Job deadline now ends a stalled Pod 60 s before it, not only the
+  CronJobs with 600 s or less. At 12:10 UTC the failed-Job archive reached its 900 s Job
+  deadline, and its bundle kept no log. The 30 CronJobs with longer deadlines, two of them in
+  `mcp`, got the Pod deadline live at 14:32 UTC. The longest runs of the last seven days fit.
+  The test now also reads the CronJobs in a `List`.
+  [Record](tmp/tasks/dev/cronjob-pod-deadlines-long-1220/README.md)
 - The preupload content check now reads both files on each call. In check pipeline 99015,
   `filecmp.cmp` reused a cached match after a test rewrote a file with the same size in the
   same timestamp tick. So `same_file_contents` could call a changed capture a duplicate, and a

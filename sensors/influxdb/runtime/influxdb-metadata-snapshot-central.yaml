@@ -14,6 +14,8 @@ spec:
       template:
         metadata: {}
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 840
           containers:
             - command:
                 - python

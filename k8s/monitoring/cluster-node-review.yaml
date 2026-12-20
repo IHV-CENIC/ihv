@@ -181,6 +181,8 @@ spec:
       activeDeadlineSeconds: 1800
       template:
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 1740
           restartPolicy: Never
           serviceAccountName: ihv-cluster-node-review
           # Only the drift container gets an API token, from the api-token volume.

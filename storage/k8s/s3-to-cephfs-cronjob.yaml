@@ -78,6 +78,8 @@ spec:
             app: ihv-s3-to-cephfs-mirror
             app.kubernetes.io/part-of: ihv-data-protection
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 86340
           restartPolicy: Never
           serviceAccountName: ihv-s3-to-cephfs-sync
           terminationGracePeriodSeconds: 180

@@ -42,6 +42,8 @@ spec:
           labels:
             app: ihv-sort-unsorted
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 35940
           restartPolicy: Never
           imagePullSecrets:
             - name: gitlab-registry-push

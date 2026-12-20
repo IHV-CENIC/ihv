@@ -65,6 +65,8 @@ spec:
       backoffLimit: 0
       template:
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 2340
           affinity:
             nodeAffinity:
               preferredDuringSchedulingIgnoredDuringExecution:

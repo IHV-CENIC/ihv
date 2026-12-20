@@ -35,6 +35,8 @@ spec:
             app: thingsboard-native-postgres-backup
             app.kubernetes.io/part-of: thingsboard-native
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 7140
           restartPolicy: Never
           affinity:
             nodeAffinity:

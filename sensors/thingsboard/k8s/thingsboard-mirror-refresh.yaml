@@ -93,6 +93,8 @@ spec:
             app.kubernetes.io/name: thingsboard-mirror-refresh
             app.kubernetes.io/part-of: thingsboard-native
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 22140
           serviceAccountName: thingsboard-mirror-refresh
           automountServiceAccountToken: true
           restartPolicy: Never

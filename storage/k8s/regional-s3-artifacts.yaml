@@ -33,6 +33,8 @@ spec:
             app.kubernetes.io/name: regional-s3-artifacts-central
             app.kubernetes.io/part-of: ihv-data-protection
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 43140
           restartPolicy: Never
           automountServiceAccountToken: false
           # The wrapper needs 10 seconds for the command, 2 for its readers, and the upload.
@@ -166,6 +168,8 @@ spec:
             app.kubernetes.io/name: regional-s3-artifacts-east
             app.kubernetes.io/part-of: ihv-data-protection
         spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 43140
           restartPolicy: Never
           automountServiceAccountToken: false
           # The wrapper needs 10 seconds for the command, 2 for its readers, and the upload.
