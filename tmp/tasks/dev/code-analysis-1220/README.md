@@ -824,6 +824,9 @@ its own commit and keeps the behavior of the code.
   `tmp/tasks/splat/drone-depth-prior-1216/make_prepare_job.py` and
   `tmp/tasks/splat/sky-mask-stage-1218/make_qualify_job.py`. Both now also write `da3_model.py`
   into `/tmp/tool`. A future repo stage must ship it too.
+- After the push, `decisions summary` shows 79 duplicate members: 0 pending, 0 changed, 10
+  closed, and 4 that wait for our approval. The body of `depth_prior_prepare:main` changed only
+  in its call of `da3_predictor`, so we recorded `keep` for it again.
 - Another session works on splat/TODO.md item 1115 in the same runtime folder. Before the DA3
   merge we sent it the list of files, and it had no open edits in them.
 
