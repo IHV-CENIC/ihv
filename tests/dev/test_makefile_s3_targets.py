@@ -96,6 +96,9 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     assert "':(glob)**/Dockerfile*'" in lint_run.stdout
     assert "':(exclude,glob)**/*.dockerignore'" in lint_run.stdout
     assert "git ls-files -z -- ':(exclude,attr:ihv-lint-exclude)**' '*.sh'" in lint_run.stdout
+    # Node modules and the pre-commit hook have their own names, so lint lists them by name.
+    assert "'*.js' '*.mjs' '*.cjs' | xargs -0 -n1 node --check" in lint_run.stdout
+    assert "':(glob)**/.envrc' '.githooks/pre-commit' |" in lint_run.stdout
     assert "shellcheck -x -P SCRIPTDIR --severity=warning" in lint_run.stdout
     assert "git diff --check" in lint_run.stdout
     assert all_run.returncode == 0, all_run.stderr

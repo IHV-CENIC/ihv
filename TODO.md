@@ -287,8 +287,9 @@ done.
 - [x] Run the Kubernetes request/limit ratio check in `make lint`, so that CI stops a violation
       that a private-index commit takes past the hook. Raise the 4 Label Studio CPU requests to
       limit ÷ 1.2 and apply them. [Record](tmp/tasks/dev/test-audit-1220/README.md)
-- [ ] Run `node --check` on the tracked `*.mjs` and `*.cjs` files, and ShellCheck on
-      `.githooks/pre-commit`. Both pass by hand on December 20. No gate reads them.
+- [x] Run `node --check` on the tracked `*.mjs` and `*.cjs` files, and ShellCheck on
+      `.githooks/pre-commit`. `make lint` and so the CI `lint` job now read the 10 module files
+      and the hook, and a Makefile test pins both lists.
       [Record](tmp/tasks/dev/test-audit-1220/README.md#other-findings)
 
 ### Maintenance

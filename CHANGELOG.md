@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+- `make lint`, and so the CI `lint` job, runs `node --check` on the 10 tracked `*.mjs` and
+  `*.cjs` files and ShellCheck on `.githooks/pre-commit`. Before, lint read only `*.js`,
+  `*.sh`, and `.envrc` files. All of them pass, and a Makefile test pins both file lists.
 - The August 7 B North trial v3 passes the 99% valid-pixel gate. It adds the DJI roll fix and
   OpenSfM triangulation with a 3° minimum ray angle and threshold 0.06. One model holds all 306
   shots and 144,134 points, and every camera looks down. Its orthophoto covers the whole block,

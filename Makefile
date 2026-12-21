@@ -20,7 +20,7 @@ TRACKED_LINT_FILES = git ls-files -z -- $(LINT_PATH_EXCLUSIONS)
 MARKDOWN_PATHS = '*.md' '*.md.bak'
 MARKDOWN_ARCHIVE_PATHS = '*.md.bak'
 PYTHON_PATHS = '*.py' '*.pyi' '*.ipynb'
-JAVASCRIPT_PATHS = '*.js'
+JAVASCRIPT_PATHS = '*.js' '*.mjs' '*.cjs'
 DOCKERFILE_PATHS = ':(glob)**/Dockerfile*' \
 	':(exclude,glob)**/*.dockerignore' \
 	':(exclude,glob)**/Dockerfile*.patch'
@@ -28,7 +28,8 @@ POWERSHELL_PATHS = '*.ps1'
 XML_PATHS = '*.qgs' '*.qlr' '*.qmd'
 PLIST_TEMPLATE_PATHS = '*.plist.tpl'
 SHELLCHECK_PATHS = '*.sh' \
-	':(glob)**/.envrc'
+	':(glob)**/.envrc' \
+	'.githooks/pre-commit'
 SHELL_TEST_PATHS = ':(glob)tests/**/test_*.sh'
 K8S_RESOURCE_RATIO_CHECK = $(PYTHON) -m k8s.dev.check_k8s_resource_ratio
 THINGSBOARD_TARGET_VERSION ?= 4.3.1.3
