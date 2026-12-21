@@ -1,0 +1,18 @@
+./.venv/bin/python -m k8s.nodes.cluster_node_exclusions check
+./.venv/bin/python -m dev.tools.lint_scope check
+./.venv/bin/python -m k8s.dev.check_k8s_resource_ratio
+OK: no resource ratio violations found
+git ls-files -z -- ':(exclude,attr:ihv-lint-exclude)**' | xargs -0 ./node_modules/.bin/prettier --check --ignore-unknown --ignore-path .prettierignore
+Checking formatting...
+[warn] tmp/tasks/dev/alert-fixes-1221/README.md
+[warn] tmp/tasks/dev/alert-fixes-1221/drill/cluster-before.yaml
+[warn] tmp/tasks/dev/alert-fixes-1221/drill/pdb-before.yaml
+[warn] tmp/tasks/dev/alert-fixes-1221/kvrocks/patch.json
+[warn] tmp/tasks/dev/alert-fixes-1221/kvrocks/pod-before.yaml
+[warn] tmp/tasks/dev/alert-fixes-1221/kvrocks/sts-before.yaml
+[warn] Code style issues found in 6 files. Run Prettier with --write to fix.
+make: *** [lint] Error 1
+
+real	0m16.780s
+user	0m20.112s
+sys	0m2.001s

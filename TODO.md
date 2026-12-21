@@ -71,16 +71,17 @@ done.
       patch moved it to `k8s-chase-ci-01.calit2.optiputer.net` with the same claim.
       [Record](tmp/tasks/dev/alert-fixes-1221/README.md#kvrocks)
 
-<!-- working-on: Retry a transient failure of the failed-Job archive once -->
-
-- [/] Retry a transient failure of the failed-Job archive once. On December 21 one time-out or
-  reset failed four `ihv-failed-job-archive` runs, and the dead-man Jobs that they missed were
-  gone before the next run. [Record](tmp/tasks/dev/alert-fixes-1221/README.md#archive-retry)
+- [x] Retry a transient failure of the failed-Job archive once. On December 21 one time-out or
+      reset failed four `ihv-failed-job-archive` runs, and the dead-man Jobs that they missed
+      were gone before the next run.
+      [Record](tmp/tasks/dev/alert-fixes-1221/README.md#archive-retry)
   - [x] Give a Job or a namespace listing that a time-out, a lost connection, or a busy server
         stopped one more attempt, before 420 s of the run. Only the errors left after it fail
         the run.
-  - [ ] Build the failure runtime, qualify it with probes that send no message, move each pin
-        with `image_pins update`, and apply the IHV CronJobs and the two mcp CronJobs.
+  - [x] Build the failure runtime, qualify it with probes that send no message, move each pin
+        with `image_pins update`, and apply the IHV CronJobs and the two mcp CronJobs. Runtime
+        `c4ffff29` passed the probes, and 34 live objects run it.
+        [Rollout](tmp/tasks/dev/alert-fixes-1221/README.md#rollout)
 
 - [x] Stop the stderr race of the failure wrapper. In
       `k8s/failure_logging/wrap_k8s_job_with_logging.sh`, the stderr `tee` ran in a process

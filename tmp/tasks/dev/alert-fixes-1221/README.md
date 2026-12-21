@@ -77,3 +77,38 @@ deadline. Only the errors left after the retries fail the run.
   closed: `KubernetesServiceAccountClient` wraps only HTTP errors, and Python 3.14 makes
   `socket.timeout` a `TimeoutError`. After the fixes, 47 tests passed.
   [Green](receipts/d-green-review.txt)
+
+### Rollout
+
+Pipeline 99333 for `f58b4a4bc` published
+`ihv-failure-runtime@sha256:c4ffff29818accc88aa776da55fd68a4428f0c1e4e33fdd0a55909c2d18f1341`
+from inputs `19e7ff97` in publish job 212978. Of the 51 image inputs, only
+`k8s/failure_logging/archive_failed_jobs.py` changed after `3f22cc700`, the source of
+`8636dbf2`.
+
+The probes in [probes/](probes/) turn off every alert channel. All four ran at 23:26.
+
+| Probe                            | Result                                                                                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bash, `wrapper-race-probe-c4ff`  | The same lines as on `8636dbf2`. 200 failure runs left 0 temp files. [Log](probes/bash-c4ff-log.txt)                                                                     |
+| rclone, `keys-probe-rclone-c4ff` | The command got `TERM`, and the delete took 16 s. The bundle holds the same four files with the same sizes as on `8636dbf2`. [Readback](probes/rclone-c4ff-readback.txt) |
+| Python, `keys-probe-python-c4ff` | The command got `TERM`, and the delete took 17 s. The bundle holds the same four files with the same sizes as on `8636dbf2`. [Readback](probes/python-c4ff-readback.txt) |
+| Archive, `archive-probe-c4ff`    | One sweep from the CronJob template, without its owner, archived 5 dead-man Jobs and completed. [Log](probes/archive-c4ff-log.txt)                                       |
+
+So `c4ffff29` qualifies, and `QUALIFIED_RUNTIME_IMAGE` names it.
+
+- `image_pins update` moved 40 references in 31 files. The image tests passed 273.
+  [Pins](rollout/pins-update.txt) [Tests](receipts/rollout-image-tests.txt)
+- From 23:31:54 to 23:33:19, [apply_runtime_pin.py](rollout/apply_runtime_pin.py) applied 30
+  CronJobs and the Deployment `ihv-purpleair-sync`, each after `kubectl diff` showed only its
+  image lines. The Deployment rolled to `nautilus-it-cpu17.fullerton.edu` at 23:32:40.
+  [Report](rollout/report.txt) [Applies](rollout/apply.txt)
+- At 23:33:33, `kubectl set image` moved the init container of `ihv-sort-unsorted-nightly`. A
+  server dry run showed only that image line. [Log](rollout/sorter-set-image.log)
+- At 23:34, the same script applied `ihv-mcp-restart` and `qdrant-restart` from `mcp` commit
+  `ccfeef1`. [Applies](rollout/mcp-apply.txt)
+- The sorter Job, the scene runner Job, and the three failure log validation Jobs take the pin
+  at their next submission.
+
+After the applies, 34 live objects run `c4ffff29`, and none runs `8636dbf2`.
+[Live](rollout/live-after.txt)

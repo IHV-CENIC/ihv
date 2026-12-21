@@ -106,7 +106,7 @@ spec:
                           - service-01.nrp.mghpcc.org
           initContainers:
             - name: install-runtime-scripts
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:8636dbf261fc9f57c95a90134dd58641fe655585ae7e5ce2d43a7650ba326030
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:c4ffff29818accc88aa776da55fd68a4428f0c1e4e33fdd0a55909c2d18f1341
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
@@ -132,7 +132,7 @@ spec:
                 - name: scripts-volume
                   mountPath: /runtime
             - name: acquire-lease-lock
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:8636dbf261fc9f57c95a90134dd58641fe655585ae7e5ce2d43a7650ba326030
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:c4ffff29818accc88aa776da55fd68a4428f0c1e4e33fdd0a55909c2d18f1341
               imagePullPolicy: IfNotPresent
               command: ["python", "-u", "-m", "k8s.runtime.lease_lock"]
               args:
@@ -286,7 +286,7 @@ spec:
                   cpu: "900m"
                   memory: 3Gi
             - name: release-lease-lock
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:8636dbf261fc9f57c95a90134dd58641fe655585ae7e5ce2d43a7650ba326030
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:c4ffff29818accc88aa776da55fd68a4428f0c1e4e33fdd0a55909c2d18f1341
               imagePullPolicy: IfNotPresent
               command: ["python", "-u", "-m", "k8s.runtime.lease_lock"]
               args:
@@ -379,7 +379,7 @@ spec:
                           - service-01.nrp.mghpcc.org
           containers:
             - name: free-space-health
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:8636dbf261fc9f57c95a90134dd58641fe655585ae7e5ce2d43a7650ba326030
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:c4ffff29818accc88aa776da55fd68a4428f0c1e4e33fdd0a55909c2d18f1341
               imagePullPolicy: IfNotPresent
               command:
                 [

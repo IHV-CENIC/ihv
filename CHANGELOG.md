@@ -2,6 +2,13 @@
 
 ## 2026-12-21
 
+- The failed-Job archive gives a Job one more attempt after a time-out, a lost connection, or a
+  busy server, and the namespace listing too. No retry starts after 420 s, half of the Pod
+  deadline, and only the errors left after it fail the run. On December 21 one such error
+  failed four archive runs, and the dead-man Jobs that they missed were gone before the next
+  run. Failure runtime `c4ffff29` holds the change and passed the Bash, rclone, Python, and
+  archive probes. 34 live objects run it, with the two `mcp` CronJobs. See the
+  [record](tmp/tasks/dev/alert-fixes-1221/README.md#archive-retry).
 - CVAT kvrocks stays off the `core-services` hosts. It restarted 6 times on
   `ucm-fiona01.ucmerced.edu`, which that profile excludes, because its Helm values had only the
   West region rule. Its affinity now has a marked `core-services` list, and a `node-consumer`

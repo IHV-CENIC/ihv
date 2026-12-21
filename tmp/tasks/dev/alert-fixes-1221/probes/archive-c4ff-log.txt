@@ -1,0 +1,7 @@
+2026-12-21T23:27:38.495924437Z ihv-cenic: 1 Job failure states within the look-back window.
+2026-12-21T23:27:38.935452438Z nrp-thingsboard: 8 Job failure states within the look-back window.
+2026-12-21T23:27:43.531358222Z Archived Job ihv-chirpstack-archive-backup-deadman-29964925 to s3://ihv-cenic/_logs/job/nrp-thingsboard/ihv-chirpstack-archive-backup-deadman-29964925/20261221T232512Z/
+2026-12-21T23:27:46.786252667Z Archived Job ihv-chirpstack-archive-backup-deadman-29964926 to s3://ihv-cenic/_logs/job/nrp-thingsboard/ihv-chirpstack-archive-backup-deadman-29964926/20261221T232609Z/
+2026-12-21T23:27:50.059488797Z Archived Job ihv-chirpstack-archive-backup-deadman-29964927 to s3://ihv-cenic/_logs/job/nrp-thingsboard/ihv-chirpstack-archive-backup-deadman-29964927/20261221T232709Z/
+2026-12-21T23:27:53.037934783Z Archived Job ihv-chirpstack-archive-deadman-29964926 to s3://ihv-cenic/_logs/job/nrp-thingsboard/ihv-chirpstack-archive-deadman-29964926/20261221T232607Z/
+2026-12-21T23:27:55.850285814Z Archived Job ihv-chirpstack-archive-deadman-29964927 to s3://ihv-cenic/_logs/job/nrp-thingsboard/ihv-chirpstack-archive-deadman-29964927/20261221T232707Z/

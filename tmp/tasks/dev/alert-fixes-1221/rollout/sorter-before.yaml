@@ -1,0 +1,317 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"name":"ihv-sort-unsorted-nightly","namespace":"ihv-cenic"},"spec":{"concurrencyPolicy":"Forbid","failedJobsHistoryLimit":3,"jobTemplate":{"spec":{"activeDeadlineSeconds":36000,"backoffLimit":1,"template":{"metadata":{"labels":{"app":"ihv-sort-unsorted"}},"spec":{"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}]}},"containers":[{"args":["set -eu\nexport PYTHONPATH=/work/repo\ncd /work/repo\n\n: \"${S3_BUCKET:?Missing S3_BUCKET}\"\n: \"${S3_ENDPOINT_URL:?Missing S3_ENDPOINT_URL}\"\n: \"${AWS_ACCESS_KEY_ID:?Missing AWS_ACCESS_KEY_ID}\"\n: \"${AWS_SECRET_ACCESS_KEY:?Missing AWS_SECRET_ACCESS_KEY}\"\n: \"${POSTGRES_DB:?Missing POSTGRES_DB}\"\n: \"${POSTGRES_USER:?Missing POSTGRES_USER}\"\n: \"${POSTGRES_PASSWORD:?Missing POSTGRES_PASSWORD}\"\n\nmkdir -p /work/unsorted /work/out /work/tmp\n\ncephfs_source_path=\"${CEPHFS_SOURCE_PATH:-IHV_UPLOAD/_unsorted}\"\ndst_prefix=\"${S3_OUTPUT_PREFIX:-_test}\"\nsample_density=\"${SAMPLE_DENSITY:-10}\"\nfolder_density=\"${FOLDER_DENSITY:-10}\"\nno_exiftool=\"${NO_EXIFTOOL:-0}\"\nendpoint_args=\"\"\nif [ -n \"${S3_ENDPOINT_URL:-}\" ]; then\n  endpoint_args=\"--endpoint-url ${S3_ENDPOINT_URL}\"\nfi\n\nrun_date=\"$(date -u +%F)\"\nout_name=\"SORTED_${run_date}.txt\"\njson_name=\"unsorted_media_report.json\"\nprogress_name=\"unsorted_media_progress.json\"\nprev_json=\"/work/out/previous_${json_name}\"\ncurr_json=\"/work/out/${json_name}\"\nprogress_json=\"/work/out/${progress_name}\"\nout_uri=\"s3://${S3_BUCKET}/${dst_prefix#/}/${out_name}\"\njson_uri=\"s3://${S3_BUCKET}/${dst_prefix#/}/${json_name}\"\nprogress_uri=\"s3://${S3_BUCKET}/${dst_prefix#/}/${progress_name}\"\n\nprev_uri=\"s3://${S3_BUCKET}/${dst_prefix#/}/${json_name}\"\necho \"Fetching previous JSON report from ${prev_uri} if it exists\"\naws ${endpoint_args} s3 cp --no-progress \"${prev_uri}\" \"${prev_json}\" \u003e/dev/null 2\u003e\u00261 || true\n\nupload_progress_artifacts() {\n  if [ -f \"/work/out/${out_name}\" ]; then\n    echo \"Heartbeat upload: ${out_uri}\"\n    aws ${endpoint_args} s3 cp --no-progress \"/work/out/${out_name}\" \"${out_uri}\" \u003e/dev/null 2\u003e\u00261 || true\n  fi\n  if [ -f \"${progress_json}\" ]; then\n    echo \"Heartbeat upload: ${progress_uri}\"\n    aws ${endpoint_args} s3 cp --no-progress \"${progress_json}\" \"${progress_uri}\" \u003e/dev/null 2\u003e\u00261 || true\n  fi\n}\n\nprogress_upload_interval=\"${PROGRESS_UPLOAD_INTERVAL_SECONDS:-300}\"\nprogress_uploader_pid=\"\"\nstart_progress_uploader() {\n  (\n    progress_sleep_pid=\"\"\n    trap 'kill \"${progress_sleep_pid:-}\" \u003e/dev/null 2\u003e\u00261 || true; exit 0' INT TERM\n    while true; do\n      sleep \"${progress_upload_interval}\" \u0026\n      progress_sleep_pid=\"$!\"\n      wait \"${progress_sleep_pid}\" || exit 0\n      progress_sleep_pid=\"\"\n      upload_progress_artifacts\n    done\n  ) \u0026\n  progress_uploader_pid=\"$!\"\n}\n\nstop_progress_uploader() {\n  if [ -n \"${progress_uploader_pid}\" ]; then\n    for child_status in /proc/[0-9]*/status; do\n      [ -r \"${child_status}\" ] || continue\n      child_pid=\"${child_status%/status}\"\n      child_pid=\"${child_pid##*/}\"\n      child_ppid=\"$(awk '/^PPid:/ {print $2}' \"${child_status}\" 2\u003e/dev/null || true)\"\n      if [ \"${child_ppid}\" = \"${progress_uploader_pid}\" ]; then\n        kill \"${child_pid}\" \u003e/dev/null 2\u003e\u00261 || true\n      fi\n    done\n    kill -TERM \"${progress_uploader_pid}\" \u003e/dev/null 2\u003e\u00261 || true\n    wait \"${progress_uploader_pid}\" \u003e/dev/null 2\u003e\u00261 || true\n    progress_uploader_pid=\"\"\n  fi\n}\n\ncleanup_tmp() {\n  stop_progress_uploader\n}\n\ntrap cleanup_tmp EXIT INT TERM\n\nset -- \\\n  python -m ingestion.sorter.sort_unsorted_media_by_block \\\n  --unsorted-root \"/cephfs/${cephfs_source_path#/}\" \\\n  --output \"/work/out/${out_name}\" \\\n  --json-output \"${curr_json}\" \\\n  --progress-json-output \"${progress_json}\" \\\n  --previous-json \"${prev_json}\" \\\n  --sample-density \"${sample_density}\" \\\n  --folder-density \"${folder_density}\" \\\n  --source i360 --source m3m --source mini\n\nif [ \"${no_exiftool}\" = \"1\" ]; then\n  set -- \"$@\" --no-exiftool\nfi\n\necho \"Running sorter with args: $*\"\nstart_progress_uploader\n\"$@\"\nstop_progress_uploader\nupload_progress_artifacts\n\necho \"Uploading report to ${out_uri}\"\naws ${endpoint_args} s3 cp --no-progress \"/work/out/${out_name}\" \"${out_uri}\"\necho \"Uploading persistent JSON report to ${json_uri}\"\naws ${endpoint_args} s3 cp --no-progress \"${curr_json}\" \"${json_uri}\"\necho \"Uploading progress JSON to ${progress_uri}\"\naws ${endpoint_args} s3 cp --no-progress \"${progress_json}\" \"${progress_uri}\" || true\n\necho \"DONE: ${out_uri}\"\necho \"DONE: ${json_uri}\"\n"],"command":["/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh","sh","-lc"],"env":[{"name":"FAILURE_ALERT_AUDIT_URL","value":"http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery"},{"name":"FAILURE_ALERT_AUDIT_TOKEN","valueFrom":{"secretKeyRef":{"key":"SENSOR_INGESTION_TOKEN","name":"map-sensor-ingestion-runtime"}}},{"name":"PYTHONPATH","value":"/scripts"},{"name":"S3_BUCKET","value":"ihv-cenic"},{"name":"CEPHFS_SOURCE_PATH","value":"IHV_UPLOAD/_unsorted"},{"name":"S3_OUTPUT_PREFIX","value":"_test"},{"name":"POSTGRES_HOST","value":"map-postgis"},{"name":"POSTGRES_PORT","value":"5432"},{"name":"POSTGIS_SCHEMA","value":"gis"},{"name":"SAMPLE_DENSITY","value":"10"},{"name":"FOLDER_DENSITY","value":"10"},{"name":"NO_EXIFTOOL","value":"0"},{"name":"SORTER_EXIFTOOL_TIMEOUT_SECONDS","value":"900"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"s3-credentials"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"s3-credentials"}}},{"name":"S3_ENDPOINT_URL","valueFrom":{"secretKeyRef":{"key":"S3_ENDPOINT_URL","name":"s3-credentials"}}},{"name":"PERSIST_FAILURE_LOGS","value":"1"},{"name":"POD_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}},{"name":"POD_NAMESPACE","valueFrom":{"fieldRef":{"fieldPath":"metadata.namespace"}}},{"name":"LOG_S3_BUCKET","value":"ihv-cenic"},{"name":"LOG_S3_PREFIX","value":"_logs"},{"name":"LOG_S3_ENDPOINT_URL","valueFrom":{"secretKeyRef":{"key":"S3_ENDPOINT_URL","name":"s3-credentials"}}},{"name":"RESOURCE_TYPE","value":"job"},{"name":"RESOURCE_NAME","value":"ihv-sort-unsorted-nightly"}],"envFrom":[{"secretRef":{"name":"s3-credentials"}},{"secretRef":{"name":"map-postgis-credentials"}},{"secretRef":{"name":"jhub-hub-restart-email","optional":true}},{"secretRef":{"name":"ihv-failure-slack","optional":true}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sort-unsorted@sha256:add6150d354e8144a1bded466ec0a3140daacd843095482bd4ba00b4cfe317c9","imagePullPolicy":"IfNotPresent","name":"sort-unsorted","resources":{"limits":{"cpu":"8","memory":"16Gi"},"requests":{"cpu":"7","memory":"14Gi"}},"volumeMounts":[{"mountPath":"/cephfs","name":"cephfs-data","readOnly":true},{"mountPath":"/scripts","name":"scripts-volume","readOnly":true}],"workingDir":"/scripts"}],"imagePullSecrets":[{"name":"gitlab-registry-push"}],"initContainers":[{"args":["cp -R /opt/ihv-runtime/. /runtime/"],"command":["/bin/sh","-ec"],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:0421e1c4c6b23d85419369482e327662f966e53a5edef1f705693593d3a06e88","imagePullPolicy":"IfNotPresent","name":"install-runtime-scripts","resources":{"limits":{"cpu":"50m","memory":"64Mi"},"requests":{"cpu":"50m","memory":"64Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"runAsGroup":0,"runAsNonRoot":false,"runAsUser":0},"volumeMounts":[{"mountPath":"/runtime","name":"scripts-volume"}]}],"nodeSelector":{"kubernetes.io/arch":"amd64"},"restartPolicy":"Never","volumes":[{"name":"cephfs-data","persistentVolumeClaim":{"claimName":"ihv-data-cephfs-west-v1"}},{"emptyDir":{},"name":"scripts-volume"}]}},"ttlSecondsAfterFinished":86400}},"schedule":"0 1 * * *","startingDeadlineSeconds":3600,"successfulJobsHistoryLimit":3,"timeZone":"America/Los_Angeles"}}
+  creationTimestamp: "2026-03-24T23:48:26Z"
+  generation: 52
+  name: ihv-sort-unsorted-nightly
+  namespace: ihv-cenic
+  resourceVersion: "16060720161"
+  uid: 9037bfcc-d0de-4e1d-9264-48d68f8acc99
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata: {}
+    spec:
+      activeDeadlineSeconds: 36000
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: ihv-sort-unsorted
+        spec:
+          activeDeadlineSeconds: 35940
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+                  weight: 100
+          containers:
+            - args:
+                - |
+                  set -eu
+                  export PYTHONPATH=/work/repo
+                  cd /work/repo
+
+                  : "${S3_BUCKET:?Missing S3_BUCKET}"
+                  : "${S3_ENDPOINT_URL:?Missing S3_ENDPOINT_URL}"
+                  : "${AWS_ACCESS_KEY_ID:?Missing AWS_ACCESS_KEY_ID}"
+                  : "${AWS_SECRET_ACCESS_KEY:?Missing AWS_SECRET_ACCESS_KEY}"
+                  : "${POSTGRES_DB:?Missing POSTGRES_DB}"
+                  : "${POSTGRES_USER:?Missing POSTGRES_USER}"
+                  : "${POSTGRES_PASSWORD:?Missing POSTGRES_PASSWORD}"
+
+                  mkdir -p /work/unsorted /work/out /work/tmp
+
+                  cephfs_source_path="${CEPHFS_SOURCE_PATH:-IHV_UPLOAD/_unsorted}"
+                  dst_prefix="${S3_OUTPUT_PREFIX:-_test}"
+                  sample_density="${SAMPLE_DENSITY:-10}"
+                  folder_density="${FOLDER_DENSITY:-10}"
+                  no_exiftool="${NO_EXIFTOOL:-0}"
+                  endpoint_args=""
+                  if [ -n "${S3_ENDPOINT_URL:-}" ]; then
+                    endpoint_args="--endpoint-url ${S3_ENDPOINT_URL}"
+                  fi
+
+                  run_date="$(date -u +%F)"
+                  out_name="SORTED_${run_date}.txt"
+                  json_name="unsorted_media_report.json"
+                  progress_name="unsorted_media_progress.json"
+                  prev_json="/work/out/previous_${json_name}"
+                  curr_json="/work/out/${json_name}"
+                  progress_json="/work/out/${progress_name}"
+                  out_uri="s3://${S3_BUCKET}/${dst_prefix#/}/${out_name}"
+                  json_uri="s3://${S3_BUCKET}/${dst_prefix#/}/${json_name}"
+                  progress_uri="s3://${S3_BUCKET}/${dst_prefix#/}/${progress_name}"
+
+                  prev_uri="s3://${S3_BUCKET}/${dst_prefix#/}/${json_name}"
+                  echo "Fetching previous JSON report from ${prev_uri} if it exists"
+                  aws ${endpoint_args} s3 cp --no-progress "${prev_uri}" "${prev_json}" >/dev/null 2>&1 || true
+
+                  upload_progress_artifacts() {
+                    if [ -f "/work/out/${out_name}" ]; then
+                      echo "Heartbeat upload: ${out_uri}"
+                      aws ${endpoint_args} s3 cp --no-progress "/work/out/${out_name}" "${out_uri}" >/dev/null 2>&1 || true
+                    fi
+                    if [ -f "${progress_json}" ]; then
+                      echo "Heartbeat upload: ${progress_uri}"
+                      aws ${endpoint_args} s3 cp --no-progress "${progress_json}" "${progress_uri}" >/dev/null 2>&1 || true
+                    fi
+                  }
+
+                  progress_upload_interval="${PROGRESS_UPLOAD_INTERVAL_SECONDS:-300}"
+                  progress_uploader_pid=""
+                  start_progress_uploader() {
+                    (
+                      progress_sleep_pid=""
+                      trap 'kill "${progress_sleep_pid:-}" >/dev/null 2>&1 || true; exit 0' INT TERM
+                      while true; do
+                        sleep "${progress_upload_interval}" &
+                        progress_sleep_pid="$!"
+                        wait "${progress_sleep_pid}" || exit 0
+                        progress_sleep_pid=""
+                        upload_progress_artifacts
+                      done
+                    ) &
+                    progress_uploader_pid="$!"
+                  }
+
+                  stop_progress_uploader() {
+                    if [ -n "${progress_uploader_pid}" ]; then
+                      for child_status in /proc/[0-9]*/status; do
+                        [ -r "${child_status}" ] || continue
+                        child_pid="${child_status%/status}"
+                        child_pid="${child_pid##*/}"
+                        child_ppid="$(awk '/^PPid:/ {print $2}' "${child_status}" 2>/dev/null || true)"
+                        if [ "${child_ppid}" = "${progress_uploader_pid}" ]; then
+                          kill "${child_pid}" >/dev/null 2>&1 || true
+                        fi
+                      done
+                      kill -TERM "${progress_uploader_pid}" >/dev/null 2>&1 || true
+                      wait "${progress_uploader_pid}" >/dev/null 2>&1 || true
+                      progress_uploader_pid=""
+                    fi
+                  }
+
+                  cleanup_tmp() {
+                    stop_progress_uploader
+                  }
+
+                  trap cleanup_tmp EXIT INT TERM
+
+                  set -- \
+                    python -m ingestion.sorter.sort_unsorted_media_by_block \
+                    --unsorted-root "/cephfs/${cephfs_source_path#/}" \
+                    --output "/work/out/${out_name}" \
+                    --json-output "${curr_json}" \
+                    --progress-json-output "${progress_json}" \
+                    --previous-json "${prev_json}" \
+                    --sample-density "${sample_density}" \
+                    --folder-density "${folder_density}" \
+                    --source i360 --source m3m --source mini
+
+                  if [ "${no_exiftool}" = "1" ]; then
+                    set -- "$@" --no-exiftool
+                  fi
+
+                  echo "Running sorter with args: $*"
+                  start_progress_uploader
+                  "$@"
+                  stop_progress_uploader
+                  upload_progress_artifacts
+
+                  echo "Uploading report to ${out_uri}"
+                  aws ${endpoint_args} s3 cp --no-progress "/work/out/${out_name}" "${out_uri}"
+                  echo "Uploading persistent JSON report to ${json_uri}"
+                  aws ${endpoint_args} s3 cp --no-progress "${curr_json}" "${json_uri}"
+                  echo "Uploading progress JSON to ${progress_uri}"
+                  aws ${endpoint_args} s3 cp --no-progress "${progress_json}" "${progress_uri}" || true
+
+                  echo "DONE: ${out_uri}"
+                  echo "DONE: ${json_uri}"
+              command:
+                - /scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh
+                - sh
+                - -lc
+              env:
+                - name: FAILURE_ALERT_AUDIT_URL
+                  value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery
+                - name: FAILURE_ALERT_AUDIT_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      key: SENSOR_INGESTION_TOKEN
+                      name: map-sensor-ingestion-runtime
+                - name: PYTHONPATH
+                  value: /scripts
+                - name: S3_BUCKET
+                  value: ihv-cenic
+                - name: CEPHFS_SOURCE_PATH
+                  value: IHV_UPLOAD/_unsorted
+                - name: S3_OUTPUT_PREFIX
+                  value: _test
+                - name: POSTGRES_HOST
+                  value: map-postgis
+                - name: POSTGRES_PORT
+                  value: "5432"
+                - name: POSTGIS_SCHEMA
+                  value: gis
+                - name: SAMPLE_DENSITY
+                  value: "10"
+                - name: FOLDER_DENSITY
+                  value: "10"
+                - name: NO_EXIFTOOL
+                  value: "0"
+                - name: SORTER_EXIFTOOL_TIMEOUT_SECONDS
+                  value: "900"
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      key: AWS_ACCESS_KEY_ID
+                      name: s3-credentials
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      key: AWS_SECRET_ACCESS_KEY
+                      name: s3-credentials
+                - name: S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      key: S3_ENDPOINT_URL
+                      name: s3-credentials
+                - name: PERSIST_FAILURE_LOGS
+                  value: "1"
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      apiVersion: v1
+                      fieldPath: metadata.name
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      apiVersion: v1
+                      fieldPath: metadata.namespace
+                - name: LOG_S3_BUCKET
+                  value: ihv-cenic
+                - name: LOG_S3_PREFIX
+                  value: _logs
+                - name: LOG_S3_ENDPOINT_URL
+                  valueFrom:
+                    secretKeyRef:
+                      key: S3_ENDPOINT_URL
+                      name: s3-credentials
+                - name: RESOURCE_TYPE
+                  value: job
+                - name: RESOURCE_NAME
+                  value: ihv-sort-unsorted-nightly
+              envFrom:
+                - secretRef:
+                    name: s3-credentials
+                - secretRef:
+                    name: map-postgis-credentials
+                - secretRef:
+                    name: jhub-hub-restart-email
+                    optional: true
+                - secretRef:
+                    name: ihv-failure-slack
+                    optional: true
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-sort-unsorted@sha256:add6150d354e8144a1bded466ec0a3140daacd843095482bd4ba00b4cfe317c9
+              imagePullPolicy: IfNotPresent
+              name: sort-unsorted
+              resources:
+                limits:
+                  cpu: "8"
+                  memory: 16Gi
+                requests:
+                  cpu: "7"
+                  memory: 14Gi
+              terminationMessagePath: /dev/termination-log
+              terminationMessagePolicy: File
+              volumeMounts:
+                - mountPath: /cephfs
+                  name: cephfs-data
+                  readOnly: true
+                - mountPath: /scripts
+                  name: scripts-volume
+                  readOnly: true
+              workingDir: /scripts
+          dnsPolicy: ClusterFirst
+          imagePullSecrets:
+            - name: gitlab-registry-push
+          initContainers:
+            - args:
+                - cp -R /opt/ihv-runtime/. /runtime/
+              command:
+                - /bin/sh
+                - -ec
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:8636dbf261fc9f57c95a90134dd58641fe655585ae7e5ce2d43a7650ba326030
+              imagePullPolicy: IfNotPresent
+              name: install-runtime-scripts
+              resources:
+                limits:
+                  cpu: 50m
+                  memory: 64Mi
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                runAsGroup: 0
+                runAsNonRoot: false
+                runAsUser: 0
+              terminationMessagePath: /dev/termination-log
+              terminationMessagePolicy: File
+              volumeMounts:
+                - mountPath: /runtime
+                  name: scripts-volume
+          nodeSelector:
+            kubernetes.io/arch: amd64
+          restartPolicy: Never
+          schedulerName: default-scheduler
+          securityContext: {}
+          terminationGracePeriodSeconds: 30
+          volumes:
+            - name: cephfs-data
+              persistentVolumeClaim:
+                claimName: ihv-data-cephfs-west-v1
+            - emptyDir: {}
+              name: scripts-volume
+      ttlSecondsAfterFinished: 86400
+  schedule: 0 1 * * *
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  suspend: false
+  timeZone: America/Los_Angeles
+status:
+  lastScheduleTime: "2026-12-21T09:00:00Z"
+  lastSuccessfulTime: "2026-12-21T09:01:57Z"
