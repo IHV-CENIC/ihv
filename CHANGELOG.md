@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- We merged `restoreVegetationIndices`, `restoreRgbRenderings`, and `restoreRasterViews` of
+  `map/frontend/src/catalog/mapCatalogRecords.ts` into callbacks of one helper,
+  `restoreByDatasetId`, after we approved the 2 `merge` decisions. The frontend has no unit
+  tests, so the new `dev/regressions/frontend/verify_catalog_restore.cjs` compares
+  `buildMapDatasets` with a baseline commit. It found no difference in 8,192 saved states. See
+  the [record](tmp/tasks/dev/code-analysis-1220/README.md#review-of-the-first-typescript-pair).
 - The bent rows of the August 7 B North trials come from the camera headings. The v3 bundle
   adjustment turned the cameras a median of 20.8° from the DJI tag heading, while the prior
   that ODM used was within 1.5° in 80% of shots. ODM 3.6.2 OpenSfM adds no rotation prior to

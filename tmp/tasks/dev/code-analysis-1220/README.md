@@ -1310,3 +1310,41 @@ We chose `merge` for both members, and for `restoreRasterViews` too. A new helpe
 `restoreByDatasetId(datasets, savedByDatasetId, restore)` owns the record check and the lookup.
 Each of the three functions becomes a callback in `buildMapDatasets`. The 2 decisions are
 `proposed` and wait for our approval before the code changes.
+
+We approved both decisions and applied the change the same day. `restoreByDatasetId` keeps the
+record check, the lookup with `featureStateId(dataset.feature) || ""`, and the unchanged
+dataset when a callback returns `undefined`. The three callbacks keep their checks and their
+comments. `buildMapDatasets` now calls the helper three times in the old order.
+
+The frontend has no unit tests. Its package scripts are `build`, `dev`, `preview`, and
+`typecheck`. Our approval question said that existing frontend tests check the restore
+behavior, and that was wrong. The checks in `tests/map/frontend/test_interactions.py` only read
+the source text. We changed three of them to name `restoreByDatasetId` and the two saved
+fields.
+
+To check the behavior, we added `dev/regressions/frontend/verify_catalog_restore.cjs`. Like
+`verify_ui_records.cjs`, it builds the module from a baseline commit and from the working tree
+with rolldown. Then it compares the `buildMapDatasets` output of both:
+
+```sh
+node dev/regressions/frontend/verify_catalog_restore.cjs 0cdbc9040
+```
+
+The fixture has six features: multispectral, RGB orthomosaic with two clip views and one
+invalid clip, vegetation index, a numeric ID, the ID `constructor`, and no ID. Sixteen saved
+values for each of the three fields include non-records, null prototypes, inherited keys, valid
+values, invalid values, and the empty key. With two selection states, that gives 8,192 states.
+
+| Check                                | Result                                                                                 |
+| ------------------------------------ | -------------------------------------------------------------------------------------- |
+| Comparison with `0cdbc9040`          | 8,192 states equal: 2,048 restored indices, 2,048 VARI renderings, 1,536 clips         |
+| Mutations of the new code            | 6 of 6 caught: eligibility checks, view match, clip asset, empty key, `String(id)` key |
+| Equivalent mutations                 | `??` to `\|\|`, and no restore of the `all` view, give the same output                 |
+| `npm run typecheck`, `npm run build` | Pass                                                                                   |
+| `tests/map/frontend`                 | 96 passed                                                                              |
+| Analysis refresh                     | 27 groups of 77 functions, down from 79. Orphans stay at 37.                           |
+| Duplicate summary                    | 14 closed, 0 closed without our approval, 0 waiting                                    |
+
+The first run of the fixture did not catch the empty-key mutation. The `constructor` and no-ID
+features did not support VARI, so their saved values never applied. Orthomosaic file names
+fixed that.

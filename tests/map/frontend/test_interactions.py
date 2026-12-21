@@ -162,8 +162,8 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "buildMapSensors" in catalog_records
     assert "restoreEnabledFeatures" in catalog_records
     assert "restoreDatasetOrder" in catalog_records
-    assert "restoreVegetationIndices" in catalog_records
-    assert "restoreRgbRenderings" in catalog_records
+    assert "restoreByDatasetId" in catalog_records
+    assert "initialUiState.vegetationIndexByDatasetId" in catalog_records
     assert "export function restore" not in catalog_records
     assert 'from "../uiState"' not in catalog_records
     assert "}, [initialUiState]);" in catalog
@@ -300,7 +300,7 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     )
     assert "updateDatasetRgbRendering" in selection_list
     assert "rgbRendering" in catalog_records
-    assert "restoreRgbRenderings" in catalog_records
+    assert "initialUiState.rgbRenderingByDatasetId" in catalog_records
     assert "rgbRenderingByDatasetId" in state_schema
     assert "rgbRenderingByDatasetId" in state_snapshot
     assert 'dataset.rgbRendering === "vari"' in active_layers

@@ -71,40 +71,17 @@ function restoreDatasetOrder(datasets: Dataset[], orderedIds: unknown): Dataset[
   });
 }
 
-/** Restore valid vegetation indices only on current multispectral datasets. */
-function restoreVegetationIndices(
+/** Replace each dataset with what `restore` builds from its saved value, or keep it. */
+function restoreByDatasetId(
   datasets: Dataset[],
-  vegetationIndexByDatasetId: unknown,
+  savedByDatasetId: unknown,
+  restore: (dataset: Dataset, saved: unknown) => Dataset | undefined,
 ): Dataset[] {
-  if (!storedRecord(vegetationIndexByDatasetId)) return datasets;
-  return datasets.map((dataset) => {
-    const stored = vegetationIndexByDatasetId[featureStateId(dataset.feature) || ""];
-    if (dataset.kind !== "multispectral" || !isVegetationIndex(stored)) return dataset;
-    return { ...dataset, vegetationIndex: stored };
-  });
-}
-
-/** Restore RGB/VARI settings only on current orthomosaics that expose that choice. */
-function restoreRgbRenderings(
-  datasets: Dataset[],
-  rgbRenderingByDatasetId: unknown,
-): Dataset[] {
-  if (!storedRecord(rgbRenderingByDatasetId)) return datasets;
-  return datasets.map((dataset) => {
-    const stored = rgbRenderingByDatasetId[featureStateId(dataset.feature) || ""];
-    if (!dataset.supportsRgbVari || !isRgbRendering(stored)) return dataset;
-    return { ...dataset, rgbRendering: stored };
-  });
-}
-
-/** Restore a clip only when the current STAC item still publishes that view. */
-function restoreRasterViews(datasets: Dataset[], savedViews: unknown): Dataset[] {
-  if (!storedRecord(savedViews)) return datasets;
-  return datasets.map((dataset) => {
-    const selected = savedViews[featureStateId(dataset.feature) || ""];
-    const view = dataset.rasterViews.find(({ id }) => id === selected);
-    return view ? { ...dataset, asset: view.asset, rasterViewId: view.id } : dataset;
-  });
+  if (!storedRecord(savedByDatasetId)) return datasets;
+  return datasets.map(
+    (dataset) =>
+      restore(dataset, savedByDatasetId[featureStateId(dataset.feature) || ""]) ?? dataset,
+  );
 }
 
 /**
@@ -141,23 +118,42 @@ export function buildMapDatasets(
       } satisfies Dataset,
     ];
   });
-  return restoreRasterViews(
-    restoreRgbRenderings(
-      restoreVegetationIndices(
-        restoreDatasetOrder(
-          restoreEnabledFeatures(
-            datasets,
-            initialUiState.enabledDatasetIds,
-            initialUiState.knownDatasetIds,
-          ),
-          initialUiState.orderedDatasetIds,
-        ),
-        initialUiState.vegetationIndexByDatasetId,
-      ),
-      initialUiState.rgbRenderingByDatasetId,
+  const ordered = restoreDatasetOrder(
+    restoreEnabledFeatures(
+      datasets,
+      initialUiState.enabledDatasetIds,
+      initialUiState.knownDatasetIds,
     ),
+    initialUiState.orderedDatasetIds,
+  );
+  // Restore valid vegetation indices only on current multispectral datasets.
+  const indexed = restoreByDatasetId(
+    ordered,
+    initialUiState.vegetationIndexByDatasetId,
+    (dataset, saved) =>
+      dataset.kind === "multispectral" && isVegetationIndex(saved)
+        ? { ...dataset, vegetationIndex: saved }
+        : undefined,
+  );
+  // Restore RGB/VARI settings only on current orthomosaics that expose that choice.
+  const rendered = restoreByDatasetId(
+    indexed,
+    initialUiState.rgbRenderingByDatasetId,
+    (dataset, saved) =>
+      dataset.supportsRgbVari && isRgbRendering(saved)
+        ? { ...dataset, rgbRendering: saved }
+        : undefined,
+  );
+  // Restore a clip only when the current STAC item still publishes that view.
+  const clipped = restoreByDatasetId(
+    rendered,
     initialUiState.rasterViewByDatasetId,
-  ).map((dataset) => ({
+    (dataset, saved) => {
+      const view = dataset.rasterViews.find(({ id }) => id === saved);
+      return view ? { ...dataset, asset: view.asset, rasterViewId: view.id } : undefined;
+    },
+  );
+  return clipped.map((dataset) => ({
     ...dataset,
     tileUrl: tileUrl(
       dataset.asset,
