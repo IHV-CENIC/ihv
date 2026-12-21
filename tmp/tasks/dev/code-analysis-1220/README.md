@@ -568,3 +568,32 @@ orphan facts are the category and the source hash. The duplicate fact is the mem
 
 The orphan summary test now writes its changed facts to the fixture files and reads them with
 `summary_text`, because `main` no longer calls `summary_markdown`.
+
+### CI of the duplicate commits
+
+CI pipeline 99122 on `f631eb7d4` and pipeline 99123 on `6b3ea56d8` passed lint, build, test,
+and titiler-cases.
+
+### Duplicate review batches
+
+Baseline: `6b3ea56d8`, with a clean tree.
+
+`review_batches` writes `review/duplicates-*.md` when `duplicates.jsonl` is in the output
+folder. A batch holds whole groups in report order, with at most `batch_size` pending members.
+A group never splits, because a reviewer must see the copies that a decision is judged against.
+So the 12-member `main` group is a batch by itself. Each group shows a table of all members,
+with the members of the same body, and the latest decision of each with its reason. Its links
+follow. Each pending member then has an entry with its place, signature, docstring, name
+mentions, state, source, and record command.
+
+The orphan entries and the duplicate entries share one source reader, so both warn when the
+source changed after the index.
+
+| Check                                               | Result                                                                                                                 |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Failing tests first                                 | The 2 new tests failed on the missing function                                                                         |
+| `tests/dev/analysis`                                | 74 passed                                                                                                              |
+| Code review on two axes                             | No blocker. We added the reasons of decided members, one pending rule, a test of a changed member, and 3 clearer names |
+| Ruff and `python -m dev.checks.check_mypy`          | clean                                                                                                                  |
+| Live orphan batches against the code of `6b3ea56d8` | Same text                                                                                                              |
+| Live duplicate batches                              | 8 batches, 64 entries, each group whole                                                                                |

@@ -77,6 +77,9 @@ done.
         its `body_hash`, by our decision of December 20. A `group_id` changes when a member
         joins the group, so a group key would reopen settled reviews.
         [Decisions](tmp/tasks/dev/code-analysis-1220/README.md#duplicate-decisions-in-the-log)
+  - [x] Write review batches of the pending duplicate members. Each batch shows the whole group
+        of each member, with the decisions of the other members.
+        [Batches](tmp/tasks/dev/code-analysis-1220/README.md#duplicate-review-batches)
   - [ ] Propose shared-module candidates from the duplicate groups and the reference graph.
         Give each group a theme, an interface, its callers, and the deletion test. Record the
         SAM3 trial scripts of `vision/TRIALS.md` as `keep`, by our decision of December 9.

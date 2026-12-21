@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- `python3 -m dev.analysis.review_batches` also writes duplicate review batches,
+  `tmp/analysis/review/duplicates-*.md`. A batch holds whole groups, and each group shows all
+  its members, their latest decisions, and their links. The first run wrote 8 batches for the
+  64 pending members. The orphan batches stay the same. CI pipelines 99122 and 99123 passed on
+  `f631eb7d4` and `6b3ea56d8`.
+  [Batches](tmp/tasks/dev/code-analysis-1220/README.md#duplicate-review-batches)
 - `make lint`, and so the CI `lint` job, runs `node --check` on the 10 tracked `*.mjs` and
   `*.cjs` files and ShellCheck on `.githooks/pre-commit`. Before, lint read only `*.js`,
   `*.sh`, and `.envrc` files. All of them pass, and a Makefile test pins both file lists.

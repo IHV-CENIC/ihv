@@ -240,6 +240,12 @@ the group ID is not a key. The decisions are `keep`, `merge`, and `fix-index`. T
 `merge` decision names the shared function. A `merge` or `fix-index` decision waits for our
 approval. `summary` writes one section for each report that has a file in `tmp/analysis/`.
 
+`review_batches` also writes `tmp/analysis/review/duplicates-*.md` when `duplicates.jsonl` is
+there. A batch holds whole groups with at most `batch_size` pending members. A group never
+splits, so a larger group is a batch by itself. Each group shows all its members with their
+latest decisions and the links between them. Each pending member then has an entry with its
+facts, its source, and the command that records a decision.
+
 ## Image dependency installers
 
 Each installer holds its own version and SHA-256 pin and refuses arguments. A Dockerfile copies
