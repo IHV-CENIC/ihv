@@ -226,7 +226,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: review
-              image: &review-image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:a435acfe2529956ce43dcb919b6b2f1dd4e65f85ef43aff2d9b3259ce23da6c6
+              image: &review-image gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:4eec6380cca097cec9cca8640b683a589c6b745559aebac5e0a17843cc4a9247
               command:
                 - python3
                 - -B

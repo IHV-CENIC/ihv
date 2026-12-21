@@ -824,15 +824,15 @@ done.
         mixed, and the rule does not let a run drop the oblique images. Their sources stay
         preserved.
         [Orientation audit](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ORIENTATION_SOURCE_AUDIT.md)
-  - [ ] Diagnose and retry the three nadir-screened failures: July 24 Ca–Cc, August 7 B North,
-        and May 25 Big 1. Their all-image metadata preflights passed, but the old failed Jobs
-        have no retained checkpoint objects at their configured paths. Persist processor logs
-        and verify raster quality and live catalog items before completion. May 25 Big 1 is
-        done: survey-area product `83ac45a2` replaced it and is public. The August 7 B North
-        hold has its own task above. [Readback](../tmp/tasks/map/stac-readback-1205/README.md)
-        We approved a July 24 Ca–Cc retry that registers the omitted shots or adds a source
-        over the gap belt on December 20.
-        [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
+  - [WAIT] Diagnose and retry the three nadir-screened failures: July 24 Ca–Cc, August 7 B
+    North, and May 25 Big 1. Their all-image metadata preflights passed, but the old failed
+    Jobs have no retained checkpoint objects at their configured paths. Persist processor logs
+    and verify raster quality and live catalog items before completion. May 25 Big 1 is done:
+    survey-area product `83ac45a2` replaced it and is public. The August 7 B North hold has its
+    own task above. [Readback](../tmp/tasks/map/stac-readback-1205/README.md) We approved a
+    July 24 Ca–Cc retry that registers the omitted shots or adds a source over the gap belt on
+    December 20. [Decisions](../tmp/tasks/dev/decisions-1220/README.md) Wait: the July 24
+    subtask below and the August 7 task above.
     - [WAIT] Retry July 24 Ca–Cc with triangulation. On December 20 a sparse sweep on the kept
       October checkpoint put 477 of 480 shots in one model with a 3° minimum ray angle.
       Incremental SfM made 23 parts. Its return-leg priors were upside down too, from the ODM

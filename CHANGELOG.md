@@ -18,9 +18,11 @@
   [Surface trial result](tmp/tasks/map/aug7-full-source-trial-1220/README.md#surface-trial-result-pits-go-matches-stay)
 - The weekly node review of December 21 found nothing due, but its drift step failed: the
   pinned `ihv-operations` build of December 18 has no API path for the Zalando `postgresql`
-  consumers that the registry lists since December 19. The free-space check failed once at
-  17:00 UTC, when the CephFS mount on `pas.port.net.internet2.edu` took almost 5 minutes, and
-  passed at 18:00.
+  consumers that the registry lists since December 19. We pinned the `ihv-operations` build of
+  `c2ce0a071`, and a Job from the CronJob read all 59 consumers. 25 entries for 19 objects
+  still lack the `service-01.nrp.mghpcc.org` exclusion, which reaches them at their next
+  restart, so the review fails until then. The free-space check failed once at 17:00 UTC, when
+  the CephFS mount on `pas.port.net.internet2.edu` took almost 5 minutes, and passed at 18:00.
   [Node review](tmp/tasks/dev/alert-audit-1219/README.md#node-review-drift-step-on-december-21),
   [free-space check](tmp/tasks/dev/alert-audit-1219/README.md#free-space-check-at-1700-on-december-21)
 - The failure wrapper waits for its stderr copy before the alert. Before, `tee` could write the
