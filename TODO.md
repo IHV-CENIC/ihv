@@ -140,11 +140,13 @@ done.
   - [x] Build the splat-trainer runtime and COLMAP runner images with
         `splat_training_overlay.py`.
         [Builds](tmp/tasks/splat/overlay-receipt-images-1221/README.md#builds)
-  - [WAIT] Pin `splat-trainer@sha256:bcff448c…` and `colmap-runner-caspar@sha256:392a4c03…` in
-    `splat/configs/scene.yaml` and the 3 scene configs. Wait: our decision. The trainer pin
-    also ships 4 other runtime commits, and the COLMAP pin ships 29 COLMAP commits since
-    December 13. No GPU training run used the new trainer runtime yet.
-    [What a pin would ship](tmp/tasks/splat/overlay-receipt-images-1221/README.md#what-a-pin-would-ship)
+  - [x] Pin `splat-trainer@sha256:bcff448c…` and `colmap-runner-caspar@sha256:392a4c03…` in
+        `splat/configs/scene.yaml` and the 3 scene configs. We chose on December 21 to ship
+        both pins before a qualification run.
+        [Pins](tmp/tasks/splat/overlay-receipt-images-1221/README.md#pins-of-december-21)
+  - [ ] Check the first scene run on the new pins. It is the first GPU training on `bcff448c`
+        and the first COLMAP run on `392a4c03`. Next: compare its mapping and training with run
+        v7 of December 13, and check the overlay and cache receipts in its log.
   - [ ] Choose one rule for a relative overlay path. `depth_prior.install` reads it from the
         working folder, and `sky_losses.install` reads it under the scene folder. Next: read it
         under the scene folder in both, and test the depth rule.

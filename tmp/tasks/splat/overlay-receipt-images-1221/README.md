@@ -1,8 +1,8 @@
 # Images with the overlay receipt module, December 21
 
 On December 21 we built the splat-trainer runtime and the COLMAP runner image that carry
-`ingestion/workflows/splat_training_overlay.py` (commit `cb684e4d1`). We did not move a pin. A
-pin also ships every other change since the pinned build, so it waits for our decision.
+`ingestion/workflows/splat_training_overlay.py` (commit `cb684e4d1`). A pin also ships every
+other change since the pinned build. We decided the same day to ship both pins.
 
 ## Builds
 
@@ -57,3 +57,23 @@ The 5 runtime commits and their evidence:
 
 No GPU training run used `bcff448c` yet. The 29 COLMAP commits include the ground admission
 chain, the seed fill, the sky binding, the phase runner, and the mapper snapshot handoff.
+
+## Pins of December 21
+
+We chose to ship both pins before a qualification run. `python3 -m dev.tools.image_pins update`
+moved 4 references of each image, in `splat/configs/scene.yaml`,
+`scenes/h4-20260107-multisource.yaml`, `scenes/h4-20260107.yaml`, and
+`scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml`.
+
+| Pin            | Old         | New         |
+| -------------- | ----------- | ----------- |
+| `TRAIN_IMAGE`  | `fa7c0c8a…` | `bcff448c…` |
+| `COLMAP_IMAGE` | `d50f357b…` | `392a4c03…` |
+
+- No image copies these scene configs. `scene_env.sh` reads them from the checkout, so the next
+  scene run uses the new images.
+- `image_pins report` shows one digest in use for each image. `test_scene_colmap_image.py`
+  checks the Caspar name, not the digest, and its note about run v7 on `d50f357b…` stays true.
+- `tests/splat` and `tests/dev` passed: 992 tests.
+- The next scene run is the first GPU training on `bcff448c` and the first COLMAP run on
+  `392a4c03`. TODO.md asks us to compare it with run v7 of December 13.

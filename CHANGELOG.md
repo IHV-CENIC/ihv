@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The Splat scene configs now run `splat-trainer@sha256:bcff448c…` and
+  `colmap-runner-caspar@sha256:392a4c03…`. `scene.yaml` and the 3 scene profiles moved from
+  `fa7c0c8a…` and `d50f357b…`. With the overlay receipt module, the trainer pin ships 4 other
+  runtime commits, and the COLMAP pin ships 29 COLMAP commits from December 13 on. We shipped
+  both pins before a GPU training run or a full scene run, so the next scene run is the first
+  on them. [Pins](tmp/tasks/splat/overlay-receipt-images-1221/README.md#pins-of-december-21)
 - We built the splat-trainer runtime `splat-trainer@sha256:bcff448c…` and
   `colmap-runner-caspar@sha256:392a4c03…` with the overlay receipt module. In the trainer
   runtime, a CPU smoke Job wrote and read a depth receipt and a sky receipt. No pin moved,
