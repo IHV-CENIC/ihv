@@ -801,3 +801,38 @@ stays out of the DA3 and overlay files, and we tell it before we start either me
   `splat/BASELINE.md` says the recovery workers package it.
 - "Name mentions in other files" counts every use of a common name, such as 2529 for `read`. It
   does not count callers.
+
+### Applied merges of December 21
+
+We approved candidates 1 to 3 on December 21 and left the overlay reader open. Each merge has
+its own commit and keeps the behavior of the code.
+
+| Candidate      | Commit      | Change                                                                                       |
+| -------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| Sorted counts  | `ebfb4d6f3` | `_counts` and `_geometry_counts` call `sorted_string_counts`                                 |
+| Manifest match | `3ad18d084` | New `common.io.kubectl.contains_manifest(live, manifest)` with 2 tests. Both copies are gone |
+| DA3 loader     | this commit | New `runtime/da3_model.py`. Both prepare scripts call `da3_predictor` with their output key  |
+
+- `sorted_string_counts` counts `str(value)` without a filter, as `_geometry_counts` did. The
+  old `_counts` also dropped blank text, but each relation row holds `combination` or
+  `duplicate_tracking`, and a classification that is a constant or a stripped, checked value.
+  So both reports keep their counts.
+- The proposed name `manifest_contains(actual, expected)` did not say which object holds the
+  other. The function is `contains_manifest(live, manifest)`. The field-capture check passed
+  the expected object first, so its call now swaps the arguments.
+- The DA3 prepare scripts run only from the untracked Job generators
+  `tmp/tasks/splat/drone-depth-prior-1216/make_prepare_job.py` and
+  `tmp/tasks/splat/sky-mask-stage-1218/make_qualify_job.py`. Both now also write `da3_model.py`
+  into `/tmp/tool`. A future repo stage must ship it too.
+- Another session works on splat/TODO.md item 1115 in the same runtime folder. Before the DA3
+  merge we sent it the list of files, and it had no open edits in them.
+
+| Check                                                      | Result                                                                                               |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Tests of both count modules, before and after              | 87 passed                                                                                            |
+| New `contains_manifest` tests before the function          | 6 failed on the missing function                                                                     |
+| `tests/common/io/test_kubectl.py` and the caller tests     | 228 passed                                                                                           |
+| `tests/splat/images`, before and after the DA3 merge       | 245 passed                                                                                           |
+| Both prepare scripts from a `/tmp/tool` layout             | `--help` runs. Without `da3_model.py` the import fails                                               |
+| `tests/dev` and `make lint` with Mypy, on the commit index | 475 passed, lint passed                                                                              |
+| Code review on two axes                                    | No code blocker. We took a `Literal` type for the DA3 output, clearer loop names, and 3 record fixes |

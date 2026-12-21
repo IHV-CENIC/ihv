@@ -16,10 +16,8 @@ and never replaces one.
 from __future__ import annotations
 
 import argparse
-import contextlib
 from collections.abc import Callable
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +25,8 @@ import numpy as np
 from PIL import Image
 
 from common.io.file_hashes import sha256_file
+from da3_model import MODEL, da3_predictor
 
-MODEL = "da3metric-large"
 PATCH = 14
 READY_STATUS = "depth_prior_prepared"
 
@@ -99,42 +97,6 @@ def prepare(
     return proof
 
 
-def da3_predictor(weights: Path) -> Callable[[Image.Image], np.ndarray]:
-    """Load DA3 Metric Large and return a per-image depth predictor."""
-    import torch  # type: ignore[import-not-found]
-    import torchvision.transforms.functional as tv  # type: ignore[import-not-found]
-    from depth_anything_3.cfg import create_object, load_config  # type: ignore[import-not-found]
-    from depth_anything_3.registry import MODEL_REGISTRY  # type: ignore[import-not-found]
-    from safetensors.torch import load_file  # type: ignore[import-not-found]
-
-    model = create_object(load_config(MODEL_REGISTRY[MODEL]))
-    state = load_file(weights / "model.safetensors")
-    model.load_state_dict({key.removeprefix("model."): value for key, value in state.items()})
-    del state
-    # PyTorch counts the cores of the host, not the limit of the container.
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    if device == "cpu":
-        torch.set_num_threads(int(os.environ.get("DA3_THREADS", "1")))
-    print(f"DA3_DEVICE {device} threads {torch.get_num_threads()}", flush=True)
-    model = model.to(device).eval()
-
-    def predict(rgb: Image.Image) -> np.ndarray:
-        tensor = tv.normalize(tv.to_tensor(rgb), [0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
-        autocast = (
-            torch.autocast("cuda", dtype=torch.float16)
-            if device == "cuda"
-            else contextlib.nullcontext()
-        )
-        with torch.inference_mode(), autocast:
-            prediction = model(tensor[None, None].to(device))
-        if "depth" not in prediction:
-            raise ValueError(f"DA3 gave no depth, only {sorted(prediction)}")
-        width, height = rgb.size
-        return prediction["depth"].float().reshape(height, width).cpu().numpy()
-
-    return predict
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scene", type=Path)
@@ -146,7 +108,7 @@ def main() -> int:
     prepare(
         args.scene,
         args.output,
-        da3_predictor(args.weights),
+        da3_predictor(args.weights, "depth"),
         image_root=args.image_root,
         long_side=args.long_side,
         model=MODEL,

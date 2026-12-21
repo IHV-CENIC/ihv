@@ -2,6 +2,10 @@
 
 ## 2026-12-21
 
+- The splat-trainer runtime has one DA3 loader, `da3_model.da3_predictor(weights, output)`, by
+  our approved duplicate merge. `depth_prior_prepare.py` reads its depth output and
+  `sky_mask_prepare.py` its sky output, and their two 34-line copies are gone. The Job
+  generators of the December 16 and 18 tasks now also write `da3_model.py` into `/tmp/tool`.
 - `common.io.kubectl.contains_manifest` checks that a live Kubernetes object holds every field
   of its reviewed manifest. The field-capture migration check and the shared-media rounds use
   it, by our approved duplicate merge, and their two local copies are gone. The field-capture

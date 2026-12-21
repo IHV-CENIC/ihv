@@ -21,9 +21,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable, Mapping, Sequence
-import contextlib
 import json
-import os
 from pathlib import Path
 import shutil
 from typing import Any
@@ -33,8 +31,8 @@ import numpy as np
 from PIL import Image
 
 from common.io.file_hashes import sha256_file
+from da3_model import MODEL, da3_predictor
 
-MODEL = "da3metric-large"
 READY_STATUS = "sky_masks_inferred"
 
 
@@ -120,42 +118,6 @@ def prepare(
     return proof
 
 
-def da3_sky_predictor(weights: Path) -> Callable[[Image.Image], np.ndarray]:
-    """Load DA3 Metric Large and return a per-image sky probability predictor."""
-    import torch  # type: ignore[import-not-found]
-    import torchvision.transforms.functional as tv  # type: ignore[import-not-found]
-    from depth_anything_3.cfg import create_object, load_config  # type: ignore[import-not-found]
-    from depth_anything_3.registry import MODEL_REGISTRY  # type: ignore[import-not-found]
-    from safetensors.torch import load_file  # type: ignore[import-not-found]
-
-    model = create_object(load_config(MODEL_REGISTRY[MODEL]))
-    state = load_file(weights / "model.safetensors")
-    model.load_state_dict({key.removeprefix("model."): value for key, value in state.items()})
-    del state
-    # PyTorch counts the cores of the host, not the limit of the container.
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    if device == "cpu":
-        torch.set_num_threads(int(os.environ.get("DA3_THREADS", "1")))
-    print(f"DA3_DEVICE {device} threads {torch.get_num_threads()}", flush=True)
-    model = model.to(device).eval()
-
-    def predict(rgb: Image.Image) -> np.ndarray:
-        tensor = tv.normalize(tv.to_tensor(rgb), [0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
-        autocast = (
-            torch.autocast("cuda", dtype=torch.float16)
-            if device == "cuda"
-            else contextlib.nullcontext()
-        )
-        with torch.inference_mode(), autocast:
-            prediction = model(tensor[None, None].to(device))
-        if "sky" not in prediction:
-            raise ValueError(f"DA3 gave no sky, only {sorted(prediction)}")
-        width, height = rgb.size
-        return prediction["sky"].float().reshape(height, width).cpu().numpy()
-
-    return predict
-
-
 def main() -> int:
     """Run DA3 sky inference on the expected views of one patch."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -172,7 +134,7 @@ def main() -> int:
         args.images,
         json.loads(args.expected.read_text()),
         args.output,
-        da3_sky_predictor(args.weights),
+        da3_predictor(args.weights, "sky"),
         input_size=args.input_size,
         threshold=args.threshold,
         model=MODEL,

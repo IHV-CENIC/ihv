@@ -101,9 +101,12 @@ done.
   - [x] Propose shared-module candidates from the duplicate groups. Give each group a theme, an
         interface, its callers, and the deletion test.
         [Candidates](tmp/tasks/dev/code-analysis-1220/README.md#shared-function-candidates)
-  - [WAIT] Apply the 4 proposed merges of 12 duplicate members, one commit for each candidate.
-    Wait: our approval of each candidate. Tell the session that owns splat/TODO.md item 1115
-    which runtime files the DA3 and overlay merges touch before we start them.
+  - [x] Apply the 3 merges that we approved on December 21, one commit each: the sorted counts,
+        the Kubernetes manifest match, and the DA3 loader.
+        [Merges](tmp/tasks/dev/code-analysis-1220/README.md#applied-merges-of-december-21)
+  - [WAIT] Merge the overlay readers of `depth_prior` and `sky_losses` into
+    `runtime/training_overlay.py`. Wait: our approval. On December 21 we approved only
+    candidates 1 to 3.
   - [x] Find near copies that differ only in their names. The cross-name scan also compares the
         bodies with their names numbered.
         [Near copies](tmp/tasks/dev/code-analysis-1220/README.md#near-copies-with-other-names)
