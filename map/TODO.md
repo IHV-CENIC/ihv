@@ -608,10 +608,11 @@ done.
     dense-cloud gap holds a few wrong points, before another full trial. A filter that drops
     each point more than 4 m under the median surface within 12.5 m removes 51% of the pit
     cells and 80% of the cells more than 20 m low, and it drops 1.16% of the points. Next:
-    rerun meshing, texturing, and the orthophoto on a copy of the v3 outputs with that filter,
-    then run the band check. Wait: the July 3 RGB and July 24 `--crop 0` trials, because full
-    ODM work runs one Job at a time.
+    create the ready Job `trial-aug7-bnorth-surface-1221`, which copies the v3 workspace,
+    writes the filtered cloud, and reruns ODM from odm_meshing. Then run the band check. Wait:
+    the July 3 RGB and July 24 `--crop 0` trials, because full ODM work runs one Job at a time.
     [Filter check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#local-low-point-filter),
+    [trial design](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#surface-trial-design),
     [match distance sweep](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#match-distance-sweep)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
