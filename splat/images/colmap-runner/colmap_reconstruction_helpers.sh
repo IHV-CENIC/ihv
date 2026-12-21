@@ -341,6 +341,36 @@ _run_colmap_gpu_mapper() {
 	return "$status"
 }
 
+# _run_colmap_timed_mapper stops the CPU mapper at COLMAP_MAPPER_TIMEOUT_SECONDS, counted from
+# the start of this shell, so staging uses the same budget. After a stop the handoff module
+# copies the best snapshot to COLMAP_MAPPING_HANDOFF and returns 4.
+_run_colmap_timed_mapper() {
+	local logfile="$1"
+	local snapshots="$2"
+	shift 2
+	[[ "$COLMAP_MAPPER_TIMEOUT_SECONDS" =~ ^[1-9][0-9]*$ ]] || die "COLMAP_MAPPER_TIMEOUT_SECONDS must be a positive integer"
+	[[ -n "${COLMAP_MAPPING_HANDOFF:-}" ]] || die "A timed mapper requires COLMAP_MAPPING_HANDOFF"
+	[[ "${COLMAP_SNAPSHOT_FRAMES_FREQ:-0}" != "0" ]] || die "A timed mapper requires COLMAP_SNAPSHOT_FRAMES_FREQ"
+	local remaining=$((COLMAP_MAPPER_TIMEOUT_SECONDS - SECONDS))
+	((remaining > 0)) || die "Staging used the whole mapper budget of ${COLMAP_MAPPER_TIMEOUT_SECONDS} s"
+	local handoff=(run --timeout "$remaining" --snapshots "$snapshots" --handoff "$COLMAP_MAPPING_HANDOFF")
+	if [[ -n "${COLMAP_MAPPER_INPUT_PATH:-}" ]]; then handoff+=(--input "$COLMAP_MAPPER_INPUT_PATH"); fi
+	log "Running COLMAP mapper for at most ${remaining} s"
+	python3 -m splat.scripts.colmap_mapping_handoff "${handoff[@]}" -- colmap mapper "$@" 2>&1 | tee "$logfile"
+}
+
+# number_resumed_colmap_model moves the one model that a resumed COLMAP 4 mapper writes into its
+# output root to the folder 0, where a new mapper writes its first model.
+number_resumed_colmap_model() {
+	local sparse="$1"
+	[[ -e "$sparse/images.bin" ]] || return 0
+	mkdir "$sparse/0"
+	local file
+	for file in "$sparse"/*; do
+		[[ ! -f "$file" ]] || mv -- "$file" "$sparse/0/"
+	done
+}
+
 # run_colmap_mapping resumes mapping from a matched database without repeating earlier phases.
 # GPU mapping requires an explicit allocation and the compiled CUDA/cuDSS capability probe.
 # Optional input models and periodic snapshots preserve work across stage allocations.
@@ -387,9 +417,9 @@ run_colmap_mapping() {
 		[[ "$COLMAP_MAPPER_NUM_THREADS" =~ ^[1-9][0-9]*$ ]] || die "COLMAP_MAPPER_NUM_THREADS must be a positive integer"
 		mapper_args+=(--Mapper.num_threads "$COLMAP_MAPPER_NUM_THREADS")
 	fi
+	local snapshots="${COLMAP_SNAPSHOT_PATH:-${colmap_root%/}/snapshots}"
 	if [[ "${COLMAP_SNAPSHOT_FRAMES_FREQ:-0}" != "0" ]]; then
 		[[ "$COLMAP_SNAPSHOT_FRAMES_FREQ" =~ ^[1-9][0-9]*$ ]] || die "COLMAP_SNAPSHOT_FRAMES_FREQ must be a nonnegative integer"
-		local snapshots="${COLMAP_SNAPSHOT_PATH:-${colmap_root%/}/snapshots}"
 		mkdir -p "$snapshots"
 		mapper_args+=(--Mapper.snapshot_path "$snapshots" --Mapper.snapshot_frames_freq "$COLMAP_SNAPSHOT_FRAMES_FREQ")
 	fi
@@ -429,6 +459,8 @@ run_colmap_mapping() {
 		mapper_args+=(--database_path "$db" --image_path "$images_dir" --output_path "$sparse")
 		if [[ "$use_gpu" == "1" ]]; then
 			_run_colmap_gpu_mapper "${WORK_DIR:-/work}/logs/colmap_mapper.log" "${mapper_args[@]}"
+		elif [[ -n "${COLMAP_MAPPER_TIMEOUT_SECONDS:-}" ]]; then
+			_run_colmap_timed_mapper "${WORK_DIR:-/work}/logs/colmap_mapper.log" "$snapshots" "${mapper_args[@]}"
 		else
 			colmap mapper "${mapper_args[@]}" \
 				2>&1 | tee "${WORK_DIR:-/work}/logs/colmap_mapper.log"

@@ -495,6 +495,19 @@ checkpoints and diagnostics on the workspace claim. Mapping runs the camera regi
 before it exposes an accepted model. GPS and geometry qualification still precede training.
 Incoming capture sensors continue to produce plans until prepared inputs are wired in.
 
+Mapping runs on CPU with an 8-hour run deadline by default
+(`resources.mapping.deadline_seconds`). `mapping_budget_within` keeps 900 s of that deadline
+for the image pull and the work after the mapper stops. So the runner stops `colmap mapper`
+27,900 s after the phase starts, and staging counts against that time. The mapper writes a
+snapshot after each 5% of the expected images, and at least every 25 frames
+(`resources.mapping.snapshot_frames`). After a stop, `splat/scripts/colmap_mapping_handoff.py`
+copies the complete snapshot with the most registered images to `mapping-handoff/attempt-<N>`
+under the capture identity. `handoff.json` keeps the SHA-256 of each model file. The script
+then exits with status 4, and a Pod failure policy keeps that handoff as the Job's failure
+reason. Dagster records a `handed_off` receipt and starts the next attempt, which resumes the
+newest handoff with `--input_path`. A handoff must register more images than the model that its
+mapper resumed. After `resources.mapping.handoffs` handoffs (default 3), the capture fails.
+
 A plan can also give a `ground_patch` spec for an i360 capture. The spec has
 `holdout_directions`, and the optional `guided_directions`, `guided_policy`,
 `admission_policy`, `audit_policy` and `name_pattern`. Dagster checks the spec before it starts

@@ -621,10 +621,136 @@ def test_colmap_patch_hold_outlasts_the_deletion_of_its_pod():
     assert result["ground_patch"]["phase"] == "screen"
     policies = {stage: job["spec"].get("podFailurePolicy") for stage, job in cluster.launched}
     hold = {"containerName": "colmap", "operator": "In", "values": [3]}
+    handoff = {**hold, "values": [4]}
     assert {stage: policies[stage] for stage in ("features", "matches", "mapping")} == {
         "features": None,
         "matches": None,
-        "mapping": None,
+        "mapping": {"rules": [{"action": "FailJob", "onExitCodes": handoff}]},
     }
     for stage in ("guided", "triangulate", "admit", "screen"):
         assert policies[stage] == {"rules": [{"action": "FailJob", "onExitCodes": hold}]}
+
+
+class HandoffCluster(FakeCluster):
+    """Hand off the first ``handoffs`` mapping attempts, then complete mapping.
+
+    With ``collected``, the cluster has deleted each Pod, so only the Job's failure reason
+    shows the handoff.
+    """
+
+    def __init__(self, handoffs: int, *, collected: bool = False) -> None:
+        super().__init__()
+        self.failed_matching = True
+        self.handoffs = handoffs
+        self.collected = collected
+        self.mapping_jobs: list[str] = []
+
+    def request(self, path, *, method="GET", payload=None, query=None, **kwargs):
+        if method == "POST" and payload["metadata"]["labels"]["ihv.cenic/stage"] == "mapping":
+            document = super().request(path, method=method, payload=payload, **kwargs)
+            self.mapping_jobs.append(payload["metadata"]["name"])
+            if len(self.mapping_jobs) <= self.handoffs:
+                reason = "PodFailurePolicy" if self.collected else "BackoffLimitExceeded"
+                document["status"]["conditions"] = [
+                    {"type": "Failed", "status": "True", "reason": reason}
+                ]
+            return document
+        if path.endswith("/pods"):
+            if self.collected:
+                return {"items": []}
+            owner = query["labelSelector"].split("=")[1]
+            terminated = {"exitCode": recovery._MAPPING_HANDOFF_EXIT, "reason": "Error"}
+            container = {"name": "colmap", "state": {"terminated": terminated}}
+            return {
+                "items": [
+                    {
+                        "metadata": {"name": "worker", "ownerReferences": [{"uid": owner}]},
+                        "status": {"reason": None, "containerStatuses": [container]},
+                    }
+                ]
+            }
+        return super().request(path, method=method, payload=payload, query=query, **kwargs)
+
+
+def test_colmap_mapping_resumes_after_each_handoff():
+    """Start a new mapping attempt after each handoff, and adopt all of them on a rerun."""
+    cluster = HandoffCluster(2)
+    receipts = []
+    result = recovery.run_colmap_phases(plan(), cluster, receipts.append)
+    mapping = [r for r in receipts if r["stage"] == "mapping" and r["status"] != "observing"]
+    assert [(r["attempt"], r["status"]) for r in mapping] == [
+        (1, "handed_off"),
+        (2, "handed_off"),
+        (3, "complete"),
+    ]
+    assert len(set(cluster.mapping_jobs)) == 3
+    outputs = [_env(job)["COLMAP_PHASE_OUTPUT"] for stage, job in cluster.launched[2:]]
+    assert [output.rsplit("/", 1)[1] for output in outputs] == [
+        "mapping-1",
+        "mapping-2",
+        "mapping-3",
+    ]
+    assert (
+        result["mapping_path"]
+        == f"/workspace/colmap-checkpoints/{result['capture_identity']}/model"
+    )
+    recovery.run_colmap_phases(plan(), cluster, receipts.append)
+    assert len(cluster.launched) == 5
+
+
+@pytest.mark.parametrize("collected", [False, True])
+def test_colmap_mapping_stops_after_its_handoff_limit(collected):
+    """Fail the capture when mapping still hands off after the configured number of times."""
+    cluster = HandoffCluster(9, collected=collected)
+    custom = plan()
+    custom["resources"] = {"mapping": {"handoffs": 1}}
+    receipts = []
+    with pytest.raises(RuntimeError, match="handed off 2 times"):
+        recovery.run_colmap_phases(custom, cluster, receipts.append)
+    assert len(cluster.mapping_jobs) == 2
+    assert receipts[-1]["status"] == "handed_off"
+
+
+def test_colmap_mapping_budget_sets_the_mapper_timeout_and_snapshots():
+    """Stop the mapper 900 s before its 8-hour run deadline, and snapshot about 20 times."""
+    cluster = HandoffCluster(0)
+    recovery.run_colmap_phases({**plan(), "expected_images": 3000}, cluster, lambda r: None)
+    jobs = dict(cluster.launched)
+    env = _env(jobs["mapping"])
+    assert env["COLMAP_MAPPER_TIMEOUT_SECONDS"] == "27900"
+    assert env["COLMAP_SNAPSHOT_FRAMES_FREQ"] == "150"
+    assert pod_spec_of(jobs["mapping"])["activeDeadlineSeconds"] == 28800
+    for stage in ("features", "matches"):
+        assert "COLMAP_MAPPER_TIMEOUT_SECONDS" not in _env(jobs[stage])
+    job, _ = recovery._job(plan(), "ihv-cenic", "identity", "mapping", 1, "matched.db")
+    assert _env(job)["COLMAP_SNAPSHOT_FRAMES_FREQ"] == "25"
+
+
+def test_colmap_mapping_rejects_a_deadline_without_registration_time():
+    """Refuse a mapping deadline that leaves no time to register images before the handoff."""
+    cluster = HandoffCluster(0)
+    custom = plan()
+    custom["resources"] = {"mapping": {"deadline_seconds": 2700}}
+    receipts = []
+    with pytest.raises(ValueError, match="no registration interval"):
+        recovery.run_colmap_phases(custom, cluster, receipts.append)
+    assert [stage for stage, _ in cluster.launched] == ["features", "matches"]
+    assert receipts[-1]["status"] == "placement_failed"
+
+
+@pytest.mark.parametrize("handoffs", [-1, 1.5, True])
+def test_colmap_rejects_an_invalid_handoff_limit(handoffs):
+    """Reject a handoff limit that is not a nonnegative integer before any Job starts."""
+    cluster = FakeCluster()
+    custom = plan()
+    custom["resources"] = {"mapping": {"handoffs": handoffs}}
+    with pytest.raises(ValueError, match="handoffs"):
+        recovery.run_colmap_phases(custom, cluster, lambda r: None)
+    assert not cluster.launched
+
+
+def test_colmap_handoff_status_matches_the_mapping_runner():
+    """The owner reads a handoff from the exit status that the mapping runner gives."""
+    from splat.scripts import colmap_mapping_handoff
+
+    assert recovery._MAPPING_HANDOFF_EXIT == colmap_mapping_handoff.HANDOFF_EXIT

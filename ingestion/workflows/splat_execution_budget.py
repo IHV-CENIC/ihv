@@ -21,6 +21,17 @@ from typing import Any
 IDLE_SPAN_RECORD_SECONDS = 60
 
 
+def _overhead_allowance(observed_overhead_seconds: float) -> int:
+    """Return threefold the measured overhead, with a 900-second floor."""
+    if (
+        isinstance(observed_overhead_seconds, bool)
+        or not math.isfinite(observed_overhead_seconds)
+        or observed_overhead_seconds < 0
+    ):
+        raise ValueError("observed_overhead_seconds must be finite and nonnegative")
+    return max(900, math.ceil(3 * observed_overhead_seconds))
+
+
 def incremental_mapping_budget(
     *,
     registration_seconds: int = 300,
@@ -53,13 +64,7 @@ def incremental_mapping_budget(
     ):
         if type(value) is not int or value < minimum:
             raise ValueError(f"{name} must be an integer of at least {minimum}")
-    if (
-        isinstance(observed_overhead_seconds, bool)
-        or not math.isfinite(observed_overhead_seconds)
-        or observed_overhead_seconds < 0
-    ):
-        raise ValueError("observed_overhead_seconds must be finite and nonnegative")
-    overhead = max(900, math.ceil(3 * observed_overhead_seconds))
+    overhead = _overhead_allowance(observed_overhead_seconds)
     native = registration_seconds + finalization_seconds
     minimum_deadline = native + overhead + scheduling_seconds
     if job_deadline_seconds is not None and (
@@ -80,6 +85,46 @@ def incremental_mapping_budget(
             else math.ceil(minimum_deadline / 900) * 900
         ),
     }
+
+
+def mapping_budget_within(
+    run_seconds: int,
+    *,
+    finalization_seconds: int = 1800,
+    observed_overhead_seconds: float = 300,
+) -> dict[str, int]:
+    """Fit the native registration interval inside a fixed run deadline.
+
+    The Pod deadline of a mapping Job counts from the Pod's start, and the Job's scheduling
+    wait lies outside it. So the budget has no scheduling allowance, and the run deadline is
+    the whole Job deadline of :func:`incremental_mapping_budget`.
+
+    Args:
+        run_seconds: The run deadline of the mapping Pod, in seconds.
+        finalization_seconds: Additional native cleanup time, at least 300 seconds.
+        observed_overhead_seconds: Measured staging, validation and publication wall time.
+
+    Returns:
+        The :func:`incremental_mapping_budget` result, with ``job_deadline_seconds`` equal to
+        ``run_seconds``.
+
+    Raises:
+        ValueError: The run deadline leaves no registration interval.
+    """
+    if type(run_seconds) is not int:
+        raise ValueError("run_seconds must be an integer")
+    registration = (
+        run_seconds - finalization_seconds - _overhead_allowance(observed_overhead_seconds)
+    )
+    if registration < 1:
+        raise ValueError(f"run_seconds {run_seconds} leaves no registration interval")
+    return incremental_mapping_budget(
+        registration_seconds=registration,
+        finalization_seconds=finalization_seconds,
+        observed_overhead_seconds=observed_overhead_seconds,
+        scheduling_seconds=0,
+        job_deadline_seconds=run_seconds,
+    )
 
 
 def container_cpu_budget(*, cgroup_root: Path = Path("/sys/fs/cgroup")) -> dict[str, Any]:

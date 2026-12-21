@@ -111,10 +111,18 @@ mapping)
 	[[ -s "$COLMAP_INPUT/expected-images.json" ]] || die "Camera registration input is missing"
 	raw="$root/raw-models"
 	if [[ ! -d "$raw" ]]; then
+		# A timed mapper hands off its best snapshot here, and the next attempt resumes it.
+		export COLMAP_MAPPING_HANDOFF="$root/mapping-handoff"
+		resumed="$(python3 -m splat.scripts.colmap_mapping_handoff resume --handoff "$COLMAP_MAPPING_HANDOFF")"
+		if [[ -n "$resumed" ]]; then
+			log "Resuming COLMAP mapping from $resumed"
+			export COLMAP_MAPPER_INPUT_PATH="$resumed"
+		fi
 		stage_images
 		cp -- "$COLMAP_PHASE_PREVIOUS" "$WORK_DIR/matched.db"
 		export COLMAP_MAPPER_USE_GPU=0
 		run_colmap_mapping "$WORK_DIR/matched.db" "$local_images" "$WORK_DIR/colmap"
+		number_resumed_colmap_model "$WORK_DIR/colmap/sparse"
 		staged="$(mktemp -d "$root/.raw.XXXXXX")"
 		cp -a "$WORK_DIR/colmap/sparse/." "$staged/"
 		find "$staged" -type f -exec sync {} +

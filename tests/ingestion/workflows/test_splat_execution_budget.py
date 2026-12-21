@@ -2,7 +2,10 @@
 
 import pytest
 
-from ingestion.workflows.splat_execution_budget import incremental_mapping_budget
+from ingestion.workflows.splat_execution_budget import (
+    incremental_mapping_budget,
+    mapping_budget_within,
+)
 
 
 def test_short_registration_batch_keeps_time_for_finalization_and_handoff():
@@ -48,6 +51,32 @@ def test_invalid_budgets_fail_before_job_submission(settings):
     """Reject invalid durations rather than submitting an unsafe or unbounded Job."""
     with pytest.raises(ValueError):
         incremental_mapping_budget(**settings)
+
+
+def test_the_eight_hour_mapping_deadline_holds_the_native_interval_and_the_handoff():
+    """Fit registration, finalization and the handoff allowance in the 8-hour run deadline."""
+    budget = mapping_budget_within(28800)
+    assert budget["job_deadline_seconds"] == 28800
+    assert budget["scheduling_seconds"] == 0
+    assert budget["registration_seconds"] == 28800 - 1800 - 900
+    assert budget["mapper_timeout_seconds"] == 28800 - 900
+    assert budget == incremental_mapping_budget(
+        registration_seconds=26100, scheduling_seconds=0, job_deadline_seconds=28800
+    )
+
+
+def test_slow_measured_io_shortens_the_interval_inside_a_fixed_deadline():
+    """Give measured overhead its threefold allowance from the native interval."""
+    budget = mapping_budget_within(28800, observed_overhead_seconds=1200)
+    assert budget["staging_validation_publication_seconds"] == 3600
+    assert budget["mapper_timeout_seconds"] == 28800 - 3600
+
+
+@pytest.mark.parametrize("run_seconds", [2700, 1800, 2700.0, True])
+def test_a_deadline_without_a_registration_interval_fails_before_job_submission(run_seconds):
+    """Reject a run deadline that the finalization and handoff allowances fill."""
+    with pytest.raises(ValueError):
+        mapping_budget_within(run_seconds)
 
 
 def test_cpu_budget_uses_container_affinity_instead_of_host_count(tmp_path, monkeypatch):

@@ -165,9 +165,12 @@ relative to the image root. An absent, empty or whitespace-only file stops the r
 setting empty to use all database images. Direction comparisons must use independent mapping
 outputs and restrict each training dataset to its selected images. Use
 `COLMAP_SNAPSHOT_FRAMES_FREQ` and `COLMAP_SNAPSHOT_PATH` for periodic persistent snapshots.
-`COLMAP_MAPPER_NUM_THREADS` sets the mapper CPU thread count. These controls also pass through
-the existing scene configuration and Job renderer. GPU mapping promotion currently targets
-incremental mode. Keep CPU and GPU resource allocations separate in the Dagster worker path.
+`COLMAP_MAPPER_TIMEOUT_SECONDS` stops a CPU mapper at that many seconds after its shell
+started. The best snapshot then goes to `COLMAP_MAPPING_HANDOFF`, and the mapper exits with
+status 4. `COLMAP_MAPPER_NUM_THREADS` sets the mapper CPU thread count. These controls also
+pass through the existing scene configuration and Job renderer. GPU mapping promotion currently
+targets incremental mode. Keep CPU and GPU resource allocations separate in the Dagster worker
+path.
 
 `run_colmap_pair_matching` adds explicit image pairs against cached features. It uses the same
 matching policy as the full reconstruction path and does not run extraction or mapping.

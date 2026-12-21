@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import time
@@ -24,6 +25,7 @@ from ingestion.workflows.splat_capture_planning import content_id
 from ingestion.workflows.splat_execution_budget import (
     GpuStartupWait,
     api_time,
+    mapping_budget_within,
     pod_startup_wait,
 )
 from k8s.nodes.cluster_node_exclusions import constrain_job_nodes
@@ -45,6 +47,10 @@ _DEFAULTS = {
 }
 # splat_ground_phases.HOLD_EXIT_CODE. We do not import the runner and its NumPy stages here.
 _GROUND_HOLD_EXIT = 3
+# colmap_mapping_handoff.HANDOFF_EXIT: the mapper used its budget and saved its best snapshot.
+_MAPPING_HANDOFF_EXIT = 4
+# Default number of mapping handoffs. Each one must register more images than the last.
+_MAPPING_HANDOFFS = 3
 # The keys of a patch spec that the runner reads, with their JSON types.
 _GROUND_SPEC_TYPES = {
     "guided_directions": list,
@@ -159,6 +165,14 @@ def _job(
     }
     if not gpu:
         env["NVIDIA_VISIBLE_DEVICES"] = "void"
+    if stage == "mapping":
+        # The mapper stops inside the run deadline and leaves time to hand off its snapshot.
+        budget = mapping_budget_within(deadline)
+        env["COLMAP_MAPPER_TIMEOUT_SECONDS"] = str(budget["mapper_timeout_seconds"])
+        snapshot_frames = max(25, math.ceil(plan["expected_images"] / 20))
+        env["COLMAP_SNAPSHOT_FRAMES_FREQ"] = str(
+            overrides.get("snapshot_frames", snapshot_frames)
+        )
     if patch is not None:
         env["COLMAP_MAPPING_ROOT"] = checkpoints
         env["COLMAP_PATCH_ROOT"] = patch.root
@@ -202,8 +216,11 @@ def _job(
     )
     metadata = job["metadata"]
     metadata["annotations"] = {"ihv.cenic/colmap-contract": contract}
-    if patch is not None:
-        # The Job keeps the hold as its failure reason after the cluster deletes the Pod.
+    policy_exit = _GROUND_HOLD_EXIT if patch is not None else None
+    if stage == "mapping":
+        policy_exit = _MAPPING_HANDOFF_EXIT
+    if policy_exit is not None:
+        # The Job keeps a hold or a handoff as its failure reason after the Pod is deleted.
         job["spec"]["podFailurePolicy"] = {
             "rules": [
                 {
@@ -211,7 +228,7 @@ def _job(
                     "onExitCodes": {
                         "containerName": "colmap",
                         "operator": "In",
-                        "values": [_GROUND_HOLD_EXIT],
+                        "values": [policy_exit],
                     },
                 }
             ]
@@ -483,14 +500,16 @@ def _failed_pods(
     return result
 
 
-def _held(condition: Mapping[str, Any], pods: list[dict[str, Any]]) -> bool:
-    """Return whether a ground-patch Job ended on the phase runner's hold status.
+def _ended_on(
+    condition: Mapping[str, Any], pods: list[dict[str, Any]], exit_code: int
+) -> bool:
+    """Return whether a Job ended on the one exit status of its Pod failure policy.
 
-    The hold is the only rule of the Job's Pod failure policy. The Pod's exit code also shows
-    it while the Pod exists.
+    A ground-patch phase holds with ``_GROUND_HOLD_EXIT``, and mapping hands off with
+    ``_MAPPING_HANDOFF_EXIT``. The Pod's exit code also shows it while the Pod exists.
     """
     return condition.get("reason") == "PodFailurePolicy" or any(
-        container["state"].get("terminated", {}).get("exitCode") == _GROUND_HOLD_EXIT
+        container["state"].get("terminated", {}).get("exitCode") == exit_code
         for pod in pods
         for container in pod["containers"]
     )
@@ -503,12 +522,19 @@ def run_colmap_phases(
 ) -> dict[str, Any]:
     """Advance the prepared capture and retry a transient worker interruption once.
 
-    With a ``ground_patch`` spec, the guided, triangulate, admit and screen phases follow
-    mapping. The spec gives the patch its own identity under the capture, so a changed spec
-    reuses the mapping. A phase that holds ends the chain with a ``held`` patch, not an error.
+    A mapping attempt that reaches its budget hands off its best snapshot, and the next attempt
+    resumes it, up to ``resources.mapping.handoffs`` times (default 3). With a ``ground_patch``
+    spec, the guided, triangulate, admit and screen phases follow mapping. The spec gives the
+    patch its own identity under the capture, so a changed spec reuses the mapping. A phase
+    that holds ends the chain with a ``held`` patch, not an error.
     """
     _check_plan(plan)
     namespace = os.environ.get("MAP_SPLAT_JOB_NAMESPACE", "ihv-cenic")
+    handoff_limit = (
+        plan.get("resources", {}).get("mapping", {}).get("handoffs", _MAPPING_HANDOFFS)
+    )
+    if type(handoff_limit) is not int or handoff_limit < 0:
+        raise ValueError("resources.mapping.handoffs must be a nonnegative integer")
     # Placement and budgets can change without invalidating an accepted computation.
     identity = content_id(
         {
@@ -541,7 +567,9 @@ def run_colmap_phases(
     stages += [(stage, patch) for stage in _GROUND_PHASES if patch is not None]
     previous = mapping = ""
     for stage, stage_patch in stages:
-        for attempt in (1, 2):
+        attempt = retried = handoffs = 0
+        while True:
+            attempt += 1
             receipt: dict[str, Any] = {
                 "stage": stage,
                 "attempt": attempt,
@@ -576,7 +604,13 @@ def run_colmap_phases(
             except (KubernetesApiError, URLError, TimeoutError) as error:
                 record({**receipt, "status": "failed", "diagnostic_error": str(error)})
                 raise
-            if stage_patch is not None and _held(condition, pods):
+            if stage == "mapping" and _ended_on(condition, pods, _MAPPING_HANDOFF_EXIT):
+                handoffs += 1
+                record({**receipt, "status": "handed_off", "pods": pods})
+                if handoffs > handoff_limit:
+                    raise RuntimeError(f"COLMAP mapping handed off {handoffs} times by {name}")
+                continue
+            if stage_patch is not None and _ended_on(condition, pods, _GROUND_HOLD_EXIT):
                 record({**receipt, "status": "held", "pods": pods})
                 held = {**_patch_summary(stage_patch, "held"), "phase": stage}
                 return {
@@ -588,8 +622,9 @@ def run_colmap_phases(
                 pod["reason"] in _INTERRUPTED for pod in pods
             )
             record({**receipt, "status": "failed", "pods": pods, "retryable": retryable})
-            if not retryable or attempt == 2:
+            if not retryable or retried:
                 raise RuntimeError(f"COLMAP {stage} failed in {name}: {receipt['reason']}")
+            retried += 1
         if stage == "mapping":
             mapping = previous
     result: dict[str, Any] = {"capture_identity": identity, "mapping_path": mapping}

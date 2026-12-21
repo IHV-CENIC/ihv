@@ -42,6 +42,8 @@ COLMAP_ENV_NAMES = (
     "COLMAP_MAPPER_FIX_INTRINSICS",
     "COLMAP_SNAPSHOT_FRAMES_FREQ",
     "COLMAP_SNAPSHOT_PATH",
+    "COLMAP_MAPPER_TIMEOUT_SECONDS",
+    "COLMAP_MAPPING_HANDOFF",
     "WORK_DIR",
     "RUN_UNDISTORT",
 )
@@ -342,6 +344,118 @@ def test_mapping_can_resume_without_repeating_features_or_matches(
     assert args[args.index("--Mapper.num_threads") + 1] == "8"
     assert "--Mapper.image_list_path" not in args
     assert ("GPU capabilities checked" in proc.stdout) == (use_gpu == "1")
+
+
+@pytest.mark.parametrize("resumed", [True, False])
+def test_resumed_model_moves_to_the_first_model_folder(tmp_path: Path, resumed: bool) -> None:
+    """Give a resumed model the numbered layout that the registration screen reads."""
+    config = tmp_path / "colmap.yaml"
+    write_preset(config)
+    sparse = tmp_path / "sparse"
+    model = sparse if resumed else sparse / "0"
+    model.mkdir(parents=True)
+    names = ("cameras.bin", "frames.bin", "images.bin", "points3D.bin", "rigs.bin")
+    for name in names:
+        (model / name).write_text(name)
+    proc = run_reconstruction_shell(
+        f"number_resumed_colmap_model '{sparse}'\n",
+        env={"COLMAP_CONFIG_PATH": str(config)},
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert sorted(path.name for path in sparse.iterdir()) == ["0"]
+    assert {path.name: path.read_text() for path in (sparse / "0").iterdir()} == {
+        name: name for name in names
+    }
+
+
+def _timed_mapping(
+    tmp_path: Path, status: int, **env: str
+) -> subprocess.CompletedProcess[str]:
+    """Run CPU mapping with a stubbed handoff module that records its arguments."""
+    config = tmp_path / "colmap.yaml"
+    write_preset(config)
+    return run_reconstruction_shell(
+        'colmap() { if [[ "${2:-}" == "-h" || "$1" == "--version" ]]; '
+        'then echo "--Mapper.ba_use_gpu"; return; fi; return 9; }\n'
+        # The preset decoder also runs python3, so only the handoff module is stubbed.
+        'python3() { if [[ "${2:-}" != splat.scripts.colmap_mapping_handoff ]]; then '
+        'command python3 "$@"; return; fi; printf "%s\\n" "$@" >"$COMMAND_LOG"; '
+        f'echo "handoff output"; return {status}; }}\n'
+        "timing_log() { :; }; maybe_checkpoint_after_phase() { :; }\n"
+        f"run_colmap_mapping '{tmp_path / 'database.db'}' "
+        f"'{tmp_path / 'images'}' '{tmp_path / 'colmap'}'\n",
+        env={
+            "COLMAP_CONFIG_PATH": str(config),
+            "COLMAP_PRESET": "test",
+            "COMMAND_LOG": str(tmp_path / "commands.log"),
+            "COLMAP_GPU_COUNT": "0",
+            "COLMAP_MAPPER_USE_GPU": "0",
+            **env,
+        },
+    )
+
+
+def test_timed_cpu_mapping_runs_under_the_handoff_module(tmp_path: Path) -> None:
+    """Stop the CPU mapper inside its budget and resume from the given input model."""
+    handoff, snapshot = tmp_path / "handoff", tmp_path / "attempt-1"
+    proc = _timed_mapping(
+        tmp_path,
+        0,
+        COLMAP_MAPPER_TIMEOUT_SECONDS="600",
+        COLMAP_MAPPING_HANDOFF=str(handoff),
+        COLMAP_SNAPSHOT_FRAMES_FREQ="50",
+        COLMAP_MAPPER_INPUT_PATH=str(snapshot.parent),
+    )
+    assert proc.returncode == 0, proc.stderr
+    args = (tmp_path / "commands.log").read_text().splitlines()
+    split = args.index("--")
+    assert args[:3] == ["-m", "splat.scripts.colmap_mapping_handoff", "run"]
+    assert 590 <= int(args[args.index("--timeout") + 1]) <= 600
+    assert args[args.index("--snapshots") + 1] == str(tmp_path / "colmap/snapshots")
+    assert args[args.index("--handoff") + 1] == str(handoff)
+    assert args[args.index("--input") + 1] == str(snapshot.parent)
+    mapper = args[split + 1 :]
+    assert mapper[:2] == ["colmap", "mapper"]
+    assert mapper[mapper.index("--Mapper.snapshot_frames_freq") + 1] == "50"
+    assert mapper[mapper.index("--input_path") + 1] == str(snapshot.parent)
+    assert mapper[mapper.index("--Mapper.ba_use_gpu") + 1] == "0"
+    assert (tmp_path / "logs/colmap_mapper.log").read_text() == "handoff output\n"
+
+
+def test_timed_mapping_keeps_the_handoff_status(tmp_path: Path) -> None:
+    """Exit with status 4 after a handoff, so the owner can start the next attempt."""
+    proc = _timed_mapping(
+        tmp_path,
+        4,
+        COLMAP_MAPPER_TIMEOUT_SECONDS="600",
+        COLMAP_MAPPING_HANDOFF=str(tmp_path / "handoff"),
+        COLMAP_SNAPSHOT_FRAMES_FREQ="50",
+    )
+    assert proc.returncode == 4
+    assert "--input" not in (tmp_path / "commands.log").read_text().splitlines()
+
+
+@pytest.mark.parametrize(
+    "env, message",
+    [
+        ({"COLMAP_MAPPER_TIMEOUT_SECONDS": "10m"}, "must be a positive integer"),
+        ({}, "requires COLMAP_MAPPING_HANDOFF"),
+        ({"COLMAP_MAPPING_HANDOFF": "h", "COLMAP_SNAPSHOT_FRAMES_FREQ": "0"}, "FRAMES_FREQ"),
+    ],
+)
+def test_timed_mapping_rejects_an_incomplete_handoff_setup(
+    tmp_path: Path, env: dict[str, str], message: str
+) -> None:
+    """Refuse a timed mapper without a budget, a handoff root or periodic snapshots."""
+    settings = {
+        "COLMAP_MAPPER_TIMEOUT_SECONDS": "600",
+        "COLMAP_SNAPSHOT_FRAMES_FREQ": "50",
+        **env,
+    }
+    proc = _timed_mapping(tmp_path, 0, **settings)
+    assert proc.returncode != 0
+    assert message in proc.stderr
+    assert not (tmp_path / "commands.log").exists()
 
 
 @pytest.mark.parametrize("selection", ["valid", "missing", "empty", "whitespace", "global"])
