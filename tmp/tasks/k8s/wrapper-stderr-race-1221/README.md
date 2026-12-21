@@ -56,3 +56,29 @@ wait "${tee_pid}" 2>/dev/null || true
 The wrapper ships in the failure-runtime image, `k8s/images/Dockerfile.failure-runtime`. The
 restart CronJobs run it, such as `ingestion/deploy/dagster/k8s/dagster-restart.yaml` and
 `map/k8s/stac-api-restart.yaml`. The mcp CronJobs use the same image.
+
+## Fix
+
+The wrapper now opens `tee` on descriptor 3 and keeps its PID. The command writes stderr to
+descriptor 3, and the command itself does not get descriptor 3. Then the wrapper closes
+descriptor 3 and waits for `tee` before the exit-code branch. So the alert reads all of stderr
+on each exit path, and the EXIT trap removes the file last.
+
+The test `test_wrap_k8s_job_with_logging_alerts_after_its_stderr_copy_ends` puts a `tee` that
+sleeps 1 s on `PATH`. Against the old wrapper, both cases failed. The failure case read an
+empty details file. The success case found the temp file after the wrapper exited. Against the
+new wrapper, `tests/k8s/failure_logging` passed 222, and shellcheck and Ruff passed.
+
+| Check                                                                | Old    | New    |
+| -------------------------------------------------------------------- | ------ | ------ |
+| The record harness, 6,000 runs, with the shipped lines               | 7 left | 0 left |
+| The real wrapper on the Mac, 6,000 runs                              | 1 left | 0 left |
+| The real wrapper in `alpine/k8s:1.34.9` (GNU bash 5.3.9), 2,000 runs | 1 left | 0 left |
+
+The wrapper needs Bash 4.4 or newer for `$!` and `wait` on a process substitution. Each
+consumer runs it in `alpine/k8s:1.34.9`, except the sorter, which runs it in its Debian 13
+image with Bash 5.2.
+
+The review found no blocker. We kept the `wait` without a time limit, as the rclone wrapper
+does. No wrapped command in our 8 consumer manifests starts a background child that keeps
+stderr open, and each Job deadline still limits a hang.

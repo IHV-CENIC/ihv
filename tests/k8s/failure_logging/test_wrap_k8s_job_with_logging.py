@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shlex
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -238,6 +239,79 @@ def test_wrap_k8s_job_with_logging_ignores_removed_aliases(
         .strip()
         .startswith(f"--request-timeout={request_timeout} -n {namespace} get pod/demo-pod")
     )
+
+
+@pytest.mark.parametrize(
+    "script,exit_code,alert_details_text",
+    [
+        pytest.param(
+            "echo last stderr line >&2; exit 5", 5, "last stderr line\n", id="failure"
+        ),
+        pytest.param("echo last stderr line >&2", 0, None, id="success"),
+    ],
+)
+def test_wrap_k8s_job_with_logging_alerts_after_its_stderr_copy_ends(
+    tmp_path: Path,
+    script: str,
+    exit_code: int,
+    alert_details_text: str | None,
+) -> None:
+    """The wrapper waits for its stderr copy, so the alert reads all of it and no file stays.
+
+    A slow ``tee`` makes the race certain. A wrapper that does not wait sends the failure alert
+    with an empty details file. On each exit path, ``tee`` then makes the file again after the
+    EXIT trap removed it. A success sends no details file.
+    """
+
+    wrapper = REPO_ROOT / "k8s/failure_logging/wrap_k8s_job_with_logging.sh"
+    real_tee = shutil.which("tee")
+    assert real_tee is not None
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    write_executable(
+        fake_bin / "tee",
+        f'#!/usr/bin/env bash\nsleep 1\nexec {shlex.quote(real_tee)} "$@"\n',
+    )
+    write_executable(
+        fake_bin / "python3",
+        "#!/usr/bin/env bash\n"
+        "while (($#)); do\n"
+        '    if [[ "$1" == --details-file ]]; then cat "$2" >"${ALERT_DETAILS_COPY}"; fi\n'
+        "    shift\n"
+        "done\n",
+    )
+    alert_details = tmp_path / "alert-details.txt"
+    wrapper_tmp = tmp_path / "tmp"
+    wrapper_tmp.mkdir()
+    env = os.environ.copy()
+    env.update(
+        {
+            "ALERT_DETAILS_COPY": str(alert_details),
+            "PATH": f"{fake_bin}:{env.get('PATH', '')}",
+            "PERSIST_FAILURE_LOGS": "0",
+            "RESOURCE_NAME": "demo-workload",
+            "RESOURCE_TYPE": "deployment",
+            "SEND_FAILURE_ALERTS": "1",
+            "TMPDIR": str(wrapper_tmp),
+        }
+    )
+
+    proc = subprocess.run(
+        ["bash", str(wrapper), "bash", "-c", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=30,
+    )
+
+    assert proc.returncode == exit_code, proc.stderr
+    assert "last stderr line" in proc.stderr
+    if alert_details_text is None:
+        assert not alert_details.exists()
+    else:
+        assert alert_details.read_text(encoding="utf-8") == alert_details_text
+    assert list(wrapper_tmp.iterdir()) == []
 
 
 def test_wrap_k8s_job_with_logging_retries_direct_kubectl_and_captures_stderr(

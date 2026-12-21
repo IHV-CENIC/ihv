@@ -65,7 +65,13 @@ if [[ "${wrapped_command[0]}" == "kubectl" ]]; then
 fi
 
 exit_code=0
-"${wrapped_command[@]}" 2> >(tee "${command_stderr}" >&2) || exit_code=$?
+# tee copies stderr to the file through descriptor 3. We close descriptor 3 and wait for tee
+# before the alert. So the alert reads all of stderr, and the EXIT trap removes the file last.
+exec 3> >(tee "${command_stderr}" >&2)
+stderr_copy_pid=$!
+"${wrapped_command[@]}" 2>&3 3>&- || exit_code=$?
+exec 3>&-
+wait "${stderr_copy_pid}" || true
 
 if [[ "${exit_code}" -eq 0 ]]; then
     failure_log_record_wrapped_command_ok_if_enabled \

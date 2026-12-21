@@ -2,6 +2,10 @@
 
 ## 2026-12-21
 
+- The failure wrapper waits for its stderr copy before the alert. Before, `tee` could write the
+  temp file again after the wrapper removed it, and the alert could miss the last stderr lines.
+  Push pipeline 99204 failed on this race. A slow `tee` in the new test makes the race certain.
+  [Fix](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md#fix)
 - A full July 24 Ca–Cc trial with `--crop 0` is not needed. ODM keeps the render before its 3 m
   cut as `odm_orthophoto.original.tif`, and the later steps change no pixel. A count of that
   file gave Ca 98.87%, Cb 99.97%, and Cc 99.96%, all remaining gaps at an edge. So Cb and Cc
