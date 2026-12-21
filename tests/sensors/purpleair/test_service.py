@@ -136,14 +136,18 @@ def _python(code: str) -> list[str]:
 
 
 def _child_that_records_sigterm(marker: Path) -> list[str]:
-    """Return a cycle command that writes TERM to ``marker`` at SIGTERM and exits 143."""
+    """Return a cycle command that writes TERM to ``marker`` at SIGTERM and exits 143.
+
+    The command sleeps 60 s in short parts. A SIGTERM that arrives before one long sleep starts
+    runs the handler only after that sleep ends.
+    """
 
     return _python(
         "import signal, sys, time\n"
         f"def stop(*_):\n    open({str(marker)!r}, 'w').write('TERM')\n    sys.exit(143)\n"
         "signal.signal(signal.SIGTERM, stop)\n"
         "print('cycle started', flush=True)\n"
-        "time.sleep(60)\n"
+        "for _ in range(600):\n    time.sleep(0.1)\n"
     )
 
 

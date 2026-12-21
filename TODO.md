@@ -37,22 +37,24 @@ done.
 
 ### Priority
 
-- [WAIT] Stop the CI timeout of the failure wrapper termination test. Three push pipelines on
-  December 20 failed on it, because the wrapper did not end within 5 s after SIGTERM on the CI
-  runner. Local runs do not reproduce it. Keep the 5 s limit. Wait: the next CI timeout of
-  `test_wrapper_forwards_termination_to_its_original_child`. Its `Inconclusive timeouts` entry
-  now holds the state of each process and the stack of each Python thread.
-  [Record](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md)
+- [x] Stop the CI timeout of the failure wrapper termination test. Five push pipelines on
+      December 20 and 21 failed on it. The wrapper forwards SIGTERM at once. The test's child
+      loses the wakeup when SIGTERM arrives just before its `time.sleep(30)` starts, so the
+      child now sleeps in 0.1 s parts. The 5 s limit stays.
+      [Record](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md)
   - [x] Close the pipes of the test, so a timeout no longer fails the next test.
   - [x] Print the process states and stacks under the timeout in the test summary.
   - [x] Read the evidence of the next timeout. Pipeline 99106 on December 21 failed on
         `[True-23]` again. The child still slept, so SIGTERM never reached it, and the wrapper
-        printed no stack for SIGUSR1. So the wrapper acted on neither signal.
+        printed no stack for SIGUSR1. The second timeout corrected this reading.
         [Evidence](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md#ci-timeout-of-december-21)
   - [x] Add the signal sets of each process and thread to the evidence, and read the states
         again after SIGUSR1.
-  - [WAIT] Find from the signal sets why the wrapper does not act on SIGTERM. Wait: the next CI
-    timeout of the test.
+  - [x] Find the cause from the signal sets of pipeline 99144. Both processes caught SIGTERM. A
+        traced copy of the wrapper forwarded it in the same millisecond in each of 3 reproduced
+        timeouts, and a child that sleeps in parts gave 0 timeouts in 3,000 trials.
+        [Cause](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md#cause)
+  - [x] Give the PurpleAir service test child the same sliced sleep.
 - [/] Finish the code analysis pipeline in `dev/analysis/`.
   [Record](tmp/tasks/dev/code-analysis-1220/README.md)
   - [x] Write the symbol index, the reference graph, and the orphan report as JSON Lines.

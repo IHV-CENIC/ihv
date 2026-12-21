@@ -407,10 +407,13 @@ def test_wrapper_forwards_termination_to_its_original_child(
     handler = (
         "signal.signal(signal.SIGTERM, lambda *_: sys.exit(23)); " if handle_signal else ""
     )
+    # Python runs a signal handler between bytecodes, and time.sleep checks for signals only
+    # when a signal interrupts its sleep. A SIGTERM that arrives after the print and before the
+    # sleep starts waits for the sleep to end, so the child sleeps 30 s in short parts.
     code = (
         f"import signal,sys,time; {_DUMP_STACKS}; "
         + handler
-        + "print('ready',flush=True); time.sleep(30)"
+        + "print('ready',flush=True)\nfor _ in range(300): time.sleep(0.1)"
     )
     process = _start_module_wrapper(
         tmp_path, sys.executable, "-c", code, stdout=subprocess.PIPE

@@ -2,6 +2,13 @@
 
 ## 2026-12-21
 
+- The CI timeout of the failure wrapper termination test came from the test's child, not from
+  the wrapper. The wrapper forwards SIGTERM at once. When SIGTERM arrives after the child
+  prints `ready` and before its `time.sleep(30)` starts, CPython runs the handler only after
+  the sleep ends. A stress run in the CI image gave 6 timeouts in 2,200 trials with one long
+  sleep and 0 in 3,000 with 0.1 s parts. The forwarding test child and the PurpleAir service
+  test child now sleep in 0.1 s parts.
+  ([record](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md#cause))
 - The June 22 Big 2 grouped trial with production ODM options passed the 99% valid-pixel gate:
   99.999% of the Big 2 outline is valid, with 3.4 m² in 2 internal gaps. One component holds
   764 of the 769 shots. 19 sparse points are extreme, but the geometry guard passed and they

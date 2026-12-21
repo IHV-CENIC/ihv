@@ -124,8 +124,82 @@ limit of the summary. The wrapper file passes 21 of 21 in `python:3.14.7-slim-tr
 pytest, pytest-xdist, and PyYAML, so other files of the folder that need `git` or `boto3` fail
 there ([linux-folder-runs.txt](local/linux-folder-runs.txt)).
 
-## Next step
+## CI timeout of December 21, second
 
-Read the signal sets of the next CI timeout of this test. A wrapper with `TERM=shd,blk` has
-SIGTERM behind a mask. A wrapper without `cgt` for SIGTERM never installed its handler. Keep
-the 5 s limit unless the evidence shows a correct but slow path.
+Pipeline 99144 (commit `a765783e3`, test job 212462,
+[excerpt](pipeline-99144-test-excerpt.txt), [trace](job-212462-trace.log)) failed on the same
+check at 06:38 UTC. The other 9,316 checks passed. This time the evidence has the signal sets:
+
+```text
+pid 8336 ppid 309 state S wchan hrtimer_nanosleep threads 3 ... TERM=cgt INT=cgt USR1=cgt
+  thread 8336 wchan hrtimer_nanosleep TERM=- INT=- USR1=-
+  thread 8350 wchan pipe_read TERM=- INT=- USR1=-
+  thread 8351 wchan pipe_read TERM=- INT=- USR1=-
+pid 8349 ppid 8336 state S wchan hrtimer_nanosleep threads 1 ... TERM=cgt INT=cgt USR1=cgt
+  thread 8349 wchan hrtimer_nanosleep TERM=- INT=- USR1=-
+After SIGUSR1:
+pid 8336 ppid 309 state Z wchan 0 threads 1 ... TERM=- INT=- USR1=-
+Wrapper stderr:
+Current thread 0x000073e2d1b4f380 [python] (most recent call first):
+  File "<string>", line 1 in <module>
+```
+
+- Neither process has SIGTERM pending or blocked, in any thread. Both catch it.
+- The child (8349) still sleeps. The one stack is the child's.
+- After the SIGUSR1 round the wrapper is a zombie, so it ended within about 0.4 s. It ended
+  before its own SIGUSR1 came, so it printed no stack.
+
+### Reproduction
+
+[stress.py](local/sigterm-race/stress.py) runs the test's launcher and child in
+`python:3.14.7-slim-trixie`, 12 trials at a time with 4 busy processes. It sends SIGTERM after
+`ready` and allows 8 s. [runs.txt](local/sigterm-race/runs.txt) has the results:
+
+| Wrapper  | Child sleep          | Trials | Timeouts |
+| -------- | -------------------- | -----: | -------: |
+| original | one `time.sleep(30)` |    200 |        1 |
+| traced   | one `time.sleep(30)` |  1,000 |        3 |
+| masked   | one `time.sleep(30)` |  1,000 |        2 |
+| original | 0.1 s parts          |  3,000 |        0 |
+
+- The traced copy writes a line in `_receive` and in `_forward`. In each of its 3 timeouts the
+  wrapper received SIGTERM and forwarded it in the same millisecond that the test sent it.
+- The masked copy blocks SIGTERM and SIGINT in the reader threads, so only the main thread
+  catches them. It still timed out. So the thread that catches the signal is not the cause.
+- With the original child, about 1 trial in 370 timed out (6 of 2,200). With the sliced sleep,
+  0 of 3,000 timed out, where we would expect about 8. No trial took more than 1 s.
+
+### Cause
+
+The child loses the wakeup, not the wrapper. CPython runs a Python signal handler between
+bytecodes. Its `time.sleep` (`pysleep` in `Modules/timemodule.c` of 3.14.7) checks for signals
+only when `clock_nanosleep` returns `EINTR`. The child prints `ready` and then calls
+`time.sleep(30)`. When the forwarded SIGTERM arrives after the last check and before
+`clock_nanosleep` starts, the C handler records the signal and the sleep starts anyway. The
+`sys.exit(23)` handler then waits up to 30 s. CPU load makes that small window more likely.
+
+This also explains each earlier reading:
+
+- The child shows SIGTERM as caught and not pending, because the C handler already took it.
+- The test's SIGUSR1 interrupts the child's sleep. The child prints its stack, runs the waiting
+  handler, and exits 23. The wrapper then ends normally, before its own SIGUSR1. So the wrapper
+  printed no stack, in this run and on the first December 21 timeout.
+- `[False-143]` never timed out, because the kernel ends a child without a handler at once.
+
+Our first reading of December 21 said that SIGTERM never reached the child and that the wrapper
+acted on neither signal. Both are wrong. The wrapper forwards correctly.
+
+### Fix
+
+- The forwarding test's child sleeps 30 s in 0.1 s parts. A handler that waits now runs within
+  0.1 s.
+- The PurpleAir service test child `_child_that_records_sigterm` had the same pattern: a
+  handler, a ready line, then one `time.sleep(60)`. It now sleeps in 0.1 s parts too.
+- The wrapper code and the 5 s limit stay the same.
+
+Checks: the wrapper test file passes 21 of 21 in `python:3.14.7-slim-trixie`
+([linux_evidence.sh](local/linux_evidence.sh)). The wrapper and PurpleAir files pass 36 of 36
+on our Mac with `-W error`.
+
+Applications that the wrapper runs in production can have the same race in their own code. The
+wrapper's 10 s grace and SIGKILL bound that case.
