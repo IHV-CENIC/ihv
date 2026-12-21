@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The December 21 East Dagster artifact copy stopped at its 20 GiB free-space guard. Its 100
+  GiB claim held a 73 GiB copy of the West Dagster claim, 5 GiB of kept versions, and 2 GiB of
+  receipts. We expanded `map-dagster-artifacts-east-v1` to 200 GiB, twice the West claim, and
+  ran the copy again. The hourly `ihv-cephfs-free-space-health` check now also reads
+  `map-dagster-data-west-v1` and fails below 15 GiB free, so a full West claim shows before the
+  copy stops. ([check](tmp/tasks/dev/data-protection-check-1221/README.md))
 - The CI timeout of the failure wrapper termination test came from the test's child, not from
   the wrapper. The wrapper forwards SIGTERM at once. When SIGTERM arrives after the child
   prints `ready` and before its `time.sleep(30)` starts, CPython runs the handler only after

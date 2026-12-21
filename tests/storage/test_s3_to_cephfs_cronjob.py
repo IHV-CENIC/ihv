@@ -124,3 +124,66 @@ def test_media_refresh_reports_sorted_failure_to_lease_sidecar(tmp_path: Path) -
     ]
     assert (status_dir / "exit-code").read_text() == "7\n"
     assert (status_dir / "done").exists()
+
+
+def _free_space_check(checks: str) -> subprocess.CompletedProcess[str]:
+    """Run the free-space CronJob's own check script with ``PVC_FREE_SPACE_CHECKS``."""
+
+    (container,) = pod_spec_of(_cronjob("ihv-cephfs-free-space-health"))["containers"]
+    return subprocess.run(
+        ["python3", "-c", container["args"][0]],
+        env={**os.environ, "PVC_FREE_SPACE_CHECKS": checks},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+def test_free_space_check_reports_each_claim_and_fails_on_a_low_one(tmp_path: Path) -> None:
+    """Each listed claim gets a line, and one claim below its limit fails the whole check."""
+
+    data, dagster = tmp_path / "data", tmp_path / "dagster"
+    data.mkdir()
+    dagster.mkdir()
+    available = os.statvfs(tmp_path).f_bavail * os.statvfs(tmp_path).f_frsize
+
+    passed = _free_space_check(
+        f"ihv-data-cephfs-west-v1 {data} 1\nmap-dagster-data-west-v1 {dagster} 1\n"
+    )
+    failed = _free_space_check(
+        f"ihv-data-cephfs-west-v1 {data} 1\n"
+        f"map-dagster-data-west-v1 {dagster} {available * 2}\n"
+    )
+
+    assert passed.returncode == 0, passed.stderr
+    assert "ihv-data-cephfs-west-v1 capacity:" in passed.stdout
+    assert "map-dagster-data-west-v1 capacity:" in passed.stdout
+    assert failed.returncode == 1
+    assert "ihv-data-cephfs-west-v1 capacity:" in failed.stdout
+    assert "PVC free-space alert: map-dagster-data-west-v1 has only" in failed.stderr
+    assert "ihv-data-cephfs-west-v1 has only" not in failed.stderr
+
+
+def test_free_space_check_mounts_each_listed_claim_read_only() -> None:
+    """The Dagster West claim is checked hourly with the data claim, each at its own limit."""
+
+    pod = pod_spec_of(_cronjob("ihv-cephfs-free-space-health"))
+    (container,) = pod["containers"]
+    env = {item["name"]: item.get("value") for item in container["env"]}
+    checks = [line.split() for line in env["PVC_FREE_SPACE_CHECKS"].splitlines() if line]
+    mounts = {mount["mountPath"]: mount for mount in container["volumeMounts"]}
+    claims = {
+        volume["name"]: volume["persistentVolumeClaim"]["claimName"]
+        for volume in pod["volumes"]
+    }
+
+    assert [check[0] for check in checks] == [
+        "ihv-data-cephfs-west-v1",
+        "map-dagster-data-west-v1",
+    ]
+    for claim, path, minimum in checks:
+        assert mounts[path]["readOnly"] is True
+        assert claims[mounts[path]["name"]] == claim
+        assert int(minimum) > 0
+    # 500 GB for the 10 TiB data claim and 15 GiB for the 100 GiB Dagster claim.
+    assert [int(check[2]) for check in checks] == [500_000_000_000, 15 * 1024**3]

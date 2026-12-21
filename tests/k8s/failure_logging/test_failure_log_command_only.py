@@ -414,11 +414,12 @@ def test_free_space_command_capture_uses_the_pinned_runtime_image():
     )
     pod = pod_spec_of(job)
     assert "initContainers" not in pod
-    assert {v["name"] for v in pod["volumes"]} == {"data"}
+    assert {v["name"] for v in pod["volumes"]} == {"data", "dagster-west"}
     assert pod["serviceAccountName"] == "ihv-s3-to-cephfs-sync"
     (container,) = pod["containers"]
     assert container["volumeMounts"] == [
-        {"name": "data", "mountPath": "/data", "readOnly": True}
+        {"name": "data", "mountPath": "/data", "readOnly": True},
+        {"name": "dagster-west", "mountPath": "/dagster-west", "readOnly": True},
     ]
     assert_pinned(container["image"], OUR_REGISTRY + "ihv-failure-runtime")
     assert container["command"][2] == "k8s.failure_logging.run_with_python_failure_logging"

@@ -55,6 +55,14 @@ done.
         timeouts, and a child that sleeps in parts gave 0 timeouts in 3,000 trials.
         [Cause](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md#cause)
   - [x] Give the PurpleAir service test child the same sliced sleep.
+- [x] Watch the free space of the Dagster West and East claims. On December 21 the East
+      artifact copy stopped at its 20 GiB free-space guard, and no alert warned before. The
+      East claim now has 200 GiB, twice the West claim it copies. That holds a full West claim,
+      about 80 GiB of kept versions, and the 20 GiB guard. The hourly
+      `ihv-cephfs-free-space-health` check now also reads `map-dagster-data-west-v1`, which
+      held 74 of 100 GiB, and fails below 15 GiB free. The Prometheus rule
+      `IHVCephFSFreeSpaceLow` still covers only `ihv-data-cephfs-west-v1`.
+      [Check](tmp/tasks/dev/data-protection-check-1221/README.md#east-dagster-artifact-copy)
 - [/] Finish the code analysis pipeline in `dev/analysis/`.
   [Record](tmp/tasks/dev/code-analysis-1220/README.md)
   - [x] Write the symbol index, the reference graph, and the orphan report as JSON Lines.
@@ -363,7 +371,11 @@ done.
   [Check](tmp/tasks/dev/data-protection-check-1218/README.md) The December 19 check at 11:01
   UTC found no Job to review. [Check](tmp/tasks/dev/data-protection-check-1219/README.md) The
   December 20 check at 14:12 UTC found no Job to review.
-  [Check](tmp/tasks/dev/data-protection-check-1220/README.md) Wait: the December 21 run, after
+  [Check](tmp/tasks/dev/data-protection-check-1220/README.md) The December 21 check at 09:42
+  UTC found one failed Job. The East Dagster artifact copy stopped at its 20 GiB free-space
+  guard, because the copy of the 74 GiB West claim had outgrown its 100 GiB claim. We expanded
+  the East claim to 200 GiB and started a manual copy.
+  [Check](tmp/tasks/dev/data-protection-check-1221/README.md) Wait: the December 22 run, after
   the Mac Studio backup at 09:20 UTC.
 
 - [WAIT] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on

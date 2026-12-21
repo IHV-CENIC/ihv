@@ -395,39 +395,44 @@ spec:
                   import os
                   import sys
 
-                  mount_path = os.environ.get("PVC_FREE_SPACE_MOUNT_PATH", "/data")
-                  threshold = int(os.environ.get("PVC_FREE_SPACE_MIN_BYTES", "500000000000"))
-                  stats = os.statvfs(mount_path)
-                  size = stats.f_blocks * stats.f_frsize
-                  available = stats.f_bavail * stats.f_frsize
-                  free = stats.f_bfree * stats.f_frsize
-                  used = size - free
+                  # Each line names a claim, its mount path, and the fewest bytes it may have free.
+                  checks = [
+                      line.split()
+                      for line in os.environ["PVC_FREE_SPACE_CHECKS"].splitlines()
+                      if line.strip()
+                  ]
                   gb = 1000 ** 3
                   gib = 1024 ** 3
-                  percent_used = (used / size * 100) if size else 0.0
-
-                  print(
-                      "ihv-data-cephfs-west-v1 capacity: "
-                      f"{size / (1024 * gib):.2f} TiB, "
-                      f"used: {used / (1024 * gib):.2f} TiB, "
-                      f"available: {available / gb:.2f} GB ({available / gib:.2f} GiB), "
-                      f"percent_used: {percent_used:.1f}%"
-                  )
-                  print(
-                      "Alert threshold: "
-                      f"{threshold / gb:.2f} GB ({threshold / gib:.2f} GiB) available"
-                  )
-                  if available < threshold:
+                  low = []
+                  for claim, mount_path, minimum in checks:
+                      threshold = int(minimum)
+                      stats = os.statvfs(mount_path)
+                      size = stats.f_blocks * stats.f_frsize
+                      available = stats.f_bavail * stats.f_frsize
+                      used = size - stats.f_bfree * stats.f_frsize
+                      percent_used = (used / size * 100) if size else 0.0
                       print(
-                          "PVC free-space alert: ihv-data-cephfs-west-v1 has only "
-                          f"{available / gb:.2f} GB available, below threshold "
-                          f"{threshold / gb:.2f} GB.",
+                          f"{claim} capacity: {size / gib:.2f} GiB, used: {used / gib:.2f} GiB, "
+                          f"available: {available / gb:.2f} GB ({available / gib:.2f} GiB), "
+                          f"percent_used: {percent_used:.1f}%, "
+                          f"alert below: {threshold / gb:.2f} GB ({threshold / gib:.2f} GiB)"
+                      )
+                      if available < threshold:
+                          low.append((claim, available, threshold))
+                  for claim, available, threshold in low:
+                      print(
+                          f"PVC free-space alert: {claim} has only {available / gb:.2f} GB "
+                          f"available, below threshold {threshold / gb:.2f} GB.",
                           file=sys.stderr,
                       )
+                  if low:
                       raise SystemExit(1)
               volumeMounts:
                 - name: data
                   mountPath: /data
+                  readOnly: true
+                - name: dagster-west
+                  mountPath: /dagster-west
                   readOnly: true
               env:
                 - name: FAILURE_ALERT_AUDIT_URL
@@ -464,8 +469,12 @@ spec:
                   valueFrom:
                     fieldRef:
                       fieldPath: metadata.name
-                - name: PVC_FREE_SPACE_MIN_BYTES
-                  value: "500000000000"
+                # The East Dagster copy holds this Dagster claim, so the East claim stays at least
+                # twice its size. The 15 GiB limit warns before the East copy can fill.
+                - name: PVC_FREE_SPACE_CHECKS
+                  value: |
+                    ihv-data-cephfs-west-v1 /data 500000000000
+                    map-dagster-data-west-v1 /dagster-west 16106127360
               envFrom:
                 - secretRef:
                     name: s3-credentials
@@ -486,3 +495,7 @@ spec:
             - name: data
               persistentVolumeClaim:
                 claimName: ihv-data-cephfs-west-v1
+            - name: dagster-west
+              persistentVolumeClaim:
+                claimName: map-dagster-data-west-v1
+                readOnly: true

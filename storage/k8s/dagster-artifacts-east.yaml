@@ -12,7 +12,9 @@ spec:
   storageClassName: rook-cephfs-east
   resources:
     requests:
-      storage: 100Gi
+      # The copy holds the whole West claim, kept versions, receipts, and 20 GiB free. On
+      # December 21 the West claim held 74 GiB, and the 100 GiB copy fell below 20 GiB free.
+      storage: 200Gi
 ---
 apiVersion: batch/v1
 kind: CronJob
