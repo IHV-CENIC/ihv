@@ -582,9 +582,13 @@ done.
   report preview shows two blurred patches, bent rows near some seams, and streaks along the
   south edge, which the pixel gate does not measure.
   [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-b-north-passes-the-pixel-gate-visual-defects-remain)
-  Wait: our visual review of the v3, surface, and mesh 1M orthophotos, and our choice between a
-  written exception for the weakly supported areas and a new capture of B North with closer
-  lines. [Review page](../tmp/tasks/map/aug7-ortho-review-1221/README.md)
+  On December 21 a review page put the three orthophotos next to the published July 3 maps,
+  whose rows run straight north–south. The v3 bundle adjustment had turned the cameras a median
+  of 20.8° from the DJI tag heading, so the rows bend at each seam.
+  [Review page](../tmp/tasks/map/aug7-ortho-review-1221/README.md),
+  [heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md) Wait: the heading-prior
+  trial below, then our visual review and our choice between a written exception and a new
+  capture.
   - [x] Compare the v3 orthophoto bands with native source images, and locate the blurred
         patches, bent rows, and south-edge streaks on the surface model. On December 21 the
         bands proved correct in the 206 well-matched shots, and ODM aligned them with one fixed
@@ -633,6 +637,13 @@ done.
         matched, only 81.2% would pass, so no surface setting can pass this gate with this
         capture.
         [Mesh size trial result](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#mesh-size-trial-result-shot-support-limits-the-match)
+  - [ ] Rerun the v3 bundle adjustment with a heading prior from the DJI gimbal tags, then
+        rerun ODM from the dense step in an isolated trial. ODM 3.6.2 OpenSfM adds no rotation
+        prior to bundle adjustment, but its Python bundle bindings have `add_absolute_pan`,
+        tilt, and roll. A flat-plane projection with the tag headings and the v3 camera centres
+        gives near north–south rows. Gates: the reconstructed heading within 3° of the tag
+        heading in 95% of shots, then straight rows in the flat-plane check and the orthophoto.
+        [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
     `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,
@@ -640,7 +651,8 @@ done.
     priors in 93 of 100 ODM metadata caches, every M3M set we processed. But incremental SfM,
     the only production algorithm, picks the same candidate pairs with corrected priors in all
     79 distinct sets, so no other set needs the port or a rerun.
-    [Reach check](../tmp/tasks/map/dji-roll-reach-1221/README.md) Wait: our visual review and
+    [Reach check](../tmp/tasks/map/dji-roll-reach-1221/README.md) Triangulation also needs the
+    heading prior of the subtask above. Wait: the heading-prior trial, our visual review, and
     our choice of the next step, which settle the settings. The band comparison found correct
     bands and dense-cloud gaps under the bent rows.
     [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)

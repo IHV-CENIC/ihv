@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The bent rows of the August 7 B North trials come from the camera headings. The v3 bundle
+  adjustment turned the cameras a median of 20.8° from the DJI tag heading, while the prior
+  that ODM used was within 1.5° in 80% of shots. ODM 3.6.2 OpenSfM adds no rotation prior to
+  bundle adjustment. A flat-plane projection with the tag headings gives the straight
+  north–south rows of the published July 3 maps, which the review page now shows too.
+  [Heading check](tmp/tasks/map/aug7-heading-check-1221/README.md)
 - We reviewed the first TypeScript duplicate pair, `restoreVegetationIndices` and
   `restoreRgbRenderings`, and recorded `merge` for both. With `restoreRasterViews`, they become
   callbacks of one helper `restoreByDatasetId`. The change waits for our approval. See the

@@ -1,0 +1,66 @@
+# August 7 B North camera heading check, December 21
+
+The August 7 v3, surface, and mesh 1M orthophotos show rows that run diagonally and break at
+image seams. The published July 3 multispectral and RGB maps of B North show straight
+north–south rows at the same ground ([review page](../aug7-ortho-review-1221/README.md)). Rows
+do not change direction between July and August, so we checked the v3 camera headings.
+
+Result: the v3 bundle adjustment turned the cameras away from their true heading by a median of
+20.8°. The DJI tag heading, which ODM used as the prior, was correct. The surface and the
+capture are not the main cause of the bent rows.
+
+## Headings
+
+For each of the 306 v3 shots we compared three headings of the image top
+([v3 reconstruction](../aug7-full-source-trial-1220/trial-v3/reconstruction.json),
+[XMP scan](../aug7-full-source-trial-1220/trial-v4/xmpscan-v3.json)):
+
+- True: `GimbalYawDegree`, plus 180° when `GimbalRollDegree` is near 180°.
+- Prior: `FlightYawDegree`, which the patched ODM uses with roll 0°.
+- Reconstructed: the image top of the v3 camera rotation.
+
+| Difference           | Median | 10th to 90th percentile | Over 20° |
+| -------------------- | -----: | ----------------------- | -------: |
+| Prior − true         |  −0.1° | −1.5° to 1.0°           |        0 |
+| Reconstructed − true | +20.8° | +2.0° to +32.8°         |      159 |
+
+The roll patch gives the right prior heading. But ODM 3.6.2 OpenSfM uses the OPK prior only to
+place the start poses for triangulation and to select pairs. Its bundle adjustment adds GPS
+position priors and no rotation prior. The Python bundle bindings have `add_absolute_pan`,
+`add_absolute_tilt`, and `add_absolute_roll`, but only the OpenSfM tests call them. With 71% of
+the tracks in 2 images and rows that repeat, nothing held the headings.
+
+## Flat-plane projection
+
+[planar_check.py](planar_check.py) ran in the read-only Pod `aug7-heading-check-1221` (UID
+`e54fcd44-4915-486a-9f85-65c618b73459`, [YAML](check-pod.yaml)) on the v3 workspace. For a 40
+by 40 m area at 2 cm it projects the native G images onto a flat plane at the median point
+height. Each pixel takes the image whose camera centre is nearest. Variant `recon` uses the v3
+rotations. Variant `tags` keeps the v3 camera centres and builds a nadir rotation on the tag
+heading.
+
+| Area                | Centre (EPSG:32610)   | Shots |
+| ------------------- | --------------------- | ----: |
+| Bent rows, west mid | 509176.55, 4257127.28 |    31 |
+| Control, east       | 509245.53, 4257088.52 |    26 |
+
+In both areas the `recon` rows run diagonally, in a different direction in each image patch.
+The `tags` rows run near north–south and mostly continue across the seams, as on July 3. The
+flat plane leaves some seam offsets. The page `heading.html` in the review folder shows both
+pairs.
+
+## What this changes
+
+- The bent rows come from the camera headings. The earlier explanations, which were the 2.5D
+  mesh pits, the dense-cloud gaps, and a capture limit, describe effects of the wrong poses.
+  The matches that "fit one motion but not the model pose" may be right, and the model pose
+  wrong.
+- The next trial reruns the v3 bundle adjustment with a heading prior from the tags, with
+  `add_absolute_pan`, tilt, and roll, and then reruns ODM from the dense step. Gates: the
+  reconstructed heading within 3° of the tag heading in 95% of shots, and straight rows in the
+  flat-plane check and the orthophoto.
+- The production port of the triangulation setting needs the same heading prior.
+- The July 24 Ca–Cc v2 trial also used triangulation. Its headings need the same check before
+  we decide its crop and exception.
+
+Local files (untracked): `rows/` and `control/` with both PNG images and `report.json`.

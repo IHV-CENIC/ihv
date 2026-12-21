@@ -22,6 +22,21 @@ The page and its tiles stay on this Mac. It loads a local copy of OpenSeadragon 
   well-matched east area as a control.
 - The review form keeps our choices in the browser and copies them as text.
 
+## July 3 reference layers
+
+The page also shows the published July 3 B North multispectral and RGB maps on the same grid.
+July 3 flew about 20 m above the terrain, as August 7 did, and its maps show straight
+north–south rows. The August 7 rows run diagonally. The
+[heading check](../aug7-heading-check-1221/README.md) traced that to the v3 camera headings,
+and `heading.html` in this folder shows its flat-plane pairs.
+
+[render_reference.py](render_reference.py) warped an internal overview of each public COG to
+the grid: the 2× overview of the multispectral map (1.67 cm) and the 4× overview of the RGB map
+(1.99 cm). Each layer has its own 1st to 99th percentile stretch. The renders ran in the West
+Pod `aug7-ortho-reference-1221` (UID `bf71a835-72dd-4f5b-8c1c-eeeebdb294e3`,
+[YAML](reference-pod.yaml)), because range reads from the Mac ran at about 1.5 MB/s. We copied
+them in 19 checked 8 MB parts and deleted the Pod.
+
 ## How we made the tiles
 
 The read-only Pod `aug7-ortho-review-1221` (UID `e682bf1b-4723-4025-b4a0-fb809fc23b9f`,
