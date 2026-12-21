@@ -1253,11 +1253,12 @@ done.
   the code-location image. Measure planning memory before enabling the sensors. Select one
   same-day sensor area. Qualify source readback, Insta360 stitching, frame preparation, exact
   GPU images, baseline and joint outputs, alignment, export readback and cancellation. Preserve
-  source videos and splats. Keep publication withheld until the required evidence passes. The
-  nightly run on Dagster image `5de23696` passed on December 14. Its planning step took 217
-  seconds, and the run Pod peaked at 1.97 GiB. The two capture sensors are plan-only, and the
-  worker requests stay `scaffold_only`. Wait: the verified drone and Insta360 settings of the
-  promotion item above.
+  source videos and splats. Run each trainer Job as the `splat-gpu-worker` ServiceAccount, so
+  that the GPU idle guard reads its own Pod. Test that setting. Keep publication withheld until
+  the required evidence passes. The nightly run on Dagster image `5de23696` passed on
+  December 14. Its planning step took 217 seconds, and the run Pod peaked at 1.97 GiB. The two
+  capture sensors are plan-only, and the worker requests stay `scaffold_only`. Wait: the
+  verified drone and Insta360 settings of the promotion item above.
   [Nightly run](../tmp/tasks/dev/splat-discovery-eviction-1213/README.md#nightly-run-of-december-14)
 
 - [WAIT] Compare InfiniSplat v3, Horizon-GS and SkySplat with the qualified 3DGS baseline.

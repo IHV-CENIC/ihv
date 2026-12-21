@@ -379,8 +379,10 @@ approval is a line with the status `approved` in `dev/analysis/decisions.jsonl`.
 
 Notes for the code changes:
 
-- Decision 4 leaves `splat/k8s/rbac/gpu-worker.rbac.yaml` without a user in the repository. We
-  ask separately whether a trainer Job should use the `splat-gpu-worker` ServiceAccount.
+- Decision 4 leaves `splat/k8s/rbac/gpu-worker.rbac.yaml` without a user in the repository.
+  That module was the only code that set the `splat-gpu-worker` ServiceAccount on trainer Jobs.
+  By our choice, the Dagster trainer Jobs must run as that account. The GPU idle guard can then
+  read its own Pod. `splat/TODO.md` holds that requirement in the Dagster worker task.
 - Decision 10 moves the empty-template check to `chart_widget_template_parts`, because only the
   removed reader tested that error.
 - Decisions 12 and 13 move any check of the old writer tests that the streaming tests lack.
