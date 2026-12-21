@@ -1,0 +1,4 @@
+./.venv/bin/python -m dev.checks.check_mypy
+Success: no issues found in 1344 source files
+Success: no issues found in 6 source files
+Success: no issues found in 1 source file

@@ -5,9 +5,9 @@ metadata:
     cni.projectcalico.org/containerID: 5366f80ee7dbeed339a24d821ed3759b1c487cca2d7357249c23e2b643678d8e
     cni.projectcalico.org/podIP: 10.244.72.219/32
     cni.projectcalico.org/podIPs: 10.244.72.219/32
-    kubernetes.io/limit-ranger: 'LimitRanger plugin set: ephemeral-storage request
+    kubernetes.io/limit-ranger: "LimitRanger plugin set: ephemeral-storage request
       for container cvat-kvrocks-app-container; ephemeral-storage limit for container
-      cvat-kvrocks-app-container'
+      cvat-kvrocks-app-container"
     nrp.ai/username: http://cilogon.org/serverE/users/415358
   creationTimestamp: "2026-12-20T12:30:28Z"
   generateName: cvat-kvrocks-
@@ -28,12 +28,12 @@ metadata:
   name: cvat-kvrocks-0
   namespace: ihv-cenic
   ownerReferences:
-  - apiVersion: apps/v1
-    blockOwnerDeletion: true
-    controller: true
-    kind: StatefulSet
-    name: cvat-kvrocks
-    uid: 7a3a2292-8263-49a7-bb87-0cf755f5a202
+    - apiVersion: apps/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: StatefulSet
+      name: cvat-kvrocks
+      uid: 7a3a2292-8263-49a7-bb87-0cf755f5a202
   resourceVersion: "16061020987"
   uid: f6517287-82de-4382-adaf-e7803e408194
 spec:
@@ -41,76 +41,76 @@ spec:
     nodeAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
         nodeSelectorTerms:
-        - matchExpressions:
-          - key: topology.kubernetes.io/region
-            operator: In
-            values:
-            - us-west
+          - matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                  - us-west
   containers:
-  - args:
-    - --compact-cron
-    - 0 3 * * *
-    - --requirepass
-    - $(CVAT_REDIS_ONDISK_PASSWORD)
-    env:
-    - name: CVAT_REDIS_ONDISK_PASSWORD
-      valueFrom:
-        secretKeyRef:
-          key: password
-          name: cvat-kvrocks-secret
-    - name: NVIDIA_VISIBLE_DEVICES
-      value: void
-    image: apache/kvrocks:2.15.0
-    imagePullPolicy: IfNotPresent
-    livenessProbe:
-      exec:
-        command:
-        - /bin/sh
-        - -c
-        - ./bin/redis-cli -p 6666 PING | grep -E '(PONG|NOAUTH)'
-      failureThreshold: 3
-      initialDelaySeconds: 30
-      periodSeconds: 10
-      successThreshold: 1
-      timeoutSeconds: 1
-    name: cvat-kvrocks-app-container
-    ports:
-    - containerPort: 6666
-      name: kvrocks
-      protocol: TCP
-    readinessProbe:
-      exec:
-        command:
-        - /bin/sh
-        - -c
-        - ./bin/redis-cli -p 6666 PING | grep -E '(PONG|NOAUTH)'
-      failureThreshold: 3
-      initialDelaySeconds: 30
-      periodSeconds: 10
-      successThreshold: 1
-      timeoutSeconds: 1
-    resources:
-      limits:
-        cpu: "1"
-        ephemeral-storage: 50Gi
-        memory: 2Gi
-      requests:
-        cpu: "1"
-        ephemeral-storage: "0"
-        memory: 2Gi
-    securityContext:
-      runAsNonRoot: true
-      runAsUser: 999
-    terminationMessagePath: /dev/termination-log
-    terminationMessagePolicy: File
-    volumeMounts:
-    - mountPath: /var/lib/kvrocks/db
-      name: cvat-kvrocks-data
+    - args:
+        - --compact-cron
+        - 0 3 * * *
+        - --requirepass
+        - $(CVAT_REDIS_ONDISK_PASSWORD)
+      env:
+        - name: CVAT_REDIS_ONDISK_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: password
+              name: cvat-kvrocks-secret
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      image: apache/kvrocks:2.15.0
+      imagePullPolicy: IfNotPresent
+      livenessProbe:
+        exec:
+          command:
+            - /bin/sh
+            - -c
+            - ./bin/redis-cli -p 6666 PING | grep -E '(PONG|NOAUTH)'
+        failureThreshold: 3
+        initialDelaySeconds: 30
+        periodSeconds: 10
+        successThreshold: 1
+        timeoutSeconds: 1
+      name: cvat-kvrocks-app-container
+      ports:
+        - containerPort: 6666
+          name: kvrocks
+          protocol: TCP
+      readinessProbe:
+        exec:
+          command:
+            - /bin/sh
+            - -c
+            - ./bin/redis-cli -p 6666 PING | grep -E '(PONG|NOAUTH)'
+        failureThreshold: 3
+        initialDelaySeconds: 30
+        periodSeconds: 10
+        successThreshold: 1
+        timeoutSeconds: 1
+      resources:
+        limits:
+          cpu: "1"
+          ephemeral-storage: 50Gi
+          memory: 2Gi
+        requests:
+          cpu: "1"
+          ephemeral-storage: "0"
+          memory: 2Gi
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+        - mountPath: /var/lib/kvrocks/db
+          name: cvat-kvrocks-data
   dnsPolicy: ClusterFirst
   enableServiceLinks: true
   hostname: cvat-kvrocks-0
   imagePullSecrets:
-  - name: gitlab-registry-push
+    - name: gitlab-registry-push
   nodeName: ucm-fiona01.ucmerced.edu
   preemptionPolicy: PreemptLowerPriority
   priority: 0
@@ -124,98 +124,99 @@ spec:
   subdomain: cvat-kvrocks
   terminationGracePeriodSeconds: 30
   tolerations:
-  - effect: NoExecute
-    key: node.kubernetes.io/not-ready
-    operator: Exists
-    tolerationSeconds: 300
-  - effect: NoExecute
-    key: node.kubernetes.io/unreachable
-    operator: Exists
-    tolerationSeconds: 300
-  - effect: PreferNoSchedule
-    key: nvidia.com/gpu
-    operator: Exists
+    - effect: NoExecute
+      key: node.kubernetes.io/not-ready
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: NoExecute
+      key: node.kubernetes.io/unreachable
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: PreferNoSchedule
+      key: nvidia.com/gpu
+      operator: Exists
   volumes:
-  - name: cvat-kvrocks-data
-    persistentVolumeClaim:
-      claimName: cvat-kvrocks-data-cvat-kvrocks-0
+    - name: cvat-kvrocks-data
+      persistentVolumeClaim:
+        claimName: cvat-kvrocks-data-cvat-kvrocks-0
 status:
   conditions:
-  - lastProbeTime: null
-    lastTransitionTime: "2026-12-21T18:38:55Z"
-    observedGeneration: 1
-    status: "True"
-    type: PodReadyToStartContainers
-  - lastProbeTime: null
-    lastTransitionTime: "2026-12-20T12:30:28Z"
-    observedGeneration: 1
-    status: "True"
-    type: Initialized
-  - lastProbeTime: null
-    lastTransitionTime: "2026-12-21T18:39:42Z"
-    observedGeneration: 1
-    status: "True"
-    type: Ready
-  - lastProbeTime: null
-    lastTransitionTime: "2026-12-21T18:39:42Z"
-    observedGeneration: 1
-    status: "True"
-    type: ContainersReady
-  - lastProbeTime: null
-    lastTransitionTime: "2026-12-20T12:30:28Z"
-    observedGeneration: 1
-    status: "True"
-    type: PodScheduled
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-21T18:38:55Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodReadyToStartContainers
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-20T12:30:28Z"
+      observedGeneration: 1
+      status: "True"
+      type: Initialized
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-21T18:39:42Z"
+      observedGeneration: 1
+      status: "True"
+      type: Ready
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-21T18:39:42Z"
+      observedGeneration: 1
+      status: "True"
+      type: ContainersReady
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-20T12:30:28Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodScheduled
   containerStatuses:
-  - allocatedResources:
-      cpu: "1"
-      ephemeral-storage: "0"
-      memory: 2Gi
-    containerID: containerd://4e547a201c40d7508ede9b306c8ddd34aebab2b26f1a18d712ce8fa554d988cc
-    image: docker.io/apache/kvrocks:2.15.0
-    imageID: docker.io/apache/kvrocks@sha256:0192707bd335ad546d8ec7826b1553b674fff27d6cea4195e22c0f1adbdbea40
-    lastState:
-      terminated:
-        containerID: containerd://53a43c1575e31a933e9e0603282b222fc8f981f4fd09372c98dfa179c968f77c
-        exitCode: 128
-        finishedAt: "2026-12-21T18:38:55Z"
-        message: 'failed to start containerd task "53a43c1575e31a933e9e0603282b222fc8f981f4fd09372c98dfa179c968f77c":
-          OCI runtime start failed: fork/exec /usr/local/nvidia/toolkit/nvidia-container-runtime:
-          no such file or directory: <nil>'
-        reason: StartError
-        startedAt: "1970-01-01T00:00:00Z"
-    name: cvat-kvrocks-app-container
-    ready: true
-    resources:
-      limits:
-        cpu: "1"
-        ephemeral-storage: 50Gi
-        memory: 2Gi
-      requests:
+    - allocatedResources:
         cpu: "1"
         ephemeral-storage: "0"
         memory: 2Gi
-    restartCount: 6
-    started: true
-    state:
-      running:
-        startedAt: "2026-12-21T18:39:10Z"
-    user:
-      linux:
-        gid: 999
-        supplementalGroups:
-        - 999
-        uid: 999
-    volumeMounts:
-    - mountPath: /var/lib/kvrocks/db
-      name: cvat-kvrocks-data
+      containerID: containerd://4e547a201c40d7508ede9b306c8ddd34aebab2b26f1a18d712ce8fa554d988cc
+      image: docker.io/apache/kvrocks:2.15.0
+      imageID: docker.io/apache/kvrocks@sha256:0192707bd335ad546d8ec7826b1553b674fff27d6cea4195e22c0f1adbdbea40
+      lastState:
+        terminated:
+          containerID: containerd://53a43c1575e31a933e9e0603282b222fc8f981f4fd09372c98dfa179c968f77c
+          exitCode: 128
+          finishedAt: "2026-12-21T18:38:55Z"
+          message:
+            'failed to start containerd task "53a43c1575e31a933e9e0603282b222fc8f981f4fd09372c98dfa179c968f77c":
+            OCI runtime start failed: fork/exec /usr/local/nvidia/toolkit/nvidia-container-runtime:
+            no such file or directory: <nil>'
+          reason: StartError
+          startedAt: "1970-01-01T00:00:00Z"
+      name: cvat-kvrocks-app-container
+      ready: true
+      resources:
+        limits:
+          cpu: "1"
+          ephemeral-storage: 50Gi
+          memory: 2Gi
+        requests:
+          cpu: "1"
+          ephemeral-storage: "0"
+          memory: 2Gi
+      restartCount: 6
+      started: true
+      state:
+        running:
+          startedAt: "2026-12-21T18:39:10Z"
+      user:
+        linux:
+          gid: 999
+          supplementalGroups:
+            - 999
+          uid: 999
+      volumeMounts:
+        - mountPath: /var/lib/kvrocks/db
+          name: cvat-kvrocks-data
   hostIP: 169.236.28.14
   hostIPs:
-  - ip: 169.236.28.14
+    - ip: 169.236.28.14
   observedGeneration: 1
   phase: Running
   podIP: 10.244.72.219
   podIPs:
-  - ip: 10.244.72.219
+    - ip: 10.244.72.219
   qosClass: Guaranteed
   startTime: "2026-12-20T12:30:28Z"

@@ -7,8 +7,11 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
+import socket
+import ssl
 from types import SimpleNamespace
 from typing import Any, cast
+import urllib.error
 
 import pytest
 
@@ -494,3 +497,194 @@ def test_main_archives_each_namespace_and_continues_past_a_listing_error(
         ["nrp-thingsboard", "snapshot-1"]
     ]
     assert code == (0 if readable else 1)
+
+
+class _FlakyStore(_Store):
+    """Refuse the bundle upload of one Job a set number of times, then accept it."""
+
+    def __init__(self, fail: str, error: BaseException, times: int) -> None:
+        super().__init__()
+        self.fail_on, self.error, self.failures_left = fail, error, times
+        self.attempts = 0
+
+    def upload_directory(self, directory: Path, prefix: str) -> None:
+        if self.fail_on in prefix:
+            self.attempts += 1
+            if self.failures_left:
+                self.failures_left -= 1
+                raise self.error
+        super().upload_directory(directory, prefix)
+
+
+# The errors of the failed runs on December 21: an S3 upload time-out, a Kubernetes read
+# time-out, and a reset connection. A busy server and a TLS EOF also pass with a later attempt.
+TRANSIENT_ERRORS = [
+    pytest.param(TimeoutError("timed out"), id="s3-timeout"),
+    pytest.param(TimeoutError("The read operation timed out"), id="api-read-timeout"),
+    pytest.param(
+        urllib.error.URLError(ConnectionResetError(104, "Connection reset by peer")),
+        id="reset",
+    ),
+    pytest.param(ssl.SSLEOFError(8, "EOF occurred in violation of protocol"), id="tls-eof"),
+    pytest.param(
+        KubernetesApiError("GET", "/api/v1/events", 500, "etcdserver: request timed out"),
+        id="api-500",
+    ),
+    pytest.param(KubernetesApiError("GET", "/api/v1/events", 429, "throttled"), id="api-429"),
+    pytest.param(
+        urllib.error.HTTPError("https://s3.example/b/k", 503, "Slow Down", None, None),  # type: ignore[arg-type]
+        id="s3-503",
+    ),
+]
+# A later attempt gets the same answer: a local fault, a refusal, or a name that does not
+# resolve.
+PERMANENT_ERRORS = [
+    pytest.param(OSError("upload refused"), id="local"),
+    pytest.param(KubernetesApiError("GET", "/api/v1/events", 403, "forbidden"), id="api-403"),
+    pytest.param(
+        urllib.error.HTTPError("https://s3.example/b/k", 403, "Forbidden", None, None),  # type: ignore[arg-type]
+        id="s3-403",
+    ),
+    pytest.param(
+        urllib.error.URLError(socket.gaierror(-2, "Name or service not known")), id="dns"
+    ),
+]
+
+
+@pytest.fixture
+def pauses(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Record the pauses before a later attempt instead of sleeping."""
+    slept: list[float] = []
+    monkeypatch.setattr(archive.time, "sleep", slept.append)
+    return slept
+
+
+def _archive_with_retry(store: _Store, *jobs: dict[str, Any], retry_until: float) -> int:
+    return archive.archive_jobs(
+        cast(KubernetesServiceAccountClient, _Cluster(*jobs)),
+        store,
+        SETTINGS,
+        "ihv-cenic",
+        archive.select_jobs(jobs, NOW, WINDOW),
+        tail=100,
+        retry_until=retry_until,
+    )
+
+
+@pytest.mark.parametrize("error", TRANSIENT_ERRORS)
+def test_a_transient_failure_gets_one_more_attempt_after_the_other_jobs(
+    error: BaseException, pauses: list[float]
+) -> None:
+    """A Job that a transient fault stopped archives in a later attempt, and the run passes."""
+    jobs = [_job("first", "2026-12-02T21:20:00Z"), _job("second", "2026-12-02T21:21:00Z")]
+    store = _FlakyStore("/first/", error, times=1)
+
+    assert _archive_with_retry(store, *jobs, retry_until=float("inf")) == 0
+
+    assert store.attempts == 2
+    assert len(pauses) == 1
+    assert [key.split("/")[3] for key in store.markers()] == ["second", "first"]
+
+
+def test_a_transient_failure_that_repeats_counts_as_one_error(pauses: list[float]) -> None:
+    """A Job gets only one more attempt, and a second failure counts once."""
+    job = _job("first", "2026-12-02T21:20:00Z")
+    store = _FlakyStore("/first/", TimeoutError("timed out"), times=2)
+
+    assert _archive_with_retry(store, job, retry_until=float("inf")) == 1
+
+    assert store.attempts == 2
+    assert store.markers() == []
+
+
+@pytest.mark.parametrize("error", PERMANENT_ERRORS)
+def test_a_permanent_failure_gets_no_more_attempt(
+    error: BaseException, pauses: list[float]
+) -> None:
+    """An error that a later attempt would repeat counts at once, without a pause."""
+    job = _job("first", "2026-12-02T21:20:00Z")
+    store = _FlakyStore("/first/", error, times=1)
+
+    assert _archive_with_retry(store, job, retry_until=float("inf")) == 1
+
+    assert store.attempts == 1
+    assert pauses == []
+
+
+def test_no_more_attempt_starts_after_the_retry_time(pauses: list[float]) -> None:
+    """A transient failure counts at once when the run has no time left for another attempt."""
+    job = _job("first", "2026-12-02T21:20:00Z")
+    store = _FlakyStore("/first/", TimeoutError("timed out"), times=1)
+
+    assert _archive_with_retry(store, job, retry_until=archive.time.monotonic()) == 1
+
+    assert store.attempts == 1
+    assert pauses == []
+
+
+class _FlakyListing(_Cluster):
+    """Fail the first Job listings with one error, then answer as the fake cluster."""
+
+    def __init__(self, error: BaseException, times: int, *jobs: dict[str, Any]) -> None:
+        super().__init__(*jobs)
+        self.error, self.failures_left = error, times
+        self.listings = 0
+
+    def request(self, path: str, **kwargs: Any) -> Any:
+        if path.endswith("/jobs"):
+            self.listings += 1
+            if self.failures_left:
+                self.failures_left -= 1
+                raise self.error
+        return super().request(path, **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("error", "times", "code", "listings"),
+    [
+        pytest.param(TimeoutError("The read operation timed out"), 1, 0, 2, id="timeout-once"),
+        pytest.param(
+            TimeoutError("The read operation timed out"), 2, 1, 2, id="timeout-twice"
+        ),
+        pytest.param(
+            KubernetesApiError("GET", "/apis/batch/v1/jobs", 403, "forbidden"),
+            1,
+            1,
+            1,
+            id="refused",
+        ),
+    ],
+)
+def test_main_lists_the_jobs_again_after_a_transient_listing_failure(
+    monkeypatch: pytest.MonkeyPatch,
+    pauses: list[float],
+    error: BaseException,
+    times: int,
+    code: int,
+    listings: int,
+) -> None:
+    """A transient listing failure gets one more attempt. A refusal fails the run at once."""
+    store = _Store()
+    cluster = _FlakyListing(error, times, _recent_failed_job("sync-1"))
+
+    assert _run_main(monkeypatch, store, cluster, "--namespace", "ihv-cenic") == code
+
+    assert cluster.listings == listings
+    assert len(store.markers()) == (1 if code == 0 else 0)
+
+
+def test_main_gives_each_run_a_retry_time_inside_its_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """main() passes archive_jobs the time after which no more attempt starts."""
+    seen: list[float] = []
+
+    def record(*_: Any, retry_until: float, **__: Any) -> int:
+        seen.append(retry_until)
+        return 0
+
+    monkeypatch.setattr(archive, "archive_jobs", record)
+    monkeypatch.setattr(archive.time, "monotonic", lambda: 1000.0)
+
+    assert _run_main(monkeypatch, _Store(), _Cluster(), "--namespace", "ihv-cenic") == 0
+    assert seen == [1000.0 + archive.RETRY_WINDOW_SECONDS]

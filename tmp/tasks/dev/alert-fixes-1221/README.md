@@ -20,11 +20,11 @@ value. [Before](drill/cluster-before.yaml) [After](drill/after.txt)
 
 From 23:01:49 to 23:01:58 we deleted 8 failed Jobs and the CI build Pod of project 6066. Each
 delete ran only when the live UID matched the saved UID. Their Job and Pod YAML and logs are in
-[failed/](../alert-audit-1219/recheck-1221-2245/failed/).
-[Targets](cleanup/targets.tsv) [Delete log](cleanup/delete.log)
+[failed/](../alert-audit-1219/recheck-1221-2245/failed/). [Targets](cleanup/targets.tsv)
+[Delete log](cleanup/delete.log)
 
-We kept `trial-aug7-bnorth-edge-1221`, which belongs to the ODM heading trial, and the two
-node review Jobs, which hold the drift evidence.
+We kept `trial-aug7-bnorth-edge-1221`, which belongs to the ODM heading trial, and the two node
+review Jobs, which hold the drift evidence.
 
 ## kvrocks
 
@@ -33,10 +33,10 @@ profile excludes. The kvrocks block of `vision/cvat/k8s/cvat-values.yaml` had on
 region rule, and no `node-consumer` line named the StatefulSet. So the sync did not write its
 list, and the weekly review did not read it.
 
-- The kvrocks affinity now has the West rule and a `core-services` list. A
-  `node-consumer` line names `apps/v1 StatefulSet ihv-cenic/cvat-kvrocks`.
-  `make cluster-nodes-sync` filled the 11 hosts and added `cvat-kvrocks` to the review Role.
-  A second sync wrote nothing, and the consumer index has 63 consumers.
+- The kvrocks affinity now has the West rule and a `core-services` list. A `node-consumer` line
+  names `apps/v1 StatefulSet ihv-cenic/cvat-kvrocks`. `make cluster-nodes-sync` filled the 11
+  hosts and added `cvat-kvrocks` to the review Role. A second sync wrote nothing, and the
+  consumer index has 63 consumers.
 - We did not run `helm upgrade`. It would also roll the CVAT server and ClickHouse to their
   pending `service-01` lists, which wait for our choice in `TODO.md`.
 - At 23:02:59 a JSON patch with a resource-version test and an affinity test set the live
@@ -66,6 +66,14 @@ deadline. Only the errors left after the retries fail the run.
 - Red: 16 new tests failed, because the module had no retry. [Red](receipts/d-red.txt)
 - Green: the 44 tests of `test_archive_failed_jobs.py` passed, and a manifest test keeps the
   retry time at or below half of the Pod deadline. [Green](receipts/d-green.txt)
-- `ruff format`, `ruff check`, and `make mypy` passed. The tests of `tests/k8s/failure_logging`,
-  `tests/k8s/images`, and `tests/k8s/monitoring` passed 988. [Wider](receipts/d-wider.txt)
+- `ruff format`, `ruff check`, and `make mypy` passed. The tests of
+  `tests/k8s/failure_logging`, `tests/k8s/images`, and `tests/k8s/monitoring` passed 988.
+  [Wider](receipts/d-wider.txt)
 - Only the archive CronJob runs this module, so the focused tests cover its reach.
+- Review: the standards review found one blocker. The new manifest test read the manifest
+  without `manifest_resource`, and we fixed it. We also fixed the docstring order of the
+  attempts, added ids and a case for a listing that fails twice, and renamed `_transient` to
+  `_is_transient`. The intent review found no blocker. Its question about the error types is
+  closed: `KubernetesServiceAccountClient` wraps only HTTP errors, and Python 3.14 makes
+  `socket.timeout` a `TimeoutError`. After the fixes, 47 tests passed.
+  [Green](receipts/d-green-review.txt)

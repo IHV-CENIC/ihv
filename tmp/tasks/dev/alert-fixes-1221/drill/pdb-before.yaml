@@ -15,11 +15,11 @@ metadata:
   name: label-studio-postgres-drill-1220-primary
   namespace: ihv-cenic
   ownerReferences:
-  - apiVersion: postgresql.cnpg.io/v1
-    controller: true
-    kind: Cluster
-    name: label-studio-postgres-drill-1220
-    uid: 1daa34bf-0ddc-4830-bee9-7fa08802cd2d
+    - apiVersion: postgresql.cnpg.io/v1
+      controller: true
+      kind: Cluster
+      name: label-studio-postgres-drill-1220
+      uid: 1daa34bf-0ddc-4830-bee9-7fa08802cd2d
   resourceVersion: "16042555273"
   uid: 2451f023-34e8-457e-81bd-626985c7b49c
 spec:
@@ -30,12 +30,12 @@ spec:
       cnpg.io/instanceRole: primary
 status:
   conditions:
-  - lastTransitionTime: "2026-12-20T15:40:32Z"
-    message: ""
-    observedGeneration: 1
-    reason: InsufficientPods
-    status: "False"
-    type: DisruptionAllowed
+    - lastTransitionTime: "2026-12-20T15:40:32Z"
+      message: ""
+      observedGeneration: 1
+      reason: InsufficientPods
+      status: "False"
+      type: DisruptionAllowed
   currentHealthy: 0
   desiredHealthy: 1
   disruptionsAllowed: 0

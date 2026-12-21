@@ -26,22 +26,22 @@ spec:
   enablePDB: true
   enableSuperuserAccess: false
   externalClusters:
-  - barmanObjectStore:
-      data:
-        compression: gzip
-      destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/label-studio-postgres
-      endpointURL: https://s3-east.nrp-nautilus.io
-      s3Credentials:
-        accessKeyId:
-          key: AWS_ACCESS_KEY_ID
-          name: s3-credentials
-        secretAccessKey:
-          key: AWS_SECRET_ACCESS_KEY
-          name: s3-credentials
-      serverName: label-studio-postgres
-      wal:
-        compression: gzip
-    name: label-studio-postgres-archive
+    - barmanObjectStore:
+        data:
+          compression: gzip
+        destinationPath: s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/label-studio-postgres
+        endpointURL: https://s3-east.nrp-nautilus.io
+        s3Credentials:
+          accessKeyId:
+            key: AWS_ACCESS_KEY_ID
+            name: s3-credentials
+          secretAccessKey:
+            key: AWS_SECRET_ACCESS_KEY
+            name: s3-credentials
+        serverName: label-studio-postgres
+        wal:
+          compression: gzip
+      name: label-studio-postgres-archive
   failoverDelay: 0
   imageName: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-postgres:18.7-ihv.1@sha256:74479a54f34789e9dc12651a9c9daf9ad3626b8f5bec630d8efb6a55a91721c1
   instances: 1
@@ -50,8 +50,8 @@ spec:
   minSyncReplicas: 0
   monitoring:
     customQueriesConfigMap:
-    - key: queries
-      name: cnpg-default-monitoring
+      - key: queries
+        name: cnpg-default-monitoring
     disableDefaultQueries: false
     enablePodMonitor: false
   postgresGID: 70
@@ -115,10 +115,10 @@ spec:
   switchoverDelay: 3600
 status:
   availableArchitectures:
-  - goArch: amd64
-    hash: 495c8f8b99d3a01b461bcffa8f9ef3cba7eb381e2b19f7af48b81c42270f0759
-  - goArch: arm64
-    hash: 101495327b17038a7f67e48a66f8be7bbcad798b1601a41fde435c22beeebd91
+    - goArch: amd64
+      hash: 495c8f8b99d3a01b461bcffa8f9ef3cba7eb381e2b19f7af48b81c42270f0759
+    - goArch: arm64
+      hash: 101495327b17038a7f67e48a66f8be7bbcad798b1601a41fde435c22beeebd91
   certificates:
     clientCASecret: label-studio-postgres-drill-1220-ca
     expirations:
@@ -127,53 +127,53 @@ status:
       label-studio-postgres-drill-1220-server: 2027-03-20 15:35:32 +0000 UTC
     replicationTLSSecret: label-studio-postgres-drill-1220-replication
     serverAltDNSNames:
-    - label-studio-postgres-drill-1220-rw
-    - label-studio-postgres-drill-1220-rw.ihv-cenic
-    - label-studio-postgres-drill-1220-rw.ihv-cenic.svc
-    - label-studio-postgres-drill-1220-rw.ihv-cenic.svc.cluster.local
-    - label-studio-postgres-drill-1220-r
-    - label-studio-postgres-drill-1220-r.ihv-cenic
-    - label-studio-postgres-drill-1220-r.ihv-cenic.svc
-    - label-studio-postgres-drill-1220-r.ihv-cenic.svc.cluster.local
-    - label-studio-postgres-drill-1220-ro
-    - label-studio-postgres-drill-1220-ro.ihv-cenic
-    - label-studio-postgres-drill-1220-ro.ihv-cenic.svc
-    - label-studio-postgres-drill-1220-ro.ihv-cenic.svc.cluster.local
+      - label-studio-postgres-drill-1220-rw
+      - label-studio-postgres-drill-1220-rw.ihv-cenic
+      - label-studio-postgres-drill-1220-rw.ihv-cenic.svc
+      - label-studio-postgres-drill-1220-rw.ihv-cenic.svc.cluster.local
+      - label-studio-postgres-drill-1220-r
+      - label-studio-postgres-drill-1220-r.ihv-cenic
+      - label-studio-postgres-drill-1220-r.ihv-cenic.svc
+      - label-studio-postgres-drill-1220-r.ihv-cenic.svc.cluster.local
+      - label-studio-postgres-drill-1220-ro
+      - label-studio-postgres-drill-1220-ro.ihv-cenic
+      - label-studio-postgres-drill-1220-ro.ihv-cenic.svc
+      - label-studio-postgres-drill-1220-ro.ihv-cenic.svc.cluster.local
     serverCASecret: label-studio-postgres-drill-1220-ca
     serverTLSSecret: label-studio-postgres-drill-1220-server
   cloudNativePGCommitHash: 94ee31178
   cloudNativePGOperatorHash: 495c8f8b99d3a01b461bcffa8f9ef3cba7eb381e2b19f7af48b81c42270f0759
   conditions:
-  - lastTransitionTime: "2026-12-20T15:42:58Z"
-    message: No instances are present in the cluster to report a system ID.
-    reason: NotFound
-    status: "False"
-    type: ConsistentSystemID
-  - lastTransitionTime: "2026-12-20T15:42:37Z"
-    message: Cluster is Ready
-    reason: ClusterIsReady
-    status: "True"
-    type: Ready
-  - lastTransitionTime: "2026-12-20T15:42:32Z"
-    message: Continuous archiving is working
-    reason: ContinuousArchivingSuccess
-    status: "True"
-    type: ContinuousArchiving
-  - lastTransitionTime: "2026-12-20T15:43:02Z"
-    message: Cluster has been hibernated
-    reason: Hibernated
-    status: "True"
-    type: cnpg.io/hibernation
+    - lastTransitionTime: "2026-12-20T15:42:58Z"
+      message: No instances are present in the cluster to report a system ID.
+      reason: NotFound
+      status: "False"
+      type: ConsistentSystemID
+    - lastTransitionTime: "2026-12-20T15:42:37Z"
+      message: Cluster is Ready
+      reason: ClusterIsReady
+      status: "True"
+      type: Ready
+    - lastTransitionTime: "2026-12-20T15:42:32Z"
+      message: Continuous archiving is working
+      reason: ContinuousArchivingSuccess
+      status: "True"
+      type: ContinuousArchiving
+    - lastTransitionTime: "2026-12-20T15:43:02Z"
+      message: Cluster has been hibernated
+      reason: Hibernated
+      status: "True"
+      type: cnpg.io/hibernation
   configMapResourceVersion:
     metrics:
       cnpg-default-monitoring: "14816000205"
   currentPrimary: label-studio-postgres-drill-1220-1
   currentPrimaryTimestamp: "2026-12-20T15:42:31.390604Z"
   danglingPVC:
-  - label-studio-postgres-drill-1220-1
+    - label-studio-postgres-drill-1220-1
   image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-postgres:18.7-ihv.1@sha256:74479a54f34789e9dc12651a9c9daf9ad3626b8f5bec630d8efb6a55a91721c1
   instanceNames:
-  - label-studio-postgres-drill-1220-1
+    - label-studio-postgres-drill-1220-1
   instances: 1
   latestGeneratedNode: 1
   managedRolesStatus: {}

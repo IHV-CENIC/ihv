@@ -6,7 +6,11 @@ from pathlib import Path
 from typing import Any
 
 from k8s.failure_logging import archive_failed_jobs as archive
-from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
+from tests.support.k8s_manifest_support import (
+    manifest_documents,
+    manifest_resource,
+    pod_spec_of,
+)
 
 
 def test_sweeper_manifest_grants_only_reads_and_runs_one_sweep_at_a_time() -> None:
@@ -43,3 +47,12 @@ def test_sweeper_manifest_grants_only_reads_and_runs_one_sweep_at_a_time() -> No
     assert pod["serviceAccountName"] == account
     (container,) = pod["containers"]
     assert container["command"][:3] == ["python3", "-m", archive.__name__]
+
+
+def test_the_retry_time_leaves_the_sweeper_half_of_its_pod_deadline() -> None:
+    """An attempt that starts just before the retry time still ends before the deadline."""
+    cronjob = manifest_resource("k8s/monitoring/failed-job-archive.yaml", "CronJob")
+    job_deadline = cronjob["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"]
+
+    assert archive.RETRY_WINDOW_SECONDS * 2 <= pod_spec_of(cronjob)["activeDeadlineSeconds"]
+    assert archive.RETRY_WINDOW_SECONDS < job_deadline

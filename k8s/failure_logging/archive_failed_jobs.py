@@ -19,6 +19,12 @@ Each bundle folder gets a completion marker last, and later runs skip a folder t
 The sweeper changes nothing in Kubernetes. It cannot archive a Job that is deleted before the
 next run. A Pod that is deleted before the next run keeps only its events. The failure-logging
 wrapper keeps the command output of a wrapped Job.
+
+A time-out, a lost connection, or a busy server can stop one Job's archive or one namespace
+listing. That Job gets one more attempt after the other Jobs of its namespace. The listing
+gets its one more attempt before the namespace's Jobs. Each more attempt waits a short pause
+first. No more attempt starts after the run's retry time, so the run stays inside its Pod
+deadline. Only the errors left after the attempts fail the run.
 """
 
 from __future__ import annotations
@@ -27,9 +33,12 @@ import argparse
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import ssl
 import sys
 import tempfile
+import time
 from typing import Any, Protocol
+import urllib.error
 
 from common.values.time_helpers import parse_aware_rfc3339_utc
 from k8s.failure_logging.failure_log_upload import (
@@ -53,10 +62,27 @@ from k8s.runtime.k8s_service_account import KubernetesApiError, KubernetesServic
 # alone, so it never reuses the folder of a failed-Pod count. The sweeper checks only its own
 # folders, so a Splat Job failure that both paths capture keeps two bundles.
 _FOLDER_TIME = "%Y%m%dT%H%M%SZ"
+# No more attempt starts after this many seconds of a run. One S3 time-out takes 60 seconds,
+# and the Pod deadline of the CronJob is 840 seconds.
+RETRY_WINDOW_SECONDS = 420
+RETRY_PAUSE_SECONDS = 5
+_BUSY_STATUS = frozenset({429, 500, 502, 503, 504})
+_TRANSIENT_FAULTS = (TimeoutError, ConnectionError, ssl.SSLEOFError)
 
 
 class _Store(BundleStore, Protocol):
     def read_object(self, object_key: str, *, maximum: int) -> bytes | None: ...
+
+
+def _is_transient(error: BaseException) -> bool:
+    """Return whether a later attempt can pass: a time-out, a lost link, or a busy server."""
+    if isinstance(error, KubernetesApiError):
+        return error.status_code in _BUSY_STATUS
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in _BUSY_STATUS
+    if isinstance(error, urllib.error.URLError):
+        return isinstance(error.reason, _TRANSIENT_FAULTS)
+    return isinstance(error, _TRANSIENT_FAULTS)
 
 
 def _failure_time(job: dict[str, Any]) -> datetime | None:
@@ -166,30 +192,85 @@ def archive_jobs(
     selected: list[tuple[dict[str, Any], str]],
     *,
     tail: int,
+    retry_until: float = float("inf"),
 ) -> int:
     """Archive each failure state once, continue past individual errors, and count the errors.
 
-    The namespace events are listed only when a bundle folder still has no completion marker.
+    A Job that a transient error stopped gets one more attempt after the other Jobs, when
+    ``time.monotonic()`` is still before ``retry_until``. The count holds only the errors left
+    after that attempt. The namespace events are listed only when a bundle folder still has no
+    completion marker.
     """
-    errors = 0
     events: list[dict[str, Any]] | None = None
-    for job, folder in selected:
+
+    def attempt(job: dict[str, Any], folder: str) -> BaseException | None:
+        nonlocal events
         name = job["metadata"]["name"]
         prefix = settings.object_prefix("job", namespace, name, folder)
         try:
             if store.read_object(f"{prefix}/{COMPLETION_MARKER}", maximum=4096) is not None:
-                continue
+                return None
             if events is None:
                 events = list(list_items(client, f"/api/v1/namespaces/{namespace}/events"))
             location = _archive_job(
                 client, store, settings, namespace, job, prefix, events, tail=tail
             )
         except Exception as error:  # noqa: BLE001 - one bad Job must not hide the others.
+            return error
+        print(f"Archived Job {name} to {location}", flush=True)
+        return None
+
+    errors = 0
+    retries: list[tuple[dict[str, Any], str]] = []
+    for job, folder in selected:
+        error = attempt(job, folder)
+        if error is None:
+            continue
+        name = job["metadata"]["name"]
+        if _is_transient(error) and time.monotonic() < retry_until:
+            print(
+                f"Could not archive Job {name}: {error}. It gets one more attempt.",
+                file=sys.stderr,
+                flush=True,
+            )
+            retries.append((job, folder))
+        else:
             errors += 1
             print(f"Could not archive Job {name}: {error}", file=sys.stderr, flush=True)
-        else:
-            print(f"Archived Job {name} to {location}", flush=True)
+    if retries:
+        time.sleep(RETRY_PAUSE_SECONDS)
+    for job, folder in retries:
+        name = job["metadata"]["name"]
+        if time.monotonic() >= retry_until:
+            errors += 1
+            print(f"No time is left to archive Job {name} again.", file=sys.stderr, flush=True)
+            continue
+        error = attempt(job, folder)
+        if error is not None:
+            errors += 1
+            print(f"Could not archive Job {name} again: {error}", file=sys.stderr, flush=True)
     return errors
+
+
+def _list_failed_jobs(
+    client: KubernetesServiceAccountClient,
+    namespace: str,
+    window: timedelta,
+    retry_until: float,
+) -> list[tuple[dict[str, Any], str]]:
+    """Return :func:`failed_jobs`, with one more attempt after a transient listing error."""
+    try:
+        return failed_jobs(client, namespace, datetime.now(timezone.utc), window)
+    except Exception as error:
+        if not _is_transient(error) or time.monotonic() >= retry_until:
+            raise
+        print(
+            f"Could not list Jobs in {namespace}: {error}. It gets one more attempt.",
+            file=sys.stderr,
+            flush=True,
+        )
+    time.sleep(RETRY_PAUSE_SECONDS)
+    return failed_jobs(client, namespace, datetime.now(timezone.utc), window)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -216,15 +297,12 @@ def main(argv: list[str] | None = None) -> int:
         region=settings.region,
     )
     client = KubernetesServiceAccountClient.from_environment()
+    retry_until = time.monotonic() + RETRY_WINDOW_SECONDS
+    window = timedelta(minutes=args.window_minutes)
     errors = 0
     for namespace in args.namespaces or ["ihv-cenic"]:
         try:
-            selected = failed_jobs(
-                client,
-                namespace,
-                datetime.now(timezone.utc),
-                timedelta(minutes=args.window_minutes),
-            )
+            selected = _list_failed_jobs(client, namespace, window, retry_until)
         except Exception as error:  # noqa: BLE001 - one namespace must not hide the others.
             errors += 1
             print(f"Could not list Jobs in {namespace}: {error}", file=sys.stderr, flush=True)
@@ -233,7 +311,15 @@ def main(argv: list[str] | None = None) -> int:
             f"{namespace}: {len(selected)} Job failure states within the look-back window.",
             flush=True,
         )
-        errors += archive_jobs(client, store, settings, namespace, selected, tail=args.tail)
+        errors += archive_jobs(
+            client,
+            store,
+            settings,
+            namespace,
+            selected,
+            tail=args.tail,
+            retry_until=retry_until,
+        )
     return 1 if errors else 0
 
 
