@@ -479,7 +479,7 @@ done.
       [Readback](../tmp/tasks/map/stac-readback-1205/README.md) Wait: the next admitted public
       RGB product.
 
-- [WAIT] Diagnose the concurrent RGB processor and controller failures. Recover termination or
+- [/] Diagnose the concurrent RGB processor and controller failures. Recover termination or
   host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`. Verify
   placement and scratch access for an isolated full-source trial. Capture Pod termination
   details before they expire. Preserve the original Jobs, shared logs, source-position hold,
@@ -487,10 +487,10 @@ done.
   [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
   We approved an isolated full-source RGB trial on December 20. On December 4 no October 15 Pod
   remained, and the namespace cannot read host logs. Only a new trial with failure capture can
-  supply evidence. The trial `trial-july3-bnorth-rgb-full-1220` waits in the one-at-a-time
-  queue behind the June 22 Big 2 trial. It keeps production options, because the DJI roll fault
-  affects only triangulation, and incremental sweeps with corrected priors split as before.
-  Wait: the August 7 v4 trial, because full trials run one at a time.
+  supply evidence. We created the trial `trial-july3-bnorth-rgb-full-1220` at 14:00 UTC on
+  December 21, after the August 7 v4 trial ended. It keeps production options, because the DJI
+  roll fault affects only triangulation, and incremental sweeps with corrected priors split as
+  before. [Trial record](../tmp/tasks/map/july3-rgb-full-trial-1221/README.md)
   [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
 
 - [WAIT] Resolve June 22 Big 2 shot loss and raster variation before another full spectral
@@ -583,21 +583,25 @@ done.
         more than 20 m below the median height. The pits explain the bent rows and south-edge
         streaks, but not the smooth blurred patches.
         [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
-  - [/] Run trial v4: v3 with `--feature-quality ultra` (`gen_trial.py aug7-v4`, server dry run
-    passed). A probe showed that a stricter point filter keeps 96% of the mesh pits. The pits
-    sit in dense-cloud gaps: only 247 of 306 images fed the fused cloud, and poor shots have
-    dense points in a median 27% of the cells near their center, good shots 99%.
-    Full-resolution features should lengthen the sparse tracks that OpenMVS needs to choose
-    neighbor views. Gates: at least 290 fused depth maps, dense coverage of 0.9 or more in 95%
-    of shots, and a G peak NCC of 0.7 or more in 90% of shots, with the v3 gates. We created
-    `trial-aug7-bnorth-full-1220-v4` at 09:08 UTC on December 21, after the Big 2 trial ended.
-    [Coverage probe](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#point-filter-and-dense-coverage)
+  - [x] Run trial v4: v3 with `--feature-quality ultra`. A probe showed that a stricter point
+        filter keeps 96% of the mesh pits, and the pits sit in dense-cloud gaps.
+        Full-resolution features should lengthen the sparse tracks that OpenMVS needs to choose
+        neighbor views. Gates: at least 290 fused depth maps, dense coverage of 0.9 or more in
+        95% of shots, and a G peak NCC of 0.7 or more in 90% of shots, with the v3 gates. Trial
+        v4 ended at 13:52 UTC on December 21 and failed the first gate. OpenMVS selected 222
+        images (v3: 278) and fused 176 depth maps (v3: 247). The median image detected more
+        features, but half as many entered the model, and the model kept 302 of 306 shots with
+        88,307 points (v3: 144,134).
+        [Trial v4 result](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-full-resolution-features-thin-the-model)
+  - [ ] Find which images OpenMVS leaves out of the v3 dense step and why: 28 images get no
+        neighbor view, and 31 more give no fused point. Choose the next trial change from that
+        result. The next trial waits for the July 3 RGB and July 24 `--crop 0` trials.
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
     `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,
-    and production chooses options only by asset class. Wait: the visual review and trial v4,
-    which settle the surface settings. The band comparison found correct bands and dense-cloud
-    gaps under the bent rows.
+    and production chooses options only by asset class. Wait: the visual review and the next
+    surface trial, which settle the surface settings. The band comparison found correct bands
+    and dense-cloud gaps under the bent rows.
     [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys

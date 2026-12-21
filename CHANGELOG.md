@@ -2,6 +2,13 @@
 
 ## 2026-12-21
 
+- The August 7 B North trial v4 with `--feature-quality ultra` failed its first gate. OpenMVS
+  selected 222 images for the dense step (v3: 278) and fused 176 depth maps, and the gate asks
+  for 290. The median image detected more features, but half as many entered the model. The
+  model kept 302 of 306 shots and 88,307 points (v3: 144,134), so full-resolution features do
+  not lengthen the tracks at this flight height. The July 3 B North RGB trial with failure
+  capture started next.
+  [Trial record](tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-full-resolution-features-thin-the-model)
 - The COLMAP mapping handoff passed its qualification on the B North July 13 set with
   `colmap-runner@sha256:1e4c2e102c73731a77508c34d47a11e3da7ef31ba4a49a5228287d17fdf1fb31`.
   Attempt 1 stopped its mapper at its 534-second budget, published 164 registered images on
