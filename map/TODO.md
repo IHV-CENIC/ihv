@@ -529,9 +529,10 @@ done.
     neighbor support explains only part of it (median 4 supported views against 6). A depth
     rerun with chosen neighbors for those 13 views gave 6 times more void pixels with a ground
     depth (15.4% against 2.5%), still half the control rate. With the depth-map filter off, the
-    void gained no ground. Next: run the full dense step with those neighbors and count the
-    fused points over the void. If they cover it, rerun the Poisson surface. If not, fill the
-    void from its boundary. [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
+    void gained no ground. A full dense step with those neighbors put fused ground in 1,502 of
+    the 3,255 void cells, against 52 before, but lost ground in 45% of the control ring. Next:
+    run 3 adds only the new void points to the run-2 crop and rebuilds the Poisson surface.
+    [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
 
 - [/] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
   the failed processor and checkpoint. Qualify an isolated full-source repair. Keep the extent
