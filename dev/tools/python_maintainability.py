@@ -1,9 +1,14 @@
-"""Analyze first-party Python duplication, wrappers, and module import fan-in."""
+"""Analyze first-party Python duplication, wrappers, and module import fan-in.
+
+``compare_functions`` finds equal and near-equal bodies in the function records of one
+language. ``analyze_python_files`` gives it the Python records, and the duplicate report of
+``dev.analysis`` also gives it TypeScript records.
+"""
 
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Container, Iterable, Iterator, Sequence
+from collections.abc import Callable, Container, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 import difflib
 import itertools
@@ -51,6 +56,30 @@ class ModuleMetric:
 
 
 @dataclass(frozen=True)
+class FunctionComparison:
+    """Hold the links that one comparison finds between function bodies.
+
+    Attributes:
+        duplicate_groups: Groups of functions with one body, the largest group first.
+        similar_pairs: Pairs of functions with one name and near-equal bodies.
+        cross_name_pairs: Pairs of functions with other names and near-equal bodies.
+    """
+
+    duplicate_groups: tuple[tuple[FunctionRecord, ...], ...]
+    similar_pairs: tuple[SimilarFunctionPair, ...]
+    cross_name_pairs: tuple[SimilarFunctionPair, ...]
+
+
+Renamer = Callable[[FunctionRecord], tuple[str, ...]]
+
+
+def _python_renamed(function: FunctionRecord) -> tuple[str, ...]:
+    """Return the renamed tokens of a Python body, from its normalized source."""
+
+    return _source_facts.renamed_tokens(function.body_source)
+
+
+@dataclass(frozen=True)
 class MaintainabilityReport:
     """Collect deterministic results from one Python source audit."""
 
@@ -89,18 +118,18 @@ def analyze_python_files(
 
     parsed_modules, parse_failures = _source_facts.parse_modules(root, paths)
     functions = [function for module in parsed_modules for function in module.functions]
+    comparison = compare_functions(
+        functions,
+        similarity_threshold=similarity_threshold,
+        similarity_length_ratio=similarity_length_ratio,
+        cross_name=cross_name,
+    )
 
     return MaintainabilityReport(
         function_count=len(functions),
-        duplicate_groups=_duplicate_groups(functions),
-        similar_pairs=_similar_pairs(
-            functions,
-            similarity_threshold=similarity_threshold,
-            similarity_length_ratio=similarity_length_ratio,
-        ),
-        cross_name_pairs=(
-            _cross_name_pairs(functions, cross_name) if cross_name is not None else ()
-        ),
+        duplicate_groups=comparison.duplicate_groups,
+        similar_pairs=comparison.similar_pairs,
+        cross_name_pairs=comparison.cross_name_pairs,
         forwarders=tuple(
             sorted(
                 (function for function in functions if function.is_forwarder),
@@ -109,6 +138,46 @@ def analyze_python_files(
         ),
         modules=_module_metrics(parsed_modules, large_module_lines=large_module_lines),
         parse_failures=tuple(sorted(parse_failures, key=lambda item: str(item[0]))),
+    )
+
+
+def compare_functions(
+    functions: Sequence[FunctionRecord],
+    *,
+    similarity_threshold: float = 0.68,
+    similarity_length_ratio: float = 0.65,
+    cross_name: CrossNameThresholds | None = None,
+    renamed: Renamer = _python_renamed,
+) -> FunctionComparison:
+    """Find the equal and near-equal bodies among functions of one language.
+
+    The scans read only the body facts of each record: ``body_key``, ``body_tokens``,
+    ``body_source``, and ``statement_count``. A language gives these facts without format
+    and comments, so the records of one call must come from one language.
+
+    Args:
+        functions: The functions to compare.
+        similarity_threshold: Minimum SequenceMatcher ratio for same-name candidates.
+        similarity_length_ratio: Minimum shorter-to-longer token count ratio.
+        cross_name: Limits for pairs of functions with other names. ``None`` skips this
+            scan, which compares many more pairs than the same-name scan.
+        renamed: Return the body tokens of a function with its names numbered, for the
+            cross-name scan. The default reads ``body_source`` as Python.
+
+    Returns:
+        The exact groups, the same-name pairs, and the cross-name pairs, in a stable order.
+    """
+
+    return FunctionComparison(
+        duplicate_groups=_duplicate_groups(functions),
+        similar_pairs=_similar_pairs(
+            functions,
+            similarity_threshold=similarity_threshold,
+            similarity_length_ratio=similarity_length_ratio,
+        ),
+        cross_name_pairs=(
+            _cross_name_pairs(functions, cross_name, renamed) if cross_name is not None else ()
+        ),
     )
 
 
@@ -196,12 +265,12 @@ def _similarity_score(
 
 
 def _cross_name_pairs(
-    functions: Sequence[FunctionRecord], thresholds: CrossNameThresholds
+    functions: Sequence[FunctionRecord], thresholds: CrossNameThresholds, renamed: Renamer
 ) -> tuple[SimilarFunctionPair, ...]:
     """Score pairs of functions with other names and near-equal bodies, highest first.
 
     The scan compares each pair two times: on the body tokens and on the tokens of
-    `renamed_tokens`, which number the names. A pair qualifies when one comparison
+    ``renamed``, which number the names. A pair qualifies when one comparison
     passes, with the higher score. A comparison passes three checks in order of cost:
     the Jaccard index of the three-token shingles, the ``quick_ratio`` upper bound,
     and the full ``ratio``. The renamed comparison finds copies that differ only in
@@ -224,7 +293,7 @@ def _cross_name_pairs(
         ),
         key=lambda function: (len(function.body_tokens), *_function_location(function)),
     )
-    token_views = [_token_views(function) for function in candidates]
+    token_views = [_token_views(function, renamed) for function in candidates]
     pairs: list[SimilarFunctionPair] = []
     for index, left in enumerate(candidates):
         for right_index in range(index + 1, len(candidates)):
@@ -261,13 +330,13 @@ class _TokenView(NamedTuple):
     shingles: frozenset[tuple[str, str, str]]
 
 
-def _token_views(function: FunctionRecord) -> tuple[_TokenView, _TokenView]:
+def _token_views(function: FunctionRecord, renamed: Renamer) -> tuple[_TokenView, _TokenView]:
     """Return the body tokens and the renamed tokens of one function, with their shingles."""
 
-    renamed = _source_facts.renamed_tokens(function.body_source)
+    renamed_tokens = renamed(function)
     return (
         _TokenView(function.body_tokens, _shingles(function.body_tokens)),
-        _TokenView(renamed, _shingles(renamed)),
+        _TokenView(renamed_tokens, _shingles(renamed_tokens)),
     )
 
 
@@ -424,10 +493,12 @@ def _function_display(function: FunctionRecord) -> str:
 
 __all__ = [
     "CrossNameThresholds",
+    "FunctionComparison",
     "FunctionRecord",
     "MaintainabilityReport",
     "ModuleMetric",
     "SimilarFunctionPair",
     "analyze_python_files",
+    "compare_functions",
     "render_report",
 ]

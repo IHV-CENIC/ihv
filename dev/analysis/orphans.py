@@ -26,8 +26,9 @@ A symbol is reachable from an entrypoint through references. These links are imp
 - Each definition of a name reaches the other definitions of that name in the same body,
   such as a property and its setter, because code that names one can run any of them. The
   members of two definitions of a class reach each other in the same way.
-- A class reaches its ``__dunder__`` methods, and its methods when it has a base outside the
-  repository that is not inert, because that base can call them.
+- A class reaches its ``__dunder__`` methods and its TypeScript ``constructor``, and its
+  methods when it has a base outside the repository that is not inert, because that base
+  can call them.
 - A module or class reaches each member that a registration decorator registers, and each
   function or method whose name matches a configured hook, such as ``pytest_*`` or
   ``setup_method``.
@@ -44,7 +45,8 @@ outermost symbol of each orphan tree and counts the ``members`` below it, and on
 definition of a name. The ``confidence`` is ``high`` when no other tracked file names the
 symbol, else ``medium``. The ``dead_callers`` are the unreachable symbols whose references
 resolve to the symbol. A call through an object of unknown type, such as ``obj.name()``,
-is not a dead caller, because it can call any symbol with that name.
+is not a dead caller, because it can call any symbol with that name. Such a call reaches
+only the symbols of the language of its caller.
 """
 
 from __future__ import annotations
@@ -146,12 +148,15 @@ class _Graph:
         self.config = config
         self.edges: dict[str, set[str]] = defaultdict(set)
         self.reverse: dict[str, set[str]] = defaultdict(set)
+        # The symbols of each name, and of each language and name.
         self.names: dict[str, list[str]] = defaultdict(list)
+        self.language_names: dict[tuple[str, str], list[str]] = defaultdict(list)
         self.children: dict[str, list[str]] = defaultdict(list)
         self.text_files: dict[str, str] = {}
         for symbol_id, row in rows.items():
             if row["kind"] != "module":
                 self.names[row["name"]].append(symbol_id)
+                self.language_names[row["language"], row["name"]].append(symbol_id)
                 self.children[row["parent"]].append(symbol_id)
         for reference in references:
             caller, callee = reference["caller"], reference["callee"]
@@ -203,16 +208,24 @@ class _Graph:
     def reach(self, starts: Iterable[str], *, production: bool) -> set[str]:
         """Return the symbols that the start nodes reach.
 
-        A ``?.name`` callee reaches each symbol with that name. With ``production``, the
-        search does not enter the symbols of test files.
+        A ``?.name`` callee reaches each symbol with that name in the language of the
+        caller, or in each language for a text file. With ``production``, the search does
+        not enter the symbols of test files.
         """
 
         seen = set(starts)
         queue = deque(seen)
         while queue:
-            for callee in self.edges.get(queue.popleft(), ()):
+            caller = queue.popleft()
+            language = self.rows.get(caller, {}).get("language")
+            for callee in self.edges.get(caller, ()):
                 name = attribute_name(callee)
-                targets = self.names.get(name, []) if name is not None else [callee]
+                if name is None:
+                    targets = [callee]
+                elif language is None:
+                    targets = self.names.get(name, [])
+                else:
+                    targets = self.language_names.get((language, name), [])
                 for target in targets:
                     if production and self.rows.get(target, {}).get("test"):
                         continue
@@ -254,7 +267,11 @@ class _Graph:
                 self._link_tests(symbol_id, row)
                 continue
             name = row["name"]
-            dunder = name.startswith("__") and name.endswith("__")
+            dunder = (name.startswith("__") and name.endswith("__")) or (
+                row["kind"] == "method"
+                and row["language"] == "typescript"
+                and name == "constructor"
+            )
             registered = any(
                 matches(decorator, self.config.registration_decorators)
                 for decorator in row["decorators"]

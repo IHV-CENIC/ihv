@@ -9,14 +9,24 @@
  * that Prettier bundles, so the script needs only the `node_modules` of this repository.
  *
  * A record holds the file, the JSDoc of the module, the hash of the module code, and these lists:
- * - declarations: each top-level function, class, variable, type, interface, and enum, with
- *   its name, kind, lines, first line, JSDoc, and code hash
+ * - declarations: each top-level function, class, variable, type, interface, and enum, and
+ *   each method of a top-level class, with its name, kind, lines, first line, JSDoc, and
+ *   code hash. The `id` of a declaration is unique in its file: a method has the ID of its
+ *   class before its name, such as `Client.read`, and a second declaration of one name adds
+ *   `@` and its line, such as the setter `Client.size@28`. A class has the names of its
+ *   bases, and a function or method has the facts of its body.
  * - imports: the local name, the imported name (`default`, `*`, or a name), and the source
  * - exports: the exported name with its local name, or with its source and imported name
  * - uses: each name that the code of a declaration or of the module uses, with the member
- *   name after it, such as `math.double`, and the kind `call` or `read`
+ *   name after it, such as `math.double`, and the kind `call` or `read`. A member of `this`
+ *   has the name `this`, and a member of another expression, such as `a.b.c`, has no name.
  * - dynamic: each `import("./x")` with a literal source
  * A file that does not parse has an `error` and no lists.
+ *
+ * The facts of a body leave out its format and comments: the `key` is the hash of its tree,
+ * the `tokens` list each node of the tree in order, the `renamed` tokens number the names of
+ * its variables in the order that the walk meets them, `source` is its text without comments,
+ * and `statements` counts its statements.
  */
 
 import { createHash } from "node:crypto";
@@ -25,6 +35,9 @@ import path from "node:path";
 import { parsers } from "prettier/plugins/typescript";
 
 const SKIPPED_KEYS = new Set(["loc", "range", "parent", "comments", "tokens"]);
+const METHODS = new Set(["MethodDefinition", "TSAbstractMethodDefinition"]);
+// The names that each script can use without a declaration, such as `Array` and `JSON`.
+const GLOBALS = new Set(Object.getOwnPropertyNames(globalThis));
 const FUNCTIONS = new Set([
   "FunctionDeclaration",
   "FunctionExpression",
@@ -63,7 +76,7 @@ const PROPERTY_PARENTS = new Set([
  * The hash also leaves out the source text of literals ("raw"), because the value stays,
  * and the parser notes whose names start with "__".
  */
-function codeHash(node) {
+function treeHash(node) {
   const text = JSON.stringify(node, (key, value) => {
     if (SKIPPED_KEYS.has(key) || key === "raw" || key.startsWith("__")) return undefined;
     if (typeof value === "bigint") return String(value);
@@ -71,7 +84,12 @@ function codeHash(node) {
     if (Array.isArray(value) && value.length === 0) return undefined;
     return value;
   });
-  return createHash("sha256").update(text).digest("hex").slice(0, 16);
+  return createHash("sha256").update(text).digest("hex");
+}
+
+/** Return the code hash of a declaration: the first 16 digits of its tree hash. */
+function codeHash(node) {
+  return treeHash(node).slice(0, 16);
 }
 
 /** Return the text of a JSDoc comment without its stars. */
@@ -113,6 +131,7 @@ function* children(node) {
 
 /** Return whether an identifier in this place names a variable, not a property or a label. */
 function namesVariable(parent, key) {
+  if (parent === null) return true;
   if (parent.type === "MemberExpression" && key === "property") return parent.computed;
   if (key === "key" && PROPERTY_PARENTS.has(parent.type)) return parent.computed;
   if (key === "label") return false;
@@ -126,13 +145,29 @@ class UseCollector {
   constructor(uses, dynamic) {
     this.uses = uses;
     this.dynamic = dynamic;
+    // The methods of a class, which the visit of the class leaves to their own visits.
+    this.skipped = new Set();
   }
 
   visit(node, parent, key, caller, binding, outer = null) {
+    if (this.skipped.has(node)) return;
     if (node.type === "Identifier" || node.type === "JSXIdentifier") {
       this.identifier(node, parent, key, caller, binding, outer);
     } else if (node.type === "ImportExpression" && node.source.type === "Literal") {
       this.dynamic.push({ caller, source: node.source.value, line: node.loc.start.line });
+    } else if (
+      node.type === "MemberExpression" &&
+      !node.computed &&
+      node.object.type !== "Identifier" &&
+      !binding
+    ) {
+      this.uses.push({
+        caller,
+        name: node.object.type === "ThisExpression" ? "this" : null,
+        member: propertyName(node.property),
+        kind: calls(parent, key) ? "call" : "read",
+        line: node.property.loc.start.line,
+      });
     }
     for (const [childKey, child] of children(node)) {
       this.visit(child, node, childKey, caller, this.binds(node, childKey, binding), {
@@ -172,9 +207,6 @@ class UseCollector {
       (parent.type === "TSQualifiedName" && key === "left")
         ? (parent.property ?? parent.right).name
         : null;
-    const calls = (holder, holderKey) =>
-      (holder?.type === "CallExpression" || holder?.type === "NewExpression") &&
-      holderKey === "callee";
     const call =
       calls(parent, key) ||
       (member !== null && calls(outer?.node, outer?.key)) ||
@@ -188,6 +220,114 @@ class UseCollector {
       line: node.loc.start.line,
     });
   }
+}
+
+/** Return whether a node is the callee of a call or of `new`. */
+function calls(holder, holderKey) {
+  return (
+    (holder?.type === "CallExpression" || holder?.type === "NewExpression") &&
+    holderKey === "callee"
+  );
+}
+
+/** Return the name of a member property, with `#` before a private name. */
+function propertyName(property) {
+  return property.type === "PrivateIdentifier" ? `#${property.name}` : property.name;
+}
+
+/** Return the dotted name of a base expression, such as `MapLibre.IControl`, or null. */
+function dottedName(node) {
+  if (node?.type === "Identifier") return node.name;
+  if (node?.type === "MemberExpression" && !node.computed) {
+    const object = dottedName(node.object);
+    return object && `${object}.${propertyName(node.property)}`;
+  }
+  if (node?.type === "TSQualifiedName") {
+    const left = dottedName(node.left);
+    return left && `${left}.${node.right.name}`;
+  }
+  return null;
+}
+
+/** Return the dotted names of the class that a class extends and the types it implements. */
+function basesOf(node) {
+  return [node.superClass, ...(node.implements ?? []).map((item) => item.expression)]
+    .map(dottedName)
+    .filter(Boolean);
+}
+
+/** Return the methods of a class with a static name, each with its name and node. */
+function methodsOf(node) {
+  return node.body.body
+    .filter((member) => METHODS.has(member.type) && !member.computed)
+    .map((member) => ({
+      name:
+        member.key.type === "Literal" ? String(member.key.value) : propertyName(member.key),
+      node: member,
+    }));
+}
+
+/** Return the label of one node in a body token list. */
+function tokenOf(node) {
+  if (node.type === "Identifier" || node.type === "JSXIdentifier") return node.name;
+  if (node.type === "PrivateIdentifier") return `#${node.name}`;
+  if (node.type === "Literal") {
+    if (node.regex) return `/${node.regex.pattern}/${node.regex.flags}`;
+    return typeof node.value === "bigint" ? `${node.value}n` : JSON.stringify(node.value);
+  }
+  if (node.type === "TemplateElement")
+    return JSON.stringify(node.value.cooked ?? node.value.raw);
+  if (node.type === "JSXText") return node.value.replace(/\s+/g, " ").trim() || null;
+  if (node.type === "MemberExpression")
+    return node.computed ? "[" : node.optional ? "?." : ".";
+  return node.operator ?? node.type;
+}
+
+/**
+ * Return the facts of one function body, as the header describes, or null without a body,
+ * as for an overload signature. A name is a variable when it is not a property, a global,
+ * or a label. The walk meets the names in the order of the keys of each node.
+ */
+function bodyFacts(text, comments, body) {
+  if (!body) return null;
+  const tokens = [];
+  const renamed = [];
+  const names = new Map();
+  const walk = (node, parent, key) => {
+    const token = tokenOf(node);
+    if (token !== null) {
+      tokens.push(token);
+      const variable =
+        node.type === "Identifier" && namesVariable(parent, key) && !GLOBALS.has(token);
+      if (variable && !names.has(token)) names.set(token, `v${names.size}`);
+      renamed.push(variable ? names.get(token) : token);
+    }
+    for (const [childKey, child] of children(node)) walk(child, node, childKey);
+  };
+  walk(body, null, "body");
+  const [start, end] = body.range;
+  let source = "";
+  let position = start;
+  for (const comment of comments) {
+    if (comment.range[0] < start || comment.range[1] > end) continue;
+    source += `${text.slice(position, comment.range[0])} `;
+    position = comment.range[1];
+  }
+  source += text.slice(position, end);
+  return {
+    key: treeHash(body),
+    tokens,
+    renamed,
+    source: source.replace(/\s+/g, " ").trim(),
+    statements: body.type === "BlockStatement" ? body.body.length : 1,
+  };
+}
+
+/** Return the function node of a declared item, or null when it is not a function. */
+function functionOf(item) {
+  if (item.kind === "method") return item.node.value;
+  if (item.kind !== "function") return null;
+  return item.node.type === "VariableDeclarator" ? item.node.init : item.node;
 }
 
 /** Return the declared items of one top-level statement, each with its name and node. */
@@ -292,6 +432,32 @@ async function fileFacts(root, file) {
     dynamic: [],
   };
   const collector = new UseCollector(record.uses, record.dynamic);
+  const taken = new Set();
+  // Record one declaration with a unique ID, and return the ID and the qualified name.
+  // The owner of a method is the record of its class.
+  const declare = (item, owner, place) => {
+    const qualname = owner ? `${owner.qualname}.${item.name}` : item.name;
+    const first = owner ? `${owner.id}.${item.name}` : item.name;
+    const line = place.loc.start.line;
+    const id = taken.has(first) ? `${first}@${line}` : first;
+    taken.add(id);
+    record.declarations.push({
+      id,
+      name: item.name,
+      qualname,
+      parent: owner?.id ?? null,
+      variant_of: id === first ? null : first,
+      kind: item.kind,
+      start_line: line,
+      end_line: place.loc.end.line,
+      signature: lines[line - 1].trim(),
+      docstring: jsdocBefore(text, comments, place.range[0], moduleComment),
+      code_hash: codeHash(item.node),
+      bases: item.kind === "class" ? basesOf(item.node) : [],
+      body: bodyFacts(text, comments, functionOf(item)?.body),
+    });
+    return { id, qualname };
+  };
   for (const statement of program.body) {
     if (statement.type === "ImportDeclaration") {
       record.imports.push(...importsOf(statement));
@@ -308,17 +474,15 @@ async function fileFacts(root, file) {
       });
     }
     for (const item of declared) {
-      const start = statement.loc.start.line;
-      record.declarations.push({
-        name: item.name,
-        kind: item.kind,
-        start_line: start,
-        end_line: statement.loc.end.line,
-        signature: lines[start - 1].trim(),
-        docstring: jsdocBefore(text, comments, statement.range[0], moduleComment),
-        code_hash: codeHash(item.node),
-      });
-      collector.visit(item.node, statement, "declaration", item.name, false);
+      const owner = declare(item, null, statement);
+      const methods = item.kind === "class" ? methodsOf(item.node) : [];
+      collector.skipped = new Set(methods.map((method) => method.node));
+      collector.visit(item.node, statement, "declaration", owner.id, false);
+      collector.skipped = new Set();
+      for (const method of methods) {
+        const { id } = declare({ ...method, kind: "method" }, owner, method.node);
+        collector.visit(method.node, item.node.body, "body", id, false);
+      }
     }
     if (declared.length === 0 && !statement.type.startsWith("Export")) {
       collector.visit(statement, program, "body", "", false);

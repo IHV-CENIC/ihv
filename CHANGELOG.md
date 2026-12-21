@@ -17,6 +17,14 @@
   the index in each scratch worktree, where our shared-tree rule tells us to commit. In the
   main checkout the index is the same as before.
   [Record](tmp/tasks/dev/code-analysis-1220/README.md#dependents-from-the-main-checkout)
+- The TypeScript index records the 13 methods of the 3 classes of `map/frontend/`, and the code
+  of a method is the caller of what it uses. `this.name` resolves to the method, and another
+  member is a `?.name` callee when a method has that name. A call through an object of unknown
+  type now reaches only the symbols of its own language. The duplicate report also compares the
+  TypeScript functions and methods, with a body hash without format and comments. The code
+  hashes of the existing TypeScript symbols and all 27 Python groups stay the same. The orphans
+  stay at 37, and 1 new TypeScript group waits for our review.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md#typescript-methods-and-duplicates)
 - We keep the 4 TypeScript orphans that the new index found: `ButtonGroupText`,
   `ButtonGroupSeparator`, `CardFooter`, and `Separator`. They are unused parts of the shadcn UI
   kit, and the kit files match upstream. The decisions summary shows 0 pending orphans.

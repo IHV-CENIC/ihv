@@ -71,6 +71,94 @@ WEB_FILES = {
 }
 
 
+CLIENT = """\
+import * as MapLibre from "maplibre-gl";
+
+class Failure extends Error {
+  constructor() {
+    super("failed");
+  }
+}
+
+/** Read values. */
+export class Client {
+  private readonly cache = new Map<string, number>();
+
+  /** Return one value. */
+  async value(key: string): Promise<number> {
+    return this.read(key);
+  }
+
+  private read(key: string): number {
+    const found = this.cache.get(key);
+    if (found === undefined) throw new Failure();
+    return found;
+  }
+
+  get size(): number {
+    return this.cache.size;
+  }
+
+  set size(value: number) {
+    this.cache.clear();
+  }
+
+  unused(): void {}
+}
+
+export class Legend implements MapLibre.IControl {
+  onAdd(): HTMLElement {
+    return document.createElement("div");
+  }
+
+  onRemove(): void {}
+}
+
+export const client = new Client();
+"""
+
+# Python code whose calls through objects of unknown type share names with the methods.
+TOOL = """\
+\"\"\"Call methods of unknown objects.\"\"\"
+
+
+class Box:
+    \"\"\"Hold nothing.\"\"\"
+
+    def unused(self) -> None:
+        \"\"\"Only the main guard calls this.\"\"\"
+
+
+def value() -> int:
+    \"\"\"Nothing in Python calls this.\"\"\"
+    return 1
+
+
+def run(box) -> None:
+    \"\"\"Call a method of an object of unknown type.\"\"\"
+    box.unused()
+
+
+if __name__ == "__main__":
+    run(Box())
+"""
+
+CLASS_FILES = WEB_FILES | {
+    "web/src/lib/client.ts": CLIENT,
+    "web/src/use.ts": (
+        'import { client, Legend } from "./lib/client";\n'
+        "\n"
+        "export const legend = new Legend();\n"
+        'void client.value("a");\n'
+    ),
+    "web/src/lib/strict.ts": (
+        'import * as client from "./client";\n\nexport class Strict extends client.Client {}\n'
+    ),
+    "tool.py": TOOL,
+}
+CLASS_ENTRIES = ("web/src/main.tsx", "web/vite.config.ts", "web/src/use.ts")
+
+
 def _config(**changes: Any) -> AnalysisConfig:
     """Return the settings with the example project as the only TypeScript project."""
 
@@ -121,6 +209,105 @@ def test_typescript_symbols_have_the_fields_of_python_symbols(web_index: CodeInd
     assert symbols["web.src.main"]["runs_on_import"] is True
     assert symbols["web.src.vite-env"]["runs_on_import"] is True
     assert symbols["web.src.dead"]["runs_on_import"] is False
+
+
+@pytest.fixture
+def class_index(tmp_path: Path, git_repository: GitRepository) -> CodeIndex:
+    """Index the example TypeScript project with its classes."""
+
+    config = _config(typescript_entrypoints=CLASS_ENTRIES)
+    return build_index(git_repository(tmp_path, CLASS_FILES), config)
+
+
+def test_typescript_methods_have_the_fields_of_python_methods(class_index: CodeIndex) -> None:
+    """Record each method below its class, and name a second accessor as a variant."""
+
+    symbols = {row["symbol_id"]: row for row in class_index.symbols}
+
+    assert class_index.failures == []
+    value = symbols["web.src.lib.client:Client.value"]
+    assert value["kind"] == "method"
+    assert value["name"] == "value"
+    assert value["qualname"] == "Client.value"
+    assert value["parent"] == "web.src.lib.client:Client"
+    assert value["module"] == "web.src.lib.client"
+    assert (value["start_line"], value["end_line"]) == (14, 16)
+    assert value["signature"] == "async value(key: string): Promise<number> {"
+    assert value["docstring"] == "Return one value."
+    assert len(value["code_hash"]) == len(value["source_hash"]) == 16
+    assert symbols["web.src.lib.client:Failure.constructor"]["kind"] == "method"
+    assert symbols["web.src.lib.client:Client.size"]["variant_of"] is None
+    assert symbols["web.src.lib.client:Client.size@28"]["variant_of"] == (
+        "web.src.lib.client:Client.size"
+    )
+    assert symbols["web.src.lib.client:Client"]["docstring"] == "Read values."
+    assert symbols["web.src.lib.client:Failure"]["bases"] == ["Error"]
+    assert symbols["web.src.lib.client:Legend"]["bases"] == ["MapLibre.IControl"]
+    assert symbols["web.src.lib.strict:Strict"]["bases"] == ["web.src.lib.client:Client"]
+
+
+def test_typescript_method_references_follow_this_and_unknown_objects(
+    class_index: CodeIndex,
+) -> None:
+    """Attribute the uses in a method to it, and link calls through objects by name."""
+
+    edges = _edges(class_index)
+
+    assert (
+        "web.src.lib.client:Client.value",
+        "web.src.lib.client:Client.read",
+        "call",
+    ) in edges
+    assert ("web.src.lib.client:Client.read", "web.src.lib.client:Failure", "call") in edges
+    assert ("web.src.use", "web.src.lib.client:client", "call") in edges
+    assert ("web.src.use", "?.value", "call") in edges
+    assert ("web.src.lib.client:Client.size", "?.size", "read") in edges
+    assert not any(callee == "?.get" for _, callee, _ in edges)
+
+
+def test_typescript_methods_live_as_their_callers_and_bases_say(
+    class_index: CodeIndex,
+) -> None:
+    """Keep called methods, constructors, and methods of outside bases; report the rest.
+
+    A call through an object of unknown type reaches only the methods of its own language.
+    """
+
+    config = _config(typescript_entrypoints=CLASS_ENTRIES)
+    found = find_orphans(class_index.symbols, class_index.references, config)
+
+    assert {row["symbol_id"] for row in found} == {
+        "web.src.components.Button:unusedButton",
+        "web.src.dead",
+        "web.src.lib.more:triple",
+        "web.src.lib.client:Client.size",
+        "web.src.lib.client:Client.unused",
+        "web.src.lib.strict",
+        "tool:value",
+    }
+
+
+def test_a_class_keeps_its_code_hash_with_its_methods_indexed(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
+    """Hash a class with its methods, so a method change also changes the class hash."""
+
+    config = _config(typescript_entrypoints=CLASS_ENTRIES)
+    before = build_index(git_repository(tmp_path / "a", CLASS_FILES), config)
+    changed = dict(CLASS_FILES)
+    changed["web/src/lib/client.ts"] = CLIENT.replace(
+        "unused(): void {}", "unused(): void {\n    return;\n  }"
+    )
+    after = build_index(git_repository(tmp_path / "b", changed), config)
+
+    def code_hash(index: CodeIndex, symbol_id: str) -> str:
+        return next(row["code_hash"] for row in index.symbols if row["symbol_id"] == symbol_id)
+
+    for symbol_id in ("web.src.lib.client:Client", "web.src.lib.client:Client.unused"):
+        assert code_hash(before, symbol_id) != code_hash(after, symbol_id)
+    assert code_hash(before, "web.src.lib.client:Client.value") == code_hash(
+        after, "web.src.lib.client:Client.value"
+    )
 
 
 def test_typescript_references_follow_imports_aliases_and_reexports(

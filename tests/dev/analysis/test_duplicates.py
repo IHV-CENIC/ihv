@@ -1,5 +1,7 @@
 """Check the duplicate groups that ``dev.analysis.duplicates`` joins to the code index."""
 
+from dataclasses import replace
+import json
 from pathlib import Path
 import re
 import textwrap
@@ -8,7 +10,7 @@ from typing import Any
 import pytest
 
 from dev.analysis.code_index import build_index
-from dev.analysis.settings import load_config
+from dev.analysis.settings import AnalysisConfig, load_config
 from dev.analysis.duplicates import find_duplicates
 from tests.support.git_repository_support import GitRepository
 
@@ -186,3 +188,98 @@ def test_a_function_that_the_index_does_not_hold_stops_the_report(
 
     with pytest.raises(ValueError, match="dev.analysis.code_index"):
         find_duplicates(duplicate_repo, config, symbols)
+
+
+_TS_TOTAL = """\
+  let total = 0;
+  for (const item of items) {
+    if (item.ready) total += item.size * 2;
+    else total -= item.size;
+  }
+  return total;
+"""
+_TS_FIELDS = """\
+  const fields = text.split(",").map((part) => part.trim()).filter((part) => part.length > 0);
+  const values = new Map(fields.map((name, index) => [name, index]));
+  return [...values.keys()].sort((left, right) => values.get(left)! - values.get(right)!);
+"""
+_TS_RENAMES = {
+    "fields": "parts",
+    "values": "order",
+    "part": "piece",
+    "name": "key",
+    "index": "position",
+    "left": "a",
+    "right": "b",
+    "text": "line",
+}
+
+TYPESCRIPT_FILES = {
+    "web/tsconfig.json": json.dumps({"include": ["src"]}),
+    "web/src/sums.ts": f"export function total(items: Item[]): number {{\n{_TS_TOTAL}}}\n",
+    "web/src/copy.ts": (
+        "// Add the sizes.\n"
+        "export function sum(items: Item[]): number\n"
+        "{\n"
+        "  let total = 0\n"
+        "  for (const item of items) {\n"
+        "    // Double a ready item.\n"
+        "    if (item.ready) total += item.size * 2\n"
+        "    else total -= item.size\n"
+        "  }\n"
+        "  return total\n"
+        "}\n"
+    ),
+    "web/src/client.ts": (
+        "export class Totals {\n"
+        "  /** Add the sizes. */\n"
+        f"  total(items: Item[]): number {{\n{textwrap.indent(_TS_TOTAL, '  ')}  }}\n"
+        "}\n"
+    ),
+    "web/src/fields.ts": (
+        f"export function parseFields(text: string): string[] {{\n{_TS_FIELDS}}}\n"
+    ),
+    "web/src/parts.ts": "export function readParts(line: string): string[] {\n"
+    + re.sub(r"\b\w+\b", lambda word: _TS_RENAMES.get(word[0], word[0]), _TS_FIELDS)
+    + "}\n",
+}
+
+
+def _typescript_config() -> AnalysisConfig:
+    """Return the settings with the example TypeScript project."""
+
+    return replace(
+        load_config(),
+        dependents=(),
+        languages=("python", "typescript"),
+        typescript_projects=("web",),
+        typescript_entrypoints=(),
+    )
+
+
+def test_typescript_functions_and_methods_group_on_bodies_without_format(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
+    """Group TypeScript copies that differ only in format and comments, methods too."""
+
+    root = git_repository(tmp_path, TYPESCRIPT_FILES)
+    config = _typescript_config()
+    groups = {
+        frozenset(member["symbol_id"] for member in group["members"]): group
+        for group in find_duplicates(root, config, build_index(root, config).symbols)
+    }
+
+    exact = groups[
+        frozenset({"web.src.sums:total", "web.src.copy:sum", "web.src.client:Totals.total"})
+    ]
+    assert exact["kind"] == "exact"
+    assert {pair["match"] for pair in exact["pairs"]} == {"exact"}
+    assert len({member["body_hash"] for member in exact["members"]}) == 1
+    assert all(
+        re.fullmatch(r"[0-9a-f]{16}", member["body_hash"]) for member in exact["members"]
+    )
+    assert len({member["tokens"] for member in exact["members"]}) == 1
+    renamed = groups[frozenset({"web.src.fields:parseFields", "web.src.parts:readParts"})]
+    assert renamed["kind"] == "similar"
+    assert [pair["match"] for pair in renamed["pairs"]] == ["cross-name"]
+    assert len(groups) == 2

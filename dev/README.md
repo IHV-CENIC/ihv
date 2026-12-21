@@ -185,24 +185,31 @@ TypeScript parser that Prettier bundles, so it needs only the root `node_modules
 
 A TypeScript file is a module, such as `map.frontend.src.main` for `map/frontend/src/main.tsx`.
 Each top-level declaration is a symbol, such as `map.frontend.src.MapApp:MapApp`, with the kind
-`function`, `class`, `variable`, or `type`. The index does not record class methods. The
-records have the same fields as the Python records. The JSDoc of a symbol is its `docstring`,
-and the first JSDoc of a file belongs to the module. The fields for Python only, such as
-`decorators`, are empty. The index resolves relative imports, the `paths` aliases of the
-`tsconfig.json`, re-exports, namespace members such as `math.double`, and `import("./x")`. Each
-import statement is an `import` reference to its module. The `entrypoints` of `[typescript]`
-are the files that a host loads, such as `src/main.tsx` from `index.html`. Their exports count
-as used, as Vite uses the default export of its config. A configured project without a
-`tsconfig.json`, an entry file outside the projects, and a file that does not parse are
-failures of the index.
+`function`, `class`, `variable`, or `type`. Each method of a top-level class is a symbol of the
+kind `method`, such as `map.frontend.src.sensorHistory:SensorHistoryClient.summaries`. As in
+Python, a second declaration of one name, such as a setter after its getter, adds `@` and its
+line to the ID, and its `variant_of` names the first. The records have the same fields as the
+Python records. The JSDoc of a symbol is its `docstring`, and the first JSDoc of a file belongs
+to the module. The `bases` of a class are the class that it extends and the types that it
+implements, such as `MapLibre.IControl`. The fields for Python only, such as `decorators`, are
+empty. The index resolves relative imports, the `paths` aliases of the `tsconfig.json`,
+re-exports, namespace members such as `math.double`, and `import("./x")`. Each import statement
+is an `import` reference to its module. The code of a method is the caller of the names that it
+uses. `this.name` in a class resolves to its method. Another member, such as
+`client.summaries`, is a `?.name` callee when a method has that name. The `entrypoints` of
+`[typescript]` are the files that a host loads, such as `src/main.tsx` from `index.html`. Their
+exports count as used, as Vite uses the default export of its config. A configured project
+without a `tsconfig.json`, an entry file outside the projects, and a file that does not parse
+are failures of the index.
 
 `orphans` writes `orphans.jsonl`. An entrypoint of production code is a module with a
 `__main__` guard, a module that does work on import, or a module or symbol that a text file
 names. The entrypoints of the test suite are the files that pytest collects, with the test
 names that the settings list. A test class also runs the test methods that it inherits. A
 framework calls some functions by itself, such as a function with the decorator `app.get`, a
-`pytest_*` hook, or `setup_method`, and the settings list them. Each record names the outermost
-symbol of an orphan tree and counts the `members` below it:
+`pytest_*` hook, or `setup_method`, and the settings list them. A TypeScript class reaches its
+`constructor`. Each record names the outermost symbol of an orphan tree and counts the
+`members` below it:
 
 - `unreachable`: no entrypoint reaches the symbol.
 - `test-only`: only the test suite reaches this production code.
@@ -210,7 +217,8 @@ symbol of an orphan tree and counts the `members` below it:
 The `confidence` is `high` when no other tracked file names the symbol, else `medium`.
 `dead_callers` lists the unreachable symbols whose references resolve to it. The index does not
 infer types, so an attribute call on an object of unknown type keeps each symbol with that name
-live, and it is not a dead caller. An orphan is a candidate to check, not a symbol to delete.
+in the language of the caller live, and it is not a dead caller. An orphan is a candidate to
+check, not a symbol to delete.
 
 ### Duplicate report
 
@@ -220,18 +228,21 @@ Run the duplicate report after `code_index`:
 python3 -m dev.analysis.duplicates
 ```
 
-It writes `tmp/analysis/duplicates.jsonl`, with one record for each group of Python functions
-that have equal or near-equal bodies. It does not compare TypeScript functions. The
-`[duplicates]` settings set the limits, and `include_tests` adds the test files. By default the
-report reads production code only. `dev.tools.python_maintainability` finds three kinds of
-links between two functions:
+It writes `tmp/analysis/duplicates.jsonl`, with one record for each group of functions that
+have equal or near-equal bodies. It compares the Python functions, then the TypeScript
+functions and methods of the files of the index. A Python function never links to a TypeScript
+function. The `[duplicates]` settings set the limits, and `include_tests` adds the test files.
+By default the report reads production code only. `compare_functions` of
+`dev.tools.python_maintainability` finds three kinds of links between two functions:
 
 - `exact`: the bodies are equal without their docstrings, comments, and format.
 - `same-name`: the functions have one name and near-equal bodies.
 - `cross-name`: the functions have other names and near-equal bodies. Stricter limits apply.
 
 The cross-name scan compares each pair two times. The second comparison numbers the names in
-each body in the order of first use, and keeps keywords, builtins, and attributes. So two
+each body in the order of first use, and keeps keywords, builtins, and attributes. A TypeScript
+body comes from `typescript_facts.mjs` without its format and comments: its tokens are the
+nodes of its tree, and its renamed tokens keep the properties and the globals of Node. So two
 copies that differ only in their names score 1.0. A pair links when one of the comparisons
 passes, with the higher score. The first comparison keeps a pair whose statements moved,
 because a move changes the order of first use.

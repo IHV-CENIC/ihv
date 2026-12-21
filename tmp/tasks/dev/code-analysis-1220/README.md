@@ -1055,3 +1055,58 @@ folder. It failed first with the missing-repository error. After the fix, `tests
 passed 105. In our scratch worktree, the plain `python3 -m dev.analysis.code_index` wrote
 19,495 symbols and 106,232 references with no failure. An index with an absolute `dependents`
 path gave the same symbols and references, apart from the spelling of the mcp path.
+
+## TypeScript methods and duplicates
+
+December 21, 2026. The TypeScript index recorded a class as one symbol, so the code of each
+method counted as code of the class. The duplicate report read Python only.
+
+`typescript_facts.mjs` now records each method of a top-level class below its class, such as
+`map.frontend.src.sensorHistory:SensorHistoryClient.summaries`, with the fields of a Python
+method. As in Python, a second declaration of one name, such as a setter, adds `@` and its
+line. A class records the class that it extends and the types that it implements as its
+`bases`. The code of a method is now the caller of the names that it uses. `this.name` resolves
+to the method of the class. Another member, such as `client.summaries` or `this.cache.get`, is
+a `?.name` callee when a method has that name. A member of an import from outside our files
+names nothing.
+
+Two orphan rules changed. A TypeScript class reaches its `constructor`, as a Python class
+reaches its dunder methods. A `?.name` callee reaches only the symbols of the language of its
+caller, so a Python call such as `box.get()` does not keep a TypeScript method `get` live, and
+the other way.
+
+The code hash of a class still covers its whole node, and a method has its own hash. So the
+code hashes of all existing TypeScript symbols stay the same, also those of the 4 `keep`
+decisions of December 21.
+
+For the duplicate report, the facts script also gives the body of each function and method: the
+hash of its tree without positions and comments, a token for each node, the tokens with the
+variable names numbered, the text without comments, and the number of statements.
+`compare_functions` of `dev.tools.python_maintainability` now holds the three scans, and a
+caller can give the renamed tokens. The report compares the Python functions in one call and
+the TypeScript functions of the index files in a second call, so a Python function never links
+to a TypeScript function. Python goes through the same scans as before.
+
+The new tests failed first: no method records, no method references, and the orphan rules.
+After the change, `tests/dev/analysis` and `tests/dev/tools` passed 239.
+
+Live run, before and after:
+
+| Measure                         | Before  | After   |
+| ------------------------------- | ------- | ------- |
+| TypeScript symbols              | 596     | 609     |
+| TypeScript methods              | 0       | 13      |
+| References                      | 106,232 | 106,543 |
+| Orphans                         | 37      | 37      |
+| Pending orphans                 | 0       | 0       |
+| Duplicate groups                | 27      | 28      |
+| Duplicate members               | 77      | 79      |
+| Pending duplicate members       | 0       | 2       |
+| Changed TypeScript code hashes  | -       | 0       |
+| Changed Python groups or hashes | -       | 0       |
+
+All 13 methods are reachable, so the orphan list did not change. The 16 TypeScript references
+that went away are the uses in the methods of `SensorHistoryClient`, which now come from each
+method. The new group is `dup-c462954af126`: `restoreVegetationIndices` and
+`restoreRgbRenderings` of `map/frontend/src/catalog/mapCatalogRecords.ts`, a cross-name pair
+with the score 0.926. It waits for our decision.

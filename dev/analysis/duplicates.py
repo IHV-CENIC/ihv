@@ -4,15 +4,18 @@ Run ``python3 -m dev.analysis.code_index`` first, then ``python3 -m dev.analysis
 The command writes ``duplicates.jsonl`` to the output folder and prints the counts. The
 ``[duplicates]`` settings set the limits and can add the test files.
 
-``dev.tools.python_maintainability`` finds three kinds of links between two functions of
-the tracked Python files:
+``compare_functions`` of ``dev.tools.python_maintainability`` finds three kinds of links
+between two functions of one language:
 
 - ``exact``: the bodies are equal without their docstrings, comments, and format.
 - ``same-name``: the functions have one name and near-equal bodies.
 - ``cross-name``: the functions have other names and near-equal bodies. Stricter limits
   apply.
 
-A body of one statement is left out. A function never links to a function nested in it,
+The report compares the tracked Python files, then the functions and methods of the
+TypeScript files of the index, which ``typescript_facts.mjs`` reads without format and
+comments. A Python function never links to a TypeScript function. A body of one statement
+is left out. A function never links to a function nested in it,
 because the body of the outer function holds the inner one. A group is a connected set of
 links, so a chain of near pairs can join two members that are not near. Each record holds:
 
@@ -24,7 +27,7 @@ links, so a chain of near pairs can join two members that are not near. Each rec
 - ``score``: the score of the weakest link.
 - ``members``: the ``symbol_id``, ``file``, ``start_line``, and ``end_line`` of each member
   from the index, the ``body_hash`` of its body without docstrings and comments, and its
-  number of ``tokens``.
+  number of ``tokens``. A TypeScript token is a node of the body tree.
 - ``pairs``: the links, each with ``left``, ``right``, ``score``, and ``match``.
 
 A group is a candidate to review, not code to merge.
@@ -34,17 +37,20 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
+import functools
 import hashlib
 from pathlib import Path
 from typing import Any
 
 from dev.analysis.records import ROOT, parse_command, read_jsonl, read_manifest, write_jsonl
 from dev.analysis.settings import AnalysisConfig
+from dev.analysis.typescript_symbols import typescript_functions
 from dev.tools.python_maintainability import (
+    FunctionComparison,
     FunctionRecord,
-    MaintainabilityReport,
-    analyze_python_files,
+    compare_functions,
 )
+from dev.tools.python_source_facts import parse_modules
 from dev.tools.python_sources import tracked_python_paths
 
 
@@ -67,22 +73,41 @@ def find_duplicates(
     """
 
     settings = config.duplicates
+    symbols = list(symbols)
+
+    def included(file: str) -> bool:
+        return settings.include_tests or not config.is_test(file)
+
     paths = [
         path
         for path in tracked_python_paths(root, include_tests=True)
-        if settings.include_tests or not config.is_test(path.relative_to(root).as_posix())
+        if included(path.relative_to(root).as_posix())
     ]
-    report = analyze_python_files(
-        root,
-        paths,
+    modules, failures = parse_modules(root, paths)
+    if failures:
+        failed = ", ".join(
+            f"{path}: {error}"
+            for path, error in sorted(failures, key=lambda item: str(item[0]))
+        )
+        raise ValueError(f"Python files did not parse: {failed}")
+    compare = functools.partial(
+        compare_functions,
         similarity_threshold=settings.similarity,
         similarity_length_ratio=settings.length_ratio,
         cross_name=settings.cross_name,
     )
-    if report.parse_failures:
-        failed = ", ".join(f"{path}: {error}" for path, error in report.parse_failures)
-        raise ValueError(f"Python files did not parse: {failed}")
-    return _Groups(symbols).records(_links(report))
+    links = _links(compare([function for module in modules for function in module.functions]))
+    typescript = sorted(
+        row["file"]
+        for row in symbols
+        if row["language"] == "typescript"
+        and row["kind"] == "module"
+        and included(row["file"])
+    )
+    if typescript:
+        renamed = dict(typescript_functions(root, typescript))
+        links.extend(_links(compare(list(renamed), renamed=renamed.__getitem__)))
+    return _Groups(symbols).records(links)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -112,17 +137,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 _Link = tuple[FunctionRecord, FunctionRecord, float, str]
 
 
-def _links(report: MaintainabilityReport) -> list[_Link]:
-    """Return the links of one report, with each exact group as links to its first member."""
+def _links(comparison: FunctionComparison) -> list[_Link]:
+    """Return the links of a comparison, with each exact group as links to its first member."""
 
     links: list[_Link] = []
-    for group in report.duplicate_groups:
+    for group in comparison.duplicate_groups:
         links.extend((group[0], other, 1.0, "exact") for other in group[1:])
     links.extend(
-        (pair.left, pair.right, pair.score, "same-name") for pair in report.similar_pairs
+        (pair.left, pair.right, pair.score, "same-name") for pair in comparison.similar_pairs
     )
     links.extend(
-        (pair.left, pair.right, pair.score, "cross-name") for pair in report.cross_name_pairs
+        (pair.left, pair.right, pair.score, "cross-name")
+        for pair in comparison.cross_name_pairs
     )
     return links
 
