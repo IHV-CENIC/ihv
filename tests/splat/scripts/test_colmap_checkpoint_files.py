@@ -1,9 +1,11 @@
 """Verify the bundle adjustment file handoffs used by the COLMAP runner."""
 
 from contextlib import closing
+import errno
 from hashlib import sha256
 import json
 import os
+from pathlib import Path
 import sqlite3
 import subprocess
 import sys
@@ -41,6 +43,49 @@ def test_linux_rename_uses_kernel_when_libc_has_no_wrapper(
         rename_new_path(source, destination)
 
     assert calls == [(number, -100, os.fsencode(source), -100, os.fsencode(destination), 1)]
+
+
+@pytest.mark.parametrize("kind", ["file", "directory"])
+def test_rename_claims_the_name_where_the_filesystem_rejects_no_replace(
+    tmp_path, monkeypatch, kind
+):
+    """Publish at an unused path where renameat2 gives EINVAL, as on the CephFS kernel client.
+
+    On December 21 the mapping handoff failed on CephFS, because that client rejects every
+    rename flag. A used name must still stay unchanged.
+    """
+
+    def staged(name: str) -> Path:
+        path = tmp_path / name
+        if kind == "file":
+            path.write_text(name)
+        else:
+            path.mkdir()
+            (path / "model.bin").write_text(name)
+        return path
+
+    def content(path: Path) -> str:
+        return (path if kind == "file" else path / "model.bin").read_text()
+
+    used = staged("used")
+    with monkeypatch.context() as injection:
+        injection.setattr(colmap_checkpoint_files.sys, "platform", "linux")
+        injection.setattr(
+            colmap_checkpoint_files,
+            "CDLL",
+            lambda *a, **k: SimpleNamespace(renameat2=lambda *args: -1),
+        )
+        injection.setattr(colmap_checkpoint_files, "get_errno", lambda: errno.EINVAL)
+        first = staged("first")
+        rename_new_path(first, tmp_path / "published")
+        second = staged("second")
+        with pytest.raises(FileExistsError):
+            rename_new_path(second, used)
+
+    assert not first.exists()
+    assert content(tmp_path / "published") == "first"
+    assert content(used) == "used"
+    assert content(second) == "second"
 
 
 def write_features(database: sqlite3.Connection) -> None:

@@ -6,8 +6,10 @@ import argparse
 from collections import deque
 from collections.abc import Collection, Iterator
 from concurrent.futures import ThreadPoolExecutor
+import contextlib
 from contextlib import closing
 from ctypes import CDLL, c_long, get_errno
+import errno
 from hashlib import sha256
 from itertools import islice
 import json
@@ -30,6 +32,8 @@ _AT_FDCWD = -100
 _RENAME_NOREPLACE = 1
 _RENAME_EXCL = 4
 _LINUX_RENAMEAT2 = {"x86_64": 316, "aarch64": 276}
+# The CephFS kernel client gives EINVAL for every rename flag, RENAME_NOREPLACE included.
+_NO_RENAME_FLAGS = frozenset({errno.EINVAL, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP})
 
 
 class FileReceipt(TypedDict):
@@ -76,7 +80,28 @@ def rename_new_path(staged: Path, destination: Path) -> None:
         raise NotImplementedError("Exclusive checkpoint rename requires Linux or macOS")
     if result != 0:
         code = get_errno()
-        raise OSError(code, os.strerror(code), destination)
+        if code not in _NO_RENAME_FLAGS:
+            raise OSError(code, os.strerror(code), destination)
+        _claim_then_rename(staged, destination)
+
+
+def _claim_then_rename(staged: Path, destination: Path) -> None:
+    """Publish at an unused path where the filesystem rejects rename flags, as CephFS does.
+
+    A hard link or an empty directory claims the name and fails with EEXIST if it is used.
+    A directory then replaces its empty claim, which POSIX rename does in one step.
+    """
+    if staged.is_symlink() or not staged.is_dir():
+        os.link(staged, destination, follow_symlinks=False)
+        os.unlink(staged)
+        return
+    os.mkdir(destination)
+    try:
+        os.rename(staged, destination)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.rmdir(destination)
+        raise
 
 
 def _identity(info: os.stat_result) -> tuple[int, ...]:

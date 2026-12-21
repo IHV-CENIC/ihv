@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The COLMAP checkpoint helper `rename_new_path` now publishes on CephFS. The CephFS kernel
+  client gives EINVAL for `RENAME_NOREPLACE`, so the first mapping handoff qualification
+  stopped its mapper in time and then failed to publish `attempt-1`. On EINVAL, ENOSYS, or
+  ENOTSUP the helper claims the name with a hard link for a file or an empty directory for a
+  folder. A used name still fails with EEXIST. The mapping handoff numbers past an empty claim.
+  ([qualification](tmp/tasks/splat/mapping-handoff-qual-1221/))
 - The December 21 East Dagster artifact copy stopped at its 20 GiB free-space guard. Its 100
   GiB claim held a 73 GiB copy of the West Dagster claim, 5 GiB of kept versions, and 2 GiB of
   receipts. We expanded `map-dagster-artifacts-east-v1` to 200 GiB, twice the West claim, and

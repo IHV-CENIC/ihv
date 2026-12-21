@@ -131,8 +131,9 @@ def _attempts(handoff: Path) -> list[tuple[int, Path]]:
 def publish(snapshot: Path, registered: int, handoff: Path, record: dict[str, Any]) -> Path:
     """Copy one snapshot model to a new attempt folder, with its hashes in ``handoff.json``."""
     handoff.mkdir(parents=True, exist_ok=True)
-    attempts = _attempts(handoff)
-    number = attempts[-1][0] + 1 if attempts else 1
+    # An empty attempt folder can remain from a publish that stopped after its claim.
+    used = [int(m.group(1)) for p in handoff.iterdir() if (m := _ATTEMPT.fullmatch(p.name))]
+    number = max(used, default=0) + 1
     destination = handoff / f"attempt-{number}"
     staged = Path(tempfile.mkdtemp(prefix=f".{destination.name}.", dir=handoff))
     try:

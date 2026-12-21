@@ -165,7 +165,10 @@ def test_handoff_needs_progress_over_its_input(tmp_path):
 
 
 def test_later_handoffs_take_new_attempt_folders(tmp_path):
-    """Number each handoff after the last published one, and resume the newest."""
+    """Number each handoff after every attempt name, and resume the newest published one.
+
+    An empty ``attempt-N`` folder is the claim of a publish that stopped on CephFS.
+    """
     root = tmp_path / "handoff"
     first = handoff.publish(
         _snapshot(tmp_path, "s1", 10, 100), 10, root, {"input_model": None}
@@ -178,6 +181,11 @@ def test_later_handoffs_take_new_attempt_folders(tmp_path):
     assert handoff.resume(root) == second
     third = handoff.publish(_snapshot(tmp_path, "s3", 30, 300), 30, root, {})
     assert third.name == "attempt-3"
+    (root / "attempt-4").mkdir()
+    assert handoff.resume(root) == third
+    fifth = handoff.publish(_snapshot(tmp_path, "s4", 40, 400), 40, root, {})
+    assert fifth.name == "attempt-5"
+    assert handoff.resume(root) == fifth
 
 
 def test_resume_rejects_a_changed_handoff(tmp_path):

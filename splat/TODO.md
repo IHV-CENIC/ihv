@@ -1130,6 +1130,13 @@ done.
   copies the snapshots from `/scratch` to the workspace. It then publishes a handoff that a
   later allocation can resume. Add tests and one qualification run on a recent set.
   [Approvals](../tmp/tasks/dev/code-analysis-1220/README.md#our-approvals-of-december-20)
+  - [x] Publish the handoff on CephFS. On December 21 the first qualification attempt stopped
+        its mapper at 526 seconds as planned, but `rename_new_path` failed with EINVAL. The
+        CephFS kernel client rejects `RENAME_NOREPLACE`. The helper now claims the name with a
+        hard link or an empty directory, and `publish` numbers past an empty claim.
+        [Qualification](../tmp/tasks/splat/mapping-handoff-qual-1221/)
+  - [ ] Run the qualification again with the fixed image in a new workspace. Attempt 1 must end
+        with exit 4, and attempt 2 must log `Resuming COLMAP mapping from`.
 - [WAIT] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
   shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
   measured headroom. Qualify exact parser-output reuse and concurrent reads before adoption.
