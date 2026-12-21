@@ -493,12 +493,12 @@ done.
   Wait: the August 7 v4 trial, because full trials run one at a time.
   [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
 
-- [/] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
-  Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row variation.
-  Preserve both source folders, the current gates, native output, and retained products. The
-  grouped plan's metadata preflight passed on October 15, and the journal keeps the June 22 Big
-  2 operator hold. The next step is a full grouped trial with 32 CPUs, 320 GiB, and up to 48
-  hours.
+- [WAIT] Resolve June 22 Big 2 shot loss and raster variation before another full spectral
+  trial. Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row
+  variation. Preserve both source folders, the current gates, native output, and retained
+  products. The grouped plan's metadata preflight passed on October 15, and the journal keeps
+  the June 22 Big 2 operator hold. The next step is a full grouped trial with 32 CPUs, 320 GiB,
+  and up to 48 hours.
   [Spectral qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
   We approved the full grouped trial on December 20.
   [Decisions](../tmp/tasks/dev/decisions-1220/README.md) We created the trial
@@ -507,8 +507,11 @@ done.
   so it passes the 99% gate. 19 sparse points are extreme, but the geometry guard passed and
   they did not reach the mesh. The band check found correct bands and good NIR support in the
   north. 21% of shots match the native G image poorly, mostly in the west and south-central
-  rows. Next: a visual review of the orthophoto for row variation, and a match check of the 5
-  missing shots, which form one sequence.
+  rows. The 5 missing shots have 10,472 to 15,000 features each, but 0 to 81 verified matches.
+  They are not blurred. Their G images hold fine texture with no row direction. They cost no
+  coverage, so no ODM option changes.
+  [Match check](../tmp/tasks/map/big2-grouped-trial-1220/README.md#match-check) Wait: our
+  visual review of the orthophoto for row variation.
   [Trial record](../tmp/tasks/map/big2-grouped-trial-1220/README.md)
 
 - [/] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
