@@ -38,6 +38,7 @@ from typing import Any
 
 from dev.analysis.python_symbols import RawReference, read_module
 from dev.analysis.symbol_table import SymbolTable, text_candidates
+from dev.tools.python_maintainability import CrossNameThresholds
 from dev.tools.python_source_facts import module_name
 from dev.tools.python_sources import tracked_python_paths, tracked_source_paths
 
@@ -51,8 +52,25 @@ _PYTHON_CELL_MAGICS = frozenset({"%%time", "%%timeit", "%%capture", "%%prun"})
 
 
 @dataclass(frozen=True)
+class DuplicateSettings:
+    """The settings of the duplicate report.
+
+    Attributes:
+        include_tests: Compare the functions of the test files too.
+        similarity: The lowest ratio of a pair of functions with one name.
+        length_ratio: The lowest length ratio of a pair of functions with one name.
+        cross_name: The limits of a pair of functions with other names.
+    """
+
+    include_tests: bool
+    similarity: float
+    length_ratio: float
+    cross_name: CrossNameThresholds
+
+
+@dataclass(frozen=True)
 class AnalysisConfig:
-    """The settings of the code index and the orphan report.
+    """The settings of the analysis commands of ``dev/analysis/``.
 
     Path patterns match repository-relative paths, as ``matches`` describes.
 
@@ -82,6 +100,7 @@ class AnalysisConfig:
         decisions_path: The tracked decisions log, relative to the repository root.
         batch_size: The most orphans in one review batch.
         source_lines: The most source lines that a review batch shows for one orphan.
+        duplicates: The settings of the duplicate report.
     """
 
     output_dir: Path
@@ -103,6 +122,7 @@ class AnalysisConfig:
     decisions_path: Path
     batch_size: int
     source_lines: int
+    duplicates: DuplicateSettings
 
     def is_test(self, path: str) -> bool:
         """Return whether a repository-relative path belongs to the test suite."""
@@ -147,6 +167,9 @@ def load_config(path: Path = DEFAULT_CONFIG) -> AnalysisConfig:
     files = data["files"]
     entrypoints = data["entrypoints"]
     review = data["review"]
+    duplicates = data["duplicates"]
+    same_name = duplicates["same_name"]
+    cross_name = duplicates["cross_name"]
     return AnalysisConfig(
         output_dir=Path(data["output"]["dir"]),
         test_dirs=tuple(files["test_dirs"]),
@@ -167,6 +190,17 @@ def load_config(path: Path = DEFAULT_CONFIG) -> AnalysisConfig:
         decisions_path=Path(review["decisions"]),
         batch_size=int(review["batch_size"]),
         source_lines=int(review["source_lines"]),
+        duplicates=DuplicateSettings(
+            include_tests=bool(duplicates["include_tests"]),
+            similarity=float(same_name["similarity"]),
+            length_ratio=float(same_name["length_ratio"]),
+            cross_name=CrossNameThresholds(
+                min_tokens=int(cross_name["min_tokens"]),
+                length_ratio=float(cross_name["length_ratio"]),
+                shingle_jaccard=float(cross_name["shingle_jaccard"]),
+                similarity=float(cross_name["similarity"]),
+            ),
+        ),
     )
 
 

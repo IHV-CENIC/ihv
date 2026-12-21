@@ -25,11 +25,11 @@ vendored or scratch trees by default. Pass `--include-tests` when test helpers a
 scope.
 
 `dev.tools.python_sources` owns Git discovery for the audit, Mypy, and the analysis commands.
-The audit and Mypy omit missing files. The similarity and forwarding-family commands retain
-missing paths so reads fail. They exclude test directories at every depth. Private-function and
-forwarder-reference scans count uses from tests and omit missing files. The complexity scan can
-include root tests, excludes `.venv`, and skips files with filesystem or syntax errors. The
-audit can also include root tests.
+The audit, Mypy, and the duplicate report omit missing files. The forwarding-family command
+retains missing paths so reads fail. It excludes test directories at every depth.
+Private-function and forwarder-reference scans count uses from tests and omit missing files.
+The complexity scan can include root tests, excludes `.venv`, and skips files with filesystem
+or syntax errors. The audit can also include root tests.
 
 The Mypy gate separates caches by runtime and interpreter identity. This prevents native import
 metadata from leaking between the main, Dagster, and GIS checks. `MYPY_CACHE_DIR` selects the
@@ -179,6 +179,35 @@ The `confidence` is `high` when no other tracked file names the symbol, else `me
 `dead_callers` lists the unreachable symbols whose references resolve to it. The index does not
 infer types, so an attribute call on an object of unknown type keeps each symbol with that name
 live, and it is not a dead caller. An orphan is a candidate to check, not a symbol to delete.
+
+### Duplicate report
+
+Run the duplicate report after `code_index`:
+
+```sh
+python3 -m dev.analysis.duplicates
+```
+
+It writes `tmp/analysis/duplicates.jsonl`, with one record for each group of functions that
+have equal or near-equal bodies. The `[duplicates]` settings set the limits, and
+`include_tests` adds the test files. By default the report reads production code only.
+`dev.tools.python_maintainability` finds three kinds of links between two functions:
+
+- `exact`: the bodies are equal without their docstrings, comments, and format.
+- `same-name`: the functions have one name and near-equal bodies.
+- `cross-name`: the functions have other names and near-equal bodies. Stricter limits apply.
+
+A body of one statement is left out. A function never links to a function nested in it, because
+the body of the outer function holds the inner one. A group is a connected set of links, so a
+chain of near pairs can join two members that are not near. Each record holds a `group_id`, the
+`kind` `exact` or `similar`, the `size`, the `score` of the weakest link, the `members`, and
+the `pairs`. A member has its `symbol_id` and lines from the index, a `body_hash`, and its
+number of `tokens`. A pair has `left`, `right`, `score`, and `match`.
+
+The `group_id` is a hash of the sorted member symbol IDs. It stays when a member moves in its
+file. It changes when a member joins or leaves the group, or moves to another module. The
+command stops when a function of a group is not in the index. Then run `code_index` again. A
+group is a candidate to review, not code to merge.
 
 ### Review batches and decisions
 

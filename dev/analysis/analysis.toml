@@ -1,6 +1,7 @@
-# Settings for `python3 -m dev.analysis.code_index` and `python3 -m dev.analysis.orphans`.
+# Settings for the commands of `dev/analysis/`: `code_index`, `orphans`, `duplicates`,
+# `review_batches`, and `decisions`.
 # Path patterns use fnmatch on repository-relative paths, so `*` also matches `/`.
-# Both commands read tracked first-party files only: Git leaves out tmp/ and the files that
+# The commands read tracked first-party files only: Git leaves out tmp/ and the files that
 # .gitattributes marks with ihv-lint-exclude, such as k8s/archive/.
 
 [output]
@@ -124,3 +125,21 @@ decisions = "dev/analysis/decisions.jsonl"
 # A small batch gives a better review than a long list.
 batch_size = 8
 source_lines = 40
+
+[duplicates]
+# The duplicate report compares the functions of production code. A body of one statement
+# is left out, because a lone `return` or call repeats across unrelated code.
+include_tests = false
+
+[duplicates.same_name]
+# A pair of functions with one name and bodies of at least 120 characters.
+similarity = 0.68
+length_ratio = 0.65
+
+[duplicates.cross_name]
+# A pair of functions with other names. These limits are stricter, because names do not
+# narrow the search.
+min_tokens = 35
+length_ratio = 0.72
+shingle_jaccard = 0.56
+similarity = 0.72

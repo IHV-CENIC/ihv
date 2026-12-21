@@ -67,10 +67,18 @@ done.
         [Applied](tmp/tasks/dev/code-analysis-1220/README.md#applied-decisions-of-december-20)
   - [WAIT] Add a recurring Analysis step that reviews the pending orphans with `review_batches`
     and `decisions`. Wait: our approval of a new recurring routine.
-  - [ ] Write the duplicate groups of `dev.tools.python_maintainability` and
-        `dev/analysis/cross_name_similarity.py` as JSON Lines with group IDs.
+  - [x] Write the duplicate groups as JSON Lines with group IDs.
+        `python3 -m dev.analysis.duplicates` writes `tmp/analysis/duplicates.jsonl`.
+        [Duplicate groups](tmp/tasks/dev/code-analysis-1220/README.md#duplicate-groups)
+  - [WAIT] Run `python3 -m dev.analysis.duplicates` in the Analysis refresh step, after
+    `orphans`, and check that each member is a symbol of the index. Wait: our approval of this
+    change to a recurring step.
   - [ ] Propose shared-module candidates from the duplicate groups and the reference graph.
-        Give each group a theme, an interface, its callers, and the deletion test.
+        Give each group a theme, an interface, its callers, and the deletion test. Record the
+        SAM3 trial scripts of `vision/TRIALS.md` as `keep`, by our decision of December 9.
+        First choose the decision key: a `group_id` changes when a member joins the group.
+  - [ ] Find near copies that differ only in their names. Replace the identifiers in the body
+        tokens before the cross-name scan, and measure the new groups against the old ones.
   - [ ] Resolve an attribute of an annotated parameter through its type. Without the attribute
         name fallback, the report finds 482 more orphan trees. Types can show which of them are
         dead.

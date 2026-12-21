@@ -4,8 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import textwrap
+
 from dev.tools import audit_python_maintainability as command
-from dev.tools.python_maintainability import analyze_python_files, render_report
+from dev.tools.python_maintainability import (
+    CrossNameThresholds,
+    analyze_python_files,
+    render_report,
+)
 
 
 def _write(path: Path, source: str) -> Path:
@@ -14,6 +20,23 @@ def _write(path: Path, source: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(source, encoding="utf-8")
     return path
+
+
+def _totals_body(factor: int) -> str:
+    """Return one long function body that changes only in its multiplier."""
+
+    return textwrap.dedent(
+        f"""\
+        total = 0
+        for item in items:
+            if item.ready:
+                total += item.size * {factor}
+            else:
+                total -= item.size
+        count = len(items) + total
+        return {{"total": total, "count": count, "ready": [i for i in items if i.ready]}}
+        """
+    )
 
 
 def test_analysis_reports_duplicates_wrappers_similarity_and_fan_in(tmp_path: Path) -> None:
@@ -92,6 +115,33 @@ def wrapper():
     assert "same_name_similarity_candidates=1" in rendered
     assert "forwarding_candidates=1" in rendered
     assert "large_module_fan_in=3" in rendered
+
+
+def test_cross_name_pairs_skip_a_function_nested_in_the_other(tmp_path: Path) -> None:
+    """Pair near-equal bodies with other names, but not a function and its inner function.
+
+    The body of ``outer`` holds all of ``inner``, so their tokens match, but they are
+    one piece of code and no shared helper can replace either.
+    """
+
+    source = _write(
+        tmp_path / "pkg" / "totals.py",
+        "def gather(items):\n"
+        + textwrap.indent(_totals_body(2), "    ")
+        + "\n\ndef collect(items):\n"
+        + textwrap.indent(_totals_body(3), "    ")
+        + "\n\ndef outer(items):\n    def inner(items):\n"
+        + textwrap.indent(_totals_body(4), "        ")
+        + "    return inner(items)\n",
+    )
+
+    report = analyze_python_files(tmp_path, [source], cross_name=CrossNameThresholds())
+
+    pairs = {frozenset((pair.left.name, pair.right.name)) for pair in report.cross_name_pairs}
+    assert frozenset({"gather", "collect"}) in pairs
+    assert frozenset({"outer", "inner"}) not in pairs
+    assert all(0.72 <= pair.score < 1 for pair in report.cross_name_pairs)
+    assert analyze_python_files(tmp_path, [source]).cross_name_pairs == ()
 
 
 def test_analysis_reports_invalid_tracked_source(tmp_path: Path) -> None:

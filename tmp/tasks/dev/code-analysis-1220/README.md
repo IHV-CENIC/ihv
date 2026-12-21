@@ -432,3 +432,73 @@ Ruff, Mypy, and the focused tests passed for each commit. The first commit passe
 292 Dagster tests. The second passed 1,872 `sensors` tests, and the third passed 38 vision
 script tests. `make lint` passed, and `tests/dev` passed with 455 tests. CI pipeline 99113 on
 `3a39cf77a` passed lint, build, test, and titiler-cases.
+
+## Duplicate groups
+
+December 20, 2026, third `$code` run. Baseline: `34eb59e07`, with a clean tree.
+
+`python3 -m dev.analysis.duplicates` adds the duplicate groups to layer 1. It writes
+`tmp/analysis/duplicates.jsonl`. [dev/README.md](../../../../dev/README.md#duplicate-report)
+describes the fields.
+
+### Duplicate design
+
+- **No parallel system.** `dev.tools.python_maintainability` now owns all three detectors. The
+  cross-name scan moved there from `dev/analysis/cross_name_similarity.py`, which we removed.
+  It runs only when `analyze_python_files` gets `CrossNameThresholds`, so the audit command
+  keeps its speed.
+- **Nested functions.** `FunctionRecord` has an `end_line`. A function never pairs with a
+  function nested in it. In the old cross-name output, 13 of 22 pairs were of this kind, such
+  as `_allocator_peaks` and its inner `read`. The audit command uses the same check for its
+  same-name pairs. Its count went from 49 to 48 only because the removed script was one member
+  of a pair.
+- **Join to the index.** A member is the index symbol with the same file, name, and `end_line`
+  whose span starts at or before the `def` line. The index starts a symbol at its first
+  decorator. A function that the index does not hold stops the command.
+- **One graph.** Exact, same-name, and cross-name links form one graph, and each connected part
+  is a group. The two equal SAM3 `sha256` functions and four near copies are one group with
+  `common.io.file_hashes:sha256_file`.
+- **Stable IDs.** The `group_id` hashes the sorted member symbol IDs. It stays when a member
+  moves in its file. A new member of a group, or a move to another module, gives a new ID. So a
+  decision key on the whole group can reopen the 12-member `main` group often. The
+  shared-module step must choose its decision key first, such as one pair or one member and its
+  `body_hash`.
+- **Syntax only.** The three detectors compare tokens and syntax, so names count. A detector
+  that replaces identifiers before it compares is a follow-up.
+- **Speed.** The Jaccard index counts the shared shingles without a union set. The command
+  parses each file once. The live run takes about 7 s. The two old commands took about 19 s.
+
+### Duplicate verification
+
+| Check                                                                                       | Result                                                                |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Failing tests first                                                                         | Both new test modules failed on the missing interfaces                |
+| `tests/dev/analysis` and `tests/dev/tools`                                                  | 190 passed                                                            |
+| `tests/dev` and the 6 other test files that import the changed modules, on the commit index | 502 passed                                                            |
+| `make lint` on the commit index                                                             | Passed, with Mypy on 1,331 files                                      |
+| Code review on two axes                                                                     | No standards violation. We fixed 3 doc gaps, 2 names, and the records |
+| Ruff                                                                                        | clean                                                                 |
+| `python -m dev.checks.check_mypy`                                                           | Success on all three groups                                           |
+| Live run before the commit                                                                  | 21 groups of 64 functions, 0 failed files, about 7 s                  |
+| Second live run                                                                             | Same bytes                                                            |
+| Members                                                                                     | Each is a function or method of the index, in one group               |
+| Pairs                                                                                       | No pair links a function to a function nested in it                   |
+| Test code                                                                                   | No member                                                             |
+
+The commit index is our private Git index for the commit. So the contract tests read the new
+files, and the removed script is gone from the tracked files.
+
+### Groups of December 20
+
+All 21 groups are `similar`. The one exact pair joins the hash group through near links.
+
+| Group              |   Size | Theme                                                                 |
+| ------------------ | -----: | --------------------------------------------------------------------- |
+| `dup-103590bd5aa8` |     12 | Command `main` functions, linked by same-name pairs of 0.686 to 0.857 |
+| `dup-2f5e71a52e62` |      9 | `parse_args` functions, 5 of them in `storage/recovery/`              |
+| `dup-9095a906b2db` |      6 | File SHA-256 helpers, with `common.io.file_hashes:sha256_file`        |
+| 18 more groups     | 2 to 3 | Pairs, such as the 4 `depth_prior` and `sky_losses` overlay pairs     |
+
+The `depth_prior` and `sky_losses` modules of the Splat trainer share 4 groups, and
+`depth_prior_prepare` and `sky_mask_prepare` share 2. The shared-module proposals can group the
+groups by module pair.

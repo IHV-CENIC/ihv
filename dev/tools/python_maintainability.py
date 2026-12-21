@@ -23,6 +23,23 @@ class SimilarFunctionPair:
 
 
 @dataclass(frozen=True)
+class CrossNameThresholds:
+    """Set the limits for pairs of functions with other names and near-equal bodies.
+
+    Attributes:
+        min_tokens: A body with fewer tokens is left out, because it matches on shape alone.
+        length_ratio: The lowest token count of the shorter body over that of the longer.
+        shingle_jaccard: The lowest Jaccard index of the three-token shingles of two bodies.
+        similarity: The lowest ``difflib.SequenceMatcher`` ratio of two body token lists.
+    """
+
+    min_tokens: int = 35
+    length_ratio: float = 0.72
+    shingle_jaccard: float = 0.56
+    similarity: float = 0.72
+
+
+@dataclass(frozen=True)
 class ModuleMetric:
     """Describe one module's size, top-level definitions, and direct importers."""
 
@@ -39,6 +56,7 @@ class MaintainabilityReport:
     function_count: int
     duplicate_groups: tuple[tuple[FunctionRecord, ...], ...]
     similar_pairs: tuple[SimilarFunctionPair, ...]
+    cross_name_pairs: tuple[SimilarFunctionPair, ...]
     forwarders: tuple[FunctionRecord, ...]
     modules: tuple[ModuleMetric, ...]
     parse_failures: tuple[tuple[Path, str], ...]
@@ -51,6 +69,7 @@ def analyze_python_files(
     large_module_lines: int = 180,
     similarity_threshold: float = 0.68,
     similarity_length_ratio: float = 0.65,
+    cross_name: CrossNameThresholds | None = None,
 ) -> MaintainabilityReport:
     """Analyze parseable Python files beneath a shared repository root.
 
@@ -60,6 +79,8 @@ def analyze_python_files(
         large_module_lines: Minimum line count for module fan-in reporting.
         similarity_threshold: Minimum SequenceMatcher ratio for same-name candidates.
         similarity_length_ratio: Minimum shorter-to-longer source length ratio.
+        cross_name: Limits for pairs of functions with other names. ``None`` skips this
+            scan, which compares many more pairs than the same-name scan.
 
     Returns:
         Deterministically ordered duplication, similarity, forwarder, and fan-in results.
@@ -75,6 +96,9 @@ def analyze_python_files(
             functions,
             similarity_threshold=similarity_threshold,
             similarity_length_ratio=similarity_length_ratio,
+        ),
+        cross_name_pairs=(
+            _cross_name_pairs(functions, cross_name) if cross_name is not None else ()
         ),
         forwarders=tuple(
             sorted(
@@ -157,22 +181,97 @@ def _similarity_score(
 ) -> float | None:
     """Return one pair's similarity ratio, or None when it does not qualify.
 
-    An identical body is rejected because `_duplicate_groups` already reports it. A
-    length gap is rejected before scoring, and the cheap `quick_ratio` upper bound
-    rejects the rest before the full `ratio` runs.
+    An identical body is rejected because `_duplicate_groups` already reports it, and
+    so is a function nested in the other. A length gap is rejected before scoring.
     """
 
-    if left.body_key == right.body_key:
+    if left.body_key == right.body_key or _nested(left, right):
         return None
     shorter = min(len(left.body_tokens), len(right.body_tokens))
     longer = max(len(left.body_tokens), len(right.body_tokens))
     if not longer or shorter / longer < similarity_length_ratio:
         return None
+    return _token_ratio(left, right, similarity_threshold)
+
+
+def _cross_name_pairs(
+    functions: Sequence[FunctionRecord], thresholds: CrossNameThresholds
+) -> tuple[SimilarFunctionPair, ...]:
+    """Score pairs of functions with other names and near-equal bodies, highest first.
+
+    The scan sorts the bodies by token count, so the scan for one body stops at the first
+    body that the length ratio rejects. A pair then passes three checks in order of cost:
+    the Jaccard index of the three-token shingles, the ``quick_ratio`` upper bound, and
+    the full ``ratio``. `_similar_pairs` owns same-name pairs and `_duplicate_groups`
+    owns identical bodies, so both are skipped here. A function never pairs with a
+    function nested in it, because the body of the outer function holds the inner one.
+    """
+
+    candidates = sorted(
+        (
+            function
+            for function in functions
+            if function.statement_count >= 2
+            and len(function.body_tokens) >= thresholds.min_tokens
+        ),
+        key=lambda function: (len(function.body_tokens), *_function_location(function)),
+    )
+    shingles = [_shingles(function.body_tokens) for function in candidates]
+    pairs: list[SimilarFunctionPair] = []
+    for index, left in enumerate(candidates):
+        for right_index in range(index + 1, len(candidates)):
+            right = candidates[right_index]
+            if len(left.body_tokens) / len(right.body_tokens) < thresholds.length_ratio:
+                break
+            if left.name == right.name or left.body_key == right.body_key:
+                continue
+            shared = len(shingles[index] & shingles[right_index])
+            union = len(shingles[index]) + len(shingles[right_index]) - shared
+            if not union or shared / union < thresholds.shingle_jaccard:
+                continue
+            if _nested(left, right):
+                continue
+            score = _token_ratio(left, right, thresholds.similarity)
+            if score is not None:
+                pairs.append(SimilarFunctionPair(score=score, left=left, right=right))
+    pairs.sort(
+        key=lambda pair: (
+            -pair.score,
+            _function_location(pair.left),
+            _function_location(pair.right),
+        )
+    )
+    return tuple(pairs)
+
+
+def _shingles(tokens: tuple[str, ...]) -> frozenset[tuple[str, str, str]]:
+    """Return the three-token shingles of one body token list."""
+
+    return frozenset(zip(tokens, tokens[1:], tokens[2:], strict=False))
+
+
+def _token_ratio(
+    left: FunctionRecord, right: FunctionRecord, threshold: float
+) -> float | None:
+    """Return the ``SequenceMatcher`` ratio of two bodies, or None below ``threshold``.
+
+    The cheap ``quick_ratio`` upper bound rejects most pairs before the full ``ratio``.
+    """
+
     matcher = difflib.SequenceMatcher(None, left.body_tokens, right.body_tokens)
-    if matcher.quick_ratio() < similarity_threshold:
+    if matcher.quick_ratio() < threshold:
         return None
     score = matcher.ratio()
-    return score if score >= similarity_threshold else None
+    return score if score >= threshold else None
+
+
+def _nested(left: FunctionRecord, right: FunctionRecord) -> bool:
+    """Return whether one function is defined in the body of the other."""
+
+    if left.path != right.path:
+        return False
+    outer, inner = (left, right) if left.line <= right.line else (right, left)
+    return outer.line < inner.line and inner.end_line <= outer.end_line
 
 
 def _module_metrics(
@@ -287,6 +386,7 @@ def _function_display(function: FunctionRecord) -> str:
 
 
 __all__ = [
+    "CrossNameThresholds",
     "FunctionRecord",
     "MaintainabilityReport",
     "ModuleMetric",

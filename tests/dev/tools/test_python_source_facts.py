@@ -103,6 +103,7 @@ def test_full_facts_keep_body_fields_nested_functions_and_imports(source_repo):
         "path",
         "name",
         "line",
+        "end_line",
         "body_key",
         "body_source",
         "body_tokens",
@@ -110,6 +111,9 @@ def test_full_facts_keep_body_fields_nested_functions_and_imports(source_repo):
         "is_forwarder",
     }
     assert top.line == 5
+    assert top.end_line == 7
+    nested, inner = records["nested"], records["inner"]
+    assert nested.line < inner.line <= inner.end_line < nested.end_line
     assert top.body_source == "return worker.target(1)"
     assert top.statement_count == 1
     assert top.body_tokens == ("return", "worker", ".", "target", "(", "1", ")")

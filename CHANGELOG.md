@@ -2,6 +2,14 @@
 
 ## 2026-12-20
 
+- `python3 -m dev.analysis.duplicates` writes the duplicate groups of our production Python to
+  `tmp/analysis/duplicates.jsonl`. Each group has a stable `group_id`, and each member has its
+  index symbol ID. A group links exact copies, near copies with one name, and near copies with
+  other names. A function never links to a function nested in it. The first run found 21 groups
+  of 64 functions in about 7 s. The cross-name scan moved into
+  `dev.tools.python_maintainability`, and we removed `dev/analysis/cross_name_similarity.py`.
+  In its last output, 13 of 22 pairs were a function and its inner function.
+  [Duplicate groups](tmp/tasks/dev/code-analysis-1220/README.md#duplicate-groups)
 - Our test suite audit found 27 `pytest.importorskip` guards in the Dagster tests and one in
   the COG coverage test. Both environments pin those packages, so a missing package made tests
   skip instead of fail. The tests now import the packages directly. With `dagster_k8s` reported

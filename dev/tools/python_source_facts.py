@@ -16,11 +16,16 @@ import tokenize
 
 @dataclass(frozen=True)
 class FunctionRecord:
-    """Describe one function found in a parsed Python module."""
+    """Describe one function found in a parsed Python module.
+
+    ``line`` is the line of the ``def`` keyword, after any decorators. ``end_line`` is the
+    last line of the body, so the span of an inner function lies in the span of its parent.
+    """
 
     path: Path
     name: str
     line: int
+    end_line: int
     body_key: str
     body_source: str
     body_tokens: tuple[str, ...]
@@ -307,6 +312,7 @@ def _function_record(
         path=path,
         name=node.name,
         line=node.lineno,
+        end_line=node.end_lineno or node.lineno,
         body_key=ast.dump(body_module, include_attributes=False),
         body_source=body_source,
         body_tokens=_source_tokens(body_source),
