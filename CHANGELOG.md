@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+- The Analysis cycle of December 21 found no new work. The index holds 18,831 symbols and
+  103,965 references, with no failed file. Each of the 36 orphans and 85 duplicate members has
+  a decision, and 4 proposed merges wait for our approval.
 - A local filter on the August 7 v3 dense cloud removes most of the deep pits that a few wrong
   points leave in the 2.5D mesh. It drops each point more than 4 m under the median surface
   within 12.5 m: 1.16% of the points go, the pit cells fall from 3,926 to 1,935, and the cells

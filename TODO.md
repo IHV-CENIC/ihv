@@ -419,7 +419,7 @@ done.
       change in a task. Check that `python3 -m dev.analysis.decisions summary` shows 0 pending
       and 0 changed orphans.
 
-Last completed: 2026-12-20
+Last completed: 2026-12-21
 
 ## Deferred
 
