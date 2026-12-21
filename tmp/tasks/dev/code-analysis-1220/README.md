@@ -728,3 +728,21 @@ it must find `common` on the import path.
 `decisions summary` now shows 89 duplicate members: 76 pending, 0 changed, and 1 that waits for
 our approval. A group with no pending member leaves the batches, so `review_batches` now writes
 9 duplicate batches.
+
+### Applied merge of the cache hash
+
+We approved the `merge` of `prepared_cache.sha` on December 20. `prepared_cache.py` and
+`shared_cached_entrypoint.py` now import `common.io.file_hashes.sha256_file`, and `sha` is
+gone. The runtime layer of `Dockerfile.runtime` already copies `common/io/file_hashes.py`, and
+the entrypoint already imports `depth_prior`, which uses it. The shared function reads 1 MiB
+chunks instead of 16 MiB chunks. The digest is the same.
+
+| Check                                                | Result                                         |
+| ---------------------------------------------------- | ---------------------------------------------- |
+| `tests/splat/images` before and after                | 222 passed                                     |
+| Import of `prepared_cache` from the image layout     | The shared function gives the `hashlib` digest |
+| `decisions summary` after `code_index`, `duplicates` | 87 members, 76 pending, 2 closed, 0 waiting    |
+
+The hash group is now `dup-d5f292db502e`, with 5 members that are all `keep`. `file_digest`
+left the group, because its only link went to `sha`. Its `keep` decision stays in the log and
+applies again if it joins a group with the same body.

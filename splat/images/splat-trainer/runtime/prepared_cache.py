@@ -1,20 +1,13 @@
 """Reuse native Nerfstudio decoded/undistorted caches across CPU and GPU allocations."""
 
 import gc
-import hashlib
 import json
 from pathlib import Path
 import time
 
 import torch  # type: ignore[import-not-found]
 
-
-def sha(path):
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        while chunk := stream.read(16 * 1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
+from common.io.file_hashes import sha256_file
 
 
 def save_native_cache(manager, destination, binding):
@@ -45,7 +38,7 @@ def save_native_cache(manager, destination, binding):
             shards.append(
                 {
                     "file": path.name,
-                    "sha256": sha(path),
+                    "sha256": sha256_file(path),
                     "images": len(rows),
                     "bytes": path.stat().st_size,
                 }
@@ -58,7 +51,7 @@ def save_native_cache(manager, destination, binding):
             "image_filenames": [str(path) for path in dataset.image_filenames],
             "shards": shards,
             "camera_file": camera_file.name,
-            "camera_sha256": sha(camera_file),
+            "camera_sha256": sha256_file(camera_file),
             "image_bytes": sum(
                 row["image"].numel() * row["image"].element_size() for row in data
             ),
@@ -118,7 +111,7 @@ def install_native_cache_loader(destination, expected_binding, *, pin_memory=Tru
         dataset = self.train_dataset if split == "train" else self.eval_dataset
         assert [str(path) for path in dataset.image_filenames] == saved["image_filenames"]
         cameras_path = destination / saved["camera_file"]
-        assert sha(cameras_path) == saved["camera_sha256"]
+        assert sha256_file(cameras_path) == saved["camera_sha256"]
         cameras = torch.load(cameras_path, map_location="cpu")
         # Keep the native camera object shared by parser outputs and dataset; restore its
         # post-undistortion values exactly, including the changed image dimensions.
@@ -128,7 +121,8 @@ def install_native_cache_loader(destination, expected_binding, *, pin_memory=Tru
         for shard in saved["shards"]:
             path = destination / shard["file"]
             mark = time.monotonic()
-            assert path.stat().st_size == shard["bytes"] and sha(path) == shard["sha256"]
+            assert path.stat().st_size == shard["bytes"]
+            assert sha256_file(path) == shard["sha256"]
             seconds["hash_seconds"] += time.monotonic() - mark
             mark = time.monotonic()
             rows = torch.load(path, map_location="cpu")

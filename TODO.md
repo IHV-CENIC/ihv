@@ -83,8 +83,9 @@ done.
   - [x] Review the hash group, and record the SAM3 trial scripts in every group as `keep`, by
         our decision of December 9.
         [Hash group](tmp/tasks/dev/code-analysis-1220/README.md#review-of-the-hash-group)
-  - [WAIT] Replace `prepared_cache.sha` of the splat-trainer runtime with
-    `common.io.file_hashes.sha256_file`. Wait: our approval of the proposed `merge`.
+  - [x] Replace `prepared_cache.sha` of the splat-trainer runtime with
+        `common.io.file_hashes.sha256_file`. We approved this `merge` on December 20.
+        [Merge](tmp/tasks/dev/code-analysis-1220/README.md#applied-merge-of-the-cache-hash)
   - [ ] Review the 76 pending duplicate members in `tmp/analysis/review/duplicates-*.md`.
   - [ ] Propose shared-module candidates from the duplicate groups and the reference graph.
         Give each group a theme, an interface, its callers, and the deletion test.

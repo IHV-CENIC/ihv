@@ -5,9 +5,10 @@ import sys
 import json
 import hashlib
 from pathlib import Path
+from common.io.file_hashes import sha256_file
 from phase_profile import install as install_phase_profile
 from depth_prior import install_for_command as install_depth_prior
-from prepared_cache import install_native_cache_loader, sha
+from prepared_cache import install_native_cache_loader
 from reset_holdoff import install_for_command as install_reset_holdoff
 from sky_losses import install_for_command as install_sky_losses
 import torch._inductor.config as compiler  # type: ignore[import-not-found]
@@ -23,9 +24,9 @@ cache = json.loads((model.parent / "full-cache-ready.json").read_text())
 assert cache["verified_source_inventory_sha256"] == inventory_sha
 binding = {
     "verified_source_inventory_sha256": inventory_sha,
-    "manifest_sha256": sha(scene / "manifest.json"),
-    "evaluation_sha256": sha(scene / "expected-images.json"),
-    "model": {p.name: sha(p) for p in sorted(model.glob("*.bin"))},
+    "manifest_sha256": sha256_file(scene / "manifest.json"),
+    "evaluation_sha256": sha256_file(scene / "expected-images.json"),
+    "model": {p.name: sha256_file(p) for p in sorted(model.glob("*.bin"))},
 }
 install_native_cache_loader(scene / cache["training_cache_directory"], binding)
 

@@ -2,6 +2,11 @@
 
 ## 2026-12-21
 
+- The native cache of the splat-trainer runtime hashes its files with
+  `common.io.file_hashes.sha256_file`, by our approved `merge`. `prepared_cache.sha` is gone,
+  and `shared_cached_entrypoint.py` imports the shared function. The digests do not change. The
+  runtime layer takes the change at its next build.
+  [Merge](tmp/tasks/dev/code-analysis-1220/README.md#applied-merge-of-the-cache-hash)
 - We reviewed the hash group of the duplicate report and the 3 groups of SAM3 trial scripts.
   The decisions log keeps 12 members as `keep`, which include the 8 SAM3 trial members and the
   trial script `train_cvat_semantic_trial.py`. The gsplat check must stay self-contained, and
