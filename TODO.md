@@ -46,7 +46,7 @@ done.
   - [x] Add Vitest to `map/frontend`, with a pytest gate that runs `npm test`, so `make test`
         and CI run it. Turn `verify_catalog_restore.cjs` and `verify_ui_records.cjs` into unit
         tests of `buildMapDatasets` and `decodeUiState`.
-  - [ ] Move the 17 Node runs out of the 12 Python files in `tests/map/frontend` into Vitest.
+  - [x] Move the 17 Node runs out of the 12 Python files in `tests/map/frontend` into Vitest.
   - [ ] Add jsdom and Testing Library. Turn `verify_dataset_updates.cjs` and
         `verify_account_copy.cjs` into component tests of `DatasetSelectionList` and the
         account card.

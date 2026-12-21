@@ -156,9 +156,9 @@ shorten the job.
   commit repairs it.
 - The NRP `test` job took 7 to 23 of its 30 minutes in six passing pipelines on December 20.
   The time changes with the runner node. A slower node or a larger suite can reach the limit.
-- Most of `map/frontend/src` has only source-text checks in `tests/map/frontend`, and no React
-  component has a test. 17 Node runs in 12 Python files load only modules whose imports end in
-  `.ts`. The [frontend unit test record](tmp/tasks/map/frontend-unit-tests-1221/README.md) has
-  the plan that moves them to Vitest.
+- No React component in `map/frontend/src` has a test yet. The components have only source-text
+  checks in `tests/map/frontend`. The
+  [frontend unit test record](tmp/tasks/map/frontend-unit-tests-1221/README.md) has the plan
+  that adds component tests with jsdom and Testing Library.
 - The `ci-check` image holds the requirements of the commit that built it. A newer requirement
   installs at the start of each job until we publish the image again.

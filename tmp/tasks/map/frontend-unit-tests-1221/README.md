@@ -81,3 +81,51 @@ Vitest 5 writes the JSON reporter output to `map/frontend/.vitest/json/output.js
 `--outputFile` is given. `.gitignore` and the frontend image's `.dockerignore` leave that
 folder out, and `dev/tools/lint_scope.py write` copied the rule to `.prettierignore` and the
 markdownlint settings.
+
+## Part 2: the Node runs
+
+Three agents moved the Node runs in parallel, each on its own files. We then checked each file
+against the old one: the case names, the number of assertions, and one mutation of each module.
+
+| Old Python file                      | Node cases | Vitest file                                                                                      | Assertions, old and new | Python file now                                       |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------ | ----------------------- | ----------------------------------------------------- |
+| `test_sensor_history.py`             | 18         | `sensorHistory.test.ts`                                                                          | 54, 54                  | removed                                               |
+| `test_sensor_history_aggregation.py` | 13         | `sensorHistoryAggregation.test.ts`                                                               | 41, 41                  | removed                                               |
+| `test_sensor_charts.py`              | 12         | `sensorChart.test.ts`                                                                            | 73, 73                  | CSP source check                                      |
+| `test_sensor_overlay.py`             | 14         | `sensorOverlay.test.ts`                                                                          | 66, 66                  | removed                                               |
+| `test_sensor_view.py`                | 1          | `sensorView.test.ts`                                                                             | 28, 28                  | removed                                               |
+| `test_catalog.py`                    | 5          | `mapUgcsLabels`, `catalog/mapCatalogRequests`, `mapDatasetMetadata` (2), `mapSensorPresentation` | 26, 31                  | 4 source checks                                       |
+| `test_catalog_raster_state.py`       | 1          | `mapCatalogRaster.test.ts`                                                                       | 3, 3                    | removed                                               |
+| `test_initial_boundary_fit.py`       | 2          | `mapBoundaryGeometry.test.ts`                                                                    | 3, 3                    | removed                                               |
+| `test_splat_catalog.py`              | 1          | `mapSplatCatalog.test.ts`                                                                        | 13, 13                  | panel source check                                    |
+| `test_field_capture.py`              | 1          | `fieldCaptureCaptureApi.test.ts`                                                                 | 6, 6                    | source checks, and the `index.html` upload host check |
+| `test_deployment.py`                 | 1          | `vite.config.test.ts`                                                                            | 10, 10                  | deployment checks                                     |
+| `test_capture_gallery_filters.py`    | 1          | `public/sources/gallery.test.ts`                                                                 | 6, 6                    | removed                                               |
+
+The 70 cases became 70 Vitest tests. All mutations failed at least one new test: the cache
+order in `sensorHistory.ts`, the bucket mean in `sensorHistoryAggregation.ts`, `connectNulls`
+in `sensorChart.ts`, the faded opacity in `sensorOverlay.ts`, the window check in
+`sensorView.ts`, the request credentials in `mapCatalogRequests.ts`, the bounds in
+`mapBoundaryGeometry.ts`, the missing-layer skip in `mapCatalogRaster.ts`, the block split in
+`gallery.js`, the date order in `mapSplatCatalog.ts`, the upload headers in
+`fieldCaptureCaptureApi.ts`, the coverage rounding in `mapDatasetMetadata.ts`, and a fixed
+style nonce in `vite.config.ts`.
+
+Some assertions changed form:
+
+- `assert.ok(x > y)` became `toBeGreaterThan`, which also requires a number.
+- Label sets compare as objects with `toStrictEqual`, not as JSON text.
+- A check that only read `ok` from standard output is gone, because a Vitest pass shows the
+  same.
+- In style-spec 26.2.1, the second argument of `createExpression` is `rootKey: string`. The old
+  overlay test passed `{type: 'color'}` there, so no property spec applied. The new test passes
+  the property name and keeps that behavior.
+- `fieldCaptureCaptureApi.test.ts` replaces the transport module with `vi.mock`, because the
+  real one loads the auth client, which needs `window`.
+- `vite.config.test.ts` starts Vite in middleware mode, so it opens no port, and it closes the
+  server when it ends.
+
+The analysis listed `Element.replaceChildren` of the fake DOM in `gallery.test.ts` as
+unreachable. `gallery.js` calls it inside `node:vm`, and the index does not read that plain
+JavaScript, so we recorded `keep`. `map/README.md` now runs the sensor tests with
+`npm --prefix map/frontend test`.

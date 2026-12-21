@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The 70 Node cases that ran as JavaScript strings in 12 Python files under
+  `tests/map/frontend` now run as typed Vitest tests in 15 files under `map/frontend/test`.
+  They import each module through `@/` instead of file URLs and rewritten imports. Seven Python
+  files had no other test, and we removed them. The source-text checks stay in Python. The
+  suite has 115 tests. See the
+  [record](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-2-the-node-runs).
 - The August 7 B North triangulation started every camera 32.8° from its true heading. ODM
   3.6.2 `compute_opk` builds its north vector in ECEF and uses it as local north, which turns
   each OPK heading by −(longitude + 90°), 32.9° at our sites. Bundle adjustment corrected only

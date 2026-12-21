@@ -127,7 +127,7 @@ legend and a map value column with the marker color of each device.
 Run the reader, chart projection, overlay, and shared setting checks with:
 
 ```bash
-.venv/bin/python -m pytest -q tests/map/frontend/test_sensor_history.py tests/map/frontend/test_sensor_history_aggregation.py tests/map/frontend/test_sensor_charts.py tests/map/frontend/test_sensor_overlay.py tests/map/frontend/test_sensor_view.py
+npm --prefix map/frontend test -- test/sensorHistory.test.ts test/sensorHistoryAggregation.test.ts test/sensorChart.test.ts test/sensorOverlay.test.ts test/sensorView.test.ts
 ```
 
 ## Documents
