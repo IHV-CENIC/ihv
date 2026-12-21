@@ -4,17 +4,17 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 import yaml
+from vision.cvat.scripts import write_yolo26_cvat_provenance as provenance_writer
+from vision.cvat.serverless_gateway.registry import discover
+from vision.cvat.yolo26_shim import backends, cvat
 
 from common.io import file_hashes
-from vision.serverless_gateway.registry import discover
-from vision.scripts import write_yolo26_cvat_provenance as provenance_writer
-from vision.yolo26_shim import backends, cvat
 from tests.support.k8s_manifest_support import (
     manifest_documents,
     manifest_resource,
@@ -74,7 +74,6 @@ def test_detector_mask_is_cropped_bitmap_for_cvat_converter(
 ) -> None:
     """CVAT converts detector bitmaps to RLE; returning RLE here corrupts the saved mask."""
     from cvat_sdk.masks import decode_mask
-
     from vision.cvat.cvat_shim import mask_to_cvat_rle
 
     monkeypatch.setenv("YOLO26_MODEL_KIND", "semantic")
@@ -116,7 +115,7 @@ def test_gateway_discovers_separate_ready_shims_and_routes_by_function_name() ->
 
 def test_cvat_yolo26_manifests_stage_models_but_do_not_claim_gpu_capacity() -> None:
     """Model deployments stay parked until reviewed weights and provenance exist."""
-    manifest = Path("vision/k8s/cvat-yolo26-shims.yaml")
+    manifest = Path("vision/cvat/k8s/cvat-yolo26-shims.yaml")
     documents = manifest_documents(manifest)
     resources = {
         (document["kind"], document["metadata"]["name"]): document for document in documents
@@ -139,16 +138,16 @@ def test_cvat_yolo26_manifests_stage_models_but_do_not_claim_gpu_capacity() -> N
 
 def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> None:
     """The active SAM3 service remains independent from staged detector services."""
-    gateway_manifest = Path("vision/k8s/cvat-serverless-gateway.yaml")
+    gateway_manifest = Path("vision/cvat/k8s/cvat-serverless-gateway.yaml")
     gateway_document = gateway_manifest.read_text(encoding="utf-8").split("---", 1)[1]
     gateway = yaml.safe_load(gateway_document)
     env = {
         item["name"]: item["value"] for item in pod_spec_of(gateway)["containers"][0]["env"]
     }
-    build_script = Path("vision/scripts/build_cvat_runtime_image_in_k8s.sh").read_text(
+    build_script = Path("vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh").read_text(
         encoding="utf-8"
     )
-    gateway_dockerfile = Path("vision/k8s/Dockerfile.cvat-serverless-gateway").read_text(
+    gateway_dockerfile = Path("vision/cvat/k8s/Dockerfile.cvat-serverless-gateway").read_text(
         encoding="utf-8"
     )
 
@@ -173,7 +172,7 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
 
     shim_modules = {"vision/cvat/cvat_shim.py", "vision/cvat/cvat_shim_routes.py"}
     assert {
-        "vision/yolo26_shim/",
+        "vision/cvat/yolo26_shim/",
         "common/config/__init__.py",
         "common/io/file_hashes.py",
         *shim_modules,
@@ -181,7 +180,7 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
     assert {"vision/sam3_shim/", *shim_modules} <= sources("sam3")
     # The gateway only routes requests, so it carries the route table and no shim runtime.
     assert sources("gateway") == {
-        "vision/serverless_gateway/",
+        "vision/cvat/serverless_gateway/",
         "vision/cvat/cvat_shim_routes.py",
     }
     assert (
@@ -193,7 +192,9 @@ def test_gateway_and_build_path_keep_yolo_models_out_of_the_sam3_process() -> No
 
 def test_detector_activation_requires_a_ready_service_and_gateway_discovery() -> None:
     """Keep the live detector transition explicit instead of auto-scaling unchecked weights."""
-    script = Path("vision/scripts/activate_cvat_yolo26_model.sh").read_text(encoding="utf-8")
+    script = Path("vision/cvat/scripts/activate_cvat_yolo26_model.sh").read_text(
+        encoding="utf-8"
+    )
 
     assert "usage: $0 {semantic|instance}" in script
     assert 'scale deployment/"${DEPLOYMENT}" --replicas=1' in script
@@ -312,7 +313,7 @@ def test_predict_uses_the_ultralytics_defaults(
 def _model_sync_script(deployment: str, model_dir: Path) -> str:
     """Return a shim Deployment's model-sync script, writing to ``model_dir``."""
     manifest = manifest_resource(
-        Path("vision/k8s/cvat-yolo26-shims.yaml"), "Deployment", deployment
+        Path("vision/cvat/k8s/cvat-yolo26-shims.yaml"), "Deployment", deployment
     )
     (init,) = pod_spec_of(manifest)["initContainers"]
     assert init["command"] == ["sh", "-ceu"]

@@ -37,9 +37,10 @@ def _without_gitlab_job_variables(monkeypatch):
 def launcher(monkeypatch):
     """Load the launcher with local configuration discovery disabled."""
     import importlib
+
     from kubernetes import config
 
     monkeypatch.setenv("SEMANTIC_LAUNCHER_IMAGE", "test-launcher")
     monkeypatch.setattr(config, "load_kube_config", lambda: None)
     monkeypatch.setattr(config, "load_incluster_config", lambda: None)
-    return importlib.import_module("vision.semantic_launcher.controller")
+    return importlib.import_module("vision.cvat.semantic_launcher.controller")

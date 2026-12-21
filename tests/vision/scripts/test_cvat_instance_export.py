@@ -3,16 +3,19 @@
 import hashlib
 import io
 import json
-from pathlib import Path
 import xml.etree.ElementTree as ET
 import zipfile
+from pathlib import Path
 
-from PIL import Image
 import pytest
 import yaml
-
-from vision.scripts.cvat_image_export import convert_trial_export
-from vision.scripts.cvat_instance_export_to_yolo import INSTANCE_TRIAL, instance_polygons, main
+from PIL import Image
+from vision.cvat.scripts.cvat_image_export import convert_trial_export
+from vision.cvat.scripts.cvat_instance_export_to_yolo import (
+    INSTANCE_TRIAL,
+    instance_polygons,
+    main,
+)
 
 LABELS = ("trunk", "grape_cluster")
 

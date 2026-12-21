@@ -71,7 +71,7 @@ result manifest, records terminal attempts durably, and retains failed-attempt d
 stops GPU scheduling and active shard Pods while completed masks remain in S3. Resume fills
 missing work. Retry creates another attempt under the same run and retains completed masks and
 review tasks. Operator actions and allowed capacity choices remain in
-[GPU controls](README.md#scale-dense-sam3-video-runs-from-cvat).
+[GPU controls](cvat/README.md#scale-dense-sam3-video-runs-from-cvat).
 
 Run controls pin the active worker, prompt, label profile, and image versions. A deployment
 update cannot silently change the contract of an existing run. The run ID and persisted stage
@@ -79,8 +79,8 @@ attempt are separate identities.
 
 ## Interactive inference
 
-CVAT uses [k8s/cvat-serverless-gateway.yaml](k8s/cvat-serverless-gateway.yaml) as its one
-Nuclio-dashboard-compatible endpoint. The gateway exposes the SAM3 interactor at
+CVAT uses [cvat/k8s/cvat-serverless-gateway.yaml](cvat/k8s/cvat-serverless-gateway.yaml) as its
+one Nuclio-dashboard-compatible endpoint. The gateway exposes the SAM3 interactor at
 `cvat-sam3-shim:8070` when its Pod is ready. Its upstream request timeout is 120 seconds to
 allow full-resolution SAM3 prompts to finish.
 
@@ -112,51 +112,52 @@ their own source/storage/label contracts rather than the dense-video run lifecyc
 
 ## Implementation boundaries
 
-`semantic_launcher/jobs.py` owns the five stage manifests and runtime input settings. It
+`cvat/semantic_launcher/jobs.py` owns the five stage manifests and runtime input settings. It
 constructs commands, resources, mounts, credentials, and indexed work without client
-operations. `semantic_launcher/kubernetes_runtime.py` owns Kubernetes clients, guarded Job
+operations. `cvat/semantic_launcher/kubernetes_runtime.py` owns Kubernetes clients, guarded Job
 writes, status reads and required resource metadata. Routes, run reconciliation and YOLO
-controls use that owner directly. `semantic_launcher/controller.py` owns S3 reads, stage
+controls use that owner directly. `cvat/semantic_launcher/controller.py` owns S3 reads, stage
 ordering, persisted controls and terminal attempt state. It is the only reader of the
 `semantic-run-<id>` ConfigMaps, so the run list route and the reconciler use its
 `run_identifiers`. The launcher routes and YOLO controls read runtime settings from the Job
 owner directly.
 
-`semantic_launcher/candidates.py` owns candidate markers, packed-array reads, dirt derivation,
-and complete pre-import verification. `semantic_launcher/postprocess.py` dispatches derivation
-and owns verification and completion publication. `semantic_launcher/review_tasks.py` owns CVAT
-task readiness, safe empty-task recovery and frame contracts.
-`semantic_launcher/review_masks.py` binds each stream for missing-mask preparation and sampled
-pixel readback. The workflow verifies all prepared inputs before publishing its verification
-summary and making CVAT writes. Both media and candidate stages hash files through
-`common/io/file_hashes.py`. The launcher Dockerfile and maintained build context include that
-shared owner.
+`cvat/semantic_launcher/candidates.py` owns candidate markers, packed-array reads, dirt
+derivation, and complete pre-import verification. `cvat/semantic_launcher/postprocess.py`
+dispatches derivation and owns verification and completion publication.
+`cvat/semantic_launcher/review_tasks.py` owns CVAT task readiness, safe empty-task recovery and
+frame contracts. `cvat/semantic_launcher/review_masks.py` binds each stream for missing-mask
+preparation and sampled pixel readback. The workflow verifies all prepared inputs before
+publishing its verification summary and making CVAT writes. Both media and candidate stages
+hash files through `common/io/file_hashes.py`. The launcher Dockerfile and maintained build
+context include that shared owner.
 
-The launcher composes the [run identity contract](semantic_launcher/contracts.py),
-[Job builder](semantic_launcher/jobs.py), and [controller](semantic_launcher/controller.py).
-The [candidate dataset schema](config/vineyard-semantic-v2.dataset.yaml) and
-[prompt profile](config/vineyard-semantic-launcher.prompts.json) own label and prompt data.
-Architecture changes do not replace those executable contracts.
+The launcher composes the [run identity contract](cvat/semantic_launcher/contracts.py),
+[Job builder](cvat/semantic_launcher/jobs.py), and
+[controller](cvat/semantic_launcher/controller.py). The
+[candidate dataset schema](config/vineyard-semantic-v2.dataset.yaml) and
+[prompt profile](cvat/config/vineyard-semantic-launcher.prompts.json) own label and prompt
+data. Architecture changes do not replace those executable contracts.
 
 ## Packages and deployment
 
 CVAT Community uses Helm plus project-owned server adaptations. Its PostgreSQL, Redis,
 ClickHouse, and Kvrocks stores retain separate deployment and recovery concerns. The
-[CVAT operations guide](README.md#cvat-cluster-deployment) owns exact chart values, source
+[CVAT operations guide](cvat/README.md#cvat-cluster-deployment) owns exact chart values, source
 storage, SMTP, and replica handling.
 
 FastAPI adapters expose SAM3/YOLO runtimes. PyTorch, Transformers, OpenCV, and Ultralytics
 supply model execution. [SAM3 requirements](sam3_shim/requirements.txt),
-[YOLO requirements](yolo26_shim/requirements.txt), and component Dockerfiles own package sets.
-Each shim takes its model packages from a [constraints file](../dev/install/constraints/) that
-the matching JupyterHub image also installs. JupyterHub images supply the separate training and
-exploration environments.
+[YOLO requirements](cvat/yolo26_shim/requirements.txt), and component Dockerfiles own package
+sets. Each shim takes its model packages from a [constraints file](../dev/install/constraints/)
+that the matching JupyterHub image also installs. JupyterHub images supply the separate
+training and exploration environments.
 
 GPU Jobs release devices when they finish. Persistent controls and artifact markers survive
 individual Job lifetimes. Shared Kubernetes tools own image building, registry publication,
 node policy, and diagnostics. The import-worker autoscaler uses the operations image and has
-its own scheduled lifecycle. [The operations image procedure](README.md#operations-image) owns
-its build and rollout commands.
+its own scheduled lifecycle. [The operations image procedure](cvat/README.md#operations-image)
+owns its build and rollout commands.
 
 ## Related guides
 

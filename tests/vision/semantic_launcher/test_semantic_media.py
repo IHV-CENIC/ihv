@@ -2,8 +2,7 @@
 
 import subprocess
 
-
-from vision.semantic_launcher.media import (
+from vision.cvat.semantic_launcher.media import (
     _encode_command,
     _extract_samples,
     _probe,

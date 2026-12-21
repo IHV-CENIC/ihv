@@ -7,9 +7,10 @@ import pytest
 
 def test_yolo_without_observed_status_stays_starting(monkeypatch, launcher):
     """Keep an unobserved model deployment starting with zero ready replicas."""
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import yolo_control
+
     from kubernetes import client
-    from vision.semantic_launcher import yolo_control
 
     deployment = client.V1Deployment(
         spec=client.V1DeploymentSpec(
@@ -36,7 +37,7 @@ def test_yolo_without_observed_status_stays_starting(monkeypatch, launcher):
 
 def test_yolo_controller_refuses_missing_checkpoint_before_scaling(monkeypatch, launcher):
     """Reject a missing model checkpoint before scaling any deployment."""
-    from vision.semantic_launcher import yolo_control
+    from vision.cvat.semantic_launcher import yolo_control
 
     monkeypatch.setattr(yolo_control, "staged_model", lambda _role: {"available": False})
     monkeypatch.setattr(
@@ -50,7 +51,7 @@ def test_yolo_controller_refuses_missing_checkpoint_before_scaling(monkeypatch, 
 
 def test_instance_requires_reviewed_approval(monkeypatch, launcher):
     """Keep an instance checkpoint unavailable without reviewed approval."""
-    from vision.semantic_launcher import yolo_control
+    from vision.cvat.semantic_launcher import yolo_control
 
     class S3:
         def get_object(self, **_kwargs):
@@ -78,7 +79,7 @@ def test_instance_requires_reviewed_approval(monkeypatch, launcher):
 
 def test_semantic_trial_cannot_be_restarted_for_annotation(monkeypatch, launcher):
     """Reject a technical-trial semantic model for annotation restart."""
-    from vision.semantic_launcher import yolo_control
+    from vision.cvat.semantic_launcher import yolo_control
 
     class S3:
         def get_object(self, **_kwargs):
@@ -144,8 +145,8 @@ def test_approved_instance_record_reports_its_checkpoint(monkeypatch, launcher):
     """Start only a detector whose record matches and carries reviewed approval."""
     import json
 
+    from vision.cvat.semantic_launcher import yolo_control
     from vision.cvat.vineyard_labels import INSTANCE_LABELS
-    from vision.semantic_launcher import yolo_control
 
     record = {
         "model_family": "YOLO26",
@@ -169,7 +170,7 @@ def test_approved_instance_record_reports_its_checkpoint(monkeypatch, launcher):
 
 def test_a_record_that_is_not_an_object_does_not_match(monkeypatch, launcher):
     """Report a JSON list as a mismatched record instead of failing the status call."""
-    from vision.semantic_launcher import yolo_control
+    from vision.cvat.semantic_launcher import yolo_control
 
     monkeypatch.setattr(yolo_control, "s3_client", _StagedRecord(b"[]"))
 
@@ -181,7 +182,7 @@ def test_a_record_that_is_not_an_object_does_not_match(monkeypatch, launcher):
 
 def test_yolo_controller_scales_only_the_selected_detector(monkeypatch, launcher):
     """Scale only the selected model role and report its resulting state."""
-    from vision.semantic_launcher import yolo_control
+    from vision.cvat.semantic_launcher import yolo_control
 
     calls = []
     monkeypatch.setattr(yolo_control, "staged_model", lambda _role: {"available": True})

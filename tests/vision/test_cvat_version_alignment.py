@@ -5,10 +5,10 @@ Each ``cvat-cli`` release pins ``cvat-sdk`` to the same version.
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
 
-from vision.cvat_ui import prepare_source
+from vision.cvat.ui import prepare_source
 
 from tests.support.image_pin_support import assert_pinned
 
@@ -26,18 +26,22 @@ def test_every_cvat_part_pins_the_same_release() -> None:
     """A mixed release breaks the SDK models or the UI build against the server API."""
     versions = {
         "chart": _one(
-            r'CHART_VERSION="\$\{CHART_VERSION:-([0-9.]+)\}"', "vision/scripts/deploy_cvat.sh"
+            r'CHART_VERSION="\$\{CHART_VERSION:-([0-9.]+)\}"',
+            "vision/cvat/scripts/deploy_cvat.sh",
         ),
-        "server": _one(r"FROM cvat/server:v([0-9.]+)", "vision/k8s/Dockerfile.cvat-server"),
+        "server": _one(
+            r"FROM cvat/server:v([0-9.]+)", "vision/cvat/k8s/Dockerfile.cvat-server"
+        ),
         "ui base": _one(
-            r"FROM cvat/ui:v([0-9.]+)", "vision/k8s/Dockerfile.cvat-semantic-frontend"
+            r"FROM cvat/ui:v([0-9.]+)", "vision/cvat/k8s/Dockerfile.cvat-semantic-frontend"
         ),
         "ui source": _one(
-            r"COPY cvat-source/cvat-([0-9.]+)/", "vision/k8s/Dockerfile.cvat-semantic-frontend"
+            r"COPY cvat-source/cvat-([0-9.]+)/",
+            "vision/cvat/k8s/Dockerfile.cvat-semantic-frontend",
         ),
         "patch source": prepare_source.CVAT_VERSION,
         "launcher cli": _one(
-            r"(?m)^cvat-cli==([0-9.]+)$", "vision/semantic_launcher/requirements.txt"
+            r"(?m)^cvat-cli==([0-9.]+)$", "vision/cvat/semantic_launcher/requirements.txt"
         ),
         "operator cli": _one(r"(?m)^cvat-cli==([0-9.]+)$", "requirements-dev.txt"),
     }
@@ -48,8 +52,8 @@ def test_every_cvat_part_pins_the_same_release() -> None:
 def test_cvat_base_images_pin_a_digest() -> None:
     """A rebuild must use the same base image, even if CVAT pushes the tag again."""
     for path, image in (
-        ("vision/k8s/Dockerfile.cvat-server", "cvat/server"),
-        ("vision/k8s/Dockerfile.cvat-semantic-frontend", "cvat/ui"),
+        ("vision/cvat/k8s/Dockerfile.cvat-server", "cvat/server"),
+        ("vision/cvat/k8s/Dockerfile.cvat-semantic-frontend", "cvat/ui"),
     ):
         lines = [
             line
@@ -62,7 +66,7 @@ def test_cvat_base_images_pin_a_digest() -> None:
 
 def test_the_text_prompt_patch_targets_the_submit_method() -> None:
     """From CVAT 2.81.0 the request body is built in ``submitInteraction``."""
-    patch = (REPO_ROOT / "vision" / "cvat_ui" / "sam3-text-prompt.patch").read_text()
+    patch = (REPO_ROOT / "vision" / "cvat" / "ui" / "sam3-text-prompt.patch").read_text()
 
     assert "text_prompts?: string[];" in patch
     assert "activeInteractor!.id === 'pth-facebookresearch-sam3'" in patch

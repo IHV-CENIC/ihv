@@ -7,7 +7,6 @@ import pytest
 
 from common.values import time_helpers
 
-
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -85,7 +84,7 @@ def test_current_utc_offset_rendering_has_one_shared_owner() -> None:
         "ingestion/sorter/set_dates/cache.py",
         "ingestion/sorter/set_reuse.py",
         "storage/scripts/locks/local_operation_lock.py",
-        "vision/scripts/write_yolo26_cvat_provenance.py",
+        "vision/cvat/scripts/write_yolo26_cvat_provenance.py",
     )
     duplicate_expressions = (
         "datetime.now(UTC).isoformat()",

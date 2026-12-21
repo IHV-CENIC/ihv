@@ -6,11 +6,10 @@ import base64
 from pathlib import Path
 from xml.etree import ElementTree
 
-from fastapi.testclient import TestClient
 import numpy as np
-from PIL import Image
 import pytest
-
+from fastapi.testclient import TestClient
+from PIL import Image
 from vision.sam3_shim.app import create_app
 from vision.sam3_shim.cvat import shape_from_mask
 from vision.sam3_shim.label_studio import label_studio_router, parse_label_config
@@ -217,7 +216,7 @@ def test_shim_app_serves_cvat_and_label_studio_routes(roots, monkeypatch):
 
 def test_shipped_instance_config_matches_the_backend():
     """The repo's Label Studio config parses, and its prompt tools share the polygon labels."""
-    path = Path(__file__).parents[3] / "vision/config/label-studio/leaf-cluster-instances.xml"
+    path = Path(__file__).parents[3] / "vision/label-studio/config/leaf-cluster-instances.xml"
     xml = path.read_text(encoding="utf-8")
     config = parse_label_config(xml)
     root = ElementTree.fromstring(xml)

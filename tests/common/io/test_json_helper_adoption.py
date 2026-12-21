@@ -144,7 +144,7 @@ REPOSITORY_CANONICAL_JSON_WRITERS = (
     "k8s/images/image_build_lifecycle.py",
     "k8s/images/image_push_pipeline.py",
     "storage/scripts/preupload/reconcile_backup_before_upload.py",
-    "vision/scripts/write_yolo26_cvat_provenance.py",
+    "vision/cvat/scripts/write_yolo26_cvat_provenance.py",
     "sensors/reporting/assemble.py",
     "sensors/reporting/data.py",
     "sensors/reporting/fetch.py",

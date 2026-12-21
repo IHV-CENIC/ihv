@@ -3,11 +3,11 @@
 import gzip
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -37,7 +37,7 @@ def _gpu_run_spec(segment_counts: list[int]) -> dict:
 def test_simultaneous_job_create_accepts_existing_job(monkeypatch, launcher):
     """Accept the matching Job when another submitter wins the create race."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     existing = SimpleNamespace(
         metadata=SimpleNamespace(labels={"app.kubernetes.io/name": "semantic-launcher"}),
@@ -82,9 +82,10 @@ def test_simultaneous_job_create_accepts_existing_job(monkeypatch, launcher):
 @pytest.mark.parametrize("stage", ["inspection", "prepare", "gpu", "dirt", "import"])
 def test_generated_job_model_preserves_complete_manifest(monkeypatch, stage, launcher):
     """Keep every stage manifest intact through generated Kubernetes models."""
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import jobs
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
+
     from kubernetes import client
-    from vision.semantic_launcher import jobs
 
     spec = _gpu_run_spec([3, 2])
     manifests = {
@@ -95,6 +96,11 @@ def test_generated_job_model_preserves_complete_manifest(monkeypatch, stage, lau
         "import": lambda: jobs.import_job("import", spec, spec["id"]),
     }
     manifest = manifests[stage]()
+    if stage in {"prepare", "dirt", "import"}:
+        worker = pod_spec_of(manifest)["containers"][0]
+        assert worker["image"] == spec["launcher_image"]
+        module = "media" if stage == "prepare" else "postprocess"
+        assert f"python -m vision.semantic_launcher.{module}" in " ".join(worker["command"])
     if stage == "gpu":
         pod = pod_spec_of(manifest)
         args = pod["containers"][0]["args"][0]
@@ -135,7 +141,7 @@ def test_generated_job_model_preserves_complete_manifest(monkeypatch, stage, lau
 )
 def test_image_worker_rejects_an_unpinned_run(launcher, field, value, message):
     """Reject saved worker references that cannot be reproduced."""
-    from vision.semantic_launcher import jobs
+    from vision.cvat.semantic_launcher import jobs
 
     spec = _gpu_run_spec([1])
     if value is None:
@@ -152,7 +158,7 @@ def test_gpu_worker_installs_pkg_resources_before_the_worker_starts(launcher):
     The SAM3 runtime archive imports pkg_resources in sam3/model_builder.py. Setuptools
     82.0.0 removed that module, and the December 7 SAM3 image does not include it.
     """
-    from vision.semantic_launcher import jobs
+    from vision.cvat.semantic_launcher import jobs
 
     spec = _gpu_run_spec([1])
     pod = pod_spec_of(jobs.gpu_job("gpu", spec, 1))
@@ -174,7 +180,7 @@ def test_gpu_jobs_avoid_the_hosts_that_the_published_list_names(
     The launcher Pod mounts the list from ConfigMap ihv-node-exclusions, so a list change
     reaches the next GPU Job without an image build. A missing list stops the Job.
     """
-    from vision.semantic_launcher import jobs
+    from vision.cvat.semantic_launcher import jobs
 
     registry = json.loads((REPO_ROOT / "k8s/config/cluster-node-exclusions.json").read_text())
     hosts = list(registry["profiles"]["sam3-gpu"])
@@ -208,7 +214,7 @@ def test_gpu_jobs_avoid_the_hosts_that_the_published_list_names(
 def test_launcher_pod_reads_the_published_node_exclusion_list():
     """The launcher Deployment mounts the list that its GPU Job placement reads."""
     pod = pod_spec_of(
-        manifest_resource("vision/k8s/cvat-semantic-launcher.yaml", "Deployment")
+        manifest_resource("vision/cvat/k8s/cvat-semantic-launcher.yaml", "Deployment")
     )
     (web,) = pod["containers"]
     assert_mounts_published_node_list(
@@ -259,7 +265,7 @@ def test_launcher_deploy_sends_only_profile_parameters(tmp_path, override):
         "CVAT_SEMANTIC_LAUNCHER_IMAGE": image,
     }
     result = subprocess.run(
-        ["bash", str(root / "vision/scripts/deploy_cvat_semantic_launcher.sh")],
+        ["bash", str(root / "vision/cvat/scripts/deploy_cvat_semantic_launcher.sh")],
         env=deploy_env,
         capture_output=True,
         text=True,
@@ -292,7 +298,8 @@ def test_launcher_deploy_sends_only_profile_parameters(tmp_path, override):
 
 def test_job_without_status_stays_running(monkeypatch, launcher):
     """Treat an unobserved Job as running with its declared parallelism."""
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
+
     from kubernetes import client
 
     job = client.V1Job(spec=client.V1JobSpec(template=client.V1PodTemplateSpec()))
@@ -312,9 +319,10 @@ def test_generated_job_request_reaches_transport_with_auth_and_complete_body(
     monkeypatch, launcher
 ):
     """Send the exact Job body and authorization through generated transport."""
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import jobs
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
+
     from kubernetes import client
-    from vision.semantic_launcher import jobs
 
     class CapturedRequest(Exception):
         pass

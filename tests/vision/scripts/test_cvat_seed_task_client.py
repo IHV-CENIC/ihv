@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any, Literal
 
 import pytest
-
-from vision.scripts import create_vineyard_i360_semantic_seed_task as i360_creator
-from vision.scripts import create_vineyard_semantic_seed_task as m3m_creator
-from vision.scripts import cvat_seed_task_client as client
+from vision.cvat.scripts import create_vineyard_i360_semantic_seed_task as i360_creator
+from vision.cvat.scripts import create_vineyard_semantic_seed_task as m3m_creator
+from vision.cvat.scripts import cvat_seed_task_client as client
 
 
 def test_cvat_seed_task_client_has_one_direct_owner() -> None:
@@ -26,7 +25,7 @@ def test_cvat_seed_task_client_has_one_direct_owner() -> None:
     for creator in (m3m_creator, i360_creator):
         assert "task_by_name" not in creator.__dict__
         source = Path(creator.__file__).read_text(encoding="utf-8")
-        assert "from vision.scripts import cvat_seed_task_client as _cvat" in source
+        assert "from vision.cvat.scripts import cvat_seed_task_client as _cvat" in source
         assert source.count("_cvat.CvatImageTaskRequest(") == 1
         assert source.count("_cvat.CvatImageTaskPresentation(") == 1
         assert source.count("_cvat.run_image_task_cli(") == 1

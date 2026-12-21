@@ -8,9 +8,9 @@ from pathlib import Path
 from tests.support.image_pin_support import assert_pinned, from_images
 from tests.support.python_pin_support import image_packages, pip_packages
 
-GATEWAY_DOCKERFILE = "vision/k8s/Dockerfile.cvat-serverless-gateway"
-LAUNCHER_DOCKERFILE = "vision/k8s/Dockerfile.cvat-semantic-launcher"
-YOLO26_DOCKERFILE = "vision/k8s/Dockerfile.cvat-yolo26-shim"
+GATEWAY_DOCKERFILE = "vision/cvat/k8s/Dockerfile.cvat-serverless-gateway"
+LAUNCHER_DOCKERFILE = "vision/cvat/k8s/Dockerfile.cvat-semantic-launcher"
+YOLO26_DOCKERFILE = "vision/cvat/k8s/Dockerfile.cvat-yolo26-shim"
 
 
 def _pinned_install(dockerfile_path: str) -> dict[str, str]:
@@ -79,5 +79,5 @@ def test_launcher_runs_exact_pins_on_the_gateway_python_base() -> None:
         "pillow",
     } <= packages.keys()
     # The GPU Jobs write zstd masks that the launcher reads, so both install one version.
-    job_packages = pip_packages("vision/semantic_launcher/jobs.py")
+    job_packages = pip_packages("vision/cvat/semantic_launcher/jobs.py")
     assert job_packages["zstandard"] == f"zstandard=={packages['zstandard']}"

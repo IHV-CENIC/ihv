@@ -1,17 +1,16 @@
 """Exercise scoped rendering, registry validation, and review deadlines."""
 
-from copy import deepcopy
-from datetime import date
 import gzip
 import json
-from pathlib import Path, PurePosixPath
 import re
 import subprocess
+import tomllib
+from copy import deepcopy
+from datetime import date
+from pathlib import Path, PurePosixPath
 
 import pytest
-import tomllib
 import yaml
-
 from k8s.nodes.cluster_node_exclusions import (
     MANIFEST,
     REGISTRY_PATH_ENV,
@@ -21,6 +20,7 @@ from k8s.nodes.cluster_node_exclusions import (
     review,
     sync,
 )
+
 from tests.support.k8s_manifest_support import (
     assert_mounts_published_node_list,
     manifest_documents,
@@ -83,8 +83,8 @@ def test_archive_heartbeat_releases_keep_other_workload_exclusions():
         "k8s/monitoring/prometheus-email-bridge.yaml",
         "k8s/monitoring/cluster-node-review.yaml",
         "storage/k8s/chirpstack-archive-backup-east.yaml",
-        "vision/k8s/cvat-postgres-tls-health.yaml",
-        "vision/k8s/cvat-postgres-regional-replicas.yaml",
+        "vision/cvat/k8s/cvat-postgres-tls-health.yaml",
+        "vision/cvat/k8s/cvat-postgres-regional-replicas.yaml",
     )
     for target in retained_targets:
         source = (ROOT / target).read_text()
@@ -129,7 +129,7 @@ def test_december_19_image_pull_faults_hold_patternlab_again():
     for path in (
         "k8s/monitoring/chirpstack-archive-deadman.yaml",
         "k8s/monitoring/chirpstack-archive-backup-deadman.yaml",
-        "vision/k8s/cvat-import-worker-autoscaler.yaml",
+        "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml",
     ):
         assert node in (ROOT / path).read_text()
     assert node not in (ROOT / "k8s/monitoring/prometheus-email-bridge.yaml").read_text()
@@ -182,7 +182,7 @@ def test_december_16_review_releases_probed_and_west_only_profiles():
         "s3-cephfs-mirror",
     }
     assert _node_profiles(data, "pas.minn.net.internet2.edu") == {"audit-backup-central"}
-    autoscaler_path = ROOT / "vision/k8s/cvat-import-worker-autoscaler.yaml"
+    autoscaler_path = ROOT / "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml"
     (autoscaler,) = [
         doc
         for doc in yaml.safe_load_all(autoscaler_path.read_text())
@@ -191,7 +191,7 @@ def test_december_16_review_releases_probed_and_west_only_profiles():
     pod = autoscaler["spec"]["jobTemplate"]["spec"]["template"]["spec"]
     assert pod["nodeSelector"]["topology.kubernetes.io/region"] == "us-west"
 
-    tls = (ROOT / "vision/k8s/cvat-postgres-tls-health.yaml").read_text()
+    tls = (ROOT / "vision/cvat/k8s/cvat-postgres-tls-health.yaml").read_text()
     for node in ("k8s-haosu-03.sdsc.optiputer.net", "k8s-haosu-07.sdsc.optiputer.net"):
         assert node in data["profiles"]["cvat-tls-cephfs-health"]
         assert node in tls
@@ -210,7 +210,7 @@ def test_december_8_flapping_node_leaves_the_minute_level_jobs():
     assert node in data["profiles"]["cvat-autoscaler"]
     for target in (
         "k8s/monitoring/prometheus-email-bridge.yaml",
-        "vision/k8s/cvat-import-worker-autoscaler.yaml",
+        "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml",
     ):
         assert node in (ROOT / target).read_text(), target
 
@@ -218,7 +218,7 @@ def test_december_8_flapping_node_leaves_the_minute_level_jobs():
 def test_cvat_releases_keep_other_workload_exclusions():
     """Scope CVAT autoscaler releases to that profile and keep the other workload holds."""
     data = load_manifest(MANIFEST)
-    autoscaler = (ROOT / "vision/k8s/cvat-import-worker-autoscaler.yaml").read_text()
+    autoscaler = (ROOT / "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml").read_text()
     assert "# node-exclusions: cvat-autoscaler" in autoscaler
     ry16 = "ry-gpu-16.sdsc.optiputer.net"
     assert ry16 not in data["profiles"]["cvat-autoscaler"]
@@ -283,7 +283,7 @@ def test_cvat_autoscaler_avoids_the_haosu_hosts_where_its_start_stalled():
     assert haosu <= profile
     assert haosu <= set(data["nodes"])
     name = "cvat-import-worker-autoscaler"
-    autoscaler = _pod_affinity(f"vision/k8s/{name}.yaml", "CronJob", name)
+    autoscaler = _pod_affinity(f"vision/cvat/k8s/{name}.yaml", "CronJob", name)
     assert _required_hostname_exclusions(autoscaler) == profile
 
 
@@ -311,7 +311,7 @@ def test_core_services_avoid_the_unstable_west_hosts():
     unstable = {"ucm-fiona01.ucmerced.edu", "fiona8-1.calit2.uci.edu"}
     assert unstable <= set(data["profiles"]["core-services"])
     assert unstable <= set(data["nodes"])
-    cvat = yaml.safe_load((ROOT / "vision/k8s/cvat-values.yaml").read_text())
+    cvat = yaml.safe_load((ROOT / "vision/cvat/k8s/cvat-values.yaml").read_text())
     affinities = {
         "rule engine": _pod_affinity(
             "sensors/thingsboard/k8s/native/04-application.yaml",

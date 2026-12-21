@@ -13,7 +13,6 @@ import yaml
 
 from tests.support.k8s_manifest_support import pod_spec_of
 
-
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -58,19 +57,19 @@ def test_i360_fisheye_frame_sampler_preserves_source_geometry() -> None:
 
 def test_seed_task_creators_keep_each_source_representation_explicit() -> None:
     """Keep M3M and raw-I360 seed tasks separately reproducible."""
-    from vision.scripts.create_vineyard_semantic_seed_task import (
-        DEFAULT_FLIGHTS,
-        select_evenly,
-    )
-    from vision.scripts.create_vineyard_i360_semantic_seed_task import (
+    from vision.cvat.scripts.create_vineyard_i360_semantic_seed_task import (
         DEFAULT_CLOUD_STORAGE_ID,
         DEFAULT_FRAME_COUNT,
         DEFAULT_FRAME_PREFIX,
         DEFAULT_SEGMENT_SIZE,
         frame_paths,
     )
+    from vision.cvat.scripts.create_vineyard_semantic_seed_task import (
+        DEFAULT_FLIGHTS,
+        select_evenly,
+    )
 
-    labels_path = REPO_ROOT / "vision/config/vineyard-semantic.cvat-labels.json"
+    labels_path = REPO_ROOT / "vision/cvat/config/vineyard-semantic.cvat-labels.json"
     labels = json.loads(labels_path.read_text())
 
     assert DEFAULT_FLIGHTS == (
@@ -92,16 +91,22 @@ def test_seed_task_creators_keep_each_source_representation_explicit() -> None:
         "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000001.png",
         "_cvat/seed/i360/VID_20260717_164253_00_006-fisheye-v1/frames/raw-fisheye-000002.png",
     ]
-    client = (REPO_ROOT / "vision" / "scripts" / "cvat_seed_task_client.py").read_text()
+    client = (
+        REPO_ROOT / "vision" / "cvat" / "scripts" / "cvat_seed_task_client.py"
+    ).read_text()
     assert '"--image_quality"' in client
     assert '"--segment_size"' in client
     assert '"--use_cache"' in client
     assert '"--cloud_storage_id"' in client
     m3m_creator = (
-        REPO_ROOT / "vision" / "scripts" / "create_vineyard_semantic_seed_task.py"
+        REPO_ROOT / "vision" / "cvat" / "scripts" / "create_vineyard_semantic_seed_task.py"
     ).read_text()
     i360_creator = (
-        REPO_ROOT / "vision" / "scripts" / "create_vineyard_i360_semantic_seed_task.py"
+        REPO_ROOT
+        / "vision"
+        / "cvat"
+        / "scripts"
+        / "create_vineyard_i360_semantic_seed_task.py"
     ).read_text()
     assert 'source="remote"' in m3m_creator
     assert "cloud_storage_id=arguments.cloud_storage_id" in m3m_creator

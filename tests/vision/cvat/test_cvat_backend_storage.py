@@ -1,11 +1,10 @@
 """Reject CVAT chart drift and preserve legacy storage when no claim is supplied."""
 
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import pytest
 import yaml
-
 from vision.cvat.cvat_backend_storage import patch_backend_storage
 
 
@@ -176,7 +175,7 @@ def test_rendered_initializers_keep_local_mounts_and_existing_resources(
             "    {{- toYaml . | nindent 4 }}\n    {{- end }}\n"
         )
     patch_backend_storage(chart)
-    values = Path(__file__).parents[3] / "vision/k8s/cvat-values.yaml"
+    values = Path(__file__).parents[3] / "vision/cvat/k8s/cvat-values.yaml"
     rendered = subprocess.run(
         ["helm", "template", "probe", str(chart), "-f", str(values)],
         check=True,

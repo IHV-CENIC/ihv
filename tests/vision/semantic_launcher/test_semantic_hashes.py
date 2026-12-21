@@ -2,16 +2,15 @@
 
 import hashlib
 import os
-from pathlib import Path
 import shlex
 import shutil
 import subprocess
 import sys
 import tarfile
+from pathlib import Path
 
 import pytest
-
-from vision.semantic_launcher import candidates, media, storage
+from vision.cvat.semantic_launcher import candidates, media, storage
 
 
 @pytest.mark.parametrize("payload", [b"", b"binary\x00data", bytes(range(256)) * 20_000])
@@ -59,7 +58,7 @@ def test_real_build_context_packages_shared_digest_owner(tmp_path, component):
     for command in executable_dir.iterdir():
         command.chmod(0o755)
     result = subprocess.run(
-        ["bash", "vision/scripts/build_cvat_runtime_image_in_k8s.sh"],
+        ["bash", "vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh"],
         env={
             **os.environ,
             "CVAT_COMPONENT": component,
@@ -79,7 +78,7 @@ def test_real_build_context_packages_shared_digest_owner(tmp_path, component):
         bundle.extractall(payload, filter="data")
     dockerfile = (
         payload
-        / "vision/k8s"
+        / "vision/cvat/k8s"
         / (
             "Dockerfile.cvat-semantic-launcher"
             if component == "semantic-launcher"
@@ -90,6 +89,10 @@ def test_real_build_context_packages_shared_digest_owner(tmp_path, component):
         "COPY common/io/file_hashes.py /app/common/io/file_hashes.py" in dockerfile.read_text()
     )
     if component == "semantic-launcher":
+        assert "RUN ln -s cvat/semantic_launcher /app/vision/semantic_launcher" in (
+            dockerfile.read_text()
+        )
+        (payload / "vision/semantic_launcher").symlink_to("cvat/semantic_launcher")
         worker = Path("vision/scripts/sam3_dense_semantic_i360_p.py")
         assert (payload / worker).read_bytes() == worker.read_bytes()
         assert f"COPY {worker} /app/semantic-worker/worker.py" in dockerfile.read_text()
@@ -98,9 +101,13 @@ def test_real_build_context_packages_shared_digest_owner(tmp_path, component):
                 sys.executable,
                 "-c",
                 "from pathlib import Path; from common.io.file_hashes import sha256_file; "
-                "from vision.semantic_launcher import candidates, media, postprocess; "
+                "from vision.cvat.semantic_launcher import candidates, media, postprocess; "
                 "assert candidates.sha256_file is media.sha256_file is sha256_file; "
                 "assert postprocess.import_review; "
+                "from vision.semantic_launcher import media as run_media; "
+                "from vision.semantic_launcher import postprocess as run_postprocess; "
+                "assert Path(run_media.__file__).samefile(media.__file__); "
+                "assert Path(run_postprocess.__file__).samefile(postprocess.__file__); "
                 "from common.s3.client import is_missing_object_error; "
                 "owner = Path(is_missing_object_error.__code__.co_filename); "
                 "assert owner.is_relative_to(Path.cwd()); "

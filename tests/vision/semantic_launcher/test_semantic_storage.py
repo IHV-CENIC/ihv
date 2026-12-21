@@ -6,10 +6,9 @@ import hashlib
 from io import BytesIO
 from pathlib import Path
 
-from botocore.exceptions import ClientError
 import pytest
-
-from vision.semantic_launcher import storage
+from botocore.exceptions import ClientError
+from vision.cvat.semantic_launcher import storage
 
 
 class _Bucket:

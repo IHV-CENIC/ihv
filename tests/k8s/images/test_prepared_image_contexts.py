@@ -5,14 +5,14 @@ from __future__ import annotations
 import hashlib
 import io
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tarfile
+from pathlib import Path
 
 import pytest
-
 from k8s.images.image_push_pipeline import IMAGES
+
 from tests.support.shell_script_test_support import write_executable
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -38,7 +38,7 @@ def test_native_builder_uploads_supplied_archive_without_staging(tmp_path, key):
         "map/k8s/Dockerfile.field-capture",
         "ingestion/deploy/dagster/k8s/Dockerfile.dagster",
         "map/k8s/Dockerfile.frontend",
-        "vision/k8s/Dockerfile.cvat-server",
+        "vision/cvat/k8s/Dockerfile.cvat-server",
         "requirements.txt",
         "requirements-dagster.txt",
         "map/frontend/package.json",

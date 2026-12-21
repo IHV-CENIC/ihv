@@ -12,7 +12,7 @@ from tests.support.http_response_support import FakeHTTPResponse
 def test_finished_run_is_not_restarted_after_job_ttl(monkeypatch, launcher):
     """Keep a completed review sealed after its Kubernetes Jobs expire."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     spec = {"streams": [0, 1]}
     controls = {"attempts": {"prepare": 1, "gpu": 1, "dirt": 1, "import": 1}}
@@ -38,7 +38,7 @@ def test_finished_run_is_not_restarted_after_job_ttl(monkeypatch, launcher):
 def test_run_listing_names_only_run_config_maps(monkeypatch, launcher):
     """The run list, the reconciler, and run reuse read only ``semantic-run-`` maps."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     selectors = []
 
@@ -59,7 +59,7 @@ def test_run_listing_names_only_run_config_maps(monkeypatch, launcher):
 def test_active_selection_resumes_across_launcher_revisions(monkeypatch, launcher):
     """Resume an active source selection across launcher revisions."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     spec = {"inspection_id": "inspection", "streams": [0, 1], "profile": "vineyard-11-v1"}
     cm = SimpleNamespace(
@@ -85,7 +85,7 @@ def test_active_selection_resumes_across_launcher_revisions(monkeypatch, launche
 def test_completed_latest_selection_reopens_after_launcher_upgrade(monkeypatch, launcher):
     """Permit a new revision after the latest matching selection completes."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     spec = {"inspection_id": "inspection", "streams": [0, 1], "profile": "vineyard-11-v1"}
     maps = [
@@ -119,7 +119,7 @@ def test_completed_latest_selection_reopens_after_launcher_upgrade(monkeypatch, 
 def test_older_active_selection_wins_over_newer_completed_revision(monkeypatch, launcher):
     """Prefer an older active selection to a newer completed revision."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     spec = {"inspection_id": "inspection", "streams": [0, 1], "profile": "vineyard-11-v1"}
     maps = [
@@ -153,7 +153,7 @@ def test_older_active_selection_wins_over_newer_completed_revision(monkeypatch, 
 def test_simultaneous_launch_uses_matching_config_maps(monkeypatch, launcher):
     """Reconcile matching ConfigMaps when another launcher wins creation."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     class RacingCore:
         def __init__(self):
@@ -181,7 +181,7 @@ def test_simultaneous_launch_uses_matching_config_maps(monkeypatch, launcher):
 def test_launch_rejects_existing_maps_with_other_data(monkeypatch, launcher):
     """A run ID that already holds another profile or specification cannot start."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     created = {}
 
@@ -210,7 +210,8 @@ def test_launch_pins_worker_without_storing_image_code(monkeypatch, launcher, tm
 
     A stray worker.py in the profile ConfigMap must not reach the run.
     """
-    from vision.semantic_launcher import app as launcher_app, jobs
+    from vision.cvat.semantic_launcher import app as launcher_app
+    from vision.cvat.semantic_launcher import jobs
 
     profile = tmp_path / "profile"
     profile.mkdir()
@@ -252,7 +253,7 @@ def test_launch_pins_worker_without_storing_image_code(monkeypatch, launcher, tm
 def test_completed_stage_survives_expired_job(monkeypatch, launcher):
     """Keep completed-stage evidence independent of an expired Job."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     controls = {"attempts": {"gpu": 1}, "completed": {"gpu": 1}}
     monkeypatch.setattr(
@@ -268,7 +269,7 @@ def test_completed_stage_survives_expired_job(monkeypatch, launcher):
 def test_failed_stage_stays_failed_after_job_ttl(monkeypatch, launcher):
     """Retain sealed failure evidence after its Job expires."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     controls = {
         "attempts": {"gpu": 1},
@@ -288,7 +289,7 @@ def test_failed_stage_stays_failed_after_job_ttl(monkeypatch, launcher):
 def test_expired_failed_stage_can_be_retried_from_cvat(monkeypatch, launcher):
     """Persist the explicit retry attempt for an expired failed stage."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
 
     controls = {
         "parallelism": 2,
@@ -315,7 +316,7 @@ def test_expired_failed_stage_can_be_retried_from_cvat(monkeypatch, launcher):
 
 def test_staff_without_active_owner_membership_cannot_open_launcher(monkeypatch, launcher):
     """Reject staff access without an active owner membership."""
-    from vision.semantic_launcher import app as launcher_app
+    from vision.cvat.semantic_launcher import app as launcher_app
 
     def urlopen(request, timeout):
         assert timeout == 8
@@ -336,7 +337,8 @@ def test_staff_without_active_owner_membership_cannot_open_launcher(monkeypatch,
 def test_invalid_saved_run_blocks_control_write(monkeypatch, missing, launcher):
     """Reject missing persisted run fields before any control write."""
     controller = launcher
-    from vision.semantic_launcher import kubernetes_runtime as kube
+    from vision.cvat.semantic_launcher import kubernetes_runtime as kube
+
     from kubernetes import client
 
     cm = client.V1ConfigMap(
@@ -366,7 +368,8 @@ def test_invalid_saved_run_blocks_control_write(monkeypatch, missing, launcher):
 @pytest.fixture
 def launch_case(monkeypatch, launcher, tmp_path):
     """Run the launch endpoint with one existing selection and record new runs."""
-    from vision.semantic_launcher import app as launcher_app, jobs
+    from vision.cvat.semantic_launcher import app as launcher_app
+    from vision.cvat.semantic_launcher import jobs
 
     profile = tmp_path / "profile"
     profile.mkdir()

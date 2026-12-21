@@ -7,23 +7,25 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from k8s.nodes.cluster_node_exclusions import MANIFEST, load_manifest
-from vision.scripts.cvat_import_worker_autoscaler import (
+from vision.cvat.scripts.cvat_import_worker_autoscaler import (
     desired_replicas,
-    main as run_import_autoscaler,
     replica_count_from_scale,
 )
+from vision.cvat.scripts.cvat_import_worker_autoscaler import (
+    main as run_import_autoscaler,
+)
+
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
-AUTOSCALER = "vision.scripts.cvat_import_worker_autoscaler"
+AUTOSCALER = "vision.cvat.scripts.cvat_import_worker_autoscaler"
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _import_worker_autoscaler() -> dict[tuple[str, str], dict[str, Any]]:
     """Load the queue-aware import autoscaler resources by kind and name."""
-    manifest = REPO_ROOT / "vision" / "k8s" / "cvat-import-worker-autoscaler.yaml"
+    manifest = REPO_ROOT / "vision" / "cvat" / "k8s" / "cvat-import-worker-autoscaler.yaml"
     return {
         (document["kind"], document["metadata"]["name"]): document
         for document in manifest_documents(manifest)
@@ -38,7 +40,7 @@ def test_cvat_import_autoscaler_is_queue_and_active_job_aware() -> None:
     pod_spec = pod_spec_of(cronjob)
     container = pod_spec["containers"][0]
     source = (
-        REPO_ROOT / "vision" / "scripts" / "cvat_import_worker_autoscaler.py"
+        REPO_ROOT / "vision" / "cvat" / "scripts" / "cvat_import_worker_autoscaler.py"
     ).read_text()
 
     assert role["rules"] == [

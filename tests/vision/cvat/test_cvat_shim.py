@@ -3,28 +3,27 @@
 from __future__ import annotations
 
 import base64
-from collections.abc import Mapping
-from concurrent.futures import ThreadPoolExecutor
 import io
 import logging
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Event
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-import pytest
 from pytest import MonkeyPatch
-
-from vision.cvat import cvat_shim
-from vision.cvat import cvat_shim_routes
 from vision.cvat.cvat_shim import (
     CvatInvocationBackend,
     CvatShimAppSettings,
     decode_cvat_image,
     model_output_array,
 )
-from vision.serverless_gateway.app import create_app as create_gateway_app
+from vision.cvat.serverless_gateway.app import create_app as create_gateway_app
+
+from vision.cvat import cvat_shim, cvat_shim_routes
 
 
 class RecordingBackend:
@@ -334,8 +333,8 @@ def test_model_specific_composition_keeps_each_public_title_and_function(
     monkeypatch.delenv("SAM3_SHIM_VERSION", raising=False)
     monkeypatch.setenv("YOLO26_SHIM_VERSION", "yolo26-build-7")
 
+    from vision.cvat.yolo26_shim.app import create_app as create_yolo26_app
     from vision.sam3_shim.app import create_app as create_sam3_app
-    from vision.yolo26_shim.app import create_app as create_yolo26_app
 
     sam3_backend = RecordingBackend({"shapes": []})
     yolo26_backend = RecordingBackend([])
@@ -439,7 +438,7 @@ def test_model_backends_import_canonical_request_and_output_normalizers() -> Non
 
     for source_path in (
         "vision/sam3_shim/backends.py",
-        "vision/yolo26_shim/backends.py",
+        "vision/cvat/yolo26_shim/backends.py",
     ):
         source = Path(source_path).read_text(encoding="utf-8")
         assert "def _decode_image" not in source

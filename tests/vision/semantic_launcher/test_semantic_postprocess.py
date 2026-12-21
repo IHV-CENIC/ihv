@@ -4,8 +4,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
-
-from vision.semantic_launcher import postprocess, review_tasks
+from vision.cvat.semantic_launcher import postprocess, review_tasks
 
 
 def test_existing_cvat_task_can_finish_async_import(monkeypatch):

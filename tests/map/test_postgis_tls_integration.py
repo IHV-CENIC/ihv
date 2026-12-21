@@ -54,7 +54,7 @@ def test_tls_checks_allow_a_slow_first_download_and_end_before_the_next_run():
     """
     monitors = [
         *manifest_documents(Path("map/k8s/postgis-tls-health.yaml")),
-        yaml.safe_load(Path("vision/k8s/cvat-postgres-tls-health.yaml").read_text()),
+        yaml.safe_load(Path("vision/cvat/k8s/cvat-postgres-tls-health.yaml").read_text()),
     ]
     assert len(monitors) == 2
     for monitor in monitors:

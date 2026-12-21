@@ -1,8 +1,7 @@
 """Protect source identities, stream selection and valid launcher paths."""
 
 import pytest
-
-from vision.semantic_launcher.contracts import (
+from vision.cvat.semantic_launcher.contracts import (
     inspection_id,
     output_prefix,
     run_id,

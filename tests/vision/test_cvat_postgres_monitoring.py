@@ -1,7 +1,8 @@
 """Replay healthy and failed CVAT replica metrics through the maintained alerts."""
 
-from pathlib import Path
 import subprocess
+from pathlib import Path
+
 import pytest
 import yaml
 
@@ -20,7 +21,9 @@ import yaml
 )
 def test_replica_alerts_detect_actual_failure_scenarios(tmp_path, scenario, alert):
     """Each replica fault fires only its own alert, and healthy metrics fire none."""
-    doc = yaml.safe_load(Path("vision/k8s/cvat-postgres-regional-alerts.yaml").read_text())
+    doc = yaml.safe_load(
+        Path("vision/cvat/k8s/cvat-postgres-regional-alerts.yaml").read_text()
+    )
     rule_file = tmp_path / "rules.yaml"
     rule_file.write_text(yaml.safe_dump({"groups": doc["spec"]["groups"]}))
     series = {}
@@ -94,7 +97,9 @@ def test_replica_alerts_detect_actual_failure_scenarios(tmp_path, scenario, aler
 
 def test_replica_alerts_have_selector_and_notification_scope_labels():
     """Rules carry labels required for cluster selection and IHV notification scope."""
-    doc = yaml.safe_load(Path("vision/k8s/cvat-postgres-regional-alerts.yaml").read_text())
+    doc = yaml.safe_load(
+        Path("vision/cvat/k8s/cvat-postgres-regional-alerts.yaml").read_text()
+    )
     assert doc["metadata"]["labels"]["prometheus"] == "k8s"
     assert doc["metadata"]["labels"]["role"] == "alert-rules"
     assert all(

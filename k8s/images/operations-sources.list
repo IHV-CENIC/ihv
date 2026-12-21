@@ -36,4 +36,4 @@ vision/cvat/database_scripts/redis-health/ping_readiness_local
 vision/cvat/database_scripts/redis-health/ping_readiness_local_and_master
 vision/cvat/database_scripts/redis-health/ping_readiness_master
 vision/cvat/database_scripts/redis-start/start-master
-vision/scripts/cvat_import_worker_autoscaler.py
+vision/cvat/scripts/cvat_import_worker_autoscaler.py

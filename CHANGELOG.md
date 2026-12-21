@@ -2,6 +2,11 @@
 
 ## 2026-12-21
 
+- Group CVAT and Label Studio files under their application directories. Move operator
+  procedures to the app guides. Update Python imports, image build inputs, and deployment
+  scripts for the new paths. See the [CVAT guide](vision/cvat/README.md) and
+  [Label Studio guide](vision/label-studio/README.md).
+
 - One module now writes and checks the receipt of each Splat training overlay.
   `ingestion/workflows/splat_training_overlay.py` replaces the two copies of `read_overlay` in
   `depth_prior` and `sky_losses`. The depth prepare step and the binding stage write their

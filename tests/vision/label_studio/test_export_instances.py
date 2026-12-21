@@ -10,7 +10,7 @@ import pytest
 from vision.label_studio import export_instances
 
 REPO = Path(__file__).resolve().parents[3]
-CONFIG = REPO / "vision/config/label-studio/leaf-cluster-instances.xml"
+CONFIG = REPO / "vision/label-studio/config/leaf-cluster-instances.xml"
 
 
 def _polygon(region: str, label: str, points: list[list[float]]) -> dict:

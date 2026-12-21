@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SPLAT_SCRIPTS = REPO_ROOT / "splat" / "scripts"
 MANIFEST_RENDERING = REPO_ROOT / "k8s" / "jobs" / "manifest_rendering.sh"
@@ -100,7 +99,7 @@ def test_shared_build_template_consumers_source_the_runtime_image_owner() -> Non
         "map/scripts/build_frontend_image_in_k8s.sh",
         "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
         "splat/images/build_images_in_k8s.sh",
-        "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
+        "vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh",
     ):
         source = REPO_ROOT.joinpath(relative_path).read_text(encoding="utf-8")
         assert "k8s_runtime_images.sh" in source

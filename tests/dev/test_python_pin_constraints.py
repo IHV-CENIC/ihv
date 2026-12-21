@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
-
 from k8s.images.native_image_catalog import load_native_image_catalog
+
 from tests.support.python_pin_support import CONSTRAINTS, REPO_ROOT, file_pins, image_packages
 
 # Each constraints file and the two images that install it. The first image of each pair is the
@@ -20,7 +20,7 @@ PAIRS = {
     ),
     "dev/install/constraints/yolo.txt": (
         "notebooks/images/Dockerfile.yolo-jupyterhub",
-        "vision/k8s/Dockerfile.cvat-yolo26-shim",
+        "vision/cvat/k8s/Dockerfile.cvat-yolo26-shim",
     ),
 }
 

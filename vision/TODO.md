@@ -12,6 +12,10 @@ done.
 
 ## Priority Tasks
 
+- [x] Group annotation app code and operations guides by owner. See the
+      [CVAT guide](cvat/README.md), [Label Studio guide](label-studio/README.md), and
+      [move record](../tmp/tasks/vision/app-directory-layout/README.md).
+
 - [WAIT] Train public-only models from the downloaded labeled datasets, then evaluate on IHV
   data before IHV fine-tuning. See
   [public transfer trials](TRIALS.md#public-only-transfer-trials-november-18-2026). Wait: the
@@ -188,11 +192,12 @@ done.
       December 7. [Evidence](../tmp/tasks/yolo/semantic-worker-sam3-1207/README.md)
 
 - [WAIT] Remove the `setuptools==81.0.0` pin from the semantic GPU worker in
-  `vision/semantic_launcher/jobs.py` when the SAM3 runtime no longer imports `pkg_resources`.
-  Build the runtime archive from that commit, and repeat the one-segment comparison before the
-  move. [Finding](../tmp/tasks/yolo/semantic-worker-sam3-1207/README.md#finding) Wait: an
-  upstream SAM3 commit without the import. At 03:15 UTC on December 9, `main` at `931158ed`
-  still imports it in `sam3/model_builder.py`. At 19:58 UTC on December 10, `main` is still
+  `vision/cvat/semantic_launcher/jobs.py` when the SAM3 runtime no longer imports
+  `pkg_resources`. Build the runtime archive from that commit, and repeat the one-segment
+  comparison before the move.
+  [Finding](../tmp/tasks/yolo/semantic-worker-sam3-1207/README.md#finding) Wait: an upstream
+  SAM3 commit without the import. At 03:15 UTC on December 9, `main` at `931158ed` still
+  imports it in `sam3/model_builder.py`. At 19:58 UTC on December 10, `main` is still
   `931158ed`. At 03:22 UTC on December 13, `main` at `e5c4f025` still imports it.
 
 - [/] Deploy [Label Studio Community](https://labelstud.io/) on Nautilus for the YOLO
@@ -217,7 +222,7 @@ done.
   - [x] Configure image classification and leaf/grape instance segmentation. Connect SAM3
         through a Label Studio ML backend with text, click, and box prompts. Document model
         startup, shutdown, and GPU resource use. Project 1 uses
-        `vision/config/label-studio/leaf-cluster-instances.xml`, and project 2
+        `vision/label-studio/config/leaf-cluster-instances.xml`, and project 2
         `IHV leaf-crop classification` uses `leaf-crop-classification.xml` and has no tasks
         yet. The SAM3 shim serves the backend. On December 20 Label Studio connected it, and
         one live click returned a `leaf` polygon of 75 points. Box and text prompts pass the
@@ -229,10 +234,10 @@ done.
     annotations. Try one live box prompt and one live text prompt. Tasks 2 to 13 hold 12 images
     of three seed flights. Live clicks and boxes answered 12 of 12. Each answer now gets its
     own region IDs, and an API edit moved a vertex and deleted a region. The built-in COCO and
-    YOLO exports lose the labels, so `vision/label_studio/export_instances.py` converts the
-    JSON export. Ultralytics 8.4.229 loaded its YOLO labels and converted its COCO file to the
-    same labels. Click polygons cover canopy patches, not one leaf, and the smallest cluster
-    gives 1 mask pixel at 640 px.
+    YOLO exports lose the labels, so `vision/label-studio/tools/export_instances.py` converts
+    the JSON export. Ultralytics 8.4.229 loaded its YOLO labels and converted its COCO file to
+    the same labels. Click polygons cover canopy patches, not one leaf, and the smallest
+    cluster gives 1 mask pixel at 640 px.
     [Annotation pilot](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#annotation-pilot)
     - [x] Rerun the live text prompts on image `af07d249`. Text prompts answered 1 of 12 on the
           old image, because the concept post-processing ran out of GPU memory. On December 21
@@ -242,17 +247,17 @@ done.
     - [WAIT] Check in the editor that two smart clicks on one image give two polygons and that
       a vertex drags. Wait: our check in the browser, with the shim started.
     - [/] Annotate and train leaf and grape cluster instances on 1,024 px tiles, our decision
-      of December 20. `vision/label_studio/tiles.py` cuts 35 tiles with 256 px overlap from an
-      M3M frame. Gateway bucket `tiles` shows them, and the shim reads their CephFS copy after
-      the nightly sync. On December 21 project 3 got one tile per pilot frame. On tiles, text
-      prompts gave 1,325 `leaf` polygons with a median of 580 px, and 84% are under 1,500 px,
-      the size of one leaf. On whole frames the median was 100,498 px. Clicks still return
-      canopy patches, and six dense tiles reached 184 to 187 of the 200 SAM3 queries. Most of
-      those polygons score under 0.3 but still outline real leaves, and many leaves get none.
-      Project 4 holds 72 sub-tiles of 512 px from the eight leafy tiles. A watch script sends
-      them the text prompt after the nightly sync of December 22. Next: annotate a seed set of
-      tiles in project 3, and compare the 512 px answers with the 1,024 px answers.
-      [Vision README](README.md#leaf-and-cluster-tiles),
+      of December 20. `vision/label-studio/tools/tiles.py` cuts 35 tiles with 256 px overlap
+      from an M3M frame. Gateway bucket `tiles` shows them, and the shim reads their CephFS
+      copy after the nightly sync. On December 21 project 3 got one tile per pilot frame. On
+      tiles, text prompts gave 1,325 `leaf` polygons with a median of 580 px, and 84% are under
+      1,500 px, the size of one leaf. On whole frames the median was 100,498 px. Clicks still
+      return canopy patches, and six dense tiles reached 184 to 187 of the 200 SAM3 queries.
+      Most of those polygons score under 0.3 but still outline real leaves, and many leaves get
+      none. Project 4 holds 72 sub-tiles of 512 px from the eight leafy tiles. A watch script
+      sends them the text prompt after the nightly sync of December 22. Next: annotate a seed
+      set of tiles in project 3, and compare the 512 px answers with the 1,024 px answers.
+      [Label Studio guide](label-studio/README.md#leaf-and-cluster-tiles),
       [sub-tile test](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#512-px-sub-tile-test)
       - [x] Cut the tiles in a repo stage that imports `vision.label_studio.tiles` from an
             image. The Dagster image runs it as `python -m vision.label_studio.cut_tiles`. Its

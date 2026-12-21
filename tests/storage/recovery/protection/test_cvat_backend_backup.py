@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import io
-from pathlib import Path
 import subprocess
 import tarfile
-from typing import Any
 import urllib.error
 import urllib.request
+from pathlib import Path
+from typing import Any
 
-from botocore.exceptions import ClientError
 import pytest
 import yaml
+from botocore.exceptions import ClientError
 
 from storage.recovery.protection import cvat_backend_backup as backup
 from storage.recovery.protection import cvat_backend_publication as publication
@@ -321,7 +321,9 @@ def test_cronjobs_pin_read_only_source_and_bounded_nonprivileged_execution() -> 
 def test_cronjobs_save_failure_logs_without_sending_messages() -> None:
     """Each regional backup saves its failed command log to S3 and sends no alert."""
     docs = manifest_documents(Path("storage/k8s/cvat-backend-backup.yaml"))
-    reference = yaml.safe_load(Path("vision/k8s/cvat-postgres-tls-health.yaml").read_text())
+    reference = yaml.safe_load(
+        Path("vision/cvat/k8s/cvat-postgres-tls-health.yaml").read_text()
+    )
     runtime = pod_spec_of(reference)["initContainers"][0]
     for doc in docs:
         pod = pod_spec_of(doc)

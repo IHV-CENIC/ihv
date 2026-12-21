@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import yaml
-
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_server_nginx_liveness_does_not_call_the_application(tmp_path: Path) -> None:
     """Keep nginx live during application failures and keep readiness end to end."""
-    script = (REPO_ROOT / "vision" / "scripts" / "deploy_cvat.sh").read_text()
+    script = (REPO_ROOT / "vision" / "cvat" / "scripts" / "deploy_cvat.sh").read_text()
     patch_header = (
         'python3 - "${CHART_WORKDIR}/cvat/templates/cvat_backend/server/deployment.yml"'
         " <<'PY'\n"
@@ -60,7 +59,7 @@ def test_server_nginx_liveness_does_not_call_the_application(tmp_path: Path) -> 
 
 def test_cvat_check_uses_a_single_pod_for_optional_sam3_smoke_checks() -> None:
     """Avoid execing into the short-lived smoke Pod before it has started."""
-    script = (REPO_ROOT / "vision" / "scripts" / "check_cvat.sh").read_text()
+    script = (REPO_ROOT / "vision" / "cvat" / "scripts" / "check_cvat.sh").read_text()
 
     assert 'SAM3_SHIM_REQUIRED="${SAM3_SHIM_REQUIRED:-0}"' in script
     assert "expected parked cvat-sam3-shim to have zero replicas" in script
@@ -75,7 +74,7 @@ def test_cvat_image_build_waits_until_the_build_job_deadline() -> None:
     On December 7 the SAM3 image was still publishing when a 60-minute wait ended. The wait
     script returns early when the Job fails, so a long wait delays only a hung Job.
     """
-    script = (REPO_ROOT / "vision/scripts/build_cvat_runtime_image_in_k8s.sh").read_text()
+    script = (REPO_ROOT / "vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh").read_text()
     defaults = (REPO_ROOT / "k8s/images/k8s_image_build_resources.sh").read_text()
 
     assert ': "${IMAGE_BUILD_DEADLINE_SECONDS:=14400}"' in defaults
@@ -84,9 +83,11 @@ def test_cvat_image_build_waits_until_the_build_job_deadline() -> None:
 
 def test_cvat_operator_cli_reads_its_token_only_from_the_namespace_secret() -> None:
     """Keep the reproducible CLI authenticated without committing credentials."""
-    script = (REPO_ROOT / "vision" / "scripts" / "cvat_cli.sh").read_text()
-    configure_script = (REPO_ROOT / "vision" / "scripts" / "configure_cvat_cli.sh").read_text()
-    readme = (REPO_ROOT / "vision" / "README.md").read_text()
+    script = (REPO_ROOT / "vision" / "cvat" / "scripts" / "cvat_cli.sh").read_text()
+    configure_script = (
+        REPO_ROOT / "vision" / "cvat" / "scripts" / "configure_cvat_cli.sh"
+    ).read_text()
+    readme = (REPO_ROOT / "vision" / "cvat" / "README.md").read_text()
 
     assert 'SECRET_NAME="${CVAT_CLI_SECRET:-cvat-cli-access}"' in script
     assert (
@@ -100,6 +101,6 @@ def test_cvat_operator_cli_reads_its_token_only_from_the_namespace_secret() -> N
     assert "tail -n 1" in configure_script
     assert "^[A-Za-z0-9]{8}\\.[A-Za-z0-9]{32}$" in configure_script
     assert "# Side effects: Revokes the previous dedicated access token" in configure_script
-    assert "vision/scripts/cvat_cli.sh task ls" in readme
+    assert "vision/cvat/scripts/cvat_cli.sh task ls" in readme
     assert "## CVAT Operator CLI" in readme
     assert "CVAT imports the image data asynchronously" in readme

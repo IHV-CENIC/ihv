@@ -5,7 +5,6 @@ from __future__ import annotations
 from importlib.util import find_spec
 from pathlib import Path
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OPERATOR_MODULES_WITH_RETIRED_BOOTSTRAP = (
     "k8s.dev.audit_cluster",
@@ -33,7 +32,7 @@ ARCHIVE_BUILD_SCRIPTS = (
     "ingestion/deploy/dagster/build_dagster_image_in_k8s.sh",
     *BUILD_DIGEST_SCRIPTS,
     "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
-    "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
+    "vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh",
 )
 
 

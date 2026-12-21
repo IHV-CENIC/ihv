@@ -30,6 +30,7 @@ extend-exclude = [
   "sensors/influxdb/influxdb-oss-v2-api.yml",
   "tests/fixtures/operational_evidence/teros22/sdi12-codec-20261112.js",
   "vision/cvat/database_scripts/**",
+  "vision/label_studio",
   "vision/trials/**",
   "storage/scripts/regional_reports/copy_regional_s3_reports.sh",
   "k8s/archive/configmaps/*/*/**",

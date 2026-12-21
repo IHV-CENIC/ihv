@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 import boto3
-
-from vision.scripts.import_sam3_i360_p_review_masks import secret_data
+from vision.cvat.scripts.import_sam3_i360_p_review_masks import secret_data
 from vision.scripts.sam3_marker_validation import has_matching_data_object
-
 
 BUCKET = "ihv-cenic"
 PREFIX = "_cvat/semantic/i360-p-20260724-161356-001"

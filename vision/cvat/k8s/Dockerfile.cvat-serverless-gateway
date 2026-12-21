@@ -1,0 +1,15 @@
+FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+
+ENV PYTHONUNBUFFERED=1
+WORKDIR /app
+
+COPY vision/cvat/serverless_gateway/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt && \
+    pip check
+
+COPY vision/cvat/serverless_gateway /app/vision/cvat/serverless_gateway
+COPY vision/cvat/cvat_shim_routes.py /app/vision/cvat/cvat_shim_routes.py
+RUN touch /app/vision/__init__.py
+
+EXPOSE 8080
+CMD ["uvicorn", "vision.cvat.serverless_gateway.app:app", "--host", "0.0.0.0", "--port", "8080"]

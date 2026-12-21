@@ -1,0 +1,32 @@
+FROM quay.io/jupyter/pytorch-notebook:cuda13-2026-12-07@sha256:29a3153db6aecbf3576f72cc233a1a8bc49895c9d2d4049d06b7907598c5175b
+
+# Build as root, like the notebook image. At run time start.sh drops to jovyan.
+USER root
+ENV PYTHONUNBUFFERED=1
+WORKDIR /app
+
+# OpenCV loads these system libraries on import.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && \
+    rm -rf /var/lib/apt/lists/*
+
+# The notebook image that trains the models uses the same base. requirements.txt lists the
+# packages that the shim adds to it. Both images take ultralytics and OpenCV from one
+# constraints file.
+COPY vision/cvat/yolo26_shim/requirements.txt /tmp/requirements.txt
+COPY dev/install/constraints/yolo.txt /tmp/constraints.txt
+RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt -c /tmp/constraints.txt && \
+    pip check && \
+    python -c "import cv2, fastapi, uvicorn, ultralytics; from ultralytics import YOLO"
+
+COPY common/config/__init__.py /app/common/config/__init__.py
+COPY common/io/file_hashes.py /app/common/io/file_hashes.py
+COPY vision/cvat/cvat_shim.py /app/vision/cvat/cvat_shim.py
+COPY vision/cvat/cvat_shim_routes.py /app/vision/cvat/cvat_shim_routes.py
+COPY vision/cvat/vineyard_labels.py /app/vision/cvat/vineyard_labels.py
+COPY vision/cvat/yolo26_model_record.py /app/vision/cvat/yolo26_model_record.py
+COPY vision/cvat/yolo26_shim /app/vision/cvat/yolo26_shim
+RUN touch /app/vision/__init__.py
+
+EXPOSE 8080
+CMD ["uvicorn", "vision.cvat.yolo26_shim.app:app", "--host", "0.0.0.0", "--port", "8080"]

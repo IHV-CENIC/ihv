@@ -1,0 +1,22 @@
+FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY vision/cvat/semantic_launcher/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt && \
+    pip check
+WORKDIR /app
+COPY common/config/__init__.py /app/common/config/__init__.py
+COPY common/io/file_hashes.py /app/common/io/file_hashes.py
+COPY common/s3/__init__.py /app/common/s3/__init__.py
+COPY common/s3/client.py /app/common/s3/client.py
+COPY k8s/nodes/cluster_node_exclusions.py /app/k8s/nodes/cluster_node_exclusions.py
+COPY vision/cvat/vineyard_labels.py /app/vision/cvat/vineyard_labels.py
+COPY vision/cvat/yolo26_model_record.py /app/vision/cvat/yolo26_model_record.py
+COPY vision/cvat/semantic_launcher /app/vision/cvat/semantic_launcher
+# Run-pinned CPU jobs invoke the module path present in earlier launcher images.
+RUN ln -s cvat/semantic_launcher /app/vision/semantic_launcher
+COPY vision/scripts/sam3_dense_semantic_i360_p.py /app/semantic-worker/worker.py
+EXPOSE 8080
+CMD ["uvicorn", "vision.cvat.semantic_launcher.app:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]

@@ -2,21 +2,20 @@
 
 import io
 import json
-from pathlib import Path
 import xml.etree.ElementTree as ET
 import zipfile
+from pathlib import Path
 
 import numpy as np
-from PIL import Image
 import pytest
-
-from vision.scripts.cvat_image_export import (
+from PIL import Image
+from vision.cvat.scripts.cvat_image_export import (
     TrialFormat,
     convert_trial_export,
     decode_mask,
     load_label_profile,
 )
-from vision.scripts.cvat_semantic_export_to_yolo import SEMANTIC_TRIAL, main, semantic_map
+from vision.cvat.scripts.cvat_semantic_export_to_yolo import SEMANTIC_TRIAL, main, semantic_map
 from vision.cvat.vineyard_labels import SEMANTIC_LABELS
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -59,7 +58,7 @@ def _write_export(path: Path, labels: tuple[str, ...], mask_label: str) -> None:
 
 def test_export_uses_the_selected_label_profile(tmp_path: Path) -> None:
     """Convert a four-class seed export when its versioned profile is selected."""
-    profile = REPO_ROOT / "vision/config/vineyard-semantic.cvat-labels.json"
+    profile = REPO_ROOT / "vision/cvat/config/vineyard-semantic.cvat-labels.json"
     labels = load_label_profile(profile)
     assert labels == ("canopy", "ground_soil", "sky_road", "trellis_row")
     export = tmp_path / "task41.zip"

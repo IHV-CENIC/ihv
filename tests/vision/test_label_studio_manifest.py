@@ -8,7 +8,7 @@ from tests.support.k8s_manifest_support import (
     pod_spec_of,
 )
 
-MANIFEST = "vision/k8s/label-studio.yaml"
+MANIFEST = "vision/label-studio/k8s/label-studio.yaml"
 SAM3_MANIFEST = "vision/k8s/cvat-sam3-shim.yaml"
 # validate_ip() in label_studio/core/utils/io.py of Label Studio 1.23.2. Check it again at
 # each upgrade, because USE_DEFAULT_BANNED_SUBNETS=false drops the app's own list.

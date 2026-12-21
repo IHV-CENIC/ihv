@@ -144,8 +144,8 @@ def _assert_copy_sources_staged(
     [
         (
             "cvat-postgres",
-            "vision/k8s/Dockerfile.postgres-replica",
-            "vision/k8s/Dockerfile.postgres-replica",
+            "vision/cvat/k8s/Dockerfile.postgres-replica",
+            "vision/cvat/k8s/Dockerfile.postgres-replica",
         ),
         (
             "postgres-tls",
@@ -436,7 +436,7 @@ def test_cvat_context_stages_every_copy_source(tmp_path, entry):
     """
     archive, _ = _export_context(
         tmp_path,
-        "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
+        "vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh",
         CVAT_COMPONENT=entry.component,
     )
     with tarfile.open(archive) as bundle:

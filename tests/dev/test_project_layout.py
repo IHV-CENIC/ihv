@@ -20,18 +20,23 @@ PROJECTS = {
 
 
 def test_project_roots_contain_only_documents_and_subfolders() -> None:
-    """Code, configuration and assets must have a named owner folder."""
+    """Keep files in owner folders and allow aliases to folders in the same project."""
     paths = (
         subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"])
         .decode()
         .split("\0")
     )
     misplaced = [
-        name
-        for name in paths
-        if len(Path(name).parts) == 2
-        and Path(name).parts[0] in PROJECTS
-        and Path(name).suffix.lower() not in {".md", ".rst", ".txt"}
+        path.as_posix()
+        for path in map(Path, paths)
+        if len(path.parts) == 2
+        and path.parts[0] in PROJECTS
+        and path.suffix.lower() not in {".md", ".rst", ".txt"}
+        and not (
+            (ROOT / path).is_symlink()
+            and (ROOT / path).is_dir()
+            and (ROOT / path).resolve().is_relative_to(ROOT / path.parts[0])
+        )
     ]
     assert not misplaced, misplaced
 

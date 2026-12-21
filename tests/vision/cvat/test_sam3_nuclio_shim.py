@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 
 import pytest
+from vision.cvat.yolo26_shim import backends as yolo26_backends
+from vision.cvat.yolo26_shim import cvat as yolo26_cvat
 
 from tests.support.image_pin_support import assert_pinned, from_images
 from tests.support.python_pin_support import (
@@ -15,8 +17,6 @@ from tests.support.python_pin_support import (
 )
 from vision.sam3_shim import backends as sam3_backends
 from vision.sam3_shim import cvat
-from vision.yolo26_shim import backends as yolo26_backends
-from vision.yolo26_shim import cvat as yolo26_cvat
 
 
 def test_function_document_matches_cvat_lambda_metadata_contract() -> None:
@@ -115,11 +115,11 @@ def test_direct_shims_share_protocol_and_http_owners_in_both_image_contexts() ->
     shim = Path("vision/cvat/cvat_shim.py").read_text(encoding="utf-8")
     routes = Path("vision/cvat/cvat_shim_routes.py").read_text(encoding="utf-8")
     sam3_app = Path("vision/sam3_shim/app.py").read_text(encoding="utf-8")
-    yolo26_app = Path("vision/yolo26_shim/app.py").read_text(encoding="utf-8")
+    yolo26_app = Path("vision/cvat/yolo26_shim/app.py").read_text(encoding="utf-8")
     sam3_dockerfile = Path("vision/k8s/Dockerfile.sam3-shim").read_text(encoding="utf-8")
     sam3_packages = image_packages("vision/k8s/Dockerfile.sam3-shim")
     sam3_installs = pip_requirements("vision/k8s/Dockerfile.sam3-shim")
-    yolo26_dockerfile = Path("vision/k8s/Dockerfile.cvat-yolo26-shim").read_text(
+    yolo26_dockerfile = Path("vision/cvat/k8s/Dockerfile.cvat-yolo26-shim").read_text(
         encoding="utf-8"
     )
 

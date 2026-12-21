@@ -1,1 +1,1 @@
-"""Tests for ``vision/cvat_server/``."""
+"""Tests for ``vision/cvat/server/``."""

@@ -1,8 +1,10 @@
 """Prevent ordinary CVAT upgrades from dropping TLS or reviving a retired writer."""
 
 import copy
+
 import pytest
 from vision.cvat.cvat_postgres_deployment import deployment_mode
+
 from tests.support.k8s_manifest_support import pod_spec_of
 
 
@@ -133,9 +135,9 @@ def test_deployment_script_stops_before_secret_or_helm_writes(tmp_path, index):
     """Stop the deploy script on a deleting input before any Secret or Helm write."""
     import json
     import os
-    from pathlib import Path
     import subprocess
     import sys
+    from pathlib import Path
 
     root = Path(__file__).resolve().parents[3]
     objects = resources()
@@ -170,7 +172,7 @@ def test_deployment_script_stops_before_secret_or_helm_writes(tmp_path, index):
         "RELEASE": "cvat",
     }
     result = subprocess.run(
-        ["bash", str(root / "vision/scripts/deploy_cvat.sh")],
+        ["bash", str(root / "vision/cvat/scripts/deploy_cvat.sh")],
         env=environment,
         capture_output=True,
         text=True,

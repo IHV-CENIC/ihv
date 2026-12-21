@@ -1,20 +1,19 @@
 """Exercise resumed review imports with real packed arrays and CVAT mask codecs."""
 
-from io import BytesIO
 import hashlib
 import json
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 
-from botocore.exceptions import ClientError
-from cvat_sdk.masks import decode_mask, encode_mask
 import numpy as np
 import pytest
 import zstandard as zstd
-
-from vision.semantic_launcher import candidates, postprocess, review_tasks
+from botocore.exceptions import ClientError
+from cvat_sdk.masks import decode_mask, encode_mask
+from vision.cvat.semantic_launcher import candidates, postprocess, review_tasks
+from vision.cvat.semantic_launcher.contracts import GPU_LABELS, output_prefix
 from vision.cvat.vineyard_labels import SEMANTIC_LABELS
-from vision.semantic_launcher.contracts import GPU_LABELS, output_prefix
 
 
 @pytest.mark.parametrize("corrupt_existing", [False, True])

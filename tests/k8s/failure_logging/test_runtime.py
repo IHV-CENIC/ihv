@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import io
 import os
-from pathlib import Path
 import subprocess
 import sys
 import zipfile
+from pathlib import Path
 
 from k8s.failure_logging.failure_logging_runtime import build_runtime_archive
+
 from tests.support.failure_log_s3_test_support import recording_s3_puts
 from tests.support.image_pin_support import OUR_REGISTRY, assert_pinned
 from tests.support.k8s_manifest_support import manifest_resource, pod_spec_of
@@ -54,8 +55,11 @@ def test_all_direct_monitoring_owners_use_bounded_command_only_capture():
 
     root = Path(__file__).resolve().parents[3]
     targets = {
-        "vision/k8s/cvat-import-worker-autoscaler.yaml": ["python3", "/opt/ihv/autoscaler.py"],
-        "vision/k8s/cvat-postgres-tls-health.yaml": [
+        "vision/cvat/k8s/cvat-import-worker-autoscaler.yaml": [
+            "python3",
+            "/opt/ihv/autoscaler.py",
+        ],
+        "vision/cvat/k8s/cvat-postgres-tls-health.yaml": [
             "python",
             "-m",
             "map.postgres.postgres_tls_probe",

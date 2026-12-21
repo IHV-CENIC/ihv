@@ -45,7 +45,7 @@ class PreparedImage:
 _NATIVE_IMAGES = load_native_image_catalog()
 _NATIVE_BUILDERS = {
     "runtime": ("k8s/images/build_runtime_image_in_k8s.sh", "FIELD_CAPTURE_COMPONENT"),
-    "cvat": ("vision/scripts/build_cvat_runtime_image_in_k8s.sh", "CVAT_COMPONENT"),
+    "cvat": ("vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh", "CVAT_COMPONENT"),
 }
 _COLMAP_BUILDER = "splat/images/build_images_in_k8s.sh"
 _COLMAP_CASPAR_BASE = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner@sha256:472bfc27e343105da8d3aa8fa9a527464c1e23c15e19aff34aca7e431761249c"  # noqa: E501

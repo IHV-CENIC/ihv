@@ -24,7 +24,7 @@ def _resources() -> dict[tuple[str, str], dict[str, Any]]:
 
 def _cvat_values() -> dict[str, Any]:
     """Load the CVAT Helm overrides that target the SAM3 shim."""
-    values = REPO_ROOT / "vision" / "k8s" / "cvat-values.yaml"
+    values = REPO_ROOT / "vision" / "cvat" / "k8s" / "cvat-values.yaml"
     return yaml.safe_load(values.read_text())
 
 
@@ -37,19 +37,19 @@ def test_server_probes_allow_a_healthy_backend_to_answer() -> None:
 
 def _cvat_sitecustomize() -> str:
     """Load the image-owned startup extension for I360 MP4 containers."""
-    source = REPO_ROOT / "vision" / "cvat_server" / "sitecustomize.py"
+    source = REPO_ROOT / "vision" / "cvat" / "server" / "sitecustomize.py"
     return source.read_text()
 
 
 def _cvat_server_dockerfile() -> str:
     """Load the custom CVAT server image recipe."""
-    dockerfile = REPO_ROOT / "vision" / "k8s" / "Dockerfile.cvat-server"
+    dockerfile = REPO_ROOT / "vision" / "cvat" / "k8s" / "Dockerfile.cvat-server"
     return dockerfile.read_text()
 
 
 def _import_worker_liveness_patch() -> dict[str, Any]:
     """Load the post-Helm import-worker health-check override."""
-    manifest = REPO_ROOT / "vision" / "k8s" / "cvat-import-worker-liveness-patch.yaml"
+    manifest = REPO_ROOT / "vision" / "cvat" / "k8s" / "cvat-import-worker-liveness-patch.yaml"
     return yaml.safe_load(manifest.read_text())
 
 
@@ -126,7 +126,7 @@ def test_cvat_limits_idle_workers_and_keeps_i360_imports_alive() -> None:
         "limits": {"cpu": "4", "memory": "24Gi", "nvidia.com/gpu": "1"},
     }
 
-    deploy_script = (REPO_ROOT / "vision" / "scripts" / "deploy_cvat.sh").read_text()
+    deploy_script = (REPO_ROOT / "vision" / "cvat" / "scripts" / "deploy_cvat.sh").read_text()
     assert '"              cpu: 1m\\n",' in deploy_script
     assert '"              memory: 5Mi\\n",' in deploy_script
     assert '"              cpu: 200m\\n",' in deploy_script
@@ -162,7 +162,7 @@ def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None
     assert "_CvatDataMetaPatchFinder" not in sitecustomize
     dockerfile = _cvat_server_dockerfile()
     assert (
-        "COPY vision/cvat_server/sitecustomize.py /opt/ihv-cvat/sitecustomize.py" in dockerfile
+        "COPY vision/cvat/server/sitecustomize.py /opt/ihv-cvat/sitecustomize.py" in dockerfile
     )
     assert "ENV PYTHONPATH=/opt/ihv-cvat:/home/django" in dockerfile
     assert_pinned(backend["image"], OUR_REGISTRY + "cvat-server-ihv")
@@ -184,7 +184,7 @@ def test_cvat_bakes_insv_support_and_mounts_only_ihv_sources_read_only() -> None
         "/home/django/keys",
         "/home/django/logs",
     ]
-    deploy_script = (REPO_ROOT / "vision" / "scripts" / "deploy_cvat.sh").read_text()
+    deploy_script = (REPO_ROOT / "vision" / "cvat" / "scripts" / "deploy_cvat.sh").read_text()
     assert 'apply -f "${YOLO_DIR}/k8s/cvat-insv-mime.yaml"' not in deploy_script
     assert "delete configmap cvat-insv-mime --ignore-not-found" in deploy_script
     assert "--server-side=true --force-conflicts" in deploy_script

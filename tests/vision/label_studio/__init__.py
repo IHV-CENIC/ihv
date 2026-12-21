@@ -1,1 +1,1 @@
-"""Tests for ``vision/label_studio/``."""
+"""Tests for ``vision/label-studio/tools/``."""

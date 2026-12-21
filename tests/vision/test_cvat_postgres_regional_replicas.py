@@ -7,7 +7,7 @@ from tests.support.k8s_manifest_support import manifest_documents
 
 
 def documents(name):
-    return manifest_documents(Path("vision/k8s/" + name))
+    return manifest_documents(Path("vision/cvat/k8s") / name)
 
 
 def test_regions_keep_source_as_only_writer_with_independent_storage():

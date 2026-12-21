@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import pytest
 
 from tests.support.shell_script_test_support import write_executable
-
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 COMMON_SH = REPO_ROOT / "k8s/images/k8s_image_build_common.sh"
@@ -19,7 +18,7 @@ BUILDERS = (
     "map/scripts/build_frontend_image_in_k8s.sh",
     "map/scripts/build_i360_media_sdk_image_in_k8s.sh",
     "k8s/images/build_support_image_in_k8s.sh",
-    "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
+    "vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh",
 )
 DIGEST = "sha256:" + "a" * 64
 

@@ -953,7 +953,7 @@ source-selection findings, not proof that the replacement task was created or it
 reviewed.
 
 For new sets, pass explicit task names, repeated `--flight` options, sampling limits, and the
-storage ID. See [M3M seed creation](README.md#create-an-m3m-image-seed-task).
+storage ID. See [M3M seed creation](cvat/README.md#create-an-m3m-image-seed-task).
 
 ## I360 import and proxy trials
 
@@ -1003,11 +1003,11 @@ The planned output keys, relative to the CVAT output storage, were:
 - `proxies/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006_stream0_2880_h265_lossless.mp4`
 - `proxies/IHV/SORTED/BLOCKS/Cc/2026-07-17/i360/20260717_164253_006/VID_20260717_164253_00_006_stream1_2880_h265_lossless.mp4`
 
-[k8s/cvat-i360-transcode-benchmark.yaml](k8s/cvat-i360-transcode-benchmark.yaml) defined a
-three-second encode check per stream. Each worker downloaded the full 42 GB source before
-encoding and removed its staged copy on exit. Two concurrent workers therefore needed two full
-source downloads. These manifests preserve the plan, not a recorded completion result. New
-dense candidate runs use the launcher's source-dependent preparation.
+[cvat/k8s/cvat-i360-transcode-benchmark.yaml](cvat/k8s/cvat-i360-transcode-benchmark.yaml)
+defined a three-second encode check per stream. Each worker downloaded the full 42 GB source
+before encoding and removed its staged copy on exit. Two concurrent workers therefore needed
+two full source downloads. These manifests preserve the plan, not a recorded completion result.
+New dense candidate runs use the launcher's source-dependent preparation.
 
 ## July 24 P dense SAM3 trials
 
@@ -1057,8 +1057,8 @@ The retained manifests are
 `segment0-stream{0,1}.yaml` files. The fixed-source verifier is
 [scripts/verify_sam3_i360_p_dense.py](scripts/verify_sam3_i360_p_dense.py). Its `--partial`
 option reports an incomplete run. The review importer is
-[scripts/import_sam3_i360_p_review_masks.py](scripts/import_sam3_i360_p_review_masks.py). Its
-task and stream arguments select destinations within this specific trial's S3 layout.
+[cvat/scripts/import_sam3_i360_p_review_masks.py](cvat/scripts/import_sam3_i360_p_review_masks.py).
+Its task and stream arguments select destinations within this specific trial's S3 layout.
 
 The retained manifests of both passes mount their scripts from `sam3-semantic-i360-p-*`
 ConfigMaps. Those ConfigMaps were removed on December 9, because ConfigMaps carry only
@@ -1151,7 +1151,7 @@ model record identified the checkpoint as `technical_trial_only`.
 archive, publication prefix, training settings, and run identity. They are capture-specific
 trial assets. The reusable export converter accepts separate ZIP paths and an empty output
 directory through command-line arguments. See
-[training-data preparation](README.md#prepare-reviewed-training-data).
+[training-data preparation](cvat/README.md#prepare-reviewed-training-data).
 
 ### Native CVAT integration result
 
@@ -1324,6 +1324,6 @@ The unchanged active-SAM3 health check passed. Earlier scheduler events were una
 the exact resource or placement blocker remained unknown. GPU exhaustion was not proved. The
 documented 15-minute rollout wait had been shorter than the scheduling delay.
 
-See [startup troubleshooting](README.md#troubleshoot-sam3-startup) to capture events during
-another delay. The detailed local investigation is
+See [startup troubleshooting](cvat/README.md#troubleshoot-sam3-startup) to capture events
+during another delay. The detailed local investigation is
 [SAM3 Pending record](../tmp/tasks/yolo/sam3-pending-2026-10-30/README.md).

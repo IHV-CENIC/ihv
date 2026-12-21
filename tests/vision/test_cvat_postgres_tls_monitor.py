@@ -1,6 +1,7 @@
 """Guard certificate monitoring without coupling it to CVAT database availability."""
 
 from pathlib import Path
+
 import yaml
 
 from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
@@ -8,7 +9,7 @@ from tests.support.k8s_manifest_support import manifest_documents, pod_spec_of
 
 def test_cvat_monitor_checks_certificate_without_database_private_credentials():
     """Check the CVAT certificate with no database secrets and a reloader with no probes."""
-    monitor = yaml.safe_load(Path("vision/k8s/cvat-postgres-tls-health.yaml").read_text())
+    monitor = yaml.safe_load(Path("vision/cvat/k8s/cvat-postgres-tls-health.yaml").read_text())
     assert monitor["spec"]["suspend"] is False
     job = monitor["spec"]["jobTemplate"]["spec"]
     assert job["backoffLimit"] == 0
@@ -30,7 +31,7 @@ def test_cvat_monitor_checks_certificate_without_database_private_credentials():
     assert command[command.index("--reload-health-port") + 1] == "8081"
     assert command[command.index("--minimum-validity-days") + 1] == "21"
     source = yaml.safe_load(
-        Path("vision/k8s/cvat-postgres-regional-source-values.yaml").read_text()
+        Path("vision/cvat/k8s/cvat-postgres-regional-source-values.yaml").read_text()
     )["postgresql"]["primary"]
     assert {
         "name": "tls-health",
@@ -50,7 +51,7 @@ def test_cvat_tls_check_and_reloader_share_the_postgis_tls_image():
 
     One digest for both checks means a node downloads the TLS image once.
     """
-    monitor = yaml.safe_load(Path("vision/k8s/cvat-postgres-tls-health.yaml").read_text())
+    monitor = yaml.safe_load(Path("vision/cvat/k8s/cvat-postgres-tls-health.yaml").read_text())
     container = pod_spec_of(monitor)["containers"][0]
     postgis_images = {
         pod_spec_of(cronjob)["containers"][0]["image"]
@@ -59,7 +60,7 @@ def test_cvat_tls_check_and_reloader_share_the_postgis_tls_image():
     assert postgis_images == {container["image"]}
     command = container["command"]
     reloader = yaml.safe_load(
-        Path("vision/k8s/cvat-postgres-regional-source-values.yaml").read_text()
+        Path("vision/cvat/k8s/cvat-postgres-regional-source-values.yaml").read_text()
     )["postgresql"]["primary"]["sidecars"][0]
     for module in (command[command.index("-m") + 1], reloader["args"][2]):
         assert Path(*module.split(".")).with_suffix(".py").is_file(), module
@@ -67,7 +68,7 @@ def test_cvat_tls_check_and_reloader_share_the_postgis_tls_image():
 
 def test_cvat_source_defaults_to_nautilus_west():
     """Schedule the CVAT database primary in the us-west region by default."""
-    values = yaml.safe_load(Path("vision/k8s/cvat-values.yaml").read_text())
+    values = yaml.safe_load(Path("vision/cvat/k8s/cvat-values.yaml").read_text())
     assert values["postgresql"]["primary"]["nodeSelector"] == {
         "topology.kubernetes.io/region": "us-west"
     }

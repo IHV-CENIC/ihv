@@ -1,15 +1,14 @@
 """Protect packed candidate checks and dirt publication without live S3 calls."""
 
-from io import BytesIO
 import json
+from io import BytesIO
 from types import SimpleNamespace
 
-from botocore.exceptions import ClientError
 import numpy as np
 import pytest
 import zstandard as zstd
-
-from vision.semantic_launcher import candidates, storage
+from botocore.exceptions import ClientError
+from vision.cvat.semantic_launcher import candidates, storage
 
 
 def test_preimport_verifier_rejects_invalid_mask_array(monkeypatch, tmp_path):

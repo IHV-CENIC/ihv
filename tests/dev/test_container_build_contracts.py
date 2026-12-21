@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
 import subprocess
+from pathlib import Path
 
 import pytest
 
 from dev.tools import check_exiftool_pin
-
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -80,8 +79,8 @@ def test_cvat_operator_checks_use_the_shared_curl_image_owner() -> None:
     """Keep CVAT smoke Pods on one immutable curl image default."""
 
     for relative_path in (
-        "vision/scripts/activate_cvat_yolo26_model.sh",
-        "vision/scripts/check_cvat.sh",
+        "vision/cvat/scripts/activate_cvat_yolo26_model.sh",
+        "vision/cvat/scripts/check_cvat.sh",
     ):
         source = (REPOSITORY_ROOT / relative_path).read_text(encoding="utf-8")
         assert 'source "${repo_root}/k8s/images/k8s_runtime_images.sh"' in source

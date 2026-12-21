@@ -1,12 +1,12 @@
 """Keep shell and review-pipeline native image identities in agreement."""
 
-from pathlib import Path
 import re
 import shlex
+from pathlib import Path
 
 import pytest
-
 from k8s.images.native_image_catalog import load_native_image_catalog
+
 from tests.support.shell_script_test_support import run_shell, write_executable
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -47,7 +47,7 @@ def test_each_component_requests_a_bounded_kaniko_memory():
     "builder,size",
     [
         ("k8s/images/build_runtime_image_in_k8s.sh", '"${kaniko_memory}"'),
-        ("vision/scripts/build_cvat_runtime_image_in_k8s.sh", '"${kaniko_memory}"'),
+        ("vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh", '"${kaniko_memory}"'),
         ("ingestion/deploy/dagster/build_dagster_image_in_k8s.sh", "12Gi"),
         ("map/scripts/build_frontend_image_in_k8s.sh", "8Gi"),
     ],
@@ -97,7 +97,7 @@ def test_shell_and_python_select_the_same_native_recipe(entry):
             "FIELD_CAPTURE_COMPONENT must be",
         ),
         (
-            "vision/scripts/build_cvat_runtime_image_in_k8s.sh",
+            "vision/cvat/scripts/build_cvat_runtime_image_in_k8s.sh",
             "CVAT_COMPONENT",
             "Unknown CVAT_COMPONENT: unsupported",
         ),

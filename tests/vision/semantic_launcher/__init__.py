@@ -1,1 +1,1 @@
-"""Tests for ``vision/semantic_launcher/``."""
+"""Tests for ``vision/cvat/semantic_launcher/``."""
