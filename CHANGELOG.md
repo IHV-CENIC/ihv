@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- We reviewed the 27 code-changing orphan decisions one at a time. We approved 17 `remove`, 2
+  `move`, and 2 `wire` decisions, and kept 6. `dev/analysis/decisions.jsonl` records each
+  approval.
+  [Approvals](tmp/tasks/dev/code-analysis-1220/README.md#our-approvals-of-december-20)
 - The timeout evidence of the failure wrapper termination test now shows the signal state.
   Pipeline 99106 timed out in that test again. Its evidence shows that the child still slept,
   so SIGTERM never reached it, and that the wrapper printed no stack for SIGUSR1. On Linux the

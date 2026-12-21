@@ -1112,6 +1112,11 @@ done.
   Wait: the two quality tracks of December 15, a larger P lane-crossing i360 splat and more
   detail in the P drone splats.
 
+- [ ] Add a parameterized CPU stage that writes the native training cache with
+      `save_native_cache` and its `full-cache-ready.json` receipt. The GPU trainer refuses to
+      start without that receipt, and today only hand-run Jobs make it. Add tests and one
+      qualification run.
+      [Approvals](../tmp/tasks/dev/code-analysis-1220/README.md#our-approvals-of-december-20)
 - [WAIT] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
   shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
   measured headroom. Qualify exact parser-output reuse and concurrent reads before adoption.

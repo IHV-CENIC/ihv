@@ -341,3 +341,48 @@ log as a tracked file. The count now leaves out the configured decisions log, as
 the change logs. A test failed first, and the live report is back to 3 test-only `high`, 48
 test-only `medium`, and 6 unreachable `high` orphans. The decisions stay settled, because the
 confidence is not a fact that a decision uses.
+
+### Our approvals of December 20
+
+We reviewed the 27 code-changing decisions one at a time. We approved 21 and kept 6. Each
+approval is a line with the status `approved` in `dev/analysis/decisions.jsonl`.
+
+| #   | Subject                                                                                    | Our decision                              |
+| --- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| 1   | `common.gis.coordinate_parsing:parse_first_kml_coordinate_point`                           | remove                                    |
+| 2   | `ingestion.dagster.standalone.assets:StandaloneDagsterAssetSet.review_table_job_assets`    | remove                                    |
+| 3   | `ingestion.dagster.standalone.assets:StandaloneDagsterAssetSet.sorted_metadata_job_assets` | remove                                    |
+| 4   | `ingestion.kubernetes.splat_training_image`                                                | remove                                    |
+| 5   | `ingestion.sorter.scan.inventory_reports:describe_inventory_change`                        | remove                                    |
+| 6   | `ingestion.spatial.assignment.best_fit:is_weak_route_boundary_best_fit`                    | remove                                    |
+| 7   | `ingestion.storage.prefixes:processed_prefix`                                              | remove, tests use the production path     |
+| 8   | `sensors.chirpstack.dragino_numeric_codec_types`                                           | remove                                    |
+| 9   | `sensors.chirpstack.history_recovery:dragino_uplink_interval_command`                      | keep                                      |
+| 10  | `sensors.dashboard.thingsboard.thingsboard_template_payloads:first_widget_payload`         | remove                                    |
+| 11  | `sensors.influxdb.matric_response:decode_matric`                                           | remove                                    |
+| 12  | `sensors.influxdb.sensor_export_files:write_sensor_export`                                 | remove                                    |
+| 13  | `sensors.influxdb.sensor_export_files:write_sensor_exports`                                | remove                                    |
+| 14  | `sensors.purpleair.source:fetch_local_sample`                                              | keep, LAN diagnostic                      |
+| 15  | `sensors.purpleair.telemetry`                                                              | keep, with the LAN diagnostic             |
+| 16  | `sensors.purpleair.telemetry_values:parse_sensor_timestamp`                                | keep, the LAN reader calls it             |
+| 17  | `sensors.thingsboard.gdd.block_telemetry:daily_means_from_rows`                            | remove                                    |
+| 18  | `tests.ingestion.intake.test_spatial_classifier:_h4_kml`                                   | remove                                    |
+| 19  | `ingestion.odm.survey.area_sources:persist_qualified_survey_source`                        | keep, owns the checkpoint path            |
+| 20  | `sensors.influxdb.public_api.decoded_measurements:decode_value`                            | move to test support                      |
+| 21  | `sensors.influxdb.sensor_csv_analysis:read_sensor_csv`                                     | remove, tests use `AnalysisCache.read`    |
+| 22  | `sensors.thingsboard.rainfall.contract:desired_calculated_fields`                          | move to its test                          |
+| 23  | `vision.scripts.cvat_instance_export_to_yolo:convert_export`                               | remove, tests call `convert_trial_export` |
+| 24  | `vision.scripts.cvat_semantic_export_to_yolo:convert_export`                               | remove, tests call `convert_trial_export` |
+| 25  | `ingestion.workflows.splat_execution_budget:incremental_mapping_budget`                    | wire now                                  |
+| 26  | `splat.images.splat-trainer.runtime.prepared_cache:save_native_cache`                      | wire, as a new TODO task                  |
+| 27  | `splat.scripts.colmap_ba_input:detach_prior_summary`                                       | keep, for the CASPAR path                 |
+
+Notes for the code changes:
+
+- Decision 4 leaves `splat/k8s/rbac/gpu-worker.rbac.yaml` without a user in the repository. We
+  ask separately whether a trainer Job should use the `splat-gpu-worker` ServiceAccount.
+- Decision 10 moves the empty-template check to `chart_widget_template_parts`, because only the
+  removed reader tested that error.
+- Decisions 12 and 13 move any check of the old writer tests that the streaming tests lack.
+- Decision 25 replaces the fixed mapping deadline before the wait of `splat/TODO.md:1166` ends,
+  by our choice.
