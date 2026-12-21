@@ -13,6 +13,8 @@ import numpy as np
 from PIL import Image
 import pytest
 
+from ingestion.workflows.splat_training_overlay import DEPTH_PRIOR, read_overlay
+
 ROOT = Path(__file__).resolve().parents[3]
 RUNTIME = ROOT / "splat/images/splat-trainer/runtime"
 
@@ -135,42 +137,18 @@ def test_depth_policy_rejects_invalid_settings(depth, change, message):
         depth.depth_policy(config)
 
 
-def test_read_overlay_binds_each_training_view_to_its_depth(depth, tmp_path):
-    """Return the checked prior path of every training view."""
+def test_a_stored_depth_receipt_binds_each_training_view_to_its_depth(tmp_path):
+    """Read a receipt in the format that the depth prepare step wrote on December 17."""
     scene, overlay, names = _scene(tmp_path)
-    priors = depth.read_overlay(overlay, scene / "manifest.json")
+    priors = read_overlay(overlay, scene / "manifest.json", DEPTH_PRIOR)
     assert sorted(priors) == names
     assert priors[names[0]] == overlay / "depth/drone-flight/train_p0001_000001.npy"
-
-
-@pytest.mark.parametrize(
-    ("damage", "message"),
-    [
-        (lambda proof, overlay: proof.update(status="draft"), "not prepared"),
-        (lambda proof, overlay: proof.update(manifest_sha256="0" * 64), "another scene"),
-        (lambda proof, overlay: proof["frames"].pop(), "cover"),
-        (
-            lambda proof, overlay: (overlay / proof["frames"][0]["depth"]).write_bytes(b"x"),
-            "differs",
-        ),
-    ],
-)
-def test_read_overlay_rejects_a_prior_that_does_not_match_the_scene(
-    depth, tmp_path, damage, message
-):
-    """Reject a draft overlay, another manifest, a missing view, and a changed prior file."""
-    scene, overlay, _ = _scene(tmp_path)
-    proof = json.loads((overlay / "ready.json").read_text())
-    damage(proof, overlay)
-    (overlay / "ready.json").write_text(json.dumps(proof))
-    with pytest.raises(ValueError, match=message):
-        depth.read_overlay(overlay, scene / "manifest.json")
 
 
 def test_row_prior_resizes_to_the_cached_view_and_rejects_bad_depth(depth, tmp_path):
     """Resize the prior to the cached image, and reject a prior with no usable depth."""
     scene, overlay, names = _scene(tmp_path)
-    path = depth.read_overlay(overlay, scene / "manifest.json")[names[0]]
+    path = read_overlay(overlay, scene / "manifest.json", DEPTH_PRIOR)[names[0]]
     prior = depth.row_prior(path, (20, 36))
     assert prior.shape == (20, 36)
     assert prior.dtype == np.float32
@@ -270,7 +248,7 @@ def test_model_size_keeps_the_aspect_on_the_patch_grid(prepare):
 
 
 def test_prepare_writes_a_bound_overlay_that_the_loader_accepts(prepare, depth, tmp_path):
-    """Write one prior per training view, bound to the manifest, that read_overlay accepts."""
+    """Write one prior per training view, bound to the manifest, that the trainer accepts."""
     scene, _, names = _scene(tmp_path)
     seen = []
 
@@ -292,7 +270,8 @@ def test_prepare_writes_a_bound_overlay_that_the_loader_accepts(prepare, depth, 
     assert proof["status"] == "depth_prior_prepared"
     assert seen == [(56, 28), (56, 28)]
     assert [row["image"] for row in proof["frames"]] == names
-    priors = depth.read_overlay(output, scene / "manifest.json")
+    assert proof["frames"][0]["split"] == "train"
+    priors = read_overlay(output, scene / "manifest.json", DEPTH_PRIOR)
     assert sorted(priors) == names
     assert np.load(priors[names[0]]).dtype == np.float16
     assert proof["frames"][0]["median"] == pytest.approx(5.5, abs=0.2)

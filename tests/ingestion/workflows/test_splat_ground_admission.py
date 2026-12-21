@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from ingestion.workflows import splat_ground_admission as admission
+from ingestion.workflows.splat_training_overlay import SKY_MASK, read_overlay
 from tests.support.colmap_model_test_support import colmap_stand_in, write_camera, write_points
 
 SOURCE = "bnorth-0713/clip-001"
@@ -293,21 +294,7 @@ def write_sky_masks(root, images, rows):
     return root
 
 
-def load_sky_losses(monkeypatch):
-    """Load the trainer runtime module that reads the sky loss overlay."""
-    import importlib.util
-
-    root = Path(__file__).resolve().parents[3]
-    runtime = root / "splat/images/splat-trainer/runtime"
-    monkeypatch.syspath_prepend(str(runtime))
-    path = runtime / "sky_losses.py"
-    spec = importlib.util.spec_from_file_location("image_sky_losses", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_binding_removes_the_sky_and_writes_the_trainer_overlay(tmp_path, monkeypatch):
+def test_binding_removes_the_sky_and_writes_the_trainer_overlay(tmp_path):
     """Drop sky from each loss mask, and bind all sky, also outside it, as the overlay."""
     import numpy as np
     from PIL import Image
@@ -327,7 +314,8 @@ def test_binding_removes_the_sky_and_writes_the_trainer_overlay(tmp_path, monkey
     overlay = scene / "input/sky"
     proof = json.loads((overlay / "ready.json").read_text())
     assert (proof["model"], proof["threshold"]) == ("da3metric-large", 0.5)
-    masks = load_sky_losses(monkeypatch).read_overlay(overlay, scene / "manifest.json")
+    assert proof["status"] == SKY_MASK.status
+    masks = read_overlay(overlay, scene / "manifest.json", SKY_MASK)
     assert list(masks) == [name(0)]
     # The overlay keeps the sky of row 0 under the person mask too: no RGB loss reaches it.
     assert masks[name(0)].read_bytes() == (sky / f"sky/{name(0)[:-4]}.png").read_bytes()

@@ -54,6 +54,7 @@ cp "$source_root/ingestion/workflows/splat_camera_registration.py" \
     "$source_root/ingestion/workflows/splat_holdout_audit.py" \
     "$source_root/ingestion/workflows/splat_projection.c" \
     "$source_root/ingestion/workflows/splat_seed_fill.py" \
+    "$source_root/ingestion/workflows/splat_training_overlay.py" \
     "$source_root/ingestion/workflows/splat_training_subset.py" \
     "$destination/python/ingestion/workflows/"
 cp "$destination/images/colmap-runner/Dockerfile" "$destination/Dockerfile"

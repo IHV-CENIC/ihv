@@ -7,8 +7,8 @@ correlation ignores scale and shift, so a prior with a wrong scale still shapes 
 ``SPLAT_DEPTH_PRIOR_JSON`` turns the term on for ``ns-train``. It names the prior overlay and
 the image root of the scene, and it can change any value of ``DEFAULT_POLICY``. The overlay's
 ``ready.json`` binds each training view to a float16 depth array by SHA-256, and binds the
-scene manifest. Splatfacto renders depth during training only with
-``--pipeline.model.output-depth-during-training True``.
+scene manifest. ``ingestion.workflows.splat_training_overlay`` checks that receipt. Splatfacto
+renders depth during training only with ``--pipeline.model.output-depth-during-training True``.
 """
 
 from __future__ import annotations
@@ -21,9 +21,8 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from common.io.file_hashes import sha256_file
+from ingestion.workflows.splat_training_overlay import DEPTH_PRIOR, read_overlay
 
-READY_STATUS = "depth_prior_prepared"
 DEFAULT_POLICY: dict[str, Any] = {"weight": 0.05, "alpha_minimum": 0.5, "min_pixels": 64}
 TRAIN_MODULE = "nerfstudio.scripts.train"
 EPSILON = 1e-12
@@ -47,27 +46,6 @@ def depth_policy(config: Mapping[str, Any]) -> dict[str, Any]:
     if type(policy["min_pixels"]) is not int or policy["min_pixels"] < 1:
         raise ValueError("min_pixels must be a whole number above zero")
     return policy
-
-
-def read_overlay(overlay: Path, manifest: Path) -> dict[str, Path]:
-    """Return the depth prior of each training view, checked against the overlay receipt."""
-    proof = json.loads((overlay / "ready.json").read_text())
-    if proof.get("status") != READY_STATUS:
-        raise ValueError("the depth prior overlay is not prepared")
-    if proof.get("manifest_sha256") != sha256_file(manifest):
-        raise ValueError("the depth priors belong to another scene manifest")
-    frames = json.loads(manifest.read_text())["frames"]
-    train = {frame["image"] for frame in frames if frame["split"] == "train"}
-    records = {row["image"]: row for row in proof["frames"] if row["split"] == "train"}
-    if set(records) != train:
-        raise ValueError("the depth priors do not cover the training views")
-    priors = {}
-    for name, record in records.items():
-        path = overlay / record["depth"]
-        if sha256_file(path) != record["sha256"]:
-            raise ValueError(f"the depth prior differs from its record: {name}")
-        priors[name] = path
-    return priors
 
 
 def row_prior(path: Path, shape: tuple[int, int]) -> np.ndarray:
@@ -117,7 +95,7 @@ def install(scene: Path, config: Mapping[str, Any]) -> dict[str, Any]:
     from nerfstudio.models.splatfacto import SplatfactoModel  # type: ignore[import-not-found]
 
     policy = depth_policy(config)
-    priors = read_overlay(Path(policy["overlay"]), scene / "manifest.json")
+    priors = read_overlay(Path(policy["overlay"]), scene / "manifest.json", DEPTH_PRIOR)
     image_root = scene / policy["image_root"]
     load_images = FullImageDatamanager._load_images
     loss_dict = SplatfactoModel.get_loss_dict

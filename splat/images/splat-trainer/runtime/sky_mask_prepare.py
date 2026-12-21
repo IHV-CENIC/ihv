@@ -13,8 +13,8 @@ to 255, and the score map returns to the view size. A pixel is sky when its scor
 ``round(threshold * 255)``. These are the steps of the December 15 DA3 0.50 masks.
 The output holds ``sky/`` and ``scores/`` PNGs per view and a ``ready.json`` that records the
 SHA-256 of each view and mask. The binding stage checks the receipt, removes the sky from each
-loss mask, and writes the overlay that ``sky_losses.read_overlay`` reads. The script writes
-into a pending folder and renames it, so a failed run leaves no output.
+loss mask, and writes the overlay receipt of ``ingestion.workflows.splat_training_overlay``.
+The script writes into a pending folder and renames it, so a failed run leaves no output.
 """
 
 from __future__ import annotations

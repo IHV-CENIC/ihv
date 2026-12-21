@@ -26,6 +26,7 @@ from common.io.file_hashes import sha256_file
 from ingestion.workflows.splat_camera_registration import assess_camera_registration
 from ingestion.workflows.splat_fixed_pose import pose_change, read_fixed_poses
 from ingestion.workflows.splat_geometry import audit, cameras
+from ingestion.workflows.splat_training_overlay import SKY_MASK, write_receipt
 from ingestion.workflows.splat_training_subset import (
     InsufficientImageSupport,
     prepare_training_subset,
@@ -232,7 +233,6 @@ def admit_ground_patch(
 
 
 SKY_INFERRED = "sky_masks_inferred"
-SKY_OVERLAY = "sky_loss_masks_prepared"
 
 
 def _sky_mask(sky_masks: Path, record: Mapping[str, Any] | None, name: str, digest: str):
@@ -316,14 +316,7 @@ def bind_training_inputs(
             overlay_mask = (scene / "input/sky/masks" / name).with_suffix(".png")
             overlay_mask.parent.mkdir(parents=True, exist_ok=True)
             sky.save(overlay_mask)
-            sky_frames.append(
-                {
-                    "image": name,
-                    "split": row["split"],
-                    "sky": overlay_mask.relative_to(scene / "input/sky").as_posix(),
-                    "sha256": sha256_file(overlay_mask),
-                }
-            )
+            sky_frames.append({"image": name, SKY_MASK.key: overlay_mask})
         if mask.getbbox() is None:
             raise ValueError(f"no pixel remains in the loss mask of {name}")
         mask.save(target)
@@ -338,16 +331,14 @@ def bind_training_inputs(
     manifest = {"schema_version": 1, "frames": frames}
     _save(scene / "manifest.json", manifest)
     if sky_receipt is not None:
-        _save(
-            scene / "input/sky/ready.json",
-            {
-                "status": SKY_OVERLAY,
-                "manifest_sha256": sha256_file(scene / "manifest.json"),
-                "model": sky_receipt.get("model"),
-                "threshold": sky_receipt.get("threshold"),
-                "sky_receipt_sha256": sky_receipt_sha256,
-                "frames": sky_frames,
-            },
+        write_receipt(
+            scene / "input/sky",
+            scene / "manifest.json",
+            SKY_MASK,
+            sky_frames,
+            model=sky_receipt.get("model"),
+            threshold=sky_receipt.get("threshold"),
+            sky_receipt_sha256=sky_receipt_sha256,
         )
     return manifest
 

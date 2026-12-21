@@ -13,6 +13,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 import pytest
 
+from ingestion.workflows.splat_training_overlay import SKY_MASK, read_overlay
+
 ROOT = Path(__file__).resolve().parents[3]
 RUNTIME = ROOT / "splat/images/splat-trainer/runtime"
 
@@ -138,42 +140,18 @@ def _scene(tmp_path: Path, *, height=40, width=12):
     return scene, overlay, names
 
 
-def test_read_overlay_binds_each_training_view_to_its_mask(sky, tmp_path):
-    """Return the checked sky mask path of every training view."""
+def test_a_stored_sky_receipt_binds_each_training_view_to_its_mask(tmp_path):
+    """Read a receipt in the format that the binding stage wrote on December 18."""
     scene, overlay, names = _scene(tmp_path)
-    masks = sky.read_overlay(overlay, scene / "manifest.json")
+    masks = read_overlay(overlay, scene / "manifest.json", SKY_MASK)
     assert sorted(masks) == names
     assert masks[names[0]] == overlay / "sky/view-01/train_capture_000001.png"
-
-
-@pytest.mark.parametrize(
-    ("damage", "message"),
-    [
-        (lambda proof, overlay: proof.update(status="draft"), "not prepared"),
-        (lambda proof, overlay: proof.update(manifest_sha256="0" * 64), "another scene"),
-        (lambda proof, overlay: proof["frames"].pop(), "cover"),
-        (
-            lambda proof, overlay: (overlay / proof["frames"][0]["sky"]).write_bytes(b"x"),
-            "differs",
-        ),
-    ],
-)
-def test_read_overlay_rejects_a_mask_that_does_not_match_the_scene(
-    sky, tmp_path, damage, message
-):
-    """Reject a draft overlay, another manifest, a missing view, and a changed mask file."""
-    scene, overlay, _ = _scene(tmp_path)
-    proof = json.loads((overlay / "ready.json").read_text())
-    damage(proof, overlay)
-    (overlay / "ready.json").write_text(json.dumps(proof))
-    with pytest.raises(ValueError, match=message):
-        sky.read_overlay(overlay, scene / "manifest.json")
 
 
 def test_row_masks_resize_the_sky_mask_and_drop_the_uncertain_band(sky, tmp_path):
     """Scale the mask to the cached image, and keep the uncertain band out of RGB."""
     scene, overlay, names = _scene(tmp_path)
-    path = sky.read_overlay(overlay, scene / "manifest.json")[names[0]]
+    path = read_overlay(overlay, scene / "manifest.json", SKY_MASK)[names[0]]
     target, valid, rgb, rows = _view()
     policy = sky.sky_policy({"overlay": str(overlay), "image_root": "images"})
     masks = sky.sky_row_masks(path, rgb, valid, policy)
@@ -186,7 +164,7 @@ def test_row_masks_resize_the_sky_mask_and_drop_the_uncertain_band(sky, tmp_path
 def test_row_masks_reject_a_sky_mask_inside_the_rgb_mask(sky, tmp_path):
     """Sky pixels must already be outside the RGB loss mask of the training cache."""
     scene, overlay, names = _scene(tmp_path)
-    path = sky.read_overlay(overlay, scene / "manifest.json")[names[0]]
+    path = read_overlay(overlay, scene / "manifest.json", SKY_MASK)[names[0]]
     target, _, rgb, _ = _view()
     policy = sky.sky_policy({"overlay": str(overlay), "image_root": "images"})
     with pytest.raises(ValueError, match="RGB loss mask"):

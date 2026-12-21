@@ -840,6 +840,63 @@ its own commit and keeps the behavior of the code.
 | `tests/dev` and `make lint` with Mypy, on the commit index | 475 passed, lint passed                                                                              |
 | Code review on two axes                                    | No code blocker. We took a `Literal` type for the DA3 output, clearer loop names, and 3 record fixes |
 
+### Applied overlay receipt merge
+
+On December 21 we chose option D for the overlay reader: one module writes and checks the
+receipt of each training overlay. We want to keep the depth prior available and to add other
+overlays later. A new overlay needs one `OverlayKind`, one `write_receipt` call, and one
+`read_overlay` call.
+
+| Part          | Change                                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| Module        | New `ingestion/workflows/splat_training_overlay.py`: `OverlayKind`, `DEPTH_PRIOR`, `SKY_MASK`, and 2 functions |
+| Depth adapter | `depth_prior_prepare` writes with `write_receipt`, and `depth_prior.install` reads with `read_overlay`         |
+| Sky adapter   | `bind_training_inputs` of `splat_ground_admission` writes, and `sky_losses.install` reads                      |
+| Images        | `Dockerfile.runtime` and `stage_colmap_context.sh` copy the module                                             |
+
+- The receipts keep their format. Each frame record keeps its fields in the same order. At the
+  top level, `manifest_sha256` now comes after the facts. One test per adapter reads a receipt
+  in the stored form, as the prepare steps wrote it on December 17 and 18.
+- `write_receipt` takes the split of each view from the manifest and hashes each file. It
+  writes nothing for a missing training view, a view outside the manifest, a file outside the
+  overlay, or a field that the receipt owns. Before, only the trainer checked a receipt, when a
+  run started. The sky writer cannot miss a view: `_sky_mask` already stops the binding at a
+  view without a sky record.
+- The module is in `ingestion/workflows/`, next to `splat_execution_budget.py` and
+  `splat_ply.py`, which the trainer image already copies. The COLMAP runner context copies the
+  `splat_*` workflow modules. The module needs only the standard library and
+  `common.io.file_hashes`.
+- The `fit` closures stay in each installer. They fit a value to the rendered view, which is a
+  render step and not part of the receipt. We recorded `keep` for them.
+- The `sky_masks_inferred` receipt of `sky_mask_prepare` stays as it is. It binds each mask to
+  an image digest, not to a scene manifest, and the binding stage checks it.
+- The decisions CLI accepts `approve` only before the code changes. So the 2 closed
+  `read_overlay` members keep their `merge` proposal, and this section holds our approval.
+- Training gets the change only after a new build and digest pin of the splat-trainer runtime
+  and COLMAP runner images. The untracked Job generator
+  `tmp/tasks/splat/drone-depth-prior-1216/make_prepare_job.py` now also writes the module and
+  its package files into `/tmp/tool`.
+- The relative overlay path still has 2 rules. `depth_prior` reads it from the working folder,
+  and `sky_losses` reads it under the scene folder.
+- Another session works in the same runtime folder. Before the merge we sent it the list of
+  files, and it had no open edits in them.
+- The review found a folder candidate. `ingestion/workflows/` holds about 12 `splat_*` modules
+  next to general workflow owners, so `ingestion/workflows/splat/` could own them.
+
+| Check                                                             | Result                                                                                                                                 |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| New overlay tests before the module                               | Collection failed on the missing module                                                                                                |
+| New overlay tests after the module                                | 12 passed                                                                                                                              |
+| Caller and image tests, before and after                          | 81 passed, then 85: 8 rejection tests moved to the 12 shared tests                                                                     |
+| Image checks before the 2 copy lines                              | 2 failed: the runtime import check and the COLMAP archive run                                                                          |
+| `tests/splat/images` and `tests/ingestion/workflows`              | 659 passed                                                                                                                             |
+| `make mypy` on the final tree                                     | No issues in 1338 source files                                                                                                         |
+| `depth_prior_prepare.py` from the `/tmp/tool` layout              | `--help` runs, and the module imports from the staged copy                                                                             |
+| `decisions summary` after the refresh                             | 77 duplicate members: 0 pending, 0 changed, 12 closed, 0 waiting                                                                       |
+| `tests/dev` on the final tree                                     | 495 passed                                                                                                                             |
+| Ruff, Prettier, markdownlint, and `git diff --check` on our files | Passed                                                                                                                                 |
+| Code review on two axes                                           | No blocker. We took the file key of the kind in both writers, one coverage check, full module names in 4 docstrings, and clearer names |
+
 ## Robust decisions log
 
 December 21, 2026, `$code` run. Baseline: `adb06a681`. The Layer 2 code review left three

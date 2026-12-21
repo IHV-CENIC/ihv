@@ -13,6 +13,7 @@ FROM ${BASE_TRAIN_IMAGE}
 COPY splat/images/splat-trainer/runtime/ /opt/splat/runtime/
 COPY ingestion/workflows/splat_execution_budget.py /opt/splat/runtime/ingestion/workflows/splat_execution_budget.py
 COPY ingestion/workflows/splat_ply.py /opt/splat/runtime/ingestion/workflows/splat_ply.py
+COPY ingestion/workflows/splat_training_overlay.py /opt/splat/runtime/ingestion/workflows/splat_training_overlay.py
 COPY common/io/file_hashes.py /opt/splat/runtime/common/io/file_hashes.py
 COPY k8s/runtime/k8s_service_account.py /opt/splat/runtime/k8s/runtime/k8s_service_account.py
 COPY splat/images/splat-trainer/pipeline_common.sh /opt/splat/bin/pipeline_common.sh

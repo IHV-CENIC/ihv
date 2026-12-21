@@ -11,7 +11,8 @@ keeps the whole RGB mask.
 image root of the scene, and it can change any value of ``DEFAULT_POLICY``. A relative path is
 in the scene folder, so a profile can name ``input/sky`` and ``input/images_2``. The overlay's
 ``ready.json`` binds each training view to a binary sky mask by SHA-256, and binds the scene
-manifest. The training cache must already keep the sky pixels out of the RGB loss mask.
+manifest. ``ingestion.workflows.splat_training_overlay`` checks that receipt. The training
+cache must already keep the sky pixels out of the RGB loss mask.
 """
 
 from __future__ import annotations
@@ -24,9 +25,8 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from common.io.file_hashes import sha256_file
+from ingestion.workflows.splat_training_overlay import SKY_MASK, read_overlay
 
-READY_STATUS = "sky_loss_masks_prepared"
 DEFAULT_POLICY: dict[str, Any] = {
     "sky_weight": 0.05,
     "edge_weight": 0.08,
@@ -95,27 +95,6 @@ def silhouette_masks(
     return sky & ~interior, uncertain, valid & near & ~uncertain & ~blue
 
 
-def read_overlay(overlay: Path, manifest: Path) -> dict[str, Path]:
-    """Return the sky mask of each training view, checked against the overlay receipt."""
-    proof = json.loads((overlay / "ready.json").read_text())
-    if proof.get("status") != READY_STATUS:
-        raise ValueError("the sky mask overlay is not prepared")
-    if proof.get("manifest_sha256") != sha256_file(manifest):
-        raise ValueError("the sky masks belong to another scene manifest")
-    frames = json.loads(manifest.read_text())["frames"]
-    train = {frame["image"] for frame in frames if frame["split"] == "train"}
-    records = {row["image"]: row for row in proof["frames"] if row["split"] == "train"}
-    if set(records) != train:
-        raise ValueError("the sky masks do not cover the training views")
-    masks = {}
-    for name, record in records.items():
-        path = overlay / record["sky"]
-        if sha256_file(path) != record["sha256"]:
-            raise ValueError(f"the sky mask differs from its record: {name}")
-        masks[name] = path
-    return masks
-
-
 def sky_row_masks(
     path: Path, rgb: np.ndarray, valid: np.ndarray, policy: Mapping[str, Any]
 ) -> dict[str, np.ndarray]:
@@ -167,7 +146,7 @@ def install(scene: Path, config: Mapping[str, Any]) -> dict[str, Any]:
     from nerfstudio.models.splatfacto import SplatfactoModel  # type: ignore[import-not-found]
 
     policy = sky_policy(config)
-    masks = read_overlay(scene / policy["overlay"], scene / "manifest.json")
+    masks = read_overlay(scene / policy["overlay"], scene / "manifest.json", SKY_MASK)
     image_root = scene / policy["image_root"]
     load_images = FullImageDatamanager._load_images
     loss_dict = SplatfactoModel.get_loss_dict

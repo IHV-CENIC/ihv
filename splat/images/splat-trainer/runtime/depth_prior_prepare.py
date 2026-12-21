@@ -9,8 +9,8 @@ The runtime image has no Depth Anything 3. Run this script in the sky worker ima
 and set ``HF_HUB_OFFLINE=1``.
 Each view is resized to fit ``--long-side`` on the 14 px patch grid, with its aspect kept.
 The output holds one float16 depth array per training view under ``depth/`` and a
-``ready.json`` that ``depth_prior.read_overlay`` checks. The script writes into a new folder
-and never replaces one.
+``ready.json`` receipt. ``ingestion.workflows.splat_training_overlay`` writes the receipt,
+and the trainer checks it. The script writes into a new folder and never replaces one.
 """
 
 from __future__ import annotations
@@ -26,9 +26,9 @@ from PIL import Image
 
 from common.io.file_hashes import sha256_file
 from da3_model import MODEL, da3_predictor
+from ingestion.workflows.splat_training_overlay import DEPTH_PRIOR, write_receipt
 
 PATCH = 14
-READY_STATUS = "depth_prior_prepared"
 
 
 def model_size(width: int, height: int, long_side: int) -> tuple[int, int]:
@@ -72,9 +72,7 @@ def prepare(
         records.append(
             {
                 "image": frame["image"],
-                "split": "train",
-                "depth": path.relative_to(output).as_posix(),
-                "sha256": sha256_file(path),
+                DEPTH_PRIOR.key: path,
                 "minimum": float(usable.min()),
                 "median": float(np.median(usable)),
                 "maximum": float(usable.max()),
@@ -82,19 +80,19 @@ def prepare(
         )
         if index % 16 == 0 or index == len(frames):
             print(f"DEPTH_PRIOR_VIEWS {index}/{len(frames)}", flush=True)
-    proof = {
-        "status": READY_STATUS,
-        "model": model,
-        "model_sha256": model_sha256,
-        "manifest_sha256": sha256_file(manifest),
-        "image_root": image_root,
-        "long_side": long_side,
-        "frames": records,
-    }
-    (output / "ready.json").write_text(json.dumps(proof, indent=2) + "\n")
+    receipt = write_receipt(
+        output,
+        manifest,
+        DEPTH_PRIOR,
+        records,
+        model=model,
+        model_sha256=model_sha256,
+        image_root=image_root,
+        long_side=long_side,
+    )
     summary = {"views": len(records), "model": model}
     print("DEPTH_PRIOR_PREPARED", json.dumps(summary), flush=True)
-    return proof
+    return receipt
 
 
 def main() -> int:

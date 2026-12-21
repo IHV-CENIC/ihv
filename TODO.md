@@ -127,9 +127,16 @@ done.
   - [x] Apply the 3 merges that we approved on December 21, one commit each: the sorted counts,
         the Kubernetes manifest match, and the DA3 loader.
         [Merges](tmp/tasks/dev/code-analysis-1220/README.md#applied-merges-of-december-21)
-  - [WAIT] Merge the overlay readers of `depth_prior` and `sky_losses` into
-    `runtime/training_overlay.py`. Wait: our approval. On December 21 we approved only
-    candidates 1 to 3.
+  - [x] Move the overlay receipt of the depth prior and the sky loss into
+        `ingestion/workflows/splat_training_overlay.py`. On December 21 we chose this deeper
+        form, option D, so that one module writes and checks the receipt of each overlay.
+        [Overlay receipt](tmp/tasks/dev/code-analysis-1220/README.md#applied-overlay-receipt-merge)
+  - [ ] Build the splat-trainer runtime and COLMAP runner images with
+        `splat_training_overlay.py`, and pin their new digests. Next: build both with the next
+        image change of the splat Jobs. The training Jobs use the old code until then.
+  - [ ] Choose one rule for a relative overlay path. `depth_prior.install` reads it from the
+        working folder, and `sky_losses.install` reads it under the scene folder. Next: read it
+        under the scene folder in both, and test the depth rule.
   - [x] Find near copies that differ only in their names. The cross-name scan also compares the
         bodies with their names numbered.
         [Near copies](tmp/tasks/dev/code-analysis-1220/README.md#near-copies-with-other-names)

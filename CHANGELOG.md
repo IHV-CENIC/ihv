@@ -2,6 +2,13 @@
 
 ## 2026-12-21
 
+- One module now writes and checks the receipt of each Splat training overlay.
+  `ingestion/workflows/splat_training_overlay.py` replaces the two copies of `read_overlay` in
+  `depth_prior` and `sky_losses`. The depth prepare step and the binding stage write their
+  receipts with it, and the writer now refuses a receipt that the trainer would reject. Stored
+  receipts keep their format. Training gets the change with the next build of the splat-trainer
+  runtime and COLMAP runner images.
+  [Overlay receipt](tmp/tasks/dev/code-analysis-1220/README.md#applied-overlay-receipt-merge)
 - The August 7 surface trial removed most mesh pits but did not improve the orthophoto match.
   `trial-aug7-bnorth-surface-1221` dropped 1.16% of the v3 dense points with the 4 m filter and
   reran ODM from odm_meshing in 2,151 s. Faces that span more than 10 m fell from 2,285 to 413,
