@@ -25,6 +25,11 @@
   the CephFS mount on `pas.port.net.internet2.edu` took almost 5 minutes, and passed at 18:00.
   [Node review](tmp/tasks/dev/alert-audit-1219/README.md#node-review-drift-step-on-december-21),
   [free-space check](tmp/tasks/dev/alert-audit-1219/README.md#free-space-check-at-1700-on-december-21)
+- 33 CronJobs in IHV and `mcp` run failure runtime `8636dbf2` from 18:12 UTC on December 21,
+  with the wrapper fix. The Bash, rclone, and Python probes passed with every alert channel
+  off. On the old image, a Bash probe Pod with a 100m CPU limit left 30 temp files in 202 runs.
+  The Deployment `ihv-purpleair-sync` waits for our approval.
+  [Rollout](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md#rollout)
 - The failure wrapper waits for its stderr copy before the alert. Before, `tee` could write the
   temp file again after the wrapper removed it, and the alert could miss the last stderr lines.
   Push pipeline 99204 failed on this race. A slow `tee` in the new test makes the race certain.

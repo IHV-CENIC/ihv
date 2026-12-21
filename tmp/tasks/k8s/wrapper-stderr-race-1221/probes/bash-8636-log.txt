@@ -1,0 +1,10 @@
+Defaulted container "wrapper" out of: wrapper, install-runtime-scripts (init)
+bash: 5.3.9(1)-release
+wrapper waits for tee: 1
+probe failure stderr
+Wrapped command failed with exit code 5
+Failure log capture disabled (PERSIST_FAILURE_LOGS=0)
+failure run: exit 5, temp files left 0
+probe success stderr
+success run: exit 0, temp files left 0
+200 failure runs: temp files left 0
