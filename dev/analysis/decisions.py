@@ -8,7 +8,8 @@ Two reports take decisions. Each decision holds the facts that settled it, and a
 one of these facts makes the subject pending again:
 
 - ``orphans``: the subject is the symbol ID of an orphan of ``orphans.jsonl``. The facts are
-  the category of the orphan and the source hash of its code.
+  the category of the orphan and the code hash of the symbol. The code hash leaves out the
+  format, the comments, and the docstrings, so an edit of only these keeps a decision.
 - ``duplicates``: the subject is the symbol ID of one member of a group of
   ``duplicates.jsonl``. The fact is the body hash of the member. A new member of its group does
   not change it. The group ID is not a key, because it changes when a member joins the group.
@@ -24,7 +25,8 @@ from the repository root::
     python3 -m dev.analysis.decisions summary
 
 ``summary`` writes ``decisions.md`` to the output folder, with one section for each report
-that has a file there, and prints the counts.
+that has a file there, and prints the counts. Each command checks each line of the log when it
+reads it. A line that is not a decision of a known report stops the command with its number.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -50,6 +53,10 @@ DECISION_KINDS = {
 
 # These kinds change code, so a decision of one of them waits for our approval.
 CHANGES_CODE = ("remove", "move", "wire", "fix-index")
+
+# Each line of the log holds these keys, with the facts of its report.
+_LINE_KEYS = ("report", "subject", "decision", "status", "reason", "date", "commit")
+_STATUSES = ("proposed", "approved")
 
 LatestDecisions = Mapping[tuple[str, str], Mapping[str, Any]]
 # The facts of each current subject of one report, by subject.
@@ -92,11 +99,56 @@ def load_decisions(path: Path) -> dict[tuple[str, str], dict[str, Any]]:
 
     Returns:
         The latest record of each ``(report, subject)`` pair.
+
+    Raises:
+        ValueError: If a line is not a decision of a known report. The message names the file
+            and the line number.
     """
 
     if not path.exists():
         return {}
-    return {(row["report"], row["subject"]): row for row in read_jsonl(path)}
+    latest: dict[tuple[str, str], dict[str, Any]] = {}
+    with path.open(encoding="utf-8") as handle:
+        for number, line in enumerate(handle, start=1):
+            if not line.strip():
+                continue
+            try:
+                row = _decision_line(line)
+            except ValueError as error:
+                raise ValueError(
+                    f"{path}:{number}: {error}. Fix or remove the line"
+                ) from error
+            latest[(row["report"], row["subject"])] = row
+    return latest
+
+
+def _decision_line(line: str) -> dict[str, Any]:
+    """Return the decision of one log line, after a check of its keys and values."""
+
+    try:
+        row = json.loads(line)
+    except json.JSONDecodeError:
+        row = None
+    if not isinstance(row, dict):
+        raise ValueError("the line is not a JSON object")
+    missing = [key for key in _LINE_KEYS if key not in row]
+    if missing:
+        raise ValueError(f"no {', '.join(missing)}")
+    not_text = [key for key in _LINE_KEYS if not isinstance(row[key], str)]
+    if not_text:
+        raise ValueError(f"{', '.join(not_text)} is not text")
+    report = row["report"]
+    if report not in REPORTS:
+        raise ValueError(f"unknown report {report!r}")
+    spec = REPORTS[report]
+    missing = [fact for fact in spec.facts if fact not in row]
+    if missing:
+        raise ValueError(f"no {', '.join(missing)}")
+    if row["decision"] not in spec.kinds:
+        raise ValueError(f"unknown decision {row['decision']!r} for the {report} report")
+    if row["status"] not in _STATUSES:
+        raise ValueError(f"unknown status {row['status']!r}")
+    return row
 
 
 def record_decisions(
@@ -388,12 +440,12 @@ def _orphan_facts(
 ) -> dict[str, Any]:
     """Return the facts that settle a decision about one orphan.
 
-    The source hash is ``None`` when the index no longer holds the orphan.
+    The code hash is ``None`` when the index no longer holds the orphan.
     """
 
     return {
         "category": orphan["category"],
-        "source_hash": symbols.get(orphan["symbol_id"], {}).get("source_hash"),
+        "code_hash": symbols.get(orphan["symbol_id"], {}).get("code_hash"),
     }
 
 
@@ -439,7 +491,7 @@ REPORTS: dict[str, _Report] = {
         file="orphans.jsonl",
         kinds=DECISION_KINDS,
         changes_code=CHANGES_CODE,
-        facts=("category", "source_hash"),
+        facts=("category", "code_hash"),
         columns=("category",),
         read=_read_orphans,
     ),

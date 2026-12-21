@@ -7,10 +7,12 @@ import subprocess
 import pytest
 
 from dev.analysis.code_index import (
+    DEFAULT_CONFIG,
     SCHEMA_VERSION,
     CodeIndex,
     build_index,
     load_config,
+    parse_command,
     read_index,
     write_index,
 )
@@ -156,6 +158,51 @@ def test_a_source_hash_changes_only_with_the_lines_of_its_symbol(analysis_repo: 
         after["pkg.impl:exported"]["source_hash"] == before["pkg.impl:exported"]["source_hash"]
     )
     assert after["pkg.impl"]["source_hash"] != before["pkg.impl"]["source_hash"]
+
+
+def test_a_code_hash_ignores_format_comments_and_docstrings(analysis_repo: Path) -> None:
+    """Keep the code hash when only the format, a comment, or a docstring changes."""
+
+    impl = analysis_repo / "pkg" / "impl.py"
+    before = {row["symbol_id"]: row for row in _index(analysis_repo).symbols}
+    impl.write_text(
+        impl.read_text()
+        .replace('"""Implement the exported helper."""', '"""Give the exported helper."""')
+        .replace('    """Return x.\n\n    More text.\n    """\n', '    """Return x."""\n\n')
+        .replace(
+            "    return helper(x)\n",
+            "    # Ask the helper.\n    return helper(\n        x\n    )\n",
+        )
+        .replace("def dead_leaf():\n", 'def dead_leaf():\n    "A note."\n')
+    )
+    reformatted = {row["symbol_id"]: row for row in _index(analysis_repo).symbols}
+    impl.write_text(impl.read_text().replace("helper(\n        x\n    )", "helper(x + 1)"))
+    edited = {row["symbol_id"]: row for row in _index(analysis_repo).symbols}
+
+    assert len(before["pkg.impl:exported"]["code_hash"]) == 16
+    for symbol_id in ("pkg.impl", "pkg.impl:exported", "pkg.impl:dead_leaf"):
+        assert reformatted[symbol_id]["source_hash"] != before[symbol_id]["source_hash"]
+        assert reformatted[symbol_id]["code_hash"] == before[symbol_id]["code_hash"]
+    for symbol_id in ("pkg.impl", "pkg.impl:exported"):
+        assert edited[symbol_id]["code_hash"] != reformatted[symbol_id]["code_hash"]
+    leaf = "pkg.impl:dead_leaf"
+    assert edited[leaf]["code_hash"] == before[leaf]["code_hash"]
+
+
+def test_a_settings_file_without_a_table_stops_each_command_with_a_clear_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Name the missing table, and exit 2 with that message instead of a traceback."""
+
+    config = tmp_path / "analysis.toml"
+    config.write_text(DEFAULT_CONFIG.read_text().replace("[review]", "[old_review]"))
+
+    with pytest.raises(ValueError, match="'review'"):
+        load_config(config)
+    with pytest.raises(SystemExit) as stop:
+        parse_command(["--config", str(config)], "test command")
+    assert stop.value.code == 2
+    assert "'review'" in capsys.readouterr().err
 
 
 def test_reading_an_index_of_another_schema_asks_for_a_new_index(

@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- An orphan decision now keys on the `code_hash` of the symbol, a hash of its syntax tree
+  without the format, the comments, and the docstrings. So a docstring sweep or a format change
+  no longer reopens a settled orphan. The index schema is now 3, and we moved the 102 orphan
+  lines of the decisions log to the new key. Each command checks each log line when it reads
+  it, and a bad line or a missing settings table stops it with exit code 2 and a clear message.
+  [Robust log](tmp/tasks/dev/code-analysis-1220/README.md#robust-decisions-log)
 - The splat-trainer runtime has one DA3 loader, `da3_model.da3_predictor(weights, output)`, by
   our approved duplicate merge. `depth_prior_prepare.py` reads its depth output and
   `sky_mask_prepare.py` its sky output, and their two 34-line copies are gone. The Job

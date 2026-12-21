@@ -7,15 +7,25 @@ from typing import Any
 
 import pytest
 
-from dev.analysis.code_index import read_index, read_jsonl, write_jsonl
+from dev.analysis.code_index import (
+    DEFAULT_CONFIG,
+    build_index,
+    load_config,
+    read_index,
+    read_jsonl,
+    write_index,
+    write_jsonl,
+)
 from dev.analysis.decisions import (
     approve_decisions,
     load_decisions,
+    main,
     pending_orphans,
     record_decisions,
     subject_states,
     summary_text,
 )
+from dev.analysis.orphans import find_orphans
 
 TODAY = date(2026, 12, 20)
 
@@ -34,20 +44,20 @@ def _record(log: Path, output: Path, subjects: list[str], decision: str, reason:
     )
 
 
-def _change_source_hash(output: Path, symbol_id: str) -> None:
-    """Rewrite the index so that one symbol has another source hash."""
+def _change_code_hash(output: Path, symbol_id: str) -> None:
+    """Rewrite the index so that one symbol has another code hash."""
 
     rows = read_jsonl(output / "symbols.jsonl")
     for row in rows:
         if row["symbol_id"] == symbol_id:
-            row["source_hash"] = "changed"
+            row["code_hash"] = "changed"
     write_jsonl(output / "symbols.jsonl", rows)
 
 
 def test_a_recorded_decision_keeps_the_facts_of_the_review(
     analysis_output: Path, tmp_path: Path
 ) -> None:
-    """Store the category, source hash, and index commit with the decision and its reason."""
+    """Store the category, code hash, and index commit with the decision and its reason."""
 
     log = tmp_path / "decisions.jsonl"
 
@@ -57,7 +67,7 @@ def test_a_recorded_decision_keeps_the_facts_of_the_review(
         "report": "orphans",
         "subject": "pkg.impl:dead_root",
         "category": "unreachable",
-        "source_hash": _symbols(analysis_output)["pkg.impl:dead_root"]["source_hash"],
+        "code_hash": _symbols(analysis_output)["pkg.impl:dead_root"]["code_hash"],
         "commit": "fixture-commit",
         "decision": "remove",
         "status": "proposed",
@@ -128,11 +138,101 @@ def test_a_settled_orphan_is_pending_again_when_its_code_or_category_changes(
     assert set(subjects).isdisjoint(pending())
     assert "pkg.impl:dead_leaf" in pending()
 
-    symbols["pkg.impl:dead_root"] = {**symbols["pkg.impl:dead_root"], "source_hash": "changed"}
+    symbols["pkg.impl:dead_root"] = {**symbols["pkg.impl:dead_root"], "code_hash": "changed"}
     for orphan in orphans:
         if orphan["symbol_id"] == "pkg.impl:only_tested":
             orphan["category"] = "unreachable"
     assert set(subjects) <= pending()
+
+
+def test_a_docstring_or_format_change_leaves_a_settled_orphan_settled(
+    analysis_repo: Path, analysis_output: Path, tmp_path: Path
+) -> None:
+    """Keep a decision when a later edit changes only the docstring, comments, or format."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.impl:dead_root"], "keep", "Manual tool.")
+    lines_before = _symbols(analysis_output)["pkg.impl:dead_root"]["source_hash"]
+    impl = analysis_repo / "pkg" / "impl.py"
+    impl.write_text(
+        impl.read_text().replace(
+            "def dead_root():\n    return dead_leaf()\n",
+            'def dead_root():\n    """Start the leaf."""\n\n'
+            "    # By hand.\n    return (dead_leaf())\n",
+        )
+    )
+    config = load_config()
+    index = build_index(analysis_repo, config)
+    write_index(index, analysis_output, commit="later-commit")
+    orphans = find_orphans(index.symbols, index.references, config)
+
+    symbols = _symbols(analysis_output)
+    pending = pending_orphans(orphans, symbols, load_decisions(log))
+
+    assert symbols["pkg.impl:dead_root"]["source_hash"] != lines_before
+    assert "pkg.impl:dead_root" not in {row["symbol_id"] for row in pending}
+
+
+VALID_LINE = {
+    "report": "orphans",
+    "subject": "pkg.impl:dead_root",
+    "category": "unreachable",
+    "code_hash": "0123456789abcdef",
+    "commit": "fixture-commit",
+    "decision": "keep",
+    "status": "proposed",
+    "reason": "Manual tool.",
+    "date": "2026-12-20",
+}
+
+
+@pytest.mark.parametrize(
+    ("line", "message"),
+    [
+        ("{not json", "not a JSON object"),
+        ('["keep"]', "not a JSON object"),
+        (json.dumps({**VALID_LINE, "report": "lint"}), "unknown report 'lint'"),
+        (json.dumps({k: v for k, v in VALID_LINE.items() if k != "reason"}), "no reason"),
+        (
+            json.dumps({k: v for k, v in VALID_LINE.items() if k != "code_hash"}),
+            "no code_hash",
+        ),
+        (json.dumps({**VALID_LINE, "decision": "merge"}), "unknown decision 'merge'"),
+        (json.dumps({**VALID_LINE, "status": "done"}), "unknown status 'done'"),
+        (json.dumps({**VALID_LINE, "subject": ["pkg.impl:dead_root"]}), "subject is not text"),
+        (json.dumps({**VALID_LINE, "report": ["orphans"]}), "report is not text"),
+    ],
+)
+def test_reading_the_log_names_the_line_of_a_bad_record(
+    tmp_path: Path, line: str, message: str
+) -> None:
+    """Stop with the file, the line number, and the fault, instead of a later KeyError."""
+
+    log = tmp_path / "decisions.jsonl"
+    log.write_text(json.dumps(VALID_LINE) + "\n\n" + line + "\n")
+
+    with pytest.raises(ValueError, match=rf"decisions\.jsonl:3: .*{message}"):
+        load_decisions(log)
+
+
+def test_a_bad_log_line_stops_each_decisions_command_with_exit_code_2(
+    analysis_output: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Print the file and line of a bad decision, instead of a traceback."""
+
+    log = tmp_path / "decisions.jsonl"
+    log.write_text(json.dumps({**VALID_LINE, "status": "done"}) + "\n", encoding="utf-8")
+    config = tmp_path / "analysis.toml"
+    config.write_text(
+        DEFAULT_CONFIG.read_text().replace(
+            'decisions = "dev/analysis/decisions.jsonl"', f'decisions = "{log}"'
+        )
+    )
+    options = ["--config", str(config), "--output", str(analysis_output)]
+
+    for command in (["summary"], ["approve", "pkg.impl:dead_root"]):
+        assert main([*options, *command]) == 2
+        assert "decisions.jsonl:1: unknown status 'done'" in capsys.readouterr().err
 
 
 def test_approval_appends_a_record_and_keeps_the_history(
@@ -156,7 +256,7 @@ def test_approval_needs_a_decision_about_the_current_code(
 
     log = tmp_path / "decisions.jsonl"
     _record(log, analysis_output, ["pkg.impl:dead_root"], "remove", "No caller.")
-    _change_source_hash(analysis_output, "pkg.impl:dead_root")
+    _change_code_hash(analysis_output, "pkg.impl:dead_root")
 
     with pytest.raises(ValueError, match="no decision"):
         approve_decisions(log, analysis_output, ["pkg.impl:dead_leaf"], today=TODAY)
@@ -181,7 +281,7 @@ def test_the_summary_groups_decisions_and_counts_each_state(
         if row["symbol_id"] != "pkg.impl:dead_leaf"
     ]
     write_jsonl(analysis_output / "orphans.jsonl", orphans)
-    _change_source_hash(analysis_output, "pkg.impl:dead_root")
+    _change_code_hash(analysis_output, "pkg.impl:dead_root")
 
     text = summary_text(analysis_output, load_decisions(log))
 

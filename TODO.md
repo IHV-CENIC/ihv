@@ -120,9 +120,9 @@ done.
         that looks like code. Read the files that the mcp repository imports from us as
         entrypoints. Then put the record forms `text:` and `?.` and the shared command helpers
         in one module. [Review](tmp/tasks/dev/code-analysis-1220/README.md#review)
-  - [ ] Make the decisions log robust. Hash the code without its format and docstring, check
+  - [x] Make the decisions log robust. Hash the code without its format and docstring, check
         each log line when we read it, and give a clear error for a missing `[review]` table.
-        [Review](tmp/tasks/dev/code-analysis-1220/README.md#layer-2-code-review)
+        [Robust log](tmp/tasks/dev/code-analysis-1220/README.md#robust-decisions-log)
 
 - [x] Keep the log of each wrapped CronJob run that reaches its Job deadline. At that deadline
       the Job controller deletes the running Pod, so the failed-Job archive saves no log. The

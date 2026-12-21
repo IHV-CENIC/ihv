@@ -44,7 +44,7 @@ from dev.tools.python_sources import tracked_python_paths, tracked_source_paths
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = Path(__file__).with_name("analysis.toml")
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # IPython cell magics whose cell body is Python.
@@ -159,11 +159,20 @@ def load_config(path: Path = DEFAULT_CONFIG) -> AnalysisConfig:
 
     Raises:
         OSError: If the file cannot be read.
-        tomllib.TOMLDecodeError: If the file is not valid TOML.
-        KeyError: If a setting is missing.
+        ValueError: If the file is not valid TOML, or a table or a setting is missing. The
+            message names the missing table or setting.
     """
 
     data = tomllib.loads(path.read_text(encoding="utf-8"))
+    try:
+        return _settings(data)
+    except KeyError as error:
+        raise ValueError(f"{path} has no table or setting {error.args[0]!r}") from error
+
+
+def _settings(data: dict[str, Any]) -> AnalysisConfig:
+    """Return the settings of the parsed TOML tables of ``analysis.toml``."""
+
     files = data["files"]
     entrypoints = data["entrypoints"]
     review = data["review"]
@@ -393,6 +402,9 @@ def parse_command(
     Returns:
         The settings, the output folder, and all parsed arguments. The output folder is
         ``--output``, or the folder of the settings below the repository root.
+
+    Raises:
+        SystemExit: With code 2, when the settings file cannot be read or misses a setting.
     """
 
     parser = argparse.ArgumentParser(description=description)
@@ -401,7 +413,10 @@ def parse_command(
     if add_arguments is not None:
         add_arguments(parser)
     args = parser.parse_args(argv)
-    config = load_config(args.config)
+    try:
+        config = load_config(args.config)
+    except (OSError, ValueError) as error:
+        parser.error(f"cannot read the settings: {error}")
     return config, args.output or ROOT / config.output_dir, args
 
 

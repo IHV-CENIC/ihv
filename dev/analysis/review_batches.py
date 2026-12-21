@@ -23,6 +23,7 @@ from collections import defaultdict
 from collections.abc import Container, Iterable, Mapping, Sequence
 from itertools import groupby
 from pathlib import Path, PurePosixPath
+import sys
 from typing import Any
 
 from dev.analysis.code_index import (
@@ -184,18 +185,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Write the review batches with the settings, and print their paths.
 
     Returns:
-        0 after the batches are written.
+        0 after the batches are written, or 2 when the index or the decisions log is not valid.
     """
 
     config, output, _ = parse_command(argv, __doc__.split("\n", 1)[0])
     settings = {"batch_size": config.batch_size, "source_lines": config.source_lines}
     log = ROOT / config.decisions_path
-    paths = write_batches(ROOT, output, log, **settings)
-    print(f"{len(paths)} orphan review batches in {output / 'review'}")
-    if (output / "duplicates.jsonl").exists():
-        duplicate_paths = write_duplicate_batches(ROOT, output, log, **settings)
-        print(f"{len(duplicate_paths)} duplicate review batches in {output / 'review'}")
-        paths += duplicate_paths
+    try:
+        paths = write_batches(ROOT, output, log, **settings)
+        print(f"{len(paths)} orphan review batches in {output / 'review'}")
+        if (output / "duplicates.jsonl").exists():
+            duplicate_paths = write_duplicate_batches(ROOT, output, log, **settings)
+            print(f"{len(duplicate_paths)} duplicate review batches in {output / 'review'}")
+            paths += duplicate_paths
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     for path in paths:
         print(path)
     return 0

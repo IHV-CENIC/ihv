@@ -6,9 +6,14 @@ from typing import Any
 
 import pytest
 
-from dev.analysis.code_index import read_jsonl, write_jsonl
+from dev.analysis.code_index import DEFAULT_CONFIG, read_jsonl, write_jsonl
 from dev.analysis.decisions import record_decisions
-from dev.analysis.review_batches import plan_batches, write_batches, write_duplicate_batches
+from dev.analysis.review_batches import (
+    main,
+    plan_batches,
+    write_batches,
+    write_duplicate_batches,
+)
 
 
 def _batch_text(paths: list[Path]) -> str:
@@ -263,3 +268,24 @@ def test_a_member_whose_body_changed_after_its_decision_is_pending_again(
     assert "| changed after keep (proposed) | Kept for the tool. |" in group
     assert "### `pkg.impl:dead_leaf`" in group
     assert "- State: changed" in group
+
+
+def test_a_bad_log_line_stops_the_batches_with_its_line_number(
+    analysis_output: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Exit 2 with the file and line of a bad decision, and write no batch."""
+
+    log = tmp_path / "decisions.jsonl"
+    log.write_text('{"report": "orphans"}\n', encoding="utf-8")
+    config = tmp_path / "analysis.toml"
+    config.write_text(
+        DEFAULT_CONFIG.read_text().replace(
+            'decisions = "dev/analysis/decisions.jsonl"', f'decisions = "{log}"'
+        )
+    )
+
+    code = main(["--config", str(config), "--output", str(analysis_output)])
+
+    assert code == 2
+    assert "decisions.jsonl:1: no subject" in capsys.readouterr().err
+    assert not (analysis_output / "review").exists()

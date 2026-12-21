@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import ast
 from collections.abc import Iterator
+import hashlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -104,6 +105,7 @@ class _Reader:
         self.ids: dict[ast.AST, str] = {}
         self.taken: set[str] = set()
         self.variant_of: dict[str, str] = {}
+        self.code_texts: dict[ast.AST, str] = {}
 
     def read(self, tree: ast.Module) -> ModuleFacts:
         """Return the facts of the module tree."""
@@ -165,6 +167,9 @@ class _Reader:
             "aliases": {},
             "star_imports": [],
             "variant_of": self.variant_of.get(symbol_id),
+            "code_hash": hashlib.sha256(
+                _code_text(node, self.code_texts).encode("utf-8")
+            ).hexdigest()[:16],
         }
 
     def _bind_body(self, body: list[ast.stmt], scope: _Scope) -> None:
@@ -462,6 +467,42 @@ def _signature(node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) -> s
     prefix = "async def" if isinstance(node, ast.AsyncFunctionDef) else "def"
     returns = f" -> {ast.unparse(node.returns)}" if node.returns is not None else ""
     return f"{prefix} {node.name}({ast.unparse(node.args)}){returns}"
+
+
+def _code_text(node: ast.AST, texts: dict[ast.AST, str]) -> str:
+    """Return the syntax tree of a node as text, without the parts that do not run.
+
+    Like ``ast.dump`` without positions, the text leaves out the format and the comments. It
+    also leaves out each statement that is only a string, such as a docstring. So a change of
+    format, a comment, or a docstring keeps the text the same. A field that is ``None`` or an
+    empty list is left out too, so a newer Python with a new empty field keeps the text.
+
+    Args:
+        node: A module, class, function, or a part of one.
+        texts: The text of each definition that this walk already made. The text of a module
+            holds the text of its functions, so a later function record reads it from here.
+    """
+
+    if node in texts:
+        return texts[node]
+    fields = []
+    for name, value in ast.iter_fields(node):
+        if isinstance(value, list):
+            items = [
+                _code_text(item, texts) if isinstance(item, ast.AST) else repr(item)
+                for item in value
+                if not (isinstance(item, ast.stmt) and _is_docstring(item))
+            ]
+            if items:
+                fields.append(f"{name}=[{', '.join(items)}]")
+        elif isinstance(value, ast.AST):
+            fields.append(f"{name}={_code_text(value, texts)}")
+        elif value is not None:
+            fields.append(f"{name}={value!r}")
+    text = f"{type(node).__name__}({', '.join(fields)})"
+    if isinstance(node, _DEFINITIONS):
+        texts[node] = text
+    return text
 
 
 def _is_docstring(statement: ast.stmt) -> bool:

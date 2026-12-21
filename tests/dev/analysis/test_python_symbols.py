@@ -197,3 +197,20 @@ def test_relative_and_star_imports_give_absolute_candidates() -> None:
         "pkg.base.Base",
         "pkg.sub.tools.tool",
     }
+
+
+def test_a_code_hash_stays_when_an_older_python_lacks_an_empty_field() -> None:
+    """Hash only the fields that hold a value, so a new empty AST field keeps each hash."""
+
+    source = "class Box:\n    def get(self, x=1):\n        return [x]\n"
+    older = ast.parse(source)
+    for node in ast.walk(older):
+        if getattr(node, "type_params", None) == []:
+            del node.type_params
+
+    current = _symbols(_read(source))
+    without_field = _symbols(read_module("pkg.mod", "pkg/mod.py", older, test=False))
+
+    assert {key: row["code_hash"] for key, row in current.items()} == {
+        key: row["code_hash"] for key, row in without_field.items()
+    }

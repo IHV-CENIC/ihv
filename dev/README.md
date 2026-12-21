@@ -146,10 +146,12 @@ languages, such as `%%bash`, stay blank, so its line numbers count the lines of 
 
 - `symbols.jsonl`: one record for each module, class, function, and method. A record holds its
   `symbol_id`, such as `pkg.mod:Class.method`, and its `kind`, `file`, `start_line`,
-  `end_line`, `signature`, `docstring`, and `source_hash`, a hash of its lines. When one body
-  defines a name again, as a property setter does, the later definition adds `@` and its line
-  to its ID, and `variant_of` names the first ID. `mentions` counts the name in other tracked
-  files, without the change logs.
+  `end_line`, `signature`, `docstring`, `source_hash`, and `code_hash`. The `source_hash`
+  hashes its lines. The `code_hash` hashes the syntax tree without the format, the comments,
+  and the statements that are only a string, such as docstrings. When one body defines a name
+  again, as a property setter does, the later definition adds `@` and its line to its ID, and
+  `variant_of` names the first ID. `mentions` counts the name in other tracked files, without
+  the change logs.
 - `references.jsonl`: one record for each reference, with `caller`, `callee`, `kind`, `file`,
   and `line`. The records of the kind `call` are the call graph, with recursive calls. The
   callee `?.name` is an attribute of an object of unknown type, so it can be any symbol with
@@ -219,8 +221,12 @@ group is a candidate to review, not code to merge.
 ### Review batches and decisions
 
 `dev/analysis/decisions.jsonl` is our tracked log of review decisions. A decision about an
-orphan stays settled until the category of the orphan or the code of the symbol changes. Then a
-later review does not decide it again.
+orphan stays settled until the category of the orphan or the `code_hash` of the symbol changes.
+Then a later review does not decide it again, and an edit of only a docstring, a comment, or
+the format does not reopen it. Each command checks each line of the log when it reads it. A
+line that is not a decision of a known report stops the command with exit code 2, the file, and
+the line number. A settings file without one of its tables also stops each command with exit
+code 2 and the name of the table.
 
 ```sh
 python3 -m dev.analysis.review_batches

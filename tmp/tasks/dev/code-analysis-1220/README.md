@@ -839,3 +839,51 @@ its own commit and keeps the behavior of the code.
 | Both prepare scripts from a `/tmp/tool` layout             | `--help` runs. Without `da3_model.py` the import fails                                               |
 | `tests/dev` and `make lint` with Mypy, on the commit index | 475 passed, lint passed                                                                              |
 | Code review on two axes                                    | No code blocker. We took a `Literal` type for the DA3 output, clearer loop names, and 3 record fixes |
+
+## Robust decisions log
+
+December 21, 2026, `$code` run. Baseline: `adb06a681`. The Layer 2 code review left three
+follow-ups for the decisions log. We did all three, each with a test that failed first. The
+first run failed 14 tests, and the review fixes added 3 more failures.
+
+- **Code hash.** Each symbol record has a `code_hash`. It hashes the syntax tree of the symbol
+  without positions, comments, statements that are only a string, and fields that are `None` or
+  empty. An orphan decision keys on `category` and `code_hash`, not on `source_hash`. So an
+  edit of only a docstring, a comment, or the format keeps the decision. The empty fields stay
+  out, so a newer Python with a new empty AST field, such as `type_params` in 3.12, keeps each
+  hash. `source_hash` stays, because a review batch uses it to see that a file changed after
+  the index. The index schema is now 3.
+- **Log lines.** `load_decisions` checks each line. A line must be a JSON object with the seven
+  keys as text, a known report, its facts, a known decision, and a known status. A bad line
+  stops `decisions` and `review_batches` with exit code 2, the file, and the line number.
+- **Settings.** `load_config` names a missing table or setting, such as `'review'`, and
+  `parse_command` turns that into exit code 2.
+
+We moved the log to the new key one time. Each orphan line whose `source_hash` matched the
+current index got the current `code_hash`: 54 lines. The other 48 lines are superseded history
+and subjects that are no longer orphans. They got `null`, so such a subject comes back for a
+new review. Only the hash key changed in the 102 orphan lines. The 99 duplicate lines stayed
+the same. After the move, `decisions summary` showed the same counts as before: 36 orphans, 0
+pending, 0 changed, and 24 closed.
+
+Checks: `tests/dev/analysis` passed 89 tests, and `make lint` passed. The live index took 9.4 s
+for 18,841 symbols.
+
+### Review of the robust log
+
+One review read the frozen diff on two axes. We fixed these findings in the slice:
+
+- A list in a log key gave a `TypeError` traceback. The check now asks for text first.
+- The hash depended on the AST fields of the Python that built the index. Empty fields now stay
+  out of the hash, and a test removes `type_params` to act as an older Python.
+- One docstring sentence had 30 words, and one README list read as three items.
+- The test of a settled orphan passed even if its edit matched nothing. It now checks that
+  `source_hash` changed.
+- The `decisions` commands had no test of their exit code 2 for a bad line. They have one now.
+
+We left these findings as they are:
+
+- `load_decisions` reads the lines itself, because `read_jsonl` gives no line numbers.
+- `python_symbols.py` has 560 lines and `code_index.py` has 609. A split by ownership is a
+  separate task.
+- A setting with the wrong type, such as `review = 3`, still gives a `TypeError`.
