@@ -513,3 +513,33 @@ groups by module pair.
   orphans. The decision stays settled while the member keeps its `body_hash`. A new near copy
   then opens only its own review. The 12-member `main` group needs 12 member decisions. With
   pair keys, it needs 16, one for each pair.
+
+### Duplicate decisions in the log
+
+Baseline: `7fa4b8251`, with a clean tree.
+
+`dev/analysis/decisions.py` now holds one settings record for each report. The record names the
+decision kinds, the kinds that wait for our approval, and the facts that settle a decision. The
+orphan facts are the category and the source hash. The duplicate fact is the member
+`body_hash`. One function finds the state of each subject: `new`, `changed`, or `settled`.
+
+- The orphan commands and functions keep their arguments, so `review_batches` did not change.
+- `body_hash` leaves out docstrings, comments, and format. A format change does not reopen a
+  duplicate decision.
+- The duplicate kinds are `keep`, `merge`, and `fix-index`. `merge` and `fix-index` wait for
+  our approval.
+- `summary` leaves out a report that has no file, so an output folder with only `orphans.jsonl`
+  gives the orphan section only.
+
+| Check                                                  | Result                                                                                                    |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Failing tests first                                    | The new tests failed on the missing functions                                                             |
+| `tests/dev/analysis`                                   | 71 passed, with no change to the contracts of the orphan decision tests                                   |
+| Code review on two axes                                | No blocker. We moved the new tests to `test_decisions.py`, removed `summary_markdown`, and fixed 5 smells |
+| Ruff and `python -m dev.checks.check_mypy`             | clean                                                                                                     |
+| Live orphan section against the code of `7fa4b8251`    | Same text                                                                                                 |
+| Live duplicate section                                 | 64 members, 64 pending                                                                                    |
+| `record --report duplicates` with a wrong kind or name | Exit 2, and the log did not change                                                                        |
+
+The orphan summary test now writes its changed facts to the fixture files and reads them with
+`summary_text`, because `main` no longer calls `summary_markdown`.

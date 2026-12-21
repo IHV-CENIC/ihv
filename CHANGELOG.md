@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- The decisions log takes duplicate decisions. `python3 -m dev.analysis.decisions record` and
+  `approve` take `--report duplicates`, with the kinds `keep`, `merge`, and `fix-index`. A
+  decision keys on one group member and stays settled while the member keeps its body hash.
+  `summary` writes a section for each report. The orphan section stays the same.
+  [Decisions](tmp/tasks/dev/code-analysis-1220/README.md#duplicate-decisions-in-the-log)
 - The Analysis refresh step now runs the duplicate report after the orphan report, by our
   approval. We also decided that a duplicate decision keys on one member and its body hash, not
   on the group ID, because a new member changes the group ID.

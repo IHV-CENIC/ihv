@@ -1,8 +1,9 @@
-"""Check that a decision settles an orphan until its code or its category changes."""
+"""Check that a decision settles its subject until a fact of the review changes."""
 
 from datetime import date
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -12,7 +13,8 @@ from dev.analysis.decisions import (
     load_decisions,
     pending_orphans,
     record_decisions,
-    summary_markdown,
+    subject_states,
+    summary_text,
 )
 
 TODAY = date(2026, 12, 20)
@@ -178,10 +180,10 @@ def test_the_summary_groups_decisions_and_counts_each_state(
         for row in read_jsonl(analysis_output / "orphans.jsonl")
         if row["symbol_id"] != "pkg.impl:dead_leaf"
     ]
-    symbols = _symbols(analysis_output)
-    symbols["pkg.impl:dead_root"] = {**symbols["pkg.impl:dead_root"], "source_hash": "changed"}
+    write_jsonl(analysis_output / "orphans.jsonl", orphans)
+    _change_source_hash(analysis_output, "pkg.impl:dead_root")
 
-    text = summary_markdown(orphans, symbols, load_decisions(log))
+    text = summary_text(analysis_output, load_decisions(log))
 
     assert f"Pending: {len(orphans) - 1}" in text
     assert "Changed since the decision: 1" in text
@@ -190,3 +192,190 @@ def test_the_summary_groups_decisions_and_counts_each_state(
     assert "`pkg.impl:dead_root`" in text and "No caller." in text
     assert "`pkg.impl:dead_leaf`" in text
     assert json.loads(log.read_text().splitlines()[-1])["status"] == "approved"
+
+
+def _member(symbol_id: str, body_hash: str) -> dict[str, Any]:
+    """Return one member record of ``duplicates.jsonl``."""
+
+    file = symbol_id.split(":")[0].replace(".", "/") + ".py"
+    return {
+        "symbol_id": symbol_id,
+        "file": file,
+        "start_line": 1,
+        "end_line": 4,
+        "body_hash": body_hash,
+        "tokens": 40,
+    }
+
+
+def _write_groups(output: Path, *groups: tuple[str, list[dict[str, Any]]]) -> None:
+    """Write one ``duplicates.jsonl`` record for each group ID and its members."""
+
+    write_jsonl(
+        output / "duplicates.jsonl",
+        [
+            {
+                "group_id": group_id,
+                "kind": "similar",
+                "size": len(members),
+                "score": 0.9,
+                "members": members,
+                "pairs": [],
+            }
+            for group_id, members in groups
+        ],
+    )
+
+
+@pytest.fixture
+def duplicate_output(analysis_output: Path) -> Path:
+    """Add one group of two near copies to the output folder of the example index."""
+
+    _write_groups(
+        analysis_output,
+        ("dup-000000000001", [_member("pkg.a:digest", "h1"), _member("pkg.b:sha", "h2")]),
+    )
+    return analysis_output
+
+
+def _record_duplicate(log: Path, output: Path, subjects: list[str], decision: str) -> list:
+    """Record one duplicate decision for the subjects on the test date."""
+
+    return record_decisions(
+        log,
+        output,
+        subjects,
+        decision=decision,
+        reason="Use common.io.file_hashes.sha256_file.",
+        today=TODAY,
+        report="duplicates",
+    )
+
+
+def test_a_duplicate_decision_keys_on_the_member_and_keeps_its_body_hash(
+    duplicate_output: Path, tmp_path: Path
+) -> None:
+    """Store the member symbol ID and its body hash, not the group ID."""
+
+    log = tmp_path / "decisions.jsonl"
+
+    [row] = _record_duplicate(log, duplicate_output, ["pkg.a:digest"], "merge")
+
+    assert row == {
+        "report": "duplicates",
+        "subject": "pkg.a:digest",
+        "body_hash": "h1",
+        "commit": "fixture-commit",
+        "decision": "merge",
+        "status": "proposed",
+        "reason": "Use common.io.file_hashes.sha256_file.",
+        "date": "2026-12-20",
+    }
+    assert load_decisions(log) == {("duplicates", "pkg.a:digest"): row}
+
+
+@pytest.mark.parametrize(
+    ("subject", "decision", "message"),
+    [
+        ("pkg.impl:dead_root", "keep", "not a current duplicate member"),
+        ("pkg.a:digest", "remove", "unknown decision"),
+    ],
+)
+def test_a_duplicate_decision_needs_a_current_member_and_a_duplicate_kind(
+    duplicate_output: Path, tmp_path: Path, subject: str, decision: str, message: str
+) -> None:
+    """Refuse a symbol outside the groups and an orphan decision kind, and write nothing."""
+
+    log = tmp_path / "decisions.jsonl"
+
+    with pytest.raises(ValueError, match=message):
+        _record_duplicate(log, duplicate_output, [subject], decision)
+    assert not log.exists()
+
+
+def test_a_new_member_leaves_a_settled_member_settled_until_its_body_changes(
+    duplicate_output: Path, tmp_path: Path
+) -> None:
+    """Review only the new copy when a group grows, and the old copy again when it changes."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record_duplicate(log, duplicate_output, ["pkg.a:digest", "pkg.b:sha"], "keep")
+    _write_groups(
+        duplicate_output,
+        (
+            "dup-000000000002",
+            [
+                _member("pkg.a:digest", "h1"),
+                _member("pkg.b:sha", "h2-changed"),
+                _member("pkg.c:checksum", "h3"),
+            ],
+        ),
+    )
+
+    states = subject_states("duplicates", duplicate_output, load_decisions(log))
+
+    assert states == {
+        "pkg.a:digest": "settled",
+        "pkg.b:sha": "changed",
+        "pkg.c:checksum": "new",
+    }
+
+
+def test_approval_needs_a_duplicate_decision_about_the_current_body(
+    duplicate_output: Path, tmp_path: Path
+) -> None:
+    """Approve a current merge, and refuse one whose body changed after the review."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record_duplicate(log, duplicate_output, ["pkg.a:digest", "pkg.b:sha"], "merge")
+    approve_decisions(
+        log, duplicate_output, ["pkg.a:digest"], today=TODAY, report="duplicates"
+    )
+    _write_groups(
+        duplicate_output,
+        ("dup-000000000001", [_member("pkg.a:digest", "h1"), _member("pkg.b:sha", "h9")]),
+    )
+
+    with pytest.raises(ValueError, match="review it again"):
+        approve_decisions(
+            log, duplicate_output, ["pkg.b:sha"], today=TODAY, report="duplicates"
+        )
+    assert [row["status"] for row in read_jsonl(log)] == ["proposed", "proposed", "approved"]
+
+
+def test_the_summary_has_a_section_for_each_report_with_its_counts(
+    duplicate_output: Path, tmp_path: Path
+) -> None:
+    """Count the duplicate members apart from the orphans, with the waiting merges."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record_duplicate(log, duplicate_output, ["pkg.a:digest"], "merge")
+    record_decisions(
+        log,
+        duplicate_output,
+        ["pkg.impl:dead_root"],
+        decision="keep",
+        reason="Manual tool.",
+        today=TODAY,
+    )
+
+    text = summary_text(duplicate_output, load_decisions(log))
+
+    orphans, duplicates = text.split("# Duplicate decisions")
+    assert "# Orphan decisions" in orphans and "`pkg.impl:dead_root`" in orphans
+    assert "- Duplicate members: 2" in duplicates
+    assert "- Pending: 1" in duplicates
+    assert "- Waiting for our approval: 1" in duplicates
+    assert "`pkg.a:digest`" in duplicates and "sha256_file" in duplicates
+    assert "pkg.a:digest" not in orphans
+
+
+def test_the_summary_leaves_out_a_report_that_did_not_run(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Keep the orphan summary when the duplicate report has no file yet."""
+
+    text = summary_text(analysis_output, load_decisions(tmp_path / "decisions.jsonl"))
+
+    assert "# Orphan decisions" in text
+    assert "# Duplicate decisions" not in text

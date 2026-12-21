@@ -233,6 +233,13 @@ decisions and the counts of the pending, changed, and closed orphans and of the 
 wait for our approval. Git merges the log with the `union` driver, so the lines of two clones
 stay.
 
+A decision about a duplicate keys on one member of a group. Give `--report duplicates` to
+`record` and `approve`. The subject is the member `symbol_id`, and the decision stays settled
+while the member keeps its `body_hash`. A new member of the group does not reopen it, because
+the group ID is not a key. The decisions are `keep`, `merge`, and `fix-index`. The reason of a
+`merge` decision names the shared function. A `merge` or `fix-index` decision waits for our
+approval. `summary` writes one section for each report that has a file in `tmp/analysis/`.
+
 ## Image dependency installers
 
 Each installer holds its own version and SHA-256 pin and refuses arguments. A Dockerfile copies

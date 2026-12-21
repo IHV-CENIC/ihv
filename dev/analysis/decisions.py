@@ -1,37 +1,44 @@
 """Keep the review decisions of the analysis reports in one tracked JSON Lines log.
 
-Each line of the log is one decision about one subject of a report, such as one orphan of
-``orphans.jsonl``. The log only grows. A later line for the same subject replaces the earlier
-line, and the earlier line stays as history. Git tracks the log, so a decision stays settled
-in each later run and in each clone.
+Each line of the log is one decision about one subject of a report. The log only grows. A
+later line for the same subject replaces the earlier line, and the earlier line stays as
+history. Git tracks the log, so a decision stays settled in each later run and in each clone.
 
-A decision about an orphan stays settled while the orphan keeps its category and the source
-hash of its code. When either one changes, the orphan needs a review again.
+Two reports take decisions. Each decision holds the facts that settled it, and a change of
+one of these facts makes the subject pending again:
 
-Each decision starts as ``proposed``. A decision of a kind in ``CHANGES_CODE`` waits for our
+- ``orphans``: the subject is the symbol ID of an orphan of ``orphans.jsonl``. The facts are
+  the category of the orphan and the source hash of its code.
+- ``duplicates``: the subject is the symbol ID of one member of a group of
+  ``duplicates.jsonl``. The fact is the body hash of the member. A new member of its group does
+  not change it. The group ID is not a key, because it changes when a member joins the group.
+
+Each decision starts as ``proposed``. A decision of a kind that changes code waits for our
 approval before any code changes, and ``approve`` records that approval. Run these commands
 from the repository root::
 
     python3 -m dev.analysis.decisions record SUBJECT... --decision keep --reason TEXT
-    python3 -m dev.analysis.decisions approve SUBJECT...
+    python3 -m dev.analysis.decisions record SUBJECT... --report duplicates \\
+        --decision merge --reason TEXT
+    python3 -m dev.analysis.decisions approve SUBJECT... [--report duplicates]
     python3 -m dev.analysis.decisions summary
 
-``summary`` writes ``decisions.md`` to the output folder and prints the counts.
+``summary`` writes ``decisions.md`` to the output folder, with one section for each report
+that has a file there, and prints the counts.
 """
 
 from __future__ import annotations
 
 import argparse
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 import sys
 from typing import Any
 
 from dev.analysis.code_index import ROOT, parse_command, read_jsonl, read_manifest, write_jsonl
-
-REPORT = "orphans"
 
 DECISION_KINDS = {
     "keep": "The code stays. The report cannot see how it runs, or we want it as it is.",
@@ -45,6 +52,36 @@ DECISION_KINDS = {
 CHANGES_CODE = ("remove", "move", "wire", "fix-index")
 
 LatestDecisions = Mapping[tuple[str, str], Mapping[str, Any]]
+# The facts of each current subject of one report, by subject.
+SubjectFacts = dict[str, dict[str, Any]]
+
+
+@dataclass(frozen=True)
+class _Report:
+    """The decisions of one report, and the facts that settle them.
+
+    Attributes:
+        title: The heading of the report in the summary.
+        noun: The name of one subject in an error.
+        count_label: The name of the subject count in the summary.
+        file: The report file in the output folder.
+        kinds: The decision kinds and their meanings.
+        changes_code: The kinds that wait for our approval.
+        facts: The facts that a decision keeps. A change of one makes the subject pending.
+        columns: The facts that the summary shows.
+        read: Returns the facts of each current subject, from the output folder. A fact is
+            ``None`` when the index no longer holds the subject, and ``record`` refuses it.
+    """
+
+    title: str
+    noun: str
+    count_label: str
+    file: str
+    kinds: Mapping[str, str]
+    changes_code: tuple[str, ...]
+    facts: tuple[str, ...]
+    columns: tuple[str, ...]
+    read: Callable[[Path], SubjectFacts]
 
 
 def load_decisions(path: Path) -> dict[tuple[str, str], dict[str, Any]]:
@@ -70,48 +107,49 @@ def record_decisions(
     decision: str,
     reason: str,
     today: date,
+    report: str = "orphans",
 ) -> list[dict[str, Any]]:
-    """Add one ``proposed`` decision for each orphan, with the facts that the review used.
+    """Add one ``proposed`` decision for each subject, with the facts that the review used.
 
     Args:
         log: The decisions log.
-        output: The folder of the index and of ``orphans.jsonl``.
-        subjects: Symbol IDs of current orphans.
-        decision: One of ``DECISION_KINDS``.
+        output: The folder of the index and of the report file.
+        subjects: Symbol IDs of current subjects of the report.
+        decision: One of the decision kinds of the report.
         reason: The evidence for the decision.
         today: The date of the decision.
+        report: ``orphans`` or ``duplicates``.
 
     Returns:
         The new records, in the order of ``subjects``.
 
     Raises:
-        ValueError: If the decision is unknown, the reason is empty, a subject is not a
-            current orphan, or the index no longer holds a subject. The log then stays as it
+        ValueError: If the report or the decision is unknown, the reason is empty, a subject
+            is not current, or the index no longer holds a subject. The log then stays as it
             was.
     """
 
-    if decision not in DECISION_KINDS:
-        kinds = ", ".join(DECISION_KINDS)
+    spec = _report(report)
+    if decision not in spec.kinds:
+        kinds = ", ".join(spec.kinds)
         raise ValueError(f"unknown decision {decision!r}; use one of {kinds}")
     if not reason.strip():
         raise ValueError("a decision needs a reason")
-    orphans = _orphans(output)
-    unknown = [subject for subject in subjects if subject not in orphans]
+    current = spec.read(output)
+    unknown = [subject for subject in subjects if subject not in current]
     if unknown:
-        raise ValueError(f"not a current orphan: {', '.join(unknown)}")
-    commit = read_manifest(output)["commit"]
-    symbols = _symbols(output)
-    stale = [subject for subject in subjects if subject not in symbols]
+        raise ValueError(f"not a current {spec.noun}: {', '.join(unknown)}")
+    stale = [subject for subject in subjects if None in current[subject].values()]
     if stale:
         raise ValueError(
-            f"the index does not hold {', '.join(stale)}; run code_index and orphans again"
+            f"the index does not hold {', '.join(stale)}; run code_index and {report} again"
         )
+    commit = read_manifest(output)["commit"]
     rows = [
         {
-            "report": REPORT,
+            "report": report,
             "subject": subject,
-            "category": orphans[subject]["category"],
-            "source_hash": symbols[subject]["source_hash"],
+            **current[subject],
             "commit": commit,
             "decision": decision,
             "status": "proposed",
@@ -125,49 +163,60 @@ def record_decisions(
 
 
 def approve_decisions(
-    log: Path, output: Path, subjects: Sequence[str], *, today: date
+    log: Path,
+    output: Path,
+    subjects: Sequence[str],
+    *,
+    today: date,
+    report: str = "orphans",
 ) -> list[dict[str, Any]]:
-    """Add an approved copy of the latest decision of each orphan.
+    """Add an approved copy of the latest decision of each subject.
 
-    We approve only a decision about the current code. When the category or the code of an
-    orphan changed after its decision, the orphan needs a review again.
+    We approve only a decision about the current code. When a fact of a subject changed
+    after its decision, the subject needs a review again.
 
     Args:
         log: The decisions log.
-        output: The folder of the index and of ``orphans.jsonl``.
-        subjects: Symbol IDs of orphans with a decision.
+        output: The folder of the index and of the report file.
+        subjects: Symbol IDs of subjects with a decision.
         today: The date of the approval.
+        report: ``orphans`` or ``duplicates``.
 
     Returns:
         The new records, in the order of ``subjects``.
 
     Raises:
-        ValueError: If a subject has no decision, or if its decision does not settle the
-            current orphan. The log then stays as it was.
+        ValueError: If the report is unknown, a subject has no decision, or its decision does
+            not settle the current subject. The log then stays as it was.
     """
 
     latest = load_decisions(log)
-    missing = [subject for subject in subjects if (REPORT, subject) not in latest]
+    missing = [subject for subject in subjects if (report, subject) not in latest]
     if missing:
         raise ValueError(f"no decision to approve: {', '.join(missing)}")
-    orphans = _orphans(output)
-    symbols = _symbols(output)
-    stale = [
-        subject
-        for subject in subjects
-        if subject not in orphans or _state(orphans[subject], symbols, latest) != "settled"
-    ]
+    states = subject_states(report, output, latest)
+    stale = [subject for subject in subjects if states.get(subject) != "settled"]
     if stale:
         raise ValueError(
             f"the decision is older than the code or the report of {', '.join(stale)}; "
             "review it again"
         )
     rows = [
-        {**latest[REPORT, subject], "status": "approved", "date": today.isoformat()}
+        {**latest[report, subject], "status": "approved", "date": today.isoformat()}
         for subject in subjects
     ]
     write_jsonl(log, rows, append=True)
     return rows
+
+
+def subject_states(report: str, output: Path, decisions: LatestDecisions) -> dict[str, str]:
+    """Return ``new``, ``changed``, or ``settled`` for each current subject of one report.
+
+    Raises:
+        ValueError: If the report is unknown.
+    """
+
+    return _states(report, _report(report).read(output), decisions)
 
 
 def pending_orphans(
@@ -177,57 +226,33 @@ def pending_orphans(
 ) -> list[dict[str, Any]]:
     """Return the orphans that no decision settles, in their report order."""
 
-    return [row for row in orphans if _state(row, symbols, decisions) != "settled"]
+    spec = REPORTS["orphans"]
+    return [
+        row
+        for row in orphans
+        if _state(
+            spec, decisions.get(("orphans", row["symbol_id"])), _orphan_facts(row, symbols)
+        )
+        != "settled"
+    ]
 
 
-def summary_markdown(
-    orphans: Sequence[dict[str, Any]],
-    symbols: Mapping[str, Mapping[str, Any]],
-    decisions: LatestDecisions,
-) -> str:
-    """Return a Markdown summary of the orphan decisions.
+def summary_text(output: Path, decisions: LatestDecisions) -> str:
+    """Return the Markdown summary of the decisions of each report with a file in ``output``.
 
-    The summary counts the orphans that need a review, and those whose category or code
-    changed after their decision. It also counts the closed decisions, whose subject is no
-    longer an orphan, and the settled decisions that wait for our approval. Then it lists
-    each decision with its status and reason, grouped by decision.
+    Each section counts the current subjects, those that need a review, and those whose
+    facts changed after their decision. It also counts the closed decisions, whose subject is
+    no longer in the report, and the settled decisions that wait for our approval. Then it
+    lists each decision with its status and reason, grouped by decision.
+
+    Raises:
+        ValueError: If no report file is in ``output``.
     """
 
-    state = {row["symbol_id"]: _state(row, symbols, decisions) for row in orphans}
-    counts = Counter(state.values())
-    ours = {subject: row for (report, subject), row in decisions.items() if report == REPORT}
-    closed = [subject for subject in ours if subject not in state]
-    waiting = [
-        subject
-        for subject, row in ours.items()
-        if state.get(subject) == "settled"
-        and row["decision"] in CHANGES_CODE
-        and row["status"] == "proposed"
-    ]
-    lines = [
-        "# Orphan decisions",
-        "",
-        f"- Orphans: {len(orphans)}",
-        f"- Pending: {counts['new'] + counts['changed']}",
-        f"- Changed since the decision: {counts['changed']}",
-        f"- Closed: {len(closed)}",
-        f"- Waiting for our approval: {len(waiting)}",
-    ]
-    for name, meaning in DECISION_KINDS.items():
-        rows = [row for row in ours.values() if row["decision"] == name]
-        if not rows:
-            continue
-        lines += ["", f"## {name} ({len(rows)})", "", meaning, ""]
-        lines += [
-            "| Subject | Status | Category | State | Reason |",
-            "| --- | --- | --- | --- | --- |",
-        ]
-        for row in sorted(rows, key=lambda item: item["subject"]):
-            cells = [f"`{row['subject']}`", row["status"], row["category"]]
-            cells.append(state.get(row["subject"], "closed"))
-            cells.append(row["reason"].replace("|", "\\|"))
-            lines.append("| " + " | ".join(cells) + " |")
-    return "\n".join(lines) + "\n"
+    names = [name for name, spec in REPORTS.items() if (output / spec.file).exists()]
+    if not names:
+        raise ValueError(f"no report in {output}; run orphans or duplicates first")
+    return "\n".join(_section(name, REPORTS[name].read(output), decisions) for name in names)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -239,12 +264,20 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     def add_arguments(parser: argparse.ArgumentParser) -> None:
         commands = parser.add_subparsers(dest="command", required=True)
-        record = commands.add_parser("record", help="record one decision for orphans")
+        record = commands.add_parser("record", help="record one decision for subjects")
         record.add_argument("subjects", nargs="+")
-        record.add_argument("--decision", required=True, choices=list(DECISION_KINDS))
+        record.add_argument("--report", choices=list(REPORTS), default="orphans")
+        record.add_argument(
+            "--decision",
+            required=True,
+            help=". ".join(
+                f"{name}: {', '.join(spec.kinds)}" for name, spec in REPORTS.items()
+            ),
+        )
         record.add_argument("--reason", required=True)
         approve = commands.add_parser("approve", help="approve the latest decisions")
         approve.add_argument("subjects", nargs="+")
+        approve.add_argument("--report", choices=list(REPORTS), default="orphans")
         commands.add_parser("summary", help="write decisions.md and print the counts")
 
     config, output, args = parse_command(argv, __doc__.split("\n", 1)[0], add_arguments)
@@ -258,26 +291,131 @@ def main(argv: Sequence[str] | None = None) -> int:
                 decision=args.decision,
                 reason=args.reason,
                 today=date.today(),
+                report=args.report,
             )
             print(f"recorded {len(rows)} {args.decision} decisions in {log}")
         elif args.command == "approve":
-            rows = approve_decisions(log, output, args.subjects, today=date.today())
+            rows = approve_decisions(
+                log, output, args.subjects, today=date.today(), report=args.report
+            )
             print(f"approved {len(rows)} decisions in {log}")
         else:
-            orphans = read_jsonl(output / "orphans.jsonl")
-            text = summary_markdown(orphans, _symbols(output), load_decisions(log))
+            text = summary_text(output, load_decisions(log))
             (output / "decisions.md").write_text(text, encoding="utf-8")
-            print("\n".join(line for line in text.splitlines() if line.startswith("- ")))
+            print(
+                "\n".join(line for line in text.splitlines() if line.startswith(("# ", "- ")))
+            )
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     return 0
 
 
-def _orphans(output: Path) -> dict[str, dict[str, Any]]:
-    """Return the records of ``orphans.jsonl`` by symbol ID."""
+def _report(report: str) -> _Report:
+    """Return the settings of one report name."""
 
-    return {row["symbol_id"]: row for row in read_jsonl(output / "orphans.jsonl")}
+    if report not in REPORTS:
+        raise ValueError(f"unknown report {report!r}; use one of {', '.join(REPORTS)}")
+    return REPORTS[report]
+
+
+def _section(report: str, current: SubjectFacts, decisions: LatestDecisions) -> str:
+    """Return the summary section of one report, as ``summary_text`` describes."""
+
+    spec = REPORTS[report]
+    state = _states(report, current, decisions)
+    counts = Counter(state.values())
+    ours = {subject: row for (name, subject), row in decisions.items() if name == report}
+    closed = [subject for subject in ours if subject not in state]
+    waiting = [
+        subject
+        for subject, row in ours.items()
+        if state.get(subject) == "settled"
+        and row["decision"] in spec.changes_code
+        and row["status"] == "proposed"
+    ]
+    lines = [
+        f"# {spec.title}",
+        "",
+        f"- {spec.count_label}: {len(current)}",
+        f"- Pending: {counts['new'] + counts['changed']}",
+        f"- Changed since the decision: {counts['changed']}",
+        f"- Closed: {len(closed)}",
+        f"- Waiting for our approval: {len(waiting)}",
+    ]
+    header = ["Subject", "Status", *(column.capitalize() for column in spec.columns)]
+    header += ["State", "Reason"]
+    for name, meaning in spec.kinds.items():
+        rows = [row for row in ours.values() if row["decision"] == name]
+        if not rows:
+            continue
+        lines += ["", f"## {name} ({len(rows)})", "", meaning, ""]
+        lines += [
+            "| " + " | ".join(header) + " |",
+            "| " + " | ".join("---" for _ in header) + " |",
+        ]
+        for row in sorted(rows, key=lambda item: item["subject"]):
+            cells = [f"`{row['subject']}`", row["status"]]
+            cells += [str(row.get(column, "")) for column in spec.columns]
+            cells.append(state.get(row["subject"], "closed"))
+            cells.append(row["reason"].replace("|", "\\|"))
+            lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
+def _states(report: str, current: SubjectFacts, decisions: LatestDecisions) -> dict[str, str]:
+    """Return the state of each current subject of one report."""
+
+    spec = REPORTS[report]
+    return {
+        subject: _state(spec, decisions.get((report, subject)), facts)
+        for subject, facts in current.items()
+    }
+
+
+def _state(spec: _Report, decision: Mapping[str, Any] | None, facts: Mapping[str, Any]) -> str:
+    """Return ``new``, ``changed``, or ``settled`` for one subject and its latest decision."""
+
+    if decision is None:
+        return "new"
+    if any(decision.get(fact) != facts.get(fact) for fact in spec.facts):
+        return "changed"
+    return "settled"
+
+
+def _orphan_facts(
+    orphan: Mapping[str, Any], symbols: Mapping[str, Mapping[str, Any]]
+) -> dict[str, Any]:
+    """Return the facts that settle a decision about one orphan.
+
+    The source hash is ``None`` when the index no longer holds the orphan.
+    """
+
+    return {
+        "category": orphan["category"],
+        "source_hash": symbols.get(orphan["symbol_id"], {}).get("source_hash"),
+    }
+
+
+def _read_orphans(output: Path) -> SubjectFacts:
+    """Return the facts of each orphan of ``orphans.jsonl``, after the schema check."""
+
+    symbols = _symbols(output)
+    return {
+        row["symbol_id"]: _orphan_facts(row, symbols)
+        for row in read_jsonl(output / "orphans.jsonl")
+    }
+
+
+def _read_members(output: Path) -> SubjectFacts:
+    """Return the body hash of each member of ``duplicates.jsonl``, after the schema check."""
+
+    read_manifest(output)
+    return {
+        member["symbol_id"]: {"body_hash": member["body_hash"]}
+        for group in read_jsonl(output / "duplicates.jsonl")
+        for member in group["members"]
+    }
 
 
 def _symbols(output: Path) -> dict[str, dict[str, Any]]:
@@ -287,20 +425,36 @@ def _symbols(output: Path) -> dict[str, dict[str, Any]]:
     return {row["symbol_id"]: row for row in read_jsonl(output / "symbols.jsonl")}
 
 
-def _state(
-    orphan: Mapping[str, Any],
-    symbols: Mapping[str, Mapping[str, Any]],
-    decisions: LatestDecisions,
-) -> str:
-    """Return ``new``, ``changed``, or ``settled`` for one orphan."""
+_DUPLICATE_KINDS = {
+    "keep": "The copy stays. The likeness is boilerplate, or the copies must stay apart.",
+    "merge": "Replace the copy with a call to one shared function that the reason names.",
+    "fix-index": "The report links code that is not a copy. Fix the report.",
+}
 
-    decision = decisions.get((REPORT, orphan["symbol_id"]))
-    if decision is None:
-        return "new"
-    current_hash = symbols.get(orphan["symbol_id"], {}).get("source_hash")
-    if decision["category"] != orphan["category"] or decision["source_hash"] != current_hash:
-        return "changed"
-    return "settled"
+REPORTS: dict[str, _Report] = {
+    "orphans": _Report(
+        title="Orphan decisions",
+        noun="orphan",
+        count_label="Orphans",
+        file="orphans.jsonl",
+        kinds=DECISION_KINDS,
+        changes_code=CHANGES_CODE,
+        facts=("category", "source_hash"),
+        columns=("category",),
+        read=_read_orphans,
+    ),
+    "duplicates": _Report(
+        title="Duplicate decisions",
+        noun="duplicate member",
+        count_label="Duplicate members",
+        file="duplicates.jsonl",
+        kinds=_DUPLICATE_KINDS,
+        changes_code=("merge", "fix-index"),
+        facts=("body_hash",),
+        columns=(),
+        read=_read_members,
+    ),
+}
 
 
 if __name__ == "__main__":
