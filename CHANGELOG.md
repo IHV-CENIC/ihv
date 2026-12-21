@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+- The sorted media set relation report and the GIS reference KML reader count with
+  `common.values.summary_values.sorted_string_counts`, by our approved duplicate merge. Their
+  local counters `_counts` and `_geometry_counts` are gone, and the counts do not change.
 - The Label Studio tile stage `python -m vision.label_studio.cut_tiles` ships in the Dagster
   image `ihv-map-dagster@sha256:1fb57b6244c5…`. Its dry runs in that image give the same keys,
   boxes, byte counts and SHA-256 as all 420 pilot tiles and all 72 sub-tiles of 512 px. So the

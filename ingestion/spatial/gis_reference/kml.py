@@ -9,6 +9,7 @@ from typing import Any
 import xml.etree.ElementTree as ET
 
 from common.gis.xml_namespaces import local_name as _local_name
+from common.values.summary_values import sorted_string_counts as _sorted_string_counts
 from ingestion.spatial.gis_reference import kml_queries as _query_owner
 from ingestion.spatial.gis_reference import geometry as _geometry_owner
 
@@ -57,24 +58,8 @@ def parse_gis_reference_kml(payload: bytes, *, archive_id: str) -> GisReferenceK
         containers=containers,
         styles=_query_owner.serialized_elements(root, {"Style", "StyleMap"}),
         schemas=_query_owner.serialized_elements(root, {"Schema"}),
-        geometry_counts=_geometry_counts(features),
+        geometry_counts=_sorted_string_counts(feature["feature_kind"] for feature in features),
     )
-
-
-def _geometry_counts(features: tuple[dict[str, Any], ...]) -> dict[str, int]:
-    """Count features by normalized geometry kind in stable key order.
-
-    Args:
-        features: Normalized feature records.
-
-    Returns:
-        Alphabetically keyed geometry counts.
-    """
-    counts: dict[str, int] = {}
-    for feature in features:
-        kind = str(feature["feature_kind"])
-        counts[kind] = counts.get(kind, 0) + 1
-    return dict(sorted(counts.items()))
 
 
 _CONTAINER_TAGS = {"Document", "Folder"}

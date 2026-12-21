@@ -13,6 +13,7 @@ from ingestion.sorting.sorted_combination_lineage import (
     combination_tracking_classification as _combination_tracking_classification,
 )
 from common.io.json_helpers import mapping_or_empty as _mapping, write_json
+from common.values.summary_values import sorted_string_counts as _sorted_string_counts
 from common.values.text_values import markdown_report_cell as _markdown_cell
 from common.values.text_values import report_text as _text
 
@@ -39,8 +40,8 @@ def build_sorted_media_set_relation_report(
         "schema_version": 1,
         "source": dict(_mapping(metadata_report.get("source"))),
         "row_count": len(rows),
-        "by_relation_type": _counts(row["relation_type"] for row in rows),
-        "by_classification": _counts(row["classification"] for row in rows),
+        "by_relation_type": _sorted_string_counts(row["relation_type"] for row in rows),
+        "by_classification": _sorted_string_counts(row["classification"] for row in rows),
         "rows": rows,
     }
 
@@ -214,17 +215,6 @@ def _duplicate_message(classification: str) -> str:
         "tracked_split": "split provenance marker distinguishes intentional child sets",
         "tracked_combination": "combination marker links time-adjacent partial sets",
     }.get(classification, "sorted-set relation requires review")
-
-
-def _counts(values: Any) -> dict[str, int]:
-    """Count each non-empty text value, keyed in sorted order."""
-
-    counts: dict[str, int] = {}
-    for value in values:
-        text = _text(value)
-        if text:
-            counts[text] = counts.get(text, 0) + 1
-    return dict(sorted(counts.items()))
 
 
 def _write_markdown(path: Path, report: Mapping[str, Any]) -> None:
