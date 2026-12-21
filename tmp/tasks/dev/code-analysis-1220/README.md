@@ -896,3 +896,42 @@ not delete its Pod: `etcdserver: mvcc: database space exceeded`. GitLab did not 
 and stopped the job at its 30 min limit. GitLab made no pipeline for `82a589da5`. Pipeline
 99218 for the next commit, `c42506a73`, holds both commits. It passed lint, build, test, and
 titiler-cases.
+
+## Index gaps of December 21
+
+December 21, 2026, `$code` run. Baseline: `a841dc49e`. The December 20 review left four index
+gaps. We closed each with a test that failed first.
+
+- **Decorators.** A decorator name resolves through the import that binds it, without a guess
+  from a star import. `@fixture` after `from pytest import fixture` is `pytest.fixture`, and
+  `@pt.fixture` after `import pytest as pt` is too. A local or built-in decorator keeps its
+  source text. On the live index, 529 decorator lists changed, such as `dataclasses.dataclass`
+  and `dagster.asset`. No orphan changed, because the patterns already matched those names.
+- **Folder matches.** A name in a text file that resolves only through a folder of that file
+  now counts only when each part of the name resolves. Of the 33 folder matches, only the 3
+  `gsplat_extension` names in `training-worker.sh` resolve whole. The other 14 references named
+  files, keys, or hosts, such as `dagster.yaml`, `persist_k8s_failure_logs.sh`, and
+  `chirpstack.git`. They are gone, and no orphan appeared.
+- **The mcp repository.** The new `dependents` setting names `../mcp`. The index reads the
+  imports of its tracked Python files, and each file is a caller `text:../mcp/<path>`. Its
+  tests are test callers. A path without a Git repository is a failure of the index. The live
+  run gave 63 references, also to `k8s.images.image_push_pipeline` and `tests.support`. The
+  three parsers of `common.config.environment` that mcp imports are no longer orphans, so their
+  `keep` decisions are closed.
+- **One module for the record forms.** `dev/analysis/records.py` holds the forms `text:<path>`
+  and `?.<name>`, the JSON Lines and manifest helpers, and `parse_command`.
+  `dev/analysis/settings.py` holds the settings. `code_index.py` has 357 lines, down from 609.
+  A live run gave the same symbols, references, orphans, and duplicates as before the move, in
+  another file order.
+
+| Check                | Result                                                                         |
+| -------------------- | ------------------------------------------------------------------------------ |
+| Failing tests first  | 5 tests in 4 files                                                             |
+| `tests/dev/analysis` | 94 passed                                                                      |
+| Ruff and Mypy        | clean, Mypy on 1,337 files                                                     |
+| Orphans              | 36 before, 33 after: 3 test-only high, 29 test-only medium, 1 unreachable high |
+| Decisions            | 0 pending, 0 changed, 27 closed. No review batch                               |
+| Duplicates           | 28 groups of 79 functions, the same as before                                  |
+
+The new behavior runs only in a checkout beside the `mcp` checkout. The Analysis refresh step
+now says so.

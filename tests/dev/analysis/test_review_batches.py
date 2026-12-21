@@ -6,7 +6,8 @@ from typing import Any
 
 import pytest
 
-from dev.analysis.code_index import DEFAULT_CONFIG, read_jsonl, write_jsonl
+from dev.analysis.records import read_jsonl, write_jsonl
+from dev.analysis.settings import DEFAULT_CONFIG
 from dev.analysis.decisions import record_decisions
 from dev.analysis.review_batches import (
     main,

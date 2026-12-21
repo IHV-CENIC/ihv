@@ -2,7 +2,8 @@
 
 Run ``python3 -m dev.analysis.code_index`` from the repository root. The command reads the
 tracked first-party Python files that ``dev.tools.python_sources`` selects, the code cells of
-the tracked notebooks, and the tracked text files that ``dev/analysis/analysis.toml`` names.
+the tracked notebooks, the tracked text files that ``dev/analysis/analysis.toml`` names, and
+the imports of the tracked Python files of each configured dependent repository.
 A notebook is a module that runs from top to bottom. The index leaves out its IPython code:
 each line that starts with ``%`` or ``!``, and each cell whose ``%%`` cell magic runs
 another language, such as ``%%bash``. The body of ``%%time`` and other Python cell magics
@@ -21,196 +22,36 @@ cells. The command writes three files to the output folder of that configuration
 
 from __future__ import annotations
 
-import argparse
 import ast
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
-from fnmatch import fnmatchcase
-import hashlib
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
-import subprocess
 import sys
-import tomllib
 from typing import Any
 
 from dev.analysis.python_symbols import RawReference, read_module
+from dev.analysis.records import (
+    ROOT,
+    SCHEMA_VERSION,
+    attribute_name,
+    current_commit,
+    parse_command,
+    source_hash,
+    text_caller,
+    write_jsonl,
+)
+from dev.analysis.settings import AnalysisConfig, matches
 from dev.analysis.symbol_table import SymbolTable, text_candidates
-from dev.tools.python_maintainability import CrossNameThresholds
 from dev.tools.python_source_facts import module_name
 from dev.tools.python_sources import tracked_python_paths, tracked_source_paths
 
-ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG = Path(__file__).with_name("analysis.toml")
-SCHEMA_VERSION = 3
 
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # IPython cell magics whose cell body is Python.
 _PYTHON_CELL_MAGICS = frozenset({"%%time", "%%timeit", "%%capture", "%%prun"})
-
-
-@dataclass(frozen=True)
-class DuplicateSettings:
-    """The settings of the duplicate report.
-
-    Attributes:
-        include_tests: Compare the functions of the test files too.
-        similarity: The lowest ratio of a pair of functions with one name.
-        length_ratio: The lowest length ratio of a pair of functions with one name.
-        cross_name: The limits of a pair of functions with other names.
-    """
-
-    include_tests: bool
-    similarity: float
-    length_ratio: float
-    cross_name: CrossNameThresholds
-
-
-@dataclass(frozen=True)
-class AnalysisConfig:
-    """The settings of the analysis commands of ``dev/analysis/``.
-
-    Path patterns match repository-relative paths, as ``matches`` describes.
-
-    Attributes:
-        output_dir: Folder for the generated files, relative to the repository root.
-        test_dirs: A file is a test file when a folder of its path has one of these names.
-        test_files: A file is a test file when its name matches one of these patterns.
-            Pytest collects these files, so they are the entrypoints of the test suite.
-        text_files: Tracked files other than Python whose names refer to code.
-        text_exclude: Text files to leave out, such as documents and records.
-        mention_exclude: Files that the name mention counts leave out.
-        max_text_bytes: Larger text files are left out.
-        registration_decorators: Decorators that register a function with a framework,
-            which then calls it by itself.
-        test_functions: Names of the test functions and test methods that pytest collects.
-        test_classes: Names of the test classes that pytest collects.
-        test_case_bases: Bases that make a class a test class, such as ``TestCase``,
-            matched on the last part of the base name.
-        hook_functions: Names of module functions that a framework calls by name, such as
-            the ``pytest_*`` hooks of a plugin.
-        hook_methods: Names of methods that a framework calls by name, such as
-            ``setup_method``.
-        inert_bases: Base classes that call none of the methods of a subclass, matched on
-            the last part of the base name.
-        entry_modules: Modules that run for reasons that the scan cannot see.
-        entry_symbols: Symbol IDs that run for reasons that the scan cannot see.
-        decisions_path: The tracked decisions log, relative to the repository root.
-        batch_size: The most orphans in one review batch.
-        source_lines: The most source lines that a review batch shows for one orphan.
-        duplicates: The settings of the duplicate report.
-    """
-
-    output_dir: Path
-    test_dirs: tuple[str, ...]
-    test_files: tuple[str, ...]
-    text_files: tuple[str, ...]
-    text_exclude: tuple[str, ...]
-    mention_exclude: tuple[str, ...]
-    max_text_bytes: int
-    registration_decorators: tuple[str, ...]
-    test_functions: tuple[str, ...]
-    test_classes: tuple[str, ...]
-    test_case_bases: tuple[str, ...]
-    hook_functions: tuple[str, ...]
-    hook_methods: tuple[str, ...]
-    inert_bases: tuple[str, ...]
-    entry_modules: tuple[str, ...]
-    entry_symbols: tuple[str, ...]
-    decisions_path: Path
-    batch_size: int
-    source_lines: int
-    duplicates: DuplicateSettings
-
-    def is_test(self, path: str) -> bool:
-        """Return whether a repository-relative path belongs to the test suite."""
-
-        pure = PurePosixPath(path)
-        return any(part in self.test_dirs for part in pure.parts[:-1]) or self.is_test_entry(
-            path
-        )
-
-    def is_test_entry(self, path: str) -> bool:
-        """Return whether pytest collects a repository-relative path."""
-
-        return matches(PurePosixPath(path).name, self.test_files)
-
-
-def matches(value: str, patterns: Iterable[str]) -> bool:
-    """Return whether a path or a name matches one of the settings patterns.
-
-    The patterns use ``fnmatch`` syntax with case, on every platform. ``*`` also
-    matches ``/``, so ``*.yaml`` matches a YAML file in any folder.
-    """
-
-    return any(fnmatchcase(value, pattern) for pattern in patterns)
-
-
-def load_config(path: Path = DEFAULT_CONFIG) -> AnalysisConfig:
-    """Read the analysis settings from a TOML file.
-
-    Args:
-        path: The settings file. The default is ``dev/analysis/analysis.toml``.
-
-    Returns:
-        The settings.
-
-    Raises:
-        OSError: If the file cannot be read.
-        ValueError: If the file is not valid TOML, or a table or a setting is missing. The
-            message names the missing table or setting.
-    """
-
-    data = tomllib.loads(path.read_text(encoding="utf-8"))
-    try:
-        return _settings(data)
-    except KeyError as error:
-        raise ValueError(f"{path} has no table or setting {error.args[0]!r}") from error
-
-
-def _settings(data: dict[str, Any]) -> AnalysisConfig:
-    """Return the settings of the parsed TOML tables of ``analysis.toml``."""
-
-    files = data["files"]
-    entrypoints = data["entrypoints"]
-    review = data["review"]
-    duplicates = data["duplicates"]
-    same_name = duplicates["same_name"]
-    cross_name = duplicates["cross_name"]
-    return AnalysisConfig(
-        output_dir=Path(data["output"]["dir"]),
-        test_dirs=tuple(files["test_dirs"]),
-        test_files=tuple(files["test_files"]),
-        text_files=tuple(files["text_files"]),
-        text_exclude=tuple(files["text_exclude"]),
-        mention_exclude=tuple(files["mention_exclude"]),
-        max_text_bytes=int(files["max_text_bytes"]),
-        registration_decorators=tuple(entrypoints["registration_decorators"]),
-        test_functions=tuple(entrypoints["test_functions"]),
-        test_classes=tuple(entrypoints["test_classes"]),
-        test_case_bases=tuple(entrypoints["test_case_bases"]),
-        hook_functions=tuple(entrypoints["hook_functions"]),
-        hook_methods=tuple(entrypoints["hook_methods"]),
-        inert_bases=tuple(entrypoints["inert_bases"]),
-        entry_modules=tuple(entrypoints["modules"]),
-        entry_symbols=tuple(entrypoints["symbols"]),
-        decisions_path=Path(review["decisions"]),
-        batch_size=int(review["batch_size"]),
-        source_lines=int(review["source_lines"]),
-        duplicates=DuplicateSettings(
-            include_tests=bool(duplicates["include_tests"]),
-            similarity=float(same_name["similarity"]),
-            length_ratio=float(same_name["length_ratio"]),
-            cross_name=CrossNameThresholds(
-                min_tokens=int(cross_name["min_tokens"]),
-                length_ratio=float(cross_name["length_ratio"]),
-                shingle_jaccard=float(cross_name["shingle_jaccard"]),
-                similarity=float(cross_name["similarity"]),
-            ),
-        ),
-    )
 
 
 @dataclass(frozen=True)
@@ -272,6 +113,7 @@ def build_index(root: Path, config: AnalysisConfig) -> CodeIndex:
             row["bases"] = table.resolved_bases(row["symbol_id"])
     references = _references(table, raw_references)
     references.extend(_text_references(root, config, table))
+    references.extend(_dependent_references(root, config, table, failures))
     _count_mentions(root, config, symbols, sources)
     return CodeIndex(symbols, references, failures)
 
@@ -296,152 +138,6 @@ def write_index(index: CodeIndex, output_dir: Path, *, commit: str) -> None:
         "failures": index.failures,
     }
     (output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-
-
-def source_hash(lines: Sequence[str]) -> str:
-    """Return the first 16 hex digits of the SHA-256 hash of some source lines.
-
-    ``symbols.jsonl`` holds this hash of the lines of each symbol, so a later run can
-    see that the code of a symbol changed.
-    """
-
-    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16]
-
-
-def read_manifest(output_dir: Path) -> dict[str, Any]:
-    """Read the manifest that ``write_index`` wrote, and check its schema version.
-
-    Args:
-        output_dir: Folder of the index files.
-
-    Returns:
-        The manifest, with the schema version, the commit, the counts, and the failures.
-
-    Raises:
-        OSError: If the manifest cannot be read.
-        ValueError: If the manifest names another schema version than this code writes.
-    """
-
-    manifest: dict[str, Any] = json.loads(
-        (output_dir / "manifest.json").read_text(encoding="utf-8")
-    )
-    if manifest.get("schema") != SCHEMA_VERSION:
-        raise ValueError(
-            f"{output_dir / 'manifest.json'} has schema {manifest.get('schema')}, not "
-            f"{SCHEMA_VERSION}. Run python3 -m dev.analysis.code_index again."
-        )
-    return manifest
-
-
-def read_index(output_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Read the symbols and references that ``write_index`` wrote.
-
-    Args:
-        output_dir: Folder of the index files.
-
-    Returns:
-        The symbol records and the reference records.
-
-    Raises:
-        OSError: If a file cannot be read.
-        ValueError: If the manifest names another schema version than this code writes.
-    """
-
-    read_manifest(output_dir)
-    return read_jsonl(output_dir / "symbols.jsonl"), read_jsonl(
-        output_dir / "references.jsonl"
-    )
-
-
-def read_jsonl(path: Path) -> list[dict[str, Any]]:
-    """Read the records of one JSON Lines file.
-
-    Args:
-        path: The file to read.
-
-    Returns:
-        One record for each line that is not blank.
-
-    Raises:
-        OSError: If the file cannot be read.
-        json.JSONDecodeError: If a line is not valid JSON.
-    """
-
-    with path.open(encoding="utf-8") as handle:
-        return [json.loads(line) for line in handle if line.strip()]
-
-
-def write_jsonl(
-    path: Path, rows: Iterable[Mapping[str, Any]], *, append: bool = False
-) -> None:
-    """Write one compact JSON object for each record, one record on each line.
-
-    Args:
-        path: The file to write.
-        rows: The records to write.
-        append: Add the records at the end of the file. Else the file is replaced.
-    """
-
-    with path.open("a" if append else "w", encoding="utf-8") as handle:
-        for row in rows:
-            handle.write(json.dumps(row, separators=(",", ":")) + "\n")
-
-
-def parse_command(
-    argv: Sequence[str] | None,
-    description: str,
-    add_arguments: Callable[[argparse.ArgumentParser], None] | None = None,
-) -> tuple[AnalysisConfig, Path, argparse.Namespace]:
-    """Read the ``--config`` and ``--output`` options that all analysis commands take.
-
-    Args:
-        argv: Command-line arguments, or ``None`` for ``sys.argv``.
-        description: The command description for ``--help``.
-        add_arguments: Adds the other arguments of one command to the parser.
-
-    Returns:
-        The settings, the output folder, and all parsed arguments. The output folder is
-        ``--output``, or the folder of the settings below the repository root.
-
-    Raises:
-        SystemExit: With code 2, when the settings file cannot be read or misses a setting.
-    """
-
-    parser = argparse.ArgumentParser(description=description)
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
-    parser.add_argument("--output", type=Path)
-    if add_arguments is not None:
-        add_arguments(parser)
-    args = parser.parse_args(argv)
-    try:
-        config = load_config(args.config)
-    except (OSError, ValueError) as error:
-        parser.error(f"cannot read the settings: {error}")
-    return config, args.output or ROOT / config.output_dir, args
-
-
-def current_commit(root: Path) -> str:
-    """Return the commit that a new index describes.
-
-    Args:
-        root: Repository root.
-
-    Returns:
-        The ``HEAD`` commit, with ``-dirty`` when tracked files have changes.
-
-    Raises:
-        subprocess.CalledProcessError: If ``git`` fails, such as outside a repository.
-    """
-
-    def git(*arguments: str) -> str:
-        return subprocess.run(
-            ["git", "-C", str(root), *arguments], check=True, capture_output=True, text=True
-        ).stdout.strip()
-
-    commit = git("rev-parse", "HEAD")
-    return (
-        f"{commit}-dirty" if git("status", "--porcelain", "--untracked-files=no") else commit
-    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -544,13 +240,65 @@ def _text_references(
         seen: set[str] = set()
         for number, line in enumerate(text.splitlines(), start=1):
             for candidate in sorted(text_candidates(line)):
-                for callee, _ in table.targets(candidate, "text", importer=f"text:{file}"):
-                    if not callee.startswith("?.") and callee not in seen:
+                for callee, _ in table.targets(candidate, "text", importer=text_caller(file)):
+                    if attribute_name(callee) is None and callee not in seen:
                         seen.add(callee)
                         references.append(
-                            _reference_record(f"text:{file}", callee, "text", file, number)
+                            _reference_record(text_caller(file), callee, "text", file, number)
                         )
     return references
+
+
+def _dependent_references(
+    root: Path, config: AnalysisConfig, table: SymbolTable, failures: list[dict[str, str]]
+) -> list[dict[str, Any]]:
+    """Resolve the imports of the tracked Python files of each dependent repository.
+
+    Each file is the caller ``text:<dependent>/<path>``, so the orphan report starts from it
+    as from one of our text files. Its tests are test callers. A path without a Git
+    repository and a file that does not parse are failures.
+    """
+
+    references: list[dict[str, Any]] = []
+    for dependent in config.dependents:
+        folder = root / dependent
+        if not (folder / ".git").exists():
+            failures.append(
+                {"file": dependent, "error": "the dependent repository is missing"}
+            )
+            continue
+        for path in tracked_source_paths(folder, "*.py", include_tests=True):
+            file = f"{dependent}/{path.relative_to(folder).as_posix()}"
+            try:
+                tree = ast.parse(path.read_text(encoding="utf-8"), filename=file)
+            except (OSError, SyntaxError, UnicodeDecodeError, ValueError) as error:
+                failures.append({"file": file, "error": str(error)})
+                continue
+            seen: set[str] = set()
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.Import, ast.ImportFrom)):
+                    continue
+                for candidate in _absolute_imports(node):
+                    for callee, _ in table.targets(candidate, "text"):
+                        if attribute_name(callee) is None and callee not in seen:
+                            seen.add(callee)
+                            references.append(
+                                _reference_record(
+                                    text_caller(file), callee, "text", file, node.lineno
+                                )
+                            )
+    return references
+
+
+def _absolute_imports(node: ast.Import | ast.ImportFrom) -> list[str]:
+    """Return the modules and names that one import statement imports, if it is absolute."""
+
+    if isinstance(node, ast.Import):
+        return [alias.name for alias in node.names]
+    if node.module is None or node.level:
+        return []
+    names = [f"{node.module}.{alias.name}" for alias in node.names if alias.name != "*"]
+    return [node.module, *names]
 
 
 def _count_mentions(

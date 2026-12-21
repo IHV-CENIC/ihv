@@ -20,6 +20,13 @@
   temp file again after the wrapper removed it, and the alert could miss the last stderr lines.
   Push pipeline 99204 failed on this race. A slow `tee` in the new test makes the race certain.
   [Fix](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md#fix)
+- The code index closes the gaps of the December 20 review. A decorator name resolves through
+  its import, so `@fixture` counts as `pytest.fixture`. A folder match in a text file counts
+  only when the whole name resolves, so `dagster.yaml` no longer names `ingestion.dagster`. The
+  index reads the imports of the `mcp` repository as entrypoints, so the three parsers that it
+  imports are no longer orphans. `settings.py` and `records.py` now hold the settings, the
+  record forms, and the shared command helpers, and `code_index.py` has 357 lines, down
+  from 609. [Index gaps](tmp/tasks/dev/code-analysis-1220/README.md#index-gaps-of-december-21)
 - A full July 24 Ca–Cc trial with `--crop 0` is not needed. ODM keeps the render before its 3 m
   cut as `odm_orthophoto.original.tif`, and the later steps change no pixel. A count of that
   file gave Ca 98.87%, Cb 99.97%, and Cc 99.96%, all remaining gaps at an edge. So Cb and Cc

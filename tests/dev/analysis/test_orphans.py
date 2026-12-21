@@ -5,8 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from dev.analysis.code_index import build_index, load_config
+from dev.analysis.code_index import build_index
+from dev.analysis.settings import load_config
 from dev.analysis.orphans import find_orphans
+from tests.support.git_repository_support import GitRepository
 
 
 def _orphans(root: Path) -> dict[str, dict[str, object]]:
@@ -167,7 +169,7 @@ def test_a_module_that_works_inside_a_try_block_is_a_script(analysis_repo: Path)
 def test_notebook_code_cells_run_as_a_module(analysis_repo: Path) -> None:
     """Index a notebook's code cells, so a call through a module alias reaches its target."""
 
-    config = load_config()
+    config = replace(load_config(), dependents=())
     index = build_index(analysis_repo, config)
     symbols = {row["symbol_id"]: row for row in index.symbols}
     orphans = {
@@ -198,3 +200,20 @@ def test_a_bare_file_name_names_the_file_beside_the_text(analysis_repo: Path) ->
 
     assert "pkg.tools.runner" not in orphans
     assert orphans["pkg.jobs.runner"]["category"] == "unreachable"
+
+
+def test_a_registration_decorator_counts_through_its_import(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
+    """Keep a fixture that ``from pytest import fixture`` registers, as ``@pytest.fixture``."""
+
+    root = git_repository(
+        tmp_path,
+        {
+            "tests/conftest.py": (
+                "from pytest import fixture\n\n\n@fixture\ndef box():\n    return 1\n"
+            ),
+        },
+    )
+
+    assert "tests.conftest:box" not in _orphans(root)

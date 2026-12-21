@@ -136,22 +136,25 @@ python3 -m dev.analysis.code_index
 python3 -m dev.analysis.orphans
 ```
 
-`dev/analysis/analysis.toml` holds the settings of both commands. They write to
-`tmp/analysis/`, which Git ignores, so each run makes new files. They read the tracked
-first-party files that `dev.tools.python_sources` selects, with the tests. A tracked notebook
-is a module that runs from top to bottom. Its IPython lines and its `%%` cells in other
-languages, such as `%%bash`, stay blank, so its line numbers count the lines of its code cells.
+`dev/analysis/analysis.toml` holds the settings of both commands, and
+`dev/analysis/settings.py` reads them. `dev/analysis/records.py` holds the formats of the files
+and the options that each command shares. The commands write to `tmp/analysis/`, which Git
+ignores, so each run makes new files. They read the tracked first-party files that
+`dev.tools.python_sources` selects, with the tests. A tracked notebook is a module that runs
+from top to bottom. Its IPython lines and its `%%` cells in other languages, such as `%%bash`,
+stay blank, so its line numbers count the lines of its code cells.
 
 `code_index` writes three files:
 
 - `symbols.jsonl`: one record for each module, class, function, and method. A record holds its
   `symbol_id`, such as `pkg.mod:Class.method`, and its `kind`, `file`, `start_line`,
-  `end_line`, `signature`, `docstring`, `source_hash`, and `code_hash`. The `source_hash`
-  hashes its lines. The `code_hash` hashes the syntax tree without the format, the comments,
-  and the statements that are only a string, such as docstrings. When one body defines a name
-  again, as a property setter does, the later definition adds `@` and its line to its ID, and
-  `variant_of` names the first ID. `mentions` counts the name in other tracked files, without
-  the change logs.
+  `end_line`, `signature`, `docstring`, `decorators`, `source_hash`, and `code_hash`. A
+  decorator that the module imports has the name of its import, so `@fixture` after
+  `from pytest import fixture` is `pytest.fixture`. The `source_hash` hashes its lines. The
+  `code_hash` hashes the syntax tree without the format, the comments, and the statements that
+  are only a string, such as docstrings. When one body defines a name again, as a property
+  setter does, the later definition adds `@` and its line to its ID, and `variant_of` names the
+  first ID. `mentions` counts the name in other tracked files, without the change logs.
 - `references.jsonl`: one record for each reference, with `caller`, `callee`, `kind`, `file`,
   and `line`. The records of the kind `call` are the call graph, with recursive calls. The
   callee `?.name` is an attribute of an object of unknown type, so it can be any symbol with
@@ -164,8 +167,14 @@ The index resolves a name through imports, re-exports, `self`, and our base clas
 reads module names, Python paths, `module:name` targets, and `from X import Y` lines in the
 configured text files, such as Dockerfiles, manifests, shell scripts, and Makefiles. A name in
 a text file can start in the folder of that file or in a folder above it, because a container
-often runs from the folder of its code. A text file names modules and symbols, so a name in it
-never becomes a `?.name` callee.
+often runs from the folder of its code. Such a folder match counts only when each part of the
+name resolves, so the file name `dagster.yaml` does not name the package `ingestion.dagster`. A
+text file names modules and symbols, so a name in it never becomes a `?.name` callee.
+
+The `dependents` setting names the other repositories that import our code, such as `../mcp`.
+The index reads the imports of their tracked Python files. Each file is a caller
+`text:<repository>/<path>`, so the orphan report starts from it as from one of our text files.
+A configured path without a Git repository is a failure of the index.
 
 `orphans` writes `orphans.jsonl`. An entrypoint of production code is a module with a
 `__main__` guard, a module that does work on import, or a module or symbol that a text file

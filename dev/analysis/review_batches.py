@@ -26,10 +26,10 @@ from pathlib import Path, PurePosixPath
 import sys
 from typing import Any
 
-from dev.analysis.code_index import (
+from dev.analysis.code_index import python_code
+from dev.analysis.records import (
     ROOT,
     parse_command,
-    python_code,
     read_index,
     read_jsonl,
     read_manifest,

@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from dev.analysis.records import unknown_attribute
 from dev.analysis.symbol_table import text_candidates
 from dev.tools.python_source_facts import from_import_module, package_parts
 
@@ -136,7 +137,7 @@ class _Reader:
             start = min([node.lineno, *(item.lineno for item in node.decorator_list)])
             end = node.end_lineno or node.lineno
             docstring = ast.get_docstring(node) or ""
-            decorators = _decorator_names(node)
+            decorators = [self._decorator_name(item) for item in node.decorator_list]
             signature = _signature(node)
         else:
             assert isinstance(node, ast.Module)
@@ -274,7 +275,8 @@ class _Reader:
         qualname = _join(outer.qualname, node.name)
         symbol_id = self.ids[node]
         kind = "method" if outer.kind == "class" else "function"
-        self.symbols.append(self._record(symbol_id, node, kind, outer.owner, qualname))
+        record = self._record(symbol_id, node, kind, outer.owner, qualname)
+        self.symbols.append(record)
         for item in [*node.decorator_list, *_argument_expressions(node.args)]:
             self._visit(item, symbol_id)
         if node.returns is not None:
@@ -284,7 +286,7 @@ class _Reader:
         for argument in [*arguments, *node.args.kwonlyargs, node.args.vararg, node.args.kwarg]:
             if argument is not None:
                 scope.bindings[argument.arg] = ()
-        if kind == "method" and arguments and "staticmethod" not in _decorator_names(node):
+        if kind == "method" and arguments and "staticmethod" not in record["decorators"]:
             scope.bindings[arguments[0].arg] = (outer.owner,)
         self._bind_body(node.body, scope)
         self.stack.append(scope)
@@ -307,6 +309,21 @@ class _Reader:
         self.stack.append(scope)
         self._visit_body(node.body, symbol_id)
         self.stack.pop()
+
+    def _decorator_name(self, node: ast.expr) -> str:
+        """Return the dotted name of a decorator, without its call arguments.
+
+        An imported first name gives its import, so ``@fixture`` after ``from pytest import
+        fixture`` is ``pytest.fixture``. Any other name keeps its source text.
+        """
+
+        target = node.func if isinstance(node, ast.Call) else node
+        base, attributes = _attribute_chain(target)
+        if isinstance(base, ast.Name):
+            imports = [item for item in self._lookup(base.id, stars=False) if ":" not in item]
+            if imports:
+                return ".".join([imports[0], *attributes])
+        return ast.unparse(target)
 
     def _base_candidate(self, node: ast.expr) -> str:
         """Return the candidate of a base class, or its source text for an unknown name."""
@@ -339,7 +356,9 @@ class _Reader:
             self._visit(base, caller)
         for index, attribute in enumerate(attributes):
             last = index == len(attributes) - 1
-            self._reference(caller, f"?.{attribute}", kind if last else "read", node.lineno)
+            self._reference(
+                caller, unknown_attribute(attribute), kind if last else "read", node.lineno
+            )
 
     def _string(self, text: str, line: int, caller: str) -> None:
         """Record the names in a string, and the string itself when it is one identifier."""
@@ -347,13 +366,14 @@ class _Reader:
         for candidate in text_candidates(text):
             self._reference(caller, candidate, "string", line)
         if text.isidentifier():
-            self._reference(caller, f"?.{text}", "string", line)
+            self._reference(caller, unknown_attribute(text), "string", line)
 
-    def _lookup(self, name: str) -> tuple[str, ...]:
+    def _lookup(self, name: str, *, stars: bool = True) -> tuple[str, ...]:
         """Return the candidates of a name in the visible scopes.
 
         A class body is visible only to its own statements, as in Python. A local variable,
-        a built-in, and an unknown name give no candidate.
+        a built-in, and an unknown name give no candidate. With ``stars``, a name that no
+        scope binds can come from each star import of the module.
         """
 
         for depth, scope in enumerate(reversed(self.stack)):
@@ -361,7 +381,7 @@ class _Reader:
                 continue
             if name in scope.bindings:
                 return scope.bindings[name]
-        return tuple(f"{star}.{name}" for star in self.stars)
+        return tuple(f"{star}.{name}" for star in self.stars) if stars else ()
 
     def _reference(self, caller: str, candidate: str, kind: str, line: int) -> None:
         """Keep one raw reference."""
@@ -432,15 +452,6 @@ def _attribute_chain(node: ast.expr) -> tuple[ast.expr, list[str]]:
         attributes.insert(0, node.attr)
         node = node.value
     return node, attributes
-
-
-def _decorator_names(node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) -> list[str]:
-    """Return the dotted names of the decorators of one definition, without call arguments."""
-
-    return [
-        ast.unparse(item.func if isinstance(item, ast.Call) else item)
-        for item in node.decorator_list
-    ]
 
 
 def _argument_expressions(arguments: ast.arguments) -> Iterator[ast.expr]:

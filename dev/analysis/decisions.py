@@ -41,7 +41,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from dev.analysis.code_index import ROOT, parse_command, read_jsonl, read_manifest, write_jsonl
+from dev.analysis.records import ROOT, parse_command, read_jsonl, read_manifest, write_jsonl
 
 DECISION_KINDS = {
     "keep": "The code stays. The report cannot see how it runs, or we want it as it is.",

@@ -155,3 +155,24 @@ def test_text_candidates_read_targets_imports_dotted_names_and_paths() -> None:
         "pkg.job.other",
     }
     assert "tools/run.py" in text_candidates("python3 tools/run.py --fast")
+
+
+def test_a_folder_match_in_a_text_file_must_name_code_to_its_last_part() -> None:
+    """Drop ``dagster.yaml`` and ``run.sh``, which name files, but keep ``shim.create``."""
+
+    table = _table(
+        {
+            "ingestion/dagster/__init__.py": "",
+            "vision/cvat/shim.py": "def create():\n    return 1\n",
+            "vision/cvat/run.py": "def go():\n    return 1\n",
+        }
+    )
+
+    assert table.targets("dagster.yaml", "text", importer="text:ingestion/k8s/job.yaml") == []
+    assert table.targets("run.sh", "text", importer="text:vision/cvat/Dockerfile") == []
+    assert table.targets("shim.create", "text", importer="text:vision/cvat/Dockerfile") == [
+        ("vision.cvat.shim:create", "text")
+    ]
+    assert table.targets("vision.cvat.run.sh", "text", importer="text:ci.yaml") == [
+        ("vision.cvat.run", "read")
+    ]

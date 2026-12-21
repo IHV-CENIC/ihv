@@ -1,21 +1,17 @@
 """Check the symbol records and resolved references that the code index writes."""
 
+from dataclasses import replace
 import json
 from pathlib import Path
 import subprocess
 
 import pytest
 
-from dev.analysis.code_index import (
-    DEFAULT_CONFIG,
-    SCHEMA_VERSION,
-    CodeIndex,
-    build_index,
-    load_config,
-    parse_command,
-    read_index,
-    write_index,
-)
+from dev.analysis.code_index import CodeIndex, build_index, write_index
+from dev.analysis.records import SCHEMA_VERSION, parse_command, read_index
+from dev.analysis.orphans import find_orphans
+from dev.analysis.settings import DEFAULT_CONFIG, load_config
+from tests.support.git_repository_support import GitRepository
 
 
 def _index(root: Path) -> CodeIndex:
@@ -218,3 +214,54 @@ def test_reading_an_index_of_another_schema_asks_for_a_new_index(
     assert manifest["schema"] == SCHEMA_VERSION
     with pytest.raises(ValueError, match="code_index"):
         read_index(output)
+
+
+def test_the_imports_of_a_dependent_repository_reach_our_code(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
+    """Read the imports of another repository's Python files as text references to our code."""
+
+    root = git_repository(
+        tmp_path / "ihv",
+        {
+            "pkg/__init__.py": "",
+            "pkg/impl.py": "def only_tested():\n    return 2\n",
+            "pkg/checks.py": "def checked():\n    return 1\n",
+            "pkg/helpers.py": "def countdown():\n    return 0\n",
+        },
+    )
+    git_repository(
+        tmp_path / "other",
+        {
+            "src/app.py": (
+                "from pkg.impl import (\n    only_tested,\n)\n"
+                "import pkg.checks\n"
+                "from os import path\n"
+            ),
+            "tests/test_app.py": "from pkg.helpers import countdown\n",
+        },
+    )
+    config = replace(load_config(), dependents=("../other",))
+
+    index = build_index(root, config)
+
+    edges = _edges(index)
+    assert ("text:../other/src/app.py", "pkg.impl:only_tested", "text") in edges
+    assert ("text:../other/src/app.py", "pkg.checks", "text") in edges
+    assert ("text:../other/tests/test_app.py", "pkg.helpers:countdown", "text") in edges
+    assert index.failures == []
+    orphans = {
+        row["symbol_id"]: row for row in find_orphans(index.symbols, index.references, config)
+    }
+    assert "pkg.impl:only_tested" not in orphans
+    assert orphans["pkg.helpers"]["category"] == "test-only"
+
+
+def test_a_missing_dependent_repository_is_a_failure(analysis_repo: Path) -> None:
+    """Name a configured repository that is not there, so the run does not hide it."""
+
+    index = build_index(analysis_repo, replace(load_config(), dependents=("../missing",)))
+
+    assert index.failures == [
+        {"file": "../missing", "error": "the dependent repository is missing"}
+    ]

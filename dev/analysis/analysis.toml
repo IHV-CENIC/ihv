@@ -119,6 +119,11 @@ inert_bases = [
 modules = []
 symbols = []
 
+# Other repositories that import our code, relative to the repository root. The index reads
+# the imports of their tracked Python files, and each file starts code as a text file does.
+# A missing repository is a failure of the index.
+dependents = ["../mcp"]
+
 [review]
 # Git tracks the decisions log, so a decision stays settled in each later run and clone.
 decisions = "dev/analysis/decisions.jsonl"

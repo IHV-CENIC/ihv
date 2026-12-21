@@ -214,3 +214,46 @@ def test_a_code_hash_stays_when_an_older_python_lacks_an_empty_field() -> None:
     assert {key: row["code_hash"] for key, row in current.items()} == {
         key: row["code_hash"] for key, row in without_field.items()
     }
+
+
+def test_a_decorator_name_resolves_through_the_import_that_binds_it() -> None:
+    """Name ``@fixture`` and ``@pt.fixture`` as ``pytest.fixture``, so a pattern finds both."""
+
+    facts = _read(
+        "from pytest import fixture\n"
+        "import pytest as pt\n"
+        "from dagster import asset as dagster_asset\n"
+        "from . import registry\n"
+        "\n"
+        "\n"
+        "def local(function):\n"
+        "    return function\n"
+        "\n"
+        "\n"
+        "@fixture\n"
+        "def box():\n"
+        "    return 1\n"
+        "\n"
+        "\n"
+        "@pt.fixture(scope='module')\n"
+        "def crate():\n"
+        "    return 2\n"
+        "\n"
+        "\n"
+        "@dagster_asset\n"
+        "@registry.register\n"
+        "@local\n"
+        "@staticmethod\n"
+        "def table():\n"
+        "    return 3\n"
+    )
+
+    symbols = _symbols(facts)
+    assert symbols["pkg.mod:box"]["decorators"] == ["pytest.fixture"]
+    assert symbols["pkg.mod:crate"]["decorators"] == ["pytest.fixture"]
+    assert symbols["pkg.mod:table"]["decorators"] == [
+        "dagster.asset",
+        "pkg.registry.register",
+        "local",
+        "staticmethod",
+    ]

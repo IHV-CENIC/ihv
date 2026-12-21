@@ -7,7 +7,8 @@ These are the entrypoints of production code:
 
 - the modules with a ``__main__`` guard, the modules that do work on import, and the
   ``__main__.py`` files
-- the modules and symbols that a configured text file names
+- the modules and symbols that a configured text file names, or that a Python file of a
+  dependent repository imports
 - the configured ``modules`` and ``symbols``
 
 These are the entrypoints of the test suite:
@@ -53,13 +54,14 @@ from collections.abc import Iterable, Sequence
 from pathlib import PurePosixPath
 from typing import Any
 
-from dev.analysis.code_index import (
-    AnalysisConfig,
-    matches,
+from dev.analysis.records import (
+    attribute_name,
     parse_command,
     read_index,
+    text_file,
     write_jsonl,
 )
+from dev.analysis.settings import AnalysisConfig, matches
 
 
 def find_orphans(
@@ -146,7 +148,7 @@ class _Graph:
         self.reverse: dict[str, set[str]] = defaultdict(set)
         self.names: dict[str, list[str]] = defaultdict(list)
         self.children: dict[str, list[str]] = defaultdict(list)
-        self.text_callers: set[str] = set()
+        self.text_files: dict[str, str] = {}
         for symbol_id, row in rows.items():
             if row["kind"] != "module":
                 self.names[row["name"]].append(symbol_id)
@@ -155,8 +157,9 @@ class _Graph:
             caller, callee = reference["caller"], reference["callee"]
             self.edges[caller].add(callee)
             self.reverse[callee].add(caller)
-            if caller.startswith("text:"):
-                self.text_callers.add(caller)
+            path = text_file(caller)
+            if path is not None:
+                self.text_files[caller] = path
         self.member_counts = {symbol_id: self._count_members(symbol_id) for symbol_id in rows}
         self._link_implicit()
 
@@ -189,10 +192,8 @@ class _Graph:
                 or PurePosixPath(row["file"]).name == "__main__.py"
             ):
                 production.add(symbol_id)
-        for caller in self.text_callers:
-            (tests if self.config.is_test(caller.removeprefix("text:")) else production).add(
-                caller
-            )
+        for caller, path in self.text_files.items():
+            (tests if self.config.is_test(path) else production).add(caller)
         configured = {*self.config.entry_modules, *self.config.entry_symbols}
         unknown = sorted(configured - self.rows.keys())
         if unknown:
@@ -210,9 +211,8 @@ class _Graph:
         queue = deque(seen)
         while queue:
             for callee in self.edges.get(queue.popleft(), ()):
-                targets = (
-                    self.names.get(callee[2:], []) if callee.startswith("?.") else [callee]
-                )
+                name = attribute_name(callee)
+                targets = self.names.get(name, []) if name is not None else [callee]
                 for target in targets:
                     if production and self.rows.get(target, {}).get("test"):
                         continue

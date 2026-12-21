@@ -38,14 +38,8 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from dev.analysis.code_index import (
-    ROOT,
-    AnalysisConfig,
-    parse_command,
-    read_jsonl,
-    read_manifest,
-    write_jsonl,
-)
+from dev.analysis.records import ROOT, parse_command, read_jsonl, read_manifest, write_jsonl
+from dev.analysis.settings import AnalysisConfig
 from dev.tools.python_maintainability import (
     FunctionRecord,
     MaintainabilityReport,

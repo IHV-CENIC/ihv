@@ -9,7 +9,9 @@ such as ``pkg.mod:Class.method``. A reference names its target as a candidate:
   in ``pkg/cli.py`` with ``pkg/helpers.py``, resolves to that sibling, because a script
   that runs from its folder imports its siblings that way. In a text file, such a name
   resolves from the folder of the file, then from each folder above it, nearest first,
-  because a container or a script often runs from the folder of its code.
+  because a container or a script often runs from the folder of its code. This folder match
+  counts only when each part of the name resolves, because a file name such as
+  ``dagster.yaml`` or ``run.sh`` also looks like a dotted name.
 - a symbol ID with more attributes, such as ``pkg.mod:Class.attr``
 - a path that ends in ``.py``, which names the module of a tracked file. A relative path
   names the file beside the code or text that holds it, when that file exists. Else the
@@ -26,6 +28,7 @@ import posixpath
 import re
 from typing import Any
 
+from dev.analysis.records import attribute_name, text_file, unknown_attribute
 from dev.tools.python_source_facts import package_parts
 
 # A chain of re-exports longer than this is a cycle.
@@ -137,7 +140,8 @@ class SymbolTable:
             the repository.
         """
 
-        return self._resolve(candidate, 0, self._prefixes(importer))
+        text = importer is not None and text_file(importer) is not None
+        return self._resolve(candidate, 0, self._prefixes(importer), whole_folder_match=text)
 
     def targets(
         self, candidate: str, kind: str, *, importer: str | None = None
@@ -156,8 +160,9 @@ class SymbolTable:
             name does not run it. A candidate outside the repository gives nothing.
         """
 
-        if candidate.startswith("?."):
-            return [(candidate, kind)] if candidate[2:] in self.names else []
+        name = attribute_name(candidate)
+        if name is not None:
+            return [(candidate, kind)] if name in self.names else []
         if candidate.endswith(".py"):
             return [(module, kind) for module in self._modules_for_path(candidate, importer)]
         found, rest = self.resolve(candidate, importer=importer)
@@ -168,7 +173,9 @@ class SymbolTable:
         pairs = [(found, "read" if rest else kind)]
         for index, attribute in enumerate(rest):
             if attribute in self.names:
-                pairs.append((f"?.{attribute}", kind if index == len(rest) - 1 else "read"))
+                pairs.append(
+                    (unknown_attribute(attribute), kind if index == len(rest) - 1 else "read")
+                )
         return pairs
 
     def _prefixes(self, importer: str | None) -> list[list[str]]:
@@ -181,8 +188,9 @@ class SymbolTable:
 
         if importer is None:
             return []
-        if importer.startswith("text:"):
-            folders = posixpath.dirname(importer.removeprefix("text:")).split("/")
+        path = text_file(importer)
+        if path is not None:
+            folders = posixpath.dirname(path).split("/")
             return [folders[:end] for end in range(len(folders), 0, -1) if folders[0]]
         package = self._packages.get(importer.partition(":")[0], [])
         return [package] if package else []
@@ -192,14 +200,24 @@ class SymbolTable:
 
         if importer is None:
             return None
-        if importer.startswith("text:"):
-            return importer.removeprefix("text:")
+        path = text_file(importer)
+        if path is not None:
+            return path
         return self._module_files.get(importer.partition(":")[0])
 
     def _resolve(
-        self, candidate: str, depth: int, prefixes: list[list[str]]
+        self,
+        candidate: str,
+        depth: int,
+        prefixes: list[list[str]],
+        *,
+        whole_folder_match: bool = False,
     ) -> tuple[str | None, tuple[str, ...]]:
-        """Resolve one candidate, following at most ``_MAX_ALIAS_DEPTH`` re-exports."""
+        """Resolve one candidate, following at most ``_MAX_ALIAS_DEPTH`` re-exports.
+
+        With ``whole_folder_match``, a name that resolves through a folder in ``prefixes``
+        must resolve to its last part, as the module docstring describes for text files.
+        """
 
         if depth > _MAX_ALIAS_DEPTH:
             return None, ()
@@ -209,7 +227,8 @@ class SymbolTable:
                 return None, ()
             return self._member(module, qualname.split(".") if qualname else [], depth)
         parts = candidate.split(".")
-        if parts[0] not in self._top_names:
+        folder_match = parts[0] not in self._top_names
+        if folder_match:
             prefix = next(
                 (
                     prefix
@@ -224,7 +243,10 @@ class SymbolTable:
         for end in range(len(parts), 0, -1):
             module = ".".join(parts[:end])
             if self._kinds.get(module) == "module":
-                return self._member(module, parts[end:], depth)
+                found, rest = self._member(module, parts[end:], depth)
+                if folder_match and whole_folder_match and rest:
+                    return None, ()
+                return found, rest
         return None, ()
 
     def _member(

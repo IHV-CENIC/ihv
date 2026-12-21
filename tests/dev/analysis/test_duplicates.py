@@ -7,7 +7,8 @@ from typing import Any
 
 import pytest
 
-from dev.analysis.code_index import build_index, load_config
+from dev.analysis.code_index import build_index
+from dev.analysis.settings import load_config
 from dev.analysis.duplicates import find_duplicates
 from tests.support.git_repository_support import GitRepository
 

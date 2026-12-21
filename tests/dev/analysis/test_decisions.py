@@ -7,15 +7,9 @@ from typing import Any
 
 import pytest
 
-from dev.analysis.code_index import (
-    DEFAULT_CONFIG,
-    build_index,
-    load_config,
-    read_index,
-    read_jsonl,
-    write_index,
-    write_jsonl,
-)
+from dev.analysis.code_index import build_index, write_index
+from dev.analysis.records import read_index, read_jsonl, write_jsonl
+from dev.analysis.settings import DEFAULT_CONFIG, load_config
 from dev.analysis.decisions import (
     approve_decisions,
     load_decisions,

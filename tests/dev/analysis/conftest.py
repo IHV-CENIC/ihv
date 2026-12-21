@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from dev.analysis.code_index import build_index, load_config, write_index, write_jsonl
+from dev.analysis.code_index import build_index, write_index
+from dev.analysis.records import write_jsonl
+from dev.analysis.settings import load_config
 from dev.analysis.orphans import find_orphans
 from tests.support.git_repository_support import GitRepository
 

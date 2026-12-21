@@ -138,11 +138,12 @@ done.
         dead.
   - [ ] Add a `languages` setting, then index the TypeScript of `map/frontend/` and our shell
         scripts.
-  - [ ] Close the index gaps of the December 20 review: resolve a decorator name through its
+  - [x] Close the index gaps of the December 20 review: resolve a decorator name through its
         import, such as `@fixture`, and accept a folder match in a text file only for a name
         that looks like code. Read the files that the mcp repository imports from us as
         entrypoints. Then put the record forms `text:` and `?.` and the shared command helpers
-        in one module. [Review](tmp/tasks/dev/code-analysis-1220/README.md#review)
+        in one module.
+        [Index gaps](tmp/tasks/dev/code-analysis-1220/README.md#index-gaps-of-december-21)
   - [x] Make the decisions log robust. Hash the code without its format and docstring, check
         each log line when we read it, and give a clear error for a missing `[review]` table.
         [Robust log](tmp/tasks/dev/code-analysis-1220/README.md#robust-decisions-log)
@@ -433,9 +434,10 @@ done.
 
 - [x] Refresh the code index, the orphan report, and the duplicate report. Run
       `python3 -m dev.analysis.code_index`, then `python3 -m dev.analysis.orphans` and
-      `python3 -m dev.analysis.duplicates`. Check that `tmp/analysis/manifest.json` names the
-      current commit and no failed file. Check that `tmp/analysis/orphans.jsonl` holds no
-      module with a `__main__` guard, no notebook, and no function with a registration
+      `python3 -m dev.analysis.duplicates`. Run them in our checkout beside the `mcp` checkout,
+      because the index reads the imports of `../mcp`. Check that `tmp/analysis/manifest.json`
+      names the current commit and no failed file. Check that `tmp/analysis/orphans.jsonl`
+      holds no module with a `__main__` guard, no notebook, and no function with a registration
       decorator. Check that each member of `tmp/analysis/duplicates.jsonl` is a function or a
       method of the index, in one group only.
 - [x] Review the pending orphans. Run `python3 -m dev.analysis.review_batches`, and record a
