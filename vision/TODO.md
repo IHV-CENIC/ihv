@@ -234,8 +234,11 @@ done.
     same labels. Click polygons cover canopy patches, not one leaf, and the smallest cluster
     gives 1 mask pixel at 640 px.
     [Annotation pilot](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#annotation-pilot)
-    - [/] Rerun the live text prompts on image `af07d249`. Text prompts answered 1 of 12 on the
-      old image, because the concept post-processing ran out of GPU memory.
+    - [x] Rerun the live text prompts on image `af07d249`. Text prompts answered 1 of 12 on the
+          old image, because the concept post-processing ran out of GPU memory. On December 21
+          they answered 10 of 12 with 12 to 103 `leaf` polygons each, and the shim logged no
+          error. Clicks took 2.8 s and boxes 1.7 s at the median.
+          [Pilot record](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#live-prompts-on-image-af07d249)
     - [WAIT] Check in the editor that two smart clicks on one image give two polygons and that
       a vertex drags. Wait: our check in the browser, with the shim started.
     - [/] Annotate and train leaf and grape cluster instances on 1,024 px tiles, our decision

@@ -44,8 +44,10 @@
   500 and one timed out. The shim now post-processes 8 concept queries at a time with the same
   thresholds. It also encodes NumPy masks in about 9 ms instead of 1.2 s with the same CVAT
   points, which shortens click and box answers too. The shim Deployment runs
-  `cvat-sam3-shim@sha256:af07d249…`, built from that commit, with both fixes.
-  [Pilot record](tmp/tasks/yolo/label-studio-pilot-1220/README.md#annotation-pilot)
+  `cvat-sam3-shim@sha256:af07d249…`, built from that commit, with both fixes. On December 21
+  its text prompts answered 10 of the 12 pilot frames with no shim error, and clicks took 2.8 s
+  at the median.
+  [Pilot record](tmp/tasks/yolo/label-studio-pilot-1220/README.md#live-prompts-on-image-af07d249)
 - The orphan report has a review step. `python3 -m dev.analysis.review_batches` writes small
   Markdown batches of the orphans that no decision settles, and
   `python3 -m dev.analysis.decisions` records, approves, and summarizes the decisions in the
