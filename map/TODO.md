@@ -643,17 +643,13 @@ done.
     shots. ODM 3.6.2 OpenSfM also adds no rotation prior, and its pan and roll priors give 0
     for a nadir shot. Our layer image `ihv-odm` takes the heading from the gimbal yaw, fixes
     the OPK frame, and adds a rotation prior through a fixed anchor
-    ([image notes](../ingestion/odm/image/README.md)). Next: publish the corrected `ihv-odm`,
-    then run two sparse trials on copies of v3: corrected start poses alone, and with
-    `ihv_rotation_prior_sd_degrees: 2`. Gates: the reconstructed heading within 3° of the tag
-    heading in 95% of shots, then straight rows in the flat-plane check and the orthophoto.
+    ([image notes](../ingestion/odm/image/README.md)). On December 21 both sparse trials on
+    copies of v3 passed the heading gate: corrected start poses alone put 99.4% of shots within
+    3° of the tags (median −1.2°), and with `ihv_rotation_prior_sd_degrees: 2` 100% (median
+    −0.4°). Next: the dense trials of both run from openmvs. Gate: straight rows in the
+    flat-plane check and the orthophoto.
     [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
     [layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md)
-  - [ ] Measure the heading drift of the ODM `edge` build (master, OpenSfM v1 with outlier
-        reweighting) with a sparse-only run on a copy of the v3 workspace, with our `photo.py`
-        edits. Master keeps the ECEF north of `compute_opk`. The result decides whether ODM 3.7
-        with those edits alone could replace the rotation prior.
-        [Newer ODM](../tmp/tasks/map/aug7-heading-check-1221/README.md#newer-odm)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
     `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,

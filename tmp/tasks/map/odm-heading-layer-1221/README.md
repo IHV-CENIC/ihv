@@ -85,12 +85,60 @@ heading for every image (gap 0.000°). The build self-test now runs `compute_opk
 longitudes. The first image, `ihv-odm@sha256:acb8ce1b…` of commit 7a7b96c23, holds the earlier
 edit, and the next build replaces it.
 
+## Sparse trials
+
+Commit 964cacbc0 published `ihv-odm@sha256:6ddc637e…` (CI job 212883, all six self-test checks
+pass in the build). [gen_heading_trial.py](gen_heading_trial.py) copied the v3 workspace
+without `images.json`, `opensfm/exif`, and every later output, so that ODM parsed the images
+again with the layer edits. ODM ran the v3 options with `--end-with opensfm`, and
+[heading_gate.py](heading_gate.py) compared the new headings with the gimbal tags. Both trials
+reused the v3 features, matches, and tracks.
+
+[gen_edge_trial.py](gen_edge_trial.py) ran ODM `edge` (master of December 16) from the images
+with `photo.py` edits 1 and 2, the OSFM config edit, and the v3 triangulation lines. Its first
+run, `trial-aug7-bnorth-edge-1221`, stopped in the pixi activation hook, which reads an unset
+variable under `set -u`. The rerun `-r2` activates pixi first and reused the copied images.
+
+| Run                        | Median | 10th to 90th    | p95 of size | Within 3° | Over 20° |
+| -------------------------- | -----: | --------------- | ----------: | --------: | -------: |
+| v3                         | +20.83 | +2.02 to +32.89 |             |     12.4% |      161 |
+| `start`: corrected OPK     |  −1.22 | −1.80 to −0.66  |        1.93 |     99.4% |        0 |
+| `prior`: also the 2° prior |  −0.36 | −0.83 to +0.16  |        0.99 |      100% |        0 |
+| `edge`: master, our edits  |  −1.12 | −1.80 to −0.51  |        2.01 |     99.0% |        0 |
+
+All three pass the gate. In each run the OPK prior equals the gimbal heading (gap 0.0°).
+
+| Run     | Shots |  Points | Track length | Reprojection (px) | Seconds |
+| ------- | ----: | ------: | -----------: | ----------------: | ------: |
+| v3      |   306 | 144,134 |         2.41 |             0.243 |         |
+| `start` |   306 | 273,414 |         2.37 |             0.421 |   1,909 |
+| `prior` |   306 | 273,155 |         2.37 |             0.421 |   2,091 |
+| `edge`  |   306 | 287,938 |         2.37 |             0.611 |     945 |
+
+- The OPK frame fix does the work. With correct start headings, the first outer iteration
+  triangulated 284,259 points, against 45,016 in v3. The sparse model has 1.9 times the points
+  of v3.
+- Without the prior, the geometry puts the headings 1.2° below the gimbal tags on almost every
+  shot. The prior pulls that offset to 0.36° and keeps all shots within 2.1° of the tags. A
+  steady offset can be a tag bias, so the rows decide between the two.
+- The prior bundles took about 38 s each, against about 25 s native, because the layer builds
+  the problem in Python. The 16 bundles added 3 minutes.
+- `edge` gives the same result as `start` on 3.6.2, so ODM 3.7 is not needed for the heading.
+  Its time is shorter because it ran SIFT again with the master defaults, and its reprojection
+  error is higher.
+- ODM reads the OpenSfM output through a pipe and prints it into its own block buffer, so the
+  log showed no `reconstruct` line for about 9 minutes. The process was busy, not stuck.
+
+## Dense trials
+
+[gen_heading_dense.py](gen_heading_dense.py) runs the production process script of v3 in the
+`ihv-odm` image on each sparse workspace (`trial-aug7-bnorth-heading-1221-start-dense` and
+`-prior-dense`, full profile, 32 CPU, 320 GiB). ODM sees the v3 options and starts at openmvs.
+A check container stops the Job if the sparse gate failed or a dense output exists, and records
+the sparse reconstruction hashes. The Job fails if ODM rewrites them.
+
 ## Next
 
-1. Publish the corrected `ihv-odm`.
-2. Run two sparse trials on copies of the v3 workspace, without `images.json` and
-   `opensfm/exif` so that ODM parses the images again: corrected start poses alone, and with
-   `ihv_rotation_prior_sd_degrees: 2`. Gate: the reconstructed heading within 3° of the tag
-   heading in 95% of shots.
-3. If a trial passes, run ODM from the dense step and check the rows in the flat-plane check
-   and the orthophoto.
+1. Check the rows of both dense trials in the flat-plane check and on the orthophoto review
+   page.
+2. Choose the production edits: the `photo.py` edits alone, or with the prior.

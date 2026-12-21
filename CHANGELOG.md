@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The corrected OPK frame fixes the August 7 B North headings. Sparse trials on copies of the
+  v3 workspace put 99.4% of camera headings within 3° of the DJI gimbal tags with the `ihv-odm`
+  photo edits alone (v3: 12.4%), and 100% with a 2° rotation prior. The first triangulation
+  pass kept 284,259 points, against 45,016 in v3. ODM `edge` with the same edits gave 99.0%, so
+  ODM 3.7 is not needed for the heading. See the
+  [layer record](tmp/tasks/map/odm-heading-layer-1221/README.md#sparse-trials).
 - The map frontend has its first component tests. `DatasetSelectionList` and
   `FieldCaptureAccountCard` render in jsdom with Testing Library, and the tests act on them
   with `user-event`. 31 tests replace the comparison scripts `verify_dataset_updates.cjs` and
