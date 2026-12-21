@@ -223,10 +223,21 @@ done.
         one live click returned a `leaf` polygon of 75 points. Box and text prompts pass the
         unit tests. `vision/README.md` documents the start, stop, and GPU use.
         [Backend test](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#sam3-ml-backend)
-  - [ ] Run a representative annotation pilot. Verify mask editing, separate instances, label
-        mapping, and COCO/Ultralytics YOLO segmentation exports through a training data load.
-        Record any mask-to-polygon conversion and edition limits. Preserve existing CVAT tasks
-        and annotations. Try one live box prompt and one live text prompt.
+  - [/] Run a representative annotation pilot. Verify mask editing, separate instances, label
+    mapping, and COCO/Ultralytics YOLO segmentation exports through a training data load.
+    Record any mask-to-polygon conversion and edition limits. Preserve existing CVAT tasks and
+    annotations. Try one live box prompt and one live text prompt. Tasks 2 to 13 hold 12 images
+    of three seed flights. Live clicks and boxes answered 12 of 12. Each answer now gets its
+    own region IDs, and an API edit moved a vertex and deleted a region. The built-in COCO and
+    YOLO exports lose the labels, so `vision/label_studio/export_instances.py` converts the
+    JSON export. Ultralytics 8.4.229 loaded its YOLO labels and converted its COCO file to the
+    same labels. Click polygons cover canopy patches, not one leaf, and the smallest cluster
+    gives 1 mask pixel at 640 px.
+    [Annotation pilot](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#annotation-pilot)
+    - [/] Rerun the live text prompts on image `af07d249`. Text prompts answered 1 of 12 on the
+      old image, because the concept post-processing ran out of GPU memory.
+    - [WAIT] Check in the editor that two smart clicks on one image give two polygons and that
+      a vertex drags. Wait: our check in the browser, with the shim started.
 
 - [WAIT] Build the vineyard semantic-to-instance YOLO26 annotation pipeline. Wait: the subtasks
   below.

@@ -2,6 +2,14 @@
 
 ## 2026-12-20
 
+- `python -m vision.label_studio.export_instances` converts a Label Studio JSON export of
+  instance polygons to YOLO segmentation labels and COCO. The built-in COCO and YOLO exports of
+  Label Studio 1.23.2 treat project 1 as a keypoint project, because its config has a
+  `KeyPointLabels` tag for the SAM3 smart click. COCO put both classes in one `default`
+  category, and YOLO wrote empty label files. The converter keeps only the polygon results and
+  the config class order. In the pilot, Ultralytics 8.4.229 loaded its labels for 12 images and
+  converted its COCO file to the same labels.
+  [Pilot record](tmp/tasks/yolo/label-studio-pilot-1220/README.md#exports)
 - A CI timeout of the termination test of the Python failure wrapper now leaves evidence, and
   it no longer fails the next test. Three push pipelines on December 20 timed out in that test,
   and local runs do not reproduce it. The test now closes its pipes on a timeout. Before it

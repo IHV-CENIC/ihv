@@ -433,6 +433,24 @@ the app's `USER_ADDITIONAL_BANNED_SUBNETS` leaves out only those two addresses.
 `tests/vision/test_label_studio_manifest.py` checks the list against the defaults of Label
 Studio 1.23.2. Check it again at each upgrade.
 
+### Export instance labels
+
+Do not use the COCO or YOLO export of Label Studio for project 1. Its config has a
+`KeyPointLabels` tag for the SAM3 smart click. Label Studio 1.23.2 (label-studio-sdk 2.1.2)
+then treats the project as a keypoint project. COCO puts both classes in one `default`
+category, and YOLO writes empty label files. Export JSON instead, and convert it:
+
+```sh
+python -m vision.label_studio.export_instances export.json \
+  vision/config/label-studio/leaf-cluster-instances.xml OUTPUT_DIR
+```
+
+The converter reads only the polygon results of the latest annotation of each task, so the
+click, box, and text prompt regions stay out. It writes `yolo/labels/<image>.txt` in YOLO
+segmentation format and `yolo/classes.txt` in config order (`leaf` 0, `grape_cluster` 1). It
+also writes `coco/annotations.json`, with category IDs from 1, so Ultralytics `convert_coco`
+gives the same labels. Put the images in `images/` next to `labels/` before training.
+
 ## Scale dense SAM3 video runs from CVAT
 
 The **Dense SAM3 video** launcher starts its own batch workers. It does not need the
