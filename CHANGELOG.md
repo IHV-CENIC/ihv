@@ -15,7 +15,9 @@
   `vision/label_studio/tiles.py` cuts 35 tiles with 256 px overlap from an M3M frame and names
   each tile by frame and offset. The read-only gateway shows the tiles prefix as bucket
   `tiles`, and the SAM3 shim maps that bucket to its CephFS copy. A test checks that both sides
-  name the same key path. [Vision README](vision/README.md#leaf-and-cluster-tiles)
+  name the same key path. On December 21 the SAM3 text prompt on one tile per pilot frame gave
+  1,325 `leaf` polygons with a median of 580 px, the size of one leaf, against 100,498 px on
+  whole frames. [Vision README](vision/README.md#leaf-and-cluster-tiles)
 - `python -m vision.label_studio.export_instances` converts a Label Studio JSON export of
   instance polygons to YOLO segmentation labels and COCO. The built-in COCO and YOLO exports of
   Label Studio 1.23.2 treat project 1 as a keypoint project, because its config has a

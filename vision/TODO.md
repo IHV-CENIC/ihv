@@ -244,8 +244,11 @@ done.
     - [/] Annotate and train leaf and grape cluster instances on 1,024 px tiles, our decision
       of December 20. `vision/label_studio/tiles.py` cuts 35 tiles with 256 px overlap from an
       M3M frame. Gateway bucket `tiles` shows them, and the shim reads their CephFS copy after
-      the nightly sync. Next: import one tile per pilot frame into a tiles project and rerun
-      the click, box, and text prompts. Compare the polygon sizes with the whole frames.
+      the nightly sync. On December 21 project 3 got one tile per pilot frame. On tiles, text
+      prompts gave 1,325 `leaf` polygons with a median of 580 px, and 84% are under 1,500 px,
+      the size of one leaf. On whole frames the median was 100,498 px. Clicks still return
+      canopy patches, and six dense tiles reached 184 to 187 of the 200 SAM3 queries. Next:
+      annotate a seed set of tiles in project 3, and test smaller tiles for dense canopy.
       [Vision README](README.md#leaf-and-cluster-tiles)
 
 - [WAIT] Build the vineyard semantic-to-instance YOLO26 annotation pipeline. Wait: the subtasks
