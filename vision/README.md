@@ -441,6 +441,16 @@ Tiles go to `IHV_UPLOAD/_dagster_artifacts/label-studio/tiles/` under the frame'
 folder. The nightly S3-to-CephFS sync at 02:00 UTC copies them to the claim that the shim
 mounts. SAM3 can answer prompts on a new tile only after that sync.
 
+The tile stage `vision/label_studio/cut_tiles.py` runs in the Dagster image as
+`python -m vision.label_studio.cut_tiles`. It reads frame keys from the command line or from a
+JSON list (`--frames-file`). A list entry can be an object with `key` and `region`
+(`[x, y, width, height]`), and the stage then cuts only that region. With
+`--size 512 --overlap 128` this splits a 1,024 px tile into 9 sub-tiles. Each tile keeps the
+JPEG tables of its frame. The stage never overwrites an object. It skips a tile key that
+exists, and it stops before any write when the `--manifest` key exists. It writes the manifest
+last. `--dry-run` writes nothing and prints the manifest, so the tiles of a new image can be
+compared with an earlier manifest.
+
 Label Studio checks every storage and ML backend address against its banned networks, and
 10.0.0.0/8 holds both the gateway and the shim. Each of their Services pins its address, and
 the app's `USER_ADDITIONAL_BANNED_SUBNETS` leaves out only those two addresses.

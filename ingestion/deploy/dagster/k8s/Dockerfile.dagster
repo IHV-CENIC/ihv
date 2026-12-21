@@ -84,12 +84,15 @@ COPY gis/sensor_sheet/ /workspace/gis/sensor_sheet/
 COPY gis/ugcs/ /workspace/gis/ugcs/
 COPY gis/common/ /workspace/gis/common/
 COPY map/fixtures/datasets/ /workspace/map/fixtures/datasets/
+# The Label Studio tile stage runs as `python -m vision.label_studio.cut_tiles` in this image.
+COPY vision/label_studio/ /workspace/vision/label_studio/
 
 RUN test -f /workspace/ingestion/dagster/dagster_defs.py \
     && test -f /workspace/ingestion/odm/runner.py \
     && test -f /workspace/common/config/environment.py \
-    && PYTHONDONTWRITEBYTECODE=1 python -c "import gis.ugcs.route_points; import common.gis.xml_namespaces; import ingestion.spatial.footprints.boundary_fit; import common.values.numeric_values; import common.values.summary_values; import common.values.text_values; import ingestion.review.actions.copy_requests; import ingestion.odm.survey.area_pipeline" \
+    && PYTHONDONTWRITEBYTECODE=1 python -c "import gis.ugcs.route_points; import common.gis.xml_namespaces; import ingestion.spatial.footprints.boundary_fit; import common.values.numeric_values; import common.values.summary_values; import common.values.text_values; import ingestion.review.actions.copy_requests; import ingestion.odm.survey.area_pipeline; import vision.label_studio.cut_tiles" \
     && PYTHONDONTWRITEBYTECODE=1 python -m ingestion.odm.direct.retry_batch --help >/dev/null \
+    && PYTHONDONTWRITEBYTECODE=1 python -m vision.label_studio.cut_tiles --help >/dev/null \
     && test -f /workspace/common/io/subprocess_helpers.py \
     && test -f /workspace/ingestion/sorter/scan/discovery_policy.py \
     && test -f /workspace/common/gis/kml_tree_queries.py \

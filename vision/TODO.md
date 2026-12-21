@@ -254,10 +254,11 @@ done.
       tiles in project 3, and compare the 512 px answers with the 1,024 px answers.
       [Vision README](README.md#leaf-and-cluster-tiles),
       [sub-tile test](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#512-px-sub-tile-test)
-      - [ ] Cut the tiles in a repo stage that imports `vision.label_studio.tiles` from an
-            image. Today only the pilot Pods call the module, and they pack `tiles.py` into an
-            environment variable. We decided this in the orphan review of December 20.
-            [Decision](../tmp/tasks/dev/code-analysis-1220/README.md#tile-orphans-of-december-20)
+      <!-- working-on: Cut the tiles in a repo stage that imports `vision.label_studio.tiles` from an image. -->
+      - [/] Cut the tiles in a repo stage that imports `vision.label_studio.tiles` from an
+        image. Today only the pilot Pods call the module, and they pack `tiles.py` into an
+        environment variable. We decided this in the orphan review of December 20.
+        [Decision](../tmp/tasks/dev/code-analysis-1220/README.md#tile-orphans-of-december-20)
 
 - [WAIT] Build the vineyard semantic-to-instance YOLO26 annotation pipeline. Wait: the subtasks
   below.
