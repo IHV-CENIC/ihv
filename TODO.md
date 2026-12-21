@@ -86,9 +86,14 @@ done.
   - [x] Replace `prepared_cache.sha` of the splat-trainer runtime with
         `common.io.file_hashes.sha256_file`. We approved this `merge` on December 20.
         [Merge](tmp/tasks/dev/code-analysis-1220/README.md#applied-merge-of-the-cache-hash)
-  - [ ] Review the 76 pending duplicate members in `tmp/analysis/review/duplicates-*.md`.
-  - [ ] Propose shared-module candidates from the duplicate groups and the reference graph.
-        Give each group a theme, an interface, its callers, and the deletion test.
+  - [x] Review the 76 pending duplicate members in `tmp/analysis/review/duplicates-*.md`.
+        [Review](tmp/tasks/dev/code-analysis-1220/README.md#review-of-the-pending-duplicates)
+  - [x] Propose shared-module candidates from the duplicate groups. Give each group a theme, an
+        interface, its callers, and the deletion test.
+        [Candidates](tmp/tasks/dev/code-analysis-1220/README.md#shared-function-candidates)
+  - [WAIT] Apply the 4 proposed merges of 12 duplicate members, one commit for each candidate.
+    Wait: our approval of each candidate. Tell the session that owns splat/TODO.md item 1115
+    which runtime files the DA3 and overlay merges touch before we start them.
   - [x] Find near copies that differ only in their names. The cross-name scan also compares the
         bodies with their names numbered.
         [Near copies](tmp/tasks/dev/code-analysis-1220/README.md#near-copies-with-other-names)

@@ -2,6 +2,13 @@
 
 ## 2026-12-21
 
+- We reviewed the 76 pending duplicate members, so no member is pending now. 64 are `keep`.
+  Most of them are argparse setup, parallel functions in one module, or files that must stay
+  self-contained in an image build or a container. 12 members form 4 proposed merges, and each
+  waits for our approval: two count helpers into `sorted_string_counts`, one Kubernetes
+  manifest matcher in `common.io.kubectl`, one DA3 loader, and one overlay reader of the
+  splat-trainer runtime.
+  [Review](tmp/tasks/dev/code-analysis-1220/README.md#review-of-the-pending-duplicates)
 - The native cache of the splat-trainer runtime hashes its files with
   `common.io.file_hashes.sha256_file`, by our approved `merge`. `prepared_cache.sha` is gone,
   and `shared_cached_entrypoint.py` imports the shared function. The digests do not change. The

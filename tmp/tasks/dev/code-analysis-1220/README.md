@@ -746,3 +746,58 @@ chunks instead of 16 MiB chunks. The digest is the same.
 The hash group is now `dup-d5f292db502e`, with 5 members that are all `keep`. `file_digest`
 left the group, because its only link went to `sha`. Its `keep` decision stays in the log and
 applies again if it joins a group with the same body.
+
+### Review of the pending duplicates
+
+Baseline: `b5e7fb514`. Three reviewers each read 3 of the 9 frozen batches, and they proposed a
+decision with evidence for every one of the 76 pending members. They changed nothing. We
+checked 6 of their `keep` facts and every `merge` pair against the source, and then recorded
+all 76 decisions.
+
+| Batches | Members | `keep` | `merge` | What most `keep` decisions rest on                                  |
+| ------- | ------: | -----: | ------: | ------------------------------------------------------------------- |
+| 1 to 3  |      28 |     28 |       0 | Same-name `main` and `parse_args` bodies that only set up argparse  |
+| 4 to 6  |      24 |     20 |       4 | Parallel functions in one module, and code that runs as source text |
+| 7 to 9  |      24 |     16 |       8 | Files that an image build copies alone, and different policies      |
+
+`decisions summary` now shows 87 duplicate members: 0 pending, 0 changed, 2 closed, and 12 that
+wait for our approval.
+
+#### Shared-function candidates
+
+| Candidate      | Groups                                 | Target                                                                    | Design verdict                                                       |
+| -------------- | -------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Sorted counts  | `dup-6791790eaba5`                     | The existing `common.values.summary_values.sorted_string_counts`          | No new interface. Both modules already import `common`               |
+| Manifest match | `dup-59577c7fefeb`                     | New `common.io.kubectl.manifest_contains(actual, expected)`               | The deletion test passes, and both callers already import the module |
+| DA3 loader     | `dup-7c79b87a9d20`, `dup-22722c43d199` | New `runtime/da3_model.py` with `da3_predictor(weights, output)`          | Deep: 2 arguments hide about 30 lines                                |
+| Overlay reader | `dup-975c4221cc65`, `dup-d22837ad9ed9` | New `runtime/training_overlay.py` with `read_overlay` and `fit_to_render` | Moderate: each caller passes 3 strings for 4 checks. The weakest     |
+
+- **Sorted counts.** `sorted_media_set_relations._counts` also strips and drops blank text, but
+  each of its rows holds a constant or a checked, stripped value. So the output stays the same.
+- **Manifest match.** The two copies differ only in argument order. The map caller passes the
+  expected object first, so its call must swap the arguments.
+- **DA3 loader.** The prepare scripts run only from untracked Job generators that paste named
+  files into `/tmp/tool`. Each generator needs one more file, and the future repo stage must
+  ship the module.
+- **Overlay reader.** The depth prior is an opt-in path outside our kept training profile. The
+  receipt contract also lives in the two prepare scripts that write it, so a deeper module
+  could own both writing and reading the receipt. A merge reaches training only after a new
+  runtime image build.
+
+Another session works in `splat/images/splat-trainer/runtime/` on splat/TODO.md item 1115. It
+stays out of the DA3 and overlay files, and we tell it before we start either merge.
+
+#### Findings of the review
+
+- Same-name links between argparse-only bodies make up 3 of the reviewed groups. The decisions
+  settle them while their bodies stay the same.
+- The report links two copies of `sorted_string_counts` but not the helper. The one-statement
+  rule leaves the helper out, so other hand-written counters can hide the same way.
+- `copy_report` leaves out the `duplicate_classification` that `candidates.py:320` writes. No
+  test says whether the copy report should show it.
+- `depth_prior.install` reads a relative overlay path from the working folder, but `sky_losses`
+  reads it under the scene folder.
+- No tracked run context of `ingestion/workflows/splat_feature_binding.py` exists, although
+  `splat/BASELINE.md` says the recovery workers package it.
+- "Name mentions in other files" counts every use of a common name, such as 2529 for `read`. It
+  does not count callers.
