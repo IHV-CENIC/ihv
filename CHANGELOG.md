@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- We applied the approved orphan decisions in three commits. The 17 `remove` and 2 `move`
+  decisions are closed. Tests keep the guarantees of the removed code on the production paths.
+  A new test covers the format rejection of `export_sensor_selection`. The two `wire` decisions
+  are Splat tasks. The design read of the mapping budget showed that our COLMAP runner has no
+  native cooperative stop.
+  [Applied](tmp/tasks/dev/code-analysis-1220/README.md#applied-decisions-of-december-20)
 - We reviewed the 27 code-changing orphan decisions one at a time. We approved 17 `remove`, 2
   `move`, and 2 `wire` decisions, and kept 6. `dev/analysis/decisions.jsonl` records each
   approval.

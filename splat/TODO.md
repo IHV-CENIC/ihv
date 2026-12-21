@@ -1117,6 +1117,14 @@ done.
       start without that receipt, and today only hand-run Jobs make it. Add tests and one
       qualification run.
       [Approvals](../tmp/tasks/dev/code-analysis-1220/README.md#our-approvals-of-december-20)
+- [ ] Wire `incremental_mapping_budget` into the COLMAP mapping phase. Today the runner has no
+      native cooperative stop, and a Pod that reaches its deadline loses the snapshots in its
+      `emptyDir`. The Dagster mapping deadline comes from the budget and keeps its 8-hour
+      default, with scheduling outside it. The runner stops `colmap mapper` at
+      `mapper_timeout_seconds` and copies the snapshots from `/scratch` to the workspace. It
+      then publishes a handoff that a later allocation can resume. Add tests and one
+      qualification run on a recent set.
+      [Approvals](../tmp/tasks/dev/code-analysis-1220/README.md#our-approvals-of-december-20)
 - [WAIT] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
   shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
   measured headroom. Qualify exact parser-output reuse and concurrent reads before adoption.

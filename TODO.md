@@ -61,10 +61,10 @@ done.
   - [x] Review the 57 orphans of December 20 with that log. Ask us to approve each `remove`,
         `move`, and `wire` decision before any code changes.
         [Review](tmp/tasks/dev/code-analysis-1220/README.md#layer-2-review)
-  - [/] Apply the 17 `remove`, 2 `move`, and 2 `wire` decisions that we approved on December
-    20, in grouped commits. One `wire` is a new task: a parameterized CPU stage for the native
-    training cache.
-    [Approvals](tmp/tasks/dev/code-analysis-1220/README.md#our-approvals-of-december-20)
+  - [x] Apply the 17 `remove`, 2 `move`, and 2 `wire` decisions that we approved on December
+        20, in grouped commits. The two `wire` decisions are Splat tasks: a CPU stage for the
+        native training cache, and the timeout budget of the mapping phase.
+        [Applied](tmp/tasks/dev/code-analysis-1220/README.md#applied-decisions-of-december-20)
   - [WAIT] Add a recurring Analysis step that reviews the pending orphans with `review_batches`
     and `decisions`. Wait: our approval of a new recurring routine.
   - [ ] Write the duplicate groups of `dev.tools.python_maintainability` and

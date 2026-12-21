@@ -373,7 +373,7 @@ approval is a line with the status `approved` in `dev/analysis/decisions.jsonl`.
 | 22  | `sensors.thingsboard.rainfall.contract:desired_calculated_fields`                          | move to its test                          |
 | 23  | `vision.scripts.cvat_instance_export_to_yolo:convert_export`                               | remove, tests call `convert_trial_export` |
 | 24  | `vision.scripts.cvat_semantic_export_to_yolo:convert_export`                               | remove, tests call `convert_trial_export` |
-| 25  | `ingestion.workflows.splat_execution_budget:incremental_mapping_budget`                    | wire now                                  |
+| 25  | `ingestion.workflows.splat_execution_budget:incremental_mapping_budget`                    | wire, as a Splat task after a design read |
 | 26  | `splat.images.splat-trainer.runtime.prepared_cache:save_native_cache`                      | wire, as a new TODO task                  |
 | 27  | `splat.scripts.colmap_ba_input:detach_prior_summary`                                       | keep, for the CASPAR path                 |
 
@@ -384,5 +384,49 @@ Notes for the code changes:
 - Decision 10 moves the empty-template check to `chart_widget_template_parts`, because only the
   removed reader tested that error.
 - Decisions 12 and 13 move any check of the old writer tests that the streaming tests lack.
-- Decision 25 replaces the fixed mapping deadline before the wait of `splat/TODO.md:1166` ends,
-  by our choice.
+- Decision 25 first replaced the fixed mapping deadline before the wait of `splat/TODO.md:1166`
+  ends, by our choice. The design read then made it a Splat task. See
+  [Applied decisions of December 20](#applied-decisions-of-december-20).
+
+### Applied decisions of December 20
+
+We applied the approved decisions in three commits.
+
+| Commit      | Decisions                 | Changes                                                                                                                                                                                                             |
+| ----------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `151706c50` | 1 to 7, 18                | Remove six `common` and `ingestion` functions, `ingestion/kubernetes/splat_training_image.py` and its test, and the test helper `_h4_kml`. Three storage tests assert `dataset_storage_prefix` with `product_name`. |
+| `daecae7f5` | 8, 10 to 13, 17, 20 to 22 | Remove seven `sensors` subjects. `decode_value` moves to `tests/support/decoded_measurement_test_support.py`, and the rainfall tuple moves to its test module.                                                      |
+| `3a39cf77a` | 23, 24                    | Remove the two `convert_export` wrappers. The tests call `convert_trial_export`.                                                                                                                                    |
+
+Tests keep the guarantees of the removed code on the production paths:
+
+- The export file tests run through `export_sensor_selection`. They check the values in each
+  format, UTC text, formula text, and exclusive output. They also check the empty column
+  contract, numbered Excel parts, and one workbook at the limit. No test covered the format
+  rejection of the publisher before. A mutation of the workbook limit fails two of these tests.
+- The CSV analysis tests read through `AnalysisCache.read`.
+- The local-day check runs on `ksts_daily_means_from_rows`.
+- The empty-template check runs on `chart_widget_template_parts`.
+- The isolated public API payload test calls `decode_reading`, because the deployed image does
+  not hold test support.
+
+Decision 25 became a Splat task after a design read, by our choice:
+
+- The COLMAP runner has no native cooperative stop. `colmap mapper` runs until the Job deadline
+  (`splat/images/colmap-runner/colmap_reconstruction_helpers.sh:433`).
+- The budget counts scheduling inside its deadline. Our phase deadline starts at the Pod, and
+  scheduling has a separate wait.
+- With its defaults the budget gives 4,800 s. The mapping deadline is 28,800 s.
+- The snapshots go to `/scratch`, an `emptyDir`. A Pod that reaches its deadline loses them.
+
+The task is in `splat/TODO.md`, next to the task of decision 26.
+
+After the changes, `decisions summary` shows 41 orphans, 3 pending, 0 changed, and 19 closed.
+The 3 pending orphans are new: `tile_origins`, `tile_boxes`, and `tile_name` in
+`vision/label_studio/tiles.py`, from the tile work in progress. Commit 7901cf87a changed
+`dev.checks.pytest_timeout_policy`, so we recorded its `keep` again at the new source hash.
+
+Ruff, Mypy, and the focused tests passed for each commit. The first commit passed 501 tests and
+292 Dagster tests. The second passed 1,872 `sensors` tests, and the third passed 38 vision
+script tests. `make lint` passed, and `tests/dev` passed with 455 tests. CI pipeline 99113 on
+`3a39cf77a` passed lint, build, test, and titiler-cases.
