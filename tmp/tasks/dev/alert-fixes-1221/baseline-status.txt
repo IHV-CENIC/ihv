@@ -1,0 +1,3 @@
+ M TODO.md
+ M k8s/monitoring/cluster-node-review.yaml
+ M vision/cvat/k8s/cvat-values.yaml

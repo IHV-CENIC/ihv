@@ -2,6 +2,14 @@
 
 ## 2026-12-21
 
+- CVAT kvrocks stays off the `core-services` hosts. It restarted 6 times on
+  `ucm-fiona01.ucmerced.edu`, which that profile excludes, because its Helm values had only the
+  West region rule. Its affinity now has a marked `core-services` list, and a `node-consumer`
+  line lets the weekly node review read the StatefulSet. A live patch moved it to
+  `k8s-chase-ci-01.calit2.optiputer.net` with the same claim. The hibernated Label Studio
+  restore drill now sets `enablePDB: false`, so its PDB no longer pages. See the
+  [record](tmp/tasks/dev/alert-fixes-1221/README.md#kvrocks).
+
 - The corrected OPK frame fixes the August 7 B North headings. Sparse trials on copies of the
   v3 workspace put 99.4% of camera headings within 3° of the DJI gimbal tags with the `ihv-odm`
   photo edits alone (v3: 12.4%), and 100% with a 2° rotation prior. The first triangulation

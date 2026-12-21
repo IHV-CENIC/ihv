@@ -99,6 +99,7 @@ rules:
     resources: [statefulsets]
     resourceNames: # node-consumers: ihv-cenic StatefulSet
       - cvat-clickhouse-shard0
+      - cvat-kvrocks
       - cvat-redis-master
     verbs: [get]
   - apiGroups: [batch]

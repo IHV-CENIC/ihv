@@ -9,6 +9,7 @@
 # The weekly node review reads the hostname lists of this file in these live objects.
 # node-consumer: apps/v1 Deployment ihv-cenic/cvat-backend-server core-services
 # node-consumer: apps/v1 StatefulSet ihv-cenic/cvat-clickhouse-shard0 core-services
+# node-consumer: apps/v1 StatefulSet ihv-cenic/cvat-kvrocks core-services
 # node-consumer: apps/v1 StatefulSet ihv-cenic/cvat-redis-master cvat-redis
 
 imagePullSecrets:
@@ -270,7 +271,30 @@ cvat:
     defaultStorage:
       storageClassName: rook-ceph-block
       size: 20Gi
-    affinity: *westRequired
+    # Keep the cache store off hosts that rebooted or lost readiness often. On December 21 it
+    # restarted 6 times on ucm-fiona01.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: topology.kubernetes.io/region
+                  operator: In
+                  values: [us-west]
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values: # node-exclusions: core-services
+                    - bak-hpc2.csub.edu
+                    - ucm-fiona01.ucmerced.edu
+                    - fiona8-1.calit2.uci.edu
+                    - ry-gpu-08.sdsc.optiputer.net
+                    - prp-gpu-2.t2.ucsd.edu
+                    - k8s-chase-ci-07.calit2.optiputer.net
+                    - k8s-haosu-09.sdsc.optiputer.net
+                    - suncave-14
+                    - k8s-haosu-06.sdsc.optiputer.net
+                    - ry-gpu-06.sdsc.optiputer.net
+                    - service-01.nrp.mghpcc.org
     resources:
       requests:
         cpu: "1"

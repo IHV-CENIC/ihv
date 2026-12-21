@@ -65,6 +65,12 @@ done.
   restarts.
   [Record](tmp/tasks/dev/alert-audit-1219/README.md#node-review-drift-step-on-december-21)
 
+- [x] Keep CVAT kvrocks off the `core-services` hosts. On December 21 it restarted 6 times on
+      `ucm-fiona01.ucmerced.edu`, which that profile excludes, because its Helm values had only
+      the West region rule. It now has a marked list and a `node-consumer` line, and a live
+      patch moved it to `k8s-chase-ci-01.calit2.optiputer.net` with the same claim.
+      [Record](tmp/tasks/dev/alert-fixes-1221/README.md#kvrocks)
+
 - [x] Stop the stderr race of the failure wrapper. In
       `k8s/failure_logging/wrap_k8s_job_with_logging.sh`, the stderr `tee` ran in a process
       substitution, and the wrapper never waited for it. So the temp file could stay, and the

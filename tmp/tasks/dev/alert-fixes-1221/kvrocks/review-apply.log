@@ -1,0 +1,6 @@
+serviceaccount/ihv-cluster-node-review unchanged
+role.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged
+rolebinding.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged
+role.rbac.authorization.k8s.io/ihv-cluster-node-review-read configured
+rolebinding.rbac.authorization.k8s.io/ihv-cluster-node-review-read unchanged
+cronjob.batch/ihv-cluster-node-review unchanged

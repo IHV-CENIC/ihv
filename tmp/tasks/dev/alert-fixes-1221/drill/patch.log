@@ -1,0 +1,2 @@
+Warning: Native support for Barman Cloud backups and recovery is deprecated and will be completely removed in CloudNativePG 1.31.0. Found usage in: spec.externalClusters.0.barmanObjectStore. Please migrate existing clusters to the new Barman Cloud Plugin to ensure a smooth transition.
+cluster.postgresql.cnpg.io/label-studio-postgres-drill-1220 patched
