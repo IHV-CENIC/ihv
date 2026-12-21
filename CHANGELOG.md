@@ -2,6 +2,17 @@
 
 ## 2026-12-21
 
+- A full July 24 Ca–Cc trial with `--crop 0` is not needed. ODM keeps the render before its 3 m
+  cut as `odm_orthophoto.original.tif`, and the later steps change no pixel. A count of that
+  file gave Ca 98.87%, Cb 99.97%, and Cc 99.96%, all remaining gaps at an edge. So Cb and Cc
+  pass the 99% gate without the cut, and Ca fails because no photo sees about 217 m² of it.
+  [Count with crop 0](tmp/tasks/map/july24-cacc-retry-1220/README.md#count-with-crop-0)
+- The isolated July 3 B North RGB trial passed all gates, so the October 15 processor failure
+  did not reproduce. With production options on `k8s-haosu-09.sdsc.optiputer.net`, ODM exited 0
+  after 4,986 s, one reconstruction holds all 354 images, and B North has 99.992% valid pixels
+  with no internal gap. In October the processor and its controller failed within two seconds
+  on one host during georeferencing, which fits a host event.
+  [Trial record](tmp/tasks/map/july3-rgb-full-trial-1221/README.md#run-2-result-all-gates-pass)
 - An orphan decision now keys on the `code_hash` of the symbol, a hash of its syntax tree
   without the format, the comments, and the docstrings. So a docstring sweep or a format change
   no longer reopens a settled orphan. The index schema is now 3, and we moved the 102 orphan

@@ -479,21 +479,26 @@ done.
       [Readback](../tmp/tasks/map/stac-readback-1205/README.md) Wait: the next admitted public
       RGB product.
 
-- [/] Diagnose the concurrent RGB processor and controller failures. Recover termination or
-  host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`. Verify
-  placement and scratch access for an isolated full-source trial. Capture Pod termination
-  details before they expire. Preserve the original Jobs, shared logs, source-position hold,
-  and final quality gates.
-  [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
-  We approved an isolated full-source RGB trial on December 20. On December 4 no October 15 Pod
-  remained, and the namespace cannot read host logs. Only a new trial with failure capture can
-  supply evidence. The first trial run on December 21 fetched no image, because its pattern
-  missed the UgCS point suffix of the RGB names. We fixed the pattern, made the fetch stop on
-  an empty source, and created `trial-july3-bnorth-rgb-full-1220-v2` at 14:36 UTC. It keeps
-  production options, because the DJI roll fault affects only triangulation, and incremental
-  sweeps with corrected priors split as before.
-  [Trial record](../tmp/tasks/map/july3-rgb-full-trial-1221/README.md)
-  [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
+- [x] Diagnose the concurrent RGB processor and controller failures. Recover termination or
+      host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`. Verify
+      placement and scratch access for an isolated full-source trial. Capture Pod termination
+      details before they expire. Preserve the original Jobs, shared logs, source-position
+      hold, and final quality gates.
+      [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+      We approved an isolated full-source RGB trial on December 20. On December 4 no October 15
+      Pod remained, and the namespace cannot read host logs. Only a new trial with failure
+      capture can supply evidence. The first trial run on December 21 fetched no image, because
+      its pattern missed the UgCS point suffix of the RGB names. We fixed the pattern, made the
+      fetch stop on an empty source, and created `trial-july3-bnorth-rgb-full-1220-v2` at 14:36
+      UTC with production options. Done December 21: the trial passed all gates on
+      `k8s-haosu-09.sdsc.optiputer.net`. ODM exited 0 after 4,986 s, one reconstruction holds
+      all 354 images, and B North has 99.992% valid pixels. In October the processor and its
+      controller failed within two seconds on one host, during georeferencing, which this run
+      passed. That fits a host event, but the namespace cannot read the host logs, so we close
+      the diagnosis as not reproduced. Failed map Jobs now leave logs in the failed-Job
+      archive.
+      [Trial record](../tmp/tasks/map/july3-rgb-full-trial-1221/README.md#run-2-result-all-gates-pass)
+      [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
 
 - [WAIT] Resolve June 22 Big 2 shot loss and raster variation before another full spectral
   trial. Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row
@@ -604,13 +609,14 @@ done.
         apart removes 91% of those points, but 39 shots leave the model. So the capture, not a
         sparse setting, limits the dense step.
         [Analysis](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#images-without-a-depth-map-in-v3)
-  - [WAIT] Test a surface change on the v3 outputs that keeps the 2.5D mesh out of pits where a
+  - [/] Test a surface change on the v3 outputs that keeps the 2.5D mesh out of pits where a
     dense-cloud gap holds a few wrong points, before another full trial. A filter that drops
     each point more than 4 m under the median surface within 12.5 m removes 51% of the pit
-    cells and 80% of the cells more than 20 m low, and it drops 1.16% of the points. Next:
-    create the ready Job `trial-aug7-bnorth-surface-1221`, which copies the v3 workspace,
-    writes the filtered cloud, and reruns ODM from odm_meshing. Then run the band check. Wait:
-    the July 3 RGB and July 24 `--crop 0` trials, because full ODM work runs one Job at a time.
+    cells and 80% of the cells more than 20 m low, and it drops 1.16% of the points. The July 3
+    RGB trial passed, and a count replaced the July 24 `--crop 0` trial. So we created
+    `trial-aug7-bnorth-surface-1221` at 16:32 UTC on December 21. It copies the v3 workspace,
+    writes the filtered cloud, and reruns ODM from odm_meshing. Next: the band check on its
+    orthophoto.
     [Filter check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#local-low-point-filter),
     [trial design](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#surface-trial-design),
     [match distance sweep](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#match-distance-sweep)
@@ -819,7 +825,7 @@ done.
         We approved a July 24 Ca–Cc retry that registers the omitted shots or adds a source
         over the gap belt on December 20.
         [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
-    - [/] Retry July 24 Ca–Cc with triangulation. On December 20 a sparse sweep on the kept
+    - [WAIT] Retry July 24 Ca–Cc with triangulation. On December 20 a sparse sweep on the kept
       October checkpoint put 477 of 480 shots in one model with a 3° minimum ray angle.
       Incremental SfM made 23 parts. Its return-leg priors were upside down too, from the ODM
       roll fault in the August 7 task. With corrected priors the 3° setting still kept 477
@@ -833,9 +839,15 @@ done.
       but Ca has 98.81% and Cc 98.26%. All of their remaining gaps touch the block outline, as
       the 27 edge notches of December 5 did. No photo footprint covers 217 m² of Ca, so Ca can
       reach at most about 99.1%. In Cc the photos cover about 200 of its 230 invalid m², and
-      the default ODM `crop: 3` cut at the boundary fits them. Next: a trial with `--crop 0`
-      after the queued trials.
+      the default ODM `crop: 3` cut at the boundary fits them. A full trial with `--crop 0` is
+      not needed: ODM keeps the render before the 3 m cut as `odm_orthophoto.original.tif`, and
+      the steps after the cut change no pixel. A count of that file on December 21 gave Ca
+      98.87%, Cb 99.97%, and Cc 99.96%, all gaps at an edge. So Cb and Cc pass without the cut,
+      and Ca fails because no photo sees about 217 m² of it. Wait: our decision whether
+      production may turn the crop off for this source, and whether Ca gets a new capture over
+      its uncovered area or a written exception.
       [Sweep and trial](../tmp/tasks/map/july24-cacc-retry-1220/README.md)
+      [crop 0 count](../tmp/tasks/map/july24-cacc-retry-1220/README.md#count-with-crop-0)
     - [x] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
           missing camera positions, full block edges, and bands. Keep the map private.
       - [x] Count native valid pixels across Ca, Cb, and Cc; map the internal gaps and edge
