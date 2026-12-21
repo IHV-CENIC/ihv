@@ -374,9 +374,9 @@ done.
   [Check](tmp/tasks/dev/data-protection-check-1220/README.md) The December 21 check at 09:42
   UTC found one failed Job. The East Dagster artifact copy stopped at its 20 GiB free-space
   guard, because the copy of the 74 GiB West claim had outgrown its 100 GiB claim. We expanded
-  the East claim to 200 GiB and started a manual copy.
-  [Check](tmp/tasks/dev/data-protection-check-1221/README.md) Wait: the December 22 run, after
-  the Mac Studio backup at 09:20 UTC.
+  the East claim to 200 GiB. A manual copy then passed at 10:28 UTC with 157,871 verified
+  files. [Check](tmp/tasks/dev/data-protection-check-1221/README.md) Wait: the December 22 run,
+  after the Mac Studio backup at 09:20 UTC.
 
 - [WAIT] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on
   December 20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media
@@ -385,6 +385,14 @@ done.
   logs the start, end, and length of each run, and rclone's stats every 10 minutes.
   [Check](tmp/tasks/dev/alert-check-1220-1414/README.md#chirpstack-archive-dead-man) Wait: our
   approval of a Mac Studio deploy.
+
+- [WAIT] Deploy the service-state backup read retry to the Mac Studio, with the bisync log
+  change above. On December 21 the primary broker saved during the 1.4 GB read, so the hash
+  check failed the backup at 09:20 UTC. The critical Mac watchdog alert then fires until the
+  next good run. `storage/macos/run-chirpstack-service-state-backup.sh` now reads the source up
+  to three times and logs the time of each run.
+  [Record](tmp/tasks/dev/service-state-backup-race-1221/README.md) Wait: our approval of a Mac
+  Studio deploy.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in

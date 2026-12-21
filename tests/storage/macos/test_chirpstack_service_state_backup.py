@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import plistlib
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -94,7 +95,94 @@ def test_state_backup_records_each_verified_private_copy(tmp_path: Path) -> None
         )
     assert "rclone copyto --immutable --s3-acl private " in calls
     assert calls.endswith(PRUNE_CALLS)
-    assert result.stdout == "Encrypted ChirpStack Redis and MQTT state backups verified.\n"
+    assert re.fullmatch(
+        r"ChirpStack service-state backup started at \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\.\n"
+        r"Encrypted ChirpStack Redis and MQTT state backups verified\.\n",
+        result.stdout,
+    )
+
+
+# Answers the Docker calls of one Mosquitto capture. STUB_SHAS lists the source hashes
+# that successive ``sha256sum`` calls print, so a test can change the file during a read.
+BROKER_STUBS = r"""
+next_count() {
+    local file="$STUB_COUNTS.$1" n
+    n="$(cat "$file" 2>/dev/null || echo 0)"
+    echo $((n + 1)) >"$file"
+    echo "$n"
+}
+docker() {
+    printf 'docker %s\n' "$*" >>"$STUB_CALLS"
+    local shas
+    case "$1 ${3:-}" in
+    "exec stat") printf 'mtime-%s\n' "$(next_count mtime)" ;;
+    "exec test") return 1 ;;
+    "exec sha256sum") shas=($STUB_SHAS); printf '%s  %s\n' "${shas[$(next_count sha)]}" "$4" ;;
+    "exec cat") printf 'mqtt-state' ;;
+    kill*) ;;
+    inspect*) printf 'true\n' ;;
+    esac
+}
+sleep() { printf 'sleep %s\n' "$*" >>"$STUB_CALLS"; }
+"""
+
+
+def studio_missing_archive_broker(tmp_path: Path) -> Studio:
+    """Seed today's Redis and primary broker files, so the run captures the archive broker.
+
+    Args:
+        tmp_path: Temporary directory for the Studio home.
+
+    Returns:
+        The Studio, with Docker stubs for one Mosquitto capture.
+    """
+
+    studio, files = studio_with_todays_files(tmp_path)
+    files["mosquitto_archive"].unlink()
+    with (tmp_path / "stubs.bash").open("a") as stubs:
+        stubs.write(BROKER_STUBS)
+    return studio
+
+
+def test_capture_reads_again_when_an_autosave_replaces_the_source(tmp_path: Path) -> None:
+    """Read a broker file again after its hash changes during a read, as on December 21.
+
+    The primary broker saves after every 60 changes, and its 1.4 GB file takes long to read.
+    """
+
+    studio = studio_missing_archive_broker(tmp_path)
+
+    result = studio.run(STUB_TODAY=TODAY, STUB_SHAS="a b c c", STUB_COUNTS=str(tmp_path / "n"))
+
+    assert result.returncode == 0, result.stderr
+    assert "chirpstack-docker-mosquitto-archive-1 changed during read 1 of 3." in result.stderr
+    assert "sleep 10\n" in studio.calls.read_text()
+    state = studio.state("service-state")
+    archive = state["backups"]["mosquitto_archive"]
+    path = studio.support / "service-state-backups/mosquitto" / archive["backup_file"]
+    assert path.read_text() == "age:mqtt-state"
+    assert not list(path.parent.glob("*.part"))
+
+
+def test_capture_fails_after_three_changed_reads(tmp_path: Path) -> None:
+    """Record a failure and keep no partial file when every read sees a new source file."""
+
+    studio = studio_missing_archive_broker(tmp_path)
+
+    result = studio.run(
+        STUB_TODAY=TODAY, STUB_SHAS="a b c d e f", STUB_COUNTS=str(tmp_path / "n")
+    )
+
+    assert result.returncode == 1
+    assert "changed during read 3 of 3." in result.stderr
+    assert "Source persistence file changed during capture." in result.stderr
+    assert re.search(r"failed with exit code 1 at \d{4}-\d\d-\d\dT", result.stderr)
+    state = studio.state("service-state")
+    assert state.pop("failed_at")
+    assert state == {"exit_code": 1, "status": "failing"}
+    mosquitto = studio.support / "service-state-backups/mosquitto"
+    assert not list(mosquitto.glob("mosquitto_archive-*"))
+    assert "prune-chirpstack" not in studio.calls.read_text()
 
 
 def test_unconfirmed_private_copy_records_failure(tmp_path: Path) -> None:

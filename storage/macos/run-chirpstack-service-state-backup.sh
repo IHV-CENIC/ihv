@@ -24,7 +24,7 @@ record_exit() {
     fi
     if [[ "$result" -ne 0 ]]; then
         python3 "$script_dir/write-chirpstack-backup-state.py" failing "$state_file" "$result"
-        echo "Encrypted ChirpStack service-state backup failed with exit code $result." >&2
+        echo "Encrypted ChirpStack service-state backup failed with exit code $result at $(date -u +%Y-%m-%dT%H:%M:%SZ)." >&2
     fi
     exit "$result"
 }
@@ -44,6 +44,7 @@ actual_recipient_sha="$(shasum -a 256 "$recipient" | awk '{print $1}')"
     echo "Unexpected ChirpStack backup recipient." >&2
     exit 1
 }
+echo "ChirpStack service-state backup started at $(date -u +%Y-%m-%dT%H:%M:%SZ)."
 
 capture_redis() {
     local container=chirpstack-docker-redis-1
@@ -93,19 +94,27 @@ capture_mosquitto() {
 
 capture_file() {
     local container="$1" source="$2" destination="$3"
-    local raw_sha_before raw_sha_after
+    local raw_sha_before raw_sha_after attempt
     part_file="${destination}.part"
     [[ ! -e "$destination" && ! -e "$part_file" ]] || {
         echo "Backup destination already exists." >&2
         return 1
     }
-    raw_sha_before="$(docker exec "$container" sha256sum "$source" | awk '{print $1}')"
-    docker exec "$container" cat "$source" | age -R "$recipient" -o "$part_file"
-    raw_sha_after="$(docker exec "$container" sha256sum "$source" | awk '{print $1}')"
-    [[ "$raw_sha_before" == "$raw_sha_after" ]] || {
-        echo "Source persistence file changed during capture." >&2
-        return 1
-    }
+    # An autosave can replace the source during a long read. Each save renames a complete file
+    # into place, so a later read gets a whole snapshot, and its hashes must still match.
+    for attempt in 1 2 3; do
+        raw_sha_before="$(docker exec "$container" sha256sum "$source" | awk '{print $1}')"
+        docker exec "$container" cat "$source" | age -R "$recipient" -o "$part_file"
+        raw_sha_after="$(docker exec "$container" sha256sum "$source" | awk '{print $1}')"
+        [[ "$raw_sha_before" != "$raw_sha_after" ]] || break
+        rm -f -- "$part_file"
+        echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $source in $container changed during read $attempt of 3." >&2
+        [[ "$attempt" -lt 3 ]] || {
+            echo "Source persistence file changed during capture." >&2
+            return 1
+        }
+        sleep 10
+    done
     test -s "$part_file"
     chmod 600 "$part_file"
     mv "$part_file" "$destination"

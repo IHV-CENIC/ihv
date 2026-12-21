@@ -12,8 +12,10 @@ under `ihv-cenic/_backups/chirpstack_state/`.
 The script asks Redis to complete a new background save and checks its status before reading
 the RDB file. It sends SIGUSR1 to each broker to force a new persistence write, then checks
 that the file changed and no `.new` file remains. It compares the source file SHA-256 before
-and after encryption. For each selected encrypted file, it checks a full West S3 byte readback
-and anonymous HTTP 403 before it writes the success receipt at
+and after encryption. If a save replaces the file during the read, the script removes the
+partial file, waits 10 seconds, and reads again, up to three reads. Each run logs its UTC start
+time. For each selected encrypted file, it checks a full West S3 byte readback and anonymous
+HTTP 403 before it writes the success receipt at
 `~/Library/Application Support/IHV/chirpstack-service-state-backup-state.json`. The script
 retries completed local files after an upload failure. See the
 [Redis persistence guide](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/)

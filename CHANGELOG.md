@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The Mac Studio ChirpStack service-state backup failed at 09:20 UTC on December 21, because
+  the primary broker saved during the read of its 1.4 GB persistence file. The hash check then
+  failed the run, and the critical Mac watchdog alert fired. The script now reads a changed
+  source up to three times, 10 seconds apart, and logs the UTC time of each run and failure.
+  The deploy to the Studio waits for our approval.
+  ([record](tmp/tasks/dev/service-state-backup-race-1221/README.md))
 - The COLMAP checkpoint helper `rename_new_path` now publishes on CephFS. The CephFS kernel
   client gives EINVAL for `RENAME_NOREPLACE`, so the first mapping handoff qualification
   stopped its mapper in time and then failed to publish `attempt-1`. On EINVAL, ENOSYS, or
