@@ -584,7 +584,7 @@ done.
   [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-b-north-passes-the-pixel-gate-visual-defects-remain)
   Wait: our visual review of the v3, surface, and mesh 1M orthophotos, and our choice between a
   written exception for the weakly supported areas and a new capture of B North with closer
-  lines.
+  lines. [Review page](../tmp/tasks/map/aug7-ortho-review-1221/README.md)
   - [x] Compare the v3 orthophoto bands with native source images, and locate the blurred
         patches, bent rows, and south-edge streaks on the surface model. On December 21 the
         bands proved correct in the 206 well-matched shots, and ODM aligned them with one fixed
@@ -636,9 +636,13 @@ done.
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
     `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,
-    and production chooses options only by asset class. Wait: our visual review and our choice
-    of the next step, which settle the settings. The band comparison found correct bands and
-    dense-cloud gaps under the bent rows.
+    and production chooses options only by asset class. On December 21 we found the flipped
+    priors in 93 of 100 ODM metadata caches, every M3M set we processed. But incremental SfM,
+    the only production algorithm, picks the same candidate pairs with corrected priors in all
+    79 distinct sets, so no other set needs the port or a rerun.
+    [Reach check](../tmp/tasks/map/dji-roll-reach-1221/README.md) Wait: our visual review and
+    our choice of the next step, which settle the settings. The band comparison found correct
+    bands and dense-cloud gaps under the bent rows.
     [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys

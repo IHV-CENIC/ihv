@@ -2,6 +2,14 @@
 
 ## 2026-12-21
 
+- The DJI roll fault reaches every M3M set, but no production map. 93 of 100 ODM metadata
+  caches hold flipped return-leg priors. Production runs only incremental SfM, and there the
+  priors feed only pair selection. OpenSfM's own pair selection picks the same pairs with
+  corrected priors in all 79 distinct sets, so the fix stays a triangulation option for the
+  August 7 and July 24 trial sets. [Reach check](tmp/tasks/map/dji-roll-reach-1221/README.md)
+- A local review page shows the August 7 v3, surface, and mesh 1M orthophotos side by side or
+  in flip mode, on one grid at 1.66 cm.
+  [Review page](tmp/tasks/map/aug7-ortho-review-1221/README.md)
 - `python3 -m dev.analysis.decisions approve --closed` records an approval that we gave before
   a change but did not log. It takes only a closed code change whose decision is still
   `proposed`, and plain `approve` refuses a closed subject. The summary counts the closed code

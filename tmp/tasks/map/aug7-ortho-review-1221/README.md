@@ -1,0 +1,45 @@
+# August 7 B North orthophoto review page, December 21
+
+The map TODO item "Resolve the August 7 B-North pre-mesh geometry hold" waits for our visual
+review of the v3, surface, and mesh 1M orthophotos. This folder holds a local page for that
+review. The trials are in the
+[August 7 trial record](../aug7-full-source-trial-1220/README.md).
+
+## Open the page
+
+1. In this folder, run `python3 -m http.server 8765 --bind 127.0.0.1`.
+2. Open <http://127.0.0.1:8765/index.html>.
+
+The page and its tiles stay on this Mac. It loads a local copy of OpenSeadragon 4.1.1
+(`openseadragon.min.js`, SHA-256
+`7fdfdc04f10db24346c574104d74d442dadc80881912b3447d695397c629dc0c`) and no other outside code.
+
+- **Side by side** shows the three orthophotos in three synced panes.
+- **Flip** shows one pane. Keys `1`, `2`, and `3` choose the layer, and `b` blinks through
+  them. The ground and the zoom stay the same when the mode changes.
+- **Go to** buttons open the areas that the trial record names: the two smooth patches in the
+  west half, the bent rows of the west middle, the south edge, the north-west pits, and a
+  well-matched east area as a control.
+- The review form keeps our choices in the browser and copies them as text.
+
+## How we made the tiles
+
+The read-only Pod `aug7-ortho-review-1221` (UID `e682bf1b-4723-4025-b4a0-fb809fc23b9f`,
+[YAML](reader-pod.yaml)) mounted the West scratch claim and ran
+[render_tiles.py](render_tiles.py) on the three `odm_orthophoto/odm_orthophoto.tif` files.
+
+- The three rasters have one pixel size (0.83 cm) and CRS, but v3 sits 120 columns and 6 rows
+  away from the other two. The script puts all three on their union grid, 20,753 × 32,617
+  pixels.
+- Each top tile level has half the input resolution, 1.66 cm per pixel, from a 2 × 2 mean of
+  the valid pixels.
+- Colors are color infrared: NIR, Red, and Green as red, green, and blue. One 1st to 99th
+  percentile stretch from 400 sampled v3 windows applies to all three.
+- Each pyramid has 922 JPEG tiles of 512 pixels at 15 levels, about 60 MB. The three renders
+  ran in parallel in about 220 s.
+
+`kubectl cp` and a plain `tar` stream both broke during the copy. We split each tar file into 8
+MB parts and copied each part with a SHA-256 check. All 24 parts matched.
+
+Local files (untracked): `tiles/`, `index.html`, `openseadragon.min.js`, and the scripts. We
+deleted the Pod after the copy.
