@@ -552,9 +552,11 @@ done.
   `photo.py`, and all 306 cameras looked down. But the default triangulation threshold of 0.006
   kept only 3,589 points, so its orthophoto covers less than a tenth of B North. In a threshold
   sweep, 0.06 with a 3° minimum ray angle is the first setting where the median shot has more
-  than 1,000 reconstructed observations, with 2 extreme points of 147,947. Next: trial v3
-  `trial-aug7-bnorth-full-1220-v3` with that setting, after July 24 v2, because the trials run
-  one at a time. [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md)
+  than 1,000 reconstructed observations, with 2 extreme points of 147,947. Trial v3
+  `trial-aug7-bnorth-full-1220-v3` with that setting started at 00:57 UTC on December 21, after
+  the July 24 v2 trial registered all 9 shots of its gap belt with it. Next: the 99%
+  valid-pixel gate over all of B North.
+  [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the
@@ -761,8 +763,13 @@ done.
       fetch. The August 7 v2 trial then showed that the default triangulation threshold keeps
       too few points. A threshold sweep here chose 0.06, where the median shot has 1,025
       reconstructed observations. We created `trial-july24-cacc-full-1220-v2` with the roll fix
-      and that threshold at 22:41 UTC on December 20.
-      [Sweep](../tmp/tasks/map/july24-cacc-retry-1220/README.md)
+      and that threshold at 22:41 UTC on December 20. It ended at 00:54 UTC on December 21 with
+      477 shots, and all 9 omitted shots in the gap belt are now registered. The belt is gone,
+      and the invalid area fell from 2,444 m² to 549 m². Cb passes the 99% gate with 99.84%,
+      but Ca has 98.81% and Cc 98.26%. All of their remaining gaps touch the block outline, as
+      the 27 edge notches of December 5 did. Next: find whether the notches lie outside the
+      photo footprints or come from the ODM crop boundary.
+      [Sweep and trial](../tmp/tasks/map/july24-cacc-retry-1220/README.md)
     - [x] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
           missing camera positions, full block edges, and bands. Keep the map private.
       - [x] Count native valid pixels across Ca, Cb, and Cc; map the internal gaps and edge
