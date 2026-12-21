@@ -530,8 +530,11 @@ done.
     rerun with chosen neighbors for those 13 views gave 6 times more void pixels with a ground
     depth (15.4% against 2.5%), still half the control rate. With the depth-map filter off, the
     void gained no ground. A full dense step with those neighbors put fused ground in 1,502 of
-    the 3,255 void cells, against 52 before, but lost ground in 45% of the control ring. Next:
-    run 3 adds only the new void points to the run-2 crop and rebuilds the Poisson surface.
+    the 3,255 void cells, against 52 before, but lost ground in 45% of the control ring. Run 3
+    added only those 27,218 void points to the run-2 crop. Its Poisson surface has a face at
+    every window pixel, against 140,957 pixels without one in run 2. The smear regions stay
+    below 1% and the controls pass. Next: we decide on a full-scene trial with a Poisson
+    surface and the chosen neighbors for the void views, in the one-at-a-time queue.
     [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
 
 - [/] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve

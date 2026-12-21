@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- The July 3 B North RGB window gap is closed in the step-4 surface test. A depth rerun of the
+  13 views that see the void, with neighbors chosen for it, put fused ground in 1,502 of its
+  3,255 cells, against 52 before. Run 3 added only those void points to the October crop, and
+  its screened Poisson surface has a face at every window pixel, against 140,957 pixels without
+  one in run 2. The smear regions stay below 1% in all three texture runs, and the controls
+  pass. A full-scene trial must still pass the same gates before the holds end.
+  [Record](tmp/tasks/map/july3-surface-1220/README.md#run-3-result)
 - Leaf and grape cluster instances use 1,024 px tiles, our decision after the Label Studio
   pilot. On whole 5,280 × 3,956 frames, SAM3 clicks outlined canopy patches up to the full
   frame width, and the smallest cluster gave one mask pixel at 640 px.
