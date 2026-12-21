@@ -95,7 +95,7 @@ spec:
       wal_compression: "on"
   resources:
     requests:
-      cpu: 500m
+      cpu: 850m
       memory: 1Gi
     limits:
       cpu: "1"

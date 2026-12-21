@@ -270,14 +270,15 @@ stale-row construction, and table rendering. Kubectl runs through the shared sub
 adapter. Source order, errors, and table output stay unchanged.
 
 Use `make k8s-resource-ratio-advisory` to report CPU and memory limit/request ratios above the
-cluster policy threshold across maintained deployment manifests. Use `make k8s-resource-ratio`
-for a strict full-repository gate, or repeat `--manifest-dir` and `--manifest-path` with
-`python3 -m k8s.dev.check_k8s_resource_ratio` for a narrower scan. The package command owns
-arguments and terminal reporting. `k8s.dev.k8s_resource_ratio` directly owns manifest
-discovery, resource-block interpretation, and quantity normalization.
+cluster policy threshold across maintained deployment manifests. `make k8s-resource-ratio` is
+the strict full-repository gate, and `make lint` runs it. Or repeat `--manifest-dir` and
+`--manifest-path` with `python3 -m k8s.dev.check_k8s_resource_ratio` for a narrower scan. The
+package command owns arguments and terminal reporting. `k8s.dev.k8s_resource_ratio` directly
+owns manifest discovery, resource-block interpretation, and quantity normalization.
 
 Run `make install-git-hooks` once per clone. Its pre-commit hook strictly checks every staged
-YAML manifest. A new or edited resource block therefore cannot add an out-of-policy ratio.
+YAML manifest. A commit from a private index with `git commit-tree` skips the hook, so the
+strict check in `make lint` and the CI `lint` job stops an out-of-policy ratio there.
 
 Use
 `bash k8s/failure_logging/persist_k8s_failure_logs.sh statefulset qdrant ihv-cenic --reason "rollout failed"`

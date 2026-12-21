@@ -145,7 +145,7 @@ spec:
                   key: password
           resources:
             requests:
-              cpu: 500m
+              cpu: 1700m
               memory: 2Gi
             limits:
               cpu: "2"
@@ -183,7 +183,7 @@ spec:
               value: localhost
           resources:
             requests:
-              cpu: 100m
+              cpu: 420m
               memory: 128Mi
             limits:
               cpu: 500m
@@ -365,7 +365,7 @@ spec:
                   key: secret_access_key
           resources:
             requests:
-              cpu: 100m
+              cpu: 850m
               memory: 256Mi
             limits:
               cpu: "1"

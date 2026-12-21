@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- `make lint`, and so the CI `lint` job, runs the strict Kubernetes request/limit ratio check
+  on each maintained manifest. A commit from a private index skips the pre-commit hook, and the
+  Label Studio pilot reached `main` with 4 CPU limits from 2 to 10 times their requests. We
+  raised the requests to 850m for Postgres and the S3 gateway, 1700m for the app, and 420m for
+  nginx, and applied them. The Pods run with the new requests, and `/health` returns 200. The
+  full gate passed before the change: 9288 main, 292 Dagster, and 7 TiTiler tests, with no
+  skip. [Record](tmp/tasks/dev/test-audit-1220/README.md)
 - We applied the approved orphan decisions in three commits. The 17 `remove` and 2 `move`
   decisions are closed. Tests keep the guarantees of the removed code on the production paths.
   A new test covers the format rejection of `export_sensor_selection`. The two `wire` decisions

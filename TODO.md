@@ -274,6 +274,12 @@ done.
       `ci.skip`. Done December 20: pipeline 98984 passed `lint`, `build`, `test` with 9207 main
       and 291 Dagster tests, and `titiler-cases` in 20 minutes.
       [Record](tmp/tasks/dev/push-checks-1219/README.md)
+- [x] Run the Kubernetes request/limit ratio check in `make lint`, so that CI stops a violation
+      that a private-index commit takes past the hook. Raise the 4 Label Studio CPU requests to
+      limit ÷ 1.2 and apply them. [Record](tmp/tasks/dev/test-audit-1220/README.md)
+- [ ] Run `node --check` on the tracked `*.mjs` and `*.cjs` files, and ShellCheck on
+      `.githooks/pre-commit`. Both pass by hand on December 20. No gate reads them.
+      [Record](tmp/tasks/dev/test-audit-1220/README.md#other-findings)
 
 ### Maintenance
 

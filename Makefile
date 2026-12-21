@@ -106,6 +106,7 @@ format:
 lint:
 	$(PYTHON) -m k8s.nodes.cluster_node_exclusions check
 	$(PYTHON) -m dev.tools.lint_scope check
+	$(K8S_RESOURCE_RATIO_CHECK)
 	$(TRACKED_LINT_FILES) | xargs -0 $(PRETTIER) --check --ignore-unknown --ignore-path .prettierignore
 	@set --; \
 		for workflow_file in $$(git ls-files -- $(LINT_PATH_EXCLUSIONS) '.github/workflows/*.yml' '.github/workflows/*.yaml'); do \

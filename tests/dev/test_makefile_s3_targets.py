@@ -77,6 +77,8 @@ def test_validation_targets_use_repository_owned_scopes() -> None:
     )
     assert "prettier --check --parser markdown" in lint_run.stdout
     assert "-m dev.tools.lint_scope check" in lint_run.stdout
+    # A private-index commit skips the pre-commit hook, so lint checks every manifest.
+    assert "-m k8s.dev.check_k8s_resource_ratio\n" in lint_run.stdout
     assert "-m ruff format --check\n" in lint_run.stdout
     assert "-m ruff check\n" in lint_run.stdout
     for command in (

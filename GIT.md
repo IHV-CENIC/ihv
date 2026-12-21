@@ -85,3 +85,6 @@ while we work. Keep their work safe:
 hook reads the staged `*.yaml` and `*.yml` files. It runs `k8s.dev.check_k8s_resource_ratio` on
 them and stops the commit when a staged manifest has a request/limit ratio violation. Do not
 skip the hook with `--no-verify`. Fix the manifest.
+
+A commit from a private index with `git commit-tree` does not run the hook. `make lint` and the
+CI `lint` job run the same check on each maintained manifest, so a violation fails there.
