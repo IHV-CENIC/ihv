@@ -45,7 +45,14 @@ done.
   [Record](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md)
   - [x] Close the pipes of the test, so a timeout no longer fails the next test.
   - [x] Print the process states and stacks under the timeout in the test summary.
-  - [WAIT] Find the slow exit from that evidence. Wait: the next CI timeout of the test.
+  - [x] Read the evidence of the next timeout. Pipeline 99106 on December 21 failed on
+        `[True-23]` again. The child still slept, so SIGTERM never reached it, and the wrapper
+        printed no stack for SIGUSR1. So the wrapper acted on neither signal.
+        [Evidence](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md#ci-timeout-of-december-21)
+  - [x] Add the signal sets of each process and thread to the evidence, and read the states
+        again after SIGUSR1.
+  - [WAIT] Find from the signal sets why the wrapper does not act on SIGTERM. Wait: the next CI
+    timeout of the test.
 - [/] Finish the code analysis pipeline in `dev/analysis/`.
   [Record](tmp/tasks/dev/code-analysis-1220/README.md)
   - [x] Write the symbol index, the reference graph, and the orphan report as JSON Lines.

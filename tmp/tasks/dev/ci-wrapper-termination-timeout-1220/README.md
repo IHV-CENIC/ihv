@@ -71,7 +71,61 @@ So the hard failure is a side effect of the timeout. The second test is not at f
 We checked the evidence in `python:3.14.7-slim-trixie`, the base of the CI image. A sample
 line: `pid 32 ppid 31 state S wchan hrtimer_nanosleep threads 3 utime 12 stime 0 name python`.
 
+## CI timeout of December 21
+
+Pipeline 99106 (commit `8c83b8d4a`, test job 212357,
+[excerpt](pipeline-99106-test-excerpt.txt)) failed on the same check, `[True-23]`, at 03:24
+UTC. The other 9,315 checks passed. The evidence:
+
+```text
+pid 8480 ppid 303 state S wchan hrtimer_nanosleep threads 3 utime 40 stime 3 name python
+pid 8558 ppid 8480 state S wchan hrtimer_nanosleep threads 1 utime 4 stime 0 name python
+Wrapper stderr:
+Current thread 0x000078bb1a504380 [python] (most recent call first):
+  File "<string>", line 1 in <module>
+```
+
+- Pid 8558 is the child. Its one frame is the `time.sleep(30)` of its `-c` code. After 5 s it
+  still sleeps, and it used 40 ms of CPU. Its SIGTERM handler ends it at once, so SIGTERM never
+  reached it.
+- Pid 8480 is the wrapper. It waits in its poll loop. Its reader threads still ran, because
+  they relayed the child's stack. But the wrapper printed no stack for SIGUSR1, although the
+  sibling check of the same run shows that it can.
+- So the wrapper acted on neither SIGTERM nor SIGUSR1.
+
+### What we ruled out
+
+- No test leaves SIGTERM ignored in a worker. The only `SIG_IGN` of SIGTERM is inside the
+  script of a PurpleAir service subprocess.
+- The check before it in the file,
+  `test_logging_helper_deadline_keeps_failure_status_available`, ends its helper:
+  `subprocess.run` kills and reaps the helper at its deadline.
+- The wrapper installs its handlers before it starts the child, and the test sends SIGTERM only
+  after the child prints `ready`.
+- A SIGTERM blocked in the test worker gives a timeout, because the wrapper and the child
+  inherit the mask ([evidence_sample.py](local/evidence_sample.py),
+  [evidence-sample-blocked.txt](local/evidence-sample-blocked.txt)). But in that case the
+  wrapper still prints its stack, and both parameter cases time out. In CI only `[True-23]`
+  failed, in all four runs. So a blocked SIGTERM alone does not match.
+
+### More evidence
+
+The evidence now also holds, on Linux:
+
+- for each process, where SIGTERM, SIGINT, and SIGUSR1 stand: pending for the process (shd),
+  blocked (blk), ignored (ign), or caught (cgt), from `/proc/<pid>/status`;
+- for each thread, its wait channel and its own pending (pnd) and blocked sets;
+- the same states again after the SIGUSR1 round, so a wrapper that missed SIGUSR1 shows it as
+  pending, or shows that it ended.
+
+A sample with a blocked SIGTERM is 2,549 characters with stacks, under the 4,000-character
+limit of the summary. The wrapper file passes 21 of 21 in `python:3.14.7-slim-trixie`
+([linux_evidence.sh](local/linux_evidence.sh)) and on our Mac. That harness installs only
+pytest, pytest-xdist, and PyYAML, so other files of the folder that need `git` or `boto3` fail
+there ([linux-folder-runs.txt](local/linux-folder-runs.txt)).
+
 ## Next step
 
-Read the evidence of the next CI timeout of this test. The stacks show where the wrapper or the
-child waits. Keep the 5 s limit unless the evidence shows a correct but slow path.
+Read the signal sets of the next CI timeout of this test. A wrapper with `TERM=shd,blk` has
+SIGTERM behind a mask. A wrapper without `cgt` for SIGTERM never installed its handler. Keep
+the 5 s limit unless the evidence shows a correct but slow path.

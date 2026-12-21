@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- The timeout evidence of the failure wrapper termination test now shows the signal state.
+  Pipeline 99106 timed out in that test again. Its evidence shows that the child still slept,
+  so SIGTERM never reached it, and that the wrapper printed no stack for SIGUSR1. On Linux the
+  evidence now holds, for the wrapper, its child, and each thread, whether SIGTERM, SIGINT, and
+  SIGUSR1 are pending, blocked, ignored, or caught. It reads the states again after SIGUSR1.
+  [Record](tmp/tasks/dev/ci-wrapper-termination-timeout-1220/README.md#ci-timeout-of-december-21)
 - The July 3 B North RGB window gap is closed in the step-4 surface test. A depth rerun of the
   13 views that see the void, with neighbors chosen for it, put fused ground in 1,502 of its
   3,255 cells, against 52 before. Run 3 added only those void points to the October crop, and

@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import gc
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -271,12 +272,56 @@ def _start_module_wrapper(
     )
 
 
+_SIGNAL_SETS = {
+    "SigPnd": "pnd",
+    "ShdPnd": "shd",
+    "SigBlk": "blk",
+    "SigIgn": "ign",
+    "SigCgt": "cgt",
+}
+_EVIDENCE_SIGNALS = {"TERM": signal.SIGTERM, "INT": signal.SIGINT, "USR1": signal.SIGUSR1}
+
+
+def _signal_sets(status: Path, keys: tuple[str, ...] = tuple(_SIGNAL_SETS)) -> str:
+    """Return the sets of a ``/proc`` status file that hold SIGTERM, SIGINT, and SIGUSR1.
+
+    The sets are pending for the thread (pnd) or the process (shd), blocked, ignored, and
+    caught. For example ``TERM=shd,blk,cgt`` is a caught SIGTERM that waits behind a mask.
+
+    Args:
+        status: A process or thread status file.
+        keys: The status keys to read. A thread line needs only its own pending and blocked
+            sets, because the others belong to the whole process.
+    """
+    masks = {}
+    for line in status.read_text().splitlines():
+        key, _, value = line.partition(":")
+        if key in keys:
+            masks[_SIGNAL_SETS[key]] = int(value, 16)
+    return " ".join(
+        f"{name}={','.join(s for s, mask in masks.items() if mask >> (number - 1) & 1) or '-'}"
+        for name, number in _EVIDENCE_SIGNALS.items()
+    )
+
+
+def _thread_lines(process: Path) -> str:
+    """Return one indented line with the wait channel and own signal sets of each thread."""
+    lines = []
+    for task in sorted(process.glob("task/[0-9]*"), key=lambda path: int(path.name)):
+        with contextlib.suppress(OSError, ValueError):
+            wchan = (task / "wchan").read_text().strip()
+            signals = _signal_sets(task / "status", ("SigPnd", "SigBlk"))
+            lines.append(f"\n  thread {task.name} wchan {wchan} {signals}")
+    return "".join(lines)
+
+
 def _process_states(root: int) -> dict[int, str]:
     """Return one state line for the root process and each of its descendants.
 
     A line holds the process ID, parent, state, thread count, CPU time, and executable name.
     It leaves out the command line. Linux states come from ``/proc``, because the CI image has
-    no ``ps``.
+    no ``ps``. On Linux each line also holds the signal sets of the process, followed by one
+    indented line per thread.
     """
     rows: dict[int, tuple[int, str]] = {}
     if Path("/proc/self/stat").exists():
@@ -310,6 +355,12 @@ def _process_states(root: int) -> dict[int, str]:
         if pid in rows:
             states[pid] = rows[pid][1]
         pending += [child for child, (parent, _line) in rows.items() if parent == pid]
+    if Path("/proc/self/status").exists():
+        for pid, line in states.items():
+            with contextlib.suppress(OSError, ValueError):
+                process = Path("/proc") / str(pid)
+                signals = _signal_sets(process / "status")
+                states[pid] = f"{line} {signals}{_thread_lines(process)}"
     return states
 
 
@@ -319,12 +370,15 @@ def _timeout_evidence(process: subprocess.Popen[str]) -> str:
     The evidence holds the state of each process and the Python stacks that SIGUSR1 prints.
     The children print first, so the wrapper relays their stacks if its readers still run.
     SIGUSR1 ends a process that does not handle it, so each process must run ``_DUMP_STACKS``.
+    The states are read again after SIGUSR1, so a process that missed it shows the signal as
+    pending or shows that it ended.
     """
     states = _process_states(process.pid)
     for pid in reversed(list(states)):
         with contextlib.suppress(ProcessLookupError):
             os.kill(pid, signal.SIGUSR1)
         time.sleep(0.2)
+    after = _process_states(process.pid)
     for pid in states:
         with contextlib.suppress(ProcessLookupError):
             os.kill(pid, signal.SIGKILL)
@@ -335,7 +389,10 @@ def _timeout_evidence(process: subprocess.Popen[str]) -> str:
     if isinstance(stderr, bytes):
         stderr = stderr.decode(errors="replace")
     lines = list(states.values()) or [f"pid {process.pid} not found"]
-    return "\n".join(["Processes:", *lines, "Wrapper stderr:", stderr or ""])
+    later = list(after.values()) or [f"pid {process.pid} not found"]
+    return "\n".join(
+        ["Processes:", *lines, "After SIGUSR1:", *later, "Wrapper stderr:", stderr or ""]
+    )
 
 
 @pytest.mark.parametrize("handle_signal, expected", [(True, 23), (False, 143)])
@@ -391,9 +448,16 @@ def test_timeout_evidence_shows_states_and_stacks_without_command_lines(tmp_path
         assert process.stdout is not None
         assert process.stdout.readline() == "ready\n"
         evidence = _timeout_evidence(process)
-    processes = evidence.split("Wrapper stderr:")[0].splitlines()[1:]
+    before, rest = evidence.split("After SIGUSR1:")
+    processes = [line for line in before.splitlines()[1:] if not line.startswith(" ")]
     assert len(processes) == 2, evidence
     assert f"pid {process.pid} " in processes[0] or processes[0].startswith(f"{process.pid} ")
+    assert str(process.pid) in rest.split("Wrapper stderr:")[0], evidence
+    if Path("/proc/self/status").exists():
+        # The wrapper forwards SIGTERM and SIGINT, unless the test worker ignores SIGINT.
+        # Faulthandler catches SIGUSR1.
+        assert re.search(r" TERM=cgt INT=(cgt|ign) USR1=cgt", processes[0]), evidence
+        assert "\n  thread " in before, evidence
     assert "_wait_for_command" in evidence, evidence
     assert 'File "<string>", line 1 in <module>' in evidence, evidence
     assert marker not in evidence

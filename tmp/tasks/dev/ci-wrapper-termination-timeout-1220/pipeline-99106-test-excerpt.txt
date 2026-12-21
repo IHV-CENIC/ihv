@@ -1,0 +1,11 @@
+2026-12-21T03:24:20.952554Z 01O ============================ Inconclusive timeouts =============================
+2026-12-21T03:24:20.952565Z 01O tests/k8s/failure_logging/test_run_with_python_failure_logging.py::test_wrapper_forwards_termination_to_its_original_child[True-23] [call]: subprocess.TimeoutExpired, limit 5s
+2026-12-21T03:24:20.952573Z 01O     Processes:
+2026-12-21T03:24:20.952580Z 01O     pid 8480 ppid 303 state S wchan hrtimer_nanosleep threads 3 utime 40 stime 3 name python
+2026-12-21T03:24:20.952585Z 01O     pid 8558 ppid 8480 state S wchan hrtimer_nanosleep threads 1 utime 4 stime 0 name python
+2026-12-21T03:24:20.952592Z 01O     Wrapper stderr:
+2026-12-21T03:24:20.952596Z 01O     Current thread 0x000078bb1a504380 [python] (most recent call first):
+2026-12-21T03:24:20.952601Z 01O       File "<string>", line 1 in <module>
+2026-12-21T03:24:20.952608Z 01O 1 timed-out checks fail this run.
+2026-12-21T03:24:20.952612Z 01O ============================= slowest 25 durations =============================
+2026-12-21T03:24:20.952867Z 01O =============== 9315 passed, 1 inconclusive in 502.08s (0:08:22) ===============
