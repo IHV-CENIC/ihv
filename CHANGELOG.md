@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The COLMAP mapping handoff passed its qualification on the B North July 13 set with
+  `colmap-runner@sha256:1e4c2e102c73731a77508c34d47a11e3da7ef31ba4a49a5228287d17fdf1fb31`.
+  Attempt 1 stopped its mapper at its 534-second budget, published 164 registered images on
+  CephFS, and ended with exit 4. Attempt 2 resumed that model and grew it to 326 images in 22.6
+  minutes. A fresh control mapping took 35.1 minutes for 325 images.
+  ([result](tmp/tasks/splat/mapping-handoff-qual-1221/README.md#result))
 - Label Studio now requests 900m CPU in total, with 960m and 120m limits for its two
   containers. The December 20 ratio fix had raised its request to 2.12 CPU. The idle app used
   5m, so the `IHVPodCPUUnderutilized` alert fired. In its first two days the app peaked at

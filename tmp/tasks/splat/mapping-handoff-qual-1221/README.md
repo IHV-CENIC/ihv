@@ -83,7 +83,27 @@ both gates of the plan pass. Its Job UID is `5eaddfa2-d347-46b8-99b4-697209d21c4
 2 has `43385122-066b-4fe4-be1c-dfd50c986b91`. The budget is 600 seconds less the staging time,
 so v3 got 534 seconds and v2 got 526.
 
-## Next
+## Result
 
-Let attempt 2 finish with the full budget, then read the inspect Job. The resumed model must
-keep the 164 images of the handoff and register more.
+Attempt 2 of v3 gave the mapper 27,833 seconds. The resumed mapper ran for 22.6 minutes and
+ended normally at 11:23:53 UTC. The inspect Job (UID `c96a12d3-d833-471e-a739-a473fb23ebce`)
+found one raw model, model 0, with 326 registered images. So the resumed model kept the 164
+handoff images and registered 162 more.
+
+Attempt 2 of v2 is the control. It found no handoff and mapped from the start with a budget of
+27,810 seconds. Its mapper ended normally after 35.1 minutes, and its largest model had 325
+images.
+
+| Run | Mapper minutes          | Largest model |
+| --- | ----------------------- | ------------- |
+| v2  | 35.1                    | 325 images    |
+| v3  | 8.9 + 22.6, 31.5 in all | 326 images    |
+
+Both attempts 2 then failed the registration screen of the runner, with "No COLMAP model passed
+registration" and exit 1. The screen needs 85% of the source images, 448 of 527, and this set
+registered 325 in its original run. The v3 screen holds `source_registration_incomplete` and
+the coverage holds of `B-North-20260713-m3m-005/0001`. This is the expected result for this
+set, and it is not part of the handoff.
+
+The qualification passes. The runner stops the mapper at its budget, publishes the best
+snapshot on CephFS, ends with exit 4, and a later allocation resumes and extends that model.

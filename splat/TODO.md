@@ -1121,15 +1121,14 @@ done.
       and receipts as the December 17 cache.
       [Qualification](../tmp/tasks/splat/native-cache-stage-1221/README.md)
 
-<!-- working-on: Wire `incremental_mapping_budget` into the COLMAP mapping phase. -->
-
-- [/] Wire `incremental_mapping_budget` into the COLMAP mapping phase. Today the runner has no
-  native cooperative stop, and a Pod that reaches its deadline loses the snapshots in its
-  `emptyDir`. The Dagster mapping deadline comes from the budget and keeps its 8-hour default,
-  with scheduling outside it. The runner stops `colmap mapper` at `mapper_timeout_seconds` and
-  copies the snapshots from `/scratch` to the workspace. It then publishes a handoff that a
-  later allocation can resume. Add tests and one qualification run on a recent set.
-  [Approvals](../tmp/tasks/dev/code-analysis-1220/README.md#our-approvals-of-december-20)
+- [x] Wire `incremental_mapping_budget` into the COLMAP mapping phase. Today the runner has no
+      native cooperative stop, and a Pod that reaches its deadline loses the snapshots in its
+      `emptyDir`. The Dagster mapping deadline comes from the budget and keeps its 8-hour
+      default, with scheduling outside it. The runner stops `colmap mapper` at
+      `mapper_timeout_seconds` and copies the snapshots from `/scratch` to the workspace. It
+      then publishes a handoff that a later allocation can resume. Add tests and one
+      qualification run on a recent set.
+      [Approvals](../tmp/tasks/dev/code-analysis-1220/README.md#our-approvals-of-december-20)
   - [x] Publish the handoff on CephFS. On December 21 the first qualification attempt stopped
         its mapper at 526 seconds as planned, but `rename_new_path` failed with EINVAL. The
         CephFS kernel client rejects `RENAME_NOREPLACE`. The helper now claims the name with a
@@ -1140,8 +1139,12 @@ done.
         attempt 1 stopped at 534 seconds, published 164 registered images, and ended with
         exit 4. Attempt 2 resumed from that handoff at 11:00 UTC.
         [Run v3](../tmp/tasks/splat/mapping-handoff-qual-1221/README.md#run-v3-with-the-fixed-image)
-  - [ ] Let attempt 2 finish with the full budget, and read the inspect Job. The resumed model
-        must keep the 164 handoff images and register more.
+  - [x] Let attempt 2 finish with the full budget, and read the inspect Job. The resumed model
+        must keep the 164 handoff images and register more. Done December 21: the resumed
+        mapper ran 22.6 minutes, and model 0 grew to 326 images. A fresh control mapping took
+        35.1 minutes for 325 images. Both then failed the 85% registration screen, as this set
+        did in its original run.
+        [Result](../tmp/tasks/splat/mapping-handoff-qual-1221/README.md#result)
 - [WAIT] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
   shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
   measured headroom. Qualify exact parser-output reuse and concurrent reads before adoption.
