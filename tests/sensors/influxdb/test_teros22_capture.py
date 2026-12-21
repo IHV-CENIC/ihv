@@ -9,8 +9,8 @@ import pytest
 from sensors.chirpstack import teros22_capture as m
 from sensors.chirpstack.codec_runner import execute_decoder
 from sensors.influxdb.matric_response import crc6, legacy_checksum, decode_response
-from sensors.influxdb.public_api.decoded_measurements import decode_value
 from sensors.influxdb.public_quality import matric_reading_quality
+from tests.support.decoded_measurement_test_support import decode_value
 
 FIXTURE = Path("tests/fixtures/operational_evidence/teros22/sdi12-codec-20261112.js")
 OBSERVED = b"0\t-313.2 17.4\rv:2\r\n"

@@ -40,7 +40,6 @@ def test_dashboard_readers_and_template_extractors_have_direct_public_surfaces()
         "first_datakey",
         "first_datasource",
         "first_layout_payload",
-        "first_widget_payload",
         "widget_datasources",
     }
     assert set(generated_exports.__all__) == {
@@ -379,7 +378,7 @@ def test_dashboard_readers_tolerate_missing_data_while_templates_fail_explicitly
     assert empty_layout_source.widget_size == (24, 5)
 
     with pytest.raises(ValueError, match="Template dashboard has no widgets"):
-        template_payloads.first_widget_payload({})
+        dashboard_templates.chart_widget_template_parts({})
 
 
 def test_template_widget_datasources_share_strict_shape_validation() -> None:

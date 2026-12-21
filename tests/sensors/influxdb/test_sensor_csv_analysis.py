@@ -17,6 +17,7 @@ from sensors.influxdb import sensor_csv_analysis as analysis
 from sensors.influxdb import sensor_csv_decoding as decoding
 from sensors.influxdb.notebook_generation import sensor_csv_analysis_notebook as documents
 from sensors.influxdb.matric_response import decode_response
+from sensors.influxdb.sensor_csv_analysis_cache import AnalysisCache
 from tests.support.sensor_csv_analysis_test_support import load
 from tests.support.sensor_csv_analysis_test_support import sensor_csv as sensor_csv
 
@@ -30,19 +31,14 @@ def test_source_preservation_inventory_and_filters(sensor_csv, tmp_path):
     assert dataset.receipt["rows_selected"] < dataset.receipt["rows_scanned"]
     assert "counter" in set(dataset.inventory.measurement)
     assert analysis.to_pandas(observations).shape[0] > 0
-    with pytest.raises(FileExistsError):
-        analysis.read_sensor_csv(
-            sensor_csv, selection, working_path=tmp_path / "selected.parquet"
-        )
-    narrowed = analysis.read_sensor_csv(
-        sensor_csv,
+    cache = AnalysisCache(sensor_csv, tmp_path / "cache", progress=lambda _: None)
+    narrowed = cache.read(
         analysis.CsvSelection(
             start=selection.start,
             stop=selection.stop,
             blocks=("B North",),
             devices=("SDI-12-LS-US915-4",),
-        ),
-        working_path=tmp_path / "narrow.parquet",
+        )
     )
     assert narrowed.receipt["rows_selected"] == 1
 

@@ -12,37 +12,6 @@ from typing import Any
 from common.io.json_helpers import required_json_container as _required_json_container
 
 
-def first_widget_payload(configuration: dict[str, Any]) -> tuple[str, dict[str, Any]]:
-    """Return the first widget entry from a template dashboard configuration.
-
-    Args:
-        configuration: The ``configuration`` object from a ThingsBoard dashboard export.
-
-    Returns:
-        A ``(widget_id, widget_payload)`` pair for the first template widget.
-
-    Raises:
-        ValueError: If the configuration has no object-shaped ``widgets`` map or the first
-            widget payload is not object-shaped.
-    """
-    widgets = _required_json_container(
-        configuration.get("widgets"),
-        "widgets",
-        dict,
-        error_message="Template dashboard has no widgets",
-    )
-    if not widgets:
-        raise ValueError("Template dashboard has no widgets")
-    widget_id = next(iter(widgets))
-    widget = _required_json_container(
-        widgets[widget_id],
-        "widget",
-        dict,
-        error_message="Template widget is not an object",
-    )
-    return widget_id, widget
-
-
 def first_layout_payload(configuration: dict[str, Any], widget_id: str) -> dict[str, Any]:
     """Return the layout metadata corresponding to a template widget.
 
@@ -178,6 +147,5 @@ __all__ = [
     "first_datakey",
     "first_datasource",
     "first_layout_payload",
-    "first_widget_payload",
     "widget_datasources",
 ]

@@ -16,7 +16,6 @@ from sensors.dashboard.thingsboard.thingsboard_template_payloads import (
     first_datakey,
     first_datasource,
     first_layout_payload,
-    first_widget_payload,
 )
 
 
@@ -113,9 +112,9 @@ def test_shared_dashboard_template_helpers_keep_generators_aligned() -> None:
         },
     }
 
-    widget_id, widget = first_widget_payload(configuration)
+    widget = configuration["widgets"]["widget-a"]
 
-    layout = first_layout_payload(configuration, widget_id)
+    layout = first_layout_payload(configuration, "widget-a")
     datasource = first_datasource(widget)
     assert first_datakey(datasource) == {"name": "data_water_SOIL", "label": "Soil"}
     assert layout == {"row": 0, "col": 0}

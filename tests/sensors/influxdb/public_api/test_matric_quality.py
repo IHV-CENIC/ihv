@@ -10,7 +10,7 @@ import sys
 
 import pytest
 
-from sensors.influxdb.public_api.decoded_measurements import decode_value
+from tests.support.decoded_measurement_test_support import decode_value
 from tests.support.native_image_context import unpack_native_context
 from sensors.influxdb.public_api.query import Selection, public_rows
 
@@ -174,13 +174,13 @@ def test_actual_deployment_payload_imports_without_repository_or_site_packages(t
     program = """import sys
 from pathlib import Path
 sys.path.insert(0,sys.argv[1])
-from sensors.influxdb.public_api.decoded_measurements import decode_value
+from sensors.influxdb.public_api.decoded_measurements import decode_reading
 from sensors.influxdb.public_api import query, server
 from sensors.influxdb import matric_response, public_quality
 for module in (query,server,matric_response,public_quality):
  assert Path(module.__file__).resolve().is_relative_to(Path(sys.argv[1]).resolve())
-assert decode_value("matric_potential_kpa","0.0 16.2v")==0.0
-assert decode_value("matric_potential_kpa","0-11.1 13.4v@O") is None
+assert decode_reading("matric_potential_kpa","0.0 16.2v").value==0.0
+assert decode_reading("matric_potential_kpa","0-11.1 13.4v@O") is None
 print("isolated payload passed")
 """
     result = subprocess.run(

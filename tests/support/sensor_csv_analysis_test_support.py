@@ -6,6 +6,7 @@ import pytest
 
 from sensors.influxdb import sensor_csv_analysis as analysis
 from sensors.influxdb import sensor_csv_decoding as decoding
+from sensors.influxdb.sensor_csv_analysis_cache import AnalysisCache
 
 
 @pytest.fixture
@@ -57,11 +58,11 @@ def sensor_csv(tmp_path):
 
 
 def load(path, tmp_path):
-    """Read the fixture into a fresh Parquet file and decode its selected rows.
+    """Read the fixture through a fresh analysis cache and decode its selected rows.
 
     Args:
         path: Native CSV fixture to read without modification.
-        tmp_path: Directory for the selected working file.
+        tmp_path: Directory that holds the analysis cache.
 
     Returns:
         The dataset, decoded observations, and the one-day selection.
@@ -69,8 +70,6 @@ def load(path, tmp_path):
     selection = analysis.CsvSelection(
         start="2026-03-21T00:00:00-07:00", stop="2026-03-22T00:00:00-07:00"
     )
-    data = analysis.read_sensor_csv(
-        path, selection, working_path=tmp_path / "selected.parquet"
-    )
+    data = AnalysisCache(path, tmp_path / "cache", progress=lambda _: None).read(selection)
     observations = decoding.decode_observations(data.raw)
     return data, observations, selection

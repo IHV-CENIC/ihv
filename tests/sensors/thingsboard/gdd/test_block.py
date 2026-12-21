@@ -32,10 +32,7 @@ from sensors.thingsboard.gdd.block_sources import (
     TemperatureDevice,
     resolve_block_gdd_sources,
 )
-from sensors.thingsboard.gdd.block_telemetry import (
-    daily_means_from_rows,
-    ksts_daily_means_from_rows,
-)
+from sensors.thingsboard.gdd.block_telemetry import ksts_daily_means_from_rows
 from sensors.thingsboard.gdd.daily_contract import TIMEZONE
 from sensors.thingsboard.gdd.hybrid_records import (
     CUMULATIVE_GDD_KEY,
@@ -387,17 +384,15 @@ def test_daily_aggregation_uses_local_dates_and_prefers_ksts_archive_summary() -
 
     first = datetime(2026, 3, 8, 0, 30, tzinfo=TIMEZONE)
     second = datetime(2026, 3, 8, 23, 30, tzinfo=TIMEZONE)
-    means = daily_means_from_rows(
-        {
-            "temperature": [
-                {"ts": int(first.timestamp() * 1000), "value": "10"},
-                {"ts": int(second.timestamp() * 1000), "value": "20"},
-            ]
-        },
+    hourly_only = ksts_daily_means_from_rows(
+        [
+            {"ts": int(first.timestamp() * 1000), "value": "10"},
+            {"ts": int(second.timestamp() * 1000), "value": "20"},
+        ],
         start_date=first.date(),
         end_date=first.date(),
     )
-    assert means == {"temperature": {date(2026, 3, 8): 15.0}}
+    assert hourly_only == {date(2026, 3, 8): 15.0}
 
     archive = datetime(2026, 3, 8, 12, 1, tzinfo=TIMEZONE)
     hourly = datetime(2026, 3, 8, 13, 0, tzinfo=TIMEZONE)

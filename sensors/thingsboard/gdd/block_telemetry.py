@@ -39,30 +39,6 @@ DERIVED_READ_LIMIT_PER_KEY = 2_000
 MAX_SOURCE_WORKERS = 8
 
 
-def daily_means_from_rows(
-    rows_by_key: Mapping[str, Sequence[Mapping[str, Any]]],
-    *,
-    start_date: date,
-    end_date: date,
-) -> dict[str, dict[date, float]]:
-    """Average finite raw telemetry into exact vineyard-local calendar days."""
-
-    values: dict[str, dict[date, list[float]]] = defaultdict(lambda: defaultdict(list))
-    for key, rows in rows_by_key.items():
-        for row in rows:
-            timestamp = row.get("ts")
-            if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)):
-                continue
-            day = datetime.fromtimestamp(timestamp / 1000, tz=TIMEZONE).date()
-            value = _numeric_values.finite_float(row.get("value"))
-            if start_date <= day <= end_date and value is not None:
-                values[key][day].append(value)
-    return {
-        key: {day: sum(day_values) / len(day_values) for day, day_values in by_day.items()}
-        for key, by_day in values.items()
-    }
-
-
 def ksts_daily_means_from_rows(
     rows: Sequence[Mapping[str, Any]],
     *,
@@ -255,7 +231,6 @@ def verify_plan_readback(
 
 __all__ = [
     "collect_daily_means",
-    "daily_means_from_rows",
     "fetch_device_daily_means",
     "ksts_daily_means_from_rows",
     "verify_plan_readback",

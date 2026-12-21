@@ -117,8 +117,3 @@ def decode_response(raw):
             "v",
         )
     return None
-
-
-def decode_matric(raw):
-    reading = decode_response(raw)
-    return math.nan if reading is None else reading.potential_kpa

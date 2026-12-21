@@ -21,6 +21,15 @@ def _session() -> ThingsBoardSession:
     return probe_session(base_url="https://thingsboard.example", auth_mode="test", token=None)
 
 
+def _desired_fields() -> tuple[dict[str, Any], ...]:
+    """Return both canonical rolling-rainfall field payloads in duration order."""
+
+    return tuple(
+        rainfall_contract.desired_calculated_field(spec)
+        for spec in rainfall_contract.ROLLING_RAINFALL_SPECS
+    )
+
+
 def _test_output(payload: dict[str, Any]) -> dict[str, str]:
     """Evaluate the calculated field expression and return the output it would store."""
 
@@ -39,7 +48,7 @@ def _test_output(payload: dict[str, Any]) -> dict[str, str]:
 
 def test_desired_fields_use_parameterized_24_hour_and_10_day_rolling_sums() -> None:
     """Keep duration, retention limit, expression, and output persistence explicit."""
-    payloads = rainfall_contract.desired_calculated_fields()
+    payloads = _desired_fields()
 
     assert [payload["name"] for payload in payloads] == [
         "ATMOS 41 rolling 24-hour rainfall",
@@ -86,7 +95,6 @@ def test_desired_fields_use_parameterized_24_hour_and_10_day_rolling_sums() -> N
 def test_contract_and_backfill_owners_are_not_reexported_by_reconciler() -> None:
     """Keep callers on the direct owners instead of rebuilding the former aggregate."""
 
-    assert not hasattr(rainfall, "desired_calculated_fields")
     assert not hasattr(rainfall, "build_rolling_backfill_records")
     assert not hasattr(rainfall, "plan_rolling_backfill")
     assert not hasattr(rainfall, "apply_rolling_backfill")
@@ -235,7 +243,7 @@ def test_reconcile_is_unchanged_when_both_live_contracts_match(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep repeat execution idempotent without posting either identical field."""
-    desired = rainfall_contract.desired_calculated_fields()
+    desired = _desired_fields()
 
     def request(
         _session: ThingsBoardSession,

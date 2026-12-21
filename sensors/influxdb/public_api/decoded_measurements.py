@@ -94,9 +94,3 @@ def decode_reading(
     return (
         DecodedReading(value, quality) if value is not None and math.isfinite(value) else None
     )
-
-
-def decode_value(measurement: str, raw: str) -> float | None:
-    """Return the scalar contract used by existing decoder consumers and audit tools."""
-    reading = decode_reading(measurement, raw)
-    return None if reading is None else reading.value

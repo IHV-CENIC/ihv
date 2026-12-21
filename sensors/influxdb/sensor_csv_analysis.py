@@ -162,50 +162,6 @@ def select_sensor_rows(raw: pl.LazyFrame, selection: CsvSelection) -> pl.LazyFra
     return raw.filter(mask)
 
 
-def read_sensor_csv(path: Path, selection: CsvSelection, *, working_path: Path) -> CsvDataset:
-    """Inventory the full CSV and stream a filtered copy to a new working file.
-
-    Existing files are never replaced. Native values and tags remain in the copy.
-    The read requires two scans. No database connection or credentials are used.
-    """
-    path = path.expanduser().resolve()
-    start, stop = selection.bounds()
-    before = path.stat()
-    if working_path.exists() or working_path.resolve() == path:
-        raise FileExistsError("Choose a new working file. Existing files cannot be replaced.")
-    raw = scan_sensor_csv(path)
-    inventory = inventory_sensor_rows(raw)
-    working_path.parent.mkdir(parents=True, exist_ok=True)
-    select_sensor_rows(raw, selection).sink_parquet(
-        working_path, compression="zstd", engine="streaming"
-    )
-    after = path.stat()
-    if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
-        raise RuntimeError(
-            "Source CSV changed during the read. Discard the working file and run again."
-        )
-    selected = pl.scan_parquet(working_path)
-    count = selected.select(pl.len()).collect().item()
-    if not count:
-        raise ValueError("No selected observations. Check dates and filters.")
-    return CsvDataset(
-        selected,
-        inventory,
-        {
-            "source": str(path),
-            "bytes": before.st_size,
-            "mtime_ns": before.st_mtime_ns,
-            "rows_scanned": int(inventory.rows.sum()),
-            "rows_selected": count,
-            "invalid_timestamps": int(inventory.invalid_timestamps.sum()),
-            "source_stat_unchanged": True,
-            "start_utc": start.isoformat(),
-            "stop_utc": stop.isoformat(),
-            "working_file": str(working_path.resolve()),
-        },
-    )
-
-
 def _join_metadata(values: pd.Series) -> str:
     """Retain every metadata value for one channel in sorted order."""
     return " | ".join(sorted(set(values)))

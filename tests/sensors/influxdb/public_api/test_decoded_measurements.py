@@ -10,11 +10,11 @@ import pytest
 from sensors.influxdb.public_api.decoded_measurements import (
     ATMOS_FIELDS,
     DECODED_FIELDS,
-    decode_value,
     source_devices,
 )
 from sensors.influxdb.public_api.query import Selection, public_rows
 from sensors.influxdb.sensor_notebook_sources import decode_atmos41_response
+from tests.support.decoded_measurement_test_support import decode_value
 
 ATMOS = "0+286.6+0.000+0+0+2.53+152.5+3.08+20.2+1.48+101.10+0.63+22.8-0.1-1.5+0-2.25+1."
 NOW = datetime(2026, 9, 18, tzinfo=timezone.utc)

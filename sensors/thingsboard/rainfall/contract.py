@@ -94,12 +94,6 @@ def desired_calculated_field(spec: RollingRainfallSpec) -> dict[str, Any]:
     }
 
 
-def desired_calculated_fields() -> tuple[dict[str, Any], ...]:
-    """Return both canonical rolling-rainfall field payloads in duration order."""
-
-    return tuple(desired_calculated_field(spec) for spec in ROLLING_RAINFALL_SPECS)
-
-
 __all__ = [
     "REQUIRED_TBEL_MAX_TOTAL_ARGS_SIZE",
     "REQUIRED_TENANT_ROLLING_POINT_CAPACITY",
@@ -108,5 +102,4 @@ __all__ = [
     "SOURCE_KEY",
     "RollingRainfallSpec",
     "desired_calculated_field",
-    "desired_calculated_fields",
 ]
