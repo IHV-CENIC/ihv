@@ -13,7 +13,6 @@ from ingestion.contracts.note_contracts import validate_note_record
 from ingestion.workflows.pipeline import load_metadata
 from ingestion.storage.prefixes import (
     dataset_storage_prefix,
-    processed_prefix,
     sorted_set_prefix,
 )
 from ingestion.contracts.validation import ValidationError
@@ -98,8 +97,8 @@ def test_validate_dataset_record_and_prefixes() -> None:
     assert sorted_set_prefix("Cd", "2025-12-17", "m3m", "sparse/0") == (
         "IHV/SORTED/BLOCKS/Cd/2025-12-17/m3m/sparse/0/"
     )
-    assert processed_prefix("P", "2026-03-18", "M3M", "ndvi", set_name="flight-001") == (
-        "IHV/PUBLISHED/BLOCKS/P/2026-03-18/M3M/flight-001/derivatives/ndvi/"
+    assert dataset_storage_prefix(record, product_name="ndvi") == (
+        "IHV/PUBLISHED/BLOCKS/H4/2026-01-07/I360/VID_20260107_120100_00_022/derivatives/ndvi/"
     )
 
 

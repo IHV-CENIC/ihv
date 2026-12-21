@@ -175,27 +175,3 @@ def _intake_report() -> dict[str, object]:
             }
         ],
     }
-
-
-def _h4_kml() -> str:
-    """Return a KML document holding the same H4 block polygon."""
-
-    return """
-    <kml>
-      <Document>
-        <name>H4.kml</name>
-        <Placemark>
-          <Polygon>
-            <outerBoundaryIs>
-              <LinearRing>
-                <coordinates>
-                  -122.41,38.49,0 -122.39,38.49,0
-                  -122.39,38.51,0 -122.41,38.51,0
-                </coordinates>
-              </LinearRing>
-            </outerBoundaryIs>
-          </Polygon>
-        </Placemark>
-      </Document>
-    </kml>
-    """

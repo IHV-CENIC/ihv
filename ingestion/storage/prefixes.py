@@ -67,37 +67,6 @@ def sorted_set_prefix(
     )
 
 
-def processed_prefix(
-    block_id: str,
-    capture_date: str,
-    source: str,
-    product_name: str,
-    *,
-    set_name: str,
-    root: str = DEFAULT_ROOT,
-) -> str:
-    """Place a product beneath its source set in the published tree.
-
-    Args:
-        block_id: Reviewed block or named collection.
-        capture_date: Capture date of the source set.
-        source: Source-system directory name.
-        product_name: Single product directory name.
-        set_name: Source capture-set directory name.
-        root: Top-level S3 prefix root.
-
-    Returns:
-        Published source-set prefix followed by derivatives and the product name.
-    """
-    raw = sorted_set_prefix(block_id, capture_date, source, set_name)
-    published = published_set_prefix(raw)
-    return append_prefix_tail(
-        _clean_segment(root) + published.removeprefix(DEFAULT_ROOT),
-        "derivatives",
-        product_name,
-    )
-
-
 def unsorted_set_prefix(set_name: str, *, root: str = "IHV_UPLOAD") -> str:
     """Return the canonical unsorted source-set prefix.
 

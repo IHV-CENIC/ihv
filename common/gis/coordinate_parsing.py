@@ -54,12 +54,6 @@ def parse_kml_coordinate_points(value: Any) -> list[tuple[float, float]]:
     return points
 
 
-def parse_first_kml_coordinate_point(value: Any) -> tuple[float, float] | None:
-    """Return the first KML ``lon,lat`` point when present."""
-    points = parse_kml_coordinate_points(value)
-    return points[0] if points else None
-
-
 def format_decimal(value: float) -> str:
     """Render a float without trailing zero padding."""
     rendered = f"{value:.9f}".rstrip("0").rstrip(".")

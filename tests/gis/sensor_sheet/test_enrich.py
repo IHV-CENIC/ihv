@@ -7,7 +7,6 @@ from pathlib import Path
 
 from common.gis.coordinate_parsing import (
     format_coordinate_pair,
-    parse_first_kml_coordinate_point,
     parse_kml_coordinate_points,
 )
 from gis.sensor_sheet import enrich as enrich_sensor_sheet
@@ -174,11 +173,11 @@ def test_shared_kml_coordinate_parser_reads_lon_lat_points() -> None:
     points = parse_kml_coordinate_points("-122.890492766,38.460195178,0 bad -122.1,38.1")
 
     assert points == [(-122.890492766, 38.460195178), (-122.1, 38.1)]
-    assert parse_first_kml_coordinate_point("\n -122.5,38.5,12 -122.6,38.6,0") == (
-        -122.5,
-        38.5,
-    )
-    assert parse_first_kml_coordinate_point("bad") is None
+    assert parse_kml_coordinate_points("\n -122.5,38.5,12 -122.6,38.6,0") == [
+        (-122.5, 38.5),
+        (-122.6, 38.6),
+    ]
+    assert parse_kml_coordinate_points("bad") == []
 
 
 def test_sorter_kml_loader_uses_shared_coordinate_parser(tmp_path) -> None:

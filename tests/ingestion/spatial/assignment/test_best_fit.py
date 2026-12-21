@@ -5,7 +5,6 @@ from __future__ import annotations
 from ingestion.spatial.assignment.best_fit import (
     best_fit_block_suggestion,
     build_best_fit_analysis,
-    is_weak_route_boundary_best_fit,
     preferred_point_boundary,
 )
 
@@ -52,34 +51,6 @@ def test_best_fit_block_suggestion_never_returns_a_route_boundary() -> None:
     )
     assert best_fit_block_suggestion({"block_id": " ", "confidence": "high"}, "H5") == "H5"
     assert best_fit_block_suggestion(None, "H5") == "H5"
-
-
-def test_is_weak_route_boundary_best_fit_requires_matching_low_confidence_route() -> None:
-    """Only a low-confidence route-boundary fit for the same block is weak."""
-
-    best_fit = {
-        "route_boundary_id": "Big 2/Still boundary",
-        "boundary_type": "ugcs_route_boundary",
-        "confidence": "low",
-    }
-
-    assert is_weak_route_boundary_best_fit(best_fit, "Big 2/Still boundary") is True
-    assert is_weak_route_boundary_best_fit(best_fit, "H5") is False
-    assert (
-        is_weak_route_boundary_best_fit(
-            {**best_fit, "boundary_type": "vineyard_block"},
-            "Big 2/Still boundary",
-        )
-        is False
-    )
-    assert (
-        is_weak_route_boundary_best_fit(
-            {**best_fit, "confidence": "medium"},
-            "Big 2/Still boundary",
-        )
-        is False
-    )
-    assert is_weak_route_boundary_best_fit(None, "Big 2/Still boundary") is False
 
 
 def test_preferred_point_boundary_keeps_field_blocks_before_routes() -> None:

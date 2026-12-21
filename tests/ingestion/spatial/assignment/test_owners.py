@@ -41,7 +41,6 @@ def test_spatial_assignment_exposes_only_assignment_apis() -> None:
         "build_review_assignment",
         "count_point_block_hits",
         "is_route_boundary",
-        "is_weak_route_boundary_best_fit",
         "nearest_block_across_points",
         "ranked_block_counts",
         "split_takeoff_landing_outlier_counts",

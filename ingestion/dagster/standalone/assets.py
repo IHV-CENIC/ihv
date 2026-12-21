@@ -40,19 +40,6 @@ class StandaloneDagsterAssetSet:
             self.cluster_smoke_summary,
         )
 
-    def review_table_job_assets(self) -> tuple[Any, ...]:
-        """Return assets materialized by the operator review-table job."""
-
-        return (
-            self.operator_review_intake,
-            self.operator_review_table,
-        )
-
-    def sorted_metadata_job_assets(self) -> tuple[Any, ...]:
-        """Return assets materialized by the sorted metadata refresh job."""
-
-        return (self.sorted_metadata_report,)
-
     def validation_reports_job_assets(self) -> tuple[Any, ...]:
         """Return assets materialized by the standalone validation reports job."""
 

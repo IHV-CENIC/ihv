@@ -366,7 +366,8 @@ def test_route_alias_input_and_legacy_archive_keep_canonical_identity(
 )
 def test_block_display_and_directory_aliases_across_sorting(canonical: str, path: str) -> None:
     """Review, scan, correction, and products agree on block identity and path spelling."""
-    from ingestion.storage.prefixes import processed_prefix, sorted_set_prefix
+    from ingestion.catalog.dataset_contracts import DatasetRecord
+    from ingestion.storage.prefixes import dataset_storage_prefix, sorted_set_prefix
     from ingestion.sorting.mismatch.contracts import (
         SortedMismatchS3Root,
         sorted_destination_prefix,
@@ -385,8 +386,17 @@ def test_block_display_and_directory_aliases_across_sorting(canonical: str, path
         operation = approval["approval_candidates"][0]["copy_operations"][0]
         assert operation["copy_tags"]["ihv:block-alias"] == canonical
         assert sorted_set_prefix(value, "2026-07-23", "m3m", "DJI_001") == prefix
+        record = DatasetRecord(
+            {
+                "dataset_id": "DJI_001",
+                "block_id": value,
+                "source": "m3m",
+                "capture_start": "2026-07-23T12:00:00Z",
+                "set_name": "DJI_001",
+            }
+        )
         assert (
-            processed_prefix(value, "2026-07-23", "m3m", "ndvi", set_name="DJI_001")
+            dataset_storage_prefix(record, product_name="ndvi")
             == prefix.replace("/SORTED/", "/PUBLISHED/") + "derivatives/ndvi/"
         )
         assert (

@@ -111,21 +111,6 @@ def best_fit_block_suggestion(
     return fallback_block_id
 
 
-def is_weak_route_boundary_best_fit(
-    best_fit: object,
-    route_boundary_id: str,
-) -> bool:
-    """Return whether best-fit evidence names one low-confidence UgCS route."""
-
-    if not isinstance(best_fit, Mapping):
-        return False
-    if best_fit.get("boundary_type") != UGCS_ROUTE_BOUNDARY_TYPE:
-        return False
-    if str(best_fit.get("route_boundary_id") or "") != route_boundary_id:
-        return False
-    return best_fit.get("confidence") == "low"
-
-
 def _positive_counts(counts: Mapping[str, int]) -> dict[str, int]:
     """Normalize positive counts in one already typed category."""
 
@@ -205,6 +190,5 @@ __all__ = [
     "DOMINANT_ROUTE_BOUNDARY_RATIO",
     "best_fit_block_suggestion",
     "build_best_fit_analysis",
-    "is_weak_route_boundary_best_fit",
     "preferred_point_boundary",
 ]

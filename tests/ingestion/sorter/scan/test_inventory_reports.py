@@ -11,7 +11,6 @@ import pytest
 from ingestion.sorter.scan.inventory import build_local_inventory, normalize_inventory_entry
 from ingestion.sorter.scan.inventory_reports import (
     build_inventory_tree,
-    describe_inventory_change,
     diff_inventory,
     inventory_counts,
     load_json_report,
@@ -126,4 +125,3 @@ def test_diff_inventory_reports_added_changed_and_deleted_entries() -> None:
     assert [item["path"] for item in changes["added"]] == ["new.txt"]
     assert [item["path"] for item in changes["changed"]] == ["changed.txt"]
     assert [item["path"] for item in changes["deleted"]] == ["old.txt"]
-    assert describe_inventory_change(changes["changed"][0]).startswith("size: 1 -> 3")

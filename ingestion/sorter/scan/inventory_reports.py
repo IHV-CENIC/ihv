@@ -186,28 +186,3 @@ def diff_inventory(
         "changed": changed,
         "deleted": deleted,
     }
-
-
-def describe_inventory_change(change: dict[str, Any]) -> str:
-    """Describe the changed fields for one inventory diff entry.
-
-    Args:
-        change: A diff entry from :func:`diff_inventory`.
-
-    Returns:
-        A human-readable summary of the changed metadata.
-    """
-
-    current_value = change.get("current")
-    previous_value = change.get("previous")
-    current = current_value if isinstance(current_value, dict) else {}
-    previous = previous_value if isinstance(previous_value, dict) else {}
-    details: list[str] = []
-    for key in ("size", "modified", "etag"):
-        before = previous.get(key)
-        after = current.get(key)
-        if before != after:
-            details.append(f"{key}: {before} -> {after}")
-    if not details:
-        details.append("metadata changed")
-    return "; ".join(details)

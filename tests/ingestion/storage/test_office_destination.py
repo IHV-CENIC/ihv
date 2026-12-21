@@ -2,7 +2,8 @@
 
 import pytest
 
-from ingestion.storage.prefixes import processed_prefix, sorted_set_prefix
+from ingestion.catalog.dataset_contracts import DatasetRecord
+from ingestion.storage.prefixes import dataset_storage_prefix, sorted_set_prefix
 from ingestion.review.actions.candidate_updates import apply_block_override
 from ingestion.storage.sorted_paths import parse_sorted_set_path
 from ingestion.intake.unsorted.paths import sorting_destination_prefix
@@ -13,8 +14,17 @@ def test_office_builders_share_top_level_destination(location: str) -> None:
     """Every path builder maps OFFICE, in any case, to the top-level OFFICE prefix."""
     expected = "IHV/SORTED/OFFICE/2026-06-09/i360/capture/"
     assert sorted_set_prefix(location, "2026-06-09", "i360", "capture") == expected
+    record = DatasetRecord(
+        {
+            "dataset_id": "capture",
+            "block_id": location,
+            "source": "i360",
+            "capture_start": "2026-06-09T12:00:00Z",
+            "set_name": "capture",
+        }
+    )
     assert (
-        processed_prefix(location, "2026-06-09", "i360", "panorama", set_name="capture")
+        dataset_storage_prefix(record, product_name="panorama")
         == expected.replace("/SORTED/", "/PUBLISHED/") + "derivatives/panorama/"
     )
     for root in ["IHV/SORTED", "IHV/SORTED/BLOCKS"]:
