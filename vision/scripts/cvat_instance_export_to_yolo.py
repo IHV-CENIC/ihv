@@ -12,7 +12,6 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping
 import json
-from pathlib import Path
 import xml.etree.ElementTree as ET
 
 import cv2
@@ -20,7 +19,6 @@ import numpy as np
 
 from vision.scripts.cvat_image_export import (
     TrialFormat,
-    convert_trial_export,
     decode_mask,
     load_label_profile,
     parse_trial_arguments,
@@ -99,27 +97,6 @@ INSTANCE_TRIAL = TrialFormat(
         "parts fails. The outer outline fills holes.",
     },
 )
-
-
-def convert_export(
-    export: Path, dataset: Path, split: str, labels: tuple[str, ...]
-) -> dict[str, object]:
-    """Write the images and YOLO label files of one task ZIP.
-
-    Args:
-        export: Accepted CVAT for images 1.1 export ZIP.
-        dataset: Dataset root. The images go in ``images/<split>`` and the labels in
-            ``labels/<split>``.
-        split: ``train`` or ``val``.
-        labels: Label profile. Each name's position is its class ID.
-
-    Returns:
-        The task ID, the split, the export SHA-256, and the image and instance counts.
-
-    Raises:
-        ValueError: If the split is unknown, or the export or a mask fails a check.
-    """
-    return convert_trial_export(export, dataset, split, labels, INSTANCE_TRIAL)
 
 
 def main() -> None:

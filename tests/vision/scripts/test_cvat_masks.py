@@ -16,7 +16,7 @@ from vision.scripts.cvat_image_export import (
     decode_mask,
     load_label_profile,
 )
-from vision.scripts.cvat_semantic_export_to_yolo import convert_export, main, semantic_map
+from vision.scripts.cvat_semantic_export_to_yolo import SEMANTIC_TRIAL, main, semantic_map
 from vision.cvat.vineyard_labels import SEMANTIC_LABELS
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -64,7 +64,9 @@ def test_export_uses_the_selected_label_profile(tmp_path: Path) -> None:
     assert labels == ("canopy", "ground_soil", "sky_road", "trellis_row")
     export = tmp_path / "task41.zip"
     _write_export(export, labels, "sky_road")
-    summary = convert_export(export, tmp_path / "dataset", "train", labels)
+    summary = convert_trial_export(
+        export, tmp_path / "dataset", "train", labels, SEMANTIC_TRIAL
+    )
     assert summary["counts"] == {
         "regions": 1,
         "overlap_pixels": 0,
@@ -80,7 +82,9 @@ def test_export_rejects_labels_outside_the_selected_profile(tmp_path: Path) -> N
     export = tmp_path / "task41.zip"
     _write_export(export, ("canopy", "sky"), "sky")
     with pytest.raises(ValueError, match="do not match the selected label profile"):
-        convert_export(export, tmp_path / "dataset", "train", ("canopy", "ground_soil"))
+        convert_trial_export(
+            export, tmp_path / "dataset", "train", ("canopy", "ground_soil"), SEMANTIC_TRIAL
+        )
 
 
 def test_label_profile_rejects_duplicate_names(tmp_path: Path) -> None:

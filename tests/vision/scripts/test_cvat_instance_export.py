@@ -11,7 +11,8 @@ from PIL import Image
 import pytest
 import yaml
 
-from vision.scripts.cvat_instance_export_to_yolo import convert_export, instance_polygons, main
+from vision.scripts.cvat_image_export import convert_trial_export
+from vision.scripts.cvat_instance_export_to_yolo import INSTANCE_TRIAL, instance_polygons, main
 
 LABELS = ("trunk", "grape_cluster")
 
@@ -109,7 +110,9 @@ def test_export_writes_images_and_label_files(tmp_path: Path) -> None:
     _write_export(
         export, '<mask label="trunk" left="0" top="0" width="2" height="2" rle="0, 4" />'
     )
-    summary = convert_export(export, tmp_path / "dataset", "train", LABELS)
+    summary = convert_trial_export(
+        export, tmp_path / "dataset", "train", LABELS, INSTANCE_TRIAL
+    )
     assert summary["task_id"] == 52
     assert summary["counts"] == {
         "images": 1,
@@ -121,7 +124,7 @@ def test_export_writes_images_and_label_files(tmp_path: Path) -> None:
     assert labels.startswith("0 ")
     assert (tmp_path / "dataset/images/train/task52-frame000003.png").is_file()
     _write_export(export, "")
-    summary = convert_export(export, tmp_path / "empty", "val", LABELS)
+    summary = convert_trial_export(export, tmp_path / "empty", "val", LABELS, INSTANCE_TRIAL)
     assert summary["counts"] == {
         "images": 1,
         "instances": 0,

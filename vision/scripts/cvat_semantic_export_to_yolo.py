@@ -19,7 +19,6 @@ from PIL import Image
 
 from vision.scripts.cvat_image_export import (
     TrialFormat,
-    convert_trial_export,
     decode_mask,
     load_label_profile,
     parse_trial_arguments,
@@ -82,13 +81,6 @@ SEMANTIC_TRIAL = TrialFormat(
         "uncovered_pixel": IGNORED_PIXEL,
     },
 )
-
-
-def convert_export(
-    export: Path, dataset: Path, split: str, labels: tuple[str, ...]
-) -> dict[str, object]:
-    """Convert one task ZIP, retaining its digest and image-level counts."""
-    return convert_trial_export(export, dataset, split, labels, SEMANTIC_TRIAL)
 
 
 def main() -> None:
