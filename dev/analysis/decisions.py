@@ -14,6 +14,15 @@ one of these facts makes the subject pending again:
   ``duplicates.jsonl``. The fact is the body hash of the member. A new member of its group does
   not change it. The group ID is not a key, because it changes when a member joins the group.
 
+A move gives code a new symbol ID, and its decision carries over by default. The decision of a
+subject that the index no longer holds carries to a current subject without a decision when
+the code hash of the orphan, or the body hash of the member, matches. The match must be one
+such decision and one such subject. The subject takes the decision with its old facts and
+``carried_from``, so a fact that the move changed, such as the category, still makes the
+subject pending. A carried ``remove`` waits for our approval again, because the same code can
+come back after a removal. A subject that left the report but stays in the index keeps its
+decision.
+
 Each decision starts as ``proposed``. A decision of a kind that changes code waits for our
 approval before any code changes, and ``approve`` records that approval. ``approve --closed``
 records an approval that we gave before a change but did not log, for a subject that left the
@@ -33,7 +42,7 @@ reads it. A line that is not a decision of a known report stops the command with
 from __future__ import annotations
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -55,6 +64,12 @@ DECISION_KINDS = {
 # These kinds change code, so a decision of one of them waits for our approval.
 CHANGES_CODE = ("remove", "move", "wire", "fix-index")
 
+# A carried decision names the subject that it came from with this key.
+_CARRIED_FROM = "carried_from"
+# A carried decision of these kinds waits for our approval again, because the same code can
+# come back after we remove it.
+_DELETES_CODE = ("remove",)
+
 # Each line of the log holds these keys, with the facts of its report.
 _LINE_KEYS = ("report", "subject", "decision", "status", "reason", "date", "commit")
 _STATUSES = ("proposed", "approved")
@@ -75,6 +90,7 @@ class _Report:
         file: The report file in the output folder.
         kinds: The decision kinds and their meanings.
         changes_code: The kinds that wait for our approval.
+        identity: The fact, one of ``facts``, that stays the same when the code moves.
         facts: The facts that a decision keeps. A change of one makes the subject pending.
         columns: The facts that the summary shows.
         read: Returns the facts of each current subject, from the output folder. A fact is
@@ -87,6 +103,7 @@ class _Report:
     file: str
     kinds: Mapping[str, str]
     changes_code: tuple[str, ...]
+    identity: str
     facts: tuple[str, ...]
     columns: tuple[str, ...]
     read: Callable[[Path], SubjectFacts]
@@ -126,6 +143,66 @@ def load_decisions(path: Path) -> dict[tuple[str, str], dict[str, Any]]:
                 ) from error
             latest[(row["report"], row["subject"])] = row
     return latest
+
+
+def current_decisions(log: Path, output: Path) -> LatestDecisions:
+    """Return the latest decisions, and carry each decision of moved code to its new ID.
+
+    The module docstring describes when a decision carries over. A carried decision is a copy
+    of the old one under the new symbol ID, with ``carried_from``. The log stays as it was.
+
+    Args:
+        log: The decisions log.
+        output: The folder of the index and of the report files. A report without a file
+            there carries nothing.
+
+    Raises:
+        ValueError: If a line of the log is not a decision of a known report.
+    """
+
+    decisions: LatestDecisions = load_decisions(log)
+    reports = [name for name, spec in REPORTS.items() if (output / spec.file).exists()]
+    indexed = set(_symbols(output)) if reports else set()
+    for report in reports:
+        decisions = _carry(report, REPORTS[report].read(output), indexed, decisions)
+    return decisions
+
+
+def _carry(
+    report: str, current: SubjectFacts, indexed: set[str], decisions: LatestDecisions
+) -> LatestDecisions:
+    """Return the decisions, with a carried copy for each current subject that moved."""
+
+    identity = REPORTS[report].identity
+    ours = _report_rows(report, decisions)
+    given = _moved_from(ours.values())
+    gone: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    for subject, row in ours.items():
+        if subject not in current and subject not in indexed and subject not in given:
+            gone[row[identity]].append(row)
+    undecided = {subject: facts for subject, facts in current.items() if subject not in ours}
+    matches = Counter(facts[identity] for facts in undecided.values())
+    carried = dict(decisions)
+    for subject, facts in undecided.items():
+        old = gone.get(facts[identity], [])
+        if len(old) == 1 and matches[facts[identity]] == 1:
+            row = {**old[0], "subject": subject, _CARRIED_FROM: old[0]["subject"]}
+            if row["decision"] in _DELETES_CODE:
+                row["status"] = "proposed"
+            carried[report, subject] = row
+    return carried
+
+
+def _report_rows(report: str, decisions: LatestDecisions) -> dict[str, Mapping[str, Any]]:
+    """Return the decisions of one report by subject."""
+
+    return {subject: row for (name, subject), row in decisions.items() if name == report}
+
+
+def _moved_from(rows: Iterable[Mapping[str, Any]]) -> set[str]:
+    """Return the subjects that gave their decision to moved code."""
+
+    return {row[_CARRIED_FROM] for row in rows if _CARRIED_FROM in row}
 
 
 def _decision_line(line: str) -> dict[str, Any]:
@@ -255,7 +332,7 @@ def approve_decisions(
             decision changes no code or has an approval. The log then stays as it was.
     """
 
-    latest = load_decisions(log)
+    latest = current_decisions(log, output)
     missing = [subject for subject in subjects if (report, subject) not in latest]
     if missing:
         raise ValueError(f"no decision to approve: {', '.join(missing)}")
@@ -329,8 +406,10 @@ def summary_text(output: Path, decisions: LatestDecisions) -> str:
     Each section counts the current subjects, those that need a review, and those whose
     facts changed after their decision. It also counts the closed decisions, whose subject is
     no longer in the report, and the closed code changes that have no approval in the log.
-    Then it counts the settled decisions that wait for our approval, and it lists each
-    decision with its status and reason, grouped by decision.
+    Then it counts the current subjects with a decision that carried over after a move, and
+    the settled decisions that wait for our approval. It lists each decision with its status
+    and reason, grouped by decision. Give the decisions of ``current_decisions``, so that a
+    decision of moved code is not closed.
 
     Raises:
         ValueError: If no report file is in ``output``.
@@ -397,7 +476,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             print(f"approved {len(rows)} decisions in {log}")
         else:
-            text = summary_text(output, load_decisions(log))
+            text = summary_text(output, current_decisions(log, output))
             (output / "decisions.md").write_text(text, encoding="utf-8")
             print(
                 "\n".join(line for line in text.splitlines() if line.startswith(("# ", "- ")))
@@ -422,7 +501,10 @@ def _section(report: str, current: SubjectFacts, decisions: LatestDecisions) -> 
     spec = REPORTS[report]
     state = _states(report, current, decisions)
     counts = Counter(state.values())
-    ours = {subject: row for (name, subject), row in decisions.items() if name == report}
+    ours = _report_rows(report, decisions)
+    given = _moved_from(ours.values()) - state.keys()
+    ours = {subject: row for subject, row in ours.items() if subject not in given}
+    carried = [subject for subject in state if _CARRIED_FROM in ours.get(subject, {})]
     unapproved = {subject for subject, row in ours.items() if spec.waits_for_approval(row)}
     closed = [subject for subject in ours if subject not in state]
     waiting = [subject for subject in unapproved if state.get(subject) == "settled"]
@@ -434,6 +516,7 @@ def _section(report: str, current: SubjectFacts, decisions: LatestDecisions) -> 
         f"- Changed since the decision: {counts['changed']}",
         f"- Closed: {len(closed)}",
         f"- Closed without our approval: {len(unapproved.intersection(closed))}",
+        f"- Carried over after a move: {len(carried)}",
         f"- Waiting for our approval: {len(waiting)}",
     ]
     header = ["Subject", "Status", *(column.capitalize() for column in spec.columns)]
@@ -451,7 +534,10 @@ def _section(report: str, current: SubjectFacts, decisions: LatestDecisions) -> 
             cells = [f"`{row['subject']}`", row["status"]]
             cells += [str(row.get(column, "")) for column in spec.columns]
             cells.append(state.get(row["subject"], "closed"))
-            cells.append(row["reason"].replace("|", "\\|"))
+            reason = row["reason"]
+            if _CARRIED_FROM in row:
+                reason += f" Carried over from `{row[_CARRIED_FROM]}`."
+            cells.append(reason.replace("|", "\\|"))
             lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
@@ -532,6 +618,7 @@ REPORTS: dict[str, _Report] = {
         file="orphans.jsonl",
         kinds=DECISION_KINDS,
         changes_code=CHANGES_CODE,
+        identity="code_hash",
         facts=("category", "code_hash"),
         columns=("category",),
         read=_read_orphans,
@@ -543,6 +630,7 @@ REPORTS: dict[str, _Report] = {
         file="duplicates.jsonl",
         kinds=_DUPLICATE_KINDS,
         changes_code=("merge", "fix-index"),
+        identity="body_hash",
         facts=("body_hash",),
         columns=(),
         read=_read_members,

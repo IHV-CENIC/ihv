@@ -1,7 +1,9 @@
 """Build one small repository that holds each entrypoint kind the code index must find."""
 
+from collections.abc import Callable
 import json
 from pathlib import Path
+import subprocess
 
 import pytest
 
@@ -288,3 +290,26 @@ def analysis_output(analysis_repo: Path, tmp_path: Path) -> Path:
         output / "orphans.jsonl", find_orphans(index.symbols, index.references, config)
     )
     return output
+
+
+@pytest.fixture
+def move_file(analysis_repo: Path, analysis_output: Path) -> Callable[[str, str], None]:
+    """Return a function that moves one file of the example repository and indexes it again.
+
+    The function moves the file with ``git mv``, then writes the index and the orphan report
+    to the same output folder, as the Analysis refresh does after a change.
+    """
+
+    def move(old: str, new: str) -> None:
+        subprocess.run(
+            ["git", "-C", str(analysis_repo), "mv", old, new], check=True, capture_output=True
+        )
+        config = load_config()
+        index = build_index(analysis_repo, config)
+        write_index(index, analysis_output, commit="later-commit")
+        write_jsonl(
+            analysis_output / "orphans.jsonl",
+            find_orphans(index.symbols, index.references, config),
+        )
+
+    return move

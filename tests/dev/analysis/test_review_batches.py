@@ -1,5 +1,6 @@
 """Check that review batches are small, keep related code together, and show the facts."""
 
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -89,6 +90,34 @@ def test_a_settled_orphan_leaves_the_batches_and_old_batches_go_away(
     assert len(second) == 1
     assert sorted((analysis_output / "review").glob("orphans-*.md")) == second
     assert f"### `{orphans[0]}`" in _batch_text(second)
+
+
+def test_a_moved_orphan_keeps_its_decision_and_stays_out_of_the_batches(
+    analysis_repo: Path,
+    analysis_output: Path,
+    tmp_path: Path,
+    move_file: Callable[[str, str], None],
+) -> None:
+    """Write no batch for code that only moved after each of its orphans got a decision."""
+
+    log = tmp_path / "decisions.jsonl"
+    orphans = [row["symbol_id"] for row in read_jsonl(analysis_output / "orphans.jsonl")]
+    record_decisions(
+        log,
+        analysis_output,
+        orphans,
+        decision="keep",
+        reason="Reviewed.",
+        today=date(2026, 12, 20),
+    )
+    move_file("pkg/unused_module.py", "pkg/attic.py")
+
+    paths = write_batches(analysis_repo, analysis_output, log, batch_size=1, source_lines=40)
+
+    assert "pkg.attic" in {
+        row["symbol_id"] for row in read_jsonl(analysis_output / "orphans.jsonl")
+    }
+    assert paths == []
 
 
 def test_an_entry_warns_when_the_source_changed_after_the_index(

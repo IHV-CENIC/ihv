@@ -302,6 +302,18 @@ the group ID is not a key. The decisions are `keep`, `merge`, and `fix-index`. T
 `merge` decision names the shared function. A `merge` or `fix-index` decision waits for our
 approval. `summary` writes one section for each report that has a file in `tmp/analysis/`.
 
+A move gives code a new symbol ID, and its decision carries over by default. `summary`,
+`approve`, and `review_batches` read the log through `current_decisions`. The decision of a
+subject that the index no longer holds carries to a current subject without a decision when the
+`code_hash` of the orphan, or the `body_hash` of the member, matches. The match must be one
+such decision and one such subject. The subject takes the decision with `carried_from` and the
+old facts, so a fact that the move changed, such as the category, makes it pending again. A
+subject that left the report but stays in the index keeps its decision. A carried `remove`
+waits for our approval again, because the same code can come back after a removal. `approve`
+writes a carried decision under its new ID, and `summary` counts the current subjects with a
+carried decision. A rename changes the `code_hash` of an orphan, so its decision does not
+carry.
+
 `review_batches` also writes `tmp/analysis/review/duplicates-*.md` when `duplicates.jsonl` is
 there. A batch holds whole groups with at most `batch_size` pending members. A group never
 splits, so a larger group is a batch by itself. Each group shows all its members with their

@@ -182,6 +182,10 @@ done.
   - [x] Let `approve --closed` record an approval that we gave before a change but did not log.
         The summary counts the closed code changes without an approval in the log.
         [Closed subjects](tmp/tasks/dev/code-analysis-1220/README.md#approval-of-closed-subjects)
+  - [x] Carry a decision over to moved code by default. The decision of a subject that the
+        index no longer holds goes to the one current subject without a decision that has the
+        same hash.
+        [Carry over](tmp/tasks/dev/code-analysis-1220/README.md#decisions-that-carry-over-after-a-move)
   - [ ] Resolve an import through a tracked directory symlink. Tests import
         `vision.label_studio.tiles` through `vision/label_studio -> label-studio/tools`, so the
         index calls `tile_boxes`, `tile_name`, and `tile_origins` unreachable. Next: map each

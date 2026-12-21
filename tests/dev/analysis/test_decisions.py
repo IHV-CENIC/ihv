@@ -1,5 +1,6 @@
 """Check that a decision settles its subject until a fact of the review changes."""
 
+from collections.abc import Callable
 from datetime import date
 import json
 from pathlib import Path
@@ -12,6 +13,7 @@ from dev.analysis.records import read_index, read_jsonl, write_jsonl
 from dev.analysis.settings import DEFAULT_CONFIG, load_config
 from dev.analysis.decisions import (
     approve_decisions,
+    current_decisions,
     load_decisions,
     main,
     pending_orphans,
@@ -165,6 +167,94 @@ def test_a_docstring_or_format_change_leaves_a_settled_orphan_settled(
 
     assert symbols["pkg.impl:dead_root"]["source_hash"] != lines_before
     assert "pkg.impl:dead_root" not in {row["symbol_id"] for row in pending}
+
+
+def test_a_moved_orphan_keeps_its_decision(
+    analysis_output: Path, tmp_path: Path, move_file: Callable[[str, str], None]
+) -> None:
+    """Carry a decision to the new symbol ID when the code moves to another file."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.unused_module"], "remove", "No caller.")
+    move_file("pkg/unused_module.py", "pkg/attic.py")
+
+    decisions = current_decisions(log, analysis_output)
+
+    assert subject_states("orphans", analysis_output, decisions)["pkg.attic"] == "settled"
+    carried = decisions[("orphans", "pkg.attic")]
+    assert (carried["decision"], carried["carried_from"]) == (
+        "remove",
+        "pkg.unused_module",
+    )
+
+
+def test_the_summary_counts_moved_code_as_carried_over_and_not_closed(
+    analysis_output: Path, tmp_path: Path, move_file: Callable[[str, str], None]
+) -> None:
+    """Count each current subject with a carried decision once, also after a second move."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.unused_module"], "remove", "No caller.")
+    move_file("pkg/unused_module.py", "pkg/attic.py")
+    approve_decisions(log, analysis_output, ["pkg.attic"], today=TODAY)
+    move_file("pkg/attic.py", "pkg/archive.py")
+
+    decisions = current_decisions(log, analysis_output)
+    text = summary_text(analysis_output, decisions)
+
+    assert decisions[("orphans", "pkg.archive")]["carried_from"] == "pkg.attic"
+    assert "- Closed: 0" in text
+    assert "- Carried over after a move: 1" in text
+
+
+def test_a_moved_orphan_needs_a_review_when_its_category_changed(
+    analysis_output: Path, tmp_path: Path, move_file: Callable[[str, str], None]
+) -> None:
+    """Keep the facts of the old decision, so a fact that the move changed shows."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.unused_module"], "keep", "Manual tool.")
+    move_file("pkg/unused_module.py", "pkg/attic.py")
+    rows = read_jsonl(analysis_output / "orphans.jsonl")
+    for row in rows:
+        if row["symbol_id"] == "pkg.attic":
+            row["category"] = "test-only"
+    write_jsonl(analysis_output / "orphans.jsonl", rows)
+
+    decisions = current_decisions(log, analysis_output)
+
+    assert subject_states("orphans", analysis_output, decisions)["pkg.attic"] == "changed"
+
+
+def test_an_approved_removal_carries_over_without_its_approval(
+    analysis_output: Path, tmp_path: Path, move_file: Callable[[str, str], None]
+) -> None:
+    """Ask for our approval again, because the same code can come back after a removal."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.unused_module"], "remove", "No caller.")
+    approve_decisions(log, analysis_output, ["pkg.unused_module"], today=TODAY)
+    move_file("pkg/unused_module.py", "pkg/attic.py")
+
+    carried = current_decisions(log, analysis_output)[("orphans", "pkg.attic")]
+
+    assert (carried["decision"], carried["status"]) == ("remove", "proposed")
+
+
+def test_approval_of_a_moved_subject_records_its_new_symbol_id(
+    analysis_output: Path, tmp_path: Path, move_file: Callable[[str, str], None]
+) -> None:
+    """Write the approval under the new symbol ID, with the ID that the decision came from."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.unused_module"], "remove", "No caller.")
+    move_file("pkg/unused_module.py", "pkg/attic.py")
+
+    approve_decisions(log, analysis_output, ["pkg.attic"], today=TODAY)
+
+    row = read_jsonl(log)[-1]
+    assert (row["subject"], row["status"]) == ("pkg.attic", "approved")
+    assert row["carried_from"] == "pkg.unused_module"
 
 
 VALID_LINE = {
@@ -485,6 +575,88 @@ def test_a_duplicate_decision_needs_a_current_member_and_a_duplicate_kind(
     with pytest.raises(ValueError, match=message):
         _record_duplicate(log, duplicate_output, [subject], decision)
     assert not log.exists()
+
+
+def test_a_moved_duplicate_member_keeps_its_decision(
+    duplicate_output: Path, tmp_path: Path
+) -> None:
+    """Carry a duplicate decision to the member with the same body hash and a new ID."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record_duplicate(log, duplicate_output, ["pkg.a:digest"], "merge")
+    _write_groups(
+        duplicate_output,
+        ("dup-000000000002", [_member("pkg.c:digest", "h1"), _member("pkg.b:sha", "h2")]),
+    )
+
+    decisions = current_decisions(log, duplicate_output)
+
+    assert (
+        subject_states("duplicates", duplicate_output, decisions)["pkg.c:digest"] == "settled"
+    )
+    assert decisions[("duplicates", "pkg.c:digest")]["carried_from"] == "pkg.a:digest"
+
+
+def test_a_moved_member_keeps_its_decision_beside_a_twin_with_its_own_decision(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Match the moved member among the members without a decision, not among all members."""
+
+    log = tmp_path / "decisions.jsonl"
+    twin = _member("pkg.s:twin", "h1")
+    _write_groups(analysis_output, ("dup-1", [_member("pkg.a:digest", "h1"), twin]))
+    _record_duplicate(log, analysis_output, ["pkg.a:digest", "pkg.s:twin"], "keep")
+    _write_groups(analysis_output, ("dup-2", [_member("pkg.c:digest", "h1"), twin]))
+
+    decisions = current_decisions(log, analysis_output)
+
+    assert (
+        subject_states("duplicates", analysis_output, decisions)["pkg.c:digest"] == "settled"
+    )
+
+
+def test_a_decision_stays_with_code_that_left_the_report_but_not_the_index(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Carry nothing from a subject that the index still holds, so its code did not move."""
+
+    log = tmp_path / "decisions.jsonl"
+    other = _member("pkg.b:sha", "h2")
+    _write_groups(analysis_output, ("dup-1", [_member("pkg.impl:dead_root", "h1"), other]))
+    _record_duplicate(log, analysis_output, ["pkg.impl:dead_root"], "merge")
+    _write_groups(analysis_output, ("dup-2", [_member("pkg.c:digest", "h1"), other]))
+
+    decisions = current_decisions(log, analysis_output)
+
+    assert subject_states("duplicates", analysis_output, decisions)["pkg.c:digest"] == "new"
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ([("pkg.a:digest", "h1")], [("pkg.c:digest", "h1"), ("pkg.d:digest", "h1")]),
+        ([("pkg.a:digest", "h1"), ("pkg.b:sha", "h1")], [("pkg.c:digest", "h1")]),
+    ],
+    ids=["two new copies", "two old decisions"],
+)
+def test_a_decision_carries_over_only_to_a_unique_match(
+    analysis_output: Path,
+    tmp_path: Path,
+    before: list[tuple[str, str]],
+    after: list[tuple[str, str]],
+) -> None:
+    """Leave a new member pending when its body hash matches more than one subject."""
+
+    log = tmp_path / "decisions.jsonl"
+    other = _member("pkg.e:other", "h9")
+    _write_groups(analysis_output, ("dup-1", [*(_member(*m) for m in before), other]))
+    _record_duplicate(log, analysis_output, [subject for subject, _ in before], "keep")
+    _write_groups(analysis_output, ("dup-2", [*(_member(*m) for m in after), other]))
+
+    decisions = current_decisions(log, analysis_output)
+
+    states = subject_states("duplicates", analysis_output, decisions)
+    assert {states[subject] for subject, _ in after} == {"new"}
 
 
 def test_a_new_member_leaves_a_settled_member_settled_until_its_body_changes(

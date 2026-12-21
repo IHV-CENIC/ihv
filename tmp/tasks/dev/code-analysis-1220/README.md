@@ -1225,3 +1225,39 @@ The 3 tile functions also changed category, from test-only to unreachable. The t
 `vision.label_studio.tiles` through the tracked symlink
 `vision/label_studio -> label-studio/tools`, and the index names the module by its real path.
 So the index does not see these imports.
+
+## Decisions that carry over after a move
+
+December 21, 2026. Commit `27a0da2c7` moved `tiles.py` and `semantic_launcher/jobs.py`. A
+decision keys on the symbol ID, so 5 subjects with a decision came back as new, and their old
+decisions counted as closed. We decided that a change keeps each earlier decision by default
+when it can.
+
+- `current_decisions(log, output)` reads the log and adds a carried copy for each moved
+  subject. `summary`, `approve`, and `review_batches` read the log through it. The log changes
+  only when `approve` writes a carried decision under its new ID.
+- A decision carries from a subject that the index no longer holds to a current subject without
+  a decision. The code hash of the orphan, or the body hash of the member, must match, and the
+  match must be one such decision and one such subject.
+- The carried decision keeps its old facts and adds `carried_from`. So a fact that the move
+  changed still makes the subject pending.
+- The summary counts the current subjects with a carried decision. Their old subjects are not
+  closed.
+
+The review found 4 problems, and we fixed them:
+
+- The count named old IDs, so a second move counted twice. Now it counts current subjects.
+- A twin with its own decision blocked the carry. Now only subjects without a decision count.
+- A closed decision could carry to unrelated code with the same hash. Now the old subject must
+  be gone from the index.
+- An approved `remove` could carry to the same code after someone added it back. Now a carried
+  `remove` waits for our approval again, as each removal of code must.
+
+Two limits stay. A rename changes the code hash of an orphan, so its decision does not carry.
+The carry is not in the log until `approve` writes it, so a later exact copy makes the match
+ambiguous and sends the subject back to review.
+
+Live run at `8c09ec0b8`: 5 decisions carry over. `prepare_job` and `import_job` keep their
+`keep` decision and are settled. The 3 tile functions keep their approved `wire` decision, but
+they are changed, because the symlink gap moved their category from test-only to unreachable.
+The 2 pending duplicate members are the TypeScript pair.

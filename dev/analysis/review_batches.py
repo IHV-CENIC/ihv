@@ -40,7 +40,7 @@ from dev.analysis.decisions import (
     DECISION_KINDS,
     REPORTS,
     LatestDecisions,
-    load_decisions,
+    current_decisions,
     pending_orphans,
     subject_states,
 )
@@ -98,7 +98,8 @@ def write_batches(
     symbols = {row["symbol_id"]: row for row in symbol_rows}
     orphans = read_jsonl(output / "orphans.jsonl")
     batches = plan_batches(
-        pending_orphans(orphans, symbols, load_decisions(log)), batch_size=batch_size
+        pending_orphans(orphans, symbols, current_decisions(log, output)),
+        batch_size=batch_size,
     )
     folder = output / "review"
     folder.mkdir(parents=True, exist_ok=True)
@@ -159,7 +160,7 @@ def write_duplicate_batches(
 
     commit = read_manifest(output)["commit"]
     symbols = {row["symbol_id"]: row for row in read_jsonl(output / "symbols.jsonl")}
-    decisions = load_decisions(log)
+    decisions = current_decisions(log, output)
     states = subject_states("duplicates", output, decisions)
     pending = {subject for subject, state in states.items() if state != "settled"}
     batches = plan_duplicate_batches(

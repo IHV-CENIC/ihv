@@ -10,6 +10,13 @@
 - A local review page shows the August 7 v3, surface, and mesh 1M orthophotos side by side or
   in flip mode, on one grid at 1.66 cm.
   [Review page](tmp/tasks/map/aug7-ortho-review-1221/README.md)
+- A decision of the Analysis log carries over to moved code by default. When the index no
+  longer holds a decided subject, its decision goes to the one current subject without a
+  decision that has the same code hash or body hash. The carried decision keeps its old facts,
+  so a fact that changed still sends it back to review. A carried `remove` waits for our
+  approval again. The 5 subjects that the CVAT and Label Studio move reopened have their
+  decisions again. See the
+  [record](tmp/tasks/dev/code-analysis-1220/README.md#decisions-that-carry-over-after-a-move).
 - `python3 -m dev.analysis.decisions approve --closed` records an approval that we gave before
   a change but did not log. It takes only a closed code change whose decision is still
   `proposed`, and plain `approve` refuses a closed subject. The summary counts the closed code
