@@ -37,6 +37,16 @@ done.
 
 ### Priority
 
+- [ ] Stop the stderr race of the failure wrapper. In
+      `k8s/failure_logging/wrap_k8s_job_with_logging.sh`, the stderr `tee` runs in a process
+      substitution, and the wrapper never waits for it. If `tee` opens its file after the EXIT
+      trap runs, the file stays. The alert can also read `--details-file` before `tee` writes
+      all of stderr. Push pipeline 99204 on December 21 failed on
+      `test_wrap_k8s_job_with_logging_ignores_removed_aliases[job-name]` for this reason. Next
+      step: put `tee` on its own file descriptor, then close it and wait for the `tee` PID
+      before the alert. Then roll the failure-runtime image out to the IHV and mcp CronJobs.
+      Done when the reproduction in the record leaves 0 of 6,000 files and the wrapper tests
+      pass. [Record](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md)
 - [x] Stop the CI timeout of the failure wrapper termination test. Five push pipelines on
       December 20 and 21 failed on it. The wrapper forwards SIGTERM at once. The test's child
       loses the wakeup when SIGTERM arrives just before its `time.sleep(30)` starts, so the

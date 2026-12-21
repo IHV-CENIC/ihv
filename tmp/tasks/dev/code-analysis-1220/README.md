@@ -887,3 +887,12 @@ We left these findings as they are:
 - `python_symbols.py` has 560 lines and `code_index.py` has 609. A split by ownership is a
   separate task.
 - A setting with the wrong type, such as `review = 3`, still gives a `TypeError`.
+
+### CI of the robust log
+
+Push pipeline 99210 for `adb06a681` shows failed, but its tests passed. The test job ran 9,370
+main tests and 292 Dagster tests, and its log ends with `Job succeeded`. Then the runner could
+not delete its Pod: `etcdserver: mvcc: database space exceeded`. GitLab did not get the result
+and stopped the job at its 30 min limit. GitLab made no pipeline for `82a589da5`. Pipeline
+99218 for the next commit, `c42506a73`, holds both commits. It passed lint, build, test, and
+titiler-cases.
