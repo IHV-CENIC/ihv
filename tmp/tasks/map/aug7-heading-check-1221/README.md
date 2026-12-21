@@ -63,4 +63,20 @@ pairs.
 - The July 24 Ca–Cc v2 trial also used triangulation. Its headings need the same check before
   we decide its crop and exception.
 
+## Newer ODM
+
+On December 21, ODM 3.6.2 (August 12, 2026) was the latest release. The Docker tag `edge`
+(December 16, `sha256:c9532497da1f…`) builds master, 146 commits ahead of 3.6.2. Master brings
+OpenSfM commit `118771173` ("OpenSfM:v1 (ODM:370)") and OpenMVS 2.4.0.
+
+- `opendm/photo.py` changed only how it passes GPS accuracy. It still takes the heading from
+  `FlightYawDegree` and adds `GimbalRollDegree`, so the roll fault stays.
+- The new bundle adjustment reweights outliers (IRLS) and takes horizontal and vertical GPS
+  accuracy apart. Its only orientation prior is an up vector, with
+  `align_method: orientation_prior`, which holds tilt and roll but not heading. It still adds
+  no heading prior.
+
+So an upgrade alone does not fix the rows. The outlier reweighting could reduce the drift, and
+a sparse-only run of `edge` on a copy of the v3 workspace would measure that.
+
 Local files (untracked): `rows/` and `control/` with both PNG images and `report.json`.
