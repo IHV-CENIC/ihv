@@ -440,6 +440,14 @@ Five helpers own the trainer runtime:
 - `nerfstudio_output_helpers.sh` owns provenance, failure reports, checkpoint/output uploads,
   and guarded scratch cleanup.
 
+The guarded GPU worker loads its images from a native CPU cache. A CPU worker of the same
+runtime image writes that cache with `python3 -u /opt/splat/runtime/prepare_native_cache.py`.
+Run `/opt/splat/scripts/patch_torch_cpp_extension.py` first, as the GPU worker does. The stage
+reads the environment of the GPU worker: `SCENE_DIR`, `TRAIN_MODEL_RELATIVE`, `NS_METHOD`,
+`NS_TRAIN_ARGS`, and `TRAIN_HOST_MEMORY_BYTES`. `CACHE_THREADS` sets its decode threads. It
+writes `training-cache-v3` and the receipts `trainer-parser-ready.json` and
+`full-cache-ready.json` beside the model folder. It never replaces an earlier cache or receipt.
+
 The shared runtime owner validates output upload settings and constructs the S3 destination. It
 applies endpoint-aware AWS retries, propagates transfer failures, and records successful
 transfer timing.

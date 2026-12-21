@@ -1112,11 +1112,12 @@ done.
   Wait: the two quality tracks of December 15, a larger P lane-crossing i360 splat and more
   detail in the P drone splats.
 
-- [ ] Add a parameterized CPU stage that writes the native training cache with
-      `save_native_cache` and its `full-cache-ready.json` receipt. The GPU trainer refuses to
-      start without that receipt, and today only hand-run Jobs make it. Add tests and one
-      qualification run.
-      [Approvals](../tmp/tasks/dev/code-analysis-1220/README.md#our-approvals-of-december-20)
+<!-- working-on: Add a parameterized CPU stage that writes the native training cache with `save_native_cache` and its `full-cache-ready.json` receipt. -->
+
+- [/] Add a parameterized CPU stage that writes the native training cache with
+  `save_native_cache` and its `full-cache-ready.json` receipt. The GPU trainer refuses to start
+  without that receipt, and today only hand-run Jobs make it. Add tests and one qualification
+  run. [Approvals](../tmp/tasks/dev/code-analysis-1220/README.md#our-approvals-of-december-20)
 - [ ] Wire `incremental_mapping_budget` into the COLMAP mapping phase. Today the runner has no
       native cooperative stop, and a Pod that reaches its deadline loses the snapshots in its
       `emptyDir`. The Dagster mapping deadline comes from the budget and keeps its 8-hour

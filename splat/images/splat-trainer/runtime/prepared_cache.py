@@ -1,6 +1,7 @@
 """Reuse native Nerfstudio decoded/undistorted caches across CPU and GPU allocations."""
 
 import gc
+import hashlib
 import json
 from pathlib import Path
 import time
@@ -8,6 +9,29 @@ import time
 import torch  # type: ignore[import-not-found]
 
 from common.io.file_hashes import sha256_file
+
+
+def source_inventory_sha256(manifest):
+    """Return the SHA-256 of the manifest's source images and their recorded hashes."""
+    inventory = [{"image": f["image"], "sha256": f["sha256"]} for f in manifest["frames"]]
+    text = json.dumps(inventory, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def cache_binding(scene, model):
+    """Return the binding that ties a saved cache to its scene inputs and COLMAP model.
+
+    The CPU cache stage saves this value in the cache's ``ready.json``. The GPU entrypoint
+    computes it again and loads the cache only when the two values are equal.
+    """
+    scene = Path(scene)
+    manifest = json.loads((scene / "manifest.json").read_text())
+    return {
+        "verified_source_inventory_sha256": source_inventory_sha256(manifest),
+        "manifest_sha256": sha256_file(scene / "manifest.json"),
+        "evaluation_sha256": sha256_file(scene / "expected-images.json"),
+        "model": {p.name: sha256_file(p) for p in sorted(Path(model).glob("*.bin"))},
+    }
 
 
 def save_native_cache(manager, destination, binding):
