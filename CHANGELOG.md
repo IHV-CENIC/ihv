@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The splat-trainer runtime writes the native training cache in a CPU stage,
+  `runtime/prepare_native_cache.py`. Its qualification on a copy of the coverage18 scene of
+  December 17 took 41 s. It gave the same binding, image shards, `cache_bytes` and receipts as
+  the hand-run cache of December 17, and the GPU receipt checks passed. The saved camera poses
+  differ by at most 2.4e-7, from float32 rounding in the older image. The configuration and the
+  intrinsics are the same. [Qualification](tmp/tasks/splat/native-cache-stage-1221/README.md)
 - The sorted media set relation report and the GIS reference KML reader count with
   `common.values.summary_values.sorted_string_counts`, by our approved duplicate merge. Their
   local counters `_counts` and `_geometry_counts` are gone, and the counts do not change.
