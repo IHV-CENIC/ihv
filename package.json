@@ -14,6 +14,7 @@
     "map:build": "npm --prefix map/frontend run build",
     "map:dev": "npm --prefix map/frontend run dev --",
     "map:preview": "npm --prefix map/frontend run preview --",
+    "map:test": "npm --prefix map/frontend run test",
     "map:typecheck": "npm --prefix map/frontend run typecheck"
   },
   "overrides": {

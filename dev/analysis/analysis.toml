@@ -13,9 +13,10 @@ dir = "tmp/analysis"
 languages = ["python", "typescript"]
 
 # A file is a test file when a folder in its path has one of these names, or when its name
-# matches test_files. Pytest collects the files that match test_files.
+# matches test_files. Pytest collects the Python files that match test_files. Vitest collects
+# the TypeScript files that match them under map/frontend/test.
 test_dirs = ["tests"]
-test_files = ["test_*.py", "*_test.py", "conftest.py"]
+test_files = ["test_*.py", "*_test.py", "conftest.py", "*.test.ts", "*.test.tsx"]
 
 # Tracked files other than Python whose module names, Python paths, `module:name` targets,
 # and `from X import Y` lines start code. Documents only describe code, so they are left out.

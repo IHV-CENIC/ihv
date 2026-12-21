@@ -8,6 +8,7 @@
 !map/frontend/**
 map/frontend/.DS_Store
 map/frontend/dist
+map/frontend/.vitest
 map/frontend/node_modules
 
 !ingestion/

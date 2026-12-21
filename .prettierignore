@@ -54,6 +54,7 @@ sensors/thingsboard-credentials.secret.yaml
 splat/scripts/site_env.sh
 node_modules/
 map/frontend/dist/
+map/frontend/.vitest/
 npm-debug.log*
 yarn.lock
 pnpm-lock.yaml

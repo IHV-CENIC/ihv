@@ -224,6 +224,7 @@ make install-git-hooks
 make test
 make map-typecheck
 make map-build
+make map-test
 ```
 
 `make all` runs formatting, all lint checks, the frontend typecheck/build, and every Python,

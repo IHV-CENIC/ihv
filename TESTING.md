@@ -14,9 +14,10 @@ after the push, so run the local gate first.
 | `make lint`         | The node exclusion registry check, the lint scope check, the Kubernetes request/limit ratio check of each maintained manifest, Prettier, actionlint, Ruff format and Ruff check, markdownlint, `node --check`, hadolint, PSScriptAnalyzer, xmllint, the property-list, INI, and Nginx checks, ShellCheck, `git diff --check`, and the Mypy type gate |
 | `make build`        | The map frontend typecheck (`tsc`) and the Vite build                                                                                                                                                                                                                                                                                                |
 | `make test`         | `make test-main`, `make test-dagster`, and `make test-titiler`, in that order                                                                                                                                                                                                                                                                        |
-| `make test-main`    | The shell tests, and the main pytest suite with the Node tests                                                                                                                                                                                                                                                                                       |
+| `make test-main`    | The shell tests, and the main pytest suite with the Node and Vitest tests                                                                                                                                                                                                                                                                            |
 | `make test-dagster` | The Dagster tests in `map/.venv`                                                                                                                                                                                                                                                                                                                     |
 | `make test-titiler` | The TiTiler reader cases in the pinned TiTiler image, with Docker                                                                                                                                                                                                                                                                                    |
+| `make map-test`     | The map frontend Vitest suite, which `make test-main` also runs                                                                                                                                                                                                                                                                                      |
 | `make all`          | `make format`, `make lint`, `make build`, and `make test`, in that order                                                                                                                                                                                                                                                                             |
 | `make lint-repos`   | The lint scope check of IHV, `mcp`, and `coder`                                                                                                                                                                                                                                                                                                      |
 
@@ -30,7 +31,7 @@ after the push, so run the local gate first.
    collection, or more than one area.
 4. Run `make test-dagster` when a change reaches `ingestion/dagster/`.
 5. Run `make test-titiler` when a change reaches `map/tiler/` or the TiTiler image.
-6. Run `make build` when a change reaches `map/frontend/`.
+6. Run `make build` and `make map-test` when a change reaches `map/frontend/`.
 
 Commit before the final checks. The contract tests read the files that Git tracks, so they skip
 a new file until it is staged or committed.
@@ -92,6 +93,12 @@ pipeline that we start from the Run pipeline form.
   it fails when a test skips. `tests/dev/test_node_tests.py` runs every other tracked
   `*.test.js`, `*.test.mjs`, or `*.test.cjs` file with `node --test`. A new Node test file
   joins the gate when Git tracks it.
+- **Vitest**: `tests/map/frontend/test_vitest_suite.py` runs `npm test` in `map/frontend`.
+  Vitest runs each `map/frontend/test/**/*.test.ts` and `*.test.tsx` file. It resolves imports
+  with `vite.config.ts`, so a test can import any frontend module through `@/`. The gate fails
+  when a test fails or skips, when no test runs, or when a test file does not run. `tsc` checks
+  the test files too. Test paths mirror `src`: the tests of `src/catalog/mapCatalogRecords.ts`
+  are in `test/catalog/mapCatalogRecords.test.ts`.
 - **Shell**: `make test-main` runs every tracked `tests/**/test_*.sh` file with `bash`. A
   failure in any script fails the target. The scripts in `splat/scripts/test/` submit GPU Jobs
   to the cluster. They are live checks, not part of `make test`. ShellCheck reads them.
@@ -149,5 +156,9 @@ shorten the job.
   commit repairs it.
 - The NRP `test` job took 7 to 23 of its 30 minutes in six passing pipelines on December 20.
   The time changes with the runner node. A slower node or a larger suite can reach the limit.
+- Most of `map/frontend/src` has only source-text checks in `tests/map/frontend`, and no React
+  component has a test. 17 Node runs in 12 Python files load only modules whose imports end in
+  `.ts`. The [frontend unit test record](tmp/tasks/map/frontend-unit-tests-1221/README.md) has
+  the plan that moves them to Vitest.
 - The `ci-check` image holds the requirements of the commit that built it. A newer requirement
   installs at the start of each job until we publish the image again.

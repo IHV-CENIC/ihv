@@ -11,6 +11,11 @@ root keeps only this guide, package metadata and `conftest.py`. Dagster cases ru
 `ingestion/dagster/` in the separate Map dependency environment. The Makefile retains that
 split for both collection and execution.
 
+The map frontend keeps its Vitest tests outside this folder, in the repository's
+`map/frontend/test`, where their paths mirror `map/frontend/src`. In this folder,
+`map/frontend/test_vitest_suite.py` runs them through `npm test`, so `make test` includes them.
+`make map-test` runs them alone.
+
 `support/http_server_support.py` owns the local test-server lifecycle. Each test builds its own
 handler and server, and `serving(server)` runs it on a daemon thread. When the block ends, even
 when the block raises, `serving` stops the server, closes its socket, and joins the thread.
@@ -984,6 +989,9 @@ make test-dagster
 
 # TiTiler reader cases in the pinned TiTiler image, with Docker
 make test-titiler
+
+# Map frontend Vitest suite
+make map-test
 ```
 
 For optional coverage, use the configured repository `.venv` and install `pytest-cov` in that

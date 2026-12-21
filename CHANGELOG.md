@@ -2,6 +2,15 @@
 
 ## 2026-12-21
 
+- The map frontend has a Vitest suite in `map/frontend/test`. Vitest resolves imports with
+  `vite.config.ts`, so a test can load any frontend module.
+  `tests/map/frontend/test_vitest_suite.py` runs `npm test`, so `make test` and the CI `test`
+  job run the suite, and `make map-test` runs it alone. The gate fails when a test fails or
+  skips, when no test runs, or when a test file does not run. 45 unit tests of
+  `buildMapDatasets` and `decodeUiState` replace the comparison scripts
+  `verify_catalog_restore.cjs` and `verify_ui_records.cjs`. The analysis reads `*.test.ts` and
+  `*.test.tsx` files as tests. See the
+  [record](tmp/tasks/map/frontend-unit-tests-1221/README.md).
 - Added the ODM layer image `ihv-odm` on ODM 3.6.2 (`ingestion/odm/image/`,
   `ingestion/deploy/odm/k8s/Dockerfile.odm-layer`). Its build drops the double-counted DJI
   gimbal roll in `photo.py`, adds the lines of `IHV_OPENSFM_CONFIG` to the OpenSfM config, and

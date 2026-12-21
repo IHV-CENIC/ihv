@@ -37,6 +37,20 @@ done.
 
 ### Priority
 
+<!-- working-on: Add unit tests to the map frontend that can load any module -->
+
+- [/] Add unit tests to the map frontend that can load any module. Today 17 Node runs sit as
+  JavaScript strings in 12 Python files, and they load only modules whose imports end in `.ts`.
+  Most modules and every React component have only source-text checks.
+  [Record](tmp/tasks/map/frontend-unit-tests-1221/README.md)
+  - [x] Add Vitest to `map/frontend`, with a pytest gate that runs `npm test`, so `make test`
+        and CI run it. Turn `verify_catalog_restore.cjs` and `verify_ui_records.cjs` into unit
+        tests of `buildMapDatasets` and `decodeUiState`.
+  - [ ] Move the 17 Node runs out of the 12 Python files in `tests/map/frontend` into Vitest.
+  - [ ] Add jsdom and Testing Library. Turn `verify_dataset_updates.cjs` and
+        `verify_account_copy.cjs` into component tests of `DatasetSelectionList` and the
+        account card.
+
 - [WAIT] Bring the 25 live consumers that lack the `service-01.nrp.mghpcc.org` exclusion in
   line with the registry, so the weekly node review passes and `IHVCronJobRunFailed` clears. On
   December 21 the review's drift step failed, because its pinned `ihv-operations` build could

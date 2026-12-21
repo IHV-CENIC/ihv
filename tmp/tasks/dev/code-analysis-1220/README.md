@@ -1348,3 +1348,7 @@ values, invalid values, and the empty key. With two selection states, that gives
 The first run of the fixture did not catch the empty-key mutation. The `constructor` and no-ID
 features did not support VARI, so their saved values never applied. Orthomosaic file names
 fixed that.
+
+Later on December 21, unit tests in `map/frontend/test/catalog/mapCatalogRecords.test.ts`
+replaced `verify_catalog_restore.cjs`, and we removed the script. See the
+[frontend unit test record](../../map/frontend-unit-tests-1221/README.md).

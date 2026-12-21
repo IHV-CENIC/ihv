@@ -86,6 +86,7 @@
     "splat/scripts/site_env.sh/**",
     "**/node_modules/**",
     "map/frontend/dist/**",
+    "map/frontend/.vitest/**",
     "**/npm-debug.log*",
     "**/npm-debug.log*/**",
     "**/yarn.lock",

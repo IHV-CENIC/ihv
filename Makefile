@@ -37,7 +37,7 @@ THINGSBOARD_BACKUP_DIR ?=
 KAFKA_TOPIC_DURABILITY_ARGS ?=
 .DEFAULT_GOAL := help
 
-.PHONY: help all format lint lint-repos mypy build test test-main test-dagster test-titiler map-typecheck map-build s3-mount s3-unmount \
+.PHONY: help all format lint lint-repos mypy build test test-main test-dagster test-titiler map-typecheck map-build map-test s3-mount s3-unmount \
 	coder-deploy coder-deploy-wildcard coder-stop coder-status \
 	coder-verify k8s-resource-ratio k8s-resource-ratio-advisory install-git-hooks \
 	thingsboard-upgrade-backup thingsboard-native-stage thingsboard-native-validate \
@@ -61,6 +61,7 @@ help:
 		"  test-titiler  Run the TiTiler reader cases in the pinned TiTiler image with Docker." \
 		"  map-typecheck  Type-check the map frontend." \
 		"  map-build   Build the map frontend." \
+		"  map-test    Run the map frontend Vitest suite." \
 		"  cluster-nodes-sync  Regenerate workload node exclusions from the registry." \
 		"  cluster-nodes-review  Report overdue node reviews (fails when due)." \
 		"  cluster-nodes-deploy  Deploy the weekly node review CronJob." \
@@ -173,6 +174,9 @@ map-typecheck:
 
 map-build:
 	npm run map:build
+
+map-test:
+	npm run map:test
 
 
 s3-mount:

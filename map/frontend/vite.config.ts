@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath, URL } from "node:url";
@@ -108,6 +109,9 @@ export default defineConfig(({ command }) => ({
     ],
   },
   root: fileURLToPath(new URL(".", import.meta.url)),
+  test: {
+    include: ["test/**/*.test.{ts,tsx}"],
+  },
   server: {
     proxy: {
       "/stac": {
