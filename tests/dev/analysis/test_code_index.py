@@ -257,6 +257,31 @@ def test_the_imports_of_a_dependent_repository_reach_our_code(
     assert orphans["pkg.helpers"]["category"] == "test-only"
 
 
+def test_a_linked_worktree_finds_a_dependent_beside_the_main_checkout(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
+    """Resolve a dependent from the main checkout, so a worktree elsewhere indexes the same."""
+
+    main = git_repository(
+        tmp_path / "ihv",
+        {"pkg/__init__.py": "", "pkg/impl.py": "def used_elsewhere():\n    return 2\n"},
+    )
+    git_repository(tmp_path / "other", {"src/app.py": "from pkg.impl import used_elsewhere\n"})
+    worktree = tmp_path / "scratch" / "ihv-worktree"
+    identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+    for command in (
+        [*identity, "commit", "-qm", "files"],
+        ["worktree", "add", "--detach", str(worktree)],
+    ):
+        subprocess.run(["git", "-C", str(main), *command], check=True, capture_output=True)
+    config = replace(load_config(), dependents=("../other",), languages=("python",))
+
+    index = build_index(worktree, config)
+
+    assert index.failures == []
+    assert ("text:../other/src/app.py", "pkg.impl:used_elsewhere", "text") in _edges(index)
+
+
 def test_a_missing_dependent_repository_is_a_failure(analysis_repo: Path) -> None:
     """Name a configured repository that is not there, so the run does not hide it."""
 

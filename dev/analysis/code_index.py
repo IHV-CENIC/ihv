@@ -33,6 +33,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 from typing import Any
 
@@ -264,19 +265,40 @@ def _text_references(
     return references
 
 
+def _main_checkout(root: Path) -> Path:
+    """Return the root of the main checkout, whose Git folder each linked worktree shares.
+
+    Raises:
+        subprocess.CalledProcessError: If ``git`` fails, such as outside a repository.
+    """
+
+    common = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return Path(common).parent
+
+
 def _dependent_references(
     root: Path, config: AnalysisConfig, table: SymbolTable, failures: list[dict[str, str]]
 ) -> list[dict[str, Any]]:
     """Resolve the imports of the tracked Python files of each dependent repository.
 
-    Each file is the caller ``text:<dependent>/<path>``, so the orphan report starts from it
-    as from one of our text files. Its tests are test callers. A path without a Git
-    repository and a file that does not parse are failures.
+    Each path is relative to the main checkout, so a linked worktree in another folder finds
+    the same repository. Each file is the caller ``text:<dependent>/<path>``, so the orphan
+    report starts from it as from one of our text files. Its tests are test callers. A path
+    without a Git repository and a file that does not parse are failures.
+
+    Raises:
+        subprocess.CalledProcessError: If ``git`` cannot name the main checkout.
     """
 
     references: list[dict[str, Any]] = []
+    main = _main_checkout(root) if config.dependents else root
     for dependent in config.dependents:
-        folder = root / dependent
+        folder = main / dependent
         if not (folder / ".git").exists():
             failures.append(
                 {"file": dependent, "error": "the dependent repository is missing"}

@@ -1038,3 +1038,20 @@ Limits:
 - The index does not record class methods, so a method that nothing calls is not an orphan.
 - The duplicate report reads Python only.
 - The index does not read shell scripts. The TODO keeps that as its own item.
+
+## Dependents from the main checkout
+
+December 21, 2026. The index read `dependents = ["../mcp"]` from the current checkout. Our
+shared-tree rule tells us to commit from a scratch worktree, and such a worktree has no
+`../mcp` beside it, so the index stopped with "the dependent repository is missing".
+
+`_dependent_references` now resolves each path from the main checkout.
+`git rev-parse --git-common-dir` names the Git folder that each linked worktree shares, and the
+main checkout is its parent. The caller names stay `text:../mcp/<path>`, so references and
+decisions do not change. A missing dependent is still a failure.
+
+The new test makes a main checkout, a dependent beside it, and a linked worktree in another
+folder. It failed first with the missing-repository error. After the fix, `tests/dev/analysis`
+passed 105. In our scratch worktree, the plain `python3 -m dev.analysis.code_index` wrote
+19,495 symbols and 106,232 references with no failure. An index with an absolute `dependents`
+path gave the same symbols and references, apart from the spelling of the mcp path.

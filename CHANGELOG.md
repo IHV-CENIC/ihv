@@ -2,6 +2,10 @@
 
 ## 2026-12-21
 
+- The code index reads each `dependents` path from the main checkout. Before, `../mcp` stopped
+  the index in each scratch worktree, where our shared-tree rule tells us to commit. In the
+  main checkout the index is the same as before.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md#dependents-from-the-main-checkout)
 - We keep the 4 TypeScript orphans that the new index found: `ButtonGroupText`,
   `ButtonGroupSeparator`, `CardFooter`, and `Separator`. They are unused parts of the shadcn UI
   kit, and the kit files match upstream. The decisions summary shows 0 pending orphans.

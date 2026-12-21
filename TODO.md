@@ -158,6 +158,9 @@ done.
         dead.
   - [x] Add a `languages` setting, then index the TypeScript of `map/frontend/`.
         [TypeScript index](tmp/tasks/dev/code-analysis-1220/README.md#typescript-index)
+  - [x] Read each `dependents` path from the main checkout, so `../mcp` resolves in a linked
+        worktree in another folder.
+        [Record](tmp/tasks/dev/code-analysis-1220/README.md#dependents-from-the-main-checkout)
   - [ ] Index our shell scripts: their functions, and the scripts and functions that they call.
   - [x] Close the index gaps of the December 20 review: resolve a decorator name through its
         import, such as `@fixture`, and accept a folder match in a text file only for a name

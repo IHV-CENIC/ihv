@@ -172,9 +172,10 @@ name resolves, so the file name `dagster.yaml` does not name the package `ingest
 text file names modules and symbols, so a name in it never becomes a `?.name` callee.
 
 The `dependents` setting names the other repositories that import our code, such as `../mcp`.
-The index reads the imports of their tracked Python files. Each file is a caller
-`text:<repository>/<path>`, so the orphan report starts from it as from one of our text files.
-A configured path without a Git repository is a failure of the index.
+Each path is relative to the main checkout, so a linked worktree in another folder reads the
+same repository. The index reads the imports of their tracked Python files. Each file is a
+caller `text:<repository>/<path>`, so the orphan report starts from it as from one of our text
+files. A configured path without a Git repository is a failure of the index.
 
 The `languages` setting selects the languages that the index reads. Without it, the index reads
 Python only. With `typescript`, `dev/analysis/typescript_symbols.py` reads the tracked `.ts`
