@@ -1,10 +1,12 @@
-"""Check the rotation prior bundle on a synthetic nadir block inside the ODM layer image.
+"""Check the edits of the ODM layer image inside that image.
 
-The image build runs this script after patch_odm.py. It stops the build when the installed
-OpenSfM does not call the prior, when the prior does not hold a heading, or when the Python
-mirror of the native bundle no longer matches the native C++ bundle.
+The image build runs this script after patch_odm.py, from /code so that opendm imports. It
+stops the build when the OPK of ODM does not give the yaw back as the OpenSfM heading at any
+longitude, when the installed OpenSfM does not call the rotation prior, when the prior does
+not hold a heading on a synthetic nadir block, or when the Python mirror of the native bundle
+no longer matches the native C++ bundle.
 
-Usage: python3 rotation_prior_selftest.py
+Usage: cd /code && python3 layer_selftest.py
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ import numpy as np
 from opensfm import config as opensfm_config
 from opensfm import geometry, pygeometry, pymap, pysfm, reconstruction, types
 from opensfm import ihv_rotation_prior as prior
+from opendm.photo import ODM_Photo
 
 CAMERA = "synthetic-nadir"
 LONELY = "shot-without-points"
@@ -29,6 +32,16 @@ def nadir(heading: float) -> np.ndarray:
     y = -np.array([math.sin(h), math.cos(h), 0.0])
     z = np.array([0.0, 0.0, -1.0])
     return np.stack([np.cross(y, z), y, z])
+
+
+def opk_heading(longitude: float, yaw: float) -> float:
+    """Return the OpenSfM image-top heading of the OPK that ODM computes for a nadir shot."""
+    photo = object.__new__(ODM_Photo)
+    photo.latitude, photo.longitude, photo.altitude = 38.46, longitude, 27.0
+    photo.yaw, photo.pitch, photo.roll = yaw, 0.0, 0.0
+    photo.compute_opk()
+    angles = np.radians([photo.omega, photo.phi, photo.kappa])
+    return prior.image_top_heading(geometry.rotation_from_opk(*angles))
 
 
 def opk_degrees(rotation: np.ndarray) -> np.ndarray:
@@ -132,6 +145,14 @@ def check(name: str, ok: bool, detail: str) -> bool:
 def main() -> int:
     """Run each check and return 1 when any check fails."""
     results = []
+    opk_gap = max(
+        abs((opk_heading(longitude, yaw) - yaw + 180.0) % 360.0 - 180.0)
+        for longitude in (-122.89, -90.0, 10.0, 150.0)
+        for yaw in (12.4, 200.0)
+    )
+    results.append(
+        check("opk frame", opk_gap < 0.01, f"largest OPK heading gap {opk_gap:.4f} degrees")
+    )
     wrapped = reconstruction.bundle
     results.append(
         check(

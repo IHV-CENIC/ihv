@@ -638,18 +638,21 @@ done.
         capture.
         [Mesh size trial result](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#mesh-size-trial-result-shot-support-limits-the-match)
   - [/] Rerun the v3 bundle adjustment with a heading prior from the DJI gimbal tags, then
-    rerun ODM from the dense step in an isolated trial. ODM 3.6.2 OpenSfM adds no rotation
-    prior to bundle adjustment, and its pan and roll priors give 0 for a nadir shot. Our layer
-    image `ihv-odm` adds a rotation prior through a fixed anchor
-    ([image notes](../ingestion/odm/image/README.md)). A flat-plane projection with the tag
-    headings and the v3 camera centres gives near north–south rows. Next: publish `ihv-odm`,
-    then run the trial with `ihv_rotation_prior_sd_degrees`. Gates: the reconstructed heading
-    within 3° of the tag heading in 95% of shots, then straight rows in the flat-plane check
-    and the orthophoto. [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
+    rerun ODM from the dense step in an isolated trial. The v3 start headings were 32.8° off,
+    because ODM `compute_opk` builds north in ECEF, and bundle adjustment corrected only some
+    shots. ODM 3.6.2 OpenSfM also adds no rotation prior, and its pan and roll priors give 0
+    for a nadir shot. Our layer image `ihv-odm` takes the heading from the gimbal yaw, fixes
+    the OPK frame, and adds a rotation prior through a fixed anchor
+    ([image notes](../ingestion/odm/image/README.md)). Next: publish the corrected `ihv-odm`,
+    then run two sparse trials on copies of v3: corrected start poses alone, and with
+    `ihv_rotation_prior_sd_degrees: 2`. Gates: the reconstructed heading within 3° of the tag
+    heading in 95% of shots, then straight rows in the flat-plane check and the orthophoto.
+    [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
     [layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md)
   - [ ] Measure the heading drift of the ODM `edge` build (master, OpenSfM v1 with outlier
-        reweighting) with a sparse-only run on a copy of the v3 workspace. The result decides
-        whether ODM 3.7 with a roll fix alone could replace the rotation prior.
+        reweighting) with a sparse-only run on a copy of the v3 workspace, with our `photo.py`
+        edits. Master keeps the ECEF north of `compute_opk`. The result decides whether ODM 3.7
+        with those edits alone could replace the rotation prior.
         [Newer ODM](../tmp/tasks/map/aug7-heading-check-1221/README.md#newer-odm)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.

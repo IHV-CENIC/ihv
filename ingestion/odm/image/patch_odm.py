@@ -2,14 +2,18 @@
 
 Each edit inserts text after one anchor line, or at the end of a file. An anchor that is
 missing or that occurs more than once stops the build, because the source then differs from
-the ODM 3.6.2 that we checked. An edit that is already present also stops it.
+the ODM 3.6.2 that we checked. An edit whose text is already present also stops it.
 
 The edits:
 
-- ``opendm/photo.py``: ODM takes the DJI ``FlightYawDegree`` as the heading and then applies
-  ``GimbalRollDegree``. On a return leg DJI writes the nadir gimbal as roll 180, but the
-  flight yaw already holds that turn, so ODM turned the camera upside down. The edit drops
-  a roll near 180 on a nadir DJI shot.
+- ``opendm/photo.py``, DJI heading: ODM takes the heading from ``FlightYawDegree``, the
+  aircraft body, and then applies ``GimbalRollDegree``. The edit takes the camera heading from
+  ``GimbalYawDegree``. DJI writes a nadir return-leg gimbal as roll 180, which equals the
+  heading turned by 180 with roll 0 once ODM moves pitch to 0. Without a gimbal yaw, the
+  flight yaw already holds that turn, so only the roll goes.
+- ``opendm/photo.py``, OPK frame: ``compute_opk`` builds its north vector in ECEF, but
+  OpenSfM reads OPK in its local east-north-up frame. That turned each heading by
+  -(longitude + 90) degrees, 32.9 degrees at B North. The edit uses local north.
 - ``opendm/osfm.py``: each nonblank line of ``IHV_OPENSFM_CONFIG`` goes last in the
   OpenSfM ``config.yaml``, so a Job sets OpenSfM options that ODM has no flag for.
 - ``opensfm/reconstruction.py``: ``bundle`` becomes the wrapper of ``ihv_rotation_prior``,
@@ -25,6 +29,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 MARKER = "IHV layer image"
+_PHOTO = "code/opendm/photo.py"
+_DJI = " " * 28
+_OPK = " " * 12
 
 
 @dataclass(frozen=True)
@@ -38,12 +45,24 @@ class Edit:
 
 EDITS = (
     Edit(
-        "code/opendm/photo.py",
-        "                            self.pitch = 90 + self.pitch\n",
-        f"                            # {MARKER}: drop the double-counted DJI roll.\n"
-        "                            if self.roll is not None and abs(self.roll) > 90 "
-        "and abs(self.pitch) < 10:\n"
-        "                                self.roll -= 180 if self.roll > 0 else -180\n",
+        _PHOTO,
+        f"{_DJI}self.pitch = 90 + self.pitch\n",
+        f"{_DJI}# {MARKER}: the gimbal yaw is the camera heading. A nadir roll near 180\n"
+        f"{_DJI}# is the heading turned by 180 with roll 0 once pitch is 0.\n"
+        f"{_DJI}gimbal_yaw = self.get_xmp_tag(xtags, ['@drone-dji:GimbalYawDegree'])\n"
+        f"{_DJI}flipped = self.roll is not None and abs(self.roll) > 90 "
+        "and abs(self.pitch) < 10\n"
+        f"{_DJI}if gimbal_yaw is not None:\n"
+        f"{_DJI}    self.yaw = float(gimbal_yaw) + (180 if flipped else 0)\n"
+        f"{_DJI}if flipped:\n"
+        f"{_DJI}    self.roll -= 180 if self.roll > 0 else -180\n",
+    ),
+    Edit(
+        _PHOTO,
+        f"{_OPK}xnp /= m\n",
+        f"{_OPK}# {MARKER}: OpenSfM reads OPK in local east-north-up, where north is +Y.\n"
+        f"{_OPK}# The ECEF vector above turned each heading by -(longitude + 90) degrees.\n"
+        f"{_OPK}xnp = np.array([0.0, 1.0, 0.0])\n",
     ),
     Edit(
         "code/opendm/osfm.py",
@@ -65,8 +84,8 @@ EDITS = (
 
 def apply(source: str, edit: Edit) -> str:
     """Return the source with the edit in place, or raise when it is not as expected."""
-    if MARKER in source:
-        raise ValueError(f"{edit.path} already holds an IHV edit")
+    if edit.text.strip() in source:
+        raise ValueError(f"{edit.path} already holds this IHV edit")
     if edit.anchor is None:
         return source + edit.text
     lines = source.splitlines(keepends=True)
@@ -78,11 +97,11 @@ def apply(source: str, edit: Edit) -> str:
 
 
 def main(root: Path) -> int:
-    """Apply every edit under root and print one line for each file."""
+    """Apply every edit under root in order and print one line for each."""
     for edit in EDITS:
         path = root / edit.path
         path.write_text(apply(path.read_text(encoding="utf-8"), edit), encoding="utf-8")
-        print(f"patched {path}")
+        print(f"patched {path} after {edit.anchor.strip() if edit.anchor else 'the end'}")
     return 0
 
 

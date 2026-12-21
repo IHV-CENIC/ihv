@@ -6,8 +6,8 @@
 FROM docker.io/opendronemap/odm:3.6.2@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7
 
 COPY ingestion/odm/image/ihv_rotation_prior.py /code/SuperBuild/install/bin/opensfm/opensfm/ihv_rotation_prior.py
-COPY ingestion/odm/image/patch_odm.py ingestion/odm/image/rotation_prior_selftest.py /tmp/ihv-odm/
+COPY ingestion/odm/image/patch_odm.py ingestion/odm/image/layer_selftest.py /tmp/ihv-odm/
 
 RUN python3 /tmp/ihv-odm/patch_odm.py / \
-    && python3 /tmp/ihv-odm/rotation_prior_selftest.py \
+    && cd /code && python3 /tmp/ihv-odm/layer_selftest.py \
     && rm -rf /tmp/ihv-odm

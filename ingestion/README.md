@@ -414,9 +414,9 @@ one tick. `area_names.py` holds the Big route names that `survey/` and `direct/`
 
 `odm/image/` holds the edits of our ODM layer image `ihv-odm`, which
 `deploy/odm/k8s/Dockerfile.odm-layer` builds on ODM 3.6.2. The
-[image notes](odm/image/README.md) describe the DJI roll fix, the OpenSfM config lines from the
-Job environment, and the camera rotation prior. No module imports this folder, and no
-production Job uses the image yet.
+[image notes](odm/image/README.md) describe the DJI heading and OPK frame fixes, the OpenSfM
+config lines from the Job environment, and the camera rotation prior. No module imports this
+folder, and no production Job uses the image yet.
 
 ### Configuration and orchestration
 

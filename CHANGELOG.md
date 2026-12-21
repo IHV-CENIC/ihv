@@ -2,6 +2,15 @@
 
 ## 2026-12-21
 
+- The August 7 B North triangulation started every camera 32.8° from its true heading. ODM
+  3.6.2 `compute_opk` builds its north vector in ECEF and uses it as local north, which turns
+  each OPK heading by −(longitude + 90°), 32.9° at our sites. Bundle adjustment corrected only
+  some shots, which left the v3 median drift of 20.8°. The `ihv-odm` layer image now builds
+  north in the local frame and takes the heading from `GimbalYawDegree` in place of
+  `FlightYawDegree`, which was within 3° of the camera heading in only 87.7% of shots. On the
+  308 v3 G images the corrected OPK equals the gimbal heading. Incremental SfM, the production
+  algorithm, does not use the OPK.
+  [Layer image record](tmp/tasks/map/odm-heading-layer-1221/README.md#the-start-headings-were-33-off)
 - The map frontend has a Vitest suite in `map/frontend/test`. Vitest resolves imports with
   `vite.config.ts`, so a test can load any frontend module.
   `tests/map/frontend/test_vitest_suite.py` runs `npm test`, so `make test` and the CI `test`

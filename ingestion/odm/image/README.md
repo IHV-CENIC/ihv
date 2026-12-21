@@ -1,18 +1,18 @@
 # ODM layer image
 
-`ihv-odm` is ODM 3.6.2 with three edits. The build of
+`ihv-odm` is ODM 3.6.2 with four edits. The build of
 [Dockerfile.odm-layer](../../deploy/odm/k8s/Dockerfile.odm-layer) applies them with
-[patch_odm.py](patch_odm.py) and then runs
-[rotation_prior_selftest.py](rotation_prior_selftest.py) in the new image. A changed base or a
-broken edit stops the build.
+[patch_odm.py](patch_odm.py) and then runs [layer_selftest.py](layer_selftest.py) in the new
+image. A changed base or a broken edit stops the build.
 
 ## Edits
 
-| File                        | Edit                                                                                                                                                                                                                                            |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `opendm/photo.py`           | Drops a gimbal roll near 180° on a nadir DJI shot. ODM takes the heading from `FlightYawDegree`, which already holds the return-leg turn, and then adds the roll of 180°. Without the edit, the start pose of a return-leg shot is upside down. |
-| `opendm/osfm.py`            | Adds each nonblank line of the `IHV_OPENSFM_CONFIG` environment variable at the end of the OpenSfM `config.yaml`. A later line wins, so a Job can set OpenSfM options that ODM has no flag for.                                                 |
-| `opensfm/reconstruction.py` | Wraps `bundle` with [ihv_rotation_prior.py](ihv_rotation_prior.py).                                                                                                                                                                             |
+| File                        | Edit                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `opendm/photo.py`           | Takes the heading of a DJI shot from `GimbalYawDegree`, the camera, in place of `FlightYawDegree`, the aircraft body. On August 7 the flight yaw was within 3° of the camera heading in only 87.7% of shots. DJI writes a nadir return-leg gimbal as roll 180°, which the edit turns into a heading 180° away with roll 0°. Without it, ODM turned the return-leg cameras upside down. |
+| `opendm/photo.py`           | Builds the north vector of `compute_opk` in the local east-north-up frame that OpenSfM reads. ODM built it in ECEF, which turned each OPK heading by −(longitude + 90°), 32.9° at B North.                                                                                                                                                                                             |
+| `opendm/osfm.py`            | Adds each nonblank line of the `IHV_OPENSFM_CONFIG` environment variable at the end of the OpenSfM `config.yaml`. A later line wins, so a Job can set OpenSfM options that ODM has no flag for.                                                                                                                                                                                        |
+| `opensfm/reconstruction.py` | Wraps `bundle` with [ihv_rotation_prior.py](ihv_rotation_prior.py).                                                                                                                                                                                                                                                                                                                    |
 
 ## Camera rotation prior
 
@@ -37,12 +37,17 @@ global bundle, which is every bundle of `--sfm-algorithm triangulation`. The loc
 incremental SfM keep no prior. The prior refuses ground control points, GPS bias compensation,
 and adjustable rig cameras, because OpenSfM 3.6.2 has no Python binding for their setup.
 
+The OPK frame fault matters only where OpenSfM uses the OPK: the start poses of triangulation
+and this prior. Incremental SfM, the production algorithm, uses neither.
+
 ## Checks
 
 - `tests/ingestion/odm/image/` runs each edit on small fixtures and checks the build context.
-- The build self-test runs a synthetic nadir block in the image. Each shot with image data must
-  match the native bundle. A shot with no image data must end on its prior heading. With no
-  config line, that shot must keep its start heading.
+- The build self-test runs `compute_opk` at four longitudes. Each OPK must give the yaw back as
+  the OpenSfM heading within 0.01°.
+- The build self-test also runs a synthetic nadir block in the image. Each shot with image data
+  must match the native bundle. A shot with no image data must end on its prior heading. With
+  no config line, that shot must keep its start heading.
 
 ## Build
 

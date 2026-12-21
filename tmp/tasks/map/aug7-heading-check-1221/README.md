@@ -24,6 +24,10 @@ For each of the 306 v3 shots we compared three headings of the image top
 | Prior − true         |  −0.1° | −1.5° to 1.0°           |        0 |
 | Reconstructed − true | +20.8° | +2.0° to +32.8°         |      159 |
 
+Correction, December 21: the prior row compares two tags, not the OPK that ODM wrote. That OPK
+was +32.8° from the true heading on every shot, because ODM `compute_opk` builds north in ECEF
+([layer image record](../odm-heading-layer-1221/README.md#the-start-headings-were-33-off)).
+
 The roll patch gives the right prior heading. But ODM 3.6.2 OpenSfM uses the OPK prior only to
 place the start poses for triangulation and to select pairs. Its bundle adjustment adds GPS
 position priors and no rotation prior. The Python bundle bindings have `add_absolute_pan`,

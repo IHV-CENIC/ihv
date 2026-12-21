@@ -51,11 +51,46 @@ opposite vectors, so the check now compares matrices. A second run found a 9e-5 
 shot with no points, because its prior is its only rotation term and any weight moves it. That
 shot is left out of the mirror check.
 
+## The start headings were 33° off
+
+Before the trial we ran [heading_gate.py](heading_gate.py) on the untouched v3 workspace in the
+read-only Pod `odm-heading-read-1221` ([YAML](read-pod.yaml), result `v3-gate.json`). It
+reproduced the v3 drift and found a second fault:
+
+| Difference           | Median | 10th to 90th percentile | Within 3° | Over 20° |
+| -------------------- | -----: | ----------------------- | --------: | -------: |
+| Reconstructed − true | +20.83 | +2.02 to +32.89         |     12.4% |      161 |
+| OPK prior − true     | +32.79 | +31.44 to +33.84        |        0% |      306 |
+
+The earlier "prior − true = −0.1°" of the heading check compared the flight yaw tag with the
+gimbal tag. The OPK that ODM wrote for OpenSfM was 32.8° off on every shot.
+
+For shot 1, ODM read yaw 12.4°, pitch 0.1°, and roll 0° correctly, but `compute_opk` gave kappa
+−45.29°. It builds its north vector `xnp` from two ECEF points and then uses it as local north.
+In ECEF, north at B North is (0.338, 0.522, 0.783), so every heading turns by −(longitude +
+90°). On the unfixed image, the OPK heading of yaw 12.4° came back with a gap of 32.89° at
+longitude −122.89°, 0.00° at −90°, and −100.00° at 10°, each equal to that formula.
+
+So the triangulation started every camera 33° off. Bundle adjustment pulled some shots back
+(10th percentile +2°) and left others at their start (90th percentile +32.9°). The rotation
+prior as first built read the same OPK, so it would have held the wrong heading.
+
+We also checked the heading source. The flight yaw was within 3° of the camera heading in only
+87.7% of shots (95th percentile of the gap 7.1°, maximum 11.0°), so a prior on it could not
+pass the gate. The edit now takes the heading from `GimbalYawDegree`, and turns it by 180° when
+a nadir roll is near 180°.
+
+With both edits, `ODM_Photo` on the 308 v3 G images gave an OPK heading equal to the gimbal
+heading for every image (gap 0.000°). The build self-test now runs `compute_opk` at four
+longitudes. The first image, `ihv-odm@sha256:acb8ce1b…` of commit 7a7b96c23, holds the earlier
+edit, and the next build replaces it.
+
 ## Next
 
-1. Publish `ihv-odm` through `REVIEW_IMAGE_FILTER=odm`.
-2. Run the sparse step on a copy of the v3 workspace with
-   `IHV_OPENSFM_CONFIG='ihv_rotation_prior_sd_degrees: 2'` and the v3 triangulation lines.
-   Gate: the reconstructed heading within 3° of the tag heading in 95% of shots.
-3. If the gate passes, run ODM from the dense step and check the rows in the flat-plane check
+1. Publish the corrected `ihv-odm`.
+2. Run two sparse trials on copies of the v3 workspace, without `images.json` and
+   `opensfm/exif` so that ODM parses the images again: corrected start poses alone, and with
+   `ihv_rotation_prior_sd_degrees: 2`. Gate: the reconstructed heading within 3° of the tag
+   heading in 95% of shots.
+3. If a trial passes, run ODM from the dense step and check the rows in the flat-plane check
    and the orthophoto.
