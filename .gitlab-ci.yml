@@ -115,6 +115,7 @@ publish-review-image:
           - colmap-runner-caspar
           - frontend
           - sorter
+          - odm
           - cvat-server
           - cvat-sam3
           - cvat-yolo26

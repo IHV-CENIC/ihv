@@ -2,6 +2,15 @@
 
 ## 2026-12-21
 
+- Added the ODM layer image `ihv-odm` on ODM 3.6.2 (`ingestion/odm/image/`,
+  `ingestion/deploy/odm/k8s/Dockerfile.odm-layer`). Its build drops the double-counted DJI
+  gimbal roll in `photo.py`, adds the lines of `IHV_OPENSFM_CONFIG` to the OpenSfM config, and
+  wraps the OpenSfM `bundle` with a camera rotation prior. The OpenSfM pan and roll priors give
+  0 for a nadir shot, so the prior ties each shot to its OPK rotation through a fixed anchor.
+  It applies only with `ihv_rotation_prior_sd_degrees` above 0. A build self-test in the image
+  checks that shots with image data match the native bundle and that a shot with no image data
+  ends on its prior heading. No production Job uses the image yet.
+  [Layer image record](tmp/tasks/map/odm-heading-layer-1221/README.md)
 - We merged `restoreVegetationIndices`, `restoreRgbRenderings`, and `restoreRasterViews` of
   `map/frontend/src/catalog/mapCatalogRecords.ts` into callbacks of one helper,
   `restoreByDatasetId`, after we approved the 2 `merge` decisions. The frontend has no unit

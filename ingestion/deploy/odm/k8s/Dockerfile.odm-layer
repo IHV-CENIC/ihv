@@ -1,0 +1,13 @@
+# ODM 3.6.2 with the IHV edits of ingestion/odm/image/: the DJI gimbal roll fix, OpenSfM
+# config lines from the Job environment, and a camera rotation prior in bundle adjustment.
+# The build applies the edits and then runs a synthetic bundle check in this image, so a
+# changed base or a broken edit stops the build.
+
+FROM docker.io/opendronemap/odm:3.6.2@sha256:a96f56dbc4f775e352fb2b3acc472bb59f456c0948a699eb1c433659dccfbdf7
+
+COPY ingestion/odm/image/ihv_rotation_prior.py /code/SuperBuild/install/bin/opensfm/opensfm/ihv_rotation_prior.py
+COPY ingestion/odm/image/patch_odm.py ingestion/odm/image/rotation_prior_selftest.py /tmp/ihv-odm/
+
+RUN python3 /tmp/ihv-odm/patch_odm.py / \
+    && python3 /tmp/ihv-odm/rotation_prior_selftest.py \
+    && rm -rf /tmp/ihv-odm

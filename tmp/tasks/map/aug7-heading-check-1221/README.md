@@ -30,6 +30,11 @@ position priors and no rotation prior. The Python bundle bindings have `add_abso
 `add_absolute_tilt`, and `add_absolute_roll`, but only the OpenSfM tests call them. With 71% of
 the tracks in 2 images and rows that repeat, nothing held the headings.
 
+Correction, December 21: the pan and roll priors cannot hold a nadir heading. Pan is the
+compass direction of the viewing axis, and both errors give 0 when that axis is vertical. The
+[layer image record](../odm-heading-layer-1221/README.md) uses a relative rotation from a fixed
+anchor instead.
+
 ## Flat-plane projection
 
 [planar_check.py](planar_check.py) ran in the read-only Pod `aug7-heading-check-1221` (UID
@@ -55,10 +60,10 @@ pairs.
   mesh pits, the dense-cloud gaps, and a capture limit, describe effects of the wrong poses.
   The matches that "fit one motion but not the model pose" may be right, and the model pose
   wrong.
-- The next trial reruns the v3 bundle adjustment with a heading prior from the tags, with
-  `add_absolute_pan`, tilt, and roll, and then reruns ODM from the dense step. Gates: the
-  reconstructed heading within 3° of the tag heading in 95% of shots, and straight rows in the
-  flat-plane check and the orthophoto.
+- The next trial reruns the v3 bundle adjustment with a heading prior from the tags, through
+  the anchored rotation prior of the `ihv-odm` layer image, and then reruns ODM from the dense
+  step. Gates: the reconstructed heading within 3° of the tag heading in 95% of shots, and
+  straight rows in the flat-plane check and the orthophoto.
 - The production port of the triangulation setting needs the same heading prior.
 - The July 24 Ca–Cc v2 trial also used triangulation. Its headings need the same check before
   we decide its crop and exception.

@@ -100,6 +100,11 @@ IMAGES["sorter"] = Image(
     "k8s/images/build_support_image_in_k8s.sh",
     (("DOCKERFILE", "ingestion/deploy/sorter/k8s/Dockerfile.sort-unsorted"),),
 )
+IMAGES["odm"] = Image(
+    "ihv-odm",
+    "k8s/images/build_support_image_in_k8s.sh",
+    (("DOCKERFILE", "ingestion/deploy/odm/k8s/Dockerfile.odm-layer"),),
+)
 IMAGES.update(
     {
         entry.review_key: Image(
