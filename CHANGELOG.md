@@ -2,6 +2,13 @@
 
 ## 2026-12-21
 
+- The June 22 Big 2 grouped trial with production ODM options passed the 99% valid-pixel gate:
+  99.999% of the Big 2 outline is valid, with 3.4 m² in 2 internal gaps. One component holds
+  764 of the 769 shots. 19 sparse points are extreme, but the geometry guard passed and they
+  did not reach the mesh. A band check of 762 shots found correct bands with one fixed offset
+  for each band camera, and NIR best on its own band in 98% of the northern shots. 21% of the
+  shots match the native G image poorly, mostly in the west. August 7 v4 started next.
+  [Trial record](tmp/tasks/map/big2-grouped-trial-1220/README.md#result)
 - The splat-trainer runtime writes the native training cache in a CPU stage,
   `runtime/prepare_native_cache.py`. Its qualification on a copy of the coverage18 scene of
   December 17 took 41 s. It gave the same binding, image shards, `cache_bytes` and receipts as

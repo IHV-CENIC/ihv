@@ -458,7 +458,10 @@ done.
     [Native qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
     Wait: the subtask below.
     - [WAIT] Resolve northern NIR support and row variation. Complete RGB and full-scene
-      checks. Wait: the June 22 Big 2 grouped trial below and the first admitted RGB Job.
+      checks. On December 21 the June 22 Big 2 band check found NIR best on its own band in 98%
+      of the northern shots, with one fixed offset for each band camera.
+      [Band check](../tmp/tasks/map/big2-grouped-trial-1220/README.md#band-check) Wait: the
+      first admitted RGB Job.
   - [SKIP] Obtain surveyed checkpoints. Measure horizontal and vertical residuals and approve
     an accuracy threshold before an absolute accuracy claim. Blocker: surveyed checkpoints need
     a survey at the site.
@@ -487,7 +490,7 @@ done.
   supply evidence. The trial `trial-july3-bnorth-rgb-full-1220` waits in the one-at-a-time
   queue behind the June 22 Big 2 trial. It keeps production options, because the DJI roll fault
   affects only triangulation, and incremental sweeps with corrected priors split as before.
-  Wait: the June 22 Big 2 trial, because full trials run one at a time.
+  Wait: the August 7 v4 trial, because full trials run one at a time.
   [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
 
 - [/] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
@@ -500,7 +503,12 @@ done.
   We approved the full grouped trial on December 20.
   [Decisions](../tmp/tasks/dev/decisions-1220/README.md) We created the trial
   `trial-big2-grouped-full-1220` with production options at 05:23 UTC on December 21, after
-  August 7 v3 ended. Next: the trial result and the 99% valid-pixel gate over Big 2.
+  August 7 v3 ended. It kept 764 of 769 shots in one component, and 99.999% of Big 2 is valid,
+  so it passes the 99% gate. 19 sparse points are extreme, but the geometry guard passed and
+  they did not reach the mesh. The band check found correct bands and good NIR support in the
+  north. 21% of shots match the native G image poorly, mostly in the west and south-central
+  rows. Next: a visual review of the orthophoto for row variation, and a match check of the 5
+  missing shots, which form one sequence.
   [Trial record](../tmp/tasks/map/big2-grouped-trial-1220/README.md)
 
 - [/] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
@@ -572,14 +580,14 @@ done.
         more than 20 m below the median height. The pits explain the bent rows and south-edge
         streaks, but not the smooth blurred patches.
         [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
-  - [WAIT] Run trial v4: v3 with `--feature-quality ultra` (`gen_trial.py aug7-v4`, server dry
-    run passed). A probe showed that a stricter point filter keeps 96% of the mesh pits. The
-    pits sit in dense-cloud gaps: only 247 of 306 images fed the fused cloud, and poor shots
-    have dense points in a median 27% of the cells near their center, good shots 99%.
+  - [/] Run trial v4: v3 with `--feature-quality ultra` (`gen_trial.py aug7-v4`, server dry run
+    passed). A probe showed that a stricter point filter keeps 96% of the mesh pits. The pits
+    sit in dense-cloud gaps: only 247 of 306 images fed the fused cloud, and poor shots have
+    dense points in a median 27% of the cells near their center, good shots 99%.
     Full-resolution features should lengthen the sparse tracks that OpenMVS needs to choose
     neighbor views. Gates: at least 290 fused depth maps, dense coverage of 0.9 or more in 95%
-    of shots, and a G peak NCC of 0.7 or more in 90% of shots, with the v3 gates. Wait: the Big
-    2 trial, because full trials run one at a time.
+    of shots, and a G peak NCC of 0.7 or more in 90% of shots, with the v3 gates. We created
+    `trial-aug7-bnorth-full-1220-v4` at 09:08 UTC on December 21, after the Big 2 trial ended.
     [Coverage probe](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#point-filter-and-dense-coverage)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
