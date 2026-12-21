@@ -698,3 +698,33 @@ follow-ups.
 | `make lint`, with Mypy                                   | passed, Mypy on 1331 files                             |
 | Old scan on the current tree                             | 22 groups, all kept by the new scan                    |
 | Live report after the review fixes                       | Same file                                              |
+
+### Review of the hash group
+
+Baseline: `327e4205b`. We reviewed the 7 members of `dup-25373038ecd1`, which was
+`dup-9095a906b2db` before `file_digest` joined it. We also recorded the 3 groups that hold only
+SAM3 trial scripts, by our decision of December 9 to keep those scripts.
+
+| Member                              | Decision | Evidence                                                                                                       |
+| ----------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- |
+| `common.io.file_hashes:sha256_file` | keep     | The shared owner. The splat-trainer runtime layer copies it, and 5 runtime modules import it                   |
+| `gsplat_extension:_file_sha256`     | keep     | `Dockerfile.runtime-base` runs this file alone in `/tmp/gsplat-check` during the base build, without `common/` |
+| `prepared_cache:sha`                | merge    | The runtime layer has `common/io/file_hashes.py`, and all callers pass a `Path`. Waits for our approval        |
+| `shared_media_records:file_digest`  | keep     | It opens through `open_regular`, which refuses a link or a file that is not regular                            |
+| `derive_sam3_i360_p_v2_dirt:sha256` | keep     | SAM3 trial script. Its Job loads it from a ConfigMap                                                           |
+| `refine_sam3_i360_canopy:sha256`    | keep     | SAM3 trial script of the July 24 refine ConfigMap                                                              |
+| `train_cvat_semantic_trial:sha256`  | keep     | `vision/TRIALS.md` keeps it as a trial asset with the exact archive, settings, and run identity                |
+
+The SAM3 groups are `dup-af9187f8e180` (`load_array` and `load_mask`), `dup-0457584bbb8e`
+(`masks_to_binary` and `union_masks`), and `dup-a52f61a177f7` (the `main` of the two SAM3
+verifiers). All 6 members are `keep`.
+
+The `merge` of `prepared_cache.sha` keeps the interface of `sha256_file`, so it needs no design
+review. When we apply it, the CPU cache stage of the approved `save_native_cache` wire decision
+must also carry `common/io/file_hashes.py`. The test
+`tests/splat/images/test_prepared_cache_timing.py` loads `prepared_cache.py` from its path, so
+it must find `common` on the import path.
+
+`decisions summary` now shows 89 duplicate members: 76 pending, 0 changed, and 1 that waits for
+our approval. A group with no pending member leaves the batches, so `review_batches` now writes
+9 duplicate batches.

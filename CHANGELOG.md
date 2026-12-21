@@ -2,6 +2,13 @@
 
 ## 2026-12-21
 
+- We reviewed the hash group of the duplicate report and the 3 groups of SAM3 trial scripts.
+  The decisions log keeps 12 members as `keep`, which include the 8 SAM3 trial members and the
+  trial script `train_cvat_semantic_trial.py`. The gsplat check must stay self-contained, and
+  the recovery digest keeps its guard against symlinks. We propose to replace
+  `prepared_cache.sha` with `common.io.file_hashes.sha256_file`, and that `merge` waits for our
+  approval. 76 members stay pending.
+  [Hash group](tmp/tasks/dev/code-analysis-1220/README.md#review-of-the-hash-group)
 - The cross-name scan of `dev.tools.python_maintainability` compares each pair two times. The
   second comparison replaces the names in each body with numbers in the order of first use. So
   the scan finds copies that differ only in their names. On the same tree it adds 10 groups and

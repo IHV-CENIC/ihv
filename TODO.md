@@ -80,9 +80,14 @@ done.
   - [x] Write review batches of the pending duplicate members. Each batch shows the whole group
         of each member, with the decisions of the other members.
         [Batches](tmp/tasks/dev/code-analysis-1220/README.md#duplicate-review-batches)
+  - [x] Review the hash group, and record the SAM3 trial scripts in every group as `keep`, by
+        our decision of December 9.
+        [Hash group](tmp/tasks/dev/code-analysis-1220/README.md#review-of-the-hash-group)
+  - [WAIT] Replace `prepared_cache.sha` of the splat-trainer runtime with
+    `common.io.file_hashes.sha256_file`. Wait: our approval of the proposed `merge`.
+  - [ ] Review the 76 pending duplicate members in `tmp/analysis/review/duplicates-*.md`.
   - [ ] Propose shared-module candidates from the duplicate groups and the reference graph.
-        Give each group a theme, an interface, its callers, and the deletion test. Record the
-        SAM3 trial scripts of `vision/TRIALS.md` as `keep`, by our decision of December 9.
+        Give each group a theme, an interface, its callers, and the deletion test.
   - [x] Find near copies that differ only in their names. The cross-name scan also compares the
         bodies with their names numbered.
         [Near copies](tmp/tasks/dev/code-analysis-1220/README.md#near-copies-with-other-names)
