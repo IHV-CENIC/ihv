@@ -50,22 +50,22 @@ done.
   restarts.
   [Record](tmp/tasks/dev/alert-audit-1219/README.md#node-review-drift-step-on-december-21)
 
-- [WAIT] Stop the stderr race of the failure wrapper. In
-  `k8s/failure_logging/wrap_k8s_job_with_logging.sh`, the stderr `tee` ran in a process
-  substitution, and the wrapper never waited for it. So the temp file could stay, and the alert
-  could read `--details-file` before `tee` wrote all of stderr. Push pipeline 99204 on December
-  21 failed on `test_wrap_k8s_job_with_logging_ignores_removed_aliases[job-name]` for this
-  reason. [Record](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md)
+- [x] Stop the stderr race of the failure wrapper. In
+      `k8s/failure_logging/wrap_k8s_job_with_logging.sh`, the stderr `tee` ran in a process
+      substitution, and the wrapper never waited for it. So the temp file could stay, and the
+      alert could read `--details-file` before `tee` wrote all of stderr. Push pipeline 99204
+      on December 21 failed on
+      `test_wrap_k8s_job_with_logging_ignores_removed_aliases[job-name]` for this reason.
+      [Record](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md)
   - [x] Put `tee` on descriptor 3, then close it and wait for the `tee` PID before the alert.
         The reproduction in the record leaves 0 of 6,000 files, and the wrapper tests pass.
         [Fix](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md#fix)
   - [x] Build the failure-runtime image, qualify it with probes that send no message, and move
         each pin with `image_pins update`. Then apply the IHV CronJobs and the two mcp
         CronJobs. [Rollout](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md#rollout)
-  - [WAIT] Apply `sensors/purpleair/k8s/purpleair-sync.yaml`, so the Deployment
-    `ihv-purpleair-sync` runs failure runtime `8636dbf2`. Wait: our approval, because the apply
-    rolls its Pod and also adds the `service-01.nrp.mghpcc.org` node exclusion that the live
-    object lacks.
+  - [x] Apply `sensors/purpleair/k8s/purpleair-sync.yaml`, so the Deployment
+        `ihv-purpleair-sync` runs failure runtime `8636dbf2`. We approved it on December 21,
+        with the `service-01.nrp.mghpcc.org` node exclusion that the live object lacked.
 - [x] Stop the CI timeout of the failure wrapper termination test. Five push pipelines on
       December 20 and 21 failed on it. The wrapper forwards SIGTERM at once. The test's child
       loses the wakeup when SIGTERM arrives just before its `time.sleep(30)` starts, so the

@@ -123,4 +123,9 @@ their next submission. After the applies, 33 live CronJobs run `8636dbf2`, and n
 runs `9d9ef59e`.
 
 We held the Deployment `ihv-purpleair-sync`. Its diff also adds the `service-01.nrp.mghpcc.org`
-node exclusion from December 19, and the apply rolls its Pod. It waits for our approval.
+node exclusion from December 19, and the apply rolls its Pod. We approved it, and we applied it
+at 18:20:52 after `kubectl diff` showed only the image, the node exclusion, and the
+`nrp.ai/username` annotation that NRP admission writes. The rollout ended at 18:20:59 on
+`nautilus-it-cpu04.fullerton.edu`. The first cycle at 18:21 succeeded, and ThingsBoard and
+InfluxDB each accepted its record. Now 33 CronJobs and this Deployment run `8636dbf2`, and no
+live object runs `9d9ef59e`.

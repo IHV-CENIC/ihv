@@ -28,7 +28,8 @@
 - 33 CronJobs in IHV and `mcp` run failure runtime `8636dbf2` from 18:12 UTC on December 21,
   with the wrapper fix. The Bash, rclone, and Python probes passed with every alert channel
   off. On the old image, a Bash probe Pod with a 100m CPU limit left 30 temp files in 202 runs.
-  The Deployment `ihv-purpleair-sync` waits for our approval.
+  With our approval, the Deployment `ihv-purpleair-sync` moved at 18:20 UTC, with the
+  `service-01.nrp.mghpcc.org` node exclusion that it lacked, and its first cycle succeeded.
   [Rollout](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md#rollout)
 - The failure wrapper waits for its stderr copy before the alert. Before, `tee` could write the
   temp file again after the wrapper removed it, and the alert could miss the last stderr lines.
