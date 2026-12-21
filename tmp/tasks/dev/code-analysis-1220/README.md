@@ -1261,3 +1261,36 @@ Live run at `8c09ec0b8`: 5 decisions carry over. `prepare_job` and `import_job` 
 `keep` decision and are settled. The 3 tile functions keep their approved `wire` decision, but
 they are changed, because the symlink gap moved their category from test-only to unreachable.
 The 2 pending duplicate members are the TypeScript pair.
+
+## Imports through a folder link
+
+December 21, 2026. Commit `27a0da2c7` moved `vision/label_studio/` to
+`vision/label-studio/tools/` and kept the old path as the tracked symlink
+`vision/label_studio -> label-studio/tools`. Tests and `cut_tiles.py` import
+`vision.label_studio.tiles` through it. The index names each module by its real path, so it did
+not see these imports, and `tile_boxes`, `tile_name`, and `tile_origins` became unreachable
+orphans.
+
+`build_index` now reads each tracked symlink to a folder inside the repository from
+`git ls-files -s`. The symbol table replaces the longest linked folder at the start of a dotted
+name or a path with its target, before it resolves the name. So `dagster-sources.list` now
+names `vision.label-studio.tools` for `vision/label_studio/__init__.py`. Before, the longest
+suffix match named the test package `tests.vision.label_studio`.
+
+A link to a file, to the repository root, or to a place outside the repository names nothing.
+So does a link with an absolute target, because it names a folder on one machine only. The
+repository has one link today. These cases stay open, because no link has them now: a link
+inside a linked folder, a link with the name of a module file, and the links of a dependent
+repository.
+
+The new tests failed first: `SymbolTable` took no links, the index did not reach a module
+through a linked folder, and a path through the link named the test package. The review found
+the absolute and root targets, and we fixed both. After the change, `tests/dev/analysis`
+passed 134.
+
+Live run with the carry-over and the link: 37 orphans with 0 pending, and 79 duplicate members
+with 2 pending. Commit `46d4a8c68` already applied our approved `wire` decision, because
+`cut_tiles.py` calls `tile_boxes` and `tile_name`. So the 3 tile functions are live, and their
+decisions count as closed. `prepare_job` and `import_job` keep their carried `keep` decision.
+The 2 pending members are the TypeScript pair `restoreRgbRenderings` and
+`restoreVegetationIndices`.

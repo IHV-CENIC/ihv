@@ -8,15 +8,15 @@ from dev.analysis.symbol_table import SymbolTable, text_candidates, typed_attrib
 from dev.tools.python_source_facts import module_name
 
 
-def _table(files: dict[str, str]) -> SymbolTable:
-    """Read each module source and build the table of their symbols."""
+def _table(files: dict[str, str], links: dict[str, str] | None = None) -> SymbolTable:
+    """Read each module source and build the table of their symbols and folder links."""
 
     symbols = []
     for file, source in files.items():
         name = module_name(Path(file))
         test = file.startswith("tests/")
         symbols.extend(read_module(name, file, ast.parse(source), test=test).symbols)
-    return SymbolTable(symbols)
+    return SymbolTable(symbols, links=links or {})
 
 
 def test_dotted_names_follow_reexports_star_imports_and_attributes() -> None:
@@ -34,6 +34,36 @@ def test_dotted_names_follow_reexports_star_imports_and_attributes() -> None:
     assert table.resolve("pkg.star.run") == ("pkg.impl:run", ())
     assert table.resolve("pkg.impl.run.cache") == ("pkg.impl:run", ("cache",))
     assert table.resolve("os.path") == (None, ())
+
+
+def test_a_name_through_a_folder_link_resolves_in_the_folder_it_names() -> None:
+    """Reach the module behind a linked folder, also through an import of the link."""
+
+    table = _table(
+        {
+            "lib/real-tools/tool.py": "def used():\n    return 1\n",
+            "tests/test_tool.py": "from lib.tools import tool\n",
+        },
+        links={"lib/tools": "lib/real-tools"},
+    )
+
+    assert table.resolve("lib.tools.tool.used") == ("lib.real-tools.tool:used", ())
+    assert table.resolve("tests.test_tool.tool.used") == ("lib.real-tools.tool:used", ())
+    assert table.resolve("lib.toolsmith.used") == (None, ())
+
+
+def test_a_path_through_a_folder_link_names_the_file_in_the_folder() -> None:
+    """Read a path through a linked folder as the file in its target folder."""
+
+    table = _table(
+        {
+            "lib/real-tools/__init__.py": "",
+            "tests/lib/tools/__init__.py": "",
+        },
+        links={"lib/tools": "lib/real-tools"},
+    )
+
+    assert table.targets("lib/tools/__init__.py", "text") == [("lib.real-tools", "text")]
 
 
 def test_a_member_resolves_through_the_repository_bases_of_its_class() -> None:

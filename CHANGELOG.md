@@ -10,6 +10,11 @@
 - A local review page shows the August 7 v3, surface, and mesh 1M orthophotos side by side or
   in flip mode, on one grid at 1.66 cm.
   [Review page](tmp/tasks/map/aug7-ortho-review-1221/README.md)
+- The code index follows a tracked symlink to a folder, as Python imports through it.
+  `vision.label_studio.tiles` now resolves to `vision.label-studio.tools.tiles`, so the tests
+  and `cut_tiles.py` reach the tile functions again. The orphan report is back at 37 orphans
+  with 0 pending. See the
+  [record](tmp/tasks/dev/code-analysis-1220/README.md#imports-through-a-folder-link).
 - A decision of the Analysis log carries over to moved code by default. When the index no
   longer holds a decided subject, its decision goes to the one current subject without a
   decision that has the same code hash or body hash. The carried decision keeps its old facts,

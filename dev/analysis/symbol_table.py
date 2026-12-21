@@ -11,7 +11,9 @@ such as ``pkg.mod:Class.method``. A reference names its target as a candidate:
   resolves from the folder of the file, then from each folder above it, nearest first,
   because a container or a script often runs from the folder of its code. This folder match
   counts only when each part of the name resolves, because a file name such as
-  ``dagster.yaml`` or ``run.sh`` also looks like a dotted name.
+  ``dagster.yaml`` or ``run.sh`` also looks like a dotted name. A name that starts with a
+  tracked symlink to a folder resolves in that folder, as Python imports through the link.
+  A path through such a link names the file in that folder too.
 - a symbol ID with more attributes, such as ``pkg.mod:Class.attr``
 - a path that ends in ``.py``, which names the module of a tracked file. A relative path
   names the file beside the code or text that holds it, when that file exists. Else the
@@ -96,9 +98,17 @@ class SymbolTable:
         symbols: Symbol records. A module record holds its ``aliases``, which map each name
             that module-level imports bind to the dotted names they import, and its
             ``star_imports``. A class record holds the candidates of its ``bases``.
+        links: The path of each tracked symlink to a folder, and the path of that folder,
+            such as ``vision/label_studio`` and ``vision/label-studio/tools``.
     """
 
-    def __init__(self, symbols: Iterable[Mapping[str, Any]]) -> None:
+    def __init__(
+        self, symbols: Iterable[Mapping[str, Any]], links: Mapping[str, str] | None = None
+    ) -> None:
+        self._links = {
+            tuple(link.split("/")): target.split("/") for link, target in (links or {}).items()
+        }
+        self._longest_link = max(map(len, self._links), default=0)
         self._kinds: dict[str, str] = {}
         self._aliases: dict[str, Mapping[str, list[str]]] = {}
         self._packages: dict[str, list[str]] = {}
@@ -301,7 +311,7 @@ class SymbolTable:
             if self._kinds.get(module) != "module":
                 return None, ()
             return self._member(module, qualname.split(".") if qualname else [], depth)
-        parts = candidate.split(".")
+        parts = self._through_link(candidate.split("."))
         folder_match = parts[0] not in self._top_names
         if folder_match:
             prefix = next(
@@ -323,6 +333,15 @@ class SymbolTable:
                     return None, ()
                 return found, rest
         return None, ()
+
+    def _through_link(self, parts: list[str]) -> list[str]:
+        """Replace the longest linked folder at the start of a name or path with its target."""
+
+        for end in range(min(len(parts), self._longest_link), 0, -1):
+            target = self._links.get(tuple(parts[:end]))
+            if target is not None:
+                return [*target, *parts[end:]]
+        return parts
 
     def _member(
         self, module: str, parts: list[str], depth: int
@@ -386,7 +405,9 @@ class SymbolTable:
             beside = posixpath.normpath(posixpath.join(posixpath.dirname(near), path))
             if beside in self._files:
                 return [self._files[beside]]
-        parts = [part for part in path.split("/") if part not in {"", ".", ".."}]
+        parts = self._through_link(
+            [part for part in path.split("/") if part not in {"", ".", ".."}]
+        )
         for start in range(len(parts) - 1):
             found = self._paths.get("/".join(parts[start:]))
             if found:

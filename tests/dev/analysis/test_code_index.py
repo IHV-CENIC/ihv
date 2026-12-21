@@ -282,6 +282,53 @@ def test_a_linked_worktree_finds_a_dependent_beside_the_main_checkout(
     assert ("text:../other/src/app.py", "pkg.impl:used_elsewhere", "text") in _edges(index)
 
 
+def test_an_import_through_a_tracked_folder_link_reaches_the_folder_it_names(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
+    """Follow a tracked symlink to a folder, as Python does when a test imports through it."""
+
+    root = git_repository(
+        tmp_path / "repo",
+        {
+            "lib/real-tools/tool.py": "def used():\n    return 1\n",
+            "tests/test_tool.py": (
+                "from lib.tools import tool\n\n\ndef test_used():\n    assert tool.used()\n"
+            ),
+        },
+    )
+    (root / "lib" / "tools").symlink_to("real-tools")
+    subprocess.run(["git", "-C", str(root), "add", "lib/tools"], check=True)
+
+    index = build_index(root, replace(load_config(), dependents=(), languages=("python",)))
+
+    assert index.failures == []
+    assert ("tests.test_tool:test_used", "lib.real-tools.tool:used", "call") in _edges(index)
+
+
+def test_an_absolute_folder_link_names_nothing(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
+    """Skip a link with an absolute target, because it names a folder on one machine only."""
+
+    root = git_repository(
+        tmp_path / "repo",
+        {
+            "lib/real-tools/tool.py": "def used():\n    return 1\n",
+            "tests/test_tool.py": (
+                "from lib.tools import tool\n\n\ndef test_used():\n    assert tool.used()\n"
+            ),
+        },
+    )
+    (root / "lib" / "tools").symlink_to(root / "lib" / "real-tools")
+    subprocess.run(["git", "-C", str(root), "add", "lib/tools"], check=True)
+
+    index = build_index(root, replace(load_config(), dependents=(), languages=("python",)))
+
+    assert ("tests.test_tool:test_used", "lib.real-tools.tool:used", "call") not in _edges(
+        index
+    )
+
+
 def test_a_missing_dependent_repository_is_a_failure(analysis_repo: Path) -> None:
     """Name a configured repository that is not there, so the run does not hide it."""
 

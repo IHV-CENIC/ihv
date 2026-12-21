@@ -171,6 +171,13 @@ often runs from the folder of its code. Such a folder match counts only when eac
 name resolves, so the file name `dagster.yaml` does not name the package `ingestion.dagster`. A
 text file names modules and symbols, so a name in it never becomes a `?.name` callee.
 
+A tracked symlink to a folder is a second name for that folder, as Python imports through it.
+`vision/label_studio` names `vision/label-studio/tools`, so `vision.label_studio.tiles`
+resolves to `vision.label-studio.tools.tiles`. A path through the link, such as
+`vision/label_studio/tiles.py` in a text file, names the file in that folder. A link to a file,
+to the repository root, or to a place outside the repository names nothing. So does a link with
+an absolute target, because it names a folder on one machine only.
+
 The `dependents` setting names the other repositories that import our code, such as `../mcp`.
 Each path is relative to the main checkout, so a linked worktree in another folder reads the
 same repository. The index reads the imports of their tracked Python files. Each file is a

@@ -186,11 +186,9 @@ done.
         index no longer holds goes to the one current subject without a decision that has the
         same hash.
         [Carry over](tmp/tasks/dev/code-analysis-1220/README.md#decisions-that-carry-over-after-a-move)
-  - [ ] Resolve an import through a tracked directory symlink. Tests import
-        `vision.label_studio.tiles` through `vision/label_studio -> label-studio/tools`, so the
-        index calls `tile_boxes`, `tile_name`, and `tile_origins` unreachable. Next: map each
-        symlink folder to the module path of its target.
-        [Closed subjects](tmp/tasks/dev/code-analysis-1220/README.md#approval-of-closed-subjects)
+  - [x] Resolve an import through a tracked directory symlink. Tests and `cut_tiles.py` import
+        `vision.label_studio.tiles` through `vision/label_studio -> label-studio/tools`.
+        [Folder links](tmp/tasks/dev/code-analysis-1220/README.md#imports-through-a-folder-link)
 
 - [x] Keep the log of each wrapped CronJob run that reaches its Job deadline. At that deadline
       the Job controller deletes the running Pod, so the failed-Job archive saves no log. The

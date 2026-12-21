@@ -31,6 +31,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -117,7 +118,7 @@ def build_index(root: Path, config: AnalysisConfig) -> CodeIndex:
             row["source_hash"] = source_hash(lines[row["start_line"] - 1 : row["end_line"]])
         symbols.extend(facts.symbols)
         raw_references.extend((file, reference) for reference in facts.references)
-    table = SymbolTable(symbols)
+    table = SymbolTable(symbols, links=_folder_links(root))
     for row in symbols:
         if row["kind"] == "class":
             row["bases"] = table.resolved_bases(row["symbol_id"])
@@ -263,6 +264,36 @@ def _text_references(
                             _reference_record(text_caller(file), callee, "text", file, number)
                         )
     return references
+
+
+def _folder_links(root: Path) -> dict[str, str]:
+    """Return the path of each tracked symlink to a folder, and of the folder it names.
+
+    Python imports a module through such a link, as ``vision/label_studio`` names
+    ``vision/label-studio/tools``. A link to a file, to the repository root, or to a place
+    outside the repository names nothing. So does a link with an absolute target, because it
+    names a folder on one machine only.
+
+    Raises:
+        subprocess.CalledProcessError: If ``git`` fails, such as outside a repository.
+    """
+
+    listing = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-s", "-z"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    base = root.resolve()
+    links: dict[str, str] = {}
+    for entry in filter(None, listing.split("\0")):
+        facts, _, path = entry.partition("\t")
+        if not facts.startswith("120000 ") or Path(os.readlink(root / path)).is_absolute():
+            continue
+        target = (root / path).resolve()
+        if target.is_dir() and target != base and target.is_relative_to(base):
+            links[path] = target.relative_to(base).as_posix()
+    return links
 
 
 def _main_checkout(root: Path) -> Path:
