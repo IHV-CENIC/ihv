@@ -189,6 +189,10 @@ done.
   - [x] Resolve an import through a tracked directory symlink. Tests and `cut_tiles.py` import
         `vision.label_studio.tiles` through `vision/label_studio -> label-studio/tools`.
         [Folder links](tmp/tasks/dev/code-analysis-1220/README.md#imports-through-a-folder-link)
+  - [WAIT] Merge `restoreVegetationIndices`, `restoreRgbRenderings`, and `restoreRasterViews`
+    of `map/frontend/src/catalog/mapCatalogRecords.ts` into callbacks of one helper
+    `restoreByDatasetId`. Wait: our approval of the 2 `merge` decisions.
+    [TypeScript pair](tmp/tasks/dev/code-analysis-1220/README.md#review-of-the-first-typescript-pair)
 
 - [x] Keep the log of each wrapped CronJob run that reaches its Job deadline. At that deadline
       the Job controller deletes the running Pod, so the failed-Job archive saves no log. The

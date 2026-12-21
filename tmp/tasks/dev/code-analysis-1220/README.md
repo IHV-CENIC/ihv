@@ -1294,3 +1294,19 @@ with 2 pending. Commit `46d4a8c68` already applied our approved `wire` decision,
 decisions count as closed. `prepare_job` and `import_job` keep their carried `keep` decision.
 The 2 pending members are the TypeScript pair `restoreRgbRenderings` and
 `restoreVegetationIndices`.
+
+## Review of the first TypeScript pair
+
+December 21, 2026. The duplicate report linked `restoreVegetationIndices` and
+`restoreRgbRenderings` of `map/frontend/src/catalog/mapCatalogRecords.ts`, a cross-name pair
+with the score 0.926. We reviewed the two members one by one.
+
+Both functions check that the saved value is a record, look up each dataset by its feature
+state ID, and copy the saved value when the dataset can take it. Each has its own eligibility
+check (`kind === "multispectral"` or `supportsRgbVari`), its own type guard, and its own field.
+`restoreRasterViews` in the same file has the same shape, and the report did not link it.
+
+We chose `merge` for both members, and for `restoreRasterViews` too. A new helper
+`restoreByDatasetId(datasets, savedByDatasetId, restore)` owns the record check and the lookup.
+Each of the three functions becomes a callback in `buildMapDatasets`. The 2 decisions are
+`proposed` and wait for our approval before the code changes.

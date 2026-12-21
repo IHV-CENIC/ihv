@@ -2,6 +2,10 @@
 
 ## 2026-12-21
 
+- We reviewed the first TypeScript duplicate pair, `restoreVegetationIndices` and
+  `restoreRgbRenderings`, and recorded `merge` for both. With `restoreRasterViews`, they become
+  callbacks of one helper `restoreByDatasetId`. The change waits for our approval. See the
+  [record](tmp/tasks/dev/code-analysis-1220/README.md#review-of-the-first-typescript-pair).
 - The DJI roll fault reaches every M3M set, but no production map. 93 of 100 ODM metadata
   caches hold flipped return-leg priors. Production runs only incremental SfM, and there the
   priors feed only pair selection. OpenSfM's own pair selection picks the same pairs with
