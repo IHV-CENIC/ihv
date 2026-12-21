@@ -129,6 +129,15 @@ All three pass the gate. In each run the OPK prior equals the gimbal heading (ga
 - ODM reads the OpenSfM output through a pipe and prints it into its own block buffer, so the
   log showed no `reconstruct` line for about 9 minutes. The process was busy, not stuck.
 
+## Flat-plane check
+
+We ran [planar_check.py](../aug7-heading-check-1221/planar_check.py) in the read-only Pod on
+the sparse `reconstruction.json` of both trials, for the bent-row and control areas of the
+heading check. In both trials and both areas the rows run north–south and continue across the
+image seams, as in the tag-heading projection. The v3 rows run diagonally. At this scale the
+`start` and `prior` projections look the same. The page `heading.html` of the
+[review folder](../aug7-ortho-review-1221/README.md) shows all four rotation sets.
+
 ## Dense trials
 
 [gen_heading_dense.py](gen_heading_dense.py) runs the production process script of v3 in the
@@ -139,6 +148,5 @@ the sparse reconstruction hashes. The Job fails if ODM rewrites them.
 
 ## Next
 
-1. Check the rows of both dense trials in the flat-plane check and on the orthophoto review
-   page.
+1. Check the rows of both dense trials on the orthophoto review page.
 2. Choose the production edits: the `photo.py` edits alone, or with the prior.

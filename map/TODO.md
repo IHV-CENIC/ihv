@@ -646,8 +646,8 @@ done.
     ([image notes](../ingestion/odm/image/README.md)). On December 21 both sparse trials on
     copies of v3 passed the heading gate: corrected start poses alone put 99.4% of shots within
     3° of the tags (median −1.2°), and with `ihv_rotation_prior_sd_degrees: 2` 100% (median
-    −0.4°). Next: the dense trials of both run from openmvs. Gate: straight rows in the
-    flat-plane check and the orthophoto.
+    −0.4°). In the flat-plane check both give north–south rows that continue across seams.
+    Next: the dense trials of both run from openmvs. Gate: straight rows in the orthophoto.
     [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
     [layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
