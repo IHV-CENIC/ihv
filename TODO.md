@@ -179,6 +179,14 @@ done.
   - [x] Make the decisions log robust. Hash the code without its format and docstring, check
         each log line when we read it, and give a clear error for a missing `[review]` table.
         [Robust log](tmp/tasks/dev/code-analysis-1220/README.md#robust-decisions-log)
+  - [x] Let `approve --closed` record an approval that we gave before a change but did not log.
+        The summary counts the closed code changes without an approval in the log.
+        [Closed subjects](tmp/tasks/dev/code-analysis-1220/README.md#approval-of-closed-subjects)
+  - [ ] Resolve an import through a tracked directory symlink. Tests import
+        `vision.label_studio.tiles` through `vision/label_studio -> label-studio/tools`, so the
+        index calls `tile_boxes`, `tile_name`, and `tile_origins` unreachable. Next: map each
+        symlink folder to the module path of its target.
+        [Closed subjects](tmp/tasks/dev/code-analysis-1220/README.md#approval-of-closed-subjects)
 
 - [x] Keep the log of each wrapped CronJob run that reaches its Job deadline. At that deadline
       the Job controller deletes the running Pod, so the failed-Job archive saves no log. The

@@ -15,13 +15,14 @@ one of these facts makes the subject pending again:
   not change it. The group ID is not a key, because it changes when a member joins the group.
 
 Each decision starts as ``proposed``. A decision of a kind that changes code waits for our
-approval before any code changes, and ``approve`` records that approval. Run these commands
-from the repository root::
+approval before any code changes, and ``approve`` records that approval. ``approve --closed``
+records an approval that we gave before a change but did not log, for a subject that left the
+report. Run these commands from the repository root::
 
     python3 -m dev.analysis.decisions record SUBJECT... --decision keep --reason TEXT
     python3 -m dev.analysis.decisions record SUBJECT... --report duplicates \\
         --decision merge --reason TEXT
-    python3 -m dev.analysis.decisions approve SUBJECT... [--report duplicates]
+    python3 -m dev.analysis.decisions approve SUBJECT... [--report duplicates] [--closed]
     python3 -m dev.analysis.decisions summary
 
 ``summary`` writes ``decisions.md`` to the output folder, with one section for each report
@@ -89,6 +90,11 @@ class _Report:
     facts: tuple[str, ...]
     columns: tuple[str, ...]
     read: Callable[[Path], SubjectFacts]
+
+    def waits_for_approval(self, decision: Mapping[str, Any]) -> bool:
+        """Tell whether a decision changes code and the log has no approval of it."""
+
+        return decision["decision"] in self.changes_code and decision["status"] == "proposed"
 
 
 def load_decisions(path: Path) -> dict[tuple[str, str], dict[str, Any]]:
@@ -221,11 +227,15 @@ def approve_decisions(
     *,
     today: date,
     report: str = "orphans",
+    closed: bool = False,
 ) -> list[dict[str, Any]]:
     """Add an approved copy of the latest decision of each subject.
 
     We approve only a decision about the current code. When a fact of a subject changed
-    after its decision, the subject needs a review again.
+    after its decision, the subject needs a review again. A closed subject is no longer in the
+    report, so it has no facts to check. We approve it only with ``closed``, when we gave the
+    approval before the change and did not log it. So ``closed`` takes only a code change that
+    waits for approval.
 
     Args:
         log: The decisions log.
@@ -233,13 +243,16 @@ def approve_decisions(
         subjects: Symbol IDs of subjects with a decision.
         today: The date of the approval.
         report: ``orphans`` or ``duplicates``.
+        closed: Approve closed code changes that wait for approval, and only those.
 
     Returns:
         The new records, in the order of ``subjects``.
 
     Raises:
-        ValueError: If the report is unknown, a subject has no decision, or its decision does
-            not settle the current subject. The log then stays as it was.
+        ValueError: If the report is unknown, or a subject has no decision. Without
+            ``closed``, also if a subject left the report or its decision does not settle the
+            current subject. With ``closed``, also if a subject is still in the report, or its
+            decision changes no code or has an approval. The log then stays as it was.
     """
 
     latest = load_decisions(log)
@@ -247,7 +260,28 @@ def approve_decisions(
     if missing:
         raise ValueError(f"no decision to approve: {', '.join(missing)}")
     states = subject_states(report, output, latest)
-    stale = [subject for subject in subjects if states.get(subject) != "settled"]
+    current = [subject for subject in subjects if subject in states]
+    gone = [subject for subject in subjects if subject not in states]
+    if closed:
+        if current:
+            raise ValueError(
+                f"still in the report: {', '.join(current)}; approve without --closed"
+            )
+        spec = _report(report)
+        other = [
+            subject for subject in gone if not spec.waits_for_approval(latest[report, subject])
+        ]
+        if other:
+            raise ValueError(
+                "--closed takes only a code change that waits for approval, "
+                f"not {', '.join(other)}"
+            )
+    elif gone:
+        raise ValueError(
+            f"left the report: {', '.join(gone)}; use --closed only for an approval we gave "
+            "before the change"
+        )
+    stale = [subject for subject in current if states[subject] != "settled"]
     if stale:
         raise ValueError(
             f"the decision is older than the code or the report of {', '.join(stale)}; "
@@ -294,8 +328,9 @@ def summary_text(output: Path, decisions: LatestDecisions) -> str:
 
     Each section counts the current subjects, those that need a review, and those whose
     facts changed after their decision. It also counts the closed decisions, whose subject is
-    no longer in the report, and the settled decisions that wait for our approval. Then it
-    lists each decision with its status and reason, grouped by decision.
+    no longer in the report, and the closed code changes that have no approval in the log.
+    Then it counts the settled decisions that wait for our approval, and it lists each
+    decision with its status and reason, grouped by decision.
 
     Raises:
         ValueError: If no report file is in ``output``.
@@ -330,6 +365,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         approve = commands.add_parser("approve", help="approve the latest decisions")
         approve.add_argument("subjects", nargs="+")
         approve.add_argument("--report", choices=list(REPORTS), default="orphans")
+        approve.add_argument(
+            "--closed",
+            action="store_true",
+            help="approve closed code changes, after an approval we did not log",
+        )
         commands.add_parser("summary", help="write decisions.md and print the counts")
 
     config, output, args = parse_command(argv, __doc__.split("\n", 1)[0], add_arguments)
@@ -348,7 +388,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"recorded {len(rows)} {args.decision} decisions in {log}")
         elif args.command == "approve":
             rows = approve_decisions(
-                log, output, args.subjects, today=date.today(), report=args.report
+                log,
+                output,
+                args.subjects,
+                today=date.today(),
+                report=args.report,
+                closed=args.closed,
             )
             print(f"approved {len(rows)} decisions in {log}")
         else:
@@ -378,14 +423,9 @@ def _section(report: str, current: SubjectFacts, decisions: LatestDecisions) -> 
     state = _states(report, current, decisions)
     counts = Counter(state.values())
     ours = {subject: row for (name, subject), row in decisions.items() if name == report}
+    unapproved = {subject for subject, row in ours.items() if spec.waits_for_approval(row)}
     closed = [subject for subject in ours if subject not in state]
-    waiting = [
-        subject
-        for subject, row in ours.items()
-        if state.get(subject) == "settled"
-        and row["decision"] in spec.changes_code
-        and row["status"] == "proposed"
-    ]
+    waiting = [subject for subject in unapproved if state.get(subject) == "settled"]
     lines = [
         f"# {spec.title}",
         "",
@@ -393,6 +433,7 @@ def _section(report: str, current: SubjectFacts, decisions: LatestDecisions) -> 
         f"- Pending: {counts['new'] + counts['changed']}",
         f"- Changed since the decision: {counts['changed']}",
         f"- Closed: {len(closed)}",
+        f"- Closed without our approval: {len(unapproved.intersection(closed))}",
         f"- Waiting for our approval: {len(waiting)}",
     ]
     header = ["Subject", "Status", *(column.capitalize() for column in spec.columns)]

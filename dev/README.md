@@ -287,10 +287,13 @@ together. Each entry shows the facts, the test files that reach the orphan, its 
 command that records a decision. The decisions are `keep`, `remove`, `move`, `wire`, and
 `fix-index`. Each decision starts as `proposed`. A `remove`, `move`, `wire`, or `fix-index`
 decision waits for our approval before the code changes. `approve` refuses a decision whose
-orphan changed after the review. `summary` writes `tmp/analysis/decisions.md` with the
-decisions and the counts of the pending, changed, and closed orphans and of the decisions that
-wait for our approval. Git merges the log with the `union` driver, so the lines of two clones
-stay.
+orphan changed after the review. It also refuses an orphan that left the report, because it
+cannot check its facts. When we approved a change before it landed but did not log it, give
+`--closed`. That option accepts only a closed code change whose decision is still `proposed`.
+`summary` writes `tmp/analysis/decisions.md` with the decisions and the counts of the pending,
+changed, and closed orphans, of the closed code changes without an approval in the log, and of
+the decisions that wait for our approval. Git merges the log with the `union` driver, so the
+lines of two clones stay.
 
 A decision about a duplicate keys on one member of a group. Give `--report duplicates` to
 `record` and `approve`. The subject is the member `symbol_id`, and the decision stays settled

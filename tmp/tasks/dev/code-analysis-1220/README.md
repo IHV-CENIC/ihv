@@ -1186,3 +1186,42 @@ class. Each of the 323 exact calls reached a symbol that another reference also 
 no orphan tree changed, and there are no changed subjects to review. The 482 trees of December
 20 stay live through the `?.name` calls that remain: objects whose type the index does not
 know, such as local variables and return values, and the typed calls that keep the fallback.
+
+## Approval of closed subjects
+
+December 21, 2026. `approve` checks the facts of a subject before it records an approval. A
+closed subject left the report, so it has no facts to check, and `approve` refused it. The 2
+`read_overlay` members of the overlay merge were closed in this way. We chose option D before
+the merge, but the log got no approval row. The summary also counted them as closed, the same
+as a change that we approved.
+
+We chose option B:
+
+- Plain `approve` refuses a closed subject and names `--closed` in its error.
+- `approve --closed` takes only a closed code change whose decision is still `proposed`. It
+  refuses a current subject, a `keep` decision, and a decision that has an approval.
+- The summary adds the count "Closed without our approval". `_Report.waits_for_approval` holds
+  the rule for this count and for `--closed`.
+
+The new tests failed first: 2 error messages did not match, and 2 refusals did not raise. After
+the change, `tests/dev/analysis` passed 119. The review found 2 error messages with a wrong
+verb for more than one subject, a test with three behaviors, and a configuration copy that
+could write to the real log if the default line changed. We fixed all of them.
+
+Before `approve --closed`, the duplicates summary showed "Closed without our approval: 2". We
+ran it for `splat.images.splat-trainer.runtime.depth_prior:read_overlay` and
+`splat.images.splat-trainer.runtime.sky_losses:read_overlay`. Now both reports show 0.
+
+At `00f91abb7`, 7 subjects are pending. Commit `27a0da2c7` moved 6 of them, and a move changes
+the symbol ID. So the decision under the old ID is closed, and the new ID is new.
+
+| Subject now                                                                                      | Decision under the old ID                         |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `vision.label-studio.tools.tiles`: `tile_boxes`, `tile_name`, `tile_origins`                     | `wire`, approved, as `vision.label_studio.tiles`  |
+| `vision.cvat.semantic_launcher.jobs`: `prepare_job`, `import_job`                                | `keep`, as `vision.semantic_launcher.jobs`        |
+| `map.frontend.src.catalog.mapCatalogRecords`: `restoreRgbRenderings`, `restoreVegetationIndices` | None. This is the first TypeScript duplicate pair |
+
+The 3 tile functions also changed category, from test-only to unreachable. The tests import
+`vision.label_studio.tiles` through the tracked symlink
+`vision/label_studio -> label-studio/tools`, and the index names the module by its real path.
+So the index does not see these imports.

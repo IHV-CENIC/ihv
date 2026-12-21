@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- `python3 -m dev.analysis.decisions approve --closed` records an approval that we gave before
+  a change but did not log. It takes only a closed code change whose decision is still
+  `proposed`, and plain `approve` refuses a closed subject. The summary counts the closed code
+  changes without an approval in the log. We approved the 2 `read_overlay` members of the
+  overlay merge in this way, so the count is 0 in both reports. See the
+  [record](tmp/tasks/dev/code-analysis-1220/README.md#approval-of-closed-subjects).
 - Group CVAT and Label Studio files under their application directories. Move operator
   procedures to the app guides. Update Python imports, image build inputs, and deployment
   scripts for the new paths. See the [CVAT guide](vision/cvat/README.md) and

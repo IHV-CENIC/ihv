@@ -216,13 +216,7 @@ def test_a_bad_log_line_stops_each_decisions_command_with_exit_code_2(
 
     log = tmp_path / "decisions.jsonl"
     log.write_text(json.dumps({**VALID_LINE, "status": "done"}) + "\n", encoding="utf-8")
-    config = tmp_path / "analysis.toml"
-    config.write_text(
-        DEFAULT_CONFIG.read_text().replace(
-            'decisions = "dev/analysis/decisions.jsonl"', f'decisions = "{log}"'
-        )
-    )
-    options = ["--config", str(config), "--output", str(analysis_output)]
+    options = ["--config", str(_config(tmp_path, log)), "--output", str(analysis_output)]
 
     for command in (["summary"], ["approve", "pkg.impl:dead_root"]):
         assert main([*options, *command]) == 2
@@ -257,6 +251,112 @@ def test_approval_needs_a_decision_about_the_current_code(
     with pytest.raises(ValueError, match="review it again"):
         approve_decisions(log, analysis_output, ["pkg.impl:dead_root"], today=TODAY)
     assert len(read_jsonl(log)) == 1
+
+
+def _close(output: Path, *symbol_ids: str) -> None:
+    """Remove orphans from the report, as a change of the code does."""
+
+    rows = read_jsonl(output / "orphans.jsonl")
+    kept = [row for row in rows if row["symbol_id"] not in symbol_ids]
+    write_jsonl(output / "orphans.jsonl", kept)
+
+
+def _config(tmp_path: Path, log: Path) -> Path:
+    """Write a copy of the default configuration that keeps the decisions in ``log``."""
+
+    text = DEFAULT_CONFIG.read_text().replace(
+        'decisions = "dev/analysis/decisions.jsonl"', f'decisions = "{log}"'
+    )
+    assert f'decisions = "{log}"' in text, "the test must not write to the real log"
+    config = tmp_path / "analysis.toml"
+    config.write_text(text)
+    return config
+
+
+def test_approval_of_a_closed_subject_needs_the_closed_option(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Refuse a closed subject without ``closed``, and approve it with ``closed``."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.impl:dead_root"], "remove", "No caller.")
+    _close(analysis_output, "pkg.impl:dead_root")
+
+    with pytest.raises(ValueError, match="left the report: pkg.impl:dead_root; use --closed"):
+        approve_decisions(log, analysis_output, ["pkg.impl:dead_root"], today=TODAY)
+    approve_decisions(log, analysis_output, ["pkg.impl:dead_root"], today=TODAY, closed=True)
+
+    assert [row["status"] for row in read_jsonl(log)] == ["proposed", "approved"]
+
+
+def test_the_closed_option_refuses_a_subject_in_the_report(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Approve a current subject only after a check of its facts, so never with ``closed``."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.impl:dead_leaf"], "remove", "No caller.")
+
+    with pytest.raises(ValueError, match="still in the report: pkg.impl:dead_leaf; approve"):
+        approve_decisions(
+            log, analysis_output, ["pkg.impl:dead_leaf"], today=TODAY, closed=True
+        )
+    assert len(read_jsonl(log)) == 1
+
+
+@pytest.mark.parametrize(
+    ("decision", "approved"), [("keep", False), ("remove", True)], ids=["keep", "approved"]
+)
+def test_the_closed_option_takes_only_a_code_change_that_waits_for_approval(
+    analysis_output: Path, tmp_path: Path, decision: str, approved: bool
+) -> None:
+    """Refuse a closed decision that changes no code, or that the log already approves."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.impl:dead_root"], decision, "Reviewed.")
+    if approved:
+        approve_decisions(log, analysis_output, ["pkg.impl:dead_root"], today=TODAY)
+    _close(analysis_output, "pkg.impl:dead_root")
+    before = read_jsonl(log)
+
+    with pytest.raises(ValueError, match="waits for approval, not pkg.impl:dead_root"):
+        approve_decisions(
+            log, analysis_output, ["pkg.impl:dead_root"], today=TODAY, closed=True
+        )
+    assert read_jsonl(log) == before
+
+
+def test_the_approve_command_takes_the_closed_option(
+    analysis_output: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Pass ``--closed`` from the command line to the approval."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.impl:dead_root"], "remove", "No caller.")
+    _close(analysis_output, "pkg.impl:dead_root")
+    options = ["--config", str(_config(tmp_path, log)), "--output", str(analysis_output)]
+
+    assert main([*options, "approve", "--closed", "pkg.impl:dead_root"]) == 0
+    assert "approved 1 decisions" in capsys.readouterr().out
+    assert [row["status"] for row in read_jsonl(log)] == ["proposed", "approved"]
+
+
+def test_the_summary_counts_a_closed_code_change_without_our_approval(
+    analysis_output: Path, tmp_path: Path
+) -> None:
+    """Count a closed subject whose code change still waits for approval, and nothing else."""
+
+    log = tmp_path / "decisions.jsonl"
+    _record(log, analysis_output, ["pkg.impl:dead_root"], "remove", "No caller.")
+    _record(log, analysis_output, ["pkg.job:unused_job"], "remove", "Old job.")
+    _record(log, analysis_output, ["pkg.impl:dead_leaf"], "keep", "Manual tool.")
+    approve_decisions(log, analysis_output, ["pkg.job:unused_job"], today=TODAY)
+    _close(analysis_output, "pkg.impl:dead_root", "pkg.job:unused_job", "pkg.impl:dead_leaf")
+
+    text = summary_text(analysis_output, load_decisions(log))
+
+    assert "Closed: 3" in text
+    assert "Closed without our approval: 1" in text
 
 
 def test_the_summary_groups_decisions_and_counts_each_state(
