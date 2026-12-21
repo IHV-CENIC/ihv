@@ -992,3 +992,48 @@ gaps. We closed each with a test that failed first.
 
 The new behavior runs only in a checkout beside the `mcp` checkout. The Analysis refresh step
 now says so.
+
+## TypeScript index
+
+December 21, 2026, `$code` run, after the index gaps. We added a `languages` setting and read
+the TypeScript of `map/frontend/`, with each test failing first.
+
+- **Parser.** `dev/analysis/typescript_facts.mjs` parses each file with the TypeScript parser
+  that Prettier 3.9.6 bundles. Prettier is in the root `node_modules` for lint, and each CI
+  check job runs `npm ci`, so the index needs no new package. TypeScript 7.0.2 has its JS API
+  only under `typescript/unstable/*`, and tree-sitter is not installed. The script prints the
+  declarations, imports, exports, and name uses of each file. `typescript_symbols.py` resolves
+  them to symbol IDs and builds the records.
+- **Seam.** Each language has its own reader, and the index joins the records. The Python
+  `SymbolTable` stays Python only. TypeScript IDs are paths with dots, such as
+  `map.frontend.src.MapApp:MapApp`, so they cannot collide with Python IDs.
+- **Records.** A TypeScript record has the fields of a Python record. Its kind is `module`,
+  `function`, `class`, `variable`, or `type`. The code hash leaves out the format, the
+  comments, and the source text of literals. The first JSDoc of a file belongs to the module.
+  The schema version stays 3.
+- **Entry files.** `[typescript] entrypoints` names `src/main.tsx`, which `index.html` loads,
+  and `vite.config.ts`. Their exports count as used. A configured entry file outside the
+  projects is a failure of the index.
+- **Review batches.** An entry shows TypeScript source in a `ts` or `tsx` block.
+
+| Check                | Result                                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| Failing tests first  | 8 of the 10 tests in `test_typescript_symbols.py`                                               |
+| `tests/dev/analysis` | 104 passed                                                                                      |
+| Ruff and Mypy        | clean, Mypy on 1,338 files                                                                      |
+| TypeScript symbols   | 596: 96 modules, 282 functions, 119 types, 96 variables, 3 classes                              |
+| TypeScript refs      | 1,655: 740 read, 649 call, 266 import. 265 static imports and 1 `import()`                      |
+| Python records       | the same as a run with `languages = ["python"]`                                                 |
+| Orphans              | 33 before, 37 after: 4 unreachable high and 1 unreachable medium, 4 of them in TypeScript       |
+| Duplicates           | 28 groups of 79 functions, the same as before                                                   |
+| Spot check           | `main`, `vite.config`, `MapApp`, `FieldCaptureWorkspace`, `SensorHistoryDialog` are not orphans |
+
+The 4 TypeScript orphans are parts of the shadcn UI kit that nothing uses: `ButtonGroupText`,
+`ButtonGroupSeparator`, and `CardFooter`, and `Separator`, which only `ButtonGroupSeparator`
+uses. They wait in `orphans-01.md` for our decision.
+
+Limits:
+
+- The index does not record class methods, so a method that nothing calls is not an orphan.
+- The duplicate report reads Python only.
+- The index does not read shell scripts. The TODO keeps that as its own item.

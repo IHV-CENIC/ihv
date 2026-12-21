@@ -169,7 +169,7 @@ def test_a_module_that_works_inside_a_try_block_is_a_script(analysis_repo: Path)
 def test_notebook_code_cells_run_as_a_module(analysis_repo: Path) -> None:
     """Index a notebook's code cells, so a call through a module alias reaches its target."""
 
-    config = replace(load_config(), dependents=())
+    config = replace(load_config(), dependents=(), languages=("python",))
     index = build_index(analysis_repo, config)
     symbols = {row["symbol_id"]: row for row in index.symbols}
     orphans = {

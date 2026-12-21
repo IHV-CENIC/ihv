@@ -149,8 +149,9 @@ done.
   - [ ] Resolve an attribute of an annotated parameter through its type. Without the attribute
         name fallback, the report finds 482 more orphan trees. Types can show which of them are
         dead.
-  - [ ] Add a `languages` setting, then index the TypeScript of `map/frontend/` and our shell
-        scripts.
+  - [x] Add a `languages` setting, then index the TypeScript of `map/frontend/`.
+        [TypeScript index](tmp/tasks/dev/code-analysis-1220/README.md#typescript-index)
+  - [ ] Index our shell scripts: their functions, and the scripts and functions that they call.
   - [x] Close the index gaps of the December 20 review: resolve a decorator name through its
         import, such as `@fixture`, and accept a folder match in a text file only for a name
         that looks like code. Read the files that the mcp repository imports from us as

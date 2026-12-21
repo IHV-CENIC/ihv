@@ -241,7 +241,7 @@ def test_the_imports_of_a_dependent_repository_reach_our_code(
             "tests/test_app.py": "from pkg.helpers import countdown\n",
         },
     )
-    config = replace(load_config(), dependents=("../other",))
+    config = replace(load_config(), dependents=("../other",), languages=("python",))
 
     index = build_index(root, config)
 
@@ -260,7 +260,10 @@ def test_the_imports_of_a_dependent_repository_reach_our_code(
 def test_a_missing_dependent_repository_is_a_failure(analysis_repo: Path) -> None:
     """Name a configured repository that is not there, so the run does not hide it."""
 
-    index = build_index(analysis_repo, replace(load_config(), dependents=("../missing",)))
+    index = build_index(
+        analysis_repo,
+        replace(load_config(), dependents=("../missing",), languages=("python",)),
+    )
 
     assert index.failures == [
         {"file": "../missing", "error": "the dependent repository is missing"}

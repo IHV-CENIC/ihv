@@ -128,8 +128,8 @@ index.
 
 ## Code index and orphan report
 
-We keep facts about our Python code in JSON Lines files, so a script or `grep` can read them.
-Run both commands from the repository root:
+We keep facts about our Python and TypeScript code in JSON Lines files, so a script or `grep`
+can read them. Run both commands from the repository root:
 
 ```sh
 python3 -m dev.analysis.code_index
@@ -176,6 +176,25 @@ The index reads the imports of their tracked Python files. Each file is a caller
 `text:<repository>/<path>`, so the orphan report starts from it as from one of our text files.
 A configured path without a Git repository is a failure of the index.
 
+The `languages` setting selects the languages that the index reads. Without it, the index reads
+Python only. With `typescript`, `dev/analysis/typescript_symbols.py` reads the tracked `.ts`
+and `.tsx` files that the `include` list of each project in `[typescript]` names. It runs
+`dev/analysis/typescript_facts.mjs` with Node one time. That script parses each file with the
+TypeScript parser that Prettier bundles, so it needs only the root `node_modules`.
+
+A TypeScript file is a module, such as `map.frontend.src.main` for `map/frontend/src/main.tsx`.
+Each top-level declaration is a symbol, such as `map.frontend.src.MapApp:MapApp`, with the kind
+`function`, `class`, `variable`, or `type`. The index does not record class methods. The
+records have the same fields as the Python records. The JSDoc of a symbol is its `docstring`,
+and the first JSDoc of a file belongs to the module. The fields for Python only, such as
+`decorators`, are empty. The index resolves relative imports, the `paths` aliases of the
+`tsconfig.json`, re-exports, namespace members such as `math.double`, and `import("./x")`. Each
+import statement is an `import` reference to its module. The `entrypoints` of `[typescript]`
+are the files that a host loads, such as `src/main.tsx` from `index.html`. Their exports count
+as used, as Vite uses the default export of its config. A configured project without a
+`tsconfig.json`, an entry file outside the projects, and a file that does not parse are
+failures of the index.
+
 `orphans` writes `orphans.jsonl`. An entrypoint of production code is a module with a
 `__main__` guard, a module that does work on import, or a module or symbol that a text file
 names. The entrypoints of the test suite are the files that pytest collects, with the test
@@ -200,10 +219,11 @@ Run the duplicate report after `code_index`:
 python3 -m dev.analysis.duplicates
 ```
 
-It writes `tmp/analysis/duplicates.jsonl`, with one record for each group of functions that
-have equal or near-equal bodies. The `[duplicates]` settings set the limits, and
-`include_tests` adds the test files. By default the report reads production code only.
-`dev.tools.python_maintainability` finds three kinds of links between two functions:
+It writes `tmp/analysis/duplicates.jsonl`, with one record for each group of Python functions
+that have equal or near-equal bodies. It does not compare TypeScript functions. The
+`[duplicates]` settings set the limits, and `include_tests` adds the test files. By default the
+report reads production code only. `dev.tools.python_maintainability` finds three kinds of
+links between two functions:
 
 - `exact`: the bodies are equal without their docstrings, comments, and format.
 - `same-name`: the functions have one name and near-equal bodies.

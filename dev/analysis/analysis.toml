@@ -8,6 +8,10 @@
 dir = "tmp/analysis"
 
 [files]
+# The languages that the index reads. Without this setting it reads Python only.
+# "typescript" adds the projects of [typescript].
+languages = ["python", "typescript"]
+
 # A file is a test file when a folder in its path has one of these names, or when its name
 # matches test_files. Pytest collects the files that match test_files.
 test_dirs = ["tests"]
@@ -123,6 +127,14 @@ symbols = []
 # the imports of their tracked Python files, and each file starts code as a text file does.
 # A missing repository is a failure of the index.
 dependents = ["../mcp"]
+
+[typescript]
+# Folders with a tsconfig.json. The index reads the tracked .ts and .tsx files that its
+# "include" list names, and resolves the import aliases of its "paths".
+projects = ["map/frontend"]
+# Files that a host loads by itself: index.html loads src/main.tsx, and Vite loads its config.
+# A host also uses the exports of these files.
+entrypoints = ["map/frontend/src/main.tsx", "map/frontend/vite.config.ts"]
 
 [review]
 # Git tracks the decisions log, so a decision stays settled in each later run and clone.

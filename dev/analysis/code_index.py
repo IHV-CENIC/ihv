@@ -1,9 +1,11 @@
-"""Index the Python symbols of the repository and the references between them.
+"""Index the symbols of the repository and the references between them.
 
-Run ``python3 -m dev.analysis.code_index`` from the repository root. The command reads the
-tracked first-party Python files that ``dev.tools.python_sources`` selects, the code cells of
-the tracked notebooks, the tracked text files that ``dev/analysis/analysis.toml`` names, and
-the imports of the tracked Python files of each configured dependent repository.
+Run ``python3 -m dev.analysis.code_index`` from the repository root. The ``languages``
+setting of ``dev/analysis/analysis.toml`` selects the languages. For Python, the command
+reads the tracked first-party Python files that ``dev.tools.python_sources`` selects, the
+code cells of the tracked notebooks, the tracked text files that the settings name, and the
+imports of the tracked Python files of each configured dependent repository. For TypeScript,
+``dev.analysis.typescript_symbols`` reads the tracked files of each configured project.
 A notebook is a module that runs from top to bottom. The index leaves out its IPython code:
 each line that starts with ``%`` or ``!``, and each cell whose ``%%`` cell magic runs
 another language, such as ``%%bash``. The body of ``%%time`` and other Python cell magics
@@ -11,7 +13,9 @@ stays.
 These lines stay blank, so the line numbers of a notebook count the lines of its code
 cells. The command writes three files to the output folder of that configuration:
 
-- ``symbols.jsonl``: one record for each module, class, function, and method
+- ``symbols.jsonl``: one record for each module, class, function, and method. A TypeScript
+  record has the same fields, the language ``typescript``, and also the kinds ``variable``
+  and ``type``.
 - ``references.jsonl``: one record for each reference from a caller to a callee. The
   records with the kind ``call`` are the call graph.
 - ``manifest.json``: the schema version, the commit, the counts, and the files that did
@@ -45,6 +49,7 @@ from dev.analysis.records import (
 )
 from dev.analysis.settings import AnalysisConfig, matches
 from dev.analysis.symbol_table import SymbolTable, text_candidates
+from dev.analysis.typescript_symbols import index_typescript
 from dev.tools.python_source_facts import module_name
 from dev.tools.python_sources import tracked_python_paths, tracked_source_paths
 
@@ -71,7 +76,7 @@ class CodeIndex:
 
 
 def build_index(root: Path, config: AnalysisConfig) -> CodeIndex:
-    """Index the tracked Python and text files of one repository.
+    """Index the tracked files of the configured languages of one repository.
 
     Args:
         root: Repository root.
@@ -85,10 +90,14 @@ def build_index(root: Path, config: AnalysisConfig) -> CodeIndex:
     raw_references: list[tuple[str, RawReference]] = []
     sources: dict[str, str] = {}
     failures: list[dict[str, str]] = []
-    paths = [
-        *tracked_python_paths(root, include_tests=True),
-        *tracked_source_paths(root, "*.ipynb", include_tests=True),
-    ]
+    paths = (
+        [
+            *tracked_python_paths(root, include_tests=True),
+            *tracked_source_paths(root, "*.ipynb", include_tests=True),
+        ]
+        if "python" in config.languages
+        else []
+    )
     for path in paths:
         file = path.relative_to(root).as_posix()
         notebook = file.endswith(".ipynb")
@@ -114,6 +123,12 @@ def build_index(root: Path, config: AnalysisConfig) -> CodeIndex:
     references = _references(table, raw_references)
     references.extend(_text_references(root, config, table))
     references.extend(_dependent_references(root, config, table, failures))
+    if "typescript" in config.languages:
+        typescript = index_typescript(root, config)
+        symbols.extend(typescript.symbols)
+        references.extend(typescript.references)
+        failures.extend(typescript.failures)
+        sources.update(typescript.sources)
     _count_mentions(root, config, symbols, sources)
     return CodeIndex(symbols, references, failures)
 

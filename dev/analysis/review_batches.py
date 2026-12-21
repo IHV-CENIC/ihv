@@ -249,7 +249,7 @@ class _EntryWriter:
             facts.append(f"- Members: {_names(members)}")
         if changed:
             facts.append(_CHANGED_NOTE)
-        source = _source_excerpt(lines, self.source_lines)
+        source = _source_block(symbol, lines, self.source_lines)
         command = (
             f"python3 -m dev.analysis.decisions record '{symbol_id}' "
             "--decision DECISION --reason 'EVIDENCE'"
@@ -257,7 +257,7 @@ class _EntryWriter:
         return (
             f"\n### `{symbol_id}`\n\n"
             + "\n".join(facts)
-            + f"\n\n```python\n{source}\n```\n\nRecord: `{command}`\n"
+            + f"\n\n{source}\n\nRecord: `{command}`\n"
         )
 
     def _test_callers(self, symbol_id: str) -> list[str]:
@@ -361,11 +361,11 @@ class _GroupWriter:
             f"python3 -m dev.analysis.decisions record '{symbol_id}' --report duplicates "
             "--decision DECISION --reason 'EVIDENCE'"
         )
-        source = _source_excerpt(lines, self.source_lines)
+        source = _source_block(symbol, lines, self.source_lines)
         return (
             f"\n### `{symbol_id}`\n\n"
             + "\n".join(facts)
-            + f"\n\n```python\n{source}\n```\n\nRecord: `{command}`\n"
+            + f"\n\n{source}\n\nRecord: `{command}`\n"
         )
 
 
@@ -387,12 +387,19 @@ def _source_lines(root: Path, symbol: Mapping[str, Any]) -> tuple[list[str], boo
     return lines, source_hash(lines) != symbol["source_hash"]
 
 
-def _source_excerpt(lines: Sequence[str], limit: int) -> str:
-    """Return at most ``limit`` source lines, with a note for the lines left out."""
+def _source_block(symbol: Mapping[str, Any], lines: Sequence[str], limit: int) -> str:
+    """Return at most ``limit`` source lines of a symbol in a code block of its language.
 
+    A comment in that language after the lines counts the lines left out.
+    """
+
+    fence, comment = "python", "#"
+    if symbol["language"] == "typescript":
+        fence, comment = PurePosixPath(symbol["file"]).suffix.removeprefix("."), "//"
     shown = lines[:limit]
     more = len(lines) - len(shown)
-    return "\n".join(shown) + (f"\n# ... {more} more lines" if more > 0 else "")
+    note = f"\n{comment} ... {more} more lines" if more > 0 else ""
+    return f"```{fence}\n" + "\n".join(shown) + f"{note}\n```"
 
 
 def _duplicate_header(number: int, total: int, commit: str) -> str:

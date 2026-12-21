@@ -42,6 +42,13 @@
   imports are no longer orphans. `settings.py` and `records.py` now hold the settings, the
   record forms, and the shared command helpers, and `code_index.py` has 357 lines, down
   from 609. [Index gaps](tmp/tasks/dev/code-analysis-1220/README.md#index-gaps-of-december-21)
+- The code index reads the TypeScript of `map/frontend/`. A new `languages` setting selects the
+  languages, and Python stays the default. A small Node script parses each file with the
+  TypeScript parser that Prettier bundles, so the index needs no new package. It added 596
+  symbols and 1,655 references, and resolves imports, the `@/` alias, re-exports, and
+  `import()`. The Python records and the duplicates did not change. `src/main.tsx` and
+  `vite.config.ts` are entry files, and the orphan report found 4 unused UI parts, such as
+  `CardFooter`. [TypeScript index](tmp/tasks/dev/code-analysis-1220/README.md#typescript-index)
 - A full July 24 Ca–Cc trial with `--crop 0` is not needed. ODM keeps the render before its 3 m
   cut as `odm_orthophoto.original.tif`, and the later steps change no pixel. A count of that
   file gave Ca 98.87%, Cb 99.97%, and Cc 99.96%, all remaining gaps at an edge. So Cb and Cc
