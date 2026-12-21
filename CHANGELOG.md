@@ -2,6 +2,11 @@
 
 ## 2026-12-21
 
+- The Label Studio tile stage `python -m vision.label_studio.cut_tiles` ships in the Dagster
+  image `ihv-map-dagster@sha256:1fb57b6244c5…`. Its dry runs in that image give the same keys,
+  boxes, byte counts and SHA-256 as all 420 pilot tiles and all 72 sub-tiles of 512 px. So the
+  pilot Pods no longer need to carry `tiles.py` in an environment variable.
+  [Check](tmp/tasks/yolo/label-studio-pilot-1220/README.md#tile-stage-check)
 - We reviewed the 76 pending duplicate members, so no member is pending now. 64 are `keep`.
   Most of them are argparse setup, parallel functions in one module, or files that must stay
   self-contained in an image build or a container. 12 members form 4 proposed merges, and each

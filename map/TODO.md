@@ -476,19 +476,19 @@ done.
       [Readback](../tmp/tasks/map/stac-readback-1205/README.md) Wait: the next admitted public
       RGB product.
 
-- [ ] Diagnose the concurrent RGB processor and controller failures. Recover termination or
-      host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`. Verify
-      placement and scratch access for an isolated full-source trial. Capture Pod termination
-      details before they expire. Preserve the original Jobs, shared logs, source-position
-      hold, and final quality gates.
-      [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
-      We approved an isolated full-source RGB trial on December 20. On December 4 no October 15
-      Pod remained, and the namespace cannot read host logs. Only a new trial with failure
-      capture can supply evidence. The trial `trial-july3-bnorth-rgb-full-1220` waits in the
-      one-at-a-time queue behind the June 22 Big 2 trial. It keeps production options, because
-      the DJI roll fault affects only triangulation, and incremental sweeps with corrected
-      priors split as before.
-      [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
+- [WAIT] Diagnose the concurrent RGB processor and controller failures. Recover termination or
+  host evidence for `k8s-chase-ci-02.calit2.optiputer.net` near `2026-10-15T02:49Z`. Verify
+  placement and scratch access for an isolated full-source trial. Capture Pod termination
+  details before they expire. Preserve the original Jobs, shared logs, source-position hold,
+  and final quality gates.
+  [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+  We approved an isolated full-source RGB trial on December 20. On December 4 no October 15 Pod
+  remained, and the namespace cannot read host logs. Only a new trial with failure capture can
+  supply evidence. The trial `trial-july3-bnorth-rgb-full-1220` waits in the one-at-a-time
+  queue behind the June 22 Big 2 trial. It keeps production options, because the DJI roll fault
+  affects only triangulation, and incremental sweeps with corrected priors split as before.
+  Wait: the June 22 Big 2 trial, because full trials run one at a time.
+  [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
 
 - [/] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
   Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row variation.
