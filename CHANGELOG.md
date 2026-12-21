@@ -2,6 +2,17 @@
 
 ## 2026-12-21
 
+- The August 7 mesh size trial passed its run checks but not the match gate, and the surface
+  trials stop. `trial-aug7-bnorth-mesh1m-1221` gave a 1,927,512-face mesh and 69.7% of shots
+  matching the native G image well (surface: 68.1%, gate: 90%). Shot support decides most
+  matches: 32 of 42 shots with fewer than 20 sparse observations are poor, against 17 of 158
+  with 1,000 or more. Even with every shot that has a depth map, only 81.2% could pass. So the
+  next step is our visual review and a choice between an exception and a new capture.
+  [Mesh size trial result](tmp/tasks/map/aug7-full-source-trial-1220/README.md#mesh-size-trial-result-shot-support-limits-the-match)
+- Six Jobs failed in a shared control-plane fault from 15:50 to 17:01 UTC: two Pods that exited
+  0 were marked failed at their deadlines, and four runs got etcd time-outs, read time-outs, or
+  refused connections. Later runs passed, so we added no hold.
+  [Fault window](tmp/tasks/dev/alert-audit-1219/README.md#control-plane-faults-from-1550-to-1701-on-december-21)
 - The code index reads each `dependents` path from the main checkout. Before, `../mcp` stopped
   the index in each scratch worktree, where our shared-tree rule tells us to commit. In the
   main checkout the index is the same as before.

@@ -555,9 +555,9 @@ done.
     surface and the chosen neighbors for the void views, in the one-at-a-time queue.
     [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
 
-- [/] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
-  the failed processor and checkpoint. Qualify an isolated full-source repair. Keep the extent
-  guard, source-position hold, and public quality checks.
+- [WAIT] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
+  Preserve the failed processor and checkpoint. Qualify an isolated full-source repair. Keep
+  the extent guard, source-position hold, and public quality checks.
   [Native geometry evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
   On December 5 a rerun of the sparse step on the checkpoint split it into 13 components
   (largest 103 of 291 shots), and no traced point became extreme. 36 of the 72 tracks entered
@@ -582,6 +582,9 @@ done.
   report preview shows two blurred patches, bent rows near some seams, and streaks along the
   south edge, which the pixel gate does not measure.
   [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-b-north-passes-the-pixel-gate-visual-defects-remain)
+  Wait: our visual review of the v3, surface, and mesh 1M orthophotos, and our choice between a
+  written exception for the weakly supported areas and a new capture of B North with closer
+  lines.
   - [x] Compare the v3 orthophoto bands with native source images, and locate the blurred
         patches, bent rows, and south-edge streaks on the surface model. On December 21 the
         bands proved correct in the 206 well-matched shots, and ODM aligned them with one fixed
@@ -621,19 +624,21 @@ done.
         [Surface trial result](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#surface-trial-result-pits-go-matches-stay),
         [filter check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#local-low-point-filter),
         [match distance sweep](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#match-distance-sweep)
-  - [/] Test a finer 2.5D mesh on the filtered cloud. dem2mesh cut the 139,557,748-vertex DSM
-    of the surface trial to the default `mesh_size` of 200,000, so faces near 0.54 m bridge the
-    canopy and the row gaps. 51 of the 97 poor shots sit near a steep face. We created
-    `trial-aug7-bnorth-mesh1m-1221` at 18:01 UTC on December 21. It repeats the surface trial
-    with `--mesh-size 1000000`. Next: the band check on its orthophoto, with the gate of a G
-    peak NCC of 0.7 or more in 90% of shots.
-    [Mesh size trial](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#mesh-size-trial)
+  - [x] Test a finer 2.5D mesh on the filtered cloud. dem2mesh cut the 139,557,748-vertex DSM
+        of the surface trial to the default `mesh_size` of 200,000, so faces near 0.54 m bridge
+        the canopy and the row gaps. Done December 21: `trial-aug7-bnorth-mesh1m-1221` with
+        `--mesh-size 1000000` ran ODM in 807 s, and 69.7% of shots match well (gate: 90%). Shot
+        support decides most matches: 32 of the 42 shots with fewer than 20 sparse observations
+        are poor, against 17 of 158 with 1,000 or more. Even if every shot with a depth map
+        matched, only 81.2% would pass, so no surface setting can pass this gate with this
+        capture.
+        [Mesh size trial result](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#mesh-size-trial-result-shot-support-limits-the-match)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
     `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,
-    and production chooses options only by asset class. Wait: the visual review and the next
-    surface trial, which settle the surface settings. The band comparison found correct bands
-    and dense-cloud gaps under the bent rows.
+    and production chooses options only by asset class. Wait: our visual review and our choice
+    of the next step, which settle the settings. The band comparison found correct bands and
+    dense-cloud gaps under the bent rows.
     [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
