@@ -604,10 +604,15 @@ done.
         apart removes 91% of those points, but 39 shots leave the model. So the capture, not a
         sparse setting, limits the dense step.
         [Analysis](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#images-without-a-depth-map-in-v3)
-  - [ ] Test a surface change on the v3 outputs that keeps the 2.5D mesh out of pits where a
-        dense-cloud gap holds a few wrong points, before another full trial. The next full
-        trial waits for the July 3 RGB and July 24 `--crop 0` trials.
-        [Match distance sweep](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#match-distance-sweep)
+  - [WAIT] Test a surface change on the v3 outputs that keeps the 2.5D mesh out of pits where a
+    dense-cloud gap holds a few wrong points, before another full trial. A filter that drops
+    each point more than 4 m under the median surface within 12.5 m removes 51% of the pit
+    cells and 80% of the cells more than 20 m low, and it drops 1.16% of the points. Next:
+    rerun meshing, texturing, and the orthophoto on a copy of the v3 outputs with that filter,
+    then run the band check. Wait: the July 3 RGB and July 24 `--crop 0` trials, because full
+    ODM work runs one Job at a time.
+    [Filter check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#local-low-point-filter),
+    [match distance sweep](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#match-distance-sweep)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
     `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,

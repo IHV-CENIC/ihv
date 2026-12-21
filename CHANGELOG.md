@@ -2,6 +2,13 @@
 
 ## 2026-12-21
 
+- A local filter on the August 7 v3 dense cloud removes most of the deep pits that a few wrong
+  points leave in the 2.5D mesh. It drops each point more than 4 m under the median surface
+  within 12.5 m: 1.16% of the points go, the pit cells fall from 3,926 to 1,935, and the cells
+  more than 20 m low fall from 828 to 163. The statistical filter at `--std` 1.5 kept 96% of
+  the pits. A partial rerun from meshing with this filter waits for the July 3 RGB and July 24
+  trials.
+  [Filter check](tmp/tasks/map/aug7-full-source-trial-1220/README.md#local-low-point-filter)
 - The August 7 v3 dense step left out 59 of 306 images, because their robust matches are false.
   Beyond about 6 m between images most robust matches fit one motion but not the model, most
   likely because the vine rows repeat. An image with no partner closer than that keeps a median
