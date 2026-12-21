@@ -165,6 +165,9 @@ done.
         report compare the TypeScript functions and methods, with a body hash without format
         and comments.
         [Record](tmp/tasks/dev/code-analysis-1220/README.md#typescript-methods-and-duplicates)
+  - [x] Split `dev/analysis/python_symbols.py` by ownership: the scope rules and symbol IDs go
+        to `python_scopes.py`, and the facts of syntax nodes go to `python_syntax.py`.
+        [Record](tmp/tasks/dev/code-analysis-1220/README.md#split-of-the-python-reader)
   - [ ] Index our shell scripts: their functions, and the scripts and functions that they call.
   - [x] Close the index gaps of the December 20 review: resolve a decorator name through its
         import, such as `@fixture`, and accept a folder match in a text file only for a name

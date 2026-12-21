@@ -1110,3 +1110,23 @@ that went away are the uses in the methods of `SensorHistoryClient`, which now c
 method. The new group is `dup-c462954af126`: `restoreVegetationIndices` and
 `restoreRgbRenderings` of `map/frontend/src/catalog/mapCatalogRecords.ts`, a cross-name pair
 with the score 0.926. It waits for our decision.
+
+## Split of the Python reader
+
+December 21, 2026. `dev/analysis/python_symbols.py` had 569 lines with three owners in it: the
+walk that writes the records and references, the scope rules that bind names and give IDs, and
+the facts of single syntax nodes. The next change, types of annotated parameters, changes the
+scope rules, so we split the module by owner first, with no change of behavior.
+
+| Module              | Lines | Owns                                                          |
+| ------------------- | ----- | ------------------------------------------------------------- |
+| `python_symbols.py` | 315   | `read_module`, the walk, the symbol records, the references   |
+| `python_scopes.py`  | 127   | `Scope`, `Scopes`: bindings, lookup, star imports, symbol IDs |
+| `python_syntax.py`  | 192   | Signature, code text, docstrings, stored names, main guard    |
+
+To check the split, we indexed one snapshot of the tree, commit `360405dc2`, with the old code
+and with the new code. The symbols were the same byte for byte. The references were the same
+set, but some `string` references came in another order. The old code also gives another order
+for each value of `PYTHONHASHSEED`, so the order comes from the hash of a set, not from the
+split. With `PYTHONHASHSEED=0` on both sides, both files were the same byte for byte: 19,523
+symbols and 106,543 references. `tests/dev` passed 511.

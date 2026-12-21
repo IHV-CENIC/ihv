@@ -25,6 +25,11 @@
   hashes of the existing TypeScript symbols and all 27 Python groups stay the same. The orphans
   stay at 37, and 1 new TypeScript group waits for our review.
   [Record](tmp/tasks/dev/code-analysis-1220/README.md#typescript-methods-and-duplicates)
+- The Python reader of the code index is now three modules. `python_scopes.py` binds the names
+  and gives each definition its symbol ID, `python_syntax.py` reads the facts of syntax nodes,
+  and `python_symbols.py` keeps the walk, the records, and the references. An index of one tree
+  with the old and the new code gives the same symbols and references, byte for byte.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md#split-of-the-python-reader)
 - We keep the 4 TypeScript orphans that the new index found: `ButtonGroupText`,
   `ButtonGroupSeparator`, `CardFooter`, and `Separator`. They are unused parts of the shadcn UI
   kit, and the kit files match upstream. The decisions summary shows 0 pending orphans.
