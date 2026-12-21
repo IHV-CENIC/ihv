@@ -98,7 +98,9 @@ pipeline that we start from the Run pipeline form.
   with `vite.config.ts`, so a test can import any frontend module through `@/`. The gate fails
   when a test fails or skips, when no test runs, or when a test file does not run. `tsc` checks
   the test files too. Test paths mirror `src`: the tests of `src/catalog/mapCatalogRecords.ts`
-  are in `test/catalog/mapCatalogRecords.test.ts`.
+  are in `test/catalog/mapCatalogRecords.test.ts`. A component test is a `*.test.tsx` file
+  whose first comment names `@vitest-environment jsdom`. It renders the component with Testing
+  Library and acts on it with `user-event`.
 - **Shell**: `make test-main` runs every tracked `tests/**/test_*.sh` file with `bash`. A
   failure in any script fails the target. The scripts in `splat/scripts/test/` submit GPU Jobs
   to the cluster. They are live checks, not part of `make test`. ShellCheck reads them.
@@ -156,9 +158,7 @@ shorten the job.
   commit repairs it.
 - The NRP `test` job took 7 to 23 of its 30 minutes in six passing pipelines on December 20.
   The time changes with the runner node. A slower node or a larger suite can reach the limit.
-- No React component in `map/frontend/src` has a test yet. The components have only source-text
-  checks in `tests/map/frontend`. The
-  [frontend unit test record](tmp/tasks/map/frontend-unit-tests-1221/README.md) has the plan
-  that adds component tests with jsdom and Testing Library.
+- Only `DatasetSelectionList` and `FieldCaptureAccountCard` have component tests. The other
+  React components have only source-text checks in `tests/map/frontend`.
 - The `ci-check` image holds the requirements of the commit that built it. A newer requirement
   installs at the start of each job until we publish the image again.

@@ -70,8 +70,7 @@ so the `""` key never holds a saved value. `decodeUiState` reads only own values
 not depend on the order of its keys.
 
 The unit tests replace `dev/regressions/frontend/verify_catalog_restore.cjs` and
-`verify_ui_records.cjs`, and we removed both. `verify_dataset_updates.cjs` and
-`verify_account_copy.cjs` stay until part 3.
+`verify_ui_records.cjs`, and we removed both. Part 3 replaced the other two.
 
 `dev/analysis/analysis.toml` marks `*.test.ts` and `*.test.tsx` files as test entry points.
 Before that change, the index read the two test modules as production code, and the orphan
@@ -129,3 +128,37 @@ The analysis listed `Element.replaceChildren` of the fake DOM in `gallery.test.t
 unreachable. `gallery.js` calls it inside `node:vm`, and the index does not read that plain
 JavaScript, so we recorded `keep`. `map/README.md` now runs the sensor tests with
 `npm --prefix map/frontend test`.
+
+## Part 3: component tests
+
+We added `jsdom@^31.3.0`, `@testing-library/react@^16.3.3`, `@testing-library/dom@^10.4.2`, and
+`@testing-library/user-event@^14.6.15` with npm 12.0.2. The lockfile gained 45 packages, and no
+other version changed. A component test names `@vitest-environment jsdom` in its first comment,
+so the other tests keep the faster Node environment.
+
+`test/components/DatasetSelectionList.test.tsx` renders the real component with real datasets
+from `buildMapDatasets`. Its 10 tests click each checkbox and pick each select option. Each
+control must send one update. The update must apply by layer ID to the newest datasets, change
+only the named datasets, and leave its input unchanged. The tests also check the mixed state of
+a group and the counts that the group shows.
+
+`test/components/FieldCaptureAccountCard.test.tsx` replaces `useFieldCaptureAccount` with a
+fixed state. Its 21 tests check the heading, fields, and submit label of each of the five
+account modes. They also check which links and buttons each mode shows, which mode each button
+selects, and the CILogon and submit actions. Further tests cover the setters, the required
+fields, the busy state, the two messages, and the password hints.
+
+| Component                 | Caught                                                                                                                                     | Equivalent                             | Not pinned                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | --------------------------------------- |
+| `DatasetSelectionList`    | 7: layer ID match, stale state, index tile URL, VARI color scale, clip asset, group action, group state                                    | 0                                      | 1: the `stopPropagation` of each select |
+| `FieldCaptureAccountCard` | 9: sign-up label, email field rule, busy state, recover action, CILogon action, password hint, email setter, error message, minimum length | 1: `aria-pressed` with `!== "sign-in"` | 0                                       |
+
+Without `stopPropagation`, jsdom still sent no click from a select to the checkbox of its
+label, so the tests cannot pin it. A browser check would have to cover it.
+
+The two comparison scripts each checked one refactor against a baseline commit. The component
+tests check the same behavior on every run, so we removed both scripts and the empty
+`dev/regressions/frontend` folder.
+
+The other React components still have only source-text checks. The TODO task that follows this
+one gives them component tests.

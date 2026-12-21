@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The map frontend has its first component tests. `DatasetSelectionList` and
+  `FieldCaptureAccountCard` render in jsdom with Testing Library, and the tests act on them
+  with `user-event`. 31 tests replace the comparison scripts `verify_dataset_updates.cjs` and
+  `verify_account_copy.cjs`, the last scripts in `dev/regressions/frontend`. The suite has 146
+  tests. See the
+  [record](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-3-component-tests).
 - The 70 Node cases that ran as JavaScript strings in 12 Python files under
   `tests/map/frontend` now run as typed Vitest tests in 15 files under `map/frontend/test`.
   They import each module through `@/` instead of file URLs and rewritten imports. Seven Python
