@@ -7,9 +7,11 @@ use canonical paths; direct forwarders retain lexical paths and immediate scope.
 from __future__ import annotations
 
 import ast
+import builtins
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from io import StringIO
+import keyword
 from pathlib import Path
 import tokenize
 
@@ -354,10 +356,8 @@ def module_name(path: Path) -> str:
     return ".".join(parts)
 
 
-def _source_tokens(source: str) -> tuple[str, ...]:
-    """Return semantic Python tokens from normalized function source."""
-
-    ignored = {
+_LAYOUT_TOKENS = frozenset(
+    {
         tokenize.ENCODING,
         tokenize.ENDMARKER,
         tokenize.INDENT,
@@ -365,11 +365,56 @@ def _source_tokens(source: str) -> tuple[str, ...]:
         tokenize.NEWLINE,
         tokenize.NL,
     }
-    return tuple(
-        token.string
+)
+_BUILTIN_NAMES = frozenset(dir(builtins))
+
+
+def _semantic_tokens(source: str) -> Iterable[tokenize.TokenInfo]:
+    """Return the tokens of normalized function source, without layout tokens."""
+
+    return (
+        token
         for token in tokenize.generate_tokens(StringIO(source).readline)
-        if token.type not in ignored
+        if token.type not in _LAYOUT_TOKENS
     )
+
+
+def _source_tokens(source: str) -> tuple[str, ...]:
+    """Return semantic Python tokens from normalized function source."""
+
+    return tuple(token.string for token in _semantic_tokens(source))
+
+
+def renamed_tokens(source: str) -> tuple[str, ...]:
+    """Return the semantic tokens of normalized function source with its names numbered.
+
+    Each name that is not a keyword, a builtin, an attribute after ``.``, or an f-string
+    conversion after ``!`` becomes ``v0``, ``v1``, and so on, in the order of its first
+    use. Two bodies that differ only in such names then give one token list. The token
+    count does not change.
+
+    Args:
+        source: Normalized function source, such as ``FunctionRecord.body_source``.
+
+    Returns:
+        The tokens of ``_source_tokens``, with each such name replaced.
+    """
+
+    names: dict[str, str] = {}
+    tokens: list[str] = []
+    previous = ""
+    for token in _semantic_tokens(source):
+        text = token.string
+        if (
+            token.type == tokenize.NAME
+            and previous not in {".", "!"}
+            and not keyword.iskeyword(text)
+            and text not in _BUILTIN_NAMES
+        ):
+            text = names.setdefault(text, f"v{len(names)}")
+        tokens.append(text)
+        previous = token.string
+    return tuple(tokens)
 
 
 __all__ = [
@@ -385,4 +430,5 @@ __all__ = [
     "package_parts",
     "parse_module",
     "parse_modules",
+    "renamed_tokens",
 ]

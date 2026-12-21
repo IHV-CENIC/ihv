@@ -39,6 +39,22 @@ def _totals_body(factor: int) -> str:
     )
 
 
+def _owner_totals_body(items: str, item: str, totals: str, key: str) -> str:
+    """Return one long function body whose value names come from the arguments."""
+
+    return textwrap.dedent(
+        f"""\
+        {totals} = {{}}
+        for {item} in {items}:
+            if {item}.size <= 0:
+                continue
+            {key} = {item}.owner or "unknown"
+            {totals}[{key}] = {totals}.get({key}, 0) + {item}.size
+        return sorted({totals}.items(), key=lambda entry: (-entry[1], entry[0]))
+        """
+    )
+
+
 def test_analysis_reports_duplicates_wrappers_similarity_and_fan_in(tmp_path: Path) -> None:
     """Keep all four promoted scratch analyses on one deterministic owner."""
 
@@ -142,6 +158,62 @@ def test_cross_name_pairs_skip_a_function_nested_in_the_other(tmp_path: Path) ->
     assert frozenset({"outer", "inner"}) not in pairs
     assert all(0.72 <= pair.score < 1 for pair in report.cross_name_pairs)
     assert analyze_python_files(tmp_path, [source]).cross_name_pairs == ()
+
+
+def test_cross_name_pairs_ignore_identifier_names(tmp_path: Path) -> None:
+    """Pair two bodies that differ only in the names of their values with score 1.0.
+
+    The names differ in most three-token shingles, so a scan of the raw tokens misses
+    this pair. The body keys differ, so the pair is not an exact duplicate either.
+    """
+
+    source = _write(
+        tmp_path / "pkg" / "sizes.py",
+        "def sizes_by_owner(records):\n"
+        + textwrap.indent(_owner_totals_body("records", "record", "totals", "owner"), "    ")
+        + "\n\ndef bytes_by_user(rows):\n"
+        + textwrap.indent(_owner_totals_body("rows", "row", "counts", "user"), "    "),
+    )
+
+    report = analyze_python_files(tmp_path, [source], cross_name=CrossNameThresholds())
+
+    assert report.duplicate_groups == ()
+    assert [
+        (pair.left.name, pair.right.name, pair.score) for pair in report.cross_name_pairs
+    ] == [("sizes_by_owner", "bytes_by_user", 1.0)]
+
+
+def test_cross_name_pairs_keep_a_pair_whose_statement_moved(tmp_path: Path) -> None:
+    """Keep a pair that only the body tokens match, when a statement moved.
+
+    The moved statement changes the order of first use, so every number in the renamed
+    tokens shifts. The renamed comparison then fails, and the body tokens still pass.
+    """
+
+    core = (
+        "margin = frame.width // 10\n"
+        "inner = frame.width - 2 * margin\n"
+        "columns = [inner // count for count in counts if count]\n"
+        "offsets = [margin + column for column in columns]\n"
+    )
+    scale = "scale = settings.scale or 1.0\n"
+    tail = (
+        'return {"columns": columns, "offsets": offsets, "margin": margin, "scale": scale}\n'
+    )
+    source = _write(
+        tmp_path / "pkg" / "layout.py",
+        "def layout_columns(frame, settings, counts):\n"
+        + textwrap.indent(scale + core + tail, "    ")
+        + "\n\ndef plan_offsets(frame, settings, counts):\n"
+        + textwrap.indent(core + scale + tail, "    "),
+    )
+
+    report = analyze_python_files(tmp_path, [source], cross_name=CrossNameThresholds())
+
+    assert [(pair.left.name, pair.right.name) for pair in report.cross_name_pairs] == [
+        ("layout_columns", "plan_offsets")
+    ]
+    assert 0.72 <= report.cross_name_pairs[0].score < 1
 
 
 def test_analysis_reports_invalid_tracked_source(tmp_path: Path) -> None:

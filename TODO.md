@@ -83,8 +83,9 @@ done.
   - [ ] Propose shared-module candidates from the duplicate groups and the reference graph.
         Give each group a theme, an interface, its callers, and the deletion test. Record the
         SAM3 trial scripts of `vision/TRIALS.md` as `keep`, by our decision of December 9.
-  - [ ] Find near copies that differ only in their names. Replace the identifiers in the body
-        tokens before the cross-name scan, and measure the new groups against the old ones.
+  - [x] Find near copies that differ only in their names. The cross-name scan also compares the
+        bodies with their names numbered.
+        [Near copies](tmp/tasks/dev/code-analysis-1220/README.md#near-copies-with-other-names)
   - [ ] Resolve an attribute of an annotated parameter through its type. Without the attribute
         name fallback, the report finds 482 more orphan trees. Types can show which of them are
         dead.

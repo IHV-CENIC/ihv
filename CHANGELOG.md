@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- The cross-name scan of `dev.tools.python_maintainability` compares each pair two times. The
+  second comparison replaces the names in each body with numbers in the order of first use. So
+  the scan finds copies that differ only in their names. On the same tree it adds 10 groups and
+  1 member of the hash group, 23 functions in all, and loses none. The report now has 32 groups
+  of 89 functions. A run takes 11 s instead of 7 s.
+  [Near copies](tmp/tasks/dev/code-analysis-1220/README.md#near-copies-with-other-names)
 - `python3 -m dev.analysis.review_batches` also writes duplicate review batches,
   `tmp/analysis/review/duplicates-*.md`. A batch holds whole groups, and each group shows all
   its members, their latest decisions, and their links. The first run wrote 8 batches for the

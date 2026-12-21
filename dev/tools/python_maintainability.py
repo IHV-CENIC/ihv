@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import difflib
 import itertools
 from pathlib import Path
+from typing import NamedTuple
 
 import dev.tools.python_source_facts as _source_facts
 from dev.tools.python_source_facts import FunctionRecord as FunctionRecord
@@ -191,7 +192,7 @@ def _similarity_score(
     longer = max(len(left.body_tokens), len(right.body_tokens))
     if not longer or shorter / longer < similarity_length_ratio:
         return None
-    return _token_ratio(left, right, similarity_threshold)
+    return _token_ratio(left.body_tokens, right.body_tokens, similarity_threshold)
 
 
 def _cross_name_pairs(
@@ -199,12 +200,19 @@ def _cross_name_pairs(
 ) -> tuple[SimilarFunctionPair, ...]:
     """Score pairs of functions with other names and near-equal bodies, highest first.
 
-    The scan sorts the bodies by token count, so the scan for one body stops at the first
-    body that the length ratio rejects. A pair then passes three checks in order of cost:
-    the Jaccard index of the three-token shingles, the ``quick_ratio`` upper bound, and
-    the full ``ratio``. `_similar_pairs` owns same-name pairs and `_duplicate_groups`
-    owns identical bodies, so both are skipped here. A function never pairs with a
-    function nested in it, because the body of the outer function holds the inner one.
+    The scan compares each pair two times: on the body tokens and on the tokens of
+    `renamed_tokens`, which number the names. A pair qualifies when one comparison
+    passes, with the higher score. A comparison passes three checks in order of cost:
+    the Jaccard index of the three-token shingles, the ``quick_ratio`` upper bound,
+    and the full ``ratio``. The renamed comparison finds copies that differ only in
+    their names. The plain comparison keeps copies whose statements moved, because
+    a move changes the first-use order of the names.
+
+    The scan sorts the bodies by token count, which renaming keeps, so the scan for
+    one body stops at the first body that the length ratio rejects. `_similar_pairs`
+    owns same-name pairs and `_duplicate_groups` owns identical bodies, so both are
+    skipped here. A function never pairs with a function nested in it, because the
+    body of the outer function holds the inner one.
     """
 
     candidates = sorted(
@@ -216,7 +224,7 @@ def _cross_name_pairs(
         ),
         key=lambda function: (len(function.body_tokens), *_function_location(function)),
     )
-    shingles = [_shingles(function.body_tokens) for function in candidates]
+    token_views = [_token_views(function) for function in candidates]
     pairs: list[SimilarFunctionPair] = []
     for index, left in enumerate(candidates):
         for right_index in range(index + 1, len(candidates)):
@@ -225,15 +233,17 @@ def _cross_name_pairs(
                 break
             if left.name == right.name or left.body_key == right.body_key:
                 continue
-            shared = len(shingles[index] & shingles[right_index])
-            union = len(shingles[index]) + len(shingles[right_index]) - shared
-            if not union or shared / union < thresholds.shingle_jaccard:
-                continue
             if _nested(left, right):
                 continue
-            score = _token_ratio(left, right, thresholds.similarity)
-            if score is not None:
-                pairs.append(SimilarFunctionPair(score=score, left=left, right=right))
+            scores = [
+                score
+                for left_view, right_view in zip(
+                    token_views[index], token_views[right_index], strict=True
+                )
+                if (score := _view_score(left_view, right_view, thresholds)) is not None
+            ]
+            if scores:
+                pairs.append(SimilarFunctionPair(score=max(scores), left=left, right=right))
     pairs.sort(
         key=lambda pair: (
             -pair.score,
@@ -244,21 +254,48 @@ def _cross_name_pairs(
     return tuple(pairs)
 
 
+class _TokenView(NamedTuple):
+    """Hold one token list of a body and its three-token shingles."""
+
+    tokens: tuple[str, ...]
+    shingles: frozenset[tuple[str, str, str]]
+
+
+def _token_views(function: FunctionRecord) -> tuple[_TokenView, _TokenView]:
+    """Return the body tokens and the renamed tokens of one function, with their shingles."""
+
+    renamed = _source_facts.renamed_tokens(function.body_source)
+    return (
+        _TokenView(function.body_tokens, _shingles(function.body_tokens)),
+        _TokenView(renamed, _shingles(renamed)),
+    )
+
+
+def _view_score(
+    left: _TokenView, right: _TokenView, thresholds: CrossNameThresholds
+) -> float | None:
+    """Return the ratio of two token views, or None when a check rejects them."""
+
+    shared = len(left.shingles & right.shingles)
+    union = len(left.shingles) + len(right.shingles) - shared
+    if not union or shared / union < thresholds.shingle_jaccard:
+        return None
+    return _token_ratio(left.tokens, right.tokens, thresholds.similarity)
+
+
 def _shingles(tokens: tuple[str, ...]) -> frozenset[tuple[str, str, str]]:
     """Return the three-token shingles of one body token list."""
 
     return frozenset(zip(tokens, tokens[1:], tokens[2:], strict=False))
 
 
-def _token_ratio(
-    left: FunctionRecord, right: FunctionRecord, threshold: float
-) -> float | None:
-    """Return the ``SequenceMatcher`` ratio of two bodies, or None below ``threshold``.
+def _token_ratio(left: Sequence[str], right: Sequence[str], threshold: float) -> float | None:
+    """Return the ``SequenceMatcher`` ratio of two token lists, or None below ``threshold``.
 
     The cheap ``quick_ratio`` upper bound rejects most pairs before the full ``ratio``.
     """
 
-    matcher = difflib.SequenceMatcher(None, left.body_tokens, right.body_tokens)
+    matcher = difflib.SequenceMatcher(None, left, right)
     if matcher.quick_ratio() < threshold:
         return None
     score = matcher.ratio()

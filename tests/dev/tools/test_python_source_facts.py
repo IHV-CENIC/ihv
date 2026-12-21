@@ -18,6 +18,7 @@ from dev.tools.python_source_facts import (
     package_parts,
     parse_module,
     parse_modules,
+    renamed_tokens,
 )
 
 
@@ -117,8 +118,27 @@ def test_full_facts_keep_body_fields_nested_functions_and_imports(source_repo):
     assert top.body_source == "return worker.target(1)"
     assert top.statement_count == 1
     assert top.body_tokens == ("return", "worker", ".", "target", "(", "1", ")")
+    assert len(renamed_tokens(top.body_source)) == len(top.body_tokens)
     assert records["nested"].statement_count == 2
     assert records["awaiting"].is_forwarder is False
+
+
+def test_renamed_tokens_number_names_and_keep_keywords_builtins_and_attributes():
+    """Two bodies that differ only in their names give one token list."""
+
+    first = renamed_tokens(
+        "total = len(rows)\nfor row in rows:\n    total += row.size\nreturn total"
+    )
+    second = renamed_tokens(
+        "count = len(items)\nfor item in items:\n    count += item.size\nreturn count"
+    )
+
+    assert first == second
+    assert first[:6] == ("v0", "=", "len", "(", "v1", ")")
+    assert first[6:9] == ("for", "v2", "in")
+    assert first[13:16] == ("v2", ".", "size")
+    assert renamed_tokens("return row.size") != renamed_tokens("return row.count")
+    assert renamed_tokens('return f"{row!r}"')[3:6] == ("v0", "!", "r")
 
 
 def test_direct_forwarders_keep_lexical_owner_scope_and_targets(source_repo):

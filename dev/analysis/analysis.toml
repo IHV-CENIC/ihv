@@ -138,7 +138,8 @@ length_ratio = 0.65
 
 [duplicates.cross_name]
 # A pair of functions with other names. These limits are stricter, because names do not
-# narrow the search.
+# narrow the search. The scan compares the body tokens, then the tokens with their names
+# numbered, and the pair links when one comparison passes these limits.
 min_tokens = 35
 length_ratio = 0.72
 shingle_jaccard = 0.56

@@ -55,10 +55,11 @@ code imports. The image source-list test and the Mac payload list test use it to
 closed under imports. `normalized_python` gives a source's executable syntax without
 docstrings, so `dev.checks.check_source_preservation` and
 `dev.tools.document_python_definitions` can prove that a documentation edit left the code
-unchanged. `tests/dev/tools/test_package_direction.py` keeps `dev/tools` free of `dev.checks`
-imports. Maintainability scoring and report formatting stay in
-`dev.tools.python_maintainability`. Strict queries raise source errors. Batch queries collect
-them.
+unchanged. `renamed_tokens` numbers the names in a function body, so the cross-name scan can
+compare two copies that differ only in their names. `tests/dev/tools/test_package_direction.py`
+keeps `dev/tools` free of `dev.checks` imports. Maintainability scoring and report formatting
+stay in `dev.tools.python_maintainability`. Strict queries raise source errors. Batch queries
+collect them.
 
 Direct forwarders keep lexical paths and immediate module or class scope. Full module facts
 resolve paths and retain nested functions. `FunctionRecord` stays exported through the public
@@ -196,6 +197,12 @@ have equal or near-equal bodies. The `[duplicates]` settings set the limits, and
 - `exact`: the bodies are equal without their docstrings, comments, and format.
 - `same-name`: the functions have one name and near-equal bodies.
 - `cross-name`: the functions have other names and near-equal bodies. Stricter limits apply.
+
+The cross-name scan compares each pair two times. The second comparison numbers the names in
+each body in the order of first use, and keeps keywords, builtins, and attributes. So two
+copies that differ only in their names score 1.0. A pair links when one of the comparisons
+passes, with the higher score. The first comparison keeps a pair whose statements moved,
+because a move changes the order of first use.
 
 A body of one statement is left out. A function never links to a function nested in it, because
 the body of the outer function holds the inner one. A group is a connected set of links, so a

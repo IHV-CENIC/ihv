@@ -597,3 +597,104 @@ source changed after the index.
 | Ruff and `python -m dev.checks.check_mypy`          | clean                                                                                                                  |
 | Live orphan batches against the code of `6b3ea56d8` | Same text                                                                                                              |
 | Live duplicate batches                              | 8 batches, 64 entries, each group whole                                                                                |
+
+### Near copies with other names
+
+Baseline: `992ca95a0`, with a clean tree.
+
+The cross-name scan compared only the body tokens, so two copies with other value names shared
+few three-token shingles and failed the Jaccard check. Now
+`dev.tools.python_source_facts.renamed_tokens` numbers each name in a body in the order of its
+first use. Keywords, builtins, and attributes after `.` stay. The scan compares each pair on
+the body tokens and on the renamed tokens, and links the pair when one comparison passes. The
+score is the higher one. Renaming keeps the token count, so one sort by length serves both
+comparisons.
+
+We measured three ways on the tree of `992ca95a0` before we wrote the change:
+
+| Scan                                   | Cross-name pairs | Lost | Added |
+| -------------------------------------- | ---------------: | ---: | ----: |
+| Body tokens only (before)              |               10 |    0 |     0 |
+| Each name replaced by one token        |               63 |    2 |    55 |
+| Names numbered in order of first use   |               20 |    3 |    13 |
+| Body tokens or numbered names (chosen) |               23 |    0 |    13 |
+
+One token for all names links bodies that only share a shape, so most of its 55 pairs are
+noise. Numbered names alone lose 3 pairs, because a moved statement changes the order of first
+use. An example is `_file_sha256` and `prepared_cache.sha`, with a Jaccard index of 0.435 after
+renaming. The chosen scan keeps the old pairs and adds the 13 pairs of numbered names.
+
+#### Groups against the groups of the morning
+
+The morning file had 21 groups of 64 functions. We ran the old scan on the current tree to
+split the effect of the scan from the code that we added since the morning:
+
+| Run                    | Groups | Functions | Links |
+| ---------------------- | -----: | --------: | ----: |
+| Morning file, old scan |     21 |        64 |       |
+| Current tree, old scan |     22 |        66 |    59 |
+| Current tree, new scan |     32 |        89 |    72 |
+
+The old scan on the current tree finds 1 more group, `_header` and `_duplicate_header` of
+`dev/analysis/review_batches.py`, which we added in the batch commit. The new scan keeps all 22
+groups and all their members. It adds these:
+
+| Group              | Members                                                                              | Weakest link |
+| ------------------ | ------------------------------------------------------------------------------------ | -----------: |
+| `dup-25373038ecd1` | The hash group, which was `dup-9095a906b2db`, and `shared_media_records.file_digest` |        0.884 |
+| `dup-ba07cc866b84` | `_split_block_plans`, `_lineage_markers`, `_split_sections`, and `telemetry_devices` |        0.861 |
+| `dup-626705488adb` | `organize_unsorted_report_assets` and `classify_unsorted_report_spatially`           |        0.911 |
+| `dup-6791790eaba5` | `sorted_media_set_relations._counts` and `kml._geometry_counts`                      |        0.923 |
+| `dup-59577c7fefeb` | `verify_field_capture_migration._matches` and `shared_media_rounds._contains`        |        0.898 |
+| `dup-9efc403feed9` | `run_status_operation` and `run_history_verification` of the EM500 scripts           |        0.891 |
+| `dup-c7bcc57c59b9` | `bool_env` and `int_env` of `common/config/environment.py`                           |        0.883 |
+| `dup-af9187f8e180` | `load_mask` and `load_array` of two SAM3 trial scripts                               |        0.873 |
+| `dup-5ad2c3703394` | `prepare_job` and `import_job` of `vision/semantic_launcher/jobs.py`                 |        0.865 |
+| `dup-57b633266482` | `_string_values` and `_numeric_values` of `sensors/purpleair/api_telemetry.py`       |        0.852 |
+| `dup-495ebad0d15e` | `candidates._duplicate_metadata` and `copy_report._duplicate_result_fields`          |        0.800 |
+
+In one old group, `dup-1e3490bc8385`, a link rose from 0.873 to 0.905. We read the source of 3
+new groups, and they are real near copies. `_matches` and `_contains` are one Kubernetes
+manifest matcher in two packages. The 4 members of `dup-ba07cc866b84` read a key, require a
+list, and keep the items of one type. `bool_env` and `int_env` are sibling readers of one
+module. The other new groups wait for the review batches. The hash group has a new `group_id`,
+because a member joined it. The decisions key on members, so no settled decision opens again.
+
+A run of `duplicates` takes 11 s, against 7 s before. `review_batches` now writes 11 duplicate
+batches for 89 pending members. The hash group is batch 3.
+
+The renamed comparison has these limits. A local that has the name of a builtin, such as `id`
+or `type`, keeps its name. The names of keyword arguments and modules get numbers, although
+they are part of an interface, like attributes. Soft keywords such as `match` and `case` get
+numbers too.
+
+#### Code review of the near copies
+
+Snapshot: the diff of the 9 files against `992ca95a0`, sha256 `d078607be9af…`. The Standards
+reviewer found no hard violation. The Intent reviewer found one blocker: no test showed that a
+pair of the body tokens stays when the renamed comparison fails. We fixed it, and took these
+fixes:
+
+- A new test pairs two bodies whose first statement moved. It fails when the scan compares the
+  renamed tokens only. The test of renamed names fails when the scan compares the body tokens
+  only.
+- `renamed_tokens` keeps an f-string conversion after `!`, such as `!r`. Python 3.12 and later
+  read it as a name. The live groups did not change.
+- A test checks that the renamed tokens of a function with a docstring have the count of its
+  body tokens.
+- `_TokenView` is a named tuple, `renamed_tokens` has its arguments in its docstring, and the
+  README names it among the source facts.
+
+We kept the name `renamed_tokens`, the loop over the two views, and the rule in the docstring,
+the README, and the settings file, because each serves another reader. The limits above stay as
+follow-ups.
+
+| Check                                                    | Result                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------ |
+| Failing tests first                                      | Both new tests failed: missing function, no pair found |
+| Each new scan test against a scan of one view            | Fails                                                  |
+| `tests/dev`                                              | 475 passed                                             |
+| Tests outside `tests/dev` that import the changed module | 161 passed                                             |
+| `make lint`, with Mypy                                   | passed, Mypy on 1331 files                             |
+| Old scan on the current tree                             | 22 groups, all kept by the new scan                    |
+| Live report after the review fixes                       | Same file                                              |
