@@ -6,7 +6,54 @@
   procedures to the app guides. Update Python imports, image build inputs, and deployment
   scripts for the new paths. See the [CVAT guide](vision/cvat/README.md) and
   [Label Studio guide](vision/label-studio/README.md).
-
+- The August 7 mesh size trial passed its run checks but not the match gate, and the surface
+  trials stop. `trial-aug7-bnorth-mesh1m-1221` gave a 1,927,512-face mesh and 69.7% of shots
+  matching the native G image well (surface: 68.1%, gate: 90%). Shot support decides most
+  matches: 32 of 42 shots with fewer than 20 sparse observations are poor, against 17 of 158
+  with 1,000 or more. Even with every shot that has a depth map, only 81.2% could pass. So the
+  next step is our visual review and a choice between an exception and a new capture.
+  [Mesh size trial result](tmp/tasks/map/aug7-full-source-trial-1220/README.md#mesh-size-trial-result-shot-support-limits-the-match)
+- Six Jobs failed in a shared control-plane fault from 15:50 to 17:01 UTC: two Pods that exited
+  0 were marked failed at their deadlines, and four runs got etcd time-outs, read time-outs, or
+  refused connections. Later runs passed, so we added no hold.
+  [Fault window](tmp/tasks/dev/alert-audit-1219/README.md#control-plane-faults-from-1550-to-1701-on-december-21)
+- The code index reads each `dependents` path from the main checkout. Before, `../mcp` stopped
+  the index in each scratch worktree, where our shared-tree rule tells us to commit. In the
+  main checkout the index is the same as before.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md#dependents-from-the-main-checkout)
+- The TypeScript index records the 13 methods of the 3 classes of `map/frontend/`, and the code
+  of a method is the caller of what it uses. `this.name` resolves to the method, and another
+  member is a `?.name` callee when a method has that name. A call through an object of unknown
+  type now reaches only the symbols of its own language. The duplicate report also compares the
+  TypeScript functions and methods, with a body hash without format and comments. The code
+  hashes of the existing TypeScript symbols and all 27 Python groups stay the same. The orphans
+  stay at 37, and 1 new TypeScript group waits for our review.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md#typescript-methods-and-duplicates)
+- The Python reader of the code index is now three modules. `python_scopes.py` binds the names
+  and gives each definition its symbol ID, `python_syntax.py` reads the facts of syntax nodes,
+  and `python_symbols.py` keeps the walk, the records, and the references. An index of one tree
+  with the old and the new code gives the same symbols and references, byte for byte.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md#split-of-the-python-reader)
+- A Python parameter with an annotation of our class now gives the code index its type, so
+  `box.size()` with `box: Box` reaches `Box.size` and not each method `size`. Another type,
+  such as `Any`, and a `Protocol` keep the name fallback, and a typed call also reaches the
+  test fakes of the name. Of 6,126 typed attribute chains, 323 calls became exact. The orphans
+  stay at 37, with 0 pending.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md#types-of-annotated-parameters)
+- We keep the 4 TypeScript orphans that the new index found: `ButtonGroupText`,
+  `ButtonGroupSeparator`, `CardFooter`, and `Separator`. They are unused parts of the shadcn UI
+  kit, and the kit files match upstream. The decisions summary shows 0 pending orphans.
+- The Splat scene configs now run `splat-trainer@sha256:bcff448c…` and
+  `colmap-runner-caspar@sha256:392a4c03…`. `scene.yaml` and the 3 scene profiles moved from
+  `fa7c0c8a…` and `d50f357b…`. With the overlay receipt module, the trainer pin ships 4 other
+  runtime commits, and the COLMAP pin ships 29 COLMAP commits from December 13 on. We shipped
+  both pins before a GPU training run or a full scene run, so the next scene run is the first
+  on them. [Pins](tmp/tasks/splat/overlay-receipt-images-1221/README.md#pins-of-december-21)
+- We built the splat-trainer runtime `splat-trainer@sha256:bcff448c…` and
+  `colmap-runner-caspar@sha256:392a4c03…` with the overlay receipt module. In the trainer
+  runtime, a CPU smoke Job wrote and read a depth receipt and a sky receipt. No pin moved,
+  because each pin also ships the other changes since its pinned build.
+  [Builds](tmp/tasks/splat/overlay-receipt-images-1221/README.md)
 - One module now writes and checks the receipt of each Splat training overlay.
   `ingestion/workflows/splat_training_overlay.py` replaces the two copies of `read_overlay` in
   `depth_prior` and `sky_losses`. The depth prepare step and the binding stage write their
@@ -30,6 +77,12 @@
   the CephFS mount on `pas.port.net.internet2.edu` took almost 5 minutes, and passed at 18:00.
   [Node review](tmp/tasks/dev/alert-audit-1219/README.md#node-review-drift-step-on-december-21),
   [free-space check](tmp/tasks/dev/alert-audit-1219/README.md#free-space-check-at-1700-on-december-21)
+- 33 CronJobs in IHV and `mcp` run failure runtime `8636dbf2` from 18:12 UTC on December 21,
+  with the wrapper fix. The Bash, rclone, and Python probes passed with every alert channel
+  off. On the old image, a Bash probe Pod with a 100m CPU limit left 30 temp files in 202 runs.
+  With our approval, the Deployment `ihv-purpleair-sync` moved at 18:20 UTC, with the
+  `service-01.nrp.mghpcc.org` node exclusion that it lacked, and its first cycle succeeded.
+  [Rollout](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md#rollout)
 - The failure wrapper waits for its stderr copy before the alert. Before, `tee` could write the
   temp file again after the wrapper removed it, and the alert could miss the last stderr lines.
   Push pipeline 99204 failed on this race. A slow `tee` in the new test makes the race certain.
@@ -41,6 +94,13 @@
   imports are no longer orphans. `settings.py` and `records.py` now hold the settings, the
   record forms, and the shared command helpers, and `code_index.py` has 357 lines, down
   from 609. [Index gaps](tmp/tasks/dev/code-analysis-1220/README.md#index-gaps-of-december-21)
+- The code index reads the TypeScript of `map/frontend/`. A new `languages` setting selects the
+  languages, and Python stays the default. A small Node script parses each file with the
+  TypeScript parser that Prettier bundles, so the index needs no new package. It added 596
+  symbols and 1,655 references, and resolves imports, the `@/` alias, re-exports, and
+  `import()`. The Python records and the duplicates did not change. `src/main.tsx` and
+  `vite.config.ts` are entry files, and the orphan report found 4 unused UI parts, such as
+  `CardFooter`. [TypeScript index](tmp/tasks/dev/code-analysis-1220/README.md#typescript-index)
 - A full July 24 Ca–Cc trial with `--crop 0` is not needed. ODM keeps the render before its 3 m
   cut as `odm_orthophoto.original.tif`, and the later steps change no pixel. A count of that
   file gave Ca 98.87%, Cb 99.97%, and Cc 99.96%, all remaining gaps at an edge. So Cb and Cc

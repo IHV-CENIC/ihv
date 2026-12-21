@@ -16,6 +16,8 @@ from typing import Any
 from dev.tools.python_maintainability import CrossNameThresholds
 
 DEFAULT_CONFIG = Path(__file__).with_name("analysis.toml")
+# The languages that the index can read.
+LANGUAGES = ("python", "typescript")
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,12 @@ class AnalysisConfig:
         test_dirs: A file is a test file when a folder of its path has one of these names.
         test_files: A file is a test file when its name matches one of these patterns.
             Pytest collects these files, so they are the entrypoints of the test suite.
+        languages: The languages that the index reads, from ``LANGUAGES``. The default is
+            Python only.
+        typescript_projects: Folders with a ``tsconfig.json`` whose TypeScript files the
+            index reads.
+        typescript_entrypoints: TypeScript files that a host loads by itself, such as the
+            module that ``index.html`` loads.
         text_files: Tracked files other than Python whose names refer to code.
         text_exclude: Text files to leave out, such as documents and records.
         mention_exclude: Files that the name mention counts leave out.
@@ -75,6 +83,9 @@ class AnalysisConfig:
     output_dir: Path
     test_dirs: tuple[str, ...]
     test_files: tuple[str, ...]
+    languages: tuple[str, ...]
+    typescript_projects: tuple[str, ...]
+    typescript_entrypoints: tuple[str, ...]
     text_files: tuple[str, ...]
     text_exclude: tuple[str, ...]
     mention_exclude: tuple[str, ...]
@@ -129,8 +140,9 @@ def load_config(path: Path = DEFAULT_CONFIG) -> AnalysisConfig:
 
     Raises:
         OSError: If the file cannot be read.
-        ValueError: If the file is not valid TOML, or a table or a setting is missing. The
-            message names the missing table or setting.
+        ValueError: If the file is not valid TOML, a table or a setting is missing, or
+            ``languages`` names a language outside ``LANGUAGES``. The message names the
+            missing table or setting, or the unknown language.
     """
 
     data = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -144,6 +156,13 @@ def _settings(data: dict[str, Any]) -> AnalysisConfig:
     """Return the settings of the parsed TOML tables of ``analysis.toml``."""
 
     files = data["files"]
+    languages = tuple(files.get("languages", ["python"]))
+    unknown = sorted(set(languages) - set(LANGUAGES))
+    if unknown:
+        raise ValueError(f"unknown languages: {', '.join(unknown)}")
+    typescript: dict[str, list[str]] = {"projects": [], "entrypoints": []}
+    if "typescript" in languages:
+        typescript = data["typescript"]
     entrypoints = data["entrypoints"]
     review = data["review"]
     duplicates = data["duplicates"]
@@ -153,6 +172,9 @@ def _settings(data: dict[str, Any]) -> AnalysisConfig:
         output_dir=Path(data["output"]["dir"]),
         test_dirs=tuple(files["test_dirs"]),
         test_files=tuple(files["test_files"]),
+        languages=languages,
+        typescript_projects=tuple(typescript["projects"]),
+        typescript_entrypoints=tuple(typescript["entrypoints"]),
         text_files=tuple(files["text_files"]),
         text_exclude=tuple(files["text_exclude"]),
         mention_exclude=tuple(files["mention_exclude"]),

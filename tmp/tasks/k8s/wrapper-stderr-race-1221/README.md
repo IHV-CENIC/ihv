@@ -51,7 +51,7 @@ exec 3>&-
 wait "${tee_pid}" 2>/dev/null || true
 ```
 
-## Rollout
+## Consumers
 
 The wrapper ships in the failure-runtime image, `k8s/images/Dockerfile.failure-runtime`. The
 restart CronJobs run it, such as `ingestion/deploy/dagster/k8s/dagster-restart.yaml` and
@@ -82,3 +82,50 @@ image with Bash 5.2.
 The review found no blocker. We kept the `wait` without a time limit, as the rclone wrapper
 does. No wrapped command in our 8 consumer manifests starts a background child that keeps
 stderr open, and each Job deadline still limits a hang.
+
+## Rollout
+
+Times are UTC. Pipeline 99231 for `3f22cc700` passed all 5 jobs. Its publish job 212639 built
+`ihv-failure-runtime@sha256:8636dbf261fc9f57c95a90134dd58641fe655585ae7e5ce2d43a7650ba326030`
+from inputs `c1581965`. Apart from the wrapper, the code that changed in the image since
+`9d9ef59e` is not imported by a failure-runtime consumer.
+
+### Probes
+
+The probes in [probes/](probes/) disable every alert channel. The rclone and Python probes
+repeat the [December 19 qualification](../../dev/failure-runtime-qualify-1219/README.md) with
+the current monitoring node exclusions. The Bash probe runs the wrapper from the runtime image
+in `alpine/k8s:1.34.9`, the image of each Bash consumer, with a 100m CPU limit.
+
+| Probe                                 | Image                   | Result                                                                                                                                                                                                                      |
+| ------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bash, `wrapper-race-probe-9d9e-1758`  | `9d9ef59e`, the control | The success run left 1 temp file, and 200 failure runs left 29 more. The command's stderr came after the failure lines, so an alert could read it too early. [Log](probes/bash-9d9e-log.txt)                                |
+| Bash, `wrapper-race-probe-8636-1805`  | `8636dbf2`              | The stderr came first. The failure run, the success run, and 200 failure runs left 0 temp files. [Log](probes/bash-8636-log.txt)                                                                                            |
+| rclone, `keys-probe-rclone-8636-1805` | `8636dbf2`              | The command got `TERM` at 18:06:01, and the delete took 8 s. The bundle holds the same four files with the same sizes as on December 19. [Log](probes/rclone-8636-log.txt) and [readback](probes/rclone-8636-readback.txt)  |
+| Python, `keys-probe-python-8636-1805` | `8636dbf2`              | The command got `TERM` at 18:06:08, and the delete took 16 s. The bundle holds the same four files with the same sizes as on December 19. [Log](probes/python-8636-log.txt) and [readback](probes/python-8636-readback.txt) |
+
+So `8636dbf2` qualifies, and `QUALIFIED_RUNTIME_IMAGE` names it.
+
+### Pins and applies
+
+`image_pins update` moved 40 references in 31 files from `9d9ef59e`. The image tests
+passed 295. A script applied each CronJob on its own after `kubectl diff` showed only its image
+lines:
+
+- From 18:10 to 18:11, 30 CronJobs in `ihv-cenic` and `nrp-thingsboard`.
+- At 18:11:49, `ihv-sort-unsorted-nightly`, with `kubectl set image` on its init container. Its
+  installer renders a template, and a server dry run showed only the image line.
+- At 18:12, `ihv-mcp-restart` and `qdrant-restart` from `mcp` commit `2e71911`. The MCP
+  Deployment and the Qdrant StatefulSet kept their Pods.
+
+The sorter Job, the scene runner Job, and the three failure log validation Jobs take the pin at
+their next submission. After the applies, 33 live CronJobs run `8636dbf2`, and no live CronJob
+runs `9d9ef59e`.
+
+We held the Deployment `ihv-purpleair-sync`. Its diff also adds the `service-01.nrp.mghpcc.org`
+node exclusion from December 19, and the apply rolls its Pod. We approved it, and we applied it
+at 18:20:52 after `kubectl diff` showed only the image, the node exclusion, and the
+`nrp.ai/username` annotation that NRP admission writes. The rollout ended at 18:20:59 on
+`nautilus-it-cpu04.fullerton.edu`. The first cycle at 18:21 succeeded, and ThingsBoard and
+InfluxDB each accepted its record. Now 33 CronJobs and this Deployment run `8636dbf2`, and no
+live object runs `9d9ef59e`.

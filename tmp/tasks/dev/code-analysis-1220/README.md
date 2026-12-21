@@ -992,3 +992,197 @@ gaps. We closed each with a test that failed first.
 
 The new behavior runs only in a checkout beside the `mcp` checkout. The Analysis refresh step
 now says so.
+
+## TypeScript index
+
+December 21, 2026, `$code` run, after the index gaps. We added a `languages` setting and read
+the TypeScript of `map/frontend/`, with each test failing first.
+
+- **Parser.** `dev/analysis/typescript_facts.mjs` parses each file with the TypeScript parser
+  that Prettier 3.9.6 bundles. Prettier is in the root `node_modules` for lint, and each CI
+  check job runs `npm ci`, so the index needs no new package. TypeScript 7.0.2 has its JS API
+  only under `typescript/unstable/*`, and tree-sitter is not installed. The script prints the
+  declarations, imports, exports, and name uses of each file. `typescript_symbols.py` resolves
+  them to symbol IDs and builds the records.
+- **Seam.** Each language has its own reader, and the index joins the records. The Python
+  `SymbolTable` stays Python only. TypeScript IDs are paths with dots, such as
+  `map.frontend.src.MapApp:MapApp`, so they cannot collide with Python IDs.
+- **Records.** A TypeScript record has the fields of a Python record. Its kind is `module`,
+  `function`, `class`, `variable`, or `type`. The code hash leaves out the format, the
+  comments, and the source text of literals. The first JSDoc of a file belongs to the module.
+  The schema version stays 3.
+- **Entry files.** `[typescript] entrypoints` names `src/main.tsx`, which `index.html` loads,
+  and `vite.config.ts`. Their exports count as used. A configured entry file outside the
+  projects is a failure of the index.
+- **Review batches.** An entry shows TypeScript source in a `ts` or `tsx` block.
+
+| Check                | Result                                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| Failing tests first  | 8 of the 10 tests in `test_typescript_symbols.py`                                               |
+| `tests/dev/analysis` | 104 passed                                                                                      |
+| Ruff and Mypy        | clean, Mypy on 1,338 files                                                                      |
+| TypeScript symbols   | 596: 96 modules, 282 functions, 119 types, 96 variables, 3 classes                              |
+| TypeScript refs      | 1,655: 740 read, 649 call, 266 import. 265 static imports and 1 `import()`                      |
+| Python records       | the same as a run with `languages = ["python"]`                                                 |
+| Orphans              | 33 before, 37 after: 4 unreachable high and 1 unreachable medium, 4 of them in TypeScript       |
+| Duplicates           | 28 groups of 79 functions, the same as before                                                   |
+| Spot check           | `main`, `vite.config`, `MapApp`, `FieldCaptureWorkspace`, `SensorHistoryDialog` are not orphans |
+
+The 4 TypeScript orphans are parts of the shadcn UI kit that nothing uses: `ButtonGroupText`,
+`ButtonGroupSeparator`, and `CardFooter`, and `Separator`, which only `ButtonGroupSeparator`
+uses. On December 21 we decided to keep all four, because the kit files match upstream shadcn.
+The decisions key on their TypeScript `code_hash`, and the summary shows 0 pending orphans.
+
+Limits:
+
+- The index does not record class methods, so a method that nothing calls is not an orphan.
+- The duplicate report reads Python only.
+- The index does not read shell scripts. The TODO keeps that as its own item.
+
+## Dependents from the main checkout
+
+December 21, 2026. The index read `dependents = ["../mcp"]` from the current checkout. Our
+shared-tree rule tells us to commit from a scratch worktree, and such a worktree has no
+`../mcp` beside it, so the index stopped with "the dependent repository is missing".
+
+`_dependent_references` now resolves each path from the main checkout.
+`git rev-parse --git-common-dir` names the Git folder that each linked worktree shares, and the
+main checkout is its parent. The caller names stay `text:../mcp/<path>`, so references and
+decisions do not change. A missing dependent is still a failure.
+
+The new test makes a main checkout, a dependent beside it, and a linked worktree in another
+folder. It failed first with the missing-repository error. After the fix, `tests/dev/analysis`
+passed 105. In our scratch worktree, the plain `python3 -m dev.analysis.code_index` wrote
+19,495 symbols and 106,232 references with no failure. An index with an absolute `dependents`
+path gave the same symbols and references, apart from the spelling of the mcp path.
+
+## TypeScript methods and duplicates
+
+December 21, 2026. The TypeScript index recorded a class as one symbol, so the code of each
+method counted as code of the class. The duplicate report read Python only.
+
+`typescript_facts.mjs` now records each method of a top-level class below its class, such as
+`map.frontend.src.sensorHistory:SensorHistoryClient.summaries`, with the fields of a Python
+method. As in Python, a second declaration of one name, such as a setter, adds `@` and its
+line. A class records the class that it extends and the types that it implements as its
+`bases`. The code of a method is now the caller of the names that it uses. `this.name` resolves
+to the method of the class. Another member, such as `client.summaries` or `this.cache.get`, is
+a `?.name` callee when a method has that name. A member of an import from outside our files
+names nothing.
+
+Two orphan rules changed. A TypeScript class reaches its `constructor`, as a Python class
+reaches its dunder methods. A `?.name` callee reaches only the symbols of the language of its
+caller, so a Python call such as `box.get()` does not keep a TypeScript method `get` live, and
+the other way.
+
+The code hash of a class still covers its whole node, and a method has its own hash. So the
+code hashes of all existing TypeScript symbols stay the same, also those of the 4 `keep`
+decisions of December 21.
+
+For the duplicate report, the facts script also gives the body of each function and method: the
+hash of its tree without positions and comments, a token for each node, the tokens with the
+variable names numbered, the text without comments, and the number of statements.
+`compare_functions` of `dev.tools.python_maintainability` now holds the three scans, and a
+caller can give the renamed tokens. The report compares the Python functions in one call and
+the TypeScript functions of the index files in a second call, so a Python function never links
+to a TypeScript function. Python goes through the same scans as before.
+
+The new tests failed first: no method records, no method references, and the orphan rules.
+After the change, `tests/dev/analysis` and `tests/dev/tools` passed 239.
+
+Live run, before and after:
+
+| Measure                         | Before  | After   |
+| ------------------------------- | ------- | ------- |
+| TypeScript symbols              | 596     | 609     |
+| TypeScript methods              | 0       | 13      |
+| References                      | 106,232 | 106,543 |
+| Orphans                         | 37      | 37      |
+| Pending orphans                 | 0       | 0       |
+| Duplicate groups                | 27      | 28      |
+| Duplicate members               | 77      | 79      |
+| Pending duplicate members       | 0       | 2       |
+| Changed TypeScript code hashes  | -       | 0       |
+| Changed Python groups or hashes | -       | 0       |
+
+All 13 methods are reachable, so the orphan list did not change. The 16 TypeScript references
+that went away are the uses in the methods of `SensorHistoryClient`, which now come from each
+method. The new group is `dup-c462954af126`: `restoreVegetationIndices` and
+`restoreRgbRenderings` of `map/frontend/src/catalog/mapCatalogRecords.ts`, a cross-name pair
+with the score 0.926. It waits for our decision.
+
+## Split of the Python reader
+
+December 21, 2026. `dev/analysis/python_symbols.py` had 569 lines with three owners in it: the
+walk that writes the records and references, the scope rules that bind names and give IDs, and
+the facts of single syntax nodes. The next change, types of annotated parameters, changes the
+scope rules, so we split the module by owner first, with no change of behavior.
+
+| Module              | Lines | Owns                                                          |
+| ------------------- | ----- | ------------------------------------------------------------- |
+| `python_symbols.py` | 315   | `read_module`, the walk, the symbol records, the references   |
+| `python_scopes.py`  | 127   | `Scope`, `Scopes`: bindings, lookup, star imports, symbol IDs |
+| `python_syntax.py`  | 192   | Signature, code text, docstrings, stored names, main guard    |
+
+To check the split, we indexed one snapshot of the tree, commit `360405dc2`, with the old code
+and with the new code. The symbols were the same byte for byte. The references were the same
+set, but some `string` references came in another order. The old code also gives another order
+for each value of `PYTHONHASHSEED`, so the order comes from the hash of a set, not from the
+split. With `PYTHONHASHSEED=0` on both sides, both files were the same byte for byte: 19,523
+symbols and 106,543 references. `tests/dev` passed 511.
+
+## Types of annotated parameters
+
+December 21, 2026. A call such as `box.size()` on a parameter became `?.size`, which keeps each
+symbol with the name `size` live. Our December 20 count found 482 more orphan trees without
+this name fallback, so types can show which of them are dead.
+
+The reader now keeps the types of each parameter with an annotation. A name, a dotted name, a
+string, `X | None`, `Optional[X]`, and `Union[X, Y]` give types. A container such as
+`list[Box]`, `*args`, and `**kwargs` give none. An attribute chain of a typed parameter is the
+new raw candidate form `<type>?.<attributes>`, such as `pkg.mod.Box?.size`. The symbol table
+resolves it:
+
+- Our class: the attributes resolve through the class and its bases, as for `self`. An
+  attribute that is not a member, such as a dataclass field, stays `?.name`.
+- Another type, such as `typing.Any` or `pathlib.Path`, or a name that is not a class: each
+  attribute is `?.name`, as before.
+- A class with the base `Protocol`: the member and `?.name`, because a class with the method
+  does not need to inherit from the protocol.
+
+The first live run found 7 new orphans. All 7 were methods of test fakes, such as
+`_FakeRepository.latest_watchdog_heartbeat` in `tests/ingestion/sensors/test_api.py`. Our
+production code annotates the real class, such as `repository: SensorRepository`, and the test
+gives it a fake with the same methods and no base. So the types cut the only reach of the fake.
+A typed call now also reaches each symbol of the test suite with the name, unless the name
+already stays `?.name`. After that rule, the 7 were live again:
+
+- `tests.ingestion.sensors.test_api:_FakeRepository.latest_watchdog_heartbeat`
+- `tests.ingestion.sensors.test_influx:_WindowRepository.write_uplinks`
+- `tests.sensors.chirpstack.local_archive.test_cutover:_CutoverDeliveryRepository.mark_verified_through`
+- `tests.sensors.chirpstack.milesight.dr2_pilot.test_dr2_pilot:FakeDR2PilotManager.adr_algorithms`
+- `tests.sensors.chirpstack.milesight.dr2_pilot.test_dr2_pilot:FakeDR2PilotManager.create_profile`
+- `tests.sensors.chirpstack.milesight.dr2_pilot.test_dr2_pilot:FakeDR2PilotManager.update_device`
+- `tests.sensors.chirpstack.milesight.dr2_pilot.test_dr2_pilot:FakeDR2PilotManager.delete_profile`
+
+The new tests failed first: the reader gave `?.size` for a typed parameter, the table had no
+typed form, and the orphan report kept `Crate.size` live through `box.size()`. After the
+change, `tests/dev/analysis` passed 113.
+
+Live run, before and after:
+
+| Measure                             | Before  | After   |
+| ----------------------------------- | ------- | ------- |
+| References                          | 106,572 | 110,271 |
+| `?.name` references                 | 52,899  | 52,597  |
+| References from production to tests | 1       | 992     |
+| Orphans                             | 37      | 37      |
+| Pending orphans                     | 0       | 0       |
+
+The reader found 6,126 typed attribute chains. In 323, the attribute resolved to a member of
+our class, so the call is now exact. In 2,708, the type is our class but the attribute is not a
+member. In 136, the type is a `Protocol`. In 2,959, the type is outside the repository or not a
+class. Each of the 323 exact calls reached a symbol that another reference also keeps live, so
+no orphan tree changed, and there are no changed subjects to review. The 482 trees of December
+20 stay live through the `?.name` calls that remain: objects whose type the index does not
+know, such as local variables and return values, and the typed calls that keep the fallback.

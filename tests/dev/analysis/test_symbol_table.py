@@ -4,7 +4,7 @@ import ast
 from pathlib import Path
 
 from dev.analysis.python_symbols import read_module
-from dev.analysis.symbol_table import SymbolTable, text_candidates
+from dev.analysis.symbol_table import SymbolTable, text_candidates, typed_attribute
 from dev.tools.python_source_facts import module_name
 
 
@@ -14,7 +14,8 @@ def _table(files: dict[str, str]) -> SymbolTable:
     symbols = []
     for file, source in files.items():
         name = module_name(Path(file))
-        symbols.extend(read_module(name, file, ast.parse(source), test=False).symbols)
+        test = file.startswith("tests/")
+        symbols.extend(read_module(name, file, ast.parse(source), test=test).symbols)
     return SymbolTable(symbols)
 
 
@@ -175,4 +176,62 @@ def test_a_folder_match_in_a_text_file_must_name_code_to_its_last_part() -> None
     ]
     assert table.targets("vision.cvat.run.sh", "text", importer="text:ci.yaml") == [
         ("vision.cvat.run", "read")
+    ]
+
+
+def test_a_typed_attribute_resolves_through_its_class_or_stays_unknown() -> None:
+    """Resolve the attributes of a value of our class, and keep ``?.name`` for other types.
+
+    A ``Protocol`` keeps ``?.name`` as well, because a class that has the method does not
+    need to inherit from the protocol. A test fake has the methods of a class without its
+    base, so each test-suite symbol with the name stays a target too.
+    """
+
+    table = _table(
+        {
+            "pkg/shapes.py": (
+                "from typing import Protocol\n"
+                "\n"
+                "\n"
+                "class Base:\n"
+                "    def grow(self):\n"
+                "        return 1\n"
+                "\n"
+                "\n"
+                "class Box(Base):\n"
+                "    def size(self):\n"
+                "        return 2\n"
+                "\n"
+                "\n"
+                "class Opener(Protocol):\n"
+                "    def open(self): ...\n"
+                "\n"
+                "\n"
+                "def helper():\n"
+                "    return 3\n"
+            ),
+            "tests/test_shapes.py": (
+                "class FakeBox:\n    def size(self):\n        return 4\n"
+            ),
+        }
+    )
+
+    def targets(type_name: str, *attributes: str) -> list[tuple[str, str]]:
+        return table.targets(typed_attribute(type_name, list(attributes)), "call")
+
+    assert targets("pkg.shapes.Box", "size") == [
+        ("pkg.shapes:Box.size", "call"),
+        ("tests.test_shapes:FakeBox.size", "call"),
+    ]
+    assert targets("pkg.shapes:Box", "grow") == [("pkg.shapes:Base.grow", "call")]
+    assert targets("pkg.shapes.Box", "width", "grow") == [
+        ("pkg.shapes:Box", "read"),
+        ("?.grow", "call"),
+    ]
+    assert targets("typing.Any", "size", "grow") == [("?.size", "read"), ("?.grow", "call")]
+    assert targets("pkg.shapes.helper", "grow") == [("?.grow", "call")]
+    assert targets("pkg.shapes.Box", "missing") == [("pkg.shapes:Box", "read")]
+    assert targets("pkg.shapes.Opener", "open") == [
+        ("pkg.shapes:Opener.open", "call"),
+        ("?.open", "call"),
     ]

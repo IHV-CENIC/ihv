@@ -6,8 +6,8 @@ env:
   PVC_NAME: splat-work
   IMAGE_PULL_SECRET_NAME: gitlab-registry-push
 
-  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner-caspar@sha256:d50f357be2eea56a47a54fcbbcc7e44aa8f3969f01563dc3f21d36362c23e15c
-  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer@sha256:fa7c0c8ae94ebfbab6cb3dcec33e266245fc3791d506084a6fd2763093e22201
+  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner-caspar@sha256:392a4c030fbc418bbc3c849c3d19db751b2e1bad82f31fb56d2c372ab8f075d9
+  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer@sha256:bcff448cb15f13f39bd453cda2cee3c7db5952b38976304d8992caff9968402b
 
   SCENE_ID: P-2025-10-02-m3m-DJI_202510021649_002
   RUN_ID: ""

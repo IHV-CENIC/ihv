@@ -50,20 +50,22 @@ done.
   restarts.
   [Record](tmp/tasks/dev/alert-audit-1219/README.md#node-review-drift-step-on-december-21)
 
-<!-- working-on: Stop the stderr race of the failure wrapper. -->
-
-- [/] Stop the stderr race of the failure wrapper. In
-  `k8s/failure_logging/wrap_k8s_job_with_logging.sh`, the stderr `tee` ran in a process
-  substitution, and the wrapper never waited for it. So the temp file could stay, and the alert
-  could read `--details-file` before `tee` wrote all of stderr. Push pipeline 99204 on December
-  21 failed on `test_wrap_k8s_job_with_logging_ignores_removed_aliases[job-name]` for this
-  reason. [Record](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md)
+- [x] Stop the stderr race of the failure wrapper. In
+      `k8s/failure_logging/wrap_k8s_job_with_logging.sh`, the stderr `tee` ran in a process
+      substitution, and the wrapper never waited for it. So the temp file could stay, and the
+      alert could read `--details-file` before `tee` wrote all of stderr. Push pipeline 99204
+      on December 21 failed on
+      `test_wrap_k8s_job_with_logging_ignores_removed_aliases[job-name]` for this reason.
+      [Record](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md)
   - [x] Put `tee` on descriptor 3, then close it and wait for the `tee` PID before the alert.
         The reproduction in the record leaves 0 of 6,000 files, and the wrapper tests pass.
         [Fix](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md#fix)
-  - [ ] Build the failure-runtime image, qualify it with probes that send no message, and move
-        each pin with `image_pins update`. Then apply the IHV consumers and the two mcp
-        CronJobs.
+  - [x] Build the failure-runtime image, qualify it with probes that send no message, and move
+        each pin with `image_pins update`. Then apply the IHV CronJobs and the two mcp
+        CronJobs. [Rollout](tmp/tasks/k8s/wrapper-stderr-race-1221/README.md#rollout)
+  - [x] Apply `sensors/purpleair/k8s/purpleair-sync.yaml`, so the Deployment
+        `ihv-purpleair-sync` runs failure runtime `8636dbf2`. We approved it on December 21,
+        with the `service-01.nrp.mghpcc.org` node exclusion that the live object lacked.
 - [x] Stop the CI timeout of the failure wrapper termination test. Five push pipelines on
       December 20 and 21 failed on it. The wrapper forwards SIGTERM at once. The test's child
       loses the wakeup when SIGTERM arrives just before its `time.sleep(30)` starts, so the
@@ -135,20 +137,39 @@ done.
         `ingestion/workflows/splat_training_overlay.py`. On December 21 we chose this deeper
         form, option D, so that one module writes and checks the receipt of each overlay.
         [Overlay receipt](tmp/tasks/dev/code-analysis-1220/README.md#applied-overlay-receipt-merge)
-  - [ ] Build the splat-trainer runtime and COLMAP runner images with
-        `splat_training_overlay.py`, and pin their new digests. Next: build both with the next
-        image change of the splat Jobs. The training Jobs use the old code until then.
+  - [x] Build the splat-trainer runtime and COLMAP runner images with
+        `splat_training_overlay.py`.
+        [Builds](tmp/tasks/splat/overlay-receipt-images-1221/README.md#builds)
+  - [x] Pin `splat-trainer@sha256:bcff448c…` and `colmap-runner-caspar@sha256:392a4c03…` in
+        `splat/configs/scene.yaml` and the 3 scene configs. We chose on December 21 to ship
+        both pins before a qualification run.
+        [Pins](tmp/tasks/splat/overlay-receipt-images-1221/README.md#pins-of-december-21)
+  - [ ] Check the first scene run on the new pins. It is the first GPU training on `bcff448c`
+        and the first COLMAP run on `392a4c03`. Next: compare its mapping and training with run
+        v7 of December 13, and check the overlay and cache receipts in its log.
   - [ ] Choose one rule for a relative overlay path. `depth_prior.install` reads it from the
         working folder, and `sky_losses.install` reads it under the scene folder. Next: read it
         under the scene folder in both, and test the depth rule.
   - [x] Find near copies that differ only in their names. The cross-name scan also compares the
         bodies with their names numbered.
         [Near copies](tmp/tasks/dev/code-analysis-1220/README.md#near-copies-with-other-names)
-  - [ ] Resolve an attribute of an annotated parameter through its type. Without the attribute
+  - [x] Resolve an attribute of an annotated parameter through its type. Without the attribute
         name fallback, the report finds 482 more orphan trees. Types can show which of them are
-        dead.
-  - [ ] Add a `languages` setting, then index the TypeScript of `map/frontend/` and our shell
-        scripts.
+        dead. The types make 323 calls exact, and no orphan tree changed.
+        [Record](tmp/tasks/dev/code-analysis-1220/README.md#types-of-annotated-parameters)
+  - [x] Add a `languages` setting, then index the TypeScript of `map/frontend/`.
+        [TypeScript index](tmp/tasks/dev/code-analysis-1220/README.md#typescript-index)
+  - [x] Read each `dependents` path from the main checkout, so `../mcp` resolves in a linked
+        worktree in another folder.
+        [Record](tmp/tasks/dev/code-analysis-1220/README.md#dependents-from-the-main-checkout)
+  - [x] Index the methods of TypeScript classes, with their references. Then let the duplicate
+        report compare the TypeScript functions and methods, with a body hash without format
+        and comments.
+        [Record](tmp/tasks/dev/code-analysis-1220/README.md#typescript-methods-and-duplicates)
+  - [x] Split `dev/analysis/python_symbols.py` by ownership: the scope rules and symbol IDs go
+        to `python_scopes.py`, and the facts of syntax nodes go to `python_syntax.py`.
+        [Record](tmp/tasks/dev/code-analysis-1220/README.md#split-of-the-python-reader)
+  - [ ] Index our shell scripts: their functions, and the scripts and functions that they call.
   - [x] Close the index gaps of the December 20 review: resolve a decorator name through its
         import, such as `@fixture`, and accept a folder match in a text file only for a name
         that looks like code. Read the files that the mcp repository imports from us as
