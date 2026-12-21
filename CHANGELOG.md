@@ -2,6 +2,20 @@
 
 ## 2026-12-21
 
+- The August 7 surface trial removed most mesh pits but did not improve the orthophoto match.
+  `trial-aug7-bnorth-surface-1221` dropped 1.16% of the v3 dense points with the 4 m filter and
+  reran ODM from odm_meshing in 2,151 s. Faces that span more than 10 m fell from 2,285 to 413,
+  but 68.1% of shots match the native G image well (v3: 68%, gate: 90%). ODM builds the 2.5D
+  mesh from a max-height DSM and cuts its 139,557,748 vertices to `mesh_size` 200,000, so we
+  started `trial-aug7-bnorth-mesh1m-1221` with `--mesh-size 1000000`.
+  [Surface trial result](tmp/tasks/map/aug7-full-source-trial-1220/README.md#surface-trial-result-pits-go-matches-stay)
+- The weekly node review of December 21 found nothing due, but its drift step failed: the
+  pinned `ihv-operations` build of December 18 has no API path for the Zalando `postgresql`
+  consumers that the registry lists since December 19. The free-space check failed once at
+  17:00 UTC, when the CephFS mount on `pas.port.net.internet2.edu` took almost 5 minutes, and
+  passed at 18:00.
+  [Node review](tmp/tasks/dev/alert-audit-1219/README.md#node-review-drift-step-on-december-21),
+  [free-space check](tmp/tasks/dev/alert-audit-1219/README.md#free-space-check-at-1700-on-december-21)
 - The failure wrapper waits for its stderr copy before the alert. Before, `tee` could write the
   temp file again after the wrapper removed it, and the alert could miss the last stderr lines.
   Push pipeline 99204 failed on this race. A slow `tee` in the new test makes the race certain.

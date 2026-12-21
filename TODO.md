@@ -37,6 +37,15 @@ done.
 
 ### Priority
 
+- [/] Roll the weekly node review onto an `ihv-operations` build with the `postgresql` read
+  path. Its December 21 run failed in the `drift` container with
+  `No read-only API path for kind postgresql`. The registry ConfigMap lists Zalando consumers
+  since commit `88db1db3e`, but the CronJob still pins `a435acfe` from December 18, before that
+  commit. The review container passed with nothing due. Next: publish the operations image, pin
+  it in `k8s/monitoring/cluster-node-review.yaml`, apply that file, and run one Job from the
+  CronJob.
+  [Record](tmp/tasks/dev/alert-audit-1219/README.md#node-review-drift-step-on-december-21)
+
 <!-- working-on: Stop the stderr race of the failure wrapper. -->
 
 - [/] Stop the stderr race of the failure wrapper. In

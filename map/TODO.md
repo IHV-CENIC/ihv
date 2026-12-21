@@ -609,17 +609,25 @@ done.
         apart removes 91% of those points, but 39 shots leave the model. So the capture, not a
         sparse setting, limits the dense step.
         [Analysis](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#images-without-a-depth-map-in-v3)
-  - [/] Test a surface change on the v3 outputs that keeps the 2.5D mesh out of pits where a
-    dense-cloud gap holds a few wrong points, before another full trial. A filter that drops
-    each point more than 4 m under the median surface within 12.5 m removes 51% of the pit
-    cells and 80% of the cells more than 20 m low, and it drops 1.16% of the points. The July 3
-    RGB trial passed, and a count replaced the July 24 `--crop 0` trial. So we created
-    `trial-aug7-bnorth-surface-1221` at 16:32 UTC on December 21. It copies the v3 workspace,
-    writes the filtered cloud, and reruns ODM from odm_meshing. Next: the band check on its
-    orthophoto.
-    [Filter check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#local-low-point-filter),
-    [trial design](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#surface-trial-design),
-    [match distance sweep](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#match-distance-sweep)
+  - [x] Test a surface change on the v3 outputs that keeps the 2.5D mesh out of pits where a
+        dense-cloud gap holds a few wrong points, before another full trial. A filter that
+        drops each point more than 4 m under the median surface within 12.5 m removes 51% of
+        the pit cells and 80% of the cells more than 20 m low, and it drops 1.16% of the
+        points. Done December 21: `trial-aug7-bnorth-surface-1221` copied the v3 workspace,
+        wrote the filtered cloud, and reran ODM from odm_meshing in 2,151 s. Faces that span
+        more than 10 m fell from 2,285 to 413, but only 68.1% of shots match the native G image
+        well (v3: 68%, gate: 90%). The 2.5D mesh keeps the highest point in each DSM cell, so a
+        deep point matters only where a cell has no higher point.
+        [Surface trial result](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#surface-trial-result-pits-go-matches-stay),
+        [filter check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#local-low-point-filter),
+        [match distance sweep](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#match-distance-sweep)
+  - [/] Test a finer 2.5D mesh on the filtered cloud. dem2mesh cut the 139,557,748-vertex DSM
+    of the surface trial to the default `mesh_size` of 200,000, so faces near 0.54 m bridge the
+    canopy and the row gaps. 51 of the 97 poor shots sit near a steep face. We created
+    `trial-aug7-bnorth-mesh1m-1221` at 18:01 UTC on December 21. It repeats the surface trial
+    with `--mesh-size 1000000`. Next: the band check on its orthophoto, with the gate of a G
+    peak NCC of 0.7 or more in 90% of shots.
+    [Mesh size trial](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#mesh-size-trial)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
     `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,
