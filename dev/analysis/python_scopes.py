@@ -2,7 +2,9 @@
 
 The scopes follow Python's rules for the names that the reader can see: definitions and
 imports of the module, of each enclosing function, and of the class body that holds a
-statement. A parameter or an assigned name hides an outer definition.
+statement. A parameter or an assigned name hides an outer definition. A parameter with an
+annotation also keeps the candidates of its types, so the reader can name the class whose
+attributes it uses.
 
 Each symbol ID is unique. A member's ID is the ID of its owner and its name, such as
 ``pkg.mod:Class.method``. When one body defines a name again, as a property setter or the
@@ -24,15 +26,17 @@ from dev.tools.python_source_facts import from_import_module
 class Scope:
     """Names that one module, class, or function body binds.
 
-    A value holds the candidates that the name can refer to, one for each definition or
-    import that binds it, such as both imports of a ``try`` and ``except ImportError``
-    fallback. An empty value is a local variable.
+    A value of ``bindings`` holds the candidates that the name can refer to, one for each
+    definition or import that binds it, such as both imports of a ``try`` and ``except
+    ImportError`` fallback. An empty value is a local variable. ``types`` holds the
+    candidates of the types of each parameter with an annotation, such as ``box: Box``.
     """
 
     owner: str
     qualname: str
     kind: str
     bindings: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    types: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 class Scopes:
@@ -80,12 +84,29 @@ class Scopes:
             The candidates of the name.
         """
 
+        scope = self._binding_scope(name)
+        if scope is not None:
+            return scope.bindings[name]
+        return tuple(f"{star}.{name}" for star in self.stars) if stars else ()
+
+    def types(self, name: str) -> tuple[str, ...]:
+        """Return the candidates of the types of a parameter that the visible scopes bind.
+
+        A name that no annotation types, or that a nearer scope binds again, gives none.
+        """
+
+        scope = self._binding_scope(name)
+        return scope.types.get(name, ()) if scope is not None else ()
+
+    def _binding_scope(self, name: str) -> Scope | None:
+        """Return the nearest visible scope that binds a name, as Python looks it up."""
+
         for depth, scope in enumerate(reversed(self.stack)):
             if depth and scope.kind == "class":
                 continue
             if name in scope.bindings:
-                return scope.bindings[name]
-        return tuple(f"{star}.{name}" for star in self.stars) if stars else ()
+                return scope
+        return None
 
     def _definitions_and_imports(
         self, statement: ast.stmt, scope: Scope

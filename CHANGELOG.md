@@ -30,6 +30,12 @@
   and `python_symbols.py` keeps the walk, the records, and the references. An index of one tree
   with the old and the new code gives the same symbols and references, byte for byte.
   [Record](tmp/tasks/dev/code-analysis-1220/README.md#split-of-the-python-reader)
+- A Python parameter with an annotation of our class now gives the code index its type, so
+  `box.size()` with `box: Box` reaches `Box.size` and not each method `size`. Another type,
+  such as `Any`, and a `Protocol` keep the name fallback, and a typed call also reaches the
+  test fakes of the name. Of 6,126 typed attribute chains, 323 calls became exact. The orphans
+  stay at 37, with 0 pending.
+  [Record](tmp/tasks/dev/code-analysis-1220/README.md#types-of-annotated-parameters)
 - We keep the 4 TypeScript orphans that the new index found: `ButtonGroupText`,
   `ButtonGroupSeparator`, `CardFooter`, and `Separator`. They are unused parts of the shadcn UI
   kit, and the kit files match upstream. The decisions summary shows 0 pending orphans.

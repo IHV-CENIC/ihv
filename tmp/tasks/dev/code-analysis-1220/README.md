@@ -1130,3 +1130,59 @@ set, but some `string` references came in another order. The old code also gives
 for each value of `PYTHONHASHSEED`, so the order comes from the hash of a set, not from the
 split. With `PYTHONHASHSEED=0` on both sides, both files were the same byte for byte: 19,523
 symbols and 106,543 references. `tests/dev` passed 511.
+
+## Types of annotated parameters
+
+December 21, 2026. A call such as `box.size()` on a parameter became `?.size`, which keeps each
+symbol with the name `size` live. Our December 20 count found 482 more orphan trees without
+this name fallback, so types can show which of them are dead.
+
+The reader now keeps the types of each parameter with an annotation. A name, a dotted name, a
+string, `X | None`, `Optional[X]`, and `Union[X, Y]` give types. A container such as
+`list[Box]`, `*args`, and `**kwargs` give none. An attribute chain of a typed parameter is the
+new raw candidate form `<type>?.<attributes>`, such as `pkg.mod.Box?.size`. The symbol table
+resolves it:
+
+- Our class: the attributes resolve through the class and its bases, as for `self`. An
+  attribute that is not a member, such as a dataclass field, stays `?.name`.
+- Another type, such as `typing.Any` or `pathlib.Path`, or a name that is not a class: each
+  attribute is `?.name`, as before.
+- A class with the base `Protocol`: the member and `?.name`, because a class with the method
+  does not need to inherit from the protocol.
+
+The first live run found 7 new orphans. All 7 were methods of test fakes, such as
+`_FakeRepository.latest_watchdog_heartbeat` in `tests/ingestion/sensors/test_api.py`. Our
+production code annotates the real class, such as `repository: SensorRepository`, and the test
+gives it a fake with the same methods and no base. So the types cut the only reach of the fake.
+A typed call now also reaches each symbol of the test suite with the name, unless the name
+already stays `?.name`. After that rule, the 7 were live again:
+
+- `tests.ingestion.sensors.test_api:_FakeRepository.latest_watchdog_heartbeat`
+- `tests.ingestion.sensors.test_influx:_WindowRepository.write_uplinks`
+- `tests.sensors.chirpstack.local_archive.test_cutover:_CutoverDeliveryRepository.mark_verified_through`
+- `tests.sensors.chirpstack.milesight.dr2_pilot.test_dr2_pilot:FakeDR2PilotManager.adr_algorithms`
+- `tests.sensors.chirpstack.milesight.dr2_pilot.test_dr2_pilot:FakeDR2PilotManager.create_profile`
+- `tests.sensors.chirpstack.milesight.dr2_pilot.test_dr2_pilot:FakeDR2PilotManager.update_device`
+- `tests.sensors.chirpstack.milesight.dr2_pilot.test_dr2_pilot:FakeDR2PilotManager.delete_profile`
+
+The new tests failed first: the reader gave `?.size` for a typed parameter, the table had no
+typed form, and the orphan report kept `Crate.size` live through `box.size()`. After the
+change, `tests/dev/analysis` passed 113.
+
+Live run, before and after:
+
+| Measure                             | Before  | After   |
+| ----------------------------------- | ------- | ------- |
+| References                          | 106,572 | 110,271 |
+| `?.name` references                 | 52,899  | 52,597  |
+| References from production to tests | 1       | 992     |
+| Orphans                             | 37      | 37      |
+| Pending orphans                     | 0       | 0       |
+
+The reader found 6,126 typed attribute chains. In 323, the attribute resolved to a member of
+our class, so the call is now exact. In 2,708, the type is our class but the attribute is not a
+member. In 136, the type is a `Protocol`. In 2,959, the type is outside the repository or not a
+class. Each of the 323 exact calls reached a symbol that another reference also keeps live, so
+no orphan tree changed, and there are no changed subjects to review. The 482 trees of December
+20 stay live through the `?.name` calls that remain: objects whose type the index does not
+know, such as local variables and return values, and the typed calls that keep the fallback.

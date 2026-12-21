@@ -3,8 +3,9 @@
 The reader walks the module once. ``python_scopes`` binds the names that it can see and
 gives each definition its symbol ID, and ``python_syntax`` reads the facts of each node.
 The first parameter of a method names its class, so ``self.step`` is a member of that class.
-An attribute of any other object becomes ``?.name``, because the reader does not infer
-types.
+A parameter with an annotation names its types, so ``box.size`` with ``box: Box`` is the
+candidate ``<Box>?.size``, which the symbol table resolves through ``Box``. An attribute of
+any other object becomes ``?.name``, because the reader does not infer other types.
 
 Each reference names its caller: the module for module-level code, a class for its body,
 bases, and decorators, or a function for its body, decorators, defaults, and annotations.
@@ -23,6 +24,7 @@ from dev.analysis.python_scopes import Scope, Scopes
 from dev.analysis.python_syntax import (
     DEFINITIONS,
     FUNCTIONS,
+    annotation_types,
     argument_expressions,
     attribute_chain,
     code_text,
@@ -33,7 +35,7 @@ from dev.analysis.python_syntax import (
     signature,
 )
 from dev.analysis.records import unknown_attribute
-from dev.analysis.symbol_table import text_candidates
+from dev.analysis.symbol_table import text_candidates, typed_attribute
 from dev.tools.python_source_facts import from_import_module, package_parts
 
 
@@ -219,6 +221,14 @@ class _Reader:
         for argument in [*arguments, *node.args.kwonlyargs, node.args.vararg, node.args.kwarg]:
             if argument is not None:
                 scope.bindings[argument.arg] = ()
+        for argument in [*arguments, *node.args.kwonlyargs]:
+            if argument.annotation is None:
+                continue
+            found = (
+                self._type_candidate(item) for item in annotation_types(argument.annotation)
+            )
+            if types := tuple(dict.fromkeys(item for item in found if item)):
+                scope.types[argument.arg] = types
         if kind == "method" and arguments and "staticmethod" not in record["decorators"]:
             scope.bindings[arguments[0].arg] = (outer.owner,)
         self.scopes.bind_body(node.body, scope)
@@ -272,6 +282,15 @@ class _Reader:
                 return ".".join([targets[0], *attributes])
         return ast.unparse(node)
 
+    def _type_candidate(self, node: ast.expr) -> str | None:
+        """Return the candidate of a type name in the scope around a function, if any."""
+
+        base, attributes = attribute_chain(node)
+        if not isinstance(base, ast.Name):
+            return None
+        targets = self.scopes.lookup(base.id)
+        return ".".join([targets[0], *attributes]) if targets else None
+
     def _expression(self, node: ast.expr, caller: str, kind: str) -> None:
         """Record a name or an attribute chain, or visit any other expression."""
 
@@ -283,9 +302,14 @@ class _Reader:
             targets = self.scopes.lookup(base.id)
             for target in targets:
                 self._reference(caller, ".".join([target, *attributes]), kind, node.lineno)
-            if targets:
+            if targets or not attributes:
                 return
-            if not attributes:
+            types = self.scopes.types(base.id)
+            for type_candidate in types:
+                self._reference(
+                    caller, typed_attribute(type_candidate, attributes), kind, node.lineno
+                )
+            if types:
                 return
         else:
             self._visit(base, caller)

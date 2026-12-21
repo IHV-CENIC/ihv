@@ -17,6 +17,14 @@ such as ``pkg.mod:Class.method``. A reference names its target as a candidate:
   names the file beside the code or text that holds it, when that file exists. Else the
   longest tracked suffix of the path decides, and a bare file name must name one module.
 - ``?.name``, an attribute of an object of unknown type, which can be any symbol with that name
+- ``<type>?.<attributes>``, such as ``pkg.mod.Box?.size``, the attributes of a value whose
+  annotation names a type, such as the parameter ``box: Box``. When the type resolves to one
+  of our classes, the attributes resolve through it and its bases. Any other type, such as
+  ``typing.Any`` or ``pathlib.Path``, tells nothing, so each attribute is ``?.name``. A
+  ``Protocol`` adds ``?.name`` as well, because a class with the method does not need to
+  inherit from the protocol. A test fake often has the methods of our class without its
+  base, so the attributes of our class also reach each symbol of the test suite with that
+  name.
 """
 
 from __future__ import annotations
@@ -34,6 +42,7 @@ from dev.tools.python_source_facts import package_parts
 # A chain of re-exports longer than this is a cycle.
 _MAX_ALIAS_DEPTH = 12
 
+_TYPED = "?."
 _FROM_IMPORT = re.compile(r"\bfrom\s+([A-Za-z_][\w.]*)\s+import\s+\(?([\w\s,]+)")
 _TARGET = re.compile(r"(?<![\w.:])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*):([A-Za-z_]\w*(?:\.\w+)*)")
 _DOTTED = re.compile(r"(?<![\w.])[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
@@ -66,6 +75,20 @@ def text_candidates(text: str) -> set[str]:
     return candidates
 
 
+def typed_attribute(type_candidate: str, attributes: list[str]) -> str:
+    """Return the candidate of the attributes of a value of a type, ``<type>?.<attributes>``.
+
+    Args:
+        type_candidate: The candidate of the type, such as ``pkg.mod.Box``.
+        attributes: The attribute chain after the value, such as ``["size"]``.
+
+    Returns:
+        The candidate, such as ``pkg.mod.Box?.size``.
+    """
+
+    return f"{type_candidate}{_TYPED}{'.'.join(attributes)}"
+
+
 class SymbolTable:
     """Resolve reference candidates against the symbol records of one code index.
 
@@ -86,6 +109,7 @@ class SymbolTable:
         self._bases: dict[str, list[str]] = {}
         self._paths: dict[str, list[str]] = defaultdict(list)
         self.names: dict[str, list[str]] = defaultdict(list)
+        self._test_names: dict[str, list[str]] = defaultdict(list)
         for row in symbols:
             symbol_id = row["symbol_id"]
             self._kinds[symbol_id] = row["kind"]
@@ -100,6 +124,8 @@ class SymbolTable:
                     self._paths["/".join(parts[start:])].append(symbol_id)
             else:
                 self.names[row["name"]].append(symbol_id)
+                if row["test"]:
+                    self._test_names[row["name"]].append(symbol_id)
             if row["kind"] == "class":
                 self._raw_bases[symbol_id] = row["bases"]
         self._top_names = {
@@ -163,6 +189,9 @@ class SymbolTable:
         name = attribute_name(candidate)
         if name is not None:
             return [(candidate, kind)] if name in self.names else []
+        type_candidate, typed, chain = candidate.partition(_TYPED)
+        if typed:
+            return self._typed_targets(type_candidate, chain.split("."), kind, importer)
         if candidate.endswith(".py"):
             return [(module, kind) for module in self._modules_for_path(candidate, importer)]
         found, rest = self.resolve(candidate, importer=importer)
@@ -177,6 +206,52 @@ class SymbolTable:
                     (unknown_attribute(attribute), kind if index == len(rest) - 1 else "read")
                 )
         return pairs
+
+    def _typed_targets(
+        self, type_candidate: str, attributes: list[str], kind: str, importer: str | None
+    ) -> list[tuple[str, str]]:
+        """Return the targets of the attributes of a value of a type, as the docstring says."""
+
+        kinds = [
+            kind if index == len(attributes) - 1 else "read"
+            for index in range(len(attributes))
+        ]
+        unknown = [
+            (unknown_attribute(attribute), attribute_kind)
+            for attribute, attribute_kind in zip(attributes, kinds, strict=True)
+            if attribute in self.names
+        ]
+        found, rest = self.resolve(type_candidate, importer=importer)
+        if found is None or rest or self._kinds[found] != "class":
+            return unknown
+        pairs = self.targets(".".join([found, *attributes]), kind)
+        if self._is_protocol(found):
+            extra = unknown
+        else:
+            # An attribute that stays ``?.name`` already reaches the test suite.
+            covered = {attribute_name(callee) for callee, _ in pairs}
+            extra = [
+                (symbol_id, attribute_kind)
+                for attribute, attribute_kind in zip(attributes, kinds, strict=True)
+                if attribute not in covered
+                for symbol_id in self._test_names.get(attribute, [])
+            ]
+        pairs.extend(pair for pair in extra if pair not in pairs)
+        return pairs
+
+    def _is_protocol(self, class_id: str, seen: set[str] | None = None) -> bool:
+        """Return whether a class or one of its repository bases has the base ``Protocol``."""
+
+        seen = seen if seen is not None else set()
+        for base in self.resolved_bases(class_id):
+            if base in self._kinds:
+                if base not in seen:
+                    seen.add(base)
+                    if self._is_protocol(base, seen):
+                        return True
+            elif base.rsplit(".", 1)[-1] == "Protocol":
+                return True
+        return False
 
     def _prefixes(self, importer: str | None) -> list[list[str]]:
         """Return the folders, as module name parts, where the siblings of an importer are.

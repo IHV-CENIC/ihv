@@ -257,3 +257,59 @@ def test_a_decorator_name_resolves_through_the_import_that_binds_it() -> None:
         "local",
         "staticmethod",
     ]
+
+
+def test_an_annotated_parameter_gives_typed_candidates_for_its_attributes() -> None:
+    """Name the type of a parameter before ``?.`` in each attribute chain of the parameter.
+
+    A union with ``None``, ``Optional``, and a string annotation name their types. A generic
+    container, a parameter without an annotation, and ``*args`` keep ``?.name``.
+    """
+
+    facts = _read(
+        "from typing import Any, Optional\n"
+        "from pkg.shapes import Box\n"
+        "import pkg.shapes as shapes\n"
+        "\n"
+        "\n"
+        "class Crate:\n"
+        "    def open(self):\n"
+        "        return 1\n"
+        "\n"
+        "\n"
+        "def run(\n"
+        "    box: Box,\n"
+        "    crate: 'Crate',\n"
+        "    lid: Optional[shapes.Lid],\n"
+        "    either: Box | None,\n"
+        "    items: list[Box],\n"
+        "    loose,\n"
+        "    anything: Any,\n"
+        "    *rest: Box,\n"
+        "):\n"
+        "    box.size.grow()\n"
+        "    crate.open()\n"
+        "    lid.close()\n"
+        "    either.size\n"
+        "    items.pop()\n"
+        "    loose.shut()\n"
+        "    anything.seal()\n"
+        "    rest.count()\n"
+        "    return box\n"
+    )
+    body = {
+        (reference.line, reference.candidate, reference.kind)
+        for reference in facts.references
+        if reference.caller == "pkg.mod:run" and reference.line > 20
+    }
+
+    assert body == {
+        (21, "pkg.shapes.Box?.size.grow", "call"),
+        (22, "pkg.mod:Crate?.open", "call"),
+        (23, "pkg.shapes.Lid?.close", "call"),
+        (24, "pkg.shapes.Box?.size", "read"),
+        (25, "?.pop", "call"),
+        (26, "?.shut", "call"),
+        (27, "typing.Any?.seal", "call"),
+        (28, "?.count", "call"),
+    }

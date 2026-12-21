@@ -217,3 +217,81 @@ def test_a_registration_decorator_counts_through_its_import(
     )
 
     assert "tests.conftest:box" not in _orphans(root)
+
+
+def test_an_annotated_parameter_reaches_only_the_methods_of_its_type(
+    tmp_path: Path, git_repository: GitRepository
+) -> None:
+    """Keep a method that a typed parameter calls, and report a method with only its name.
+
+    A parameter of type ``Any`` or of a ``Protocol`` still reaches each method of its name,
+    and a typed parameter reaches the methods of a test fake without the base.
+    """
+
+    files = {
+        "pkg/__init__.py": "",
+        "pkg/shapes.py": (
+            "from typing import Protocol\n"
+            "\n"
+            "\n"
+            "class Box:\n"
+            "    def size(self) -> int:\n"
+            "        return 1\n"
+            "\n"
+            "\n"
+            "class Crate:\n"
+            "    def size(self) -> int:\n"
+            "        return 2\n"
+            "\n"
+            "    def width(self) -> int:\n"
+            "        return 3\n"
+            "\n"
+            "\n"
+            "class Lid:\n"
+            "    def length(self) -> int:\n"
+            "        return 4\n"
+            "\n"
+            "\n"
+            "class Long(Protocol):\n"
+            "    def length(self) -> int: ...\n"
+        ),
+        "pkg/run.py": (
+            "from typing import Any\n"
+            "\n"
+            "from pkg.shapes import Box, Crate, Lid, Long\n"
+            "\n"
+            "\n"
+            "def measure(box: Box) -> int:\n"
+            "    return box.size()\n"
+            "\n"
+            "\n"
+            "def loose(item: Any) -> int:\n"
+            "    return item.width()\n"
+            "\n"
+            "\n"
+            "def count(item: Long) -> int:\n"
+            "    return item.length()\n"
+            "\n"
+            "\n"
+            'if __name__ == "__main__":\n'
+            "    print(measure(Box()), loose(Crate()), count(Lid()))\n"
+        ),
+        "tests/test_run.py": (
+            "from pkg.run import measure\n"
+            "\n"
+            "\n"
+            "class FakeBox:\n"
+            "    def size(self) -> int:\n"
+            "        return 5\n"
+            "\n"
+            "\n"
+            "def test_measure() -> None:\n"
+            "    assert measure(FakeBox()) == 5\n"
+        ),
+    }
+    config = replace(load_config(), dependents=(), languages=("python",))
+    index = build_index(git_repository(tmp_path, files), config)
+
+    found = find_orphans(index.symbols, index.references, config)
+
+    assert [row["symbol_id"] for row in found] == ["pkg.shapes:Crate.size"]

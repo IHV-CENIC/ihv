@@ -153,9 +153,10 @@ done.
   - [x] Find near copies that differ only in their names. The cross-name scan also compares the
         bodies with their names numbered.
         [Near copies](tmp/tasks/dev/code-analysis-1220/README.md#near-copies-with-other-names)
-  - [ ] Resolve an attribute of an annotated parameter through its type. Without the attribute
+  - [x] Resolve an attribute of an annotated parameter through its type. Without the attribute
         name fallback, the report finds 482 more orphan trees. Types can show which of them are
-        dead.
+        dead. The types make 323 calls exact, and no orphan tree changed.
+        [Record](tmp/tasks/dev/code-analysis-1220/README.md#types-of-annotated-parameters)
   - [x] Add a `languages` setting, then index the TypeScript of `map/frontend/`.
         [TypeScript index](tmp/tasks/dev/code-analysis-1220/README.md#typescript-index)
   - [x] Read each `dependents` path from the main checkout, so `../mcp` resolves in a linked

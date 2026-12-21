@@ -89,6 +89,39 @@ def argument_expressions(arguments: ast.arguments) -> Iterator[ast.expr]:
     yield from (item.annotation for item in parameters if item and item.annotation)
 
 
+def annotation_types(node: ast.expr) -> list[ast.expr]:
+    """Return the names of the types that a value of an annotation can have.
+
+    A name or a dotted name is one type. A string annotation, a union with ``|``,
+    ``Optional``, and ``Union`` give the types in them, and ``None`` gives none. Any other
+    form, such as the container ``list[Box]``, gives no type, because the value is not of
+    the types in it.
+
+    Args:
+        node: The annotation of a parameter.
+
+    Returns:
+        Each name or attribute expression of a type, such as ``Box`` or ``shapes.Box``.
+    """
+
+    if isinstance(node, (ast.Name, ast.Attribute)):
+        return [node]
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        try:
+            return annotation_types(ast.parse(node.value, mode="eval").body)
+        except SyntaxError:
+            return []
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        return [*annotation_types(node.left), *annotation_types(node.right)]
+    if isinstance(node, ast.Subscript):
+        base, attributes = attribute_chain(node.value)
+        name = attributes[-1] if attributes else base.id if isinstance(base, ast.Name) else ""
+        if name in ("Optional", "Union"):
+            items = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+            return [item for element in items for item in annotation_types(element)]
+    return []
+
+
 def signature(node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef) -> str:
     """Return the first line of a definition, without its decorators."""
 

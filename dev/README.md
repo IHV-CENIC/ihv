@@ -215,10 +215,15 @@ framework calls some functions by itself, such as a function with the decorator 
 - `test-only`: only the test suite reaches this production code.
 
 The `confidence` is `high` when no other tracked file names the symbol, else `medium`.
-`dead_callers` lists the unreachable symbols whose references resolve to it. The index does not
-infer types, so an attribute call on an object of unknown type keeps each symbol with that name
-in the language of the caller live, and it is not a dead caller. An orphan is a candidate to
-check, not a symbol to delete.
+`dead_callers` lists the unreachable symbols whose references resolve to it. The index knows
+the type of an object in two places only: `self` is its class, and a Python parameter with an
+annotation of our class, such as `box: Box`, is that class. So `box.size()` reaches `Box.size`
+and not each `size`. An attribute call on an object of unknown type keeps each symbol with that
+name in the language of the caller live, and it is not a dead caller. An annotation of another
+type, such as `Any` or `Path`, tells nothing. A `Protocol` still reaches each method with the
+name, and so does a typed call for the symbols of the test suite, because a test fake often has
+the methods of our class without its base. An orphan is a candidate to check, not a symbol to
+delete.
 
 ### Duplicate report
 
