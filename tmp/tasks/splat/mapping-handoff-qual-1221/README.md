@@ -51,8 +51,9 @@ OSError: [Errno 22] Invalid argument: PosixPath('/workspace/splat-mapping-handof
 every rename flag with EINVAL. The container ended with exit 1, not 4, so the Job failed with
 `BackoffLimitExceeded` and not through its Pod failure policy for exit 4.
 
-Attempt 2 found no handoff, so it started a new mapping with the same short budget and the same
-image. Its result shows the same failure path.
+Attempt 2 found no handoff, so it started a new mapping. Only attempt 1 has the 600-second
+budget, and attempt 2 keeps the budget of the 8-hour deadline. So attempt 2 tests the normal
+finish path of the timed mapper.
 
 ## Fix
 
@@ -62,6 +63,27 @@ name, then the staged name is removed. A folder gets an empty directory at the n
 numbers the next attempt past every `attempt-N` name, so an empty claim from a stopped publish
 does not block the next one.
 
+## Run v3 with the fixed image
+
+Commit `bc6422c6d` published
+`colmap-runner@sha256:1e4c2e102c73731a77508c34d47a11e3da7ef31ba4a49a5228287d17fdf1fb31` in
+pipeline 99179. The v3 run uses the workspace
+`/workspace/splat-mapping-handoff-qual-20261221-v3` and the identity
+`mappinghandoffqual20261221v3`, so its Job names do not collide with v2. Its files are in the
+untracked `v3/` folder.
+
+| Step      | Job                                                    | Result                                                                                                    |
+| --------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Prep      | `splat-mapping-handoff-prep-1221-v3`                   | 527 frames and 325 registered images in the analyzer, done at 10:49:02 UTC                                |
+| Attempt 1 | `splat-mapping-mapping-handoff-qual-20261221-e4ec3ca2` | Mapper budget 534 s, stopped at 534 s, handoff `attempt-1` with 164 registered images, exit 4 at 10:59:48 |
+| Attempt 2 | `splat-mapping-mapping-handoff-qual-20261221-84ca9cc6` | Logged `Resuming COLMAP mapping from .../mapping-handoff/attempt-1` at 11:00:08 UTC                       |
+
+Attempt 1 ended through the Job's Pod failure policy for exit 4 (`Failed:PodFailurePolicy`), so
+both gates of the plan pass. Its Job UID is `5eaddfa2-d347-46b8-99b4-697209d21c44`, and attempt
+2 has `43385122-066b-4fe4-be1c-dfd50c986b91`. The budget is 600 seconds less the staging time,
+so v3 got 534 seconds and v2 got 526.
+
 ## Next
 
-Run the qualification again with the fixed image in a new `-v3` workspace and new Job names.
+Let attempt 2 finish with the full budget, then read the inspect Job. The resumed model must
+keep the 164 images of the handoff and register more.

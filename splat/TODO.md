@@ -1135,8 +1135,13 @@ done.
         CephFS kernel client rejects `RENAME_NOREPLACE`. The helper now claims the name with a
         hard link or an empty directory, and `publish` numbers past an empty claim.
         [Qualification](../tmp/tasks/splat/mapping-handoff-qual-1221/)
-  - [ ] Run the qualification again with the fixed image in a new workspace. Attempt 1 must end
-        with exit 4, and attempt 2 must log `Resuming COLMAP mapping from`.
+  - [x] Run the qualification again with the fixed image in a new workspace. Attempt 1 must end
+        with exit 4, and attempt 2 must log `Resuming COLMAP mapping from`. Done December 21:
+        attempt 1 stopped at 534 seconds, published 164 registered images, and ended with
+        exit 4. Attempt 2 resumed from that handoff at 11:00 UTC.
+        [Run v3](../tmp/tasks/splat/mapping-handoff-qual-1221/README.md#run-v3-with-the-fixed-image)
+  - [ ] Let attempt 2 finish with the full budget, and read the inspect Job. The resumed model
+        must keep the 164 handoff images and register more.
 - [WAIT] Reduce GPU startup I/O through the existing native cache owner. Profile parser work,
   shard hashing, reads, and pinning separately. Stage verified inputs on local scratch with
   measured headroom. Qualify exact parser-output reuse and concurrent reads before adoption.
