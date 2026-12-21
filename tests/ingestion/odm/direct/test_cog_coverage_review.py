@@ -9,12 +9,11 @@ from types import SimpleNamespace
 from affine import Affine
 import numpy as np
 import pytest
+import rasterio
+from rasterio.enums import ColorInterp, MaskFlags
 
 import ingestion.odm.direct.cog_coverage_review as coverage
 import ingestion.odm.direct.batch_registration as registration
-
-rasterio = pytest.importorskip("rasterio")
-from rasterio.enums import ColorInterp, MaskFlags  # noqa: E402
 
 
 def _cog(path: Path, *, gap_rows: int, footprint_width: float = 1.0) -> None:

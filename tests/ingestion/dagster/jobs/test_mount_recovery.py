@@ -10,7 +10,6 @@ import pytest
 @pytest.fixture
 def recovery():
     """Load the SDK-backed recovery owner in the Dagster test environment."""
-    pytest.importorskip("dagster_k8s")
     from ingestion.dagster.jobs.k8s_executor import retry_stalled_mount_pods
 
     return retry_stalled_mount_pods
@@ -123,7 +122,6 @@ def test_step_health_drives_mount_retry_before_terminal_failure(recovery, client
 @pytest.fixture
 def release():
     """Load the GPU startup release owner in the Dagster test environment."""
-    pytest.importorskip("dagster_k8s")
     from ingestion.dagster.jobs.k8s_executor import release_stalled_gpu_pods
 
     return release_stalled_gpu_pods
@@ -203,7 +201,6 @@ def test_gpu_release_counts_init_container_time(release, client):
 
 def _healthy_step_warning(client):
     """Run one health check of a running step and return its single warning call."""
-    pytest.importorskip("dagster_k8s")
     from ingestion.dagster.jobs.k8s_executor import (
         _check_step_health_after_kubernetes_retries,
     )
@@ -225,7 +222,6 @@ def _healthy_step_warning(client):
 
 def test_step_health_needs_the_job_namespace(client):
     """A step without a namespace fails before any Kubernetes read, as the client would."""
-    pytest.importorskip("dagster_k8s")
     from ingestion.dagster.jobs.k8s_executor import (
         _check_step_health_after_kubernetes_retries,
     )

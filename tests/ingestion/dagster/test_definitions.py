@@ -91,7 +91,6 @@ def test_run_job_uses_its_own_resource_budget(
     limits: dict[str, str],
 ) -> None:
     """Apply the direct ODM resource override through the real Kubernetes launcher."""
-    pytest.importorskip("dagster_k8s")
     from dagster._core.storage.dagster_run import DagsterRun
     from dagster_k8s.job import construct_dagster_k8s_job
     from dagster_k8s.launcher import K8sRunLauncher
@@ -121,7 +120,7 @@ def test_run_job_uses_its_own_resource_budget(
 def test_direct_odm_schedule_guard_queries_all_nonterminal_runs() -> None:
     """Do not launch overlapping direct-ODM batches while a prior run is blocked."""
 
-    dagster = pytest.importorskip("dagster")
+    import dagster
     from ingestion.dagster.jobs import schedules
 
     class _Instance:
@@ -192,7 +191,7 @@ def test_dagster_assets_are_split_into_operator_groups() -> None:
 @pytest.mark.parametrize("exists", [True, False])
 def test_direct_odm_schedule_uses_worker_approval_probe(monkeypatch, tmp_path, exists):
     """Remote approval gates scheduling while worker approval creation stays disabled."""
-    dagster = pytest.importorskip("dagster")
+    import dagster
     from ingestion.dagster.jobs import schedules
 
     definitions = load_optional_dagster_definitions()
@@ -220,7 +219,7 @@ def test_direct_odm_schedule_uses_worker_approval_probe(monkeypatch, tmp_path, e
 
 def test_direct_odm_schedule_surfaces_unavailable_approval_storage(monkeypatch, tmp_path):
     """Storage failures remain visible and cannot produce a run request."""
-    dagster = pytest.importorskip("dagster")
+    import dagster
     from ingestion.dagster.jobs import schedules
 
     definitions = load_optional_dagster_definitions()

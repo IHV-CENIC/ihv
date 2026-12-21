@@ -6,7 +6,6 @@ import ast
 from importlib.util import find_spec
 from pathlib import Path
 
-import pytest
 from ingestion.dagster.standalone import validation_preview
 
 from ingestion.dagster.reports import asset_payloads, media_report_previews, writers
@@ -181,8 +180,6 @@ def test_report_stage_metadata_consumers_use_the_canonical_owner() -> None:
 
 def test_standalone_asset_aggregate_keeps_implementation_modules_private() -> None:
     """The standalone aggregate should expose asset wiring, not implementation modules."""
-
-    pytest.importorskip("dagster")
     from ingestion.dagster.standalone import assets
 
     for name in (
@@ -201,8 +198,6 @@ def test_standalone_asset_aggregate_keeps_implementation_modules_private() -> No
 
 def test_standalone_asset_modules_expose_only_asset_declarations() -> None:
     """Standalone asset modules should not re-export their imported implementation helpers."""
-
-    pytest.importorskip("dagster")
     from ingestion.dagster.standalone import smoke_assets, sorted_assets, validation_assets
 
     from ingestion.dagster.review import operator_review_assets
@@ -258,8 +253,6 @@ def test_standalone_asset_modules_expose_only_asset_declarations() -> None:
 
 def test_dagster_job_and_schedule_owners_are_direct() -> None:
     """Job construction and schedule policy should have separate owner surfaces."""
-
-    pytest.importorskip("dagster")
     from ingestion.dagster.jobs import asset_jobs, schedules
 
     for name in (
@@ -326,8 +319,6 @@ def test_dagster_review_actions_exposes_only_the_asset_operation() -> None:
 
 def test_parallel_dagster_jobs_expose_only_job_and_op_operations() -> None:
     """Parallel job adapters should not re-export their implementation helpers."""
-
-    pytest.importorskip("dagster")
     from ingestion.dagster.unsorted import intake_parallel
 
     from ingestion.dagster.sorted import metadata_parallel
@@ -394,8 +385,6 @@ def test_parallel_dagster_jobs_expose_only_job_and_op_operations() -> None:
 
 def test_dagster_configuration_modules_expose_only_configuration_operations() -> None:
     """Dagster config modules should not re-export source defaults or request types."""
-
-    pytest.importorskip("dagster")
     from ingestion.dagster.review import action_config, operator_schemas
 
     for name in (
@@ -454,8 +443,6 @@ def test_dagster_configuration_modules_expose_only_configuration_operations() ->
 
 def test_standalone_output_adapter_exposes_only_its_declared_operation() -> None:
     """The standalone output adapter should not re-export its canonical helper."""
-
-    pytest.importorskip("dagster")
     from ingestion.dagster.standalone import outputs as standalone_outputs
 
     assert "report_stage_metadata" not in standalone_outputs.__dict__

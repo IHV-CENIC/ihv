@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- Our test suite audit found 27 `pytest.importorskip` guards in the Dagster tests and one in
+  the COG coverage test. Both environments pin those packages, so a missing package made tests
+  skip instead of fail. The tests now import the packages directly. With `dagster_k8s` reported
+  missing, the Dagster suite showed 28 skips before the change and none after it.
+  [TESTING.md](TESTING.md#run-times) now holds the run times of December 20. The slowest test,
+  the Prometheus rule replay, is not the longest path of the NRP `test` job, so we left it as
+  it is.
 - `make lint`, and so the CI `lint` job, runs the strict Kubernetes request/limit ratio check
   on each maintained manifest. A commit from a private index skips the pre-commit hook, and the
   Label Studio pilot reached `main` with 4 CPU limits from 2 to 10 times their requests. We

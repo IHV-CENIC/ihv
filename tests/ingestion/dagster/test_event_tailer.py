@@ -2,14 +2,13 @@
 
 from unittest.mock import Mock
 
-import pytest
 
 from tests.support.map_ingestion_dagster_test_support import dagster_instance_config
 
 
 def test_run_launcher_tailer_recovers_a_late_visible_success(monkeypatch):
     """A later event must not make a delayed success permanently invisible."""
-    dagster = pytest.importorskip("dagster")
+    import dagster
     from dagster._core.events import DagsterEvent, DagsterEventType, StepSuccessData
     from dagster._core.execution.retries import RetryMode
     from dagster._core.executor.step_delegating.step_delegating_executor import (

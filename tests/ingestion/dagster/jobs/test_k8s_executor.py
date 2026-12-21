@@ -9,9 +9,6 @@ import pytest
 
 def test_k8s_step_health_waits_for_a_terminal_job_failure() -> None:
     """A failed pod must not defeat a Kubernetes Job's remaining backoff retries."""
-
-    pytest.importorskip("dagster")
-    pytest.importorskip("dagster_k8s")
     from ingestion.dagster.jobs.k8s_executor import job_status_has_terminal_failure
 
     retrying = SimpleNamespace(
@@ -47,8 +44,7 @@ def test_successful_replacement_job_requires_a_finished_dagster_step(completed) 
     """A no-op replacement must not keep a previously started step alive forever."""
     from unittest.mock import Mock
 
-    dagster = pytest.importorskip("dagster")
-    pytest.importorskip("dagster_k8s")
+    import dagster
     from dagster._core.events import DagsterEvent, DagsterEventType, StepSuccessData
     from ingestion.dagster.jobs.k8s_executor import (
         _check_step_health_after_kubernetes_retries,

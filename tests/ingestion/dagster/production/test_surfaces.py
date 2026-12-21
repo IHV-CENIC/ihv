@@ -5,7 +5,6 @@ from __future__ import annotations
 from inspect import signature
 from pathlib import Path
 
-import pytest
 from ingestion.dagster.standalone import cluster_smoke, cluster_smoke_payloads
 
 from ingestion.dagster.production import payloads
@@ -107,8 +106,6 @@ def test_dagster_production_config_exposes_only_defaults_and_run_config() -> Non
 
 def test_dagster_production_stage_schemas_exposes_only_schema_constants() -> None:
     """The stage-schema owner should not re-export schema assembly dependencies."""
-
-    pytest.importorskip("dagster")
     from ingestion.dagster.production import stage_schemas
 
     for name in (
@@ -140,8 +137,6 @@ def test_dagster_production_stage_schemas_exposes_only_schema_constants() -> Non
 
 def test_dagster_production_assets_exposes_only_asset_declarations() -> None:
     """Keep production asset declarations separate from imported implementation helpers."""
-
-    pytest.importorskip("dagster")
     from ingestion.dagster.production import assets
 
     for name in (
@@ -182,8 +177,6 @@ def test_dagster_production_assets_exposes_only_asset_declarations() -> None:
 
 def test_dagster_production_outputs_exposes_only_output_helpers() -> None:
     """Production output helpers should not re-export pipeline implementation primitives."""
-
-    pytest.importorskip("dagster")
     from ingestion.dagster.production import outputs
 
     for name in (
@@ -209,8 +202,6 @@ def test_dagster_production_outputs_exposes_only_output_helpers() -> None:
 
 def test_dagster_production_summary_exposes_only_the_stage_eight_asset() -> None:
     """The summary adapter should not re-export result-shaping implementation helpers."""
-
-    pytest.importorskip("dagster")
     from ingestion.dagster.production import summary_asset
 
     for name in (

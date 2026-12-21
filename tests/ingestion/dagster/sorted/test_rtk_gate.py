@@ -8,8 +8,6 @@ from ingestion.odm.sorted.rtk_summary import SourceRtkSummaryError
 
 def test_dagster_registration_stage_holds_before_catalog_write(monkeypatch, tmp_path) -> None:
     """The standalone asset must run the source gate before opening its catalog."""
-
-    pytest.importorskip("dagster")
     import ingestion.dagster.sorted.odm_assets as assets
 
     def missing_summary(_path, *, position_review_path):

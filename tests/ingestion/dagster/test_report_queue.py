@@ -6,8 +6,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-
-pytest.importorskip("dagster")
 from dagster._core.events.log import EventLogEntry
 from dagster._core.remote_origin import (
     RegisteredCodeLocationOrigin,

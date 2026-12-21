@@ -104,9 +104,9 @@ pipeline that we start from the Run pipeline form.
 
 - `-W error` makes each warning fail the run.
 - A run reports every failure. To stop at the first failure while we find a cause, add `-x`.
-- `TEST_WORKERS` sets the pytest-xdist workers. The default is 2. On our 12-core Mac,
-  `TEST_WORKERS=8 make test` ran the main suite in 129 s instead of 317 s, with the same
-  results.
+- `TEST_WORKERS` sets the pytest-xdist workers. The default is 2. On December 19, on our
+  12-core Mac, `TEST_WORKERS=8 make test` ran the main suite in 129 s instead of 317 s, with
+  the same results.
 - `--durations=25` lists the 25 slowest tests of each suite.
 - The `dev.checks.pytest_timeout_policy` plugin records a test that ends in a timeout as
   `inconclusive`, with a `TIMEOUT` status. The run continues to the later tests. At the end,
@@ -117,24 +117,31 @@ pipeline that we start from the Run pipeline form.
 
 ## Skipped tests
 
-A full `make test` on our Mac skips no test. Each skip means that a host tool is missing or
-that a test changed.
+A full `make test` on our Mac skips no test, and neither does the NRP `test` job. Only a
+missing host tool skips a test. A missing Python package fails the run: the Dagster tests and
+the COG coverage test import their packages directly, so a broken `.venv` or `map/.venv` shows
+as failures.
 
 ## Run times
 
-These times are from our Mac on December 19, 2026, at commit `424ec5fdf`:
+These times are from December 20, 2026, at commit `463fb49a9`. The Mac runs used
+`TEST_WORKERS=8`. The NRP `test` job uses 4 workers. The NRP column gives the job time for
+lint, build, and TiTiler, and the pytest time for the two suites.
 
-| Step                                                | Time                                                                          |
-| --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `make lint`                                         | 40 s                                                                          |
-| `make build`                                        | 2 s                                                                           |
-| `make test`                                         | `make test-main`, `make test-dagster`, and `make test-titiler`, in that order |
-| `make test-main`                                    | The shell tests, and the main pytest suite with the Node tests                |
-| Main pytest suite, 2 workers                        | 317 s                                                                         |
-| Main pytest suite, 8 workers                        | 129 s                                                                         |
-| NRP `test` job, 4 CPUs                              | 19 min, with 16 min for the main suite                                        |
-| Dagster suite, 2 workers                            | 22 s                                                                          |
-| Slowest test, `test_resource_rules_with_prometheus` | 60 s                                                                          |
+| Step                                                | Our Mac | NRP pipeline 99117 |
+| --------------------------------------------------- | ------- | ------------------ |
+| `make lint`                                         | 42 s    | 226 s              |
+| `make build`                                        | 1 s     | 87 s               |
+| Main pytest suite                                   | 168 s   | 467 s              |
+| Dagster suite                                       | 18 s    | 37 s               |
+| TiTiler cases                                       | 3 s     | 73 s               |
+| Slowest test, `test_resource_rules_with_prometheus` | 67 s    | 219 s              |
+
+The NRP times change with the node. In pipelines 99113, 99116, and 99117, the main suite took
+923, 717, and 467 s, and the slowest test took 385, 326, and 219 s. The whole `test` job took
+1,219, 876, and 598 s. The slowest test is not the longest path. In the slowest run, the other
+tests make about 830 s of work for each of the 4 workers, so a split of that test would not
+shorten the job.
 
 ## Known risks
 
