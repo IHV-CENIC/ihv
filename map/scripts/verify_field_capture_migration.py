@@ -12,21 +12,6 @@ import yaml
 from common.io import kubectl
 
 
-def _matches(expected: Any, actual: Any) -> bool:
-    """Compare explicit settings while allowing Kubernetes default fields."""
-    if isinstance(expected, dict):
-        return isinstance(actual, dict) and all(
-            key in actual and _matches(value, actual[key]) for key, value in expected.items()
-        )
-    if isinstance(expected, list):
-        return (
-            isinstance(actual, list)
-            and len(expected) == len(actual)
-            and all(_matches(left, right) for left, right in zip(expected, actual))
-        )
-    return type(expected) is type(actual) and expected == actual
-
-
 def verify_completed_migration(
     expected: dict[str, Any], actual: dict[str, Any], namespace: str
 ) -> None:
@@ -45,7 +30,7 @@ def verify_completed_migration(
         actual.get("kind") != "Job"
         or actual["metadata"].get("namespace") != namespace
         or actual["metadata"].get("deletionTimestamp")
-        or not _matches(expected["spec"], actual.get("spec"))
+        or not kubectl.contains_manifest(actual.get("spec"), expected["spec"])
     ):
         raise ValueError("Field-capture migration Job does not match the release")
     actual_pod = actual["spec"]["template"]["spec"]

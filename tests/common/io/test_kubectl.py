@@ -161,3 +161,56 @@ def test_decode_secret_values_rejects_missing_keys_and_bad_values(
 
     with pytest.raises(ValueError, match=message):
         kubectl.decode_secret_values(secret, ("A", "B", "C"), reference="ns/demo")
+
+
+def test_contains_manifest_allows_default_fields_and_nothing_else() -> None:
+    """Accept fields that Kubernetes adds, and refuse a missing or changed reviewed field."""
+
+    manifest = {
+        "spec": {
+            "backoffLimit": 0,
+            "template": {"spec": {"containers": [{"name": "migrate", "image": "app@sha"}]}},
+        }
+    }
+    live = {
+        "metadata": {"uid": "1"},
+        "spec": {
+            "backoffLimit": 0,
+            "completions": 1,
+            "template": {
+                "spec": {
+                    "containers": [
+                        {
+                            "name": "migrate",
+                            "image": "app@sha",
+                            "imagePullPolicy": "IfNotPresent",
+                        }
+                    ],
+                    "restartPolicy": "Never",
+                }
+            },
+        },
+    }
+
+    assert kubectl.contains_manifest(live, manifest)
+    assert not kubectl.contains_manifest({"spec": {"completions": 1}}, manifest)
+    changed = {"spec": {**live["spec"], "backoffLimit": 1}}
+    assert not kubectl.contains_manifest(changed, manifest)
+
+
+@pytest.mark.parametrize(
+    ("live", "manifest"),
+    [
+        (["a", "b", "c"], ["a", "b"]),
+        (["b", "a"], ["a", "b"]),
+        (True, 1),
+        (1.0, 1),
+        ({"a": 1}, [{"a": 1}]),
+    ],
+)
+def test_contains_manifest_matches_lists_by_position_and_values_by_type(
+    live: object, manifest: object
+) -> None:
+    """Refuse a longer or reordered list, and a value of another type that compares equal."""
+
+    assert not kubectl.contains_manifest(live, manifest)

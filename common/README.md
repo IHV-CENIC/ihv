@@ -201,7 +201,9 @@ body on standard input and decodes the reply. It returns `None` when kubectl wri
 for example after `--ignore-not-found`. `apply_manifest` applies a rendered manifest from
 standard input, so Secret data never goes into process arguments. A failed command raises
 `KubectlError`, a `subprocess.CalledProcessError` whose message ends with kubectl's last error
-line. These callers use this owner:
+line. `contains_manifest` checks that a live object holds every field of its reviewed manifest.
+It accepts the default fields that Kubernetes adds, matches lists by position, and needs equal
+types. These callers use this owner:
 
 - the sensor migration commands, native build lifecycle, shared-media rounds, and native node
   probe

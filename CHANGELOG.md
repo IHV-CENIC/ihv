@@ -2,6 +2,10 @@
 
 ## 2026-12-21
 
+- `common.io.kubectl.contains_manifest` checks that a live Kubernetes object holds every field
+  of its reviewed manifest. The field-capture migration check and the shared-media rounds use
+  it, by our approved duplicate merge, and their two local copies are gone. The field-capture
+  check now passes the live object first.
 - The Analysis cycle of December 21 found no new work. The index holds 18,831 symbols and
   103,965 references, with no failed file. Each of the 36 orphans and 85 duplicate members has
   a decision, and 4 proposed merges wait for our approval.

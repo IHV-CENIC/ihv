@@ -4,7 +4,8 @@ Operator commands in ``k8s``, ``dev``, ``storage``, ``sensors``, ``security``, a
 share this one boundary.
 It builds the command line (context, request timeout, namespace), sends an optional body on
 standard input, and raises one error type that carries kubectl's own message. Each caller
-keeps its timeouts, resource checks, and failure policy.
+keeps its timeouts, resource checks, and failure policy. `contains_manifest` checks a live
+object that kubectl returned against the reviewed manifest it came from.
 """
 
 from __future__ import annotations
@@ -177,9 +178,42 @@ def secret_values(name: str, keys: Sequence[str], *, namespace: str) -> dict[str
     return decode_secret_values(secret or {}, keys, reference=f"{namespace}/{name}")
 
 
+def contains_manifest(live: object, manifest: object) -> bool:
+    """Return whether a live object holds every field of a reviewed manifest.
+
+    A mapping may hold more keys than the manifest, because Kubernetes adds default fields.
+    A list must have the same length and order. Other values must have the same type and
+    value, so ``True`` does not match ``1``.
+
+    Args:
+        live: The object or part of it that kubectl returned.
+        manifest: The reviewed manifest, or the matching part of it.
+
+    Returns:
+        True when every field of ``manifest`` is in ``live`` with the same value.
+    """
+
+    if isinstance(manifest, dict):
+        return isinstance(live, dict) and all(
+            key in live and contains_manifest(live[key], value)
+            for key, value in manifest.items()
+        )
+    if isinstance(manifest, list):
+        return (
+            isinstance(live, list)
+            and len(live) == len(manifest)
+            and all(
+                contains_manifest(live_item, manifest_item)
+                for live_item, manifest_item in zip(live, manifest, strict=True)
+            )
+        )
+    return type(live) is type(manifest) and live == manifest
+
+
 __all__ = [
     "KubectlError",
     "apply_manifest",
+    "contains_manifest",
     "decode_secret_values",
     "run",
     "run_json",

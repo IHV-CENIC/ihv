@@ -25,21 +25,6 @@ _REQUEST_BUDGET_SECONDS = 15
 _MAX_RELAY_RECORD_BYTES = 1024**2
 
 
-def _contains(actual: object, expected: object) -> bool:
-    """Match a reviewed manifest while tolerating Kubernetes default fields."""
-    if isinstance(expected, dict):
-        return isinstance(actual, dict) and all(
-            key in actual and _contains(actual[key], value) for key, value in expected.items()
-        )
-    if isinstance(expected, list):
-        return (
-            isinstance(actual, list)
-            and len(actual) == len(expected)
-            and all(_contains(a, b) for a, b in zip(actual, expected, strict=True))
-        )
-    return type(actual) is type(expected) and actual == expected
-
-
 def _accepts_template(actual: dict, expected: dict) -> bool:
     pod = actual["template"]["spec"]
     return not any(
@@ -51,7 +36,7 @@ def _accepts_template(actual: dict, expected: dict) -> bool:
             "hostIPC",
             "hostNetwork",
         )
-    ) and _contains(actual, expected)
+    ) and kubectl.contains_manifest(actual, expected)
 
 
 def _read_record(path: Path) -> Any:
@@ -308,7 +293,9 @@ def _earlier_readers_complete(context: str, schedule: dict, job: dict) -> bool:
             )
             if current is None:
                 continue
-            if not _contains(current["metadata"], {"ownerReferences": [owner]}):
+            if not kubectl.contains_manifest(
+                current["metadata"], {"ownerReferences": [owner]}
+            ):
                 raise ValueError(f"Earlier reader Job {name} has a different writer.")
             if _condition(current, "Failed"):
                 raise ValueError(f"Earlier reader Job {name} failed.")
@@ -346,7 +333,7 @@ def _launch(
     if (
         current is None
         or current["kind"] != "Job"
-        or not _contains(current["metadata"], expected)
+        or not kubectl.contains_manifest(current["metadata"], expected)
         or not _accepts_template(current["spec"], template)
     ):
         raise ValueError(f"Existing reader Job {name} differs from the reviewed launch.")
