@@ -2,6 +2,11 @@
 
 ## 2026-12-21
 
+- We built the splat-trainer runtime `splat-trainer@sha256:bcff448c…` and
+  `colmap-runner-caspar@sha256:392a4c03…` with the overlay receipt module. In the trainer
+  runtime, a CPU smoke Job wrote and read a depth receipt and a sky receipt. No pin moved,
+  because each pin also ships the other changes since its pinned build.
+  [Builds](tmp/tasks/splat/overlay-receipt-images-1221/README.md)
 - One module now writes and checks the receipt of each Splat training overlay.
   `ingestion/workflows/splat_training_overlay.py` replaces the two copies of `read_overlay` in
   `depth_prior` and `sky_losses`. The depth prepare step and the binding stage write their
