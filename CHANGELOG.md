@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+- We keep the 4 TypeScript orphans that the new index found: `ButtonGroupText`,
+  `ButtonGroupSeparator`, `CardFooter`, and `Separator`. They are unused parts of the shadcn UI
+  kit, and the kit files match upstream. The decisions summary shows 0 pending orphans.
 - The Splat scene configs now run `splat-trainer@sha256:bcff448c…` and
   `colmap-runner-caspar@sha256:392a4c03…`. `scene.yaml` and the 3 scene profiles moved from
   `fa7c0c8a…` and `d50f357b…`. With the overlay receipt module, the trainer pin ships 4 other

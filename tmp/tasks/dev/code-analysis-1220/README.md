@@ -1030,7 +1030,8 @@ the TypeScript of `map/frontend/`, with each test failing first.
 
 The 4 TypeScript orphans are parts of the shadcn UI kit that nothing uses: `ButtonGroupText`,
 `ButtonGroupSeparator`, and `CardFooter`, and `Separator`, which only `ButtonGroupSeparator`
-uses. They wait in `orphans-01.md` for our decision.
+uses. On December 21 we decided to keep all four, because the kit files match upstream shadcn.
+The decisions key on their TypeScript `code_hash`, and the summary shows 0 pending orphans.
 
 Limits:
 
