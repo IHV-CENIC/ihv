@@ -485,23 +485,23 @@ done.
       We approved an isolated full-source RGB trial on December 20. On December 4 no October 15
       Pod remained, and the namespace cannot read host logs. Only a new trial with failure
       capture can supply evidence. The trial `trial-july3-bnorth-rgb-full-1220` waits in the
-      one-at-a-time queue behind July 24 v2 and August 7 v3. It keeps production options,
-      because the DJI roll fault affects only triangulation, and incremental sweeps with
-      corrected priors split as before.
+      one-at-a-time queue behind the June 22 Big 2 trial. It keeps production options, because
+      the DJI roll fault affects only triangulation, and incremental sweeps with corrected
+      priors split as before.
       [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
 
-- [ ] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
-      Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row
-      variation. Preserve both source folders, the current gates, native output, and retained
-      products. The grouped plan's metadata preflight passed on October 15, and the journal
-      keeps the June 22 Big 2 operator hold. The next step is a full grouped trial with 32
-      CPUs, 320 GiB, and up to 48 hours.
-      [Spectral qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
-      We approved the full grouped trial on December 20.
-      [Decisions](../tmp/tasks/dev/decisions-1220/README.md) The trial
-      `trial-big2-grouped-full-1220` waits in the one-at-a-time queue behind July 24 v2 and
-      August 7 v3, with production options.
-      [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
+- [/] Resolve June 22 Big 2 shot loss and raster variation before another full spectral trial.
+  Use the reviewed 3,076-image grouped plan. Resolve northern NIR support and row variation.
+  Preserve both source folders, the current gates, native output, and retained products. The
+  grouped plan's metadata preflight passed on October 15, and the journal keeps the June 22 Big
+  2 operator hold. The next step is a full grouped trial with 32 CPUs, 320 GiB, and up to 48
+  hours.
+  [Spectral qualification](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_SPECTRAL_FOLLOWUP_2026-10-15.md)
+  We approved the full grouped trial on December 20.
+  [Decisions](../tmp/tasks/dev/decisions-1220/README.md) We created the trial
+  `trial-big2-grouped-full-1220` with production options at 05:23 UTC on December 21, after
+  August 7 v3 ended. Next: the trial result and the 99% valid-pixel gate over Big 2.
+  [Trial record](../tmp/tasks/map/big2-grouped-trial-1220/README.md)
 
 - [/] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
   only on request. Keep the RGB output held and preserve the public Multispectral NDVI layer,
@@ -557,10 +557,19 @@ done.
   kept only 3,589 points, so its orthophoto covers less than a tenth of B North. In a threshold
   sweep, 0.06 with a 3° minimum ray angle is the first setting where the median shot has more
   than 1,000 reconstructed observations, with 2 extreme points of 147,947. Trial v3
-  `trial-aug7-bnorth-full-1220-v3` with that setting started at 00:57 UTC on December 21, after
-  the July 24 v2 trial registered all 9 shots of its gap belt with it. Next: the 99%
-  valid-pixel gate over all of B North.
-  [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md)
+  `trial-aug7-bnorth-full-1220-v3` with that setting ended at 05:12 UTC on December 21. It
+  keeps all 306 shots in one model with 144,134 points, 4 of them extreme, and every camera
+  looks down. Its orthophoto covers all of B North, and 99.59% of the block is valid, so it
+  passes the 99% gate. The 117 invalid m² lie in 4 edge regions on the west outline. The ODM
+  report preview shows two blurred patches, bent rows near some seams, and streaks along the
+  south edge, which the pixel gate does not measure.
+  [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-b-north-passes-the-pixel-gate-visual-defects-remain)
+  - [ ] Compare the v3 orthophoto bands with native source images, and locate the blurred
+        patches, bent rows, and south-edge streaks on the surface model.
+  - [ ] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
+        0.06) into the production direct ODM path for triangulation runs, with tests.
+        `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial
+        Jobs.
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-21
+
+- The August 7 B North trial v3 passes the 99% valid-pixel gate. It adds the DJI roll fix and
+  OpenSfM triangulation with a 3° minimum ray angle and threshold 0.06. One model holds all 306
+  shots and 144,134 points, and every camera looks down. Its orthophoto covers the whole block,
+  and 99.59% of B North is valid. The remaining 117 m² lie in 4 edge regions. The ODM preview
+  still shows blurred patches, bent rows, and south-edge streaks, so the map stays private
+  until a visual review and a band comparison.
+  [Trial record](tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-b-north-passes-the-pixel-gate-visual-defects-remain)
+- The July 24 Ca–Cc trial v2 with the same setting registered all 9 omitted shots of its gap
+  belt. Cb passes the gate with 99.84%, and Ca and Cc keep only edge gaps at 98.81% and 98.26%.
+  [Sweep and trial](tmp/tasks/map/july24-cacc-retry-1220/README.md)
+- The trial pixel counter now divides by the area of the block outline. Before, it divided by
+  the block pixels inside the raster, so the August 7 v2 raster scored 62.98% while it covered
+  less than a tenth of B North.
+
 ## 2026-12-20
 
 - The decisions log takes duplicate decisions. `python3 -m dev.analysis.decisions record` and
