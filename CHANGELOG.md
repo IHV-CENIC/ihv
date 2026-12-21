@@ -36,7 +36,9 @@
   for each band camera. 98 shots match the native G image poorly, mostly in the west half. Most
   of them sit near deep pits of the 2.5D mesh, where 17,437 vertices lie more than 20 m below
   the median height. So the bent rows and south-edge streaks come from the surface, not the
-  bands. A v4 trial with a stricter point filter and a denser mesh waits for the Big 2 trial.
+  bands. A stricter point filter keeps 96% of the pits. They sit where the dense cloud has
+  gaps, because only 247 of 306 images fed it. A v4 trial with full-resolution features waits
+  for the Big 2 trial.
   [Band check](tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
 - The July 24 Ca–Cc trial v2 with the same setting registered all 9 omitted shots of its gap
   belt. Cb passes the gate with 99.84%, and Ca and Cc keep only edge gaps at 98.81% and 98.26%.

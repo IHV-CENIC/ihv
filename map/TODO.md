@@ -572,16 +572,21 @@ done.
         more than 20 m below the median height. The pits explain the bent rows and south-edge
         streaks, but not the smooth blurred patches.
         [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
-  - [WAIT] Run trial v4 from `odm_filterpoints` on a copy of the v3 workspace, with `pc_filter`
-    2.5, `mesh_size` 1,000,000, and octree depth 12. Gates: a filtered vertical extent near the
-    sparse range, no face that spans more than 10 m, and a G peak NCC of 0.7 or more in most
-    shots. Wait: the Big 2 trial, because full trials run one at a time.
+  - [WAIT] Run trial v4: v3 with `--feature-quality ultra` (`gen_trial.py aug7-v4`, server dry
+    run passed). A probe showed that a stricter point filter keeps 96% of the mesh pits. The
+    pits sit in dense-cloud gaps: only 247 of 306 images fed the fused cloud, and poor shots
+    have dense points in a median 27% of the cells near their center, good shots 99%.
+    Full-resolution features should lengthen the sparse tracks that OpenMVS needs to choose
+    neighbor views. Gates: at least 290 fused depth maps, dense coverage of 0.9 or more in 95%
+    of shots, and a G peak NCC of 0.7 or more in 90% of shots, with the v3 gates. Wait: the Big
+    2 trial, because full trials run one at a time.
+    [Coverage probe](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#point-filter-and-dense-coverage)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
     `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,
     and production chooses options only by asset class. Wait: the visual review and trial v4,
-    which settle the surface settings. The band comparison found correct bands and a 2.5D mesh
-    with deep pits under the bent rows.
+    which settle the surface settings. The band comparison found correct bands and dense-cloud
+    gaps under the bent rows.
     [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
