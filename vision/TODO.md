@@ -247,9 +247,13 @@ done.
       the nightly sync. On December 21 project 3 got one tile per pilot frame. On tiles, text
       prompts gave 1,325 `leaf` polygons with a median of 580 px, and 84% are under 1,500 px,
       the size of one leaf. On whole frames the median was 100,498 px. Clicks still return
-      canopy patches, and six dense tiles reached 184 to 187 of the 200 SAM3 queries. Next:
-      annotate a seed set of tiles in project 3, and test smaller tiles for dense canopy.
-      [Vision README](README.md#leaf-and-cluster-tiles)
+      canopy patches, and six dense tiles reached 184 to 187 of the 200 SAM3 queries. Most of
+      those polygons score under 0.3 but still outline real leaves, and many leaves get none.
+      Project 4 holds 72 sub-tiles of 512 px from the eight leafy tiles. A watch script sends
+      them the text prompt after the nightly sync of December 22. Next: annotate a seed set of
+      tiles in project 3, and compare the 512 px answers with the 1,024 px answers.
+      [Vision README](README.md#leaf-and-cluster-tiles),
+      [sub-tile test](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#512-px-sub-tile-test)
 
 - [WAIT] Build the vineyard semantic-to-instance YOLO26 annotation pipeline. Wait: the subtasks
   below.
