@@ -526,9 +526,12 @@ done.
     ground. The gap is one corner of a 32.6 m² void over ordinary vine rows. In the 13 kept
     depth maps that see it, 8.7% of void pixels have a depth, against 41.3% of the ground
     around it, and most void depths are wrong. So depth estimation lost that ground, and
-    neighbor support explains only part of it (median 4 supported views against 6). Next: rerun
-    depth estimation over the void with more neighbor views, or fill the void from its
-    boundary. [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
+    neighbor support explains only part of it (median 4 supported views against 6). A depth
+    rerun with chosen neighbors for those 13 views gave 6 times more void pixels with a ground
+    depth (15.4% against 2.5%), still half the control rate. With the depth-map filter off, the
+    void gained no ground. Next: run the full dense step with those neighbors and count the
+    fused points over the void. If they cover it, rerun the Poisson surface. If not, fill the
+    void from its boundary. [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
 
 - [/] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
   the failed processor and checkpoint. Qualify an isolated full-source repair. Keep the extent
