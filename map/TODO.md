@@ -767,8 +767,10 @@ done.
       477 shots, and all 9 omitted shots in the gap belt are now registered. The belt is gone,
       and the invalid area fell from 2,444 m² to 549 m². Cb passes the 99% gate with 99.84%,
       but Ca has 98.81% and Cc 98.26%. All of their remaining gaps touch the block outline, as
-      the 27 edge notches of December 5 did. Next: find whether the notches lie outside the
-      photo footprints or come from the ODM crop boundary.
+      the 27 edge notches of December 5 did. No photo footprint covers 217 m² of Ca, so Ca can
+      reach at most about 99.1%. In Cc the photos cover about 200 of its 230 invalid m², and
+      the default ODM `crop: 3` cut at the boundary fits them. Next: a trial with `--crop 0`
+      after the queued trials.
       [Sweep and trial](../tmp/tasks/map/july24-cacc-retry-1220/README.md)
     - [x] Check the July 24 Ca–Cc map. Ten of 170 sampled Cb sites have no pixels. Check the 18
           missing camera positions, full block edges, and bands. Keep the map private.
