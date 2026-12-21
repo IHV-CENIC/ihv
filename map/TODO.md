@@ -564,15 +564,25 @@ done.
   report preview shows two blurred patches, bent rows near some seams, and streaks along the
   south edge, which the pixel gate does not measure.
   [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-b-north-passes-the-pixel-gate-visual-defects-remain)
-  - [ ] Compare the v3 orthophoto bands with native source images, and locate the blurred
-        patches, bent rows, and south-edge streaks on the surface model.
+  - [x] Compare the v3 orthophoto bands with native source images, and locate the blurred
+        patches, bent rows, and south-edge streaks on the surface model. On December 21 the
+        bands proved correct in the 206 well-matched shots, and ODM aligned them with one fixed
+        image offset for each band camera. 98 shots match the native G image poorly, mostly in
+        the west half. Most of them sit near deep pits of the 2.5D mesh: 17,437 vertices lie
+        more than 20 m below the median height. The pits explain the bent rows and south-edge
+        streaks, but not the smooth blurred patches.
+        [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
+  - [WAIT] Run trial v4 from `odm_filterpoints` on a copy of the v3 workspace, with `pc_filter`
+    2.5, `mesh_size` 1,000,000, and octree depth 12. Gates: a filtered vertical extent near the
+    sparse range, no face that spans more than 10 m, and a G peak NCC of 0.7 or more in most
+    shots. Wait: the Big 2 trial, because full trials run one at a time.
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
     `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,
-    and production chooses options only by asset class. Wait: the visual review and the band
-    comparison, which settle the settings. In v3, 71% of the sparse points come from 2 images,
-    and large areas have none, which fits the blurred patches and bent rows.
-    [Defect sources](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#where-the-visual-defects-come-from)
+    and production chooses options only by asset class. Wait: the visual review and trial v4,
+    which settle the surface settings. The band comparison found correct bands and a 2.5D mesh
+    with deep pits under the bent rows.
+    [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the

@@ -18,6 +18,13 @@
   still shows blurred patches, bent rows, and south-edge streaks, so the map stays private
   until a visual review and a band comparison.
   [Trial record](tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-b-north-passes-the-pixel-gate-visual-defects-remain)
+- The August 7 v3 band check compared each orthophoto band with the native band images of all
+  306 shots. The bands carry the right names, and ODM aligned them with one fixed image offset
+  for each band camera. 98 shots match the native G image poorly, mostly in the west half. Most
+  of them sit near deep pits of the 2.5D mesh, where 17,437 vertices lie more than 20 m below
+  the median height. So the bent rows and south-edge streaks come from the surface, not the
+  bands. A v4 trial with a stricter point filter and a denser mesh waits for the Big 2 trial.
+  [Band check](tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
 - The July 24 Ca–Cc trial v2 with the same setting registered all 9 omitted shots of its gap
   belt. Cb passes the gate with 99.84%, and Ca and Cc keep only edge gaps at 98.81% and 98.26%.
   [Sweep and trial](tmp/tasks/map/july24-cacc-retry-1220/README.md)
