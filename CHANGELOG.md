@@ -21,6 +21,12 @@
 
 ## 2026-12-20
 
+- The Analysis checklist has a recurring orphan review step, by our approval. It writes review
+  batches, records a decision for each pending orphan, and asks us to approve each code change.
+  Its first batch held `tile_origins`, `tile_boxes`, and `tile_name` of
+  `vision/label_studio/tiles.py`. Only untracked pilot Pods call them, so we approved `wire` as
+  a subtask of the vision tile task: a repo stage in an image cuts the tiles.
+  [Tile orphans](tmp/tasks/dev/code-analysis-1220/README.md#tile-orphans-of-december-20)
 - The decisions log takes duplicate decisions. `python3 -m dev.analysis.decisions record` and
   `approve` take `--report duplicates`, with the kinds `keep`, `merge`, and `fix-index`. A
   decision keys on one group member and stays settled while the member keeps its body hash.

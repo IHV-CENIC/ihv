@@ -433,6 +433,31 @@ Ruff, Mypy, and the focused tests passed for each commit. The first commit passe
 script tests. `make lint` passed, and `tests/dev` passed with 455 tests. CI pipeline 99113 on
 `3a39cf77a` passed lint, build, test, and titiler-cases.
 
+### Tile orphans of December 20
+
+Index commit: `c67251e26`. `review_batches` wrote one batch with the 3 pending orphans of
+`vision/label_studio/tiles.py`: `tile_origins`, `tile_boxes`, and `tile_name`. Commit 05f0a468b
+added them for our tile decision. In tracked code, only
+`tests/vision/label_studio/test_tiles.py` calls them.
+
+The module runs outside tracked code:
+
+- `tmp/tasks/yolo/label-studio-pilot-1220/gen_tiles_pod.py` packs `tiles.py` into the
+  `TILES_PY` environment variable of a Pod, and the Pod runs it with `exec`. Pod
+  `ls-pilot-tiles-1220` cut the 12 pilot frames into 420 tiles.
+- `gen_subtiles_pod.py` packs it the same way, with size 512 and overlap 128. It cut 72
+  sub-tiles.
+- The in-progress tile task in `vision/TODO.md` and the "Leaf and cluster tiles" section of
+  `vision/README.md` document the module.
+
+The index cannot see a caller that reads the file as text in an untracked folder. We approved
+`wire` for all three. A new subtask of the vision tile task asks for a repo stage that imports
+the module from an image, in place of the pilot Pods. No code changed in this review.
+
+We also approved the recurring review step. The Analysis checklist in `TODO.md` now runs
+`review_batches` and `decisions` after each refresh. After this review, `decisions summary`
+shows 41 orphans, 0 pending, 0 changed, 19 closed, and 0 waiting for our approval.
+
 ## Duplicate groups
 
 December 20, 2026, third `$code` run. Baseline: `34eb59e07`, with a clean tree.

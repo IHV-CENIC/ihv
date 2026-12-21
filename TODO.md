@@ -65,8 +65,9 @@ done.
         20, in grouped commits. The two `wire` decisions are Splat tasks: a CPU stage for the
         native training cache, and the timeout budget of the mapping phase.
         [Applied](tmp/tasks/dev/code-analysis-1220/README.md#applied-decisions-of-december-20)
-  - [WAIT] Add a recurring Analysis step that reviews the pending orphans with `review_batches`
-    and `decisions`. Wait: our approval of a new recurring routine.
+  - [x] Add a recurring Analysis step that reviews the pending orphans with `review_batches`
+        and `decisions`. We approved this routine on December 20.
+        [Tile orphans](tmp/tasks/dev/code-analysis-1220/README.md#tile-orphans-of-december-20)
   - [x] Write the duplicate groups as JSON Lines with group IDs.
         `python3 -m dev.analysis.duplicates` writes `tmp/analysis/duplicates.jsonl`.
         [Duplicate groups](tmp/tasks/dev/code-analysis-1220/README.md#duplicate-groups)
@@ -374,6 +375,12 @@ done.
       module with a `__main__` guard, no notebook, and no function with a registration
       decorator. Check that each member of `tmp/analysis/duplicates.jsonl` is a function or a
       method of the index, in one group only.
+- [x] Review the pending orphans. Run `python3 -m dev.analysis.review_batches`, and record a
+      decision for each orphan in `tmp/analysis/review/` with
+      `python3 -m dev.analysis.decisions record`. Ask us to approve each `remove`, `move`,
+      `wire`, and `fix-index` decision, then run `decisions approve`. Put each approved code
+      change in a task. Check that `python3 -m dev.analysis.decisions summary` shows 0 pending
+      and 0 changed orphans.
 
 Last completed: 2026-12-20
 
