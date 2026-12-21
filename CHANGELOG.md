@@ -2,6 +2,19 @@
 
 ## 2026-12-21
 
+- The August 7 v3 dense step left out 59 of 306 images, because their robust matches are false.
+  Beyond about 6 m between images most robust matches fit one motion but not the model, most
+  likely because the vine rows repeat. An image with no partner closer than that keeps a median
+  of 7 sparse observations, against 1,363, and gets no depth map. A sweep that drops pairs more
+  than 8 m apart removes 91% of the points that sit 3 m under their surroundings, but 39 shots
+  leave the model. So the next August 7 test changes the surface over the gaps.
+  [Analysis](tmp/tasks/map/aug7-full-source-trial-1220/README.md#images-without-a-depth-map-in-v3)
+- The first July 3 B North RGB trial run fetched no image: the pattern `*_D.JPG` missed the
+  UgCS point suffix of names such as `DJI_20260703115747_0001_D_point2.JPG`. The trial
+  generator now uses `*_D_*.JPG` and stops a fetch that matched no image. Run 2 started at
+  14:36 UTC with the 354 RGB images. The pixel counter now also reads an RGB orthophoto with
+  alpha.
+  [Trial record](tmp/tasks/map/july3-rgb-full-trial-1221/README.md#run-1-no-image-matched)
 - The August 7 B North trial v4 with `--feature-quality ultra` failed its first gate. OpenMVS
   selected 222 images for the dense step (v3: 278) and fused 176 depth maps, and the gate asks
   for 290. The median image detected more features, but half as many entered the model. The

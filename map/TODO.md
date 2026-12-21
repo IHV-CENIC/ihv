@@ -487,10 +487,12 @@ done.
   [Native failure record](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
   We approved an isolated full-source RGB trial on December 20. On December 4 no October 15 Pod
   remained, and the namespace cannot read host logs. Only a new trial with failure capture can
-  supply evidence. We created the trial `trial-july3-bnorth-rgb-full-1220` at 14:00 UTC on
-  December 21, after the August 7 v4 trial ended. It keeps production options, because the DJI
-  roll fault affects only triangulation, and incremental sweeps with corrected priors split as
-  before. [Trial record](../tmp/tasks/map/july3-rgb-full-trial-1221/README.md)
+  supply evidence. The first trial run on December 21 fetched no image, because its pattern
+  missed the UgCS point suffix of the RGB names. We fixed the pattern, made the fetch stop on
+  an empty source, and created `trial-july3-bnorth-rgb-full-1220-v2` at 14:36 UTC. It keeps
+  production options, because the DJI roll fault affects only triangulation, and incremental
+  sweeps with corrected priors split as before.
+  [Trial record](../tmp/tasks/map/july3-rgb-full-trial-1221/README.md)
   [Trial generator](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#incremental-sfm-with-corrected-priors)
 
 - [WAIT] Resolve June 22 Big 2 shot loss and raster variation before another full spectral
@@ -593,9 +595,19 @@ done.
         features, but half as many entered the model, and the model kept 302 of 306 shots with
         88,307 points (v3: 144,134).
         [Trial v4 result](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-full-resolution-features-thin-the-model)
-  - [ ] Find which images OpenMVS leaves out of the v3 dense step and why: 28 images get no
-        neighbor view, and 31 more give no fused point. Choose the next trial change from that
-        result. The next trial waits for the July 3 RGB and July 24 `--crop 0` trials.
+  - [x] Find which images OpenMVS leaves out of the v3 dense step and why. On December 21 the
+        59 images without a depth map had a median of 7 reconstructed observations, against
+        1,363. Their robust matches fit one motion but not the model pose: beyond about 6 m
+        most matches are false, most likely because the rows repeat. An image with no partner
+        closer than about 6 m keeps almost no tracks. The false matches also leave sparse
+        points 3 m or more under their surroundings. A sweep that drops pairs more than 8 m
+        apart removes 91% of those points, but 39 shots leave the model. So the capture, not a
+        sparse setting, limits the dense step.
+        [Analysis](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#images-without-a-depth-map-in-v3)
+  - [ ] Test a surface change on the v3 outputs that keeps the 2.5D mesh out of pits where a
+        dense-cloud gap holds a few wrong points, before another full trial. The next full
+        trial waits for the July 3 RGB and July 24 `--crop 0` trials.
+        [Match distance sweep](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#match-distance-sweep)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
     0.06) into the production direct ODM path for triangulation runs, with tests.
     `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,
