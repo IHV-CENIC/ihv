@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
@@ -88,6 +89,33 @@ def test_colmap_runtime_and_build_contexts_stage_all_direct_owners() -> None:
     assert "COPY scripts/ /opt/splat/scripts/" in sources["dockerfile"]
     assert all("colmap_helpers.sh" not in source for source in sources.values())
     assert all("colmap_input_helpers.sh" not in source for source in sources.values())
+
+
+def test_colmap_context_stages_each_script_module_the_image_runs(tmp_path: Path) -> None:
+    """Stage every ``splat.scripts`` module that the Dockerfile or a runner script runs.
+
+    The image build checks each module with ``--help``. On December 21 the build failed,
+    because the stager did not copy the new mapping handoff module.
+    """
+
+    modules = {
+        name
+        for path in RUNNER_ROOT.iterdir()
+        if path.name == "Dockerfile" or path.suffix == ".sh"
+        for name in re.findall(r"python3 -m splat\.scripts\.(\w+)", path.read_text())
+    }
+    staged = tmp_path / "splat"
+    result = subprocess.run(
+        ["sh", str(ROOT / "splat/scripts/stage_colmap_context.sh"), str(ROOT), str(staged)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "colmap_mapping_handoff" in modules
+    missing = sorted(name for name in modules if not (staged / f"scripts/{name}.py").exists())
+    assert missing == []
 
 
 def test_local_colmap_archive_matches_the_cluster_source_tree_contract(

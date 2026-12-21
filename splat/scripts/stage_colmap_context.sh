@@ -31,6 +31,7 @@ for relative in \
     scripts/colmap_feature_checkpoint.py \
     scripts/colmap_checkpoint_files.py \
     scripts/colmap_mapping_database.py \
+    scripts/colmap_mapping_handoff.py \
     scripts/colmap_model_delta.py \
     scripts/cli_utils.py; do
     mkdir -p "$destination/$(dirname "$relative")"
