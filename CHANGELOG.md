@@ -2,6 +2,11 @@
 
 ## 2026-12-21
 
+- Label Studio now requests 900m CPU in total, with 960m and 120m limits for its two
+  containers. The December 20 ratio fix had raised its request to 2.12 CPU. The idle app used
+  5m, so the `IHVPodCPUUnderutilized` alert fired. In its first two days the app peaked at
+  0.665 CPU over 5 minutes. After the rollout at 10:47 UTC the app started in 35 seconds and
+  answered in about 0.5 seconds.
 - The Mac Studio ChirpStack service-state backup failed at 09:20 UTC on December 21, because
   the primary broker saved during the read of its 1.4 GB persistence file. The hash check then
   failed the run, and the critical Mac watchdog alert fired. The script now reads a changed

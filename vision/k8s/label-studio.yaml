@@ -145,10 +145,12 @@ spec:
                   key: password
           resources:
             requests:
-              cpu: 1700m
+              # The pilot peaked at 0.665 CPU over 5 minutes in its first two days. A Pod
+              # request over 1 CPU makes Prometheus check that it uses 20% of the request.
+              cpu: 800m
               memory: 2Gi
             limits:
-              cpu: "2"
+              cpu: 960m
               memory: 2400Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -183,10 +185,10 @@ spec:
               value: localhost
           resources:
             requests:
-              cpu: 420m
+              cpu: 100m
               memory: 128Mi
             limits:
-              cpu: 500m
+              cpu: 120m
               memory: 150Mi
           securityContext:
             allowPrivilegeEscalation: false
