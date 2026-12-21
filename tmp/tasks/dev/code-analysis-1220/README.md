@@ -502,3 +502,14 @@ All 21 groups are `similar`. The one exact pair joins the hash group through nea
 The `depth_prior` and `sky_losses` modules of the Splat trainer share 4 groups, and
 `depth_prior_prepare` and `sky_mask_prepare` share 2. The shared-module proposals can group the
 groups by module pair.
+
+### Our duplicate decisions of December 20
+
+- We approved the duplicate report in the Analysis refresh step of `TODO.md`. The step runs
+  `python3 -m dev.analysis.duplicates` after `orphans`. It checks that each member is a
+  function or a method of the index, in one group only.
+- A duplicate decision keys on one member or one pair, not on the `group_id`. The decisions log
+  uses member keys. The subject is the member `symbol_id`, so the commands stay as they are for
+  orphans. The decision stays settled while the member keeps its `body_hash`. A new near copy
+  then opens only its own review. The 12-member `main` group needs 12 member decisions. With
+  pair keys, it needs 16, one for each pair.

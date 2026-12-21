@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- The Analysis refresh step now runs the duplicate report after the orphan report, by our
+  approval. We also decided that a duplicate decision keys on one member and its body hash, not
+  on the group ID, because a new member changes the group ID.
+  [Decisions](tmp/tasks/dev/code-analysis-1220/README.md#our-duplicate-decisions-of-december-20)
 - `python3 -m dev.analysis.duplicates` writes the duplicate groups of our production Python to
   `tmp/analysis/duplicates.jsonl`. Each group has a stable `group_id`, and each member has its
   index symbol ID. A group links exact copies, near copies with one name, and near copies with

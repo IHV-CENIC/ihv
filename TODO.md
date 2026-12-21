@@ -70,13 +70,14 @@ done.
   - [x] Write the duplicate groups as JSON Lines with group IDs.
         `python3 -m dev.analysis.duplicates` writes `tmp/analysis/duplicates.jsonl`.
         [Duplicate groups](tmp/tasks/dev/code-analysis-1220/README.md#duplicate-groups)
-  - [WAIT] Run `python3 -m dev.analysis.duplicates` in the Analysis refresh step, after
-    `orphans`, and check that each member is a symbol of the index. Wait: our approval of this
-    change to a recurring step.
+  - [x] Run `python3 -m dev.analysis.duplicates` in the Analysis refresh step, after `orphans`.
+        We approved this change to the recurring step on December 20.
+  - [ ] Record duplicate decisions in the decisions log. Key each decision on one member and
+        its `body_hash`, by our decision of December 20. A `group_id` changes when a member
+        joins the group, so a group key would reopen settled reviews.
   - [ ] Propose shared-module candidates from the duplicate groups and the reference graph.
         Give each group a theme, an interface, its callers, and the deletion test. Record the
         SAM3 trial scripts of `vision/TRIALS.md` as `keep`, by our decision of December 9.
-        First choose the decision key: a `group_id` changes when a member joins the group.
   - [ ] Find near copies that differ only in their names. Replace the identifiers in the body
         tokens before the cross-name scan, and measure the new groups against the old ones.
   - [ ] Resolve an attribute of an annotated parameter through its type. Without the attribute
@@ -364,11 +365,13 @@ done.
 
 #### Analysis
 
-- [x] Refresh the code index and the orphan report. Run `python3 -m dev.analysis.code_index`,
-      then `python3 -m dev.analysis.orphans`. Check that `tmp/analysis/manifest.json` names the
+- [x] Refresh the code index, the orphan report, and the duplicate report. Run
+      `python3 -m dev.analysis.code_index`, then `python3 -m dev.analysis.orphans` and
+      `python3 -m dev.analysis.duplicates`. Check that `tmp/analysis/manifest.json` names the
       current commit and no failed file. Check that `tmp/analysis/orphans.jsonl` holds no
       module with a `__main__` guard, no notebook, and no function with a registration
-      decorator.
+      decorator. Check that each member of `tmp/analysis/duplicates.jsonl` is a function or a
+      method of the index, in one group only.
 
 Last completed: 2026-12-20
 
