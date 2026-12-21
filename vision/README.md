@@ -392,8 +392,9 @@ Label Studio 1.23.2 runs from [`k8s/label-studio.yaml`](k8s/label-studio.yaml) a
 <https://labelstudio-ihv-cenic.nrp-nautilus.io>, next to CVAT for a comparison on the same
 images. Open sign-up is off. The admin login is in the `label-studio-admin` Secret. Label
 Studio reads images only through the read-only S3 gateway in the same manifest, which shows
-`IHV/SORTED` as bucket `sorted` and `_cvat/seed` as bucket `seed`. Import task lists that name
-`s3://sorted/...` or `s3://seed/...` images. Do not sync the storages.
+`IHV/SORTED` as bucket `sorted`, `_cvat/seed` as bucket `seed`, and
+`IHV_UPLOAD/_dagster_artifacts/label-studio/tiles` as bucket `tiles`. Import task lists that
+name `s3://sorted/...`, `s3://seed/...`, or `s3://tiles/...` images. Do not sync the storages.
 
 | Project                          | Label config                                                                       | Use                                                               |
 | -------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -422,10 +423,23 @@ To ask for a concept, type it in the prompt box before the click or box, for exa
 largest part of each mask and fills its holes, because a YOLO segmentation polygon has one
 outline.
 
-The backend reads each task image from the SORTED tree on its CephFS mount, not through S3.
-`LABEL_STUDIO_BUCKET_ROOTS` maps each bucket name to a mounted folder, by default
-`sorted=/data/ihv/IHV/SORTED`. A task from the `seed` bucket gets an error, because that bucket
-has no mounted copy.
+The backend reads each task image from its CephFS mount, not through S3.
+`LABEL_STUDIO_BUCKET_ROOTS` maps each bucket name to a mounted folder: `sorted` to
+`/data/ihv/IHV/SORTED` and `tiles` to the CephFS copy of the tiles prefix. A task from the
+`seed` bucket gets an error, because that bucket has no mounted copy.
+
+### Leaf and cluster tiles
+
+Leaf and grape cluster instances use tiles, not whole frames. SAM3 resizes each image to 1,008
+px, so on a 5,280 × 3,956 M3M frame a click outlines a canopy patch, not one leaf. At a
+training size of 640 px, a small cluster shrinks to one mask pixel.
+`vision/label_studio/tiles.py` cuts a frame into 1,024 px tiles with 256 px overlap, 35 for an
+M3M frame. Each tile name holds its frame stem and pixel offset, for example
+`DJI_0062_D_point35_x4256_y0768.jpg`.
+
+Tiles go to `IHV_UPLOAD/_dagster_artifacts/label-studio/tiles/` under the frame's `IHV/SORTED`
+folder. The nightly S3-to-CephFS sync at 02:00 UTC copies them to the claim that the shim
+mounts. SAM3 can answer prompts on a new tile only after that sync.
 
 Label Studio checks every storage and ML backend address against its banned networks, and
 10.0.0.0/8 holds both the gateway and the shim. Each of their Services pins its address, and

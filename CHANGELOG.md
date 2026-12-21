@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- Leaf and grape cluster instances use 1,024 px tiles, our decision after the Label Studio
+  pilot. On whole 5,280 × 3,956 frames, SAM3 clicks outlined canopy patches up to the full
+  frame width, and the smallest cluster gave one mask pixel at 640 px.
+  `vision/label_studio/tiles.py` cuts 35 tiles with 256 px overlap from an M3M frame and names
+  each tile by frame and offset. The read-only gateway shows the tiles prefix as bucket
+  `tiles`, and the SAM3 shim maps that bucket to its CephFS copy. A test checks that both sides
+  name the same key path. [Vision README](vision/README.md#leaf-and-cluster-tiles)
 - `python -m vision.label_studio.export_instances` converts a Label Studio JSON export of
   instance polygons to YOLO segmentation labels and COCO. The built-in COCO and YOLO exports of
   Label Studio 1.23.2 treat project 1 as a keypoint project, because its config has a

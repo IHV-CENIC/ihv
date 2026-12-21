@@ -238,6 +238,12 @@ done.
       old image, because the concept post-processing ran out of GPU memory.
     - [WAIT] Check in the editor that two smart clicks on one image give two polygons and that
       a vertex drags. Wait: our check in the browser, with the shim started.
+    - [/] Annotate and train leaf and grape cluster instances on 1,024 px tiles, our decision
+      of December 20. `vision/label_studio/tiles.py` cuts 35 tiles with 256 px overlap from an
+      M3M frame. Gateway bucket `tiles` shows them, and the shim reads their CephFS copy after
+      the nightly sync. Next: import one tile per pilot frame into a tiles project and rerun
+      the click, box, and text prompts. Compare the polygon sizes with the whole frames.
+      [Vision README](README.md#leaf-and-cluster-tiles)
 
 - [WAIT] Build the vineyard semantic-to-instance YOLO26 annotation pipeline. Wait: the subtasks
   below.

@@ -345,11 +345,14 @@ spec:
                 secretKeyRef:
                   name: s3-credentials
                   key: AWS_SECRET_ACCESS_KEY
-            # The only roots Label Studio can read: bucket "sorted" and bucket "seed".
+            # The only roots Label Studio can read: buckets "sorted", "seed", and "tiles". Bucket
+            # "tiles" holds the 1,024 px tiles of vision/label_studio/tiles.py.
             - name: RCLONE_CONFIG_GW_TYPE
               value: combine
             - name: RCLONE_CONFIG_GW_UPSTREAMS
-              value: sorted=s:ihv-cenic/IHV/SORTED seed=s:ihv-cenic/_cvat/seed
+              value: >-
+                sorted=s:ihv-cenic/IHV/SORTED seed=s:ihv-cenic/_cvat/seed
+                tiles=s:ihv-cenic/IHV_UPLOAD/_dagster_artifacts/label-studio/tiles
             - name: GATEWAY_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:

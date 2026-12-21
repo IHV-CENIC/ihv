@@ -141,9 +141,10 @@ spec:
             - name: SAM3_PUBLIC_PORT
               value: "8070"
             # Each bucket=path pair maps a Label Studio task URI s3://bucket/key to the
-            # file key under that mounted path.
+            # file key under that mounted path. The nightly S3-to-CephFS sync copies the tiles.
             - name: LABEL_STUDIO_BUCKET_ROOTS
-              value: sorted=/data/ihv/IHV/SORTED
+              value: >-
+                sorted=/data/ihv/IHV/SORTED,tiles=/data/ihv/IHV_UPLOAD/_dagster_artifacts/label-studio/tiles
             - name: SAM3_SHIM_VERSION
               value: 0.1.0
             - name: SAM3_LOAD_ON_STARTUP

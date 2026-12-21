@@ -94,11 +94,33 @@ def test_label_studio_never_receives_the_writable_s3_key():
     assert env["RCLONE_CONFIG_GW_UPSTREAMS"]["value"].split() == [
         "sorted=s:ihv-cenic/IHV/SORTED",
         "seed=s:ihv-cenic/_cvat/seed",
+        "tiles=s:ihv-cenic/IHV_UPLOAD/_dagster_artifacts/label-studio/tiles",
     ]
     assert env["GATEWAY_SECRET_ACCESS_KEY"]["valueFrom"]["secretKeyRef"] == {
         "name": "label-studio-s3-gateway",
         "key": "secret_access_key",
     }
+
+
+def test_each_shim_bucket_reads_the_cephfs_copy_of_its_gateway_root():
+    """SAM3 reads a task image from the CephFS copy of the S3 key that Label Studio shows.
+
+    The nightly S3-to-CephFS sync copies IHV/SORTED and IHV_UPLOAD to the claim that the shim
+    mounts at /data/ihv, so each bucket must map to the same key path on both sides.
+    """
+    gateway = _env(_container("label-studio-s3-gateway", "rclone"))
+    roots = dict(
+        entry.split("=s:ihv-cenic/", 1)
+        for entry in gateway["RCLONE_CONFIG_GW_UPSTREAMS"]["value"].split()
+    )
+    spec = pod_spec_of(manifest_resource(SAM3_MANIFEST, "Deployment", "cvat-sam3-shim"))
+    shim = _env(next(c for c in spec["containers"] if c["name"] == "shim"))
+    mapped = dict(
+        entry.split("=", 1) for entry in shim["LABEL_STUDIO_BUCKET_ROOTS"]["value"].split(",")
+    )
+    assert sorted(mapped) == ["sorted", "tiles"]
+    for bucket, path in mapped.items():
+        assert path == f"/data/ihv/{roots[bucket]}"
 
 
 def test_only_the_label_studio_web_pod_reaches_the_gateway():
