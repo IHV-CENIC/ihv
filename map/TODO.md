@@ -566,10 +566,13 @@ done.
   [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-b-north-passes-the-pixel-gate-visual-defects-remain)
   - [ ] Compare the v3 orthophoto bands with native source images, and locate the blurred
         patches, bent rows, and south-edge streaks on the surface model.
-  - [ ] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
-        0.06) into the production direct ODM path for triangulation runs, with tests.
-        `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial
-        Jobs.
+  - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
+    0.06) into the production direct ODM path for triangulation runs, with tests.
+    `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,
+    and production chooses options only by asset class. Wait: the visual review and the band
+    comparison, which settle the settings. In v3, 71% of the sparse points come from 2 images,
+    and large areas have none, which fits the blurred patches and bent rows.
+    [Defect sources](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#where-the-visual-defects-come-from)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the
