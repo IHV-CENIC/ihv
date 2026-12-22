@@ -84,13 +84,24 @@ done.
         `splat/review/Dockerfile`, and no commit holds the live digest `f21994f8`. Add the
         source list, build with `k8s/images/build_support_image_in_k8s.sh`, and pin the digest.
 
-- [ ] Add an image version audit and run it each month. One report lists each third-party image
-      whose registry has a newer patch or minor release. A second report lists each live
-      workload in `ihv-cenic` and `nrp-thingsboard` whose image differs from the repo, or that
-      has no repo manifest. Then add a monthly Maintenance item that runs both reports and
-      reads the security advisories of our public services, such as nginx, CVAT, and
-      ThingsBoard. The first case is the CVAT UI image, which carries nginx 1.31.7 with 17 open
-      CVEs. [Record](tmp/tasks/k8s/nginx-patch-1222/README.md#other-nginx-images)
+- [ ] Add a weekly dependency audit. Each dependency stays on its latest stable release, unless
+      a hold in `dev/config/version-holds.json` gives a reason and a review date. A GitLab
+      pipeline schedule runs the audit each Monday. It covers `pip-audit`, PyPI pins,
+      `npm audit` and `npm outdated`, third-party image tags, and install-script pins. The job
+      fails on an item that no hold covers. The first holds include the CVAT UI image, which
+      carries nginx 1.31.7 with 17 open CVEs.
+      [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
+
+- [ ] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
+      run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs
+      every 15 minutes and fails on a workload that another human account wrote last, a Pod
+      delete with no controller cause, or a maintained workload that is gone or scaled down. A
+      failed run fires our CronJob failure alert. Once a week, the watch also lists each live
+      image that differs from the repo and each live workload with no repo manifest.
+      [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
+
+- [ ] Later: read the NRP admin announcements from email and the NRP Slack, and link each one
+      to the watch findings. [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
 
 - [x] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
       bulk: the source download, the workspace upload, the metadata stage, and the CephFS
