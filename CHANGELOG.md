@@ -9,7 +9,7 @@
   approved the release of the stale holds, and the direct-ODM stage Jobs keep their `us-west`
   preference, because they finish outside West. The proposed registry and its list diff wait
   for our approval before the registry changes.
-  [Classes](tmp/tasks/dev/node-classes-1222/README.md#proposal)
+  [Classes](tmp/tasks/dev/node-classes-1222/README.md#proposed-registry)
 - The fixed `ihv-odm` image held the oblique Cd 2025-12-17 `_015` set to its tags. 0 of 56
   cameras are more than 20° from the tag attitude, the median whole rotation is 1.3° (34.4°
   before), and the image x-axis sits 0.5° off level (20° to 30° before). The other 13 oblique

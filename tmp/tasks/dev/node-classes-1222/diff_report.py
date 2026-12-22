@@ -35,7 +35,8 @@ def main() -> int:
         )
     )
     changed = set()
-    print("# Profile list changes\n")
+    print("# Node class list diff, December 22\n")
+    print("## Profile list changes\n")
     print("| Profile | Hosts before | Hosts after | Added | Removed |")
     print("| --- | --- | --- | --- | --- |")
     for profile, before in old["profiles"].items():
@@ -49,7 +50,7 @@ def main() -> int:
             f"{', '.join(short(h) for h in added) or '-'} | "
             f"{', '.join(short(h) for h in removed) or '-'} |"
         )
-    print("\n# Consumers whose list changes\n")
+    print("\n## Consumers whose list changes\n")
     print("| Kind | Namespace | Name | Changed profiles | Effect |")
     print("| --- | --- | --- | --- | --- |")
     for consumer in sorted(
@@ -70,7 +71,7 @@ def main() -> int:
             f"{', '.join(hit)} | {effect} |"
         )
     if index.get("unchecked"):
-        print("\n# Targets without a lasting object\n")
+        print("\n## Targets without a lasting object\n")
         for item in index["unchecked"]:
             print(f"- `{item}`" if isinstance(item, str) else f"- `{json.dumps(item)}`")
     return 0

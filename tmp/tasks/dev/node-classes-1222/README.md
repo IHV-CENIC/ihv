@@ -149,7 +149,7 @@ Seven profiles do not avoid Unstable nodes: `dagster-steps`, `ci-runner-jobs`, `
 retry or a person starts it again. `dagster-runs` avoids them, because a Dagster run Pod and a
 direct-ODM stage Job run for hours.
 
-## Proposal
+## Proposed registry
 
 [`propose.py`](propose.py) writes the proposed registry into a checkout. It adds the class
 scopes, gives each node record its classes, removes the 15 released node records, and keeps
