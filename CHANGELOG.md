@@ -21,6 +21,11 @@
   m on each side. The pose gate now tests each set against a heading line over capture time, so
   a set whose tags drift in flight can pass.
   [Publish record](tmp/tasks/map/catalog-pose-trial-1221/README.md#h2-2025-08-29-_006-publish)
+- We published the regenerated H2 2025-08-29 `_005` orthophoto (−11.03° heading offset) over
+  the old map, after an archive copy of its 736 published objects. The −11.03° map passes the
+  time-line gate and has the true 1.95 m row spacing. The catalog record and the STAC item now
+  carry the COG outline and 4.40% H2 coverage (was 3.44%). The map stays hidden in the map UI.
+  [Publish record](tmp/tasks/map/catalog-pose-trial-1221/README.md#h2-2025-08-29-_005-publish)
 - The CVAT WAL-G base backup runs weekly, on Sunday at 09:17 UTC, by our retention policy of
   December 22: a weekly base backup, at least 30 days of backups and WAL, and a monthly restore
   check before older backups go.

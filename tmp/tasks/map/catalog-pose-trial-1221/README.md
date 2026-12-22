@@ -400,6 +400,24 @@ the new Pod logged no request. After that, the same call took 0.4 s and gave the
 The plot is 29.9 × 27.8 m. The map UI hides a map with both sides under 50 m
 (`isTinyOrthomosaicCog`), and we keep both H2 maps hidden.
 
+## H2 2025-08-29 `_005` publish
+
+We chose the −11.03° map, because it passes the time-line gate and has the true row spacing.
+The same Job steps replaced the published `_005` map on December 21
+(`catalog-pose-publish-h2-005-1221`, [publish-h2-005.log](publish-h2-005.log)). The archive
+holds 736 objects and 10,174,626,381 bytes. The COG has 2,603,256,549 bytes and 12,198 × 12,762
+px. The Job finished at 22:25 PT.
+
+The catalog write raised the H2 coverage from 3.44% to 4.40%
+([catalog-swap-h2-005-write.jsonl](catalog-swap-h2-005-write.jsonl)). The new bbox (23.9 × 25.1
+m) is smaller than the old stored bbox (30.6 × 31.1 m), but the old bbox did not come from the
+old COG, whose outline was 20.0 × 23.9 m. The `_006` record had the same mismatch: a dry run on
+its old COG gave the old outline, not the stored bbox. After the TiTiler restart, the first
+call through the site returned the new bounds in 0.9 s
+([publish-h2-005-verify.txt](publish-h2-005-verify.txt),
+[stac-item-h2-005-after.json](stac-item-h2-005-after.json)). The map stays hidden in the map
+UI.
+
 ## Combined products
 
 The Big-1 to Big-4 2026-07-27 product joins three cross-block folders (7,748 four-band files,
