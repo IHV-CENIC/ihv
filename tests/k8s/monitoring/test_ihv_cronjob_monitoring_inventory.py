@@ -184,6 +184,22 @@ def test_dagster_east_copy_alerts_cover_failure_freshness_and_deadline() -> None
     assert cronjob_windows()[name] == 30 * 3600
 
 
+def test_admin_change_watch_alerts_cover_failure_freshness_and_deadline() -> None:
+    """Page on a failed admin change watch run, and on two missed 15-minute runs."""
+
+    rules = _rule()["spec"]["groups"][0]["rules"]
+    failure = next(
+        rule
+        for rule in rules
+        if rule.get("record") == "ihv:cronjob_last_failed_start_time_seconds:max"
+    )
+    alerts = {rule["alert"]: rule for rule in rules if "alert" in rule}
+    name = "ihv-admin-change-watch"
+    assert name in failure["expr"]
+    assert name in alerts["IHVCronJobRunNearDeadline"]["expr"]
+    assert cronjob_windows()[name] == 30 * 60
+
+
 def test_run_failure_deadline_and_cephfs_metrics_close_legacy_blind_spots() -> None:
     """Record last success, success age, and last failure, so a stalled run is visible."""
 
