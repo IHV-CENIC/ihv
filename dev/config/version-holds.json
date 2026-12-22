@@ -49,6 +49,31 @@
       "name": "postgis/postgis",
       "reason": "The map database stays on PostgreSQL 18 with PostGIS 3.6 until we qualify an upgrade with pg_upgrade and a restore test.",
       "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "jupyterhub",
+      "reason": "The newest stable JupyterHub chart, 4.5.0, ships JupyterHub 5.5.5. Our single-user images and this test pin stay on major 5 until a stable chart ships JupyterHub 6.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "cvat-cli",
+      "reason": "The operator CLI and SDK stay on the CVAT server version we run, v2.84.0. They move with the server upgrade, which the open cvat/server image finding tracks.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "pypi",
+      "name": "cvat-sdk",
+      "reason": "The operator CLI and SDK stay on the CVAT server version we run, v2.84.0. They move with the server upgrade, which the open cvat/server image finding tracks.",
+      "review": "2027-03-22"
+    },
+    {
+      "kind": "vulnerability",
+      "name": "PyPI:pillow",
+      "version": "13.0.0",
+      "reason": "OSV lists no fixed release for GHSA-rr9w-vmjp-9cg9, a moderate ImageMath division fault. We take the first Pillow release that fixes it.",
+      "review": "2027-01-22"
     }
   ]
 }

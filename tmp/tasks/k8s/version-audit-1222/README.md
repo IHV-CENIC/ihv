@@ -165,3 +165,48 @@ at 21:40 UTC. A verify Pod (UID `175756cf-f39b-4166-8c39-2ba5f87fd34f`) found `b
 `map/k8s/better-auth.yaml` changes only the image of the init container and the main container.
 Job 213486 published
 `ihv-map-frontend@sha256:5f3f8e28f145b090763233f7bafa0c6ee9a37648b4ce6e0a9b40cdcb19f94ac4`.
+
+## Open findings
+
+We work through the open findings in batches. Each batch updates what we can test without a
+rollout, or adds a hold with a reason that a file or an upstream release states.
+
+### Batch 1: development tools
+
+| Change                                                | Check                                                    |
+| ----------------------------------------------------- | -------------------------------------------------------- |
+| Prettier 3.9.6 to 3.10.3                              | Prettier changes no tracked file that `make lint` checks |
+| markdownlint-cli2 0.24.1 to 0.25.0                    | 0 issues in 310 Markdown files                           |
+| markdownlint 0.42.1 to 0.42.2                         | as above                                                 |
+| `cryptography` bound `>=50.0.0,<51` to `>=51.0.1,<52` | 19 TLS probe tests pass in `.venv` and `map/.venv`       |
+
+We installed the root npm tools with npm 12.0.2, and `npm audit` finds nothing. Commit
+`8b339e428` added the old `cryptography` bound with no stated reason, and only the TLS probe
+test imports the package.
+
+New holds in `dev/config/version-holds.json`:
+
+| Kind            | Name          | Reason                                                                 | Review     |
+| --------------- | ------------- | ---------------------------------------------------------------------- | ---------- |
+| `pypi`          | `jupyterhub`  | The newest stable JupyterHub chart, 4.5.0, ships JupyterHub 5.5.5      | 2027-03-22 |
+| `pypi`          | `cvat-cli`    | The comment in `requirements-dev.txt` keeps the CLI on the CVAT server | 2027-03-22 |
+| `pypi`          | `cvat-sdk`    | The SDK stays with the CLI and the server, v2.84.0                     | 2027-03-22 |
+| `vulnerability` | `PyPI:pillow` | OSV lists no fixed release for GHSA-rr9w-vmjp-9cg9 (moderate)          | 2027-01-22 |
+
+The CVAT server and UI image findings stay open, so the CVAT upgrade stays in the report.
+
+The local advisories came from distributions that other packages require: `django` 6.1.3
+through `django-stubs`, `filelock` 4.2.9 through `huggingface_hub`, and `tornado` 6.6 through
+`jupyterhub` and `ipykernel`. `pypdf` 7.0.0 was a stray install in `.venv` that no requirement
+names. We raised them in both local environments to `django` 6.1.4, `filelock` 4.3.0, `pypdf`
+7.2.0, and `tornado` 6.6.1, and `pip check` passes.
+
+| Kind            | Open before | Open after | Held after |
+| --------------- | ----------- | ---------- | ---------- |
+| `pypi`          | 38          | 32         | 3          |
+| `npm`           | 26          | 19         | 0          |
+| `vulnerability` | 11          | 0          | 1          |
+
+The check image was built on December 19 and keeps the transitive versions of that day, because
+`prepare_check_checkout.sh` leaves a satisfied requirement alone. We rebuild it so that the
+weekly job sees the same fixes.

@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- Updated the development tools from the first dependency audit: Prettier 3.10.3,
+  markdownlint-cli2 0.25.0, and the `cryptography` bound to 51. Prettier changes no file,
+  markdownlint finds no issue, and the TLS probe tests pass. New holds in
+  `dev/config/version-holds.json` keep `jupyterhub` on the major line of the hub chart,
+  `cvat-cli` and `cvat-sdk` on the CVAT server version, and Pillow 13.0.0 until a fixed release
+  exists. [Batch 1](tmp/tasks/k8s/version-audit-1222/README.md#batch-1-development-tools)
 - The map frontend now runs the build with `vite` 8.4.5 and the `better-auth` client 1.7.31,
   which we approved. The page, its 15 script, style, and icon files, `/splats/`, `/api/`, and
   `/stac/` returned 200 after the rollout.

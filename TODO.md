@@ -127,11 +127,23 @@ done.
     `IHV_SCHEDULE=dependency-audit`. GitLab emails the owner of the schedule about a failed
     pipeline. Wait: our approval.
 
-- [ ] Update or hold each open finding of the first dependency audit: 43 image updates in our
-      major lines, 9 newer major lines, 38 PyPI pins or bounds, and 26 npm direct dependencies.
-      The three holds keep the PostgreSQL and PostGIS major lines until March 22. The CVAT
-      server and UI images are behind v2.87.0.
-      [First run](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
+<!-- working-on: Update or hold each open finding of the first dependency audit -->
+
+- [/] Update or hold each open finding of the first dependency audit: 43 image updates in our
+  major lines, 9 newer major lines, 38 PyPI pins or bounds, and 26 npm direct dependencies. The
+  three holds keep the PostgreSQL and PostGIS major lines until March 22. The CVAT server and
+  UI images are behind v2.87.0.
+  [First run](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
+  - [x] Development tools: Prettier 3.10.3, markdownlint-cli2 0.25.0, and `cryptography` 51.0.1
+        pass their checks. New holds keep `jupyterhub` on the major line of the hub chart,
+        `cvat-cli` and `cvat-sdk` on the CVAT server version, and Pillow 13.0.0 until a fixed
+        release exists.
+        [Batch 1](tmp/tasks/k8s/version-audit-1222/README.md#batch-1-development-tools)
+  - [ ] Rebuild the check image so that the weekly job sees the fixed local advisories, and pin
+        its digest in `.gitlab-ci.yml`.
+  - [ ] Next batches: the Dagster image (`dagster` 1.13.35, SQLAlchemy 2.1, `rasterio` 1.5.2),
+        the Influx runtime (`psycopg2-binary`, `python-dateutil` 4, `reactivex` 6), the
+        remaining npm dependencies, and the image tags. Each rollout waits for our approval.
 
 - [ ] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
       run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs
