@@ -1,0 +1,844 @@
+apiVersion: v1
+items:
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      annotations:
+        cni.projectcalico.org/containerID: 44b14d024c8aef48371239e013000c46e68d7aeca2980054c55f4ae433502d69
+        cni.projectcalico.org/podIP: ""
+        cni.projectcalico.org/podIPs: ""
+        nrp.ai/username: http://cilogon.org/serverE/users/415358
+      creationTimestamp: "2026-12-22T01:47:51Z"
+      generateName: trial-h2-0829-006-pose-1221-s05w-
+      generation: 1
+      labels:
+        app.kubernetes.io/name: odm-trial
+        batch.kubernetes.io/controller-uid: 0f8a2f49-6d91-40c4-be91-7bd6fcc2ebc4
+        batch.kubernetes.io/job-name: trial-h2-0829-006-pose-1221-s05w
+        controller-uid: 0f8a2f49-6d91-40c4-be91-7bd6fcc2ebc4
+        job-name: trial-h2-0829-006-pose-1221-s05w
+        topology.kubernetes.io/region: us-west
+        topology.kubernetes.io/zone: ucsd
+        trial: trial-h2-0829-006-pose-1221-s05w
+      name: trial-h2-0829-006-pose-1221-s05w-p5xmc
+      namespace: ihv-cenic
+      ownerReferences:
+        - apiVersion: batch/v1
+          blockOwnerDeletion: true
+          controller: true
+          kind: Job
+          name: trial-h2-0829-006-pose-1221-s05w
+          uid: 0f8a2f49-6d91-40c4-be91-7bd6fcc2ebc4
+      resourceVersion: "16066214486"
+      uid: 6838960b-74f1-44ae-b4af-2f8f23d9e62e
+    spec:
+      activeDeadlineSeconds: 172740
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - dtn-sp.testbeds.rnp.br
+                      - gpu-17.nrp.mghpcc.org
+                      - hcc-chase-shor-c4705.unl.edu
+                      - hpc-nrp-g1.nmsu.edu
+                      - k8s-a100-01.suncorridor.org
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - msu-nrp.aglt2.org
+                      - nautilus-it-gpu05.fullerton.edu
+                      - nautilus-it-gpu06.fullerton.edu
+                      - nrp-c11.nysernet.org
+                      - nrp-c17.nysernet.org
+                      - pas.loui.net.internet2.edu
+                      - ren-gp-argo-01.madren.org
+                      - ry-gpu-08.sdsc.optiputer.net
+                      - ucm-fiona01.ucmerced.edu
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                      - us-mountain
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - |
+              cat > /tmp/sparse.sh <<'SPARSE_SCRIPT'
+              set -euo pipefail
+              export PATH="/code/SuperBuild/install/bin:$PATH"
+              export LD_LIBRARY_PATH="/code/SuperBuild/install/lib:${LD_LIBRARY_PATH:-}"
+              for tool in gdalbuildvrt gdal_translate gdalinfo; do command -v "$tool"; done
+              test -n "$(find '/workspace/trial-h2-0829-006-pose-1221-s05w/images' -type f -print -quit)"
+              python3 - <<'PY'
+              from pathlib import Path
+              path = Path('/code/venv/lib/python3.12/site-packages/exifread/core/exif_header.py')
+              source = path.read_text()
+              old = 'printable = str(values[0])'
+              new = 'printable = str(values[0]) if values else ""'
+              if old in source: path.write_text(source.replace(old, new, 1))
+              elif new not in source: raise SystemExit('expected exifread expression not found')
+              PY
+              python3 - <<'PY_ODM_GDAL_POLICY'
+              from pathlib import Path
+              path = Path('/code/run.py')
+              source = path.read_text()
+              old = 'from opendm import log\n'
+              new = 'from osgeo import gdal\ngdal.DontUseExceptions()\n\nfrom opendm import log\n'
+              if source.count(new) == 1 and source.count(old) == 1 and source.count('gdal.DontUseExceptions()') == 1 and 'gdal.UseExceptions()' not in source:
+                  pass
+              elif source.count(old) == 1 and 'gdal.UseExceptions()' not in source and 'gdal.DontUseExceptions()' not in source:
+                  path.write_text(source.replace(old, new, 1))
+              else:
+                  raise SystemExit('expected ODM GDAL policy anchor not found')
+              PY_ODM_GDAL_POLICY
+              python3 - <<'PY'
+              from pathlib import Path
+              path = Path('/code/opendm/concurrency.py')
+              source = path.read_text()
+              old = 'return max(minimum, (virtual_memory().available / 1024 / 1024) * use_at_most)'
+              new = "return max(minimum, min(int(os.environ.get('MAP_ODM_GDAL_CACHE_MAX_MIB', '8192')), (virtual_memory().available / 1024 / 1024) * use_at_most))"
+              if old in source: path.write_text(source.replace(old, new, 1))
+              elif new not in source: raise SystemExit('expected ODM memory expression not found')
+              PY
+              python3 run.py --feature-quality high --pc-quality high --orthophoto-compression DEFLATE --skip-3dmodel --radiometric-calibration camera --primary-band auto --sfm-algorithm triangulation --feature-type sift --max-concurrency 16 \
+                --orthophoto-resolution "$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION" \
+                --project-path /workspace 'trial-h2-0829-006-pose-1221-s05w' --end-with opensfm
+              SPARSE_SCRIPT
+              cat > /tmp/process.sh <<'TRIAL_SCRIPT'
+              set -euo pipefail
+              export PATH="/code/SuperBuild/install/bin:$PATH"
+              export LD_LIBRARY_PATH="/code/SuperBuild/install/lib:${LD_LIBRARY_PATH:-}"
+              for tool in gdalbuildvrt gdal_translate gdalinfo; do command -v "$tool"; done
+              test -n "$(find '/workspace/trial-h2-0829-006-pose-1221-s05w/images' -type f -print -quit)"
+              python3 - <<'PY'
+              from pathlib import Path
+              path = Path('/code/venv/lib/python3.12/site-packages/exifread/core/exif_header.py')
+              source = path.read_text()
+              old = 'printable = str(values[0])'
+              new = 'printable = str(values[0]) if values else ""'
+              if old in source: path.write_text(source.replace(old, new, 1))
+              elif new not in source: raise SystemExit('expected exifread expression not found')
+              PY
+              python3 - <<'PY_ODM_GDAL_POLICY'
+              from pathlib import Path
+              path = Path('/code/run.py')
+              source = path.read_text()
+              old = 'from opendm import log\n'
+              new = 'from osgeo import gdal\ngdal.DontUseExceptions()\n\nfrom opendm import log\n'
+              if source.count(new) == 1 and source.count(old) == 1 and source.count('gdal.DontUseExceptions()') == 1 and 'gdal.UseExceptions()' not in source:
+                  pass
+              elif source.count(old) == 1 and 'gdal.UseExceptions()' not in source and 'gdal.DontUseExceptions()' not in source:
+                  path.write_text(source.replace(old, new, 1))
+              else:
+                  raise SystemExit('expected ODM GDAL policy anchor not found')
+              PY_ODM_GDAL_POLICY
+              python3 - <<'PY'
+              from pathlib import Path
+              path = Path('/code/opendm/concurrency.py')
+              source = path.read_text()
+              old = 'return max(minimum, (virtual_memory().available / 1024 / 1024) * use_at_most)'
+              new = "return max(minimum, min(int(os.environ.get('MAP_ODM_GDAL_CACHE_MAX_MIB', '8192')), (virtual_memory().available / 1024 / 1024) * use_at_most))"
+              if old in source: path.write_text(source.replace(old, new, 1))
+              elif new not in source: raise SystemExit('expected ODM memory expression not found')
+              PY
+              python3 run.py --feature-quality high --pc-quality high --orthophoto-compression DEFLATE --skip-3dmodel --radiometric-calibration camera --primary-band auto --sfm-algorithm triangulation --feature-type sift --max-concurrency 16 \
+                --orthophoto-resolution "$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION" \
+                --project-path /workspace 'trial-h2-0829-006-pose-1221-s05w' --end-with odm_filterpoints
+              python3 - /workspace/trial-h2-0829-006-pose-1221-s05w <<'PY_ODM_GEOMETRY_GUARD'
+              """Check capture-relative ODM point-cloud geometry before meshing.
+
+              The job builder embeds this self-contained module in the pinned ODM container. It reads the
+              cached source GPS metadata and PDAL's summary of the filtered cloud, then writes a review
+              record into the ODM workspace. No image or point is removed by this check.
+              """
+
+              from __future__ import annotations
+
+              import json
+              import math
+              import subprocess
+              import sys
+              from pathlib import Path
+              from typing import Any, TypeGuard
+
+
+              HORIZONTAL_MIN_LIMIT_M = 2_000.0
+              HORIZONTAL_GPS_MULTIPLIER = 10.0
+              VERTICAL_MIN_LIMIT_M = 500.0
+              VERTICAL_GPS_MULTIPLIER = 5.0
+
+
+              class GeometryGuardError(ValueError):
+                  """The filtered cloud has an invalid or extreme extent."""
+
+
+              def _limits(gps_span: tuple[float, float], altitude_span: float) -> tuple[float, float]:
+                  """Return conservative horizontal and vertical limits in metres."""
+
+                  return (
+                      max(HORIZONTAL_MIN_LIMIT_M, HORIZONTAL_GPS_MULTIPLIER * max(gps_span)),
+                      max(VERTICAL_MIN_LIMIT_M, VERTICAL_GPS_MULTIPLIER * altitude_span),
+                  )
+
+
+              def _write_decision(path: Path, record: dict[str, Any]) -> None:
+                  """Write one complete or blocked geometry decision to the workspace."""
+
+                  path.write_text(json.dumps(record, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+
+
+              def _finite_number(value: object) -> TypeGuard[int | float]:
+                  """Accept a finite JSON number but not a Boolean."""
+
+                  return (
+                      isinstance(value, (int, float))
+                      and not isinstance(value, bool)
+                      and math.isfinite(value)
+                  )
+
+
+              def check_geometry(
+                  gps_span: tuple[float, float],
+                  altitude_span: float,
+                  cloud_span: tuple[float, float, float],
+              ) -> None:
+                  """Reject cloud spans far beyond the source GPS span.
+
+                  Args:
+                      gps_span: East and north spans of all selected source GPS positions, in metres.
+                      altitude_span: Altitude span of the same source images, in metres.
+                      cloud_span: X, Y, and Z spans of the filtered point cloud, in metres.
+
+                  Raises:
+                      GeometryGuardError: A span is invalid or exceeds the conservative limit.
+                  """
+
+                  values = (*gps_span, altitude_span, *cloud_span)
+                  if not all(math.isfinite(value) and value >= 0 for value in values):
+                      raise GeometryGuardError("invalid source GPS or cloud span")
+                  horizontal_limit, vertical_limit = _limits(gps_span, altitude_span)
+                  if max(cloud_span[:2]) > horizontal_limit:
+                      raise GeometryGuardError(
+                          f"horizontal cloud span {max(cloud_span[:2]):.1f} m exceeds "
+                          f"capture-relative limit {horizontal_limit:.1f} m"
+                      )
+                  if cloud_span[2] > vertical_limit:
+                      raise GeometryGuardError(
+                          f"vertical cloud span {cloud_span[2]:.1f} m exceeds "
+                          f"capture-relative limit {vertical_limit:.1f} m"
+                      )
+
+
+              def _source_spans(images: Any) -> tuple[tuple[float, float], float, int]:
+                  """Read complete source GPS spans from ODM's cached image database."""
+
+                  if not isinstance(images, list) or len(images) < 3:
+                      raise GeometryGuardError("geometry guard requires at least three source images")
+                  positions: list[tuple[float, float, float]] = []
+                  for image in images:
+                      if not isinstance(image, dict):
+                          raise GeometryGuardError("invalid ODM image record")
+                      latitude: object = image.get("latitude")
+                      longitude: object = image.get("longitude")
+                      altitude: object = image.get("altitude")
+                      if not (
+                          _finite_number(latitude) and _finite_number(longitude) and _finite_number(altitude)
+                      ):
+                          raise GeometryGuardError("geometry guard requires GPS on every source image")
+                      positions.append((float(latitude), float(longitude), float(altitude)))
+                  latitudes = [point[0] for point in positions]
+                  longitudes = [point[1] for point in positions]
+                  altitudes = [point[2] for point in positions]
+                  latitude_center = sum(latitudes) / len(latitudes)
+                  east_span = (
+                      (max(longitudes) - min(longitudes)) * 111_320 * math.cos(math.radians(latitude_center))
+                  )
+                  north_span = (max(latitudes) - min(latitudes)) * 111_320
+                  altitude_span = max(altitudes) - min(altitudes)
+                  return (east_span, north_span), altitude_span, len(positions)
+
+
+              def _cloud_spans(summary: Any) -> tuple[float, float, float]:
+                  """Read metric bounds from PDAL's filtered PLY summary."""
+
+                  try:
+                      bounds = summary["summary"]["bounds"]
+                      spans = tuple(
+                          float(bounds[f"max{axis}"]) - float(bounds[f"min{axis}"])
+                          for axis in ("x", "y", "z")
+                      )
+                  except (KeyError, TypeError, ValueError) as exc:
+                      raise GeometryGuardError("PDAL did not return filtered cloud bounds") from exc
+                  return spans[0], spans[1], spans[2]
+
+
+              def guard_project(project: Path) -> dict[str, Any]:
+                  """Check one filtered ODM workspace and write its geometry decision.
+
+                  Args:
+                      project: ODM workspace after `odm_filterpoints` and before `odm_meshing`.
+
+                  Returns:
+                      The recorded geometry decision.
+
+                  Raises:
+                      GeometryGuardError: The cloud exceeds a limit or source evidence is incomplete.
+                      OSError: A required workspace file or the PDAL executable is unavailable.
+                      subprocess.CalledProcessError: PDAL cannot summarize the filtered cloud.
+                  """
+
+                  evidence_path = project / "odm_geometry_guard.json"
+                  evidence_path.unlink(missing_ok=True)
+                  images = json.loads((project / "images.json").read_text(encoding="utf-8"))
+                  gps_span, altitude_span, image_count = _source_spans(images)
+                  cloud_path = project / "odm_filterpoints" / "point_cloud.ply"
+                  result = subprocess.run(
+                      ["pdal", "info", "--summary", str(cloud_path)],
+                      check=True,
+                      capture_output=True,
+                      text=True,
+                  )
+                  cloud_span = _cloud_spans(json.loads(result.stdout))
+                  horizontal_limit, vertical_limit = _limits(gps_span, altitude_span)
+                  record: dict[str, Any] = {
+                      "schema_version": 1,
+                      "source_image_count": image_count,
+                      "source_gps_span_m": list(gps_span),
+                      "source_altitude_span_m": altitude_span,
+                      "filtered_cloud_span_m": list(cloud_span),
+                      "horizontal_limit_m": horizontal_limit,
+                      "vertical_limit_m": vertical_limit,
+                  }
+                  try:
+                      check_geometry(gps_span, altitude_span, cloud_span)
+                  except GeometryGuardError as exc:
+                      record.update({"status": "blocked", "reason": str(exc)})
+                      _write_decision(evidence_path, record)
+                      raise
+                  record["status"] = "passed"
+                  _write_decision(evidence_path, record)
+                  return record
+
+
+              if __name__ == "__main__":
+                  workspace = Path(sys.argv[1])
+                  try:
+                      decision = guard_project(workspace)
+                  except (GeometryGuardError, OSError, subprocess.CalledProcessError, ValueError) as exc:
+                      evidence_path = workspace / "odm_geometry_guard.json"
+                      if not evidence_path.exists():
+                          _write_decision(
+                              evidence_path,
+                              {"schema_version": 1, "status": "blocked", "reason": str(exc)},
+                          )
+                      print(f"ODM geometry guard: {exc}", file=sys.stderr)
+                      raise SystemExit(1) from exc
+                  print(json.dumps(decision, sort_keys=True))
+              PY_ODM_GEOMETRY_GUARD
+              cp -- /workspace/trial-h2-0829-006-pose-1221-s05w/benchmark.txt /workspace/trial-h2-0829-006-pose-1221-s05w/benchmark-before-geometry-guard.txt
+              python3 run.py --feature-quality high --pc-quality high --orthophoto-compression DEFLATE --skip-3dmodel --radiometric-calibration camera --primary-band auto --sfm-algorithm triangulation --feature-type sift --max-concurrency 16 \
+                --orthophoto-resolution "$MAP_SCALEODM_ORTHOPHOTO_RESOLUTION" \
+                --project-path /workspace 'trial-h2-0829-006-pose-1221-s05w' --rerun-from odm_meshing
+              TRIAL_SCRIPT
+              cat > /tmp/pose_gate.py <<'POSE_GATE'
+              """Compare the camera poses of one ODM workspace with the DJI tags, as the catalog survey did.
+
+              Run in the ODM image, which has OpenSfM, against a workspace:
+                  python3 pose_gate.py WORKSPACE OUT.json
+
+              For each shot of one band (G for multispectral sets), the true heading is GimbalYawDegree, plus
+              180 degrees when GimbalRollDegree is near 180, and the true tilt is GimbalPitchDegree. The
+              reconstructed heading is the image top of the shot, and the reconstructed tilt is the elevation
+              of its optical axis. The OPK of opensfm/exif, which set the start poses and the rotation prior,
+              gets the same two measures.
+
+              A camera is bad when its heading is more than 20 degrees from the set median heading or its
+              tilt is more than 20 degrees from the tag. Gate: no bad camera, 95% of headings within 3 degrees
+              of the set median, and 95% of the band images kept in the reconstruction.
+              """
+
+              import json
+              import math
+              import re
+              import sys
+              from pathlib import Path
+
+              import numpy as np
+              from opensfm import geometry
+
+              WORK = Path(sys.argv[1])
+              TAGS = ("GimbalYawDegree", "GimbalRollDegree", "GimbalPitchDegree")
+
+
+              def axis_angle(v):
+                  """Return the rotation matrix of an axis-angle vector."""
+                  v = np.asarray(v, float)
+                  t = np.linalg.norm(v)
+                  if t < 1e-12:
+                      return np.eye(3)
+                  k = v / t
+                  K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+                  return np.eye(3) + math.sin(t) * K + (1 - math.cos(t)) * K @ K
+
+
+              def heading_and_tilt(R):
+                  """Return the image-top heading and the optical-axis elevation of a world-to-camera rotation."""
+                  R = np.asarray(R)
+                  top = R.T @ np.array([0.0, -1.0, 0.0])
+                  axis = R.T @ np.array([0.0, 0.0, 1.0])
+                  heading = math.degrees(math.atan2(top[0], top[1])) % 360.0
+                  tilt = math.degrees(math.asin(max(-1.0, min(1.0, float(axis[2])))))
+                  return heading, tilt
+
+
+              def turn(a, b):
+                  """Return a minus b in degrees, wrapped to -180 to 180."""
+                  return (a - b + 180.0) % 360.0 - 180.0
+
+
+              def stats(values):
+                  """Return the median, 10th and 90th percentiles, and shares of one difference list."""
+                  if not values:
+                      return None
+                  a = np.abs(values)
+                  return {
+                      "shots": len(values),
+                      "median": round(float(np.median(values)), 2),
+                      "p10": round(float(np.percentile(values, 10)), 2),
+                      "p90": round(float(np.percentile(values, 90)), 2),
+                      "abs_p95": round(float(np.percentile(a, 95)), 2),
+                      "within_3": round(float(np.mean(a <= 3.0)), 4),
+                      "over_20": int(np.sum(a > 20.0)),
+                  }
+
+
+              def tags(name):
+                  """Return the DJI XMP tags of one image of the workspace."""
+                  data = (WORK / "images" / name).read_bytes()
+                  found = {}
+                  for tag in TAGS:
+                      hit = re.search(rb"drone-dji:" + tag.encode() + rb'="([-+0-9.]+)"', data)
+                      found[tag] = float(hit.group(1)) if hit else None
+                  return found
+
+
+              G_BAND = re.compile(r"_MS_G[_.]")
+
+
+              def band_filter(names):
+                  """Return the test for the band to measure: G for multispectral sets, else every image.
+
+                  DJI names end in _MS_G.TIF, or in _MS_G_pointN.TIF on UgCS missions.
+                  """
+                  if any(G_BAND.search(n) for n in names):
+                      return lambda n: bool(G_BAND.search(n))
+                  return lambda n: True
+
+
+              def main():
+                  """Print and write the pose comparison of the workspace."""
+                  opensfm = WORK / "opensfm"
+                  path = opensfm / "reconstruction.topocentric.json"
+                  if not path.exists():
+                      path = opensfm / "reconstruction.json"
+                  components = json.loads(path.read_text())
+                  shots = {name: s for c in components for name, s in c["shots"].items()}
+                  images = sorted(p.name for p in (WORK / "images").iterdir())
+                  keep = band_filter(images)
+                  band_images = [n for n in images if keep(n)]
+                  rows = []
+                  for name in sorted(n for n in shots if keep(n)):
+                      t = tags(name)
+                      if t["GimbalYawDegree"] is None or t["GimbalPitchDegree"] is None:
+                          continue
+                      roll = t["GimbalRollDegree"] or 0.0
+                      true = (t["GimbalYawDegree"] + (180.0 if abs(roll) > 90 else 0.0)) % 360.0
+                      heading, tilt = heading_and_tilt(axis_angle(shots[name]["rotation"]))
+                      row = {"name": name, "true": round(true, 2), "tag_tilt": t["GimbalPitchDegree"],
+                             "recon": round(heading, 2), "tilt": round(tilt, 2),
+                             "d": round(turn(heading, true), 2),
+                             "tilt_gap": round(tilt - t["GimbalPitchDegree"], 2)}
+                      exif = opensfm / "exif" / f"{name}.exif"
+                      opk = json.loads(exif.read_text()).get("opk") if exif.exists() else None
+                      if opk:
+                          angles = [math.radians(opk[k]) for k in ("omega", "phi", "kappa")]
+                          p_heading, p_tilt = heading_and_tilt(geometry.rotation_from_opk(*angles))
+                          row["prior_d"] = round(turn(p_heading, true), 2)
+                          row["prior_tilt_gap"] = round(p_tilt - t["GimbalPitchDegree"], 2)
+                      rows.append(row)
+                  median = float(np.median([r["d"] for r in rows]))
+                  spread = [abs(turn(r["d"], median)) for r in rows]
+                  bad = [r["name"] for r, s in zip(rows, spread) if s > 20 or abs(r["tilt_gap"]) > 20]
+                  result = {
+                      "workspace": str(WORK),
+                      "reconstruction": str(path),
+                      "components": len(components),
+                      "band_images": len(band_images),
+                      "band_shots": len(rows),
+                      "kept": round(len(rows) / max(1, len(band_images)), 4),
+                      "recon_minus_true": stats([r["d"] for r in rows]),
+                      "tilt_recon_minus_tag": stats([r["tilt_gap"] for r in rows]),
+                      "prior_minus_true": stats([r["prior_d"] for r in rows if "prior_d" in r]),
+                      "prior_tilt_minus_tag": stats([r["prior_tilt_gap"] for r in rows if "prior_tilt_gap" in r]),
+                      "within3_of_median": round(float(np.mean(np.array(spread) <= 3.0)), 4),
+                      "bad": len(bad),
+                      "bad_names": bad[:50],
+                      "rows": rows,
+                  }
+                  result["gate_pass"] = (
+                      result["bad"] == 0 and result["within3_of_median"] >= 0.95 and result["kept"] >= 0.95
+                  )
+                  print(json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=1))
+                  Path(sys.argv[2]).write_text(json.dumps(result, indent=1))
+
+
+              main()
+              POSE_GATE
+              set -uo pipefail
+              cd /code
+              start=$(date +%s)
+              bash /tmp/sparse.sh > >(tee -a /workspace/trial-h2-0829-006-pose-1221-s05w/trial-odm.log) 2>&1
+              code=$?
+              echo "sparse seconds $(( $(date +%s) - start ))" | tee -a /workspace/trial-h2-0829-006-pose-1221-s05w/trial-odm.log
+              grep -n "Rotation prior on" /workspace/trial-h2-0829-006-pose-1221-s05w/trial-odm.log | tail -3 || echo "no rotation prior line"
+              if [ "$code" -eq 0 ]; then
+                python3 /tmp/pose_gate.py /workspace/trial-h2-0829-006-pose-1221-s05w /workspace/trial-h2-0829-006-pose-1221-s05w/trial-pose-gate.json 2>&1 | tee -a /workspace/trial-h2-0829-006-pose-1221-s05w/trial-odm.log
+                pass=$(python3 -c 'import json, sys; print(int(json.load(open(sys.argv[1]))["gate_pass"]))' \
+                  /workspace/trial-h2-0829-006-pose-1221-s05w/trial-pose-gate.json 2>/dev/null || echo 0)
+                if [ "$pass" = 1 ]; then
+                  (cd /workspace/trial-h2-0829-006-pose-1221-s05w && sha256sum opensfm/reconstruction.json opensfm/reconstruction.topocentric.json > trial-sparse.sha256)
+                  dense=$(date +%s)
+                  bash /tmp/process.sh > >(tee -a /workspace/trial-h2-0829-006-pose-1221-s05w/trial-dense-odm.log) 2>&1
+                  code=$?
+                  echo "dense seconds $(( $(date +%s) - dense ))" | tee -a /workspace/trial-h2-0829-006-pose-1221-s05w/trial-dense-odm.log
+                  grep -n "Rerunning from" /workspace/trial-h2-0829-006-pose-1221-s05w/trial-dense-odm.log || echo "ODM chose no automatic rerun stage"
+                  if ! (cd /workspace/trial-h2-0829-006-pose-1221-s05w && sha256sum -c trial-sparse.sha256); then
+                    echo "ODM rewrote the sparse reconstruction" | tee -a /workspace/trial-h2-0829-006-pose-1221-s05w/trial-dense-odm.log
+                    if [ "$code" -eq 0 ]; then code=3; fi
+                  fi
+                else
+                  echo "pose gate failed, no dense run" | tee -a /workspace/trial-h2-0829-006-pose-1221-s05w/trial-odm.log
+                  code=90
+                fi
+              fi
+              echo "trial seconds $(( $(date +%s) - start ))" | tee -a /workspace/trial-h2-0829-006-pose-1221-s05w/trial-odm.log
+              echo "$code" > /workspace/trial-h2-0829-006-pose-1221-s05w/trial-exit-code
+              exit "$code"
+          command:
+            - bash
+            - -c
+          env:
+            - name: IHV_OPENSFM_CONFIG
+              value: |-
+                triangulation_min_ray_angle: 3.0
+                triangulation_threshold: 0.06
+                ihv_rotation_prior_sd_degrees: 0.5
+            - name: MAP_SCALEODM_ORTHOPHOTO_RESOLUTION
+              value: "0.1"
+            - name: MAP_ODM_GDAL_CACHE_MAX_MIB
+              value: "8192"
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: void
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-odm@sha256:6ddc637e4b744d1a03e333249de0e6c9f039e128ea4cf9784834f72a956fb546
+          imagePullPolicy: IfNotPresent
+          name: process
+          resources:
+            limits:
+              cpu: "16"
+              ephemeral-storage: 225Gi
+              memory: 192Gi
+            requests:
+              cpu: "16"
+              ephemeral-storage: 75Gi
+              memory: 192Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /workspace
+              name: workspace
+        - args:
+            - |
+              set -u
+              until [ -f /workspace/trial-h2-0829-006-pose-1221-s05w/trial-exit-code ]; do
+                aws --endpoint-url "${S3_ENDPOINT_URL}" s3 sync /workspace/trial-h2-0829-006-pose-1221-s05w/ s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/trial-h2-0829-006-pose-1221-s05w/evidence/ --only-show-errors --exclude '*' --include 'trial-*' --include benchmark.txt --include 'benchmark-*' --include odm_geometry_guard.json --include 'opensfm/stats/*' --include 'opensfm/reports/*' --include opensfm/config.yaml --include images.json --include log.json --include 'odm_report/*' || echo "evidence sync failed $(date -u +%FT%TZ)"
+                sleep 300
+              done
+              aws --endpoint-url "${S3_ENDPOINT_URL}" s3 sync /workspace/trial-h2-0829-006-pose-1221-s05w/ s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/trial-h2-0829-006-pose-1221-s05w/evidence/ --only-show-errors --exclude '*' --include 'trial-*' --include benchmark.txt --include 'benchmark-*' --include odm_geometry_guard.json --include 'opensfm/stats/*' --include 'opensfm/reports/*' --include opensfm/config.yaml --include images.json --include log.json --include 'odm_report/*'
+              for path in odm_orthophoto/odm_orthophoto.tif opensfm/reconstruction.json opensfm/reconstruction.topocentric.json; do
+                if [ -f /workspace/trial-h2-0829-006-pose-1221-s05w/$path ]; then aws --endpoint-url "${S3_ENDPOINT_URL}" s3 cp /workspace/trial-h2-0829-006-pose-1221-s05w/$path s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/trial-h2-0829-006-pose-1221-s05w/outputs/$path --only-show-errors; fi
+              done
+              aws --endpoint-url "${S3_ENDPOINT_URL}" s3 ls --recursive s3://ihv-cenic/IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/trial-h2-0829-006-pose-1221-s05w/
+              echo "trial exit code $(cat /workspace/trial-h2-0829-006-pose-1221-s05w/trial-exit-code)"
+          command:
+            - bash
+            - -c
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: void
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          image: amazon/aws-cli:2.36.25
+          imagePullPolicy: IfNotPresent
+          name: evidence
+          resources:
+            limits:
+              cpu: 500m
+              ephemeral-storage: 2Gi
+              memory: 1Gi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 1Gi
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /workspace
+              name: workspace
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: true
+      initContainers:
+        - args:
+            - |
+              set -euo pipefail
+              if [ -e /workspace/trial-h2-0829-006-pose-1221-s05w ]; then echo "trial workspace exists, stop"; exit 1; fi
+              df -h /workspace
+              avail=$(df -B1G --output=avail /workspace | tail -1 | tr -d ' ')
+              if [ "$avail" -lt 300 ]; then echo "scratch has $avail GiB free, below 300, stop"; exit 1; fi
+              mkdir -p /workspace/trial-h2-0829-006-pose-1221-s05w/images
+              aws --endpoint-url "${S3_ENDPOINT_URL}" s3 sync s3://ihv-cenic/IHV/SORTED/BLOCKS/H2/2025-08-29/M3M/DJI_202508291500_006/ \
+                /workspace/trial-h2-0829-006-pose-1221-s05w/images/ --only-show-errors --exclude '*' --include '*_MS_*.tif' --include '*_MS_*.TIF' --include '*_MS_*.tiff' --include '*_MS_*.TIFF' --exclude '*/*'
+              count=$(find /workspace/trial-h2-0829-006-pose-1221-s05w/images -maxdepth 1 -type f | wc -l)
+              du -sh /workspace/trial-h2-0829-006-pose-1221-s05w/images
+              ls -l /workspace/trial-h2-0829-006-pose-1221-s05w/images > /workspace/trial-h2-0829-006-pose-1221-s05w/trial-source-listing.txt
+              echo "fetched $count of 772"
+              if [ "$count" -ne 772 ]; then echo "fetched $count, expected 772, stop"; exit 1; fi
+          command:
+            - bash
+            - -c
+          env:
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: void
+          envFrom:
+            - secretRef:
+                name: s3-credentials
+          image: amazon/aws-cli:2.36.25
+          imagePullPolicy: IfNotPresent
+          name: fetch
+          resources:
+            limits:
+              cpu: "2"
+              ephemeral-storage: 2Gi
+              memory: 2Gi
+            requests:
+              cpu: "2"
+              ephemeral-storage: 1Gi
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /workspace
+              name: workspace
+      nodeName: k8s-chase-ci-01.calit2.optiputer.net
+      preemptionPolicy: PreemptLowerPriority
+      priority: 0
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccount: default
+      serviceAccountName: default
+      terminationGracePeriodSeconds: 30
+      tolerations:
+        - effect: NoExecute
+          key: node.kubernetes.io/not-ready
+          operator: Exists
+          tolerationSeconds: 300
+        - effect: NoExecute
+          key: node.kubernetes.io/unreachable
+          operator: Exists
+          tolerationSeconds: 300
+        - effect: PreferNoSchedule
+          key: nvidia.com/gpu
+          operator: Exists
+      volumes:
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: map-direct-odm-scratch-west-v1
+    status:
+      conditions:
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T02:06:21Z"
+          observedGeneration: 1
+          status: "False"
+          type: PodReadyToStartContainers
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T01:50:35Z"
+          observedGeneration: 1
+          status: "True"
+          type: Initialized
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T02:04:28Z"
+          observedGeneration: 1
+          reason: PodFailed
+          status: "False"
+          type: Ready
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T02:04:28Z"
+          observedGeneration: 1
+          reason: PodFailed
+          status: "False"
+          type: ContainersReady
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T01:48:23Z"
+          observedGeneration: 1
+          status: "True"
+          type: PodScheduled
+      containerStatuses:
+        - allocatedResources:
+            cpu: 500m
+            ephemeral-storage: 1Gi
+            memory: 1Gi
+          containerID: containerd://616d1577b2946f397d697efdc09807114b6b047d88d6dc0ca6454c5391e5d51e
+          image: docker.io/amazon/aws-cli:2.36.25
+          imageID: docker.io/amazon/aws-cli@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00
+          lastState: {}
+          name: evidence
+          ready: false
+          resources:
+            limits:
+              cpu: 500m
+              ephemeral-storage: 2Gi
+              memory: 1Gi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 1Gi
+              memory: 1Gi
+          restartCount: 0
+          started: false
+          state:
+            terminated:
+              containerID: containerd://616d1577b2946f397d697efdc09807114b6b047d88d6dc0ca6454c5391e5d51e
+              exitCode: 0
+              finishedAt: "2026-12-22T02:06:18Z"
+              reason: Completed
+              startedAt: "2026-12-22T01:50:36Z"
+          user:
+            linux:
+              gid: 0
+              supplementalGroups:
+                - 0
+              uid: 0
+          volumeMounts:
+            - mountPath: /workspace
+              name: workspace
+        - allocatedResources:
+            cpu: "16"
+            ephemeral-storage: 75Gi
+            memory: 192Gi
+          containerID: containerd://5df99641781f8f622e8df9b34ec7499603b51213477362289d6625e3fa3ac397
+          image: sha256:ac0f3d63458fd47e1f2b2f3ab032efa0d08d71a44a36c4773fe9d5b45ba0aa0c
+          imageID: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-odm@sha256:6ddc637e4b744d1a03e333249de0e6c9f039e128ea4cf9784834f72a956fb546
+          lastState: {}
+          name: process
+          ready: false
+          resources:
+            limits:
+              cpu: "16"
+              ephemeral-storage: 225Gi
+              memory: 192Gi
+            requests:
+              cpu: "16"
+              ephemeral-storage: 75Gi
+              memory: 192Gi
+          restartCount: 0
+          started: false
+          state:
+            terminated:
+              containerID: containerd://5df99641781f8f622e8df9b34ec7499603b51213477362289d6625e3fa3ac397
+              exitCode: 90
+              finishedAt: "2026-12-22T02:04:27Z"
+              reason: Error
+              startedAt: "2026-12-22T01:50:36Z"
+          user:
+            linux:
+              gid: 0
+              supplementalGroups:
+                - 0
+              uid: 0
+          volumeMounts:
+            - mountPath: /workspace
+              name: workspace
+      hostIP: 67.58.51.144
+      hostIPs:
+        - ip: 67.58.51.144
+      initContainerStatuses:
+        - allocatedResources:
+            cpu: "2"
+            ephemeral-storage: 1Gi
+            memory: 2Gi
+          containerID: containerd://b7b3f136d307fd309ee246f500701c29eaff0a0aff98188560da8da9ec890c5a
+          image: docker.io/amazon/aws-cli:2.36.25
+          imageID: docker.io/amazon/aws-cli@sha256:d5b61bcb558149739b6d17410bdff21ec66518f3c921f0b8fc8ffa725f3f1b00
+          lastState: {}
+          name: fetch
+          ready: true
+          resources:
+            limits:
+              cpu: "2"
+              ephemeral-storage: 2Gi
+              memory: 2Gi
+            requests:
+              cpu: "2"
+              ephemeral-storage: 1Gi
+              memory: 2Gi
+          restartCount: 0
+          started: false
+          state:
+            terminated:
+              containerID: containerd://b7b3f136d307fd309ee246f500701c29eaff0a0aff98188560da8da9ec890c5a
+              exitCode: 0
+              finishedAt: "2026-12-22T01:50:34Z"
+              reason: Completed
+              startedAt: "2026-12-22T01:48:37Z"
+          user:
+            linux:
+              gid: 0
+              supplementalGroups:
+                - 0
+              uid: 0
+          volumeMounts:
+            - mountPath: /workspace
+              name: workspace
+      observedGeneration: 1
+      phase: Failed
+      podIP: 10.244.77.113
+      podIPs:
+        - ip: 10.244.77.113
+        - ip: fdf0:17b3:c3ec:1f79:10:0:5:6065
+      qosClass: Guaranteed
+      startTime: "2026-12-22T01:48:23Z"
+kind: List
+metadata:
+  resourceVersion: ""

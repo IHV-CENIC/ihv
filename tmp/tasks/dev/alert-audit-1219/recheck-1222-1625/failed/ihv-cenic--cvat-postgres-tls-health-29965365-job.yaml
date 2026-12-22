@@ -1,0 +1,226 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    batch.kubernetes.io/cronjob-scheduled-timestamp: "2026-12-22T06:45:00Z"
+    nrp.ai/username: system:serviceaccount:kube-system:cronjob-controller
+  creationTimestamp: "2026-12-22T06:45:06Z"
+  generation: 1
+  labels:
+    app: cvat-postgres-tls-health
+  name: cvat-postgres-tls-health-29965365
+  namespace: ihv-cenic
+  ownerReferences:
+    - apiVersion: batch/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: CronJob
+      name: cvat-postgres-tls-health
+      uid: 4534c511-e8fd-4a43-a749-79c9a9513050
+  resourceVersion: "16069596770"
+  uid: 5d4c5b5a-af65-41a8-b494-5cc1c84330e3
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 0
+  completionMode: NonIndexed
+  completions: 1
+  manualSelector: false
+  parallelism: 1
+  podReplacementPolicy: TerminatingOrFailed
+  selector:
+    matchLabels:
+      batch.kubernetes.io/controller-uid: 5d4c5b5a-af65-41a8-b494-5cc1c84330e3
+  suspend: false
+  template:
+    metadata:
+      labels:
+        app: cvat-postgres-tls-health
+        batch.kubernetes.io/controller-uid: 5d4c5b5a-af65-41a8-b494-5cc1c84330e3
+        batch.kubernetes.io/job-name: cvat-postgres-tls-health-29965365
+        controller-uid: 5d4c5b5a-af65-41a8-b494-5cc1c84330e3
+        job-name: cvat-postgres-tls-health-29965365
+    spec:
+      activeDeadlineSeconds: 540
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - hcc-chase-shor-c4705.unl.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - service-01.nrp.mghpcc.org
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - prp-gpu-2.t2.ucsd.edu
+                      - k8s-haosu-07.sdsc.optiputer.net
+                      - k8s-haosu-03.sdsc.optiputer.net
+                      - service-01.nrp.mghpcc.org
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - python
+            - /failure-code/failure-logging.pyz
+            - --
+            - python
+            - -m
+            - map.postgres.postgres_tls_probe
+            - --host
+            - cvat-postgresql.ihv-cenic.svc
+            - --ca-file
+            - /tls/ca/tls.crt
+            - --minimum-validity-days
+            - "21"
+            - --reload-health-port
+            - "8081"
+          env:
+            - name: PERSIST_COMMAND_LOGS_ONLY
+              value: "1"
+            - name: PERSIST_FAILURE_LOGS
+              value: "1"
+            - name: SEND_FAILURE_ALERTS
+              value: "0"
+            - name: PERSIST_LOG_MAX_BYTES
+              value: "1048576"
+            - name: PERSIST_LOG_REDACT_ENV
+              value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,CVAT_REDIS_INMEM_PASSWORD,THINGSBOARD_DEVICE_TOKEN,SENSOR_INGESTION_TOKEN,FAILURE_ALERT_AUDIT_TOKEN,SMTP_USERNAME,SMTP_PASSWORD,SLACK_WEBHOOK_URL
+            - name: PERSIST_HELPER_TIMEOUT_SECONDS
+              value: "30"
+            - name: LOG_S3_BUCKET
+              value: ihv-cenic
+            - name: LOG_S3_PREFIX
+              value: _logs
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_ACCESS_KEY_ID
+                  name: s3-credentials
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_SECRET_ACCESS_KEY
+                  name: s3-credentials
+            - name: LOG_S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  key: S3_ENDPOINT_URL
+                  name: s3-credentials
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-postgres-tls@sha256:448188064e3bf6f0eee731d2e388179155d3bc79a86075da23415f195cf86222
+          imagePullPolicy: IfNotPresent
+          name: tls-health
+          resources:
+            limits:
+              cpu: 100m
+              memory: 128Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 70
+            runAsNonRoot: true
+            runAsUser: 70
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /tls/ca
+              name: tls-ca
+              readOnly: true
+            - mountPath: /failure-code
+              name: failure-code
+              readOnly: true
+            - mountPath: /tmp
+              name: failure-temporary
+      dnsPolicy: ClusterFirst
+      initContainers:
+        - command:
+            - cp
+            - /opt/ihv-runtime/failure-logging.pyz
+            - /failure-code/failure-logging.pyz
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e
+          imagePullPolicy: IfNotPresent
+          name: install-failure-archive
+          resources:
+            limits:
+              cpu: 50m
+              memory: 64Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /failure-code
+              name: failure-code
+      nodeSelector:
+        topology.kubernetes.io/region: us-west
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: tls-ca
+          secret:
+            defaultMode: 292
+            items:
+              - key: tls.crt
+                path: tls.crt
+            secretName: cvat-postgres-ca
+        - emptyDir:
+            sizeLimit: 2Mi
+          name: failure-code
+        - emptyDir:
+            sizeLimit: 8Mi
+          name: failure-temporary
+  ttlSecondsAfterFinished: 86400
+status:
+  conditions:
+    - lastProbeTime: "2026-12-22T06:45:34Z"
+      lastTransitionTime: "2026-12-22T06:45:34Z"
+      message: Job has reached the specified backoff limit
+      reason: BackoffLimitExceeded
+      status: "True"
+      type: FailureTarget
+    - lastProbeTime: "2026-12-22T06:45:34Z"
+      lastTransitionTime: "2026-12-22T06:45:34Z"
+      message: Job has reached the specified backoff limit
+      reason: BackoffLimitExceeded
+      status: "True"
+      type: Failed
+  failed: 1
+  ready: 0
+  startTime: "2026-12-22T06:45:08Z"
+  terminating: 0
+  uncountedTerminatedPods: {}

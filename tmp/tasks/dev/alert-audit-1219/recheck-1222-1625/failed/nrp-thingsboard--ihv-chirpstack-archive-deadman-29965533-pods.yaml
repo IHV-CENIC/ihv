@@ -1,0 +1,284 @@
+apiVersion: v1
+items:
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      annotations:
+        cni.projectcalico.org/containerID: aa351fc676f8bec65e7050edd20e460861814f8af69191e1d6d34c545aa48999
+        cni.projectcalico.org/podIP: ""
+        cni.projectcalico.org/podIPs: ""
+        kubernetes.io/limit-ranger: "LimitRanger plugin set: ephemeral-storage request
+          for container deadman; ephemeral-storage limit for container deadman"
+        nrp.ai/username: system:serviceaccount:kube-system:cronjob-controller
+      creationTimestamp: "2026-12-22T09:33:00Z"
+      generateName: ihv-chirpstack-archive-deadman-29965533-
+      generation: 1
+      labels:
+        app.kubernetes.io/name: ihv-chirpstack-archive-deadman
+        app.kubernetes.io/part-of: ihv-observability
+        batch.kubernetes.io/controller-uid: 81c18f2d-a949-4338-94c3-fd89cddb9de8
+        batch.kubernetes.io/job-name: ihv-chirpstack-archive-deadman-29965533
+        controller-uid: 81c18f2d-a949-4338-94c3-fd89cddb9de8
+        job-name: ihv-chirpstack-archive-deadman-29965533
+        topology.kubernetes.io/region: us-west
+        topology.kubernetes.io/zone: sdsu-rci
+      name: ihv-chirpstack-archive-deadman-29965533-4bdmh
+      namespace: nrp-thingsboard
+      ownerReferences:
+        - apiVersion: batch/v1
+          blockOwnerDeletion: true
+          controller: true
+          kind: Job
+          name: ihv-chirpstack-archive-deadman-29965533
+          uid: 81c18f2d-a949-4338-94c3-fd89cddb9de8
+      resourceVersion: "16071790411"
+      uid: 7c38c5c6-a01c-4474-b384-ea3b2ff5f2bd
+    spec:
+      activeDeadlineSeconds: 240
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - hcc-chase-shor-c4705.unl.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - service-01.nrp.mghpcc.org
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - nrp-01.laccd.edu
+                      - k8s-chase-ci-07.calit2.optiputer.net
+                      - ucm-fiona01.ucmerced.edu
+                      - k8s-haosu-03.sdsc.optiputer.net
+                      - prp-gpu-2.t2.ucsd.edu
+                      - patternlab.calit2.optiputer.net
+                      - service-01.nrp.mghpcc.org
+      automountServiceAccountToken: true
+      containers:
+        - command:
+            - python3
+            - -m
+            - sensors.chirpstack.chirpstack_archive_deadman
+          env:
+            - name: FAILURE_ALERT_AUDIT_URL
+              value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery
+            - name: FAILURE_ALERT_AUDIT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: SENSOR_INGESTION_TOKEN
+                  name: ihv-chirpstack-archive-deadman-token
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: DEADMAN_HEARTBEAT_STATUS_URL
+              value: http://map-sensor-ingestion.ihv-cenic.svc.cluster.local:8080/chirpstack-integration/watchdog-heartbeat?watchdog_id=chirpstack-archive
+            - name: DEADMAN_MAX_AGE_SECONDS
+              value: "180"
+            - name: DEADMAN_HTTP_TIMEOUT_SECONDS
+              value: "10"
+            - name: DEADMAN_NAMESPACE
+              value: nrp-thingsboard
+            - name: DEADMAN_STATE_OWNER
+              value: ihv-chirpstack-archive-deadman
+            - name: FAILURE_ALERT_STATE_BACKEND
+              value: kubernetes-annotation
+            - name: SEND_RECOVERY_ALERTS
+              value: "1"
+            - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+              value: "0"
+            - name: ALERT_EMAIL_SUBJECT_PREFIX
+              value: "[IHV Mac Studio Deadman]"
+            - name: SMTP_TIMEOUT_SECONDS
+              value: "30"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: void
+          envFrom:
+            - secretRef:
+                name: ihv-prometheus-email-smtp
+            - secretRef:
+                name: ihv-failure-slack
+                optional: true
+            - secretRef:
+                name: ihv-chirpstack-archive-deadman-token
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e
+          imagePullPolicy: IfNotPresent
+          name: deadman
+          resources:
+            limits:
+              cpu: "1"
+              ephemeral-storage: 50Gi
+              memory: 2Gi
+            requests:
+              cpu: "1"
+              ephemeral-storage: "0"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /tmp
+              name: temporary
+            - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              name: kube-api-access-tlcqk
+              readOnly: true
+          workingDir: /opt/ihv-runtime
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: true
+      nodeName: rci-tide-gpu-06.sdsu.edu
+      preemptionPolicy: PreemptLowerPriority
+      priority: 0
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccount: ihv-chirpstack-archive-deadman
+      serviceAccountName: ihv-chirpstack-archive-deadman
+      terminationGracePeriodSeconds: 30
+      tolerations:
+        - effect: NoExecute
+          key: node.kubernetes.io/not-ready
+          operator: Exists
+          tolerationSeconds: 300
+        - effect: NoExecute
+          key: node.kubernetes.io/unreachable
+          operator: Exists
+          tolerationSeconds: 300
+        - effect: PreferNoSchedule
+          key: nvidia.com/gpu
+          operator: Exists
+      volumes:
+        - emptyDir:
+            sizeLimit: 16Mi
+          name: temporary
+        - name: kube-api-access-tlcqk
+          projected:
+            defaultMode: 420
+            sources:
+              - serviceAccountToken:
+                  expirationSeconds: 3607
+                  path: token
+              - configMap:
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+                  name: kube-root-ca.crt
+              - downwardAPI:
+                  items:
+                    - fieldRef:
+                        apiVersion: v1
+                        fieldPath: metadata.namespace
+                      path: namespace
+    status:
+      conditions:
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T09:33:04Z"
+          observedGeneration: 1
+          status: "False"
+          type: PodReadyToStartContainers
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T09:33:00Z"
+          observedGeneration: 1
+          status: "True"
+          type: Initialized
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T09:33:02Z"
+          observedGeneration: 1
+          reason: PodFailed
+          status: "False"
+          type: Ready
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T09:33:02Z"
+          observedGeneration: 1
+          reason: PodFailed
+          status: "False"
+          type: ContainersReady
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T09:33:00Z"
+          observedGeneration: 1
+          status: "True"
+          type: PodScheduled
+      containerStatuses:
+        - allocatedResources:
+            cpu: "1"
+            ephemeral-storage: "0"
+            memory: 2Gi
+          containerID: containerd://663c3df0b013fe9a2a12e11e4293cf9be122727890b20568ca2ca075306f12f9
+          image: sha256:7124fbeb256b4fe1168a1fdaf11ef0c1985ffc3b28cbccc7b6725c2fa622b2f7
+          imageID: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e
+          lastState: {}
+          name: deadman
+          ready: false
+          resources:
+            limits:
+              cpu: "1"
+              ephemeral-storage: 50Gi
+              memory: 2Gi
+            requests:
+              cpu: "1"
+              ephemeral-storage: "0"
+              memory: 2Gi
+          restartCount: 0
+          started: false
+          state:
+            terminated:
+              containerID: containerd://663c3df0b013fe9a2a12e11e4293cf9be122727890b20568ca2ca075306f12f9
+              exitCode: 1
+              finishedAt: "2026-12-22T09:33:02Z"
+              reason: Error
+              startedAt: "2026-12-22T09:33:01Z"
+          user:
+            linux:
+              gid: 65532
+              supplementalGroups:
+                - 65532
+              uid: 65532
+          volumeMounts:
+            - mountPath: /tmp
+              name: temporary
+            - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              name: kube-api-access-tlcqk
+              readOnly: true
+              recursiveReadOnly: Disabled
+      hostIP: 146.244.204.29
+      hostIPs:
+        - ip: 146.244.204.29
+      observedGeneration: 1
+      phase: Failed
+      podIP: 10.244.247.230
+      podIPs:
+        - ip: 10.244.247.230
+      qosClass: Guaranteed
+      startTime: "2026-12-22T09:33:00Z"
+kind: List
+metadata:
+  resourceVersion: ""

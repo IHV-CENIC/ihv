@@ -1,0 +1,280 @@
+apiVersion: v1
+items:
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      annotations:
+        cni.projectcalico.org/containerID: c58b23ed3ccf529175c189f25a2a7900816a1c3e250efd36e827acd496980360
+        cni.projectcalico.org/podIP: ""
+        cni.projectcalico.org/podIPs: ""
+        nrp.ai/username: system:serviceaccount:kube-system:cronjob-controller
+      creationTimestamp: "2026-12-22T09:56:00Z"
+      generateName: thingsboard-native-postgres-walg-check-29965556-
+      generation: 1
+      labels:
+        app.kubernetes.io/component: check
+        app.kubernetes.io/name: thingsboard-native-postgres-walg
+        app.kubernetes.io/part-of: ihv-data-protection
+        batch.kubernetes.io/controller-uid: 977ea067-d99e-412f-a44f-b5eec8fe9b24
+        batch.kubernetes.io/job-name: thingsboard-native-postgres-walg-check-29965556
+        controller-uid: 977ea067-d99e-412f-a44f-b5eec8fe9b24
+        job-name: thingsboard-native-postgres-walg-check-29965556
+        topology.kubernetes.io/region: us-west
+        topology.kubernetes.io/zone: fullerton
+      name: thingsboard-native-postgres-walg-check-29965556-c5c6f
+      namespace: nrp-thingsboard
+      ownerReferences:
+        - apiVersion: batch/v1
+          blockOwnerDeletion: true
+          controller: true
+          kind: Job
+          name: thingsboard-native-postgres-walg-check-29965556
+          uid: 977ea067-d99e-412f-a44f-b5eec8fe9b24
+      resourceVersion: "16072123574"
+      uid: 79f911e1-70ba-4c28-9720-13a670adfe45
+    spec:
+      activeDeadlineSeconds: 840
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - hcc-chase-shor-c4705.unl.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - service-01.nrp.mghpcc.org
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - nautilus-it-gpu06.fullerton.edu
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - python3
+            - -m
+            - storage.recovery.walg.walg_archive_check
+          env:
+            - name: PGHOST
+              value: thingsboard-native-postgres-rw.nrp-thingsboard.svc
+            - name: PGPORT
+              value: "5432"
+            - name: PGUSER
+              value: streaming_replica
+            - name: PGDATABASE
+              value: postgres
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /etc/walg/ca/ca.crt
+            - name: PGSSLCERT
+              value: /etc/walg/client/tls.crt
+            - name: PGSSLKEY
+              value: /etc/walg/client/tls.key
+            - name: PGCONNECT_TIMEOUT
+              value: "10"
+            - name: WALG_SLOTNAME
+              value: ihv_walg_archive
+            - name: WALG_COMPRESSION_METHOD
+              value: lz4
+            - name: WALG_S3_PREFIX
+              value: s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-native-postgres
+            - name: AWS_ENDPOINT
+              value: https://s3-east.nrp-nautilus.io
+            - name: AWS_REGION
+              value: us-east-1
+            - name: AWS_S3_FORCE_PATH_STYLE
+              value: "true"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_ACCESS_KEY_ID
+                  name: thingsboard-wal-archive-s3
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_SECRET_ACCESS_KEY
+                  name: thingsboard-wal-archive-s3
+            - name: WALG_CHECK_MAX_BACKUP_AGE_HOURS
+              value: "170"
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: void
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
+          imagePullPolicy: IfNotPresent
+          name: check
+          resources:
+            limits:
+              cpu: 120m
+              ephemeral-storage: 512Mi
+              memory: 300Mi
+            requests:
+              cpu: 120m
+              ephemeral-storage: 512Mi
+              memory: 300Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /etc/walg/client
+              name: client
+              readOnly: true
+            - mountPath: /etc/walg/ca
+              name: ca
+              readOnly: true
+            - mountPath: /tmp
+              name: tmp
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: true
+      imagePullSecrets:
+        - name: gitlab-registry-pull
+      nodeName: nautilus-it-gpu05.fullerton.edu
+      preemptionPolicy: PreemptLowerPriority
+      priority: 0
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext:
+        fsGroup: 26
+        runAsGroup: 26
+        runAsNonRoot: true
+        runAsUser: 26
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccount: default
+      serviceAccountName: default
+      terminationGracePeriodSeconds: 30
+      tolerations:
+        - effect: NoExecute
+          key: node.kubernetes.io/not-ready
+          operator: Exists
+          tolerationSeconds: 300
+        - effect: NoExecute
+          key: node.kubernetes.io/unreachable
+          operator: Exists
+          tolerationSeconds: 300
+        - effect: PreferNoSchedule
+          key: nvidia.com/gpu
+          operator: Exists
+      volumes:
+        - name: client
+          secret:
+            defaultMode: 288
+            secretName: thingsboard-native-postgres-replication
+        - name: ca
+          secret:
+            defaultMode: 420
+            items:
+              - key: ca.crt
+                path: ca.crt
+            secretName: thingsboard-native-postgres-ca
+        - emptyDir:
+            sizeLimit: 256Mi
+          name: tmp
+    status:
+      conditions:
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T10:00:26Z"
+          observedGeneration: 1
+          status: "False"
+          type: PodReadyToStartContainers
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T09:56:00Z"
+          observedGeneration: 1
+          status: "True"
+          type: Initialized
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T10:00:25Z"
+          observedGeneration: 1
+          reason: PodFailed
+          status: "False"
+          type: Ready
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T10:00:25Z"
+          observedGeneration: 1
+          reason: PodFailed
+          status: "False"
+          type: ContainersReady
+        - lastProbeTime: null
+          lastTransitionTime: "2026-12-22T09:56:00Z"
+          observedGeneration: 1
+          status: "True"
+          type: PodScheduled
+      containerStatuses:
+        - allocatedResources:
+            cpu: 120m
+            ephemeral-storage: 512Mi
+            memory: 300Mi
+          containerID: containerd://eb411810e87436bc051441402cff5f138d61ddeb46677bdb48dbb04c5beac4be
+          image: sha256:c6fd96220952c73e082b8e3e032b2d8750f15aba264137199fe6c2901c5f1fcb
+          imageID: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
+          lastState: {}
+          name: check
+          ready: false
+          resources:
+            limits:
+              cpu: 120m
+              ephemeral-storage: 512Mi
+              memory: 300Mi
+            requests:
+              cpu: 120m
+              ephemeral-storage: 512Mi
+              memory: 300Mi
+          restartCount: 0
+          started: false
+          state:
+            terminated:
+              containerID: containerd://eb411810e87436bc051441402cff5f138d61ddeb46677bdb48dbb04c5beac4be
+              exitCode: 1
+              finishedAt: "2026-12-22T10:00:24Z"
+              reason: Error
+              startedAt: "2026-12-22T09:56:13Z"
+          user:
+            linux:
+              gid: 26
+              supplementalGroups:
+                - 26
+                - 101
+              uid: 26
+          volumeMounts:
+            - mountPath: /etc/walg/client
+              name: client
+              readOnly: true
+              recursiveReadOnly: Disabled
+            - mountPath: /etc/walg/ca
+              name: ca
+              readOnly: true
+              recursiveReadOnly: Disabled
+            - mountPath: /tmp
+              name: tmp
+      hostIP: 209.129.60.135
+      hostIPs:
+        - ip: 209.129.60.135
+      observedGeneration: 1
+      phase: Failed
+      podIP: 10.244.46.182
+      podIPs:
+        - ip: 10.244.46.182
+      qosClass: Guaranteed
+      startTime: "2026-12-22T09:56:00Z"
+kind: List
+metadata:
+  resourceVersion: ""

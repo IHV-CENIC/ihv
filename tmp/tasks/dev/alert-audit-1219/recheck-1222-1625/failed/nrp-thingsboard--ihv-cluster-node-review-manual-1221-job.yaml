@@ -1,0 +1,191 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    cronjob.kubernetes.io/instantiate: manual
+    nrp.ai/username: http://cilogon.org/serverE/users/415358
+  creationTimestamp: "2026-12-21T18:11:03Z"
+  generation: 1
+  labels:
+    batch.kubernetes.io/controller-uid: 6ad5ad00-3f89-49ea-9e4b-55260c5e1452
+    batch.kubernetes.io/job-name: ihv-cluster-node-review-manual-1221
+    controller-uid: 6ad5ad00-3f89-49ea-9e4b-55260c5e1452
+    job-name: ihv-cluster-node-review-manual-1221
+  name: ihv-cluster-node-review-manual-1221
+  namespace: nrp-thingsboard
+  ownerReferences:
+    - apiVersion: batch/v1
+      controller: true
+      kind: CronJob
+      name: ihv-cluster-node-review
+      uid: c9a0179b-c715-47ae-a315-8806b1ef10b4
+  resourceVersion: "16060718417"
+  uid: 6ad5ad00-3f89-49ea-9e4b-55260c5e1452
+spec:
+  activeDeadlineSeconds: 1800
+  backoffLimit: 0
+  completionMode: NonIndexed
+  completions: 1
+  manualSelector: false
+  parallelism: 1
+  podReplacementPolicy: TerminatingOrFailed
+  selector:
+    matchLabels:
+      batch.kubernetes.io/controller-uid: 6ad5ad00-3f89-49ea-9e4b-55260c5e1452
+  suspend: false
+  template:
+    metadata:
+      labels:
+        batch.kubernetes.io/controller-uid: 6ad5ad00-3f89-49ea-9e4b-55260c5e1452
+        batch.kubernetes.io/job-name: ihv-cluster-node-review-manual-1221
+        controller-uid: 6ad5ad00-3f89-49ea-9e4b-55260c5e1452
+        job-name: ihv-cluster-node-review-manual-1221
+    spec:
+      activeDeadlineSeconds: 1740
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - hcc-chase-shor-c4705.unl.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - service-01.nrp.mghpcc.org
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - python3
+            - -B
+            - -m
+            - k8s.nodes.cluster_node_exclusions
+            - review
+            - --manifest
+            - /registry/cluster-node-exclusions.json.gz
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:4eec6380cca097cec9cca8640b683a589c6b745559aebac5e0a17843cc4a9247
+          imagePullPolicy: IfNotPresent
+          name: review
+          resources:
+            limits:
+              cpu: 100m
+              memory: 64Mi
+            requests:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /registry
+              name: registry
+              readOnly: true
+        - command:
+            - python3
+            - -B
+            - -m
+            - k8s.nodes.live_drift
+            - report
+            - --manifest
+            - /registry/cluster-node-exclusions.json.gz
+            - --consumers
+            - /registry/cluster-node-consumers.json.gz
+          env:
+            - name: KUBERNETES_SERVICEACCOUNT_DIR
+              value: /var/run/secrets/ihv-node-review
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:4eec6380cca097cec9cca8640b683a589c6b745559aebac5e0a17843cc4a9247
+          imagePullPolicy: IfNotPresent
+          name: drift
+          resources:
+            limits:
+              cpu: 100m
+              memory: 128Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /registry
+              name: registry
+              readOnly: true
+            - mountPath: /var/run/secrets/ihv-node-review
+              name: api-token
+              readOnly: true
+      dnsPolicy: ClusterFirst
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccount: ihv-cluster-node-review
+      serviceAccountName: ihv-cluster-node-review
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - configMap:
+            defaultMode: 420
+            name: ihv-node-exclusions
+          name: registry
+        - name: api-token
+          projected:
+            defaultMode: 420
+            sources:
+              - serviceAccountToken:
+                  expirationSeconds: 600
+                  path: token
+              - configMap:
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+                  name: kube-root-ca.crt
+  ttlSecondsAfterFinished: 86400
+status:
+  conditions:
+    - lastProbeTime: "2026-12-21T18:11:38Z"
+      lastTransitionTime: "2026-12-21T18:11:38Z"
+      message: Job has reached the specified backoff limit
+      reason: BackoffLimitExceeded
+      status: "True"
+      type: FailureTarget
+    - lastProbeTime: "2026-12-21T18:11:39Z"
+      lastTransitionTime: "2026-12-21T18:11:39Z"
+      message: Job has reached the specified backoff limit
+      reason: BackoffLimitExceeded
+      status: "True"
+      type: Failed
+  failed: 1
+  ready: 0
+  startTime: "2026-12-21T18:11:03Z"
+  terminating: 0
+  uncountedTerminatedPods: {}

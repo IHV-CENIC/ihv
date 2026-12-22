@@ -1,0 +1,9 @@
+2026-12-22T00:55:09.732514367Z ihv-cenic: 2 Job failure states within the look-back window.
+2026-12-22T00:55:10.040783616Z nrp-thingsboard: 8 Job failure states within the look-back window.
+2026-12-22T00:55:13.386316937Z Archived Job ihv-chirpstack-archive-backup-deadman-29965012 to s3://ihv-cenic/_logs/job/nrp-thingsboard/ihv-chirpstack-archive-backup-deadman-29965012/20261222T005210Z/
+2026-12-22T00:55:16.330855234Z Archived Job ihv-chirpstack-archive-backup-deadman-29965013 to s3://ihv-cenic/_logs/job/nrp-thingsboard/ihv-chirpstack-archive-backup-deadman-29965013/20261222T005309Z/
+2026-12-22T00:55:21.453319831Z Could not archive Job ihv-chirpstack-archive-backup-deadman-29965014: timed out. It gets one more attempt.
+2026-12-22T00:55:25.418194682Z Archived Job ihv-chirpstack-archive-deadman-29965013 to s3://ihv-cenic/_logs/job/nrp-thingsboard/ihv-chirpstack-archive-deadman-29965013/20261222T005309Z/
+2026-12-22T00:55:27.709367841Z Archived Job ihv-chirpstack-archive-deadman-29965014 to s3://ihv-cenic/_logs/job/nrp-thingsboard/ihv-chirpstack-archive-deadman-29965014/20261222T005404Z/
+2026-12-22T00:55:29.681938397Z Archived Job ihv-chirpstack-archive-deadman-29965015 to s3://ihv-cenic/_logs/job/nrp-thingsboard/ihv-chirpstack-archive-deadman-29965015/20261222T005506Z/
+2026-12-22T00:55:40.011407598Z Could not archive Job ihv-chirpstack-archive-backup-deadman-29965014 again: timed out

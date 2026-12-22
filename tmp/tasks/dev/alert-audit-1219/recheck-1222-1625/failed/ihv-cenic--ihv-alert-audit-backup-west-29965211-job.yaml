@@ -1,0 +1,272 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    batch.kubernetes.io/cronjob-scheduled-timestamp: "2026-12-22T04:11:00Z"
+    nrp.ai/username: system:serviceaccount:kube-system:cronjob-controller
+  creationTimestamp: "2026-12-22T04:11:00Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/name: ihv-alert-audit-backup-west
+    app.kubernetes.io/part-of: ihv-data-protection
+    ihv_audit_region: west
+  name: ihv-alert-audit-backup-west-29965211
+  namespace: ihv-cenic
+  ownerReferences:
+    - apiVersion: batch/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: CronJob
+      name: ihv-alert-audit-backup-west
+      uid: d19ab3f2-49c9-47d1-8c04-fa0215cb5b40
+  resourceVersion: "16067752503"
+  uid: 0b13dc21-9f84-4f62-a02d-b758fb369232
+spec:
+  activeDeadlineSeconds: 900
+  backoffLimit: 0
+  completionMode: NonIndexed
+  completions: 1
+  manualSelector: false
+  parallelism: 1
+  podReplacementPolicy: TerminatingOrFailed
+  selector:
+    matchLabels:
+      batch.kubernetes.io/controller-uid: 0b13dc21-9f84-4f62-a02d-b758fb369232
+  suspend: false
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-alert-audit-backup-west
+        app.kubernetes.io/part-of: ihv-data-protection
+        batch.kubernetes.io/controller-uid: 0b13dc21-9f84-4f62-a02d-b758fb369232
+        batch.kubernetes.io/job-name: ihv-alert-audit-backup-west-29965211
+        controller-uid: 0b13dc21-9f84-4f62-a02d-b758fb369232
+        ihv_audit_region: west
+        job-name: ihv-alert-audit-backup-west-29965211
+    spec:
+      activeDeadlineSeconds: 840
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - hcc-chase-shor-c4705.unl.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - service-01.nrp.mghpcc.org
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - cph-blade12.humboldt.edu
+                      - cph-blade16.humboldt.edu
+                      - service-01.nrp.mghpcc.org
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - python3
+            - /failure-code/failure-logging.pyz
+            - --
+            - python3
+            - /workspace/storage/recovery/protection/alert_audit_backup.py
+          env:
+            - name: BACKUP_REGION
+              value: west
+            - name: PGHOST
+              valueFrom:
+                configMapKeyRef:
+                  key: host
+                  name: ihv-alert-audit-connection
+            - name: PGPORT
+              valueFrom:
+                configMapKeyRef:
+                  key: port
+                  name: ihv-alert-audit-connection
+            - name: PGSSLMODE
+              valueFrom:
+                configMapKeyRef:
+                  key: sslmode
+                  name: ihv-alert-audit-connection
+            - name: PGSSLROOTCERT
+              valueFrom:
+                configMapKeyRef:
+                  key: sslrootcert
+                  name: ihv-alert-audit-connection
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  key: dbname
+                  name: ihv-alert-audit-postgres-app
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  key: username
+                  name: ihv-alert-audit-postgres-app
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: password
+                  name: ihv-alert-audit-postgres-app
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_ACCESS_KEY_ID
+                  name: s3-credentials
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_SECRET_ACCESS_KEY
+                  name: s3-credentials
+            - name: PERSIST_COMMAND_LOGS_ONLY
+              value: "1"
+            - name: PERSIST_FAILURE_LOGS
+              value: "1"
+            - name: SEND_FAILURE_ALERTS
+              value: "0"
+            - name: PERSIST_LOG_MAX_BYTES
+              value: "1048576"
+            - name: PERSIST_LOG_REDACT_ENV
+              value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,PGPASSWORD
+            - name: PERSIST_HELPER_TIMEOUT_SECONDS
+              value: "30"
+            - name: LOG_S3_BUCKET
+              value: ihv-cenic
+            - name: LOG_S3_PREFIX
+              value: _logs
+            - name: LOG_S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  key: S3_ENDPOINT_URL
+                  name: s3-credentials
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:64c15abd184fdb539e4670d9aa278bd81d408e49532d46de6c77ca2adc2220af
+          imagePullPolicy: IfNotPresent
+          name: backup
+          resources:
+            limits:
+              cpu: "1"
+              ephemeral-storage: 1Gi
+              memory: 2Gi
+            requests:
+              cpu: "1"
+              ephemeral-storage: 512Mi
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /tmp
+              name: scratch
+            - mountPath: /failure-code
+              name: failure-code
+              readOnly: true
+            - mountPath: /backup-recipient
+              name: recipient
+              readOnly: true
+            - mountPath: /postgres-ca
+              name: postgres-ca
+              readOnly: true
+      dnsPolicy: ClusterFirst
+      initContainers:
+        - command:
+            - cp
+            - /opt/ihv-runtime/failure-logging.pyz
+            - /failure-code/failure-logging.pyz
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:c4ffff29818accc88aa776da55fd68a4428f0c1e4e33fdd0a55909c2d18f1341
+          imagePullPolicy: IfNotPresent
+          name: install-failure-archive
+          resources:
+            limits:
+              cpu: 50m
+              memory: 64Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /failure-code
+              name: failure-code
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        topology.kubernetes.io/region: us-west
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext:
+        fsGroup: 70
+        runAsGroup: 70
+        runAsNonRoot: true
+        runAsUser: 70
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - emptyDir:
+            sizeLimit: 256Mi
+          name: scratch
+        - emptyDir:
+            sizeLimit: 2Mi
+          name: failure-code
+        - configMap:
+            defaultMode: 420
+            name: ihv-alert-audit-backup-recipient
+          name: recipient
+        - name: postgres-ca
+          secret:
+            defaultMode: 420
+            items:
+              - key: tls.crt
+                path: tls.crt
+            secretName: map-postgis-native-ca
+  ttlSecondsAfterFinished: 86400
+status:
+  conditions:
+    - lastProbeTime: "2026-12-22T04:11:44Z"
+      lastTransitionTime: "2026-12-22T04:11:44Z"
+      message: Job has reached the specified backoff limit
+      reason: BackoffLimitExceeded
+      status: "True"
+      type: FailureTarget
+    - lastProbeTime: "2026-12-22T04:11:44Z"
+      lastTransitionTime: "2026-12-22T04:11:44Z"
+      message: Job has reached the specified backoff limit
+      reason: BackoffLimitExceeded
+      status: "True"
+      type: Failed
+  failed: 1
+  ready: 0
+  startTime: "2026-12-22T04:11:00Z"
+  terminating: 0
+  uncountedTerminatedPods: {}

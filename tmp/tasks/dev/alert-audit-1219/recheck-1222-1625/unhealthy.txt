@@ -1,0 +1,37 @@
+== ihv-cenic pods not Running/Succeeded or restarting
+cvat-backend-worker-chunks-7ddcb64cbb-5lpqk 1/1 Running 1 (27h ago) 3d17h
+cvat-backend-worker-export-c64fd4b8d-vzw4t 1/1 Running 2 (40h ago) 4d12h
+cvat-postgres-tls-health-29965365-4b22x 0/1 Error 0 9h  
+cvat-postgres-tls-health-29965725-nfhj4 0/1 Error 0 3h36m  
+cvat-postgres-walg-check-29965556-dtwnm 0/1 Error 0 6h25m  
+ihv-alert-audit-backup-west-29965211-d82zb 0/1 Error 0 12h  
+ihv-alert-audit-postgres-walg-check-29965556-ks5nh 0/1 Error 0 6h25m  
+ihv-failed-job-archive-29965015-q8rxj 0/1 Error 0 15h  
+ihv-image-runner-gitlab-runner-76554bc575-bbkhd 1/1 Running 2 (24h ago) 2d9h
+map-postgis-tls-health-29965710-mpfcr 0/1 Error 0 3h51m  
+map-postgis-west-walg-check-29965556-d4txr 0/1 Error 0 6h25m  
+map-postgis-west-walg-receiver-9f64b444b-xhkc8 1/1 Running 6 (10m ago) 5h4m
+regional-s3-artifacts-central-29965297-vbbtj 0/1 Error 0 10h  
+trial-aug7-bnorth-edge-1221-ssgl2 0/1 Error 0 18h  
+trial-h2-0829-006-pose-1221-s05w-p5xmc 0/2 Error 0 14h  
+trial-h2-0829-006-pose-1221-xkgp9 0/2 Error 0 15h  
+== ihv-cenic workloads not ready
+== nrp-thingsboard pods not Running/Succeeded or restarting
+ihv-chirpstack-archive-backup-deadman-29965531-6vcgk 0/1 Error 0 6h50m  
+ihv-chirpstack-archive-backup-deadman-29965533-lfgnb 0/1 Error 0 6h48m  
+ihv-chirpstack-archive-deadman-29965531-hfnph 0/1 Error 0 6h50m  
+ihv-chirpstack-archive-deadman-29965532-8cns5 0/1 Error 0 6h49m  
+ihv-chirpstack-archive-deadman-29965533-4bdmh 0/1 Error 0 6h48m  
+ihv-prometheus-alert-email-29965213-6r8p5 0/1 Error 0 12h  
+thingsboard-native-gateway-6bcb8c5865-9jvfz 1/1 Running 1 (11d ago) 11d
+thingsboard-native-kafka-0 1/1 Running 1 (3d18h ago) 3d22h
+thingsboard-native-mqtt-794564c85f-s57x6 1/1 Running 1 (11d ago) 11d
+thingsboard-native-postgres-5 1/1 Running 1 (70d ago) 74d
+thingsboard-native-postgres-walg-check-29965556-c5c6f 0/1 Error 0 6h25m  
+thingsboard-native-postgres-walg-receiver-86ccf585f7-tb8tv 1/1 Running 1 (39m ago) 5h4m
+thingsboard-native-web-ui-747c5c7b5d-cmbgb 1/1 Running 1 (3d18h ago) 11d
+thingsboard-timescaledb-walg-check-29965106-jnfhw 0/1 Error 0 13h  
+thingsboard-timescaledb-walg-check-29965556-c8j9l 0/1 Error 0 6h25m  
+thingsboard-timescaledb-walg-retention-qual4-0706-ppsxg 0/1 Init:Error 0 9h  
+== nrp-thingsboard workloads not ready
+StatefulSet thingsboard-timescaledb ready=1/1 updated=0

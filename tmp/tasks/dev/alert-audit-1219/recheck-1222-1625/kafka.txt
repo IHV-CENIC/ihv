@@ -1,0 +1,10 @@
+URP 0
+UMI 0
+    263 Leader: 0
+    271 Leader: 1
+    258 Leader: 2
+LeaderId:               0
+LeaderEpoch:            1457
+HighWatermark:          22428390
+MaxFollowerLag:         0
+MaxFollowerLagTimeMs:   0

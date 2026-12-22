@@ -1,0 +1,284 @@
+{
+  "$patch": "replace",
+  "metadata": {
+    "labels": {
+      "application": "spilo",
+      "cluster-name": "thingsboard-timescaledb",
+      "team": "thingsboard"
+    },
+    "namespace": "nrp-thingsboard"
+  },
+  "spec": {
+    "affinity": {
+      "nodeAffinity": {
+        "preferredDuringSchedulingIgnoredDuringExecution": [
+          {
+            "preference": {
+              "matchExpressions": [
+                {
+                  "key": "topology.kubernetes.io/region",
+                  "operator": "In",
+                  "values": ["us-west"]
+                }
+              ]
+            },
+            "weight": 100
+          }
+        ]
+      }
+    },
+    "containers": [
+      {
+        "env": [
+          {
+            "name": "SCOPE",
+            "value": "thingsboard-timescaledb"
+          },
+          {
+            "name": "PGROOT",
+            "value": "/home/postgres/pgdata/pgroot"
+          },
+          {
+            "name": "POD_IP",
+            "valueFrom": {
+              "fieldRef": {
+                "apiVersion": "v1",
+                "fieldPath": "status.podIP"
+              }
+            }
+          },
+          {
+            "name": "POD_NAMESPACE",
+            "valueFrom": {
+              "fieldRef": {
+                "apiVersion": "v1",
+                "fieldPath": "metadata.namespace"
+              }
+            }
+          },
+          {
+            "name": "PGUSER_SUPERUSER",
+            "value": "postgres"
+          },
+          {
+            "name": "KUBERNETES_SCOPE_LABEL",
+            "value": "cluster-name"
+          },
+          {
+            "name": "KUBERNETES_ROLE_LABEL",
+            "value": "spilo-role"
+          },
+          {
+            "name": "PGPASSWORD_SUPERUSER",
+            "valueFrom": {
+              "secretKeyRef": {
+                "key": "password",
+                "name": "postgres.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do"
+              }
+            }
+          },
+          {
+            "name": "PGUSER_STANDBY",
+            "value": "standby"
+          },
+          {
+            "name": "PGPASSWORD_STANDBY",
+            "valueFrom": {
+              "secretKeyRef": {
+                "key": "password",
+                "name": "standby.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do"
+              }
+            }
+          },
+          {
+            "name": "PAM_OAUTH2",
+            "value": "https://info.example.com/oauth2/tokeninfo?access_token= uid realm=/employees"
+          },
+          {
+            "name": "HUMAN_ROLE",
+            "value": "zalandos"
+          },
+          {
+            "name": "PGVERSION",
+            "value": "16"
+          },
+          {
+            "name": "KUBERNETES_LABELS",
+            "value": "{\"application\":\"spilo\"}"
+          },
+          {
+            "name": "SPILO_CONFIGURATION",
+            "value": "{\"postgresql\":{},\"bootstrap\":{\"initdb\":[{\"auth-host\":\"md5\"},{\"auth-local\":\"trust\"}],\"dcs\":{\"postgresql\":{\"parameters\":{\"max_slot_wal_keep_size\":\"4096\"}},\"slots\":{\"ihv_timescaledb_east\":{\"type\":\"physical\"},\"ihv_timescaledb_pacific\":{\"type\":\"physical\"}},\"failsafe_mode\":true}}}"
+          },
+          {
+            "name": "DCS_ENABLE_KUBERNETES_API",
+            "value": "true"
+          },
+          {
+            "name": "SSL_CERTIFICATE_FILE",
+            "value": "/tls/tls.crt"
+          },
+          {
+            "name": "SSL_PRIVATE_KEY_FILE",
+            "value": "/tls/tls.key"
+          },
+          {
+            "name": "SSL_CA_FILE",
+            "value": "/tls/ca.crt"
+          }
+        ],
+        "image": "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:b3a1052a44d09e2257a9db38ea3581d1f3431f5bfa449bc5f888ac90794cd620",
+        "imagePullPolicy": "IfNotPresent",
+        "name": "postgres",
+        "ports": [
+          {
+            "containerPort": 8008,
+            "protocol": "TCP"
+          },
+          {
+            "containerPort": 5432,
+            "protocol": "TCP"
+          },
+          {
+            "containerPort": 8080,
+            "protocol": "TCP"
+          }
+        ],
+        "resources": {
+          "limits": {
+            "cpu": "750m",
+            "memory": "12Gi"
+          },
+          "requests": {
+            "cpu": "750m",
+            "memory": "12Gi"
+          }
+        },
+        "securityContext": {
+          "allowPrivilegeEscalation": true,
+          "privileged": false,
+          "readOnlyRootFilesystem": false
+        },
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "volumeMounts": [
+          {
+            "mountPath": "/home/postgres/pgdata",
+            "name": "pgdata"
+          },
+          {
+            "mountPath": "/dev/shm",
+            "name": "dshm"
+          },
+          {
+            "mountPath": "/tls",
+            "name": "thingsboard-timescaledb-native-server"
+          }
+        ]
+      }
+    ],
+    "dnsPolicy": "ClusterFirst",
+    "initContainers": [
+      {
+        "command": ["python3", "-c", "import signal; signal.pause()"],
+        "env": [
+          {
+            "name": "PGHOST",
+            "value": "127.0.0.1"
+          },
+          {
+            "name": "PGPORT",
+            "value": "5432"
+          },
+          {
+            "name": "PGDATABASE",
+            "value": "postgres"
+          },
+          {
+            "name": "PGUSER",
+            "value": "postgres"
+          },
+          {
+            "name": "PGSSLMODE",
+            "value": "require"
+          },
+          {
+            "name": "PGCONNECT_TIMEOUT",
+            "value": "2"
+          },
+          {
+            "name": "PGOPTIONS",
+            "value": "-c statement_timeout=2000"
+          },
+          {
+            "name": "PGPASSWORD",
+            "valueFrom": {
+              "secretKeyRef": {
+                "key": "password",
+                "name": "postgres.thingsboard-timescaledb.credentials.postgresql.acid.zalan.do"
+              }
+            }
+          }
+        ],
+        "image": "ghcr.io/zalando/spilo-17@sha256:23861da069941ff5345e6a97455e60a63fc2f16c97857da8f85560370726cbe7",
+        "imagePullPolicy": "IfNotPresent",
+        "name": "sql-readiness",
+        "readinessProbe": {
+          "exec": {
+            "command": ["/usr/lib/postgresql/17/bin/psql", "-X", "-w", "-Atqc", "SELECT 1"]
+          },
+          "failureThreshold": 1,
+          "periodSeconds": 5,
+          "successThreshold": 1,
+          "timeoutSeconds": 3
+        },
+        "resources": {
+          "limits": {
+            "cpu": "250m",
+            "memory": "64Mi"
+          },
+          "requests": {
+            "cpu": "250m",
+            "memory": "64Mi"
+          }
+        },
+        "restartPolicy": "Always",
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": ["ALL"]
+          },
+          "readOnlyRootFilesystem": true,
+          "runAsGroup": 65532,
+          "runAsNonRoot": true,
+          "runAsUser": 65532
+        },
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File"
+      }
+    ],
+    "restartPolicy": "Always",
+    "schedulerName": "default-scheduler",
+    "securityContext": {
+      "fsGroup": 103
+    },
+    "serviceAccount": "postgres-pod",
+    "serviceAccountName": "postgres-pod",
+    "terminationGracePeriodSeconds": 300,
+    "volumes": [
+      {
+        "emptyDir": {
+          "medium": "Memory"
+        },
+        "name": "dshm"
+      },
+      {
+        "name": "thingsboard-timescaledb-native-server",
+        "secret": {
+          "defaultMode": 416,
+          "secretName": "thingsboard-timescaledb-native-server"
+        }
+      }
+    ]
+  }
+}

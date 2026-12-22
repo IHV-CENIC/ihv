@@ -1,0 +1,6 @@
+cvat-postgres {"cpu_cores_avg_5h": 0.002, "throttled_fraction_5h": 0.542}
+ihv-alert-audit-postgres {"cpu_cores_avg_5h": 0.002, "throttled_fraction_5h": 0.34}
+label-studio-postgres {"cpu_cores_avg_5h": 0.002, "throttled_fraction_5h": 0.401}
+map-postgis-west {"cpu_cores_avg_5h": 0.003, "throttled_fraction_5h": 0.199}
+thingsboard-native-postgres {"cpu_cores_avg_5h": 0.002, "throttled_fraction_5h": 0.263}
+thingsboard-timescaledb {"cpu_cores_avg_5h": 0.002, "throttled_fraction_5h": 0.425}

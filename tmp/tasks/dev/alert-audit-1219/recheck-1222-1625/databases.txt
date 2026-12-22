@@ -1,0 +1,20 @@
+== zalando
+nrp-thingsboard thingsboard-timescaledb Running inst=1
+nrp-thingsboard thingsboard-timescaledb-east Running inst=1
+nrp-thingsboard thingsboard-timescaledb-pacific Running inst=1
+== cnpg
+ihv-cenic cvat-postgres-east phase=Cluster in healthy state ready=0/1 hib=on
+ihv-cenic cvat-postgres-pacific phase=Cluster in healthy state ready=0/1 hib=on
+ihv-cenic cvat-postgres18-east phase=Cluster in healthy state ready=1/1 hib=off
+ihv-cenic cvat-postgres18-pacific phase=Cluster in healthy state ready=1/1 hib=off
+ihv-cenic ihv-alert-audit-postgres phase=Cluster in healthy state ready=1/1 hib=off
+ihv-cenic ihv-alert-audit-postgres-east phase=Cluster in healthy state ready=1/1 hib=off
+ihv-cenic label-studio-postgres phase=Cluster in healthy state ready=1/1 hib=off
+ihv-cenic map-postgis-east-recovery-20261116 phase=Cluster in healthy state ready=1/1 hib=off
+ihv-cenic map-postgis-pacific-recovery-20261116 phase=Cluster in healthy state ready=1/1 hib=off
+ihv-cenic map-postgis-west-recovery-20261002 phase=Cluster in healthy state ready=2/2 hib=off
+nrp-thingsboard thingsboard-native-postgres phase=Cluster in healthy state ready=3/3 hib=off
+nrp-thingsboard thingsboard-postgres-east phase=Cluster in healthy state ready=1/1 hib=off
+nrp-thingsboard thingsboard-postgres-pacific phase=Cluster in healthy state ready=0/1 hib=on
+nrp-thingsboard thingsboard-postgres-south-east phase=Cluster in healthy state ready=0/1 hib=on
+nrp-thingsboard thingsboard-postgres-west-recovery phase=Cluster in healthy state ready=1/1 hib=off

@@ -37,6 +37,20 @@ done.
 
 ### Priority
 
+- [WAIT] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the
+  Map PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times.
+  Each time the primary ended the `wal-g` walsender after the CloudNativePG default
+  `wal_sender_timeout` of 5 s. The slots keep the WAL, so no WAL is lost, and the checks pass.
+  Options: a longer `wal_sender_timeout` for the WAL-G connection only, after a check that
+  WAL-G 3.0.10 sends `PGOPTIONS`, or a cluster setting. Wait: our choice of fix.
+  [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#wal-g-receiver-stream-time-outs)
+
+- [WAIT] Decide whether `k8s-haosu-09.sdsc.optiputer.net` joins the `email-bridge` profile. The
+  alert email bridge stalled at Pod start there at 07:23 UTC on December 20 and at 08:45 UTC on
+  December 22. In 7 days it failed 3 of 71 runs there, against 17 of 9,695 on all nodes. Wait:
+  our choice.
+  [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#email-bridge-on-k8s-haosu-09-at-0845)
+
 - [x] Add unit tests to the map frontend that can load any module. Today 17 Node runs sit as
       JavaScript strings in 12 Python files, and they load only modules whose imports end in
       `.ts`. Most modules and every React component have only source-text checks.

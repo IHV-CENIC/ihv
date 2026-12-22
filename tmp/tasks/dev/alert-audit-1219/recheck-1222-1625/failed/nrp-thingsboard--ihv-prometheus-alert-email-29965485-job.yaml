@@ -1,0 +1,288 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    batch.kubernetes.io/cronjob-scheduled-timestamp: "2026-12-22T08:45:00Z"
+    nrp.ai/username: system:serviceaccount:kube-system:cronjob-controller
+  creationTimestamp: "2026-12-22T08:45:01Z"
+  generation: 1
+  labels:
+    app.kubernetes.io/name: ihv-prometheus-alert-email
+    app.kubernetes.io/part-of: ihv-observability
+  name: ihv-prometheus-alert-email-29965485
+  namespace: nrp-thingsboard
+  ownerReferences:
+    - apiVersion: batch/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: CronJob
+      name: ihv-prometheus-alert-email
+      uid: 34dd9800-951d-4155-87c3-8d4ed31392dc
+  resourceVersion: "16071262575"
+  uid: 034ddcae-da3e-4c25-ba63-49ec516c3f9b
+spec:
+  activeDeadlineSeconds: 360
+  backoffLimit: 0
+  completionMode: NonIndexed
+  completions: 1
+  manualSelector: false
+  parallelism: 1
+  podReplacementPolicy: TerminatingOrFailed
+  selector:
+    matchLabels:
+      batch.kubernetes.io/controller-uid: 034ddcae-da3e-4c25-ba63-49ec516c3f9b
+  suspend: false
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ihv-prometheus-alert-email
+        app.kubernetes.io/part-of: ihv-observability
+        batch.kubernetes.io/controller-uid: 034ddcae-da3e-4c25-ba63-49ec516c3f9b
+        batch.kubernetes.io/job-name: ihv-prometheus-alert-email-29965485
+        controller-uid: 034ddcae-da3e-4c25-ba63-49ec516c3f9b
+        job-name: ihv-prometheus-alert-email-29965485
+    spec:
+      activeDeadlineSeconds: 300
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - hcc-chase-shor-c4705.unl.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - service-01.nrp.mghpcc.org
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - nrp-01.laccd.edu
+                      - k8s-haosu-21.sdsc.optiputer.net
+                      - k8s-chase-ci-07.calit2.optiputer.net
+                      - k8s-haosu-03.sdsc.optiputer.net
+                      - prp-gpu-2.t2.ucsd.edu
+                      - service-01.nrp.mghpcc.org
+      automountServiceAccountToken: true
+      containers:
+        - command:
+            - python3
+            - /app/scripts/failure-logging.pyz
+            - --
+            - python3
+            - -m
+            - k8s.monitoring.prometheus_alert_email_bridge
+          env:
+            - name: PYTHONPATH
+              value: /app/scripts/failure-logging.pyz:/app/scripts
+            - name: PROMETHEUS_ALERT_CAPTURE_JOB_FAILURES
+              value: "1"
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: PROMETHEUS_ALERT_QUERY_URL
+              value: https://prometheus.nrp-nautilus.io/api/v1/query
+            - name: PROMETHEUS_ALERT_RULES_URL
+              value: https://prometheus.nrp-nautilus.io/api/v1/rules
+            - name: PROMETHEUS_ALERT_QUERY_URLS
+              value: http://prometheus-k8s-0.prometheus-operated.monitoring.svc:9090/api/v1/query,http://prometheus-k8s-1.prometheus-operated.monitoring.svc:9090/api/v1/query
+            - name: PROMETHEUS_ALERT_RULES_URLS
+              value: http://prometheus-k8s-0.prometheus-operated.monitoring.svc:9090/api/v1/rules,http://prometheus-k8s-1.prometheus-operated.monitoring.svc:9090/api/v1/rules
+            - name: PROMETHEUS_ALERT_QUERY
+              value: ALERTS{alertstate="firing",namespace=~"(ihv-cenic|nrp-thingsboard)",team="ihv",alertname=~"IHV.+",cronjob!="ihv-prometheus-alert-email"}
+            - name: PROMETHEUS_ALERT_NAMESPACE
+              value: nrp-thingsboard
+            - name: PROMETHEUS_ALERT_NAMESPACES
+              value: nrp-thingsboard,ihv-cenic
+            - name: PROMETHEUS_ALERT_TEAM
+              value: ihv
+            - name: PROMETHEUS_ALERT_TIMEOUT_SECONDS
+              value: "10"
+            - name: PROMETHEUS_ALERT_FETCH_ATTEMPTS
+              value: "3"
+            - name: PROMETHEUS_ALERT_RETRY_DELAY_SECONDS
+              value: "2"
+            - name: PROMETHEUS_ALERT_CONSECUTIVE_FAILURES
+              value: "3"
+            - name: PROMETHEUS_ALERT_RECOVERY_CONFIRMATIONS
+              value: "3"
+            - name: PROMETHEUS_ALERT_STATE_OWNER
+              value: ihv-prometheus-alert-email
+            - name: FAILURE_ALERT_STATE_BACKEND
+              value: kubernetes-annotation
+            - name: SEND_RECOVERY_ALERTS
+              value: "1"
+            - name: FAILURE_ALERT_NOTIFICATIONS_ENABLED
+              value: "1"
+            - name: FAILURE_ALERT_AUDIT_REQUIRED
+              value: "1"
+            - name: FAILURE_ALERT_AUDIT_URL
+              value: http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery
+            - name: FAILURE_ALERT_AUDIT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: SENSOR_INGESTION_TOKEN
+                  name: ihv-chirpstack-archive-deadman-token
+            - name: FAILURE_ALERT_AUDIT_TIMEOUT_SECONDS
+              value: "5"
+            - name: FAILURE_ALERT_AUDIT_ATTEMPTS
+              value: "2"
+            - name: FAILURE_ALERT_AUDIT_RETRY_DELAY_SECONDS
+              value: "1"
+            - name: ALERT_EMAIL_SUBJECT_PREFIX
+              value: "[IHV Prometheus]"
+            - name: SMTP_TIMEOUT_SECONDS
+              value: "30"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            - name: PERSIST_COMMAND_LOGS_ONLY
+              value: "1"
+            - name: PERSIST_FAILURE_LOGS
+              value: "1"
+            - name: SEND_FAILURE_ALERTS
+              value: "0"
+            - name: PERSIST_LOG_MAX_BYTES
+              value: "1048576"
+            - name: PERSIST_LOG_REDACT_ENV
+              value: AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN,CVAT_REDIS_INMEM_PASSWORD,THINGSBOARD_DEVICE_TOKEN,SENSOR_INGESTION_TOKEN,FAILURE_ALERT_AUDIT_TOKEN,SMTP_USERNAME,SMTP_PASSWORD,SLACK_WEBHOOK_URL,FAILURE_ALERT_WEBHOOK_URL,FAILURE_ALERT_WEBHOOK_TOKEN
+            - name: PERSIST_HELPER_TIMEOUT_SECONDS
+              value: "30"
+            - name: LOG_S3_BUCKET
+              value: ihv-cenic
+            - name: LOG_S3_PREFIX
+              value: _logs
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_ACCESS_KEY_ID
+                  name: ihv-monitoring-log-s3
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_SECRET_ACCESS_KEY
+                  name: ihv-monitoring-log-s3
+            - name: LOG_S3_ENDPOINT_URL
+              valueFrom:
+                secretKeyRef:
+                  key: S3_ENDPOINT_URL
+                  name: ihv-monitoring-log-s3
+          envFrom:
+            - secretRef:
+                name: ihv-prometheus-email-smtp
+            - secretRef:
+                name: ihv-failure-slack
+                optional: true
+          image: python:3.14.7-slim-trixie@sha256:ce40764625a4ff50df3548277632e7f96c4e77fe75fa848aae9885476e7df5a4
+          imagePullPolicy: IfNotPresent
+          name: email-bridge
+          resources:
+            limits:
+              cpu: "1"
+              memory: 256Mi
+            requests:
+              cpu: "1"
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /app/scripts
+              name: scripts
+              readOnly: true
+            - mountPath: /tmp
+              name: temporary
+          workingDir: /app
+      dnsPolicy: ClusterFirst
+      initContainers:
+        - args:
+            - cp -R /opt/ihv-runtime/. /runtime/
+          command:
+            - /bin/sh
+            - -ec
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e
+          imagePullPolicy: IfNotPresent
+          name: install-runtime-scripts
+          resources:
+            limits:
+              cpu: 50m
+              memory: 64Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsGroup: 0
+            runAsNonRoot: false
+            runAsUser: 0
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /runtime
+              name: scripts
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccount: ihv-prometheus-alert-email
+      serviceAccountName: ihv-prometheus-alert-email
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - emptyDir: {}
+          name: scripts
+        - emptyDir:
+            sizeLimit: 16Mi
+          name: temporary
+  ttlSecondsAfterFinished: 86400
+status:
+  conditions:
+    - lastProbeTime: "2026-12-22T08:51:01Z"
+      lastTransitionTime: "2026-12-22T08:51:01Z"
+      message: Job was active longer than specified deadline
+      reason: DeadlineExceeded
+      status: "True"
+      type: FailureTarget
+    - lastProbeTime: "2026-12-22T08:52:23Z"
+      lastTransitionTime: "2026-12-22T08:52:23Z"
+      message: Job was active longer than specified deadline
+      reason: DeadlineExceeded
+      status: "True"
+      type: Failed
+  failed: 1
+  ready: 0
+  startTime: "2026-12-22T08:45:01Z"
+  terminating: 0
+  uncountedTerminatedPods: {}

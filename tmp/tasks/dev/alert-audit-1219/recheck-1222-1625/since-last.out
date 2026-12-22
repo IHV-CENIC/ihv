@@ -1,0 +1,22 @@
+== restarts since 12-21T22:45 UTC
+ihv-cenic map-postgis-west-recovery-20261002-3 postgres 12-22T04:09->1
+ihv-cenic catalog-pose-publish-h2-006-1221-qw9d8 publish 12-22T05:49->1
+ihv-cenic map-postgis-west-walg-receiver-566864b5c-sqc8c wal-receive 12-22T07:17->2, 12-22T07:23->4
+ihv-cenic map-postgis-west-walg-receiver-74f89fd459-bqtk8 wal-receive 12-22T05:11->1, 12-22T05:17->2
+ihv-cenic map-postgis-west-walg-receiver-78d88844cb-tsxcw wal-receive 12-22T08:27->1, 12-22T10:13->2
+ihv-cenic map-postgis-west-walg-receiver-9f64b444b-xhkc8 wal-receive 12-22T12:27->1, 12-22T13:07->2, 12-22T14:13->3, 12-22T15:33->4, 12-22T16:03->5, 12-22T16:13->6
+ihv-cenic walg-qual-1222-receiver-6b5ffb7994-b4q7b wal-receive 12-22T01:35->1
+ihv-cenic walg-qual-1222-receiver-6f8bf48ffc-rgwd5 wal-receive 12-22T01:19->1
+nrp-thingsboard thingsboard-native-postgres-walg-receiver-568554f99d-snb7r wal-receive 12-22T05:27->1
+nrp-thingsboard thingsboard-native-postgres-walg-receiver-6f5c8bb8f4-xb9qj wal-receive 12-22T07:07->1
+nrp-thingsboard thingsboard-native-postgres-walg-receiver-86ccf585f7-tb8tv wal-receive 12-22T15:43->1
+== failed archive Jobs since 12-21T22:45 UTC
+ihv-failed-job-archive-29964525 failed first seen 12-21T22:45
+ihv-failed-job-archive-29964540 failed first seen 12-21T22:45
+ihv-failed-job-archive-29964765 failed first seen 12-21T22:45
+ihv-failed-job-archive-29965015 failed first seen 12-22T01:00
+== alert-email 29965485 Pod
+ihv-prometheus-alert-email-29965485-w4w7g node k8s-haosu-09.sdsc.optiputer.net seen 12-22T08:46 to 12-22T08:52
+ihv-prometheus-alert-email-29965485-w4w7g node k8s-haosu-09.sdsc.optiputer.net seen 12-22T08:45 to 12-22T08:46
+ihv-prometheus-alert-email-29965485-w4w7g Pending 12-22T08:45 to 12-22T08:52
+waiting email-bridge PodInitializing 12-22T08:46 to 12-22T08:52

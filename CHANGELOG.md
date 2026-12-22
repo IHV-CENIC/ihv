@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- Our alert recheck at 16:25 UTC on December 22 found no critical alert. The WAL-G receivers of
+  Map PostGIS West and ThingsBoard native lose their stream after the CloudNativePG
+  `wal_sender_timeout` of 5 s, and they restarted 14 and 3 times since 05:11 UTC. Their slots
+  keep the WAL, so no WAL is lost. The alert email bridge stalled at Pod start on
+  `k8s-haosu-09.sdsc.optiputer.net` for the second time. Both wait for our choice. Since its
+  rollout, the archive retry left one failed run.
+  [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#recheck-at-1625-on-december-22)
 - Our review of the August 7 B North `prior` orthophoto chose the production ODM edits: the
   `photo.py` frame fix with the 2° rotation prior. Its rows run straight north to south across
   the seams, as in July 3. We rejected v3, because its orthophoto is warped and unusable. The

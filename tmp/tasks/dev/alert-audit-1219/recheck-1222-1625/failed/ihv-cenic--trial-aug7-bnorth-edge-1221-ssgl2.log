@@ -1,0 +1,2 @@
+2026-12-21T14:05:34.629951273-08:00 /code/.pixi/envs/prod/etc/conda/activate.d/libpdal-core_activate.sh: line 4: PDAL_DRIVER_PATH: unbound variable
+2026-12-21T14:05:33.498170576-08:00 copy seconds 525, images 1232
