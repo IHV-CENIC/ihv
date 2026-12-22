@@ -146,6 +146,7 @@ def archive() -> Iterator[dict[str, object]]:
 
 
 def test_restore_check_replays_the_archive_and_reports_the_restored_server(archive) -> None:
+    """Replay past the backup, report the server, and leave the archive unchanged."""
     root = archive["root"]
     walg = root / "wal-g"
     walg.write_text(FAKE_WALG)
@@ -190,6 +191,7 @@ def test_restore_check_replays_the_archive_and_reports_the_restored_server(archi
 
 
 def test_restore_check_fails_when_the_backup_cannot_be_fetched(archive) -> None:
+    """Fail without a result file when the backup cannot be fetched."""
     root = archive["root"]
     walg = root / "wal-g"
     walg.write_text(FAKE_WALG)

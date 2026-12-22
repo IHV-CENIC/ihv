@@ -92,16 +92,19 @@ def test_a_young_archive_checks_its_oldest_backup_and_keeps_everything() -> None
 
 
 def test_an_empty_archive_has_no_plan() -> None:
+    """Refuse to plan for an archive that holds no base backup."""
     with pytest.raises(retention.RetentionError, match="no base backup"):
         retention.make_plan(retention.parse_backups(""), NOW, 30)
 
 
 def test_parse_lsn_reads_the_two_hexadecimal_halves() -> None:
+    """Read a WAL position as the high and low 32-bit halves in hexadecimal."""
     assert retention.parse_lsn("8D/F6000000") == (0x8D << 32) + 0xF6000000
     assert retention.parse_lsn("0/23000028") == 0x23000028
 
 
 def test_purge_deletes_before_the_checked_boundary_only() -> None:
+    """Delete only the backups older than the boundary that the restore checked."""
     walg = FakeWalg(_weekly(8))
     plan = retention.make_plan(retention.parse_backups(json.dumps(walg.entries)), NOW, 30)
 
@@ -115,6 +118,7 @@ def test_purge_deletes_before_the_checked_boundary_only() -> None:
 
 
 def test_purge_without_a_boundary_deletes_nothing() -> None:
+    """Run no delete while no backup is older than the retention window."""
     walg = FakeWalg(_weekly(3))
     plan = retention.make_plan(retention.parse_backups(json.dumps(walg.entries)), NOW, 30)
 
@@ -140,6 +144,7 @@ def test_purge_without_a_boundary_deletes_nothing() -> None:
     ],
 )
 def test_purge_refuses_without_a_full_restore_check(change, reason: str) -> None:
+    """Refuse unless the restore checked the boundary and replayed past the newest backup."""
     walg = FakeWalg(_weekly(8))
     plan = retention.make_plan(retention.parse_backups(json.dumps(walg.entries)), NOW, 30)
 
@@ -160,6 +165,7 @@ def test_purge_refuses_when_too_few_backups_remain() -> None:
 
 
 def test_purge_refuses_when_the_boundary_is_gone() -> None:
+    """Refuse the purge when the checked boundary is no longer in the listing."""
     walg = FakeWalg(_weekly(8))
     plan = retention.make_plan(retention.parse_backups(json.dumps(walg.entries)), NOW, 30)
     walg.entries = walg.entries[4:]
@@ -171,6 +177,7 @@ def test_purge_refuses_when_the_boundary_is_gone() -> None:
 def test_plan_step_writes_the_plan_and_copies_the_restore_tools(
     tmp_path: Path, monkeypatch
 ) -> None:
+    """Write the plan and the backup name, and copy wal-g and the restore script."""
     fake = tmp_path / "bin" / "wal-g"
     fake.parent.mkdir()
     fake.write_text("#!/bin/sh\n")
@@ -199,6 +206,7 @@ def test_plan_step_writes_the_plan_and_copies_the_restore_tools(
 def test_main_prints_one_json_line_and_fails_a_refused_purge(
     tmp_path: Path, capsys, monkeypatch
 ) -> None:
+    """Print one JSON line and exit 1 when a guard refuses the purge."""
     walg = FakeWalg(_weekly(8))
     plan = retention.make_plan(retention.parse_backups(json.dumps(walg.entries)), NOW, 30)
     (tmp_path / "plan.json").write_text(json.dumps(asdict(plan)))
