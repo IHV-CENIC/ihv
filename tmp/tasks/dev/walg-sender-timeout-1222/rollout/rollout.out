@@ -1,0 +1,8 @@
+Waiting for deployment "cvat-postgres-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "cvat-postgres-walg-receiver" successfully rolled out
+deployment "ihv-alert-audit-postgres-walg-receiver" successfully rolled out
+deployment "label-studio-postgres-walg-receiver" successfully rolled out
+Waiting for deployment "map-postgis-west-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "map-postgis-west-walg-receiver" successfully rolled out
+deployment "thingsboard-native-postgres-walg-receiver" successfully rolled out
+deployment "thingsboard-timescaledb-walg-receiver" successfully rolled out

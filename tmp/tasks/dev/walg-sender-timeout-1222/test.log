@@ -1,0 +1,49 @@
+== versions
+wal-g version v3.0.10	c4f30d4	2026.11.17_20:44:42	PostgreSQL
+postgres (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)
+== server value and libpq per-connection value
+2s
+1min
+== cases
+result case=control walg_alive=no sender_before=61 sender_after=none new_timeouts=1
+-- wal-g log tail for control
+INFO: 2026/12/22 17:29:22.693051 Trying to create the replication slot
+ERROR: 2026/12/22 17:29:42.793937 write failed: write unix @->/work/sock/.s.PGSQL.5432: write: broken pipe
+result case=pgoptions walg_alive=yes sender_before=164 sender_after=164 new_timeouts=0
+-- wal-g log tail for pgoptions
+INFO: 2026/12/22 17:29:48.194827 Trying to create the replication slot
+INFO: 2026/12/22 17:30:08.236073 FILE PATH: 000000010000000000000003.lz4
+INFO: 2026/12/22 17:30:08.291757 FILE PATH: 000000010000000000000004.lz4
+ERROR: 2026/12/22 17:30:13.294043 receive message failed: context canceled
+result case=service walg_alive=yes sender_before=265 sender_after=265 new_timeouts=0
+-- wal-g log tail for service
+INFO: 2026/12/22 17:30:14.412663 FILE PATH: 000000010000000000000005.lz4
+INFO: 2026/12/22 17:30:33.632468 FILE PATH: 000000010000000000000006.lz4
+INFO: 2026/12/22 17:30:35.394453 FILE PATH: 000000010000000000000007.lz4
+ERROR: 2026/12/22 17:30:38.649236 receive message failed: context canceled
+result case=control2 walg_alive=no sender_before=370 sender_after=none new_timeouts=1
+-- wal-g log tail for control2
+INFO: 2026/12/22 17:30:38.911859 Trying to create the replication slot
+ERROR: 2026/12/22 17:30:59.001481 write failed: write unix @->/work/sock/.s.PGSQL.5432: write: broken pipe
+== server log lines
+2026-12-22 17:29:29.702 UTC [61] STATEMENT:  START_REPLICATION SLOT walg_control PHYSICAL 0/1000000 TIMELINE 1
+2026-12-22 17:29:48.194 UTC [164] LOG:  received replication command: IDENTIFY_SYSTEM
+2026-12-22 17:29:48.194 UTC [164] STATEMENT:  IDENTIFY_SYSTEM
+2026-12-22 17:29:48.196 UTC [164] LOG:  received replication command: START_REPLICATION SLOT walg_pgoptions PHYSICAL 0/3000000 TIMELINE 1
+2026-12-22 17:29:48.196 UTC [164] STATEMENT:  START_REPLICATION SLOT walg_pgoptions PHYSICAL 0/3000000 TIMELINE 1
+2026-12-22 17:29:48.196 UTC [164] STATEMENT:  START_REPLICATION SLOT walg_pgoptions PHYSICAL 0/3000000 TIMELINE 1
+2026-12-22 17:30:13.303 UTC [164] STATEMENT:  START_REPLICATION SLOT walg_pgoptions PHYSICAL 0/3000000 TIMELINE 1
+2026-12-22 17:30:13.591 UTC [265] LOG:  received replication command: IDENTIFY_SYSTEM
+2026-12-22 17:30:13.591 UTC [265] STATEMENT:  IDENTIFY_SYSTEM
+2026-12-22 17:30:13.594 UTC [265] LOG:  received replication command: START_REPLICATION SLOT walg_service PHYSICAL 0/5000000 TIMELINE 1
+2026-12-22 17:30:13.594 UTC [265] STATEMENT:  START_REPLICATION SLOT walg_service PHYSICAL 0/5000000 TIMELINE 1
+2026-12-22 17:30:13.594 UTC [265] STATEMENT:  START_REPLICATION SLOT walg_service PHYSICAL 0/5000000 TIMELINE 1
+2026-12-22 17:30:38.665 UTC [265] STATEMENT:  START_REPLICATION SLOT walg_service PHYSICAL 0/5000000 TIMELINE 1
+2026-12-22 17:30:38.911 UTC [370] LOG:  received replication command: IDENTIFY_SYSTEM
+2026-12-22 17:30:38.911 UTC [370] STATEMENT:  IDENTIFY_SYSTEM
+2026-12-22 17:30:38.915 UTC [370] LOG:  received replication command: START_REPLICATION SLOT walg_control2 PHYSICAL 0/8000000 TIMELINE 1
+2026-12-22 17:30:38.915 UTC [370] STATEMENT:  START_REPLICATION SLOT walg_control2 PHYSICAL 0/8000000 TIMELINE 1
+2026-12-22 17:30:38.915 UTC [370] STATEMENT:  START_REPLICATION SLOT walg_control2 PHYSICAL 0/8000000 TIMELINE 1
+2026-12-22 17:30:45.920 UTC [370] LOG:  terminating walsender process due to replication timeout
+2026-12-22 17:30:45.920 UTC [370] STATEMENT:  START_REPLICATION SLOT walg_control2 PHYSICAL 0/8000000 TIMELINE 1
+== done

@@ -2,6 +2,19 @@
 
 ## 2026-12-22
 
+- The WAL-G receivers of Map PostGIS West and ThingsBoard native lost their stream when the
+  primary ended the `wal-g` walsender after the CloudNativePG `wal_sender_timeout` of 5 s. A
+  test with a paused `wal-g wal-receive` showed that WAL-G 3.0.10 sends `PGOPTIONS`, and that
+  `-c wal_sender_timeout=60s` keeps the stream through a 15 s pause. The receiver, backup, and
+  check of all six archives now set that option, and the writers keep their own setting. The
+  receivers rolled out at 17:36 UTC, and each reads `1min`. The rollout also made the
+  `walg-archive` exclusion of `nautilus-it-gpu05` and `nautilus-it-gpu06` live on the
+  receivers. [Test and rollout](tmp/tasks/dev/walg-sender-timeout-1222/README.md)
+- We gave each of the 61 nodes in the exclusion registry a proposed class: 24 Unusable, 20
+  Unstable, 2 GPU or driver, 2 One workload, and 13 Held. No hold in the Held class has a fault
+  on record that still applies. Seven Dagster holds are outside `us-west`, where all Dagster
+  run and step Pods run, so they change no Dagster placement. Only the direct-ODM stage Jobs,
+  which prefer `us-west`, read them. [Classes](tmp/tasks/dev/node-classes-1222/README.md)
 - The camera rotation prior of the `ihv-odm` image held each camera at the transpose of its OPK
   rotation. The OpenSfM bundle adjuster keeps poses as camera-to-world rotations, and
   `_anchor_to_shot` assumed world-to-camera. A nadir rotation equals its transpose, so the

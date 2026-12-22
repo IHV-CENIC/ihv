@@ -1,0 +1,23 @@
+== versions
+wal-g version v3.0.10	c4f30d4	2026.11.17_20:44:42	PostgreSQL
+postgres (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)
+== server value and libpq per-connection value
+2s
+1min
+== cases
+environment: line 72: kill: (50) - No such process
+environment: line 74: kill: (50) - No such process
+result case=control walg_alive=no sender_before=none sender_after=none new_timeouts=0
+-- wal-g log tail for control
+ERROR: 2026/12/22 17:23:28.512280 failed to configure storage: configure storage with prefix "/work/store/control": create FS storage: FS storage root directory doesn't exist or is inaccessible: stat /work/store/control: no such file or directory
+environment: line 72: kill: (516) - No such process
+environment: line 74: kill: (516) - No such process
+result case=pgoptions walg_alive=no sender_before=none sender_after=none new_timeouts=0
+-- wal-g log tail for pgoptions
+ERROR: 2026/12/22 17:24:55.974078 failed to configure storage: configure storage with prefix "/work/store/pgoptions": create FS storage: FS storage root directory doesn't exist or is inaccessible: stat /work/store/pgoptions: no such file or directory
+environment: line 72: kill: (983) - No such process
+environment: line 74: kill: (983) - No such process
+result case=service walg_alive=no sender_before=none sender_after=none new_timeouts=0
+-- wal-g log tail for service
+ERROR: 2026/12/22 17:26:23.368638 failed to configure storage: configure storage with prefix "/work/store/service": create FS storage: FS storage root directory doesn't exist or is inaccessible: stat /work/store/service: no such file or directory
+environment: line 72: kill: (1447) - No such process

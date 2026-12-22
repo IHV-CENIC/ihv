@@ -38,18 +38,28 @@ done.
 ### Priority
 
 - [WAIT] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the
-  Map PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times.
-  Each time the primary ended the `wal-g` walsender after the CloudNativePG default
-  `wal_sender_timeout` of 5 s. The slots keep the WAL, so no WAL is lost, and the checks pass.
-  Options: a longer `wal_sender_timeout` for the WAL-G connection only, after a check that
-  WAL-G 3.0.10 sends `PGOPTIONS`, or a cluster setting. Wait: our choice of fix.
-  [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#wal-g-receiver-stream-time-outs)
+  Map PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
+  after the CloudNativePG `wal_sender_timeout` of 5 s. A test showed that WAL-G 3.0.10 sends
+  `PGOPTIONS`. At 17:36 UTC we gave the walsender of each of the six archives 60 s, and each
+  new receiver reads `1min`. Wait: no receiver restart and no `wal-g` sender time-out until
+  17:37 UTC on December 23.
+  [Test and rollout](tmp/tasks/dev/walg-sender-timeout-1222/README.md)
 
-- [WAIT] Decide whether `k8s-haosu-09.sdsc.optiputer.net` joins the `email-bridge` profile. The
-  alert email bridge stalled at Pod start there at 07:23 UTC on December 20 and at 08:45 UTC on
-  December 22. In 7 days it failed 3 of 71 runs there, against 17 of 9,695 on all nodes. Wait:
-  our choice.
-  [Recheck](tmp/tasks/dev/alert-audit-1219/README.md#email-bridge-on-k8s-haosu-09-at-0845)
+- [/] Build the node exclusion profiles from node classes. Each node gets a class: Unusable,
+  Unstable, GPU or driver, One workload, or Held. Each profile names the classes it avoids. The
+  Unstable class keeps `k8s-haosu-09.sdsc.optiputer.net` off the alert email bridge.
+  [Classes](tmp/tasks/dev/node-classes-1222/README.md)
+  - [x] Write the class table for our review. [Table](tmp/tasks/dev/node-classes-1222/table.md)
+  - [ ] Make `make cluster-nodes-sync` build each profile from the classes. Add a test that
+        each Unusable node is in every profile.
+  - [WAIT] Release the stale holds: seven Dagster holds outside `us-west`, `k8s-a100-01` from
+    the Dagster profiles, the two SAM3 A10 nodes, `bak-hpc2`, `gdc-mren-dtn`, `pas.hart2`, and
+    four Unstable nodes that meet the release rule. Give the direct-ODM stage Jobs a `us-west`
+    requirement. Wait: our choice.
+    [Review](tmp/tasks/dev/node-classes-1222/README.md#review-of-the-held-nodes)
+  - [ ] Compare the new profile lists with the current lists. Get our approval before deploy.
+  - [ ] Deploy the lists. A change to a Deployment or StatefulSet restarts its Pods, and
+        `core-services` includes the databases.
 
 - [x] Add unit tests to the map frontend that can load any module. Today 17 Node runs sit as
       JavaScript strings in 12 Python files, and they load only modules whose imports end in

@@ -88,6 +88,10 @@ spec:
             # 1 to 3 mCPU average. One thread fits the limit.
             - name: GOMAXPROCS
               value: "1"
+            # Spilo already waits 60 s. The CloudNativePG writers wait 5 s, so the six
+            # archives set the same 60 s on their own walsender.
+            - name: PGOPTIONS
+              value: "-c wal_sender_timeout=60s"
             - name: PGHOST
               value: thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local
             - name: PGPORT
@@ -259,6 +263,8 @@ spec:
               imagePullPolicy: IfNotPresent
               command: [wal-g, backup-push]
               env:
+                - name: PGOPTIONS
+                  value: "-c wal_sender_timeout=60s"
                 - name: PGHOST
                   value: thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local
                 - name: PGPORT
@@ -418,6 +424,8 @@ spec:
               imagePullPolicy: IfNotPresent
               command: [python3, -m, storage.recovery.walg.walg_archive_check]
               env:
+                - name: PGOPTIONS
+                  value: "-c wal_sender_timeout=60s"
                 - name: PGHOST
                   value: thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local
                 - name: PGPORT

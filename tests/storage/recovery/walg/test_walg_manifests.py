@@ -152,6 +152,18 @@ def test_the_archive_verifies_the_server_and_has_its_own_prefix(name: str) -> No
 
 
 @pytest.mark.parametrize("name", sorted(MANIFESTS))
+def test_the_walsender_of_the_archive_waits_60_seconds_for_a_reply(name: str) -> None:
+    """Give the archive's own walsender 60 s, so a throttled receiver keeps its stream.
+
+    A CloudNativePG writer ends a walsender after 5 s without a reply. WAL-G 3.0.10 passes
+    PGOPTIONS to the server, and the server applies it to that walsender alone.
+    """
+    env = _env(_workloads(name)[f"{name}-receiver"])
+
+    assert env["PGOPTIONS"]["value"].split() == ["-c", "wal_sender_timeout=60s"]
+
+
+@pytest.mark.parametrize("name", sorted(MANIFESTS))
 def test_one_receiver_holds_the_slot_and_a_stale_one_restarts(name: str) -> None:
     """Run one receiver with Recreate, and restart it when the primary's slot is not active."""
     receiver = _workloads(name)[f"{name}-receiver"]

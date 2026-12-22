@@ -1,0 +1,6 @@
+ihv-cenic cvat-postgres-walg-receiver-568cd74c59-fjs25 rci-tide-gpu-02.sdsu.edu true 2026-12-22T17:36:17Z sender_timeout=1min
+ihv-cenic ihv-alert-audit-postgres-walg-receiver-588bb6f4b6-xbzh9 exp-19-09.sdsc.optiputer.net true 2026-12-22T17:36:10Z sender_timeout=1min
+ihv-cenic label-studio-postgres-walg-receiver-76589c44f4-gvp25 rci-tide-gpu-02.sdsu.edu true 2026-12-22T17:36:19Z sender_timeout=1min
+ihv-cenic map-postgis-west-walg-receiver-57c9d9bf6c-qdfk9 node-2-11.sdsc.optiputer.net true 2026-12-22T17:36:12Z sender_timeout=1min
+nrp-thingsboard thingsboard-native-postgres-walg-receiver-657884c9cb-b49pc rci-tide-gpu-02.sdsu.edu true 2026-12-22T17:36:15Z sender_timeout=1min
+nrp-thingsboard thingsboard-timescaledb-walg-receiver-6ddd94654-l7bxn node-2-11.sdsc.optiputer.net true 2026-12-22T17:36:14Z sender_timeout=1min

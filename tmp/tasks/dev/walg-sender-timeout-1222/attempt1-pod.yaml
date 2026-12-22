@@ -1,0 +1,323 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    cni.projectcalico.org/containerID: 2079e5c803a78c24a2336fe52c67bcac5978c6549eec40a06d40b2e20263e06e
+    cni.projectcalico.org/podIP: 10.244.180.52/32
+    cni.projectcalico.org/podIPs: 10.244.180.52/32,fdf0:17b3:c3ec:1f79:10:0:5:fe10/128
+    nrp.ai/username: http://cilogon.org/serverE/users/415358
+  creationTimestamp: "2026-12-22T17:23:10Z"
+  finalizers:
+    - batch.kubernetes.io/job-tracking
+  generateName: walg-sender-timeout-test-1222-
+  generation: 1
+  labels:
+    app.kubernetes.io/name: walg-sender-timeout-test
+    batch.kubernetes.io/controller-uid: 3790ed02-1059-439e-922e-2644974fd550
+    batch.kubernetes.io/job-name: walg-sender-timeout-test-1222
+    controller-uid: 3790ed02-1059-439e-922e-2644974fd550
+    job-name: walg-sender-timeout-test-1222
+    topology.kubernetes.io/region: us-west
+    topology.kubernetes.io/zone: ucsd-sdsc
+  name: walg-sender-timeout-test-1222-44hnr
+  namespace: ihv-cenic
+  ownerReferences:
+    - apiVersion: batch/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: Job
+      name: walg-sender-timeout-test-1222
+      uid: 3790ed02-1059-439e-922e-2644974fd550
+  resourceVersion: "16077086437"
+  uid: 56befd35-6a79-4075-83df-a35f7bd9cd03
+spec:
+  activeDeadlineSeconds: 1140
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - preference:
+            matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                  - us-west
+          weight: 100
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - bak-hpc2.csub.edu
+                  - ucm-fiona01.ucmerced.edu
+                  - fiona8-1.calit2.uci.edu
+                  - ry-gpu-08.sdsc.optiputer.net
+                  - prp-gpu-2.t2.ucsd.edu
+                  - k8s-chase-ci-07.calit2.optiputer.net
+                  - k8s-haosu-09.sdsc.optiputer.net
+                  - suncave-14
+                  - k8s-haosu-06.sdsc.optiputer.net
+                  - ry-gpu-06.sdsc.optiputer.net
+                  - service-01.nrp.mghpcc.org
+                  - nautilus-it-gpu05.fullerton.edu
+                  - nautilus-it-gpu06.fullerton.edu
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - nautilus-it-gpu05.fullerton.edu
+                  - nautilus-it-gpu06.fullerton.edu
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - patternlab.calit2.optiputer.net
+  automountServiceAccountToken: false
+  containers:
+    - args:
+        - |
+          #!/usr/bin/env bash
+          # Test whether WAL-G wal-receive can ask for its own wal_sender_timeout.
+          #
+          # Runs inside the ihv-wal-g image as user 26, with no production database. A local
+          # PostgreSQL server sets wal_sender_timeout to 2 s. For each case, wal-g wal-receive streams
+          # to a local folder. We stop the wal-g process for 15 s and then continue it. A walsender that
+          # still uses 2 s ends the stream. A walsender that took 60 s from the connection keeps it.
+          #
+          # Cases:
+          #   control   no option, so the stream must end
+          #   pgoptions PGOPTIONS="-c wal_sender_timeout=60s"
+          #   service   PGSERVICEFILE with options=-c wal_sender_timeout=60s
+          #   control2  no option again, so the server setting did not change
+          set -u
+          W=/work
+          export PATH="$PATH:/usr/lib/postgresql/18/bin"
+          export PGHOST="$W/sock" PGPORT=5432 PGUSER=postgres PGDATABASE=postgres
+          mkdir -p "$W/sock" "$W/store"
+
+          echo "== versions"
+          wal-g --version 2>&1 | head -1
+          postgres --version
+
+          initdb -D "$W/pg" -U postgres --auth=trust > "$W/initdb.log" 2>&1 || { cat "$W/initdb.log"; exit 1; }
+          cat >> "$W/pg/postgresql.conf" << EOF
+          listen_addresses = ''
+          unix_socket_directories = '$W/sock'
+          wal_sender_timeout = 2s
+          log_replication_commands = on
+          EOF
+          pg_ctl -D "$W/pg" -l "$W/pg.log" -w start > /dev/null || { cat "$W/pg.log"; exit 1; }
+
+          echo "== server value and libpq per-connection value"
+          psql -XAtc "show wal_sender_timeout"
+          PGOPTIONS="-c wal_sender_timeout=60s" psql -XAt "replication=true" -c "SHOW wal_sender_timeout"
+
+          # Write WAL all the time, and switch the segment every 10 s.
+          (
+            psql -Xqc "create table t (x int)"
+            n=0
+            while true; do
+              psql -Xqc "insert into t select generate_series(1, 2000)" > /dev/null 2>&1
+              n=$((n + 1))
+              [ $((n % 10)) -eq 0 ] && psql -XAtqc "select pg_switch_wal()" > /dev/null 2>&1
+              sleep 1
+            done
+          ) &
+          writer=$!
+
+          printf '[walg]\noptions=-c wal_sender_timeout=60s\n' > "$W/pg_service.conf"
+
+          sender_pid() {
+            psql -XAtc "select pid from pg_stat_replication where state = 'streaming' limit 1"
+          }
+
+          run_case() {
+            local name=$1
+            shift
+            local before after alive spid spid2 wpid i
+            before=$(grep -c "replication timeout" "$W/pg.log")
+            env WALG_FILE_PREFIX="$W/store/$name" WALG_SLOTNAME="walg_$name" \
+              WALG_COMPRESSION_METHOD=lz4 GOMAXPROCS=1 "$@" \
+              wal-g wal-receive > "$W/walg-$name.log" 2>&1 &
+            wpid=$!
+            spid=""
+            for i in $(seq 1 60); do
+              spid=$(sender_pid)
+              [ -n "$spid" ] && break
+              sleep 1
+            done
+            sleep 5
+            kill -STOP "$wpid"
+            sleep 15
+            kill -CONT "$wpid"
+            sleep 5
+            alive=no
+            kill -0 "$wpid" 2> /dev/null && alive=yes
+            spid2=$(sender_pid)
+            after=$(grep -c "replication timeout" "$W/pg.log")
+            echo "result case=$name walg_alive=$alive sender_before=${spid:-none}" \
+              "sender_after=${spid2:-none} new_timeouts=$((after - before))"
+            kill "$wpid" 2> /dev/null
+            wait "$wpid" 2> /dev/null
+            for i in $(seq 1 30); do
+              [ -z "$(psql -XAtc 'select pid from pg_stat_replication limit 1')" ] && break
+              sleep 1
+            done
+            psql -XAtqc "select pg_drop_replication_slot('walg_$name')" > /dev/null 2>&1
+            echo "-- wal-g log tail for $name"
+            tail -4 "$W/walg-$name.log"
+          }
+
+          echo "== cases"
+          run_case control
+          run_case pgoptions PGOPTIONS="-c wal_sender_timeout=60s"
+          run_case service PGSERVICEFILE="$W/pg_service.conf" PGSERVICE=walg
+          run_case control2
+
+          kill "$writer" 2> /dev/null
+          echo "== server log lines"
+          grep -E "replication timeout|wal_sender_timeout|START_REPLICATION|IDENTIFY_SYSTEM" "$W/pg.log" | tail -20
+          pg_ctl -D "$W/pg" -m fast stop > /dev/null
+          echo "== done"
+      command:
+        - /bin/bash
+        - -c
+      env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
+      imagePullPolicy: IfNotPresent
+      name: test
+      resources:
+        limits:
+          cpu: 600m
+          ephemeral-storage: 2Gi
+          memory: 1Gi
+        requests:
+          cpu: 500m
+          ephemeral-storage: 2Gi
+          memory: 1Gi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+        - mountPath: /work
+          name: work
+        - mountPath: /tmp
+          name: tmp
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  imagePullSecrets:
+    - name: gitlab-registry-push
+  nodeName: k8s-haosu-12.sdsc.optiputer.net
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Never
+  schedulerName: default-scheduler
+  securityContext:
+    fsGroup: 26
+    runAsGroup: 26
+    runAsNonRoot: true
+    runAsUser: 26
+    seccompProfile:
+      type: RuntimeDefault
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+    - effect: NoExecute
+      key: node.kubernetes.io/not-ready
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: NoExecute
+      key: node.kubernetes.io/unreachable
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: PreferNoSchedule
+      key: nvidia.com/gpu
+      operator: Exists
+  volumes:
+    - emptyDir:
+        sizeLimit: 1536Mi
+      name: work
+    - emptyDir:
+        sizeLimit: 256Mi
+      name: tmp
+status:
+  conditions:
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T17:23:27Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodReadyToStartContainers
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T17:23:10Z"
+      observedGeneration: 1
+      status: "True"
+      type: Initialized
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T17:23:27Z"
+      observedGeneration: 1
+      status: "True"
+      type: Ready
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T17:23:27Z"
+      observedGeneration: 1
+      status: "True"
+      type: ContainersReady
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T17:23:10Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodScheduled
+  containerStatuses:
+    - allocatedResources:
+        cpu: 500m
+        ephemeral-storage: 2Gi
+        memory: 1Gi
+      containerID: containerd://e8170c6e1908c97357402c25eab4d75acb7dbec1ca7bef413dcac64083cf6469
+      image: sha256:c6fd96220952c73e082b8e3e032b2d8750f15aba264137199fe6c2901c5f1fcb
+      imageID: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
+      lastState: {}
+      name: test
+      ready: true
+      resources:
+        limits:
+          cpu: 600m
+          ephemeral-storage: 2Gi
+          memory: 1Gi
+        requests:
+          cpu: 500m
+          ephemeral-storage: 2Gi
+          memory: 1Gi
+      restartCount: 0
+      started: true
+      state:
+        running:
+          startedAt: "2026-12-22T17:23:26Z"
+      user:
+        linux:
+          gid: 26
+          supplementalGroups:
+            - 26
+            - 101
+          uid: 26
+      volumeMounts:
+        - mountPath: /work
+          name: work
+        - mountPath: /tmp
+          name: tmp
+  hostIP: 67.58.63.13
+  hostIPs:
+    - ip: 67.58.63.13
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.180.52
+  podIPs:
+    - ip: 10.244.180.52
+    - ip: fdf0:17b3:c3ec:1f79:10:0:5:fe10
+  qosClass: Burstable
+  startTime: "2026-12-22T17:23:10Z"
