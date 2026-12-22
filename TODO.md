@@ -428,8 +428,10 @@ done.
           point-in-time restore across the timeline. Done December 22 on `walg-qual-1222`:
           every test passed. A liveness probe cut the failover delay from 4 min to 79 s.
           [Qualification](tmp/tasks/dev/walg-archiver-1222/README.md#qualification)
-    - [WAIT] Delete the qualification cluster `walg-qual-1222`, its claims, and the S3 prefix
-      `IHV/BACKUPS/walg-qualification/walg-qual-1222`. Wait: our approval of each object.
+    - [x] Delete the qualification cluster `walg-qual-1222`, its claims, and the S3 prefix
+          `IHV/BACKUPS/walg-qualification/walg-qual-1222`. Done December 22 at 03:47 UTC after
+          our approval: 35 archive objects, the Cluster, and its four claims are gone.
+          [Delete](tmp/tasks/dev/walg-archiver-1222/README.md#qualification-cluster-delete)
     - [x] Turn on the archiver for CVAT PostgreSQL West. Done December 22 at 02:20 UTC with no
           restart: a receiver, a daily base backup, and a 15-minute check. A restore drill from
           the archive matched the live row counts.

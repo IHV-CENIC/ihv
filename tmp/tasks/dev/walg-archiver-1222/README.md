@@ -127,3 +127,22 @@ TimescaleDB receiver sent `00000053.history` and segment `000000530000003B000000
 The evicted first run left 0.31 GB in `base_000000530000003B00000096` with no sentinel, so
 `backup-list` skips it. No Job deletes archive objects. A weekly TimescaleDB base backup adds
 about 3 GB, and the CVAT archive holds 27 MB ([sizes](receipts/archive-sizes.txt)).
+
+## Qualification cluster delete
+
+We approved the delete on December 22. Before it, we saved the Cluster, claim, receiver, and
+Certificate specs and the object list ([objects](qual-delete/objects-before.txt),
+[Cluster](qual-delete/cluster-before-delete.yaml),
+[claims](qual-delete/pvc-before-delete.yaml),
+[receiver](qual-delete/receiver-before-delete.yaml),
+[Certificate](qual-delete/certificate-before-delete.yaml)). The archive held only test rows.
+
+| Time (UTC) | Step                                                                                                                                                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 03:45:54   | We scaled the receiver to 0, so no stream wrote to the prefix.                                                                                                                                                       |
+| 03:46:00   | The Job [s3-delete](qual-delete/s3-delete-job.yaml) ran `wal-g delete everything FORCE --confirm` on `IHV/BACKUPS/walg-qualification/walg-qual-1222`. The prefix held 35 objects (18,268,528 bytes) before, 0 after. |
+| 03:46:28   | We deleted the six qualification Jobs and the receiver Deployment.                                                                                                                                                   |
+| 03:46:30   | We deleted the Cluster with its UID as a precondition ([options](qual-delete/delete-options.json)). Its four 2 Gi claims were gone at 03:46:45.                                                                      |
+| 03:46:45   | We deleted the Certificate and its server Secret. No `walg-qual` object is left.                                                                                                                                     |
+
+[Delete log](qual-delete/delete.log)

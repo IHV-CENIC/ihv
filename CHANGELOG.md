@@ -14,6 +14,9 @@
   and to the latest WAL, and a receiver outage past the slot cap. A liveness probe on the slot
   cut the failover delay from 4 min to 79 s.
   [Qualification](tmp/tasks/dev/walg-archiver-1222/README.md#qualification)
+- We deleted the WAL-G qualification cluster `walg-qual-1222`, its four claims, and its 35
+  archive objects (18 MB of test rows) after our approval.
+  [Delete](tmp/tasks/dev/walg-archiver-1222/README.md#qualification-cluster-delete)
 - The August 7 B North dense trial with the heading prior gives straight north–south rows
   across the whole orthophoto, as on July 3. ODM ran from openmvs on the sparse `prior`
   workspace in 3,302 s and kept the sparse files unchanged. The review page shows it as the
