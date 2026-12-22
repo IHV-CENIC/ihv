@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- Raised the Dagster requirements to `dagster` 1.13.35 with SQLAlchemy 2.0.59 and `rasterio`
+  1.5.2, the Influx runtime to `python-dateutil` 4 and `reactivex` 6, the ChirpStack archive to
+  `paho-mqtt` 2.2.0, the reporting tools to `numpy` 2.5.5, and `psycopg2-binary` to 2.9.13.
+  Their tests pass. A new hold keeps SQLAlchemy on 2.0, because `dagster-postgres` still needs
+  psycopg2. The images take the changes when we approve their rollouts.
+  [Batch 2](tmp/tasks/k8s/version-audit-1222/README.md#batch-2-dagster-influx-runtime-and-sensor-pins)
 - We published the Big-1 to Big-4 2026-07-27 joint rerun over the old joint map, after an
   archive copy of the whole published prefix (223.5 GB). We also lifted the hold of December 7
   on this map. One model holds all 1,937 shots, and the rows run through the flight overlaps

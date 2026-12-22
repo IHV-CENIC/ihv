@@ -232,3 +232,38 @@ order is:
 4. Remove the old digest from `allowed_images`, and apply it with the next runner upgrade.
 
 The runner upgrade waits for our approval.
+
+### Batch 2: Dagster, Influx runtime, and sensor pins
+
+| Change                                                                     | Where                                               | Check                                                                     |
+| -------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------- |
+| `dagster` 1.13.18 to 1.13.35, libraries 0.29.18 to 0.29.35                 | `requirements-dagster.txt`                          | `make test-dagster`: 293 pass in `map/.venv`                              |
+| SQLAlchemy 2.0.52 to 2.0.59                                                | `requirements-dagster.txt`                          | as above                                                                  |
+| `rasterio` 1.5.1 to 1.5.2                                                  | `requirements-dev.txt`, `Dockerfile.dagster`        | as above, and `make test-main`                                            |
+| `psycopg2-binary` 2.9.12 to 2.9.13, `python-dateutil` 2.9.0.post0 to 4.0.0 | `sensors/influxdb/runtime/requirements.txt`         | 159 runtime tests pass in a new venv, with deprecation warnings as errors |
+| `reactivex` 5.1.0 to 6.1.2, `six` out, `tzdata` 2026.6 in                  | as above                                            | as above                                                                  |
+| `paho-mqtt` 2.1.0 to 2.2.0, `psycopg2-binary` 2.9.12 to 2.9.13             | `sensors/chirpstack/local_archive/requirements.txt` | 144 archive tests pass                                                    |
+| `numpy` 2.5.4 to 2.5.5                                                     | `sensors/reporting/requirements.txt`                | 650 reporting and InfluxDB tests pass                                     |
+| `psycopg2-binary` 2.9.12 to 2.9.13                                         | `map/k8s/Dockerfile.postgres-tls`                   | the TLS probe tests pass                                                  |
+
+Dagster 1.13.35 requires Protobuf below 8 and any `grpcio-health-checking` except 1.82.0, and
+`dagster-k8s` 0.29.35 requires `kubernetes` below 38. The Dagster venv now has Protobuf 7.37.1,
+`grpcio-health-checking` 1.86.1, and `kubernetes` 37.0.3, and `pip check` passes.
+
+`dagster-postgres` 0.29.35 still requires psycopg2, and SQLAlchemy 2.1 selects psycopg 3 for
+its driverless URL. A new hold keeps SQLAlchemy on 2.0 until March 22.
+
+The Influx runtime test venv also wrote through the batching and synchronous write paths of
+`influxdb-client` 1.50.0 and parsed three RFC 3339 times. The batching path runs on
+`reactivex`. `python-dateutil` 4 requires `tzdata` and no longer requires `six`, which nothing
+else in the image uses.
+
+| Kind   | Open before | Open after | Held after |
+| ------ | ----------- | ---------- | ---------- |
+| `pypi` | 32          | 21         | 4          |
+
+The 21 open PyPI findings are all in `vision/` requirement files. The audit does not read pins
+in Dockerfiles, such as `rasterio` in `Dockerfile.dagster`, or the hashed
+`map/k8s/postgis-archive-requirements.txt`. Each changed image goes live only with a rollout
+that we approve: the Dagster image with the ODM pose recipe, the Influx runtime with its
+CronJob change, the ChirpStack archive on the Mac Studio, and the TLS probe image.

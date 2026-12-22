@@ -2,9 +2,9 @@
 # which sets the version of influxdb-client.
 certifi==2026.11.20
 influxdb-client
-psycopg2-binary==2.9.12
-python-dateutil==2.9.0.post0
-reactivex==5.1.0
-six==1.17.0
+psycopg2-binary==2.9.13
+python-dateutil==4.0.0
+reactivex==6.1.2
 typing_extensions==4.16.0
+tzdata==2026.6
 urllib3==2.8.1

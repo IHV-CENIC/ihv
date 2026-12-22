@@ -69,6 +69,12 @@
       "review": "2027-03-22"
     },
     {
+      "kind": "pypi",
+      "name": "sqlalchemy",
+      "reason": "SQLAlchemy 2.1 selects psycopg 3 for the driverless PostgreSQL URL of dagster-postgres, and dagster-postgres 0.29.35 still needs psycopg2. The Dagster image build fails on a driver change. We move when dagster-postgres supports psycopg 3 or the URL names its driver.",
+      "review": "2027-03-22"
+    },
+    {
       "kind": "vulnerability",
       "name": "PyPI:pillow",
       "version": "13.0.0",

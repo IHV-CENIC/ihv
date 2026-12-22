@@ -149,9 +149,14 @@ done.
     `cryptography` 51.0.1. The runner allows only the pinned digest, so a runner upgrade that
     allows both digests comes first. Wait: our approval to pause the runner and upgrade it.
     [Check image](tmp/tasks/k8s/version-audit-1222/README.md#check-image)
-  - [ ] Next batches: the Dagster image (`dagster` 1.13.35, SQLAlchemy 2.1, `rasterio` 1.5.2),
-        the Influx runtime (`psycopg2-binary`, `python-dateutil` 4, `reactivex` 6), the
-        remaining npm dependencies, and the image tags. Each rollout waits for our approval.
+  - [x] Dagster, Influx runtime, and sensor pins: `dagster` 1.13.35, SQLAlchemy 2.0.59,
+        `rasterio` 1.5.2, `python-dateutil` 4, `reactivex` 6, `paho-mqtt` 2.2.0, and `numpy`
+        2.5.5 pass their tests. A new hold keeps SQLAlchemy off 2.1, which needs psycopg 3.
+        [Batch 2](tmp/tasks/k8s/version-audit-1222/README.md#batch-2-dagster-influx-runtime-and-sensor-pins)
+  - [ ] Next batches: the 21 PyPI pins in `vision/` requirement files, the remaining npm
+        dependencies, and the image tags. Each rollout waits for our approval.
+  - [ ] Let the audit read pip pins in Dockerfiles and hashed requirement files, such as
+        `rasterio` in `Dockerfile.dagster` and `map/k8s/postgis-archive-requirements.txt`.
 
 - [ ] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
       run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs

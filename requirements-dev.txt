@@ -2,7 +2,7 @@ ruff>=0.16.3
 mypy>=2.3.1
 pytest>=9.1.1
 pytest-xdist>=3.8.0
-rasterio==1.5.1
+rasterio==1.5.2
 # Type-check the OpenCV imports used by the YOLO workers.
 opencv-python-headless>=5.0.0.93,<6
 cryptography>=51.0.1,<52
