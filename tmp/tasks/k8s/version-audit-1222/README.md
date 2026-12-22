@@ -317,9 +317,14 @@ Only the `barman` finding closes. `botocore`, `python-dateutil`, `urllib3`, and 
 0.19.3 stay open in `vision/cvat/semantic_launcher/requirements.txt`, and `boto3` in that file,
 two notebook files, and `Dockerfile.s3-mirror`. 38 of the 54 are only in `vision/` files.
 
-CloudNativePG reads the PostgreSQL version from the image tag, so the new image needs the tag
-`18.6-ihv.2` after its publish. The West writer and the two replicas move to it one switchover
-at a time, after we approve.
+Job 213614 of pipeline 99579 built and published
+`ihv-map-postgis@sha256:105c29bfa5d02e0d5d6ccf9104454a2513639aedbf9103ccaa6ce3b22ed32c73` at
+23:07 UTC on December 22. Its build ran `pip check` and the seven tool checks on Alpine.
+CloudNativePG reads the PostgreSQL version from the tag text of `imageName`, and the node pulls
+by the digest, as on December 17, when `18.6-ihv.1` named a new digest. So the manifests can
+name `18.6-ihv.2@sha256:105c29bf…` without a registry tag. We keep them on the running digest
+until we approve the switchovers, because an apply of a new `imageName` restarts each database
+Pod.
 
 ### Batch 4: splat pins and two holds
 

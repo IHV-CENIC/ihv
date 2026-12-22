@@ -154,10 +154,10 @@ done.
   - [x] Let the audit read pip pins in Dockerfiles, such as `rasterio` in `Dockerfile.dagster`,
         and every requirements file. It finds 34 more PyPI findings.
         [Requirement sources](tmp/tasks/k8s/version-audit-1222/README.md#requirement-sources)
-  - [/] PostGIS archive pins: `barman` 3.21.0, `boto3` and `botocore` 1.45.7, `s3transfer`
-    0.19.5, `urllib3` 2.8.1, and `python-dateutil` 4 pass `pip check` and the tool checks.
-    Next: publish `ihv-map-postgis` and tag it `18.6-ihv.2`. The switchovers wait for our
-    approval.
+  - [WAIT] PostGIS archive pins: `barman` 3.21.0, `boto3` and `botocore` 1.45.7, `s3transfer`
+    0.19.5, `urllib3` 2.8.1, and `python-dateutil` 4 built as
+    `ihv-map-postgis@sha256:105c29bf…`. The West writer and two replicas still run `bb47baad…`.
+    Wait: our approval for the switchovers.
     [Batch 3](tmp/tasks/k8s/version-audit-1222/README.md#batch-3-postgis-archive-pins)
   - [x] Splat pins and two holds: `pyyaml` 6.0.5 in both splat images, and holds for OpenCV
         4.10.0.84, which Nerfstudio 1.1.5 requires, and the Alpine `s3transfer` 0.17.1.
