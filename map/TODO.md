@@ -521,15 +521,16 @@ done.
   visual review of the orthophoto for row variation.
   [Trial record](../tmp/tasks/map/big2-grouped-trial-1220/README.md)
 
-- [/] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
+- [WAIT] Resolve July 3 B-North RGB northeast texture stretching before visual release. Resume
   only on request. Keep the RGB output held and preserve the public Multispectral NDVI layer,
   original imagery, outputs, and catalog records. Both products use nadir source
   `DJI_202607031154_002`.
   [Source verification](../tmp/tasks/map/july3-bnorth-source-20261125-DkDe3m/README.md) and
   [fixed-crop comparison](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/rgb-texture-comparison-2026-10-15/README.md).
   We resumed this work on December 20. [Decisions](../tmp/tasks/dev/decisions-1220/README.md)
-  - [/] Resolve surface-model support and source admission before a full-scene trial. Test a 3D
-    surface from the retained normal-bearing points. Verify visible upper-face labels and UV
+  Wait: the subtask below.
+  - [WAIT] Resolve surface-model support and source admission before a full-scene trial. Test a
+    3D surface from the retained normal-bearing points. Verify visible upper-face labels and UV
     mapping on the retained grid. Exclude hidden faces from visible smear and reject uncovered
     upper faces. Keep photographic controls and verify correspondence over changed areas.
     Missing or untextured areas fail repair. Maintain the source-position and publication
@@ -551,9 +552,14 @@ done.
     the 3,255 void cells, against 52 before, but lost ground in 45% of the control ring. Run 3
     added only those 27,218 void points to the run-2 crop. Its Poisson surface has a face at
     every window pixel, against 140,957 pixels without one in run 2. The smear regions stay
-    below 1% and the controls pass. Next: we decide on a full-scene trial with a Poisson
-    surface and the chosen neighbors for the void views, in the one-at-a-time queue.
-    [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md)
+    below 1% and the controls pass. On December 22 a read of the run-2 full trial of December
+    21 found ground in the void: its largest empty area in the window is 2.1 m², against 32.6
+    m² in October. Its orthophoto has no stretch on the north-east edge or in the window, apart
+    from short streaks near shadows. So the October neighbor choice made the void, and the
+    planned Poisson trial is not needed. Wait: our visual review of the run-2 orthophoto, and
+    our choice to replace the held RGB product with it.
+    [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md),
+    [run 2 over the void](../tmp/tasks/map/july3-surface-1220/README.md#run-2-of-the-full-trial-over-the-void-december-22)
 
 - [WAIT] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
   Preserve the failed processor and checkpoint. Qualify an isolated full-source repair. Keep

@@ -59,6 +59,11 @@
   with Xid 79 during the run, and 6 of 80 prompts failed. The watch script also called
   `check_cvat.sh` at its old path, and the check passed from `vision/cvat/scripts/`.
   [Result](tmp/tasks/yolo/label-studio-pilot-1220/README.md#512-px-sub-tile-result)
+- The October void under the July 3 B North RGB window came from the OpenMVS neighbor choice of
+  that run. The December 21 full trial (run 2) has ground there. Its orthophoto shows no
+  north-east stretch, apart from short streaks near shadows. So we do not need the planned
+  Poisson trial. The RGB product waits for our visual review of run 2.
+  [Run 2 over the void](tmp/tasks/map/july3-surface-1220/README.md#run-2-of-the-full-trial-over-the-void-december-22)
 
 ## 2026-12-21
 
