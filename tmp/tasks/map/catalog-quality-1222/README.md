@@ -177,12 +177,52 @@ area doubled. `_011` to `_014` cover 93.3% with 6.4% doubled. `_015` adds 7.7% n
 `trial-obl-cd-251217-combined-pose-1222-fix` started at 14:59 PT with `_011` to `_014` (8,252
 files, 2,063 shots) on the full profile, as the Big joint run did.
 
-| Wave 2 set          | Cameras in model | Over 20° | Median whole rotation | Largest | Median roll |
-| ------------------- | ---------------: | -------: | --------------------: | ------: | ----------: |
-| E 2025-12-13 `_001` |       178 of 220 |        0 |                  0.3° |    4.4° |        0.0° |
+That run stopped at 15:22 PT on nautilus-it-cpu09 before ODM started. Its fetch lost four
+`_013` downloads with "Max Retries Exceeded", and the Job allows no second Pod. The four
+per-set runs fetched the same folders without trouble. The generator now tries each folder sync
+up to three times and lets a trial avoid named nodes. The rerun
+`trial-obl-cd-251217-combined-pose-1222-fix-r2` differs from the first Job only in its fetch
+script and in cpu09 on its avoid list. It was queued at 15:24 PT and waits for a West node with
+32 CPU and 320 GiB free. The first run left its partial download (`_011`, `_012`, and part of
+`_013`, up to about 61 GB) in `/workspace/trial-obl-cd-251217-combined-pose-1222-fix` on the
+claim `map-direct-odm-scratch-west-v1`. The generator stops on an existing folder, so the rerun
+uses a new name. The partial folder stays until we approve its removal.
+
+| Wave 2 set           | Cameras in model | Over 20° | Median whole rotation | Largest | Median roll |
+| -------------------- | ---------------: | -------: | --------------------: | ------: | ----------: |
+| E 2025-12-13 `_001`  |       178 of 220 |        0 |                  0.3° |    4.4° |        0.0° |
+| H4 2025-12-16 `_007` |       171 of 171 |        0 |                  0.8° |    2.9° |       −0.1° |
+| Ce 2025-12-16 `_006` |       114 of 114 |        0 |                  7.8° |   17.0° |        0.1° |
 
 E `_001` ended at 14:59 PT after 28 minutes. Its preview shows straight, whole rows, but a
 ragged outline with one detached piece.
+
+H4 2025-12-16 `_007` ended at 15:29 PT after 58 minutes, 39 of them in the dense stages. Its
+preview shows straight, whole rows over the full block, with one smeared patch over the trees
+and building at the southern bend.
+
+Ce 2025-12-16 `_006` ended at 15:31 PT after 60 minutes. It placed every shot, but 40 of them
+turn more than 10° from their tags. Its preview shows straight, whole rows with a ragged west
+edge. To tell a turned model from wrong tags, we compared the row direction of each trial
+preview ([preview_row_bearing.py](preview_row_bearing.py), the strongest peak of the 2-D
+spectrum) with the median row bearing of the clean published maps of the same block in the
+first 46 maps of the sweep (RMS under 1.5°, at least 5 tiles):
+
+| Trial preview        | Trial rows | Block reference |   Reference maps |
+| -------------------- | ---------: | --------------: | ---------------: |
+| Ce 2025-12-16 `_006` |      29.0° |      28.4° (Ce) |   8, 26.9°–29.5° |
+| Cd 2025-12-17 `_011` |      29.5° |      29.0° (Cd) |   8, 27.7°–29.5° |
+| Cd 2025-12-17 `_012` |      29.4° |      29.0° (Cd) |                  |
+| Cd 2025-12-17 `_013` |      29.1° |      29.0° (Cd) |                  |
+| Cd 2025-12-17 `_014` |      28.7° |      29.0° (Cd) |                  |
+| E 2025-12-13 `_001`  |     −13.9° |      −12.5° (E) | 2, −13.4°–−11.6° |
+
+So the Ce `_006` model sits on the ground the right way, and its tags are off, probably from
+crab in the wind. The H4 and H5 previews read exactly 0.0°, near their block references (H5
+−2.1°, no clean H4 map yet). A peak at exactly zero can come from the coarse frequency grid of
+a small preview. The H2 peak sits 87 px apart, too wide for rows. So we do not count those
+three as checked. The tiled structure tensor of `row_angle.py` scatters by 13° to 39° RMS on
+these 1,400 px previews, so it does not replace the spectrum here.
 
 On December 22 we decided on oblique orthophotos. The Cd `_015` result was much better than we
 expected. If other oblique sets reach that quality, we can lift the filter that skips oblique
