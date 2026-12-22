@@ -57,11 +57,15 @@ archived maps that we replaced on December 22, as known bad cases
 
 The first run, in the read-only Pod [sweep-pod.yaml](sweep-pod.yaml), did not finish. The Pod
 command was a sleep of 5.8 hours, and NRP limits a bare Pod to 6 hours. The Pod ended at 13:50
-PT with the sweep still running, and its output was in an `emptyDir`, so we lost it. The second
-run is the Job `catalog-quality-sweep-1222-r2` (generator `sweep_job.py`), started at 14:20 PT
-with a 12-hour deadline. It prints each result line to its log, and a waiter saves the log
-every 2 minutes to `sweep-r2.log`. It also logs the start and run time of each map and sets
-GDAL HTTP timeouts, so a stalled read fails instead of holding a worker.
+PT with the sweep still running, and its output was in an `emptyDir`, so we lost it. The Job
+`catalog-quality-sweep-1222-r2` then landed on `nautilus-it-gpu06.fullerton.edu`, a node on our
+core-services exclusion list. That node could not finish a TLS handshake with the S3 endpoint,
+and its first 8 maps failed after 26 minutes. We deleted that Job. The Job
+`catalog-quality-sweep-1222-r3` (generator `sweep_job.py`) started at 14:48 PT with the
+core-services exclusions, a 20-second network check before the sweep, and a 12-hour deadline.
+It prints each result line to its log, and a waiter saves the log every 2 minutes to
+`sweep-r3.log`. It also logs the start and run time of each map and sets GDAL HTTP timeouts, so
+a stalled read fails instead of holding a worker.
 
 ## Oblique trials
 
