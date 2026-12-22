@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- Raised the barman pins of the Map PostGIS archive image: `barman` 3.21.0, `boto3` and
+  `botocore` 1.45.7, `s3transfer` 0.19.5, `urllib3` 2.8.1, and `python-dateutil` 4.0.0, which
+  needs `tzdata` in place of `six`. Each wheel keeps its hash. The new image needs the tag
+  `18.6-ihv.2` and a switchover that we approve.
+  [Batch 3](tmp/tasks/k8s/version-audit-1222/README.md#batch-3-postgis-archive-pins)
 - Added `k8s/monitoring/admin_change_watch.py`, the checks of our admin change watch: a
   workload that a human account other than ours wrote last, a Pod kill with no cause in the
   events, and a maintained workload that is gone, smaller, or suspended otherwise. A dry run on

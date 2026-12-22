@@ -291,6 +291,36 @@ The existing `jupyterhub` hold also covers the pin of the Nerfstudio image. Each
 goes into the next batches, with a hold where a pin has a reason, such as the Alpine
 `s3transfer`.
 
+### Batch 3: PostGIS archive pins
+
+`map/k8s/postgis-archive-requirements.txt` installs barman and its S3 client by hash into the
+Map PostGIS image. The West writer archives with WAL-G, so the barman tools serve only a
+restore from the older barman objects in East.
+
+| Change                                                  | Check                                                      |
+| ------------------------------------------------------- | ---------------------------------------------------------- |
+| `barman` 3.20.1 to 3.21.0                               | each of the seven `barman-cloud` tools prints 3.21.0       |
+| `boto3` and `botocore` 1.44.19 to 1.45.7                | `pip check` passes, with `python-dateutil` below 5         |
+| `s3transfer` 0.19.3 to 0.19.5, `urllib3` 2.8.0 to 2.8.1 | as above                                                   |
+| `python-dateutil` 2.9.0.post0 to 4.0.0                  | ISO times parse to UTC with deprecation warnings as errors |
+| `six` out, `tzdata` 2026.6 in                           | `python-dateutil` 4 requires `tzdata` and no longer `six`  |
+
+We resolved the set for CPython 3.14 on musl with pip and took each wheel hash from that
+resolution. The checks ran in a new Python 3.15 venv with `psycopg2-binary` in place of the
+Alpine `psycopg2`. The image check in `Dockerfile.postgis-archive` now expects 3.21.0.
+
+| Kind   | Open before | Open after | Held after |
+| ------ | ----------- | ---------- | ---------- |
+| `pypi` | 55          | 54         | 4          |
+
+Only the `barman` finding closes. `botocore`, `python-dateutil`, `urllib3`, and `s3transfer`
+0.19.3 stay open in `vision/cvat/semantic_launcher/requirements.txt`, and `boto3` in that file,
+two notebook files, and `Dockerfile.s3-mirror`. 38 of the 54 are only in `vision/` files.
+
+CloudNativePG reads the PostgreSQL version from the image tag, so the new image needs the tag
+`18.6-ihv.2` after its publish. The West writer and the two replicas move to it one switchover
+at a time, after we approve.
+
 ## Admin change watch
 
 [`k8s/monitoring/admin_change_watch.py`](../../../../k8s/monitoring/admin_change_watch.py) has

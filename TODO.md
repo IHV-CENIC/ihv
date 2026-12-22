@@ -156,7 +156,12 @@ done.
   - [x] Let the audit read pip pins in Dockerfiles, such as `rasterio` in `Dockerfile.dagster`,
         and every requirements file. It finds 34 more PyPI findings.
         [Requirement sources](tmp/tasks/k8s/version-audit-1222/README.md#requirement-sources)
-  - [ ] Next batches: 55 open PyPI findings, 34 of them only in `vision/` files, the remaining
+  - [/] PostGIS archive pins: `barman` 3.21.0, `boto3` and `botocore` 1.45.7, `s3transfer`
+    0.19.5, `urllib3` 2.8.1, and `python-dateutil` 4 pass `pip check` and the tool checks.
+    Next: publish `ihv-map-postgis` and tag it `18.6-ihv.2`. The switchovers wait for our
+    approval.
+    [Batch 3](tmp/tasks/k8s/version-audit-1222/README.md#batch-3-postgis-archive-pins)
+  - [ ] Next batches: 54 open PyPI findings, 38 of them only in `vision/` files, the remaining
         npm dependencies, and the image tags. Each rollout waits for our approval.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
