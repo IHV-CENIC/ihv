@@ -26,8 +26,10 @@ line, so the row check on the map stays the second test.
 The heading check runs on the incremental reconstruction, before any offset. It applies the
 limits of a straightforward correction in
 ``tmp/tasks/map/odm-production-port-1222/README.md``: a flat line, few outliers, a small
-residual, no offset that depends on the flight direction, and a small median offset. Each
-command writes its record and exits 0. The caller reads ``gate_pass`` or ``straightforward``.
+residual, no offset that depends on the flight direction, and a small median offset. It also
+requires the gimbal heading as the yaw of each band image in ``images.json``, which only the
+dataset stage of ``ihv-odm`` writes. Each command writes its record and exits 0. The caller
+reads ``gate_pass`` or ``straightforward``.
 """
 
 from __future__ import annotations
@@ -60,6 +62,9 @@ OUTLIER_SHARE_LIMIT = 0.05
 RMS_LIMIT_DEG = 2.0
 OFFSET_LIMIT_DEG = 3.0
 HEADING_TERM_DROP_LIMIT_DEG = 0.5
+# The ihv-odm dataset stage stores the gimbal heading as the yaw. Stock ODM stores the flight
+# yaw and turns return legs, so a database from it differs from the tags.
+DATABASE_YAW_LIMIT_DEG = 0.1
 
 Matrix = Any
 OpkRotation = Callable[[float, float, float], Matrix]
@@ -231,16 +236,12 @@ def band_filter(names: Sequence[str]) -> Callable[[str], bool]:
     return lambda n: True
 
 
-def _utc_times(work: Path) -> dict[str, float]:
-    """Return the ODM ``utc_time`` of each image of the workspace database, if it has one."""
+def _database(work: Path) -> dict[str, dict[str, Any]]:
+    """Return the ODM image database of the workspace by file name, or nothing without one."""
     path = work / "images.json"
     if not path.exists():
         return {}
-    return {
-        str(p["filename"]): float(p["utc_time"])
-        for p in json.loads(path.read_text())
-        if p.get("filename") and p.get("utc_time") is not None
-    }
+    return {str(p["filename"]): p for p in json.loads(path.read_text()) if p.get("filename")}
 
 
 def _reconstruction(work: Path) -> tuple[Path, list[dict[str, Any]]]:
@@ -268,7 +269,7 @@ def measure(work: Path, opk_rotation: OpkRotation | None = None) -> dict[str, An
     images = sorted(p.name for p in (work / "images").iterdir())
     keep = band_filter(images)
     band_images = [n for n in images if keep(n)]
-    utc = _utc_times(work)
+    database = _database(work)
     rows = []
     for name in sorted(n for n in shots if keep(n)):
         t = read_tags(work / "images" / name)
@@ -290,8 +291,11 @@ def measure(work: Path, opk_rotation: OpkRotation | None = None) -> dict[str, An
             "tilt_gap": round(tilt - pitch, 2),
             "rotation_gap": round(rotation_gap(rotation, attitude), 2),
         }
-        if name in utc:
-            row["utc_ms"] = utc[name]
+        record = database.get(name, {})
+        if record.get("utc_time") is not None:
+            row["utc_ms"] = float(record["utc_time"])
+        if record.get("yaw") is not None:
+            row["db_yaw"] = float(record["yaw"])
         exif = work / "opensfm" / "exif" / f"{name}.exif"
         opk = json.loads(exif.read_text()).get("opk") if exif.exists() else None
         if opk and opk_rotation is not None:
@@ -363,7 +367,15 @@ def heading_check(result: Mapping[str, Any]) -> dict[str, Any]:
     change = abs(line["end"] - line["start"])
     outliers = line["outliers"] / len(rows)
     drop = heading_term_drop(rows)
+    gaps = [abs(turn(r["db_yaw"], r["true"])) for r in rows if "db_yaw" in r]
+    database_gap = max(gaps) if len(gaps) == len(rows) else None
     checks = [
+        _check(
+            "image database heading from the gimbal tags",
+            database_gap,
+            DATABASE_YAW_LIMIT_DEG,
+            database_gap is not None and database_gap <= DATABASE_YAW_LIMIT_DEG,
+        ),
         _check("capture time on every shot", line["timed"], True, line["timed"]),
         _check(
             "change along the time line", change, CHANGE_LIMIT_DEG, change <= CHANGE_LIMIT_DEG

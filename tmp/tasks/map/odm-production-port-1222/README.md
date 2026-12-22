@@ -128,6 +128,13 @@ them.
   [drift fits](../catalog-pose-trial-1221/README.md#drift-within-a-flight) have this measure,
   for 15 sets, so the limit leaves a margin over the clean maximum of 0.1°.
 
+The heading check also tests the image database before these limits. Each `images.json` yaw
+must be within 0.1° of the gimbal heading of its tags. The dataset stage of `ihv-odm` writes
+the gimbal heading, and stock ODM writes the flight yaw. A metadata cache of stock ODM would
+give the offset a wrong base, so the check gives it the review flag. We did not raise
+`ORIENTATION_PREFLIGHT_VERSION` to make the caches stale, because the RTK registration binds
+only the current version and the held B North registration would lose its summaries.
+
 The H2 2025-08-29 trials showed that the survey median of a drifting set can be 4.4° from the
 true heading on a small plot. These limits flag every set of that kind, so the automatic path
 covers only flat sets with a small offset.
@@ -150,3 +157,17 @@ covers only flat sets with a small offset.
 6. Roll out the Dagster image with the new code, after we coordinate the restart.
 7. Qualify on one small nadir set through Dagster before the first production use. The run
    waits for our approval.
+
+## Progress
+
+- Step 1 is in commit `3f11b7dbe`.
+- Step 2: the first `ihv-odm` build of December 22 was one change behind. We added the image
+  database test to the heading check after it started, so we canceled job 213561 and publish
+  again from the next commit.
+- Step 4 is written and tested in our working tree. It goes into the commit of the step 3 pin,
+  because the stock image has no `/opt/ihv-odm/`. A retry puts `images.tags.json` back as
+  `images.json` before the measurement pass, so the offset applies once. Exit 90 is a failed
+  gate, 91 a heading check that needs review, and 92 dense stages that changed the sparse
+  files.
+- Step 5: a new `test_pose_recipe.py` runs the rendered steps with a stand-in `python3` and
+  checks the processor script order.

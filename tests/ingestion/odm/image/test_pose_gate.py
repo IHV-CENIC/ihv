@@ -47,6 +47,7 @@ def _workspace(
     stamped: bool = True,
     utc: bool = False,
     flipped: int = 0,
+    database_turn: float | None = 0.0,
 ) -> Path:
     """Write an ODM workspace whose G cameras sit at the tag heading plus a difference.
 
@@ -59,6 +60,8 @@ def _workspace(
         stamped: Whether the names carry the DJI time stamp.
         utc: Whether images.json carries the capture time of each shot.
         flipped: Number of shots, from the first, whose reconstructed camera is upside down.
+        database_turn: Degrees between the images.json yaw and the tag heading, or None for a
+            database without yaw.
     """
     work = root / "project"
     (work / "images").mkdir(parents=True)
@@ -84,6 +87,8 @@ def _workspace(
         record: dict[str, object] = {"filename": name}
         if utc:
             record["utc_time"] = when.timestamp() * 1000.0
+        if database_turn is not None:
+            record["yaw"] = pose_gate.turn(heading + database_turn, 0.0)
         database.append(record)
     (work / "opensfm" / "reconstruction.json").write_text(json.dumps([{"shots": recon}]))
     (work / "images.json").write_text(json.dumps(database))
@@ -137,6 +142,15 @@ def test_an_offset_that_changes_with_the_flight_direction_fails_the_heading_term
     """Lines flown north sit 1 degree off and lines flown south 2.8 degrees off."""
     work = _workspace(tmp_path, lambda i, t, h: -1.0 if h == 0.0 else -2.8)
     assert _failed(work) == ["RMS drop from heading terms"]
+
+
+@pytest.mark.parametrize("database_turn", [2.5, None])
+def test_a_database_without_the_gimbal_heading_gets_the_review_flag(
+    tmp_path: Path, database_turn: float | None
+) -> None:
+    """A stock ODM database, with the flight yaw or no yaw, stops the automatic offset."""
+    work = _workspace(tmp_path, lambda i, t, h: -1.0, database_turn=database_turn)
+    assert _failed(work) == ["image database heading from the gimbal tags"]
 
 
 def test_an_oblique_set_is_not_nadir(tmp_path: Path) -> None:

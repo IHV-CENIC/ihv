@@ -468,7 +468,10 @@ another build.
 Set `REVIEW_IMAGE_FILTER` through a per-push CI variable to publish one catalog image, for
 example `git push -o ci.variable="REVIEW_IMAGE_FILTER=ci-check" origin main`. A push without
 the filter publishes no image. For the full catalog, start a pipeline from the Run pipeline
-form without the filter. Content tags still determine which images need a build.
+form without the filter. Content tags still determine which images need a build. A newer push
+pipeline on `main` cancels a publish job that still waits for the `review-image-builds`
+resource group. After a push, start the publish as its own pipeline with
+`glab ci run -b main --variables-env REVIEW_IMAGE_FILTER:ci-check`.
 
 The pipeline selects the project-owned `ihv-review-images` runner. See
 [the runner configuration](ci/README.md) for its namespace identities and installation steps.

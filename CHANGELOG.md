@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- The heading check of `pose_gate.py` now first tests that each `images.json` yaw is the gimbal
+  heading of its tags. A workspace that stock ODM prepared stores the flight yaw, so the check
+  gives it the review flag instead of an offset on the wrong base. To publish an image, GIT.md
+  and the image READMEs now start a separate pipeline with `glab ci run`, because a newer push
+  cancels a publish job that waits for the build slot.
+  [Limits](tmp/tasks/map/odm-production-port-1222/README.md#limits-of-a-straightforward-correction)
 - The Nextcloud push now runs `rclone sync` with `--track-renames` and the `modtime,leaf`
   strategy. A file that the Mac moved keeps its name, size, and time, so rclone renames it on
   the server. A rename uploads and holds nothing and does not count toward the 2,000-file cap,
