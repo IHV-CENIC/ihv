@@ -72,7 +72,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: wal-receive
-          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
           imagePullPolicy: IfNotPresent
           command: [wal-g, wal-receive]
           env:
@@ -245,7 +245,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
               imagePullPolicy: IfNotPresent
               command: [wal-g, backup-push]
               env:
@@ -403,7 +403,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: check
-              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:b3569dd81db962dd73306c766733a12246fc10eb9ae69c3d2f87934544c08f16
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
               imagePullPolicy: IfNotPresent
               command: [python3, -m, storage.recovery.walg.walg_archive_check]
               env:
@@ -484,3 +484,275 @@ spec:
             - name: tmp
               emptyDir:
                 sizeLimit: 256Mi
+---
+# Monthly retention by our December 22 policy: keep at least 30 days of base backups and WAL,
+# and restore before anything goes. plan picks the boundary, the newest backup older than 30
+# days, or the oldest backup while none is that old. restore fetches that backup into a scratch
+# claim, replays every archived segment after it, and queries the restored server. purge then
+# runs wal-g delete before the boundary, only when the replay passed the newest backup's stop
+# point and at least 4 backups remain. The scratch claim goes with the Pod.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ihv-alert-audit-postgres-walg-retention
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/name: ihv-alert-audit-postgres-walg
+    app.kubernetes.io/component: retention
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  # Day 6 of each month at 10:37 UTC. The six archives take one day each.
+  schedule: "37 10 6 * *"
+  concurrencyPolicy: Forbid
+  # A monthly run that misses its minute still starts within the hour.
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      # Node remediation evicts the Pod from a failed node. That Pod is not a failure.
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
+      activeDeadlineSeconds: 7200
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: ihv-alert-audit-postgres-walg
+            app.kubernetes.io/component: retention
+            app.kubernetes.io/part-of: ihv-data-protection
+        spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 7140
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          imagePullSecrets:
+            - name: gitlab-registry-push
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      # The scratch claim is rook-ceph-block storage in West.
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: monitoring
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - hcc-chase-shor-c4705.unl.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - hcc-chase-shor-c4709.unl.edu
+                          - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            fsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: plan
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
+              imagePullPolicy: IfNotPresent
+              command:
+                - python3
+                - -m
+                - storage.recovery.walg.walg_retention
+                - plan
+                - --out=/work/plan.json
+                - --check-file=/work/check-backup
+                - --tools=/work/tools
+              env:
+                # wal-g is a Go program. One thread keeps it inside its CPU limit.
+                - name: GOMAXPROCS
+                  value: "1"
+                - name: WALG_COMPRESSION_METHOD
+                  value: lz4
+                - name: WALG_S3_PREFIX
+                  value: s3://ihv-cenic/IHV/BACKUPS/walg/ihv-alert-audit-postgres
+                - name: AWS_ENDPOINT
+                  value: https://s3-east.nrp-nautilus.io
+                - name: AWS_REGION
+                  value: us-east-1
+                - name: AWS_S3_FORCE_PATH_STYLE
+                  value: "true"
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: WALG_RETAIN_DAYS
+                  value: "30"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 120m
+                  memory: 300Mi
+                  ephemeral-storage: 512Mi
+                limits:
+                  cpu: 120m
+                  memory: 300Mi
+                  ephemeral-storage: 512Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: tmp
+                  mountPath: /tmp
+            - name: restore
+              # ihv-wal-g has the same PostgreSQL 18 server. A replay does not depend on the C library.
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
+              imagePullPolicy: IfNotPresent
+              command: [/bin/sh, /work/tools/restore_check.sh]
+              env:
+                # wal-g is a Go program. One thread keeps it inside its CPU limit.
+                - name: GOMAXPROCS
+                  value: "1"
+                - name: RESTORE_WORK
+                  value: /work
+                - name: RESTORE_SCRATCH
+                  value: /scratch
+                - name: RESTORE_PG_BIN
+                  value: /usr/lib/postgresql/18/bin
+                - name: RESTORE_WALG
+                  value: /work/tools/wal-g
+                - name: WALG_COMPRESSION_METHOD
+                  value: lz4
+                - name: WALG_S3_PREFIX
+                  value: s3://ihv-cenic/IHV/BACKUPS/walg/ihv-alert-audit-postgres
+                - name: AWS_ENDPOINT
+                  value: https://s3-east.nrp-nautilus.io
+                - name: AWS_REGION
+                  value: us-east-1
+                - name: AWS_S3_FORCE_PATH_STYLE
+                  value: "true"
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_SECRET_ACCESS_KEY
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 1200m
+                  memory: 1200Mi
+                  ephemeral-storage: 1Gi
+                limits:
+                  cpu: 1200m
+                  memory: 1200Mi
+                  ephemeral-storage: 1Gi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                - name: scratch
+                  mountPath: /scratch
+                - name: tmp
+                  mountPath: /tmp
+          containers:
+            - name: purge
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466
+              imagePullPolicy: IfNotPresent
+              command:
+                - python3
+                - -m
+                - storage.recovery.walg.walg_retention
+                - purge
+                - --plan=/work/plan.json
+                - --restore=/work/restore.txt
+              env:
+                # wal-g is a Go program. One thread keeps it inside its CPU limit.
+                - name: GOMAXPROCS
+                  value: "1"
+                - name: WALG_COMPRESSION_METHOD
+                  value: lz4
+                - name: WALG_S3_PREFIX
+                  value: s3://ihv-cenic/IHV/BACKUPS/walg/ihv-alert-audit-postgres
+                - name: AWS_ENDPOINT
+                  value: https://s3-east.nrp-nautilus.io
+                - name: AWS_REGION
+                  value: us-east-1
+                - name: AWS_S3_FORCE_PATH_STYLE
+                  value: "true"
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: s3-credentials
+                      key: AWS_SECRET_ACCESS_KEY
+                - name: WALG_RETAIN_MIN_BACKUPS
+                  value: "4"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 120m
+                  memory: 300Mi
+                  ephemeral-storage: 512Mi
+                limits:
+                  cpu: 120m
+                  memory: 300Mi
+                  ephemeral-storage: 512Mi
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 512Mi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 256Mi
+            - name: scratch
+              ephemeral:
+                volumeClaimTemplate:
+                  metadata:
+                    labels:
+                      app.kubernetes.io/name: ihv-alert-audit-postgres-walg
+                      app.kubernetes.io/component: retention
+                  spec:
+                    accessModes: [ReadWriteOnce]
+                    storageClassName: rook-ceph-block
+                    # As large as the writer's data volume, so a restore always fits. Ceph
+                    # allocates only the blocks that the restore writes.
+                    resources:
+                      requests:
+                        storage: 10Gi

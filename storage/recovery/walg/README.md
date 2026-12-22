@@ -4,23 +4,24 @@ We archive the WAL of a PostgreSQL primary with WAL-G from our namespace. No dat
 is necessary. The [qualification](../../../tmp/tasks/dev/walg-archiver-1222/README.md) on
 December 22 covered failover, a receiver outage past the slot cap, and restores.
 
-| Part     | What it does                                                                                                                   |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Receiver | A Deployment runs `wal-g wal-receive` on the physical slot `ihv_walg_archive` and writes each finished WAL segment to East S3. |
-| Backup   | A CronJob runs a remote `wal-g backup-push` over the replication protocol.                                                     |
-| Check    | A CronJob runs `walg_archive_check.py` every 15 minutes. A failed run pages through `IHVCronJobRunFailed`.                     |
+| Part      | What it does                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Receiver  | A Deployment runs `wal-g wal-receive` on the physical slot `ihv_walg_archive` and writes each finished WAL segment to East S3. |
+| Backup    | A CronJob runs a remote `wal-g backup-push` over the replication protocol.                                                     |
+| Check     | A CronJob runs `walg_archive_check.py` every 15 minutes. A failed run pages through `IHVCronJobRunFailed`.                     |
+| Retention | A CronJob restores one backup each month and then deletes the backups and WAL older than 30 days. See [Retention](#retention). |
 
-The `ihv-wal-g` image (`Dockerfile.wal-g`) holds WAL-G v3.0.10, `psql`, and the check. The
-archived databases are in these manifests. The backup times are UTC.
+The `ihv-wal-g` image (`Dockerfile.wal-g`) holds WAL-G v3.0.10, `psql`, the check, and the
+retention steps. The archived databases are in these manifests. All times are UTC.
 
-| Database             | Manifest                                                                                                                      | Backup        |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| CVAT PostgreSQL West | [`vision/cvat/k8s/cvat-postgres-walg.yaml`](../../../vision/cvat/k8s/cvat-postgres-walg.yaml)                                 | Sunday, 09:17 |
-| TimescaleDB West     | [`sensors/influxdb/runtime/timescaledb-walg.yaml`](../../../sensors/influxdb/runtime/timescaledb-walg.yaml)                   | Sunday, 10:17 |
-| ThingsBoard native   | [`sensors/thingsboard/k8s/native/postgres-walg.yaml`](../../../sensors/thingsboard/k8s/native/postgres-walg.yaml)             | Sunday, 11:17 |
-| Map PostGIS West     | [`map/k8s/postgis-west-walg.yaml`](../../../map/k8s/postgis-west-walg.yaml)                                                   | Sunday, 12:17 |
-| Alert audit          | [`k8s/monitoring/alert-audit-postgres-walg.yaml`](../../../k8s/monitoring/alert-audit-postgres-walg.yaml)                     | Sunday, 10:47 |
-| Label Studio         | [`vision/label-studio/k8s/label-studio-postgres-walg.yaml`](../../../vision/label-studio/k8s/label-studio-postgres-walg.yaml) | Sunday, 11:47 |
+| Database             | Manifest                                                                                                                      | Backup        | Retention    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------ |
+| CVAT PostgreSQL West | [`vision/cvat/k8s/cvat-postgres-walg.yaml`](../../../vision/cvat/k8s/cvat-postgres-walg.yaml)                                 | Sunday, 09:17 | Day 2, 10:37 |
+| TimescaleDB West     | [`sensors/influxdb/runtime/timescaledb-walg.yaml`](../../../sensors/influxdb/runtime/timescaledb-walg.yaml)                   | Sunday, 10:17 | Day 3, 10:37 |
+| ThingsBoard native   | [`sensors/thingsboard/k8s/native/postgres-walg.yaml`](../../../sensors/thingsboard/k8s/native/postgres-walg.yaml)             | Sunday, 11:17 | Day 4, 10:37 |
+| Map PostGIS West     | [`map/k8s/postgis-west-walg.yaml`](../../../map/k8s/postgis-west-walg.yaml)                                                   | Sunday, 12:17 | Day 5, 10:37 |
+| Alert audit          | [`k8s/monitoring/alert-audit-postgres-walg.yaml`](../../../k8s/monitoring/alert-audit-postgres-walg.yaml)                     | Sunday, 10:47 | Day 6, 10:37 |
+| Label Studio         | [`vision/label-studio/k8s/label-studio-postgres-walg.yaml`](../../../vision/label-studio/k8s/label-studio-postgres-walg.yaml) | Sunday, 11:47 | Day 7, 10:37 |
 
 ## Add a database
 
@@ -34,7 +35,9 @@ archived databases are in these manifests. The backup times are UTC.
    manage. On CloudNativePG, the receiver makes the slot, and the operator copies it to the
    standbys of the same cluster. A new primary then keeps the slot after a failover. A replica
    cluster cannot hold a slot on its source, because `primary_slot_name` is a fixed parameter.
-5. Copy a manifest above. Change the connection, the credentials, and `WALG_S3_PREFIX`.
+5. Copy a manifest above. Change the connection, the credentials, and `WALG_S3_PREFIX`. In the
+   retention CronJob, set the restore image, `RESTORE_PG_BIN`, a free day of the month, and a
+   scratch claim as large as the data volume. See [Retention](#retention).
 6. Add the CronJobs to `k8s/monitoring/ihv-cronjob-alerts.yaml` and
    `k8s/monitoring/MONITOR_COVERAGE.md`. Add the manifest to the `targets` of
    `k8s/config/cluster-node-exclusions.json` and run `make cluster-nodes-sync`.
@@ -59,6 +62,50 @@ base backup can start a new chain:
 A `backup` line that fails means the newest backup is too old. Read the log of the last backup
 Job. A `wal-verify` line with `MISSING_LOST` names a range of segments that the archive lacks.
 
+## Retention
+
+Our policy of December 22 keeps a weekly base backup and at least 30 days of base backups and
+WAL. A restore check comes before anything goes. The CronJob `<archive>-retention` runs once a
+month on its own day, in three steps:
+
+1. `plan` lists the base backups. The boundary is the newest backup that finished 30 or more
+   days ago. When no backup is that old, there is no boundary. Then `plan` picks the oldest
+   backup for the restore check, and nothing goes.
+2. `restore` runs `restore_check.sh`. It fetches the backup into a scratch claim as large as
+   the writer's data volume and replays every archived segment after it. Then it counts the
+   relations of each database and writes `restore.txt`. The claim goes with the Pod.
+3. `purge` runs `wal-g delete before <boundary> --confirm`. It refuses unless all of these are
+   true:
+   - The restore passed.
+   - The replay passed the stop point of the newest backup.
+   - The boundary is still listed.
+   - At least 4 backups remain from the boundary on.
+
+`plan` and `restore` are init containers, so a failed step stops the run before `purge`. A
+failed run pages through `IHVCronJobRunFailed`. A month with no successful run pages through
+`IHVCronJobLastSuccessStale` after 33 days.
+
+The WAL-G binary needs glibc 2.34 or later. It runs in Ubuntu 22.04 and Debian 12 and 13
+images. It does not run in Debian 11 images, or in Alpine images, which use musl. So `restore`
+runs in these images, each with the PostgreSQL major version of its writer:
+
+| Archive              | Restore image                                | Reason                                                               |
+| -------------------- | -------------------------------------------- | -------------------------------------------------------------------- |
+| CVAT PostgreSQL West | `ihv-wal-g`, PostgreSQL 18                   | The Bitnami image of the writer is Debian 11.                        |
+| TimescaleDB West     | The Spilo image of the writer, PostgreSQL 16 | It has the TimescaleDB extension, on Ubuntu 22.04.                   |
+| ThingsBoard native   | `cloudnative-pg/postgresql:16.9-bookworm`    | The 16.9 image of the writer is Debian 11. Both use the C collation. |
+| Map PostGIS West     | `ihv-wal-g`, PostgreSQL 18                   | The image of the writer is Alpine.                                   |
+| Alert audit          | `ihv-wal-g`, PostgreSQL 18                   | The same PostgreSQL 18 on Debian 13.                                 |
+| Label Studio         | `ihv-wal-g`, PostgreSQL 18                   | The same PostgreSQL 18 on Debian 13.                                 |
+
+A replay does not depend on the C library, but a query on a text index can. When we need the
+data of a writer, we restore it in the image of that writer.
+
+To check an archive now, start a Job with
+`kubectl create job --from=cronjob/<archive>-retention`. This Job also deletes the backups and
+WAL older than the boundary when every guard passes. Each step writes its result to its own
+log: read it with `kubectl logs job/<job> -c plan`, then `-c restore` and `-c purge`.
+
 ## Restore
 
 A restore runs in a Pod with the server version and the extensions of the database:
@@ -70,7 +117,8 @@ A restore runs in a Pod with the server version and the extensions of the databa
 3. Create `recovery.signal` and start the server.
 
 A restore copies `/usr/local/bin/wal-g` into the image of the database. That image keeps the C
-library, so the collation and the index order stay the same. The `ihv-wal-g` image runs
+library, so the collation and the index order stay the same. Where that image cannot run WAL-G,
+use the image that [Retention](#retention) names for the archive. The `ihv-wal-g` image runs
 PostgreSQL 18 on a newer C library. On December 22 it restored CVAT PostgreSQL West for a drill
 that compared row counts, with a collation version warning. The qualification
 [`render.py`](../../../tmp/tasks/dev/walg-archiver-1222/qual/render.py) writes an example

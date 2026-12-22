@@ -1,0 +1,75 @@
+05:57:07 wait for the scheduled checks to finish
+05:57:12 no check Job is active
+05:57:14 apply vision/label-studio/k8s/label-studio-postgres-walg.yaml at 9b94da13e
+deployment.apps/label-studio-postgres-walg-receiver configured
+cronjob.batch/label-studio-postgres-walg-backup unchanged
+cronjob.batch/label-studio-postgres-walg-check unchanged
+Waiting for deployment "label-studio-postgres-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "label-studio-postgres-walg-receiver" successfully rolled out
+label-studio-postgres-walg-receiver-c7f8b7df5-84xgs nautilus-it-cpu17.fullerton.edu Running
+05:57:23 apply k8s/monitoring/alert-audit-postgres-walg.yaml at 9b94da13e
+deployment.apps/ihv-alert-audit-postgres-walg-receiver configured
+cronjob.batch/ihv-alert-audit-postgres-walg-backup unchanged
+cronjob.batch/ihv-alert-audit-postgres-walg-check unchanged
+Waiting for deployment "ihv-alert-audit-postgres-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "ihv-alert-audit-postgres-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "ihv-alert-audit-postgres-walg-receiver" successfully rolled out
+ihv-alert-audit-postgres-walg-receiver-d47f5d5f5-km2cg nautilus-it-cpu17.fullerton.edu Running
+05:57:31 apply vision/cvat/k8s/cvat-postgres-walg.yaml at 9b94da13e
+deployment.apps/cvat-postgres-walg-receiver configured
+cronjob.batch/cvat-postgres-walg-backup unchanged
+cronjob.batch/cvat-postgres-walg-check unchanged
+Waiting for deployment "cvat-postgres-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "cvat-postgres-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "cvat-postgres-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "cvat-postgres-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "cvat-postgres-walg-receiver" successfully rolled out
+cvat-postgres-walg-receiver-5bc4c96d74-jzn4k nautilus-it-cpu17.fullerton.edu Running
+05:57:42 apply map/k8s/postgis-west-walg.yaml at 9b94da13e
+deployment.apps/map-postgis-west-walg-receiver configured
+cronjob.batch/map-postgis-west-walg-backup unchanged
+cronjob.batch/map-postgis-west-walg-check unchanged
+Waiting for deployment "map-postgis-west-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "map-postgis-west-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "map-postgis-west-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "map-postgis-west-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "map-postgis-west-walg-receiver" successfully rolled out
+map-postgis-west-walg-receiver-5fd784cf56-ps89f nautilus-it-cpu17.fullerton.edu Running
+05:57:52 apply sensors/thingsboard/k8s/native/postgres-walg.yaml at 9b94da13e
+deployment.apps/thingsboard-native-postgres-walg-receiver configured
+cronjob.batch/thingsboard-native-postgres-walg-backup configured
+cronjob.batch/thingsboard-native-postgres-walg-check configured
+Waiting for deployment "thingsboard-native-postgres-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "thingsboard-native-postgres-walg-receiver" successfully rolled out
+thingsboard-native-postgres-walg-receiver-7b89f6fd7c-rwj8b nautilus-it-cpu17.fullerton.edu Running
+05:58:01 apply sensors/influxdb/runtime/timescaledb-walg.yaml at 9b94da13e
+deployment.apps/thingsboard-timescaledb-walg-receiver configured
+cronjob.batch/thingsboard-timescaledb-walg-backup unchanged
+cronjob.batch/thingsboard-timescaledb-walg-check unchanged
+Waiting for deployment "thingsboard-timescaledb-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "thingsboard-timescaledb-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "thingsboard-timescaledb-walg-receiver" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "thingsboard-timescaledb-walg-receiver" rollout to finish: 0 of 1 updated replicas are available...
+deployment "thingsboard-timescaledb-walg-receiver" successfully rolled out
+thingsboard-timescaledb-walg-receiver-77bd54cc69-ldnlb nautilus-it-cpu17.fullerton.edu Running
+05:58:10 settle 30 s, then run one check Job for each archive
+job.batch/label-studio-postgres-walg-check-gmp-0558 created
+job.batch/ihv-alert-audit-postgres-walg-check-gmp-0558 created
+job.batch/cvat-postgres-walg-check-gmp-0558 created
+job.batch/map-postgis-west-walg-check-gmp-0558 created
+job.batch/thingsboard-native-postgres-walg-check-gmp-0558 created
+job.batch/thingsboard-timescaledb-walg-check-gmp-0558 created
+job.batch/label-studio-postgres-walg-check-gmp-0558 condition met
+05:58:49 PASS label-studio-postgres-walg-check-gmp-0558
+job.batch/ihv-alert-audit-postgres-walg-check-gmp-0558 condition met
+05:58:51 PASS ihv-alert-audit-postgres-walg-check-gmp-0558
+job.batch/cvat-postgres-walg-check-gmp-0558 condition met
+05:58:52 PASS cvat-postgres-walg-check-gmp-0558
+job.batch/map-postgis-west-walg-check-gmp-0558 condition met
+05:58:54 PASS map-postgis-west-walg-check-gmp-0558
+job.batch/thingsboard-native-postgres-walg-check-gmp-0558 condition met
+05:58:55 PASS thingsboard-native-postgres-walg-check-gmp-0558
+job.batch/thingsboard-timescaledb-walg-check-gmp-0558 condition met
+05:58:57 PASS thingsboard-timescaledb-walg-check-gmp-0558
+05:58:57 done
+exit=0

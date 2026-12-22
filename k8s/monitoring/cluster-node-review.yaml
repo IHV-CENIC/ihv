@@ -46,8 +46,10 @@ rules:
       - influxdb-snapshot-check-west
       - thingsboard-native-postgres-walg-backup
       - thingsboard-native-postgres-walg-check
+      - thingsboard-native-postgres-walg-retention
       - thingsboard-timescaledb-walg-backup
       - thingsboard-timescaledb-walg-check
+      - thingsboard-timescaledb-walg-retention
     verbs: [get]
   - apiGroups: [postgresql.cnpg.io]
     resources: [clusters]
@@ -124,11 +126,13 @@ rules:
       - cvat-postgres-tls-health
       - cvat-postgres-walg-backup
       - cvat-postgres-walg-check
+      - cvat-postgres-walg-retention
       - ihv-alert-audit-backup-central
       - ihv-alert-audit-backup-east
       - ihv-alert-audit-backup-west
       - ihv-alert-audit-postgres-walg-backup
       - ihv-alert-audit-postgres-walg-check
+      - ihv-alert-audit-postgres-walg-retention
       - ihv-cephfs-free-space-health
       - ihv-data-mirror-east
       - ihv-data-mirror-pacific
@@ -138,12 +142,14 @@ rules:
       - ihv-weather-gov-observation-sync
       - label-studio-postgres-walg-backup
       - label-studio-postgres-walg-check
+      - label-studio-postgres-walg-retention
       - map-dagster-artifacts-east
       - map-dagster-run-pod-health
       - map-direct-odm-big-sets-20261027-r2
       - map-postgis-tls-health
       - map-postgis-west-walg-backup
       - map-postgis-west-walg-check
+      - map-postgis-west-walg-retention
       - regional-s3-artifacts-central
       - regional-s3-artifacts-east
     verbs: [get]
@@ -200,11 +206,11 @@ spec:
       backoffLimit: 0
       # Each drift read can wait 20 s for the API. The deadline deletes the Pod and its logs,
       # so it must let every read time out first. A test checks this against the index.
-      activeDeadlineSeconds: 1800
+      activeDeadlineSeconds: 2400
       template:
         spec:
           # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
-          activeDeadlineSeconds: 1740
+          activeDeadlineSeconds: 2340
           restartPolicy: Never
           serviceAccountName: ihv-cluster-node-review
           # Only the drift container gets an API token, from the api-token volume.

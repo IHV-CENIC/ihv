@@ -204,3 +204,36 @@ the CVAT backup moved from daily at 10:17 to Sunday at 09:17, and its check allo
 of 170 hours. The CronJob alert gives it the 8-day window of the other weekly backups. A server
 dry run changed only the two CronJobs and the alert rule
 ([apply](retention/cvat-weekly-apply.log)).
+
+### Monthly restore and purge
+
+Each archive manifest now ends with the CronJob `<archive>-retention`. It runs on day 2 to 7 of
+each month at 10:37 UTC, one archive each day. The steps and the restore images are in the
+[runbook](../../../../storage/recovery/walg/README.md#retention).
+
+- Pipeline 99380 published
+  `ihv-wal-g@sha256:563ebf5ccee37cd8838c68e072bf7d3ec52878e7b2f481f1a076211027365466` from
+  `5be0de26d`. Against `b3569dd8`, it adds only `walg_retention.py` and `restore_check.sh`. The
+  base image, WAL-G v3.0.10, and `psql` 18.7 stay the same. `image_pins update` moved the 18
+  receiver, backup, and check references to it, so each archive runs one image.
+  [Pins](retention/pins-update.txt)
+- Every container sets `GOMAXPROCS=1` and has requests equal to its limits, with
+  `ephemeral-storage`. The restore step has 1200m CPU and 1200Mi of memory.
+- Each scratch claim is as large as the data volume of its writer: 20Gi for CVAT, 100Gi for
+  TimescaleDB, 40Gi for ThingsBoard native, 50Gi for Map, and 10Gi each for the alert audit and
+  Label Studio. Ceph allocates only the blocks that a restore writes.
+- `make cluster-nodes-sync` added the six CronJobs to the node consumer index, the node review
+  Role, and the placement rule. The index now has 87 consumers. At 20 s for each read, the
+  review Job needs 87 × 20 + 120 = 1860 s when all reads time out, so its deadline went from
+  1800 s to 2400 s.
+- `IHVCronJobRunFailed` and `IHVCronJobRunNearDeadline` watch the six CronJobs. The stale rule
+  gives them 33 days: the longest month, plus 6 hours of run time and 2 days of margin.
+
+## Receiver CPU
+
+From 05:57:14 to 05:58:10 UTC, a script applied the six manifests as committed at `9b94da13e`
+between two scheduled checks. Each receiver got `GOMAXPROCS=1`, and the ThingsBoard native
+CronJobs got requests equal to their limits. Each receiver restarted once. At 05:58 one check
+Job for each archive passed: the slot was active and `reserved`, and `wal-verify` found no gap.
+All six receivers now run on `nautilus-it-cpu17.fullerton.edu`. [Script](receivers/apply.sh)
+[Log](receivers/apply.log) [Diffs](receivers/)

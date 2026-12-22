@@ -25,6 +25,15 @@
   December 22: a weekly base backup, at least 30 days of backups and WAL, and a monthly restore
   check before older backups go.
   [Retention](tmp/tasks/dev/walg-archiver-1222/README.md#retention)
+- Each WAL-G archive has a monthly CronJob `<archive>-retention`. It restores one backup into a
+  scratch claim, replays the archived WAL after it, and counts the relations of each database.
+  Only then does it delete the backups and WAL older than the newest backup that is at least 30
+  days old, and only while 4 or more backups remain. The six archives run on days 2 to 7 of
+  each month, and all six use `ihv-wal-g` `563ebf5c`.
+  [Runbook](storage/recovery/walg/README.md#retention)
+- The six WAL-G receivers run with `GOMAXPROCS=1` since 05:58 UTC, which stops their CPU
+  throttling under the 120m limit.
+  [Receiver CPU](tmp/tasks/dev/walg-archiver-1222/README.md#receiver-cpu)
 - The restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, `map-dagster-webserver`, and
   `map-dagster-daemon` set each node list of their workload to the published registry in the
   same patch as the restart. They mount ConfigMap `ihv-node-exclusions`, and

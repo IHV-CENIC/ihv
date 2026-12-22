@@ -43,6 +43,25 @@ SLOT_PATCH = ROOT / "sensors/influxdb/runtime/timescaledb-replication-source.pat
 IMAGE_PREFIX = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:"
 # Settings that pick the database, the slot, and the archive. All three workloads share them.
 SHARED_PREFIXES = ("PG", "WALG_SLOTNAME", "WALG_COMPRESSION_METHOD", "WALG_S3_PREFIX", "AWS_")
+# Settings that pick the archive alone. The retention containers read the archive, not the
+# database.
+ARCHIVE_PREFIXES = ("WALG_COMPRESSION_METHOD", "WALG_S3_PREFIX", "AWS_")
+# The PostgreSQL major of each writer, which its restore check must run. The CloudNativePG
+# writers also name it in their image tag. The CVAT writer runs ihv-cvat-postgres 18.6, and
+# TimescaleDB West runs PostgreSQL 16 in the Spilo image of its writer patch.
+WRITER_MAJOR = {
+    "cvat-postgres-walg": "18",
+    "ihv-alert-audit-postgres-walg": "18",
+    "label-studio-postgres-walg": "18",
+    "map-postgis-west-walg": "18",
+    "thingsboard-native-postgres-walg": "16",
+    "thingsboard-timescaledb-walg": "16",
+}
+# The data volume of the writers that have no CloudNativePG Cluster in the repository: the
+# CVAT Helm value postgresql.primary.persistence.size, and the live TimescaleDB West volume.
+WRITER_DATA_SIZE = {"cvat-postgres-walg": "20Gi", "thingsboard-timescaledb-walg": "100Gi"}
+TIMESCALEDB_WRITER_PATCH = ROOT / "sensors/influxdb/runtime/timescaledb-writer.patch.yaml"
+CVAT_VALUES = ROOT / "vision/cvat/k8s/cvat-values.yaml"
 
 
 def _workloads(name: str) -> dict[str, dict[str, Any]]:
@@ -72,16 +91,17 @@ def _shared(workload: dict[str, Any]) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize("name", sorted(MANIFESTS))
-def test_each_archive_has_a_receiver_a_backup_and_a_check(name: str) -> None:
-    """Declare one receiver Deployment and the backup and check CronJobs, in that order."""
+def test_each_archive_has_a_receiver_backup_check_and_retention(name: str) -> None:
+    """Declare the receiver Deployment, then the backup, check, and retention CronJobs."""
     workloads = _workloads(name)
 
     assert [(w["kind"], key) for key, w in workloads.items()] == [
         ("Deployment", f"{name}-receiver"),
         ("CronJob", f"{name}-backup"),
         ("CronJob", f"{name}-check"),
+        ("CronJob", f"{name}-retention"),
     ]
-    receiver, backup, check = workloads.values()
+    receiver, backup, check, _ = workloads.values()
     assert _container(receiver)["command"] == ["wal-g", "wal-receive"]
     assert _container(backup)["command"] == ["wal-g", "backup-push"]
     assert _container(check)["command"] == [
@@ -94,7 +114,7 @@ def test_each_archive_has_a_receiver_a_backup_and_a_check(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(MANIFESTS))
 def test_all_three_workloads_use_one_image_database_slot_and_archive(name: str) -> None:
     """Share the pinned image, connection, slot, archive, mounts, and volumes."""
-    receiver, backup, check = _workloads(name).values()
+    receiver, backup, check, _ = _workloads(name).values()
 
     images = {_container(w)["image"] for w in (receiver, backup, check)}
     assert len(images) == 1
@@ -149,9 +169,9 @@ def test_the_check_allows_one_backup_period_and_two_hours(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", sorted(MANIFESTS))
-def test_an_evicted_pod_does_not_fail_a_backup_or_check(name: str) -> None:
+def test_an_evicted_pod_does_not_fail_a_backup_check_or_retention(name: str) -> None:
     """Ignore a Pod that node remediation evicts, and fail on any other Pod failure."""
-    for kind in ("backup", "check"):
+    for kind in ("backup", "check", "retention"):
         job = _workloads(name)[f"{name}-{kind}"]["spec"]["jobTemplate"]["spec"]
 
         assert job["backoffLimit"] == 0
@@ -178,15 +198,21 @@ def _bytes(size: str) -> int:
     return int(size[:-2]) * SIZE_UNITS[size[-2:]]
 
 
-@pytest.mark.parametrize("name", sorted(CNPG_WRITERS))
-def test_a_cloudnativepg_writer_caps_the_archive_slot_below_its_wal_volume(name: str) -> None:
-    """Cap the slot's WAL, so a stopped receiver cannot fill the writer's WAL volume."""
+def _cluster(name: str) -> dict[str, Any]:
     path, cluster_name = CNPG_WRITERS[name]
     (cluster,) = [
         document
         for document in yaml.safe_load_all(path.read_text(encoding="utf-8"))
         if document["kind"] == "Cluster" and document["metadata"]["name"] == cluster_name
     ]
+    return cluster
+
+
+@pytest.mark.parametrize("name", sorted(CNPG_WRITERS))
+def test_a_cloudnativepg_writer_caps_the_archive_slot_below_its_wal_volume(name: str) -> None:
+    """Cap the slot's WAL, so a stopped receiver cannot fill the writer's WAL volume."""
+    cluster = _cluster(name)
+    cluster_name = cluster["metadata"]["name"]
     parameters = cluster["spec"]["postgresql"]["parameters"]
     receiver_host = _env(_workloads(name)[f"{name}-receiver"])["PGHOST"]["value"]
 
@@ -194,3 +220,118 @@ def test_a_cloudnativepg_writer_caps_the_archive_slot_below_its_wal_volume(name:
     cap = _bytes(parameters["max_slot_wal_keep_size"])
     keep = _bytes(parameters.get("wal_keep_size", "0MB"))
     assert max(cap, keep) <= _bytes(cluster["spec"]["walStorage"]["size"]) // 2
+
+
+def _retention(name: str) -> dict[str, Any]:
+    return _workloads(name)[f"{name}-retention"]
+
+
+def _steps(workload: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    pod = _pod(workload)
+    return {step["name"]: step for step in pod["initContainers"] + pod["containers"]}
+
+
+def _step_env(step: dict[str, Any]) -> dict[str, Any]:
+    return {item["name"]: item for item in step["env"]}
+
+
+@pytest.mark.parametrize("name", sorted(MANIFESTS))
+def test_retention_plans_then_restores_then_purges(name: str) -> None:
+    """Run plan and restore as init containers, so the purge starts only after both pass."""
+    retention = _retention(name)
+    pod = _pod(retention)
+    steps = _steps(retention)
+    image = _container(_workloads(name)[f"{name}-receiver"])["image"]
+
+    assert [step["name"] for step in pod["initContainers"]] == ["plan", "restore"]
+    assert [step["name"] for step in pod["containers"]] == ["purge"]
+    module = ["python3", "-m", "storage.recovery.walg.walg_retention"]
+    assert steps["plan"]["command"][:4] == [*module, "plan"]
+    assert steps["purge"]["command"] == [
+        *module,
+        "purge",
+        "--plan=/work/plan.json",
+        "--restore=/work/restore.txt",
+    ]
+    assert steps["restore"]["command"] == ["/bin/sh", "/work/tools/restore_check.sh"]
+    assert steps["plan"]["image"] == steps["purge"]["image"] == image
+    assert _step_env(steps["plan"])["WALG_RETAIN_DAYS"]["value"] == "30"
+    assert _step_env(steps["purge"])["WALG_RETAIN_MIN_BACKUPS"]["value"] == "4"
+    purge_work = next(m for m in steps["purge"]["volumeMounts"] if m["name"] == "work")
+    assert purge_work["readOnly"] is True
+
+
+@pytest.mark.parametrize("name", sorted(MANIFESTS))
+def test_each_retention_step_reads_the_archive_of_its_receiver(name: str) -> None:
+    """Point plan, restore, and purge at the receiver's archive, and keep Go to one thread."""
+    receiver_env = _env(_workloads(name)[f"{name}-receiver"])
+    archive = {k: v for k, v in receiver_env.items() if k.startswith(ARCHIVE_PREFIXES)}
+
+    for step in _steps(_retention(name)).values():
+        env = _step_env(step)
+        assert {k: v for k, v in env.items() if k.startswith(ARCHIVE_PREFIXES)} == archive
+        assert step["env"][0] == {"name": "GOMAXPROCS", "value": "1"}
+        assert not any(key.startswith("PG") for key in env)
+
+
+@pytest.mark.parametrize("name", sorted(MANIFESTS))
+def test_the_restore_runs_the_major_version_of_the_writer(name: str) -> None:
+    """Replay each archive with a server of its writer's PostgreSQL major."""
+    restore = _steps(_retention(name))["restore"]
+    env = _step_env(restore)
+
+    assert env["RESTORE_PG_BIN"]["value"] == f"/usr/lib/postgresql/{WRITER_MAJOR[name]}/bin"
+    if name in CNPG_WRITERS:
+        tag = _cluster(name)["spec"]["imageName"].split("@")[0].rsplit(":", 1)[1]
+        assert tag.split(".")[0] == WRITER_MAJOR[name]
+    if name == "thingsboard-timescaledb-walg":
+        patch = yaml.safe_load(TIMESCALEDB_WRITER_PATCH.read_text(encoding="utf-8"))
+        assert restore["image"] == patch["spec"]["dockerImage"]
+        assert env["RESTORE_PRELOAD"]["value"] == "timescaledb"
+
+
+@pytest.mark.parametrize("name", sorted(MANIFESTS))
+def test_the_scratch_claim_fits_the_writer_data_volume(name: str) -> None:
+    """Size the scratch claim at least as large as the writer's data volume."""
+    (scratch,) = [v for v in _pod(_retention(name))["volumes"] if v["name"] == "scratch"]
+    claim = scratch["ephemeral"]["volumeClaimTemplate"]["spec"]
+    if name in CNPG_WRITERS:
+        writer = _cluster(name)["spec"]["storage"]["size"]
+    else:
+        writer = WRITER_DATA_SIZE[name]
+
+    assert claim["storageClassName"] == "rook-ceph-block"
+    assert _bytes(claim["resources"]["requests"]["storage"]) >= _bytes(writer)
+
+
+def test_the_cvat_writer_volume_matches_its_helm_value() -> None:
+    """Keep the CVAT data size of the scratch test equal to the Helm value it copies."""
+    values = yaml.safe_load(CVAT_VALUES.read_text(encoding="utf-8"))
+
+    size = values["postgresql"]["primary"]["persistence"]["size"]
+    assert size == WRITER_DATA_SIZE["cvat-postgres-walg"]
+
+
+def test_the_archives_take_one_day_each_month() -> None:
+    """Run each retention once a month on its own day, so two restores never overlap."""
+    schedules = [_retention(name)["spec"]["schedule"].split() for name in MANIFESTS]
+
+    assert len({fields[2] for fields in schedules}) == len(MANIFESTS)
+    for fields in schedules:
+        assert fields[:2] == ["37", "10"]
+        assert fields[3:] == ["*", "*"]
+
+
+@pytest.mark.parametrize("name", sorted(MANIFESTS))
+def test_a_retention_run_has_bounded_time_and_resources(name: str) -> None:
+    """Start within the hour, end before the deadline, and reserve what each step may use."""
+    retention = _retention(name)
+    job = retention["spec"]["jobTemplate"]["spec"]
+
+    assert retention["spec"]["concurrencyPolicy"] == "Forbid"
+    assert retention["spec"]["startingDeadlineSeconds"] == 3600
+    assert _pod(retention)["activeDeadlineSeconds"] == job["activeDeadlineSeconds"] - 60
+    for step in _steps(retention).values():
+        resources = step["resources"]
+        assert resources["requests"] == resources["limits"]
+        assert set(resources["limits"]) == {"cpu", "memory", "ephemeral-storage"}

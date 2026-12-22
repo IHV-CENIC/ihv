@@ -464,12 +464,21 @@ done.
           December 22 at 02:20 UTC with no restart: a receiver, a weekly base backup, and a
           15-minute check. The first base backup took 10.5 min, and the check passed at 02:38.
           [Production](tmp/tasks/dev/walg-archiver-1222/README.md#production)
-    - [ ] Keep each WAL-G archive by our December 22 policy: a weekly base backup, at least 30
-          days of base backups and WAL, and a monthly check that restores the backups before it
-          deletes older ones. The purge also covers the 0.31 GB that the evicted first
-          TimescaleDB backup left. The CVAT backup runs weekly since December 22 at 04:59 UTC,
-          on Sunday at 09:17 UTC.
-          [Retention](tmp/tasks/dev/walg-archiver-1222/README.md#retention)
+    - [/] Keep each WAL-G archive by our December 22 policy: a weekly base backup, at least 30
+      days of base backups and WAL, and a monthly check that restores the backups before it
+      deletes older ones. The purge also covers the 0.31 GB that the evicted first TimescaleDB
+      backup left. The CVAT backup runs weekly since December 22 at 04:59 UTC, on Sunday at
+      09:17 UTC. [Retention](tmp/tasks/dev/walg-archiver-1222/README.md#retention)
+      - [x] Add the CronJob `<archive>-retention` to each archive manifest: plan, restore in a
+            scratch claim as large as the writer's data volume, then purge before the boundary.
+            The six archives take days 2 to 7 of each month.
+            [Runbook](storage/recovery/walg/README.md#retention)
+      - [ ] Apply the six CronJobs and run one Job from each. With no backup 30 days old, each
+            run restores the oldest backup and deletes nothing. Next: apply them from the
+            pushed commit.
+      - [ ] Fail the restore check when a database does not open. Today `restore_check.sh`
+            writes an empty `relations=` count and still passes. This needs a new `ihv-wal-g`
+            image before the first scheduled run on January 2.
     - [ ] Run a TimescaleDB restore drill: copy `wal-g` into the Spilo image and restore the
           newest backup in a scratch Pod. Compare row counts with the live database.
     - [WAIT] Move the four CloudNativePG archives to the WAL-G archiver before the operator
@@ -479,9 +488,10 @@ done.
       other regions catch up only from the barman archive, because they cannot hold a slot on
       their source. Wait: our choice for those replica clusters.
       [CloudNativePG](tmp/tasks/dev/walg-archiver-1222/README.md#cloudnativepg-archives)
-    - [ ] Stop the CPU throttling of the WAL-G receivers. `CPUThrottlingHigh` (info) shows 11%
-          to 44% of periods throttled at a 1 to 3 mCPU average under the 120m limit. Set
-          `GOMAXPROCS=1` in each receiver.
+    - [x] Stop the CPU throttling of the WAL-G receivers. `CPUThrottlingHigh` (info) showed 11%
+          to 44% of periods throttled at a 1 to 3 mCPU average under the 120m limit. On
+          December 22 at 05:58 UTC each receiver ran with `GOMAXPROCS=1`, and the six checks
+          passed. [Receiver CPU](tmp/tasks/dev/walg-archiver-1222/README.md#receiver-cpu)
 
 - [x] Check each push to `main` on our NRP runner. On December 19 we chose lint, build, and the
       tests on Linux from a new `ci-check` image, with image builds on demand and no more
