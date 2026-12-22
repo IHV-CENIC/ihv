@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- Raised `three` to 0.188.0 in the splat viewer and `@playcanvas/splat-transform` to 3.13.1 in
+  the splat tools. A synthetic splat gave byte-identical SPZ and composed PLY files with both
+  `splat-transform` versions.
+  [Batch 7](tmp/tasks/k8s/version-audit-1222/README.md#batch-7-splat-viewer-and-splat-tools)
 - Updated the map frontend packages to their newest releases, with React 19.3.1, `radix-ui`
   1.9.1, and TypeScript 7.1.2. A new React chunk group keeps the entry chunk at 310,677 bytes,
   under our 500 kB limit. MapLibre moves to 6.8.0, and a hold keeps it there, because 6.9 and

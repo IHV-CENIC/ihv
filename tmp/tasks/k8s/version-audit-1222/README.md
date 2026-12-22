@@ -407,6 +407,27 @@ The 4 left are `hono` 5 and `nodemailer` 11 in the auth service, both majors, `t
 splat review page, and `@playcanvas/splat-transform` in the splat tools. The frontend image
 goes live only with a rollout that we approve.
 
+### Batch 7: splat viewer and splat tools
+
+| Change                                                          | Check                                                                              |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `three` 0.180.0 to 0.188.0 in `splat/review`                    | the five copied files exist, import only `three`, and load in Node as revision 188 |
+| `@playcanvas/splat-transform` 3.11.1 to 3.13.1 in `splat/tools` | every imported name exists, and SPZ and composed PLY outputs are byte-identical    |
+
+The viewer image copies `three.module.js`, `three.core.js`, `OrbitControls.js`, `PLYLoader.js`,
+and `Pass.js`, and its import map names them. Spark 2.4.0, the newest release, accepts `three`
+0.180.0 and later, and imports only `three` and `Pass.js`. The 12 viewer tests and 72
+repository tests that read `splat/review` pass.
+
+For the splat tools we made one synthetic SH3 PLY of 2,000 Gaussians. `spz_copy.mjs` wrote SPZ
+version 3, the only version that the pipeline uses, and `compose_splats.mjs` composed two tiles
+with a size cap. Both versions wrote the same 71,949-byte SPZ and the same 418,169-byte PLY,
+with 1,680 Gaussians kept. The 17 compositor tests pass.
+
+The viewer and compositor images take the new pins at their next build, and each goes live only
+with a rollout that we approve. The npm audit has 2 open findings, `hono` 5 and `nodemailer` 11
+in the auth service, and 1 held.
+
 ## Admin change watch
 
 [`k8s/monitoring/admin_change_watch.py`](../../../../k8s/monitoring/admin_change_watch.py) has

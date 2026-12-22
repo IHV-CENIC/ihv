@@ -171,8 +171,12 @@ done.
   - [WAIT] Decide whether the upstream MapLibre worker file gets its own size limit. MapLibre
     6.9 and later ship worker assets of 506 to 557 kB, above the 500 kB limit of the map build.
     Wait: our decision. Until then a hold keeps MapLibre on 6.8.0.
-  - [ ] Next batches: 50 open PyPI findings, 38 of them only in `vision/` files, 4 npm
-        findings, and the image tags. Each rollout waits for our approval.
+  - [x] Splat viewer and tools: `three` 0.188.0 and `splat-transform` 3.13.1, with
+        byte-identical SPZ and composed PLY outputs.
+        [Batch 7](tmp/tasks/k8s/version-audit-1222/README.md#batch-7-splat-viewer-and-splat-tools)
+  - [ ] Next batches: 50 open PyPI findings, 38 of them only in `vision/` files, `hono` 5 and
+        `nodemailer` 11 in the auth service, and the image tags. Each rollout waits for our
+        approval.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
