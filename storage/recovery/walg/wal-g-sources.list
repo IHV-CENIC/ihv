@@ -1,1 +1,2 @@
 storage/recovery/walg/install_walg.py
+storage/recovery/walg/walg_archive_check.py

@@ -13,4 +13,9 @@ RUN python3 /tmp/install_walg.py \
     && wal-g --version | grep -F 'v3.0.10' \
     && test "$(psql --version)" = 'psql (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)'
 
+# The archive check CronJob runs python3 -m storage.recovery.walg.walg_archive_check.
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/workspace
+COPY --chown=0:0 --chmod=0644 storage/recovery/walg/walg_archive_check.py \
+    /workspace/storage/recovery/walg/walg_archive_check.py
+RUN python3 -m storage.recovery.walg.walg_archive_check --help >/dev/null
 USER 26:26
