@@ -157,11 +157,32 @@ working tree are not in them. They differ from wave 1 only in the newer node exc
 the moved pose gate, which now always exits 0 and records `gate_pass`. E `_002` and H4 `_008`
 use the balanced profile, as the large Cd sets did.
 
-To choose the combined Cd run, the Job `cd-footprints-1222` reads the five fixed orthophotos on
-the 1 m grid of the held-map footprints. They have no overviews (2.3 to 2.7 mm per pixel), so
-the Job reads all of each file. On the held footprints, all five sets cover 92.8% of block Cd
-with 16.9% of their area doubled, and `_012`, `_013`, and `_014` cover 86.7% with 12.3%
-doubled.
+To choose the combined Cd run, the Job `cd-footprints-1222` read the five fixed orthophotos on
+the 1 m grid of the held-map footprints (`cd_footprints.py`). They have no overviews (2.3 to
+2.7 mm per pixel), so the Job read all of each file. The fixed maps overlap far less than the
+held maps did, because the bad poses had spread the held maps out:
+
+| Set    | Fixed area | Held area | Share of block Cd |
+| ------ | ---------: | --------: | ----------------: |
+| `_011` |   1,684 m² |  1,756 m² |             11.8% |
+| `_012` |   4,520 m² |  7,061 m² |             33.8% |
+| `_013` |   4,274 m² |  5,213 m² |             30.2% |
+| `_014` |   3,700 m² |  3,697 m² |             24.4% |
+| `_015` |     371 m² |    402 m² |              2.3% |
+
+The pairs overlap as follows: `_011`/`_012` 451 m² (27% of `_011`), `_012`/`_013` 7%, `_013`/
+`_014` 4%, and `_014`/`_015` 23% of `_015`. All five cover 94.9% of block Cd with 6.8% of their
+area doubled. `_011` to `_014` cover 93.3% with 6.4% doubled. `_015` adds 7.7% new area to
+`_014` and overlaps it by 23%, so by our rule it stays apart. The combined run
+`trial-obl-cd-251217-combined-pose-1222-fix` started at 14:59 PT with `_011` to `_014` (8,252
+files, 2,063 shots) on the full profile, as the Big joint run did.
+
+| Wave 2 set          | Cameras in model | Over 20° | Median whole rotation | Largest | Median roll |
+| ------------------- | ---------------: | -------: | --------------------: | ------: | ----------: |
+| E 2025-12-13 `_001` |       178 of 220 |        0 |                  0.3° |    4.4° |        0.0° |
+
+E `_001` ended at 14:59 PT after 28 minutes. Its preview shows straight, whole rows, but a
+ragged outline with one detached piece.
 
 On December 22 we decided on oblique orthophotos. The Cd `_015` result was much better than we
 expected. If other oblique sets reach that quality, we can lift the filter that skips oblique

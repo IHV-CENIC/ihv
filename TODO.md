@@ -53,9 +53,9 @@ done.
 
 - [/] Mirror the whole `ihv-cenic` bucket outside the West Ceph cluster, in the private,
   versioned East bucket `ihv-cenic-mirror`. The CronJob `s3-bucket-mirror-east` copies without
-  deletes and checks every West object. Next: run the seed Job (about 21 TiB, up to five days),
-  and enable the daily schedule after it passes.
-  [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east)
+  deletes and checks every West object. The seed Job `s3-bucket-mirror-east-seed` started at
+  15:07 PT on December 22 (about 21 TiB, up to five days). Next: enable the daily schedule
+  after it passes. [Mirror](storage/regional-s3-artifacts.md#whole-bucket-mirror-in-east)
 
 - [WAIT] Stop the stream time-outs of the WAL-G receivers. Since 05:11 UTC on December 22 the
   Map PostGIS West receiver restarted 14 times, and the ThingsBoard native receiver 3 times,
