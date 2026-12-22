@@ -238,6 +238,8 @@ ihv-external-cluster-monitor-deploy:
 
 cluster-nodes-sync:
 	$(PYTHON) -m k8s.nodes.cluster_node_exclusions sync
+	# Sync writes the class lists to the registry as plain JSON. Prettier gives its layout.
+	$(PRETTIER) --write --log-level warn k8s/config/cluster-node-exclusions.json
 	$(PYTHON) -m k8s.nodes.live_drift roles
 	$(PYTHON) -m k8s.nodes.placement_rule
 

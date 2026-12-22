@@ -18,7 +18,8 @@ import sys
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-MANIFEST = ROOT / "k8s/config/cluster-node-exclusions.json"
+REGISTRY = Path("k8s/config/cluster-node-exclusions.json")
+MANIFEST = ROOT / REGISTRY
 # A deployed Pod reads the list from the file that this variable names: the gzip archive in
 # ConfigMap ihv-node-exclusions, which k8s/nodes/publish_node_exclusions.sh writes. A checkout
 # reads MANIFEST.
@@ -252,6 +253,62 @@ def matches_capabilities(labels: dict[str, str], selectors: list[dict[str, Any]]
     return True
 
 
+def _profile_names(value: Any, profiles: dict[str, Any]) -> bool:
+    """Accept a non-empty list of unique known profile names."""
+    return _names(value) and set(value) <= set(profiles)
+
+
+def _validate_classes(data: dict[str, Any]) -> None:
+    """Require a known class for each node, and holds exactly for the classes that use them.
+
+    A class scope is "all" for every profile, "holds" for the profiles that each node record
+    names, or a list of profiles.
+    """
+    classes = data["classes"]
+    if not isinstance(classes, dict) or not classes:
+        raise ValueError("Node classes must be a non-empty object")
+    for name, spec in classes.items():
+        if not _NAME.fullmatch(name) or not str(spec.get("description", "")).strip():
+            raise ValueError(f"Node class requires a name and a description: {name}")
+        scope = spec.get("avoided_by")
+        if scope not in ("all", "holds") and not _profile_names(scope, data["profiles"]):
+            raise ValueError(f"Node class scope must be all, holds or known profiles: {name}")
+    for hostname, record in data["nodes"].items():
+        names = record.get("classes")
+        if not _names(names) or not set(names) <= set(classes):
+            raise ValueError(f"Node record requires known classes: {hostname}")
+        held = any(classes[name]["avoided_by"] == "holds" for name in names)
+        if held != ("holds" in record):
+            raise ValueError(f"Holds belong to a node of a holds class only: {hostname}")
+        if held and not _profile_names(record["holds"], data["profiles"]):
+            raise ValueError(f"Node holds must be known profiles: {hostname}")
+
+
+def derive_profiles(data: dict[str, Any]) -> dict[str, list[str]]:
+    """Return the hosts of each profile from the node classes.
+
+    A host that stays keeps its place in the current list, and a new host follows in name
+    order. Each manifest holds the list in order, so a reorder would restart its Pods.
+    """
+    wanted: dict[str, set[str]] = {profile: set() for profile in data["profiles"]}
+    for hostname, record in data["nodes"].items():
+        for name in record["classes"]:
+            scope = data["classes"][name]["avoided_by"]
+            if scope == "all":
+                targets = list(wanted)
+            elif scope == "holds":
+                targets = record["holds"]
+            else:
+                targets = scope
+            for profile in targets:
+                wanted[profile].add(hostname)
+    return {
+        profile: [host for host in current if host in wanted[profile]]
+        + sorted(wanted[profile] - set(current))
+        for profile, current in data["profiles"].items()
+    }
+
+
 def read_json(path: Path) -> Any:
     """Read a JSON file, or the gzip archive of one when the path ends in .gz."""
     raw = path.read_bytes()
@@ -282,6 +339,10 @@ def load_manifest(path: Path | None = None) -> dict[str, Any]:
     interval = data["review_interval_days"]
     if not isinstance(interval, int) or not 1 <= interval <= 90:
         raise ValueError("Review interval must be between 1 and 90 days")
+    if "classes" in data:
+        # The classes give the lists. Sync writes them to the file, which older readers use.
+        _validate_classes(data)
+        data["profiles"] = derive_profiles(data)
     referenced = set()
     for profile, nodes in data["profiles"].items():
         if not nodes or not _NAME.fullmatch(profile) or len(nodes) != len(set(nodes)):
@@ -533,9 +594,26 @@ def render(text: str, profiles: dict[str, list[str]]) -> str:
     return TOML.sub(toml, CSV.sub(csv, VALUES.sub(values, text)))
 
 
-def sync(data: dict[str, Any], root: Path, *, write: bool) -> list[str]:
-    """Update marked files, or return paths whose generated values differ."""
+def sync(
+    data: dict[str, Any], root: Path, *, write: bool, manifest: Path | None = None
+) -> list[str]:
+    """Update marked files, or return paths whose generated values differ.
+
+    With node classes, the registry file is a target too: its profile lists must equal the
+    lists that load_manifest built from the classes. Without a manifest, use the registry
+    under root. A gzip archive can be checked, not written.
+    """
     changed = []
+    if "classes" in data:
+        path = manifest or root / REGISTRY
+        if write and path.suffix == ".gz":
+            raise ValueError("Write the registry file, not its gzip archive")
+        stored = read_json(path)
+        if stored["profiles"] != data["profiles"]:
+            changed.append(str(path.relative_to(root) if path.is_relative_to(root) else path))
+            if write:
+                stored["profiles"] = data["profiles"]
+                path.write_text(json.dumps(stored, indent=2, ensure_ascii=False) + "\n")
     for target in data["targets"]:
         path = root / target
         original = path.read_text()
@@ -676,7 +754,7 @@ def main() -> int:
         report = review(data, args.as_of)
         print(json.dumps(report, indent=2))
         return int(bool(report["due"] or report["process_due"]))
-    changed = sync(data, args.root, write=args.command == "sync")
+    changed = sync(data, args.root, write=args.command == "sync", manifest=args.manifest)
     for target in changed:
         print(target)
     return int(bool(changed) and args.command == "check")

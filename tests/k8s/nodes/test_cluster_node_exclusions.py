@@ -465,6 +465,105 @@ def test_check_detects_drift_and_sync_repairs_it(tmp_path: Path):
     assert sync(data, tmp_path, write=False) == []
 
 
+def _class_registry() -> dict:
+    """Return a small valid registry whose node classes give its profile lists."""
+    record = {
+        "reason": "Test record.",
+        "evidence": ["tests/k8s/nodes/test_cluster_node_exclusions.py"],
+        "last_reviewed": "2026-12-22",
+        "review_due": "2027-01-21",
+    }
+    return {
+        "schema_version": 1,
+        "owner": "test",
+        "review_interval_days": 30,
+        "classes": {
+            "unusable": {"description": "Kept off every profile.", "avoided_by": "all"},
+            "unstable": {"description": "Kept off services.", "avoided_by": ["services"]},
+            "workload": {"description": "Kept off its holds.", "avoided_by": "holds"},
+        },
+        "profiles": {
+            "services": ["old.example", "broken.example"],
+            "work": ["broken.example"],
+        },
+        "nodes": {
+            "broken.example": {**record, "classes": ["unusable"]},
+            "flaky.example": {**record, "classes": ["unstable"]},
+            "kafka.example": {**record, "classes": ["workload"], "holds": ["work"]},
+        },
+        "targets": ["pod.yaml"],
+    }
+
+
+def test_node_classes_give_each_profile_and_keep_the_order_of_its_current_hosts(
+    tmp_path: Path,
+):
+    """Put an Unusable node in every profile, and a held node only in its holds.
+
+    A host that stays keeps its place, a new host follows in name order, and a host without
+    a class leaves. The order of a list is in each manifest, so a reorder restarts Pods.
+    """
+    path = tmp_path / "registry.json"
+    path.write_text(json.dumps(_class_registry()))
+
+    assert load_manifest(path)["profiles"] == {
+        "services": ["broken.example", "flaky.example"],
+        "work": ["broken.example", "kafka.example"],
+    }
+
+
+def test_sync_writes_the_class_lists_to_the_registry_and_its_targets(tmp_path: Path):
+    """Report a registry list that differs from its classes, and repair it in write mode."""
+    registry = tmp_path / "k8s/config/cluster-node-exclusions.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text(json.dumps(_class_registry()))
+    target = tmp_path / "pod.yaml"
+    target.write_text("values: # node-exclusions: services\n  - old.example\n")
+    data = load_manifest(registry)
+
+    assert sync(data, tmp_path, write=False, manifest=registry) == [
+        "k8s/config/cluster-node-exclusions.json",
+        "pod.yaml",
+    ]
+    assert sync(data, tmp_path, write=True, manifest=registry) == [
+        "k8s/config/cluster-node-exclusions.json",
+        "pod.yaml",
+    ]
+    assert json.loads(registry.read_text())["profiles"] == data["profiles"]
+    assert "flaky.example" in target.read_text()
+    assert sync(load_manifest(registry), tmp_path, write=False, manifest=registry) == []
+    archive = tmp_path / "registry.json.gz"
+    archive.write_bytes(gzip.compress(registry.read_bytes()))
+    assert sync(load_manifest(archive), tmp_path, write=False, manifest=archive) == []
+    with pytest.raises(ValueError, match="archive"):
+        sync(data, tmp_path, write=True, manifest=archive)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["unknown-class", "no-classes", "no-holds", "extra-holds", "holds-profile", "scope"],
+)
+def test_invalid_node_classes_fail_closed(tmp_path: Path, fault: str):
+    """Refuse a class, hold, or class scope that does not name a known class or profile."""
+    data = _class_registry()
+    if fault == "unknown-class":
+        data["nodes"]["flaky.example"]["classes"] = ["slow"]
+    elif fault == "no-classes":
+        del data["nodes"]["flaky.example"]["classes"]
+    elif fault == "no-holds":
+        del data["nodes"]["kafka.example"]["holds"]
+    elif fault == "extra-holds":
+        data["nodes"]["flaky.example"]["holds"] = ["work"]
+    elif fault == "holds-profile":
+        data["nodes"]["kafka.example"]["holds"] = ["kafka"]
+    else:
+        data["classes"]["unstable"]["avoided_by"] = ["database"]
+    path = tmp_path / "registry.json"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError):
+        load_manifest(path)
+
+
 def test_review_cli_exit_status_and_cronjob_contract(tmp_path):
     """Exit 1 on due reviews, and give the weekly CronJob the published gzip registry."""
     archive = tmp_path / "cluster-node-exclusions.json.gz"

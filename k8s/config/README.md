@@ -28,6 +28,24 @@ remaining markers. Empty affinity profiles are rejected because Kubernetes requi
 Temporary retry overrides, such as `SORT_UNSORTED_AVOID_NODES`, remain available. They are
 operator inputs and do not change the persistent registry.
 
+## Node classes
+
+A registry with a `classes` object builds each profile list from the class of each node. Each
+class has a `description` and an `avoided_by` scope:
+
+- `all`: every profile avoids the node, for example a node that cannot start containers.
+- A list of profiles: those profiles avoid the node, for example the service and monitoring
+  profiles for a node with not-Ready minutes.
+- `holds`: the node record names the profiles that avoid it in `holds`, for example the one
+  workload that failed there.
+
+Each node record then has `classes`, and `holds` when one of its classes uses them.
+`load_manifest` builds the lists from the classes. A host that stays in a list keeps its place,
+and a new host follows in name order, because each manifest holds the list in order and a
+reorder restarts its Pods. `make cluster-nodes-sync` writes the lists to the registry file and
+then to the marked manifests. Pods and tests that read the file read the written lists, so
+`check` fails when the file differs from its classes.
+
 ## Published registry
 
 Dagster code places some Jobs at run time, such as the direct ODM stages and the COLMAP
