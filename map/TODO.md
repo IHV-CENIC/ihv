@@ -668,24 +668,28 @@ done.
         We did not review it, because the choice no longer depends on it.
         [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
         [layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md#dense-trials)
-  - [ ] Put the DJI roll fix, the OPK frame fix with the 2° rotation prior, and the
-        triangulation setting (3° minimum ray angle, threshold 0.06) into the production direct
-        ODM path for triangulation runs, with tests. `gen_trial.py` patches ODM 3.6.2
-        `photo.py` and the OpenSfM config only inside trial Jobs, and production chooses
-        options only by asset class. The `ihv-odm` layer image now holds the roll fix and takes
-        OpenSfM lines from `IHV_OPENSFM_CONFIG`. On December 21 we found the flipped priors in
-        93 of 100 ODM metadata caches, every M3M set we processed. But incremental SfM, the
-        only production algorithm, picks the same candidate pairs with corrected priors in all
-        79 distinct sets, so no other set needs the port or a rerun.
-        [Reach check](../tmp/tasks/map/dji-roll-reach-1221/README.md) On December 22 our review
-        confirmed the heading settings of December 21: the frame fix with
-        `ihv_rotation_prior_sd_degrees: 2`. The band comparison found correct bands and
-        dense-cloud gaps under the bent rows.
-        [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
-        The port must take `ingestion/odm/image/ihv_rotation_prior.py` with the sign fix of
-        `d211c51ac`. The earlier module held each camera at the transpose of its prior, and
-        only a nadir rotation equals its transpose.
-        [Oblique trials](../tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials)
+  - [WAIT] Put the DJI roll fix, the OPK frame fix with the 2° rotation prior, and the
+    triangulation setting (3° minimum ray angle, threshold 0.06) into the production direct ODM
+    path for triangulation runs, with tests. `gen_trial.py` patches ODM 3.6.2 `photo.py` and
+    the OpenSfM config only inside trial Jobs, and production chooses options only by asset
+    class. The `ihv-odm` layer image now holds the roll fix and takes OpenSfM lines from
+    `IHV_OPENSFM_CONFIG`. On December 21 we found the flipped priors in 93 of 100 ODM metadata
+    caches, every M3M set we processed. But incremental SfM, the only production algorithm,
+    picks the same candidate pairs with corrected priors in all 79 distinct sets, so no other
+    set needs the port or a rerun.
+    [Reach check](../tmp/tasks/map/dji-roll-reach-1221/README.md) On December 22 our review
+    confirmed the heading settings of December 21: the frame fix with
+    `ihv_rotation_prior_sd_degrees: 2`. The band comparison found correct bands and dense-cloud
+    gaps under the bent rows.
+    [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
+    The port must take `ingestion/odm/image/ihv_rotation_prior.py` with the sign fix of
+    `d211c51ac`. The earlier module held each camera at the transpose of its prior, and only a
+    nadir rotation equals its transpose.
+    [Oblique trials](../tmp/tasks/map/catalog-quality-1222/README.md#oblique-trials) On
+    December 22 we scoped the port read-only: production runs the stock ODM image with options
+    by asset class only. Wait: our choice of the image scope, when the recipe runs, the heading
+    offset mechanism, and the pose gate.
+    [Port plan](../tmp/tasks/map/odm-production-port-1222/README.md#decisions)
   - [x] Run the v3 gates on the `prior` orthophoto: 99% valid pixels on B North, and a G peak
         NCC of 0.7 or more in 90% of shots against the native G image. Done December 22:
         99.987% of B North is valid (3.785 m² in 3 edge regions, none inside), and 297 of 306
@@ -710,7 +714,8 @@ done.
   two sets apart when they overlap by more than 50%, or by more than 20% while the second adds
   less than 20% new coverage. Next: wave 2, then before and after views for our per-set
   replacement decisions. Wait: the wave 1 trials, our review of the Big joint map, and our
-  choice of the production offset mechanism.
+  choice of the production offset mechanism
+  ([port plan](../tmp/tasks/map/odm-production-port-1222/README.md#decisions), decision 3).
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
