@@ -220,3 +220,49 @@ The picker test replaces `maplibre-gl` with fakes that record the map and marker
 checks the start position, a click and a drop, the lock in Scout mode, the marker after new
 form values, the reference layers on load, and the cleanup on unmount. Without the new guard,
 the test fails. The nine picker source-text checks in `test_field_capture.py` went with it.
+
+### Component tests
+
+December 22, 2026. We gave eight field capture and Scout components component tests in Vitest.
+With the picker test, the suite now has 34 files and 285 tests, up from 25 files and 201 tests
+in Part 4.
+
+| Component                     | Tests | What the tests check                                                                                                                                                                     |
+| ----------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ScoutModeControls`           | 5     | The start and stop buttons, each recording kind, one recording at a time, the track count, the status, and the error                                                                     |
+| `WorkspaceSection`            | 4     | The region name, the link from the toggle to the content, the open and closed states, and content kept while closed                                                                      |
+| `ScoutRouteContext`           | 3     | The text for an empty route, the route fit with north at the top, and one point with no zero span                                                                                        |
+| `FieldCaptureSubmissionForm`  | 14    | The standalone and session forms, the scope, type, severity, and visibility setters, the public warning, the text and coordinate fields, the picker props, the file list, and one submit |
+| `ScoutRecordBrowser`          | 12    | The filter values and options, each filter key, the record list and selection, the order of the action and play buttons, playback, transcripts, and photo names                          |
+| `ScoutRecordsPanel`           | 12    | The hook arguments, the filters, the admin owner filter, the error, the detail of a private, public, or deleted record, and no actions on the record of another user                     |
+| `ScoutPublicMapControls`      | 9     | The hook arguments, the record count and status, the filters, the selection, the public summary with a short owner ID, a record with no source, and the error                            |
+| `ScoutRecordRevisionControls` | 11    | The actions of a live and a deleted record, the edit form, a trimmed save, a blank note, delete and restore after confirmation, the busy state, the version list, and a failed request   |
+
+Each test replaces the data hook of its component with a `vi.hoisted` state. The form test also
+replaces the GPS picker, and the panel test replaces the revision controls, so each test checks
+one component. `test/support/scoutFixtures.ts` builds Scout records and media.
+`test/support/formFields.ts` finds a form control by its caption, because these forms put a
+caption and its control in one label.
+
+### Slice 2 mutation check
+
+Of [36 changes](mutations-slice2.json), the first run caught 34
+([result](mutations-slice2-first-run.json)). The two misses were a scope list that could not go
+back to a standalone record, and a public record with no source that showed a blank source. We
+added those cases, and then the tests caught all 36.
+
+### Field capture source-text checks we removed
+
+- The first test of `test_field_capture.py`: the `GpsCoordinatePicker` and `onPositionChange`
+  checks, the file `accept` attribute, the optional `captureSessionId`, the standalone note
+  text, the Scout mode and recording button labels, the "Your records" label, the
+  `ScoutRouteContext` check, and the "Editable transcript" label. The test no longer reads four
+  component files.
+- The three checks of hook call arguments in the ownership tests of the submission form, the
+  public Scout controls, and the private Scout panel.
+
+The ownership tests stay. They check that each component imports its hook and has no state,
+effects, or requests of its own. A behavior test cannot show where that code lives.
+
+Next: the sensor, splat, timeline, and vegetation index components, then `MapApp` and
+`FieldCaptureWorkspace`.

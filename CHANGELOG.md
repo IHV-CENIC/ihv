@@ -114,6 +114,12 @@
   cleared field keeps the marker in place. A new component test checks the picker with MapLibre
   replaced by recording fakes.
   [Fix](tmp/tasks/map/frontend-unit-tests-1221/README.md#gps-picker-fix)
+- Eight field capture and Scout components have component tests in Vitest: the submission form,
+  Scout mode, the record browser, the private and public record panels, the revision controls,
+  the route context, and the workspace section. The 70 new tests caught all 36 one-line breaks
+  of the components, and they replace 23 lines of source-text checks in
+  `test_field_capture.py`. Two support modules build Scout records and find a form control by
+  its caption. [Part 5](tmp/tasks/map/frontend-unit-tests-1221/README.md#component-tests)
 
 ## 2026-12-21
 

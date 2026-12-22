@@ -17,9 +17,6 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
         ROOT / "map/frontend/src/components/FieldCaptureAccountCard.tsx"
     ).read_text()
     account_hook = (ROOT / "map/frontend/src/hooks/useFieldCaptureAccount.ts").read_text()
-    submission = (
-        ROOT / "map/frontend/src/components/FieldCaptureSubmissionForm.tsx"
-    ).read_text()
     submission_hook = (
         ROOT / "map/frontend/src/hooks/useFieldCaptureSubmission.ts"
     ).read_text()
@@ -30,16 +27,13 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
         ROOT / "map/frontend/src/hooks/useFieldCaptureUploads.ts"
     ).read_text()
     capture_api = (ROOT / "map/frontend/src/fieldCaptureCaptureApi.ts").read_text()
-    scout_controls = (ROOT / "map/frontend/src/components/ScoutModeControls.tsx").read_text()
     scout_mode = (ROOT / "map/frontend/src/hooks/useScoutMode.ts").read_text()
     scout_media_recording = (
         ROOT / "map/frontend/src/hooks/useScoutMediaRecording.ts"
     ).read_text()
-    scout_records = (ROOT / "map/frontend/src/components/ScoutRecordsPanel.tsx").read_text()
     scout_records_hook = (
         ROOT / "map/frontend/src/hooks/useScoutPrivateRecords.ts"
     ).read_text()
-    scout_route = (ROOT / "map/frontend/src/components/ScoutRouteContext.tsx").read_text()
     auth_client = (ROOT / "map/frontend/src/authClient.ts").read_text()
     catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
     nginx_conf = (ROOT / "map/frontend/nginx.conf").read_text()
@@ -70,15 +64,10 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
     assert 'document.body.classList.add("field-capture-page")' in workspace
     assert "Sign out" in workspace
     assert "navigator.geolocation.getCurrentPosition" in submission_location
-    assert "GpsCoordinatePicker" in submission
-    assert "onPositionChange={setPickedLocation}" in submission
-    assert 'accept="image/*,audio/*,video/*"' in submission
     assert "createCaptureEvent" in submission_hook
     assert "uploadCaptureMedia" in submission_uploads
-    assert "captureSessionId?: string | null" in submission
     assert "Standalone field note" in workspace
     assert "WorkspaceSection" in workspace
-    assert "Save a note and attachments without starting" in submission
     assert '"/sessions"' in capture_api
     assert '"/events"' in capture_api
     assert '"/media/presign"' in capture_api
@@ -97,18 +86,12 @@ def test_field_workspace_uses_same_origin_auth_without_coupling_public_map_reque
         "uploadCaptureMedia",
     ):
         assert media_owner not in scout_mode
-    assert "Start scout mode" in scout_controls
-    assert "Record audio" in scout_controls
-    assert "Record video" in scout_controls
     assert "media-src 'self' blob: https:" in (ROOT / "map/frontend/index.html").read_text()
     assert "ScoutRecordsPanel" in workspace
     assert "currentUserId={session.user.id}" in workspace
     assert "listScoutRecords" in scout_records_hook
     assert "scoutMediaDownload" in scout_records_hook
     assert "scoutRouteContext" in scout_records_hook
-    assert "Your records" in scout_records
-    assert "ScoutRouteContext" in scout_route
-    assert "Editable transcript" in submission
 
 
 def test_account_card_delegates_lifecycle_to_direct_hook_owner() -> None:
@@ -157,7 +140,6 @@ def test_submission_form_delegates_lifecycle_to_direct_hook_owners() -> None:
     uploads_hook = (ROOT / "map/frontend/src/hooks/useFieldCaptureUploads.ts").read_text()
 
     assert 'from "../hooks/useFieldCaptureSubmission"' in submission
-    assert "useFieldCaptureSubmission(captureSessionId, trackedPosition)" in submission
     assert "useState" not in submission
     assert "useEffect" not in submission
     assert "FormEvent" not in submission
@@ -228,10 +210,6 @@ def test_public_scout_controls_delegate_request_and_map_lifecycle() -> None:
     presentation = (source_root / "scoutRecordPresentation.ts").read_text()
 
     assert 'from "../hooks/useScoutPublicRecords"' in controls
-    assert (
-        "useScoutPublicRecords({ mapReady, mapRef, styleRevision, visible, opacity })"
-        in controls
-    )
     for lifecycle_owner in (
         "useState",
         "useEffect",
@@ -256,7 +234,6 @@ def test_private_scout_panel_delegates_owner_lifecycle() -> None:
     private_records_hook = (source_root / "hooks/useScoutPrivateRecords.ts").read_text()
 
     assert 'from "../hooks/useScoutPrivateRecords"' in panel
-    assert "useScoutPrivateRecords(currentUserId, isAdmin)" in panel
     for lifecycle_owner in (
         "useState",
         "useEffect",

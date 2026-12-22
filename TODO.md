@@ -58,7 +58,10 @@ done.
         `ImageryControls`, `BoundaryControls`, `ActiveLayerStack`, and `MapOverlayCard`. The
         tests caught all 32 one-line breaks.
         [Part 4](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-4-the-map-controls)
-  - [ ] Test the field capture and Scout components.
+  - [x] Test the field capture and Scout components: the submission form, Scout mode, the
+        record browser, both record panels, the revision controls, the route context, and the
+        workspace section. The tests caught all 36 one-line breaks.
+        [Part 5](tmp/tasks/map/frontend-unit-tests-1221/README.md#component-tests)
   - [ ] Test the sensor, splat, timeline, and vegetation index components.
   - [ ] Test `MapApp` and `FieldCaptureWorkspace`.
 
