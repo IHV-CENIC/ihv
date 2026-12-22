@@ -76,6 +76,10 @@ spec:
           imagePullPolicy: IfNotPresent
           command: [wal-g, wal-receive]
           env:
+            # One Go thread per CPU of the node made bursts that hit the CPU limit at a
+            # 1 to 3 mCPU average. One thread fits the limit.
+            - name: GOMAXPROCS
+              value: "1"
             - name: PGHOST
               value: label-studio-postgres-rw.ihv-cenic.svc
             - name: PGPORT

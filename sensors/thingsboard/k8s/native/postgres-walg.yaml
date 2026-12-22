@@ -76,6 +76,10 @@ spec:
           imagePullPolicy: IfNotPresent
           command: [wal-g, wal-receive]
           env:
+            # One Go thread per CPU of the node made bursts that hit the CPU limit at a
+            # 1 to 3 mCPU average. One thread fits the limit.
+            - name: GOMAXPROCS
+              value: "1"
             - name: PGHOST
               value: thingsboard-native-postgres-rw.nrp-thingsboard.svc
             - name: PGPORT
@@ -137,11 +141,13 @@ spec:
               drop: [ALL]
           resources:
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: 120m
+              memory: 300Mi
+              ephemeral-storage: 512Mi
             limits:
               cpu: 120m
               memory: 300Mi
+              ephemeral-storage: 512Mi
           volumeMounts:
             - name: client
               mountPath: /etc/walg/client
@@ -295,11 +301,13 @@ spec:
                   drop: [ALL]
               resources:
                 requests:
-                  cpu: 500m
-                  memory: 1Gi
+                  cpu: 600m
+                  memory: 1200Mi
+                  ephemeral-storage: 512Mi
                 limits:
                   cpu: 600m
                   memory: 1200Mi
+                  ephemeral-storage: 512Mi
               volumeMounts:
                 - name: client
                   mountPath: /etc/walg/client
@@ -452,11 +460,13 @@ spec:
                   drop: [ALL]
               resources:
                 requests:
-                  cpu: 100m
-                  memory: 256Mi
+                  cpu: 120m
+                  memory: 300Mi
+                  ephemeral-storage: 512Mi
                 limits:
                   cpu: 120m
                   memory: 300Mi
+                  ephemeral-storage: 512Mi
               volumeMounts:
                 - name: client
                   mountPath: /etc/walg/client
