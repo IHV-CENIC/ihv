@@ -205,12 +205,20 @@ done.
         `splat/configs/scene.yaml` and the 3 scene configs. We chose on December 21 to ship
         both pins before a qualification run.
         [Pins](tmp/tasks/splat/overlay-receipt-images-1221/README.md#pins-of-december-21)
-  - [ ] Check the first scene run on the new pins. It is the first GPU training on `bcff448c`
-        and the first COLMAP run on `392a4c03`. Next: compare its mapping and training with run
-        v7 of December 13, and check the overlay and cache receipts in its log.
-  - [ ] Choose one rule for a relative overlay path. `depth_prior.install` reads it from the
-        working folder, and `sky_losses.install` reads it under the scene folder. Next: read it
-        under the scene folder in both, and test the depth rule.
+  - [x] Check the first scene run on the new pins. On December 21 run `20261221-p0724-v1` of
+        the P July 24 Mini cross-grid profile ran COLMAP on `392a4c03` and trained on
+        `bcff448c`. COLMAP 4.2.1 on CUDA made three models of 19, 93, and 15 images. The
+        trainer ran 30,000 steps and exported 2,635,936 Gaussians, with the GPU image cache in
+        `uint8`. We dropped the comparison with run v7, because v7 used the retired P
+        2025-10-02 scene. [Scene record](tmp/tasks/splat/p-july24-scene-1221/README.md)
+  - [WAIT] Check the overlay receipt in the log of a scene run with a depth or sky overlay. The
+    P July 24 profile has no overlay. Wait: the first approved scene run with a depth or sky
+    overlay.
+  - [x] Choose one rule for a relative overlay path. Both `depth_prior.install` and
+        `sky_losses.install` now read it under the scene folder, and an absolute path stays as
+        it is. The depth install test runs with both forms from another working folder. The
+        pinned image `bcff448c` keeps the old depth rule until the next runtime build, and no
+        profile turns on the depth prior.
   - [x] Find near copies that differ only in their names. The cross-name scan also compares the
         bodies with their names numbered.
         [Near copies](tmp/tasks/dev/code-analysis-1220/README.md#near-copies-with-other-names)

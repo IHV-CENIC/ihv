@@ -95,7 +95,8 @@ def install(scene: Path, config: Mapping[str, Any]) -> dict[str, Any]:
     from nerfstudio.models.splatfacto import SplatfactoModel  # type: ignore[import-not-found]
 
     policy = depth_policy(config)
-    priors = read_overlay(Path(policy["overlay"]), scene / "manifest.json", DEPTH_PRIOR)
+    # A relative overlay path is in the scene folder, as for the sky masks.
+    priors = read_overlay(scene / policy["overlay"], scene / "manifest.json", DEPTH_PRIOR)
     image_root = scene / policy["image_root"]
     load_images = FullImageDatamanager._load_images
     loss_dict = SplatfactoModel.get_loss_dict

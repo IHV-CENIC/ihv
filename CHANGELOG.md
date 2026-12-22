@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- The splat-trainer depth prior reads a relative overlay path under the scene folder, as the
+  sky loss does. It read it from the working folder, but the trainer does not run from the
+  scene folder. The depth install test now runs with an absolute path and with `input/depth`.
+  The next runtime build carries the change, and no profile turns on the depth prior now.
 - The Mac Studio service-state backup passed its first scheduled run with the read retry, at
   09:20 UTC on December 22. It read each source on the first try, and its West readback
   matched. The critical Mac watchdog alert and both ChirpStack archive dead-man CronJobs

@@ -159,9 +159,21 @@ def test_row_prior_resizes_to_the_cached_view_and_rejects_bad_depth(depth, tmp_p
         depth.row_prior(bad, (20, 36))
 
 
-def test_install_binds_training_rows_and_adds_the_depth_term(depth, tmp_path, monkeypatch):
-    """Wrap the cached-image loader and the Splatfacto loss, and leave eval rows alone."""
+@pytest.mark.parametrize("in_scene", [False, True])
+def test_install_binds_training_rows_and_adds_the_depth_term(
+    depth, tmp_path, monkeypatch, in_scene
+):
+    """Wrap the cached-image loader and the Splatfacto loss, and leave eval rows alone.
+
+    The overlay is an absolute path, or a path in the scene folder such as ``input/depth``,
+    as for the sky masks. The trainer does not run from the scene folder.
+    """
     scene, overlay, names = _scene(tmp_path)
+    setting = str(overlay)
+    if in_scene:
+        setting = "input/depth"
+        overlay.rename(scene / setting)
+    monkeypatch.chdir(tmp_path)
 
     class Manager:
         train_dataset = types.SimpleNamespace(
@@ -192,7 +204,7 @@ def test_install_binds_training_rows_and_adds_the_depth_term(depth, tmp_path, mo
         sys.modules, "nerfstudio.data.datamanagers.full_images_datamanager", datamanager
     )
     monkeypatch.setitem(sys.modules, "nerfstudio.models.splatfacto", splatfacto)
-    record = depth.install(scene, {"overlay": str(overlay), "image_root": "input/images"})
+    record = depth.install(scene, {"overlay": setting, "image_root": "input/images"})
     assert record["views"] == 2
 
     manager = Manager()
