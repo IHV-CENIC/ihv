@@ -1,0 +1,162 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "98"
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"labels":{"app":"map-frontend"},"name":"map-frontend","namespace":"ihv-cenic"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"map-frontend"}},"template":{"metadata":{"labels":{"app":"map-frontend"}},"spec":{"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["ucm-fiona01.ucmerced.edu","ry-gpu-08.sdsc.optiputer.net","prp-gpu-2.t2.ucsd.edu","k8s-chase-ci-07.calit2.optiputer.net","k8s-haosu-09.sdsc.optiputer.net","suncave-14","k8s-haosu-06.sdsc.optiputer.net","ry-gpu-06.sdsc.optiputer.net","service-01.nrp.mghpcc.org","nautilus-it-gpu05.fullerton.edu","nautilus-it-gpu06.fullerton.edu","bw6600-01.ts.fresnostate.edu","cph-blade12.humboldt.edu","cph-blade16.humboldt.edu","dtn-sp.testbeds.rnp.br","gpu-01.csusb.edu","hcc-chase-shor-c4705.unl.edu","hcc-chase-shor-c4709.unl.edu","hcc-nrp-sec-c1109.unl.edu","k8s-chase-ci-02.calit2.optiputer.net","k8s-chase-ci-05.calit2.optiputer.net","k8s-haosu-03.sdsc.optiputer.net","k8s-haosu-12.sdsc.optiputer.net","k8s-haosu-15.sdsc.optiputer.net","k8s-haosu-17.sdsc.optiputer.net","k8s-haosu-18.sdsc.optiputer.net","k8s-haosu-21.sdsc.optiputer.net","k8s-haosu-22.sdsc.optiputer.net","nautilus-ext-gpu01.fullerton.edu","nautilus02.hsrn.nyu.edu","nrp-01.laccd.edu","patternlab.calit2.optiputer.net","ry-gpu-15.sdsc.optiputer.net","ry-gpu-16.sdsc.optiputer.net","tusk-ps.sox.net","ucsd-nrp.cern.ch"]}]}]}}},"containers":[{"env":[{"name":"NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE","value":"1"}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:c9633e22aac03258e9dad20ed0cd67be2b678262a89f414d23dbd454836de616","imagePullPolicy":"IfNotPresent","livenessProbe":{"httpGet":{"path":"/healthz","port":"http"},"initialDelaySeconds":10,"periodSeconds":20,"timeoutSeconds":5},"name":"nginx","ports":[{"containerPort":8080,"name":"http"}],"readinessProbe":{"httpGet":{"path":"/healthz","port":"http"},"initialDelaySeconds":3,"periodSeconds":10,"timeoutSeconds":5},"resources":{"limits":{"cpu":"250m","memory":"256Mi"},"requests":{"cpu":"250m","memory":"256Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"runAsGroup":101,"runAsNonRoot":true,"runAsUser":101}}],"imagePullSecrets":[{"name":"gitlab-registry-push"}]}}}}
+    nrp.ai/username: http://cilogon.org/serverE/users/415358
+  creationTimestamp: "2026-07-13T17:43:11Z"
+  generation: 98
+  labels:
+    app: map-frontend
+  name: map-frontend
+  namespace: ihv-cenic
+  resourceVersion: "16077794758"
+  uid: 9e0a0a20-4503-4d44-bde6-7dfee7dcc556
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: map-frontend
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-07-16T00:33:16-07:00"
+      labels:
+        app: map-frontend
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - ucm-fiona01.ucmerced.edu
+                      - ry-gpu-08.sdsc.optiputer.net
+                      - prp-gpu-2.t2.ucsd.edu
+                      - k8s-chase-ci-07.calit2.optiputer.net
+                      - k8s-haosu-09.sdsc.optiputer.net
+                      - suncave-14
+                      - k8s-haosu-06.sdsc.optiputer.net
+                      - ry-gpu-06.sdsc.optiputer.net
+                      - service-01.nrp.mghpcc.org
+                      - nautilus-it-gpu05.fullerton.edu
+                      - nautilus-it-gpu06.fullerton.edu
+                      - bw6600-01.ts.fresnostate.edu
+                      - cph-blade12.humboldt.edu
+                      - cph-blade16.humboldt.edu
+                      - dtn-sp.testbeds.rnp.br
+                      - gpu-01.csusb.edu
+                      - hcc-chase-shor-c4705.unl.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - hcc-nrp-sec-c1109.unl.edu
+                      - k8s-chase-ci-02.calit2.optiputer.net
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - k8s-haosu-03.sdsc.optiputer.net
+                      - k8s-haosu-12.sdsc.optiputer.net
+                      - k8s-haosu-15.sdsc.optiputer.net
+                      - k8s-haosu-17.sdsc.optiputer.net
+                      - k8s-haosu-18.sdsc.optiputer.net
+                      - k8s-haosu-21.sdsc.optiputer.net
+                      - k8s-haosu-22.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - nrp-01.laccd.edu
+                      - patternlab.calit2.optiputer.net
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - tusk-ps.sox.net
+                      - ucsd-nrp.cern.ch
+      containers:
+        - env:
+            - name: NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE
+              value: "1"
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-frontend@sha256:c9633e22aac03258e9dad20ed0cd67be2b678262a89f414d23dbd454836de616
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            successThreshold: 1
+            timeoutSeconds: 5
+          name: nginx
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: 250m
+              memory: 256Mi
+            requests:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsGroup: 101
+            runAsNonRoot: true
+            runAsUser: 101
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      imagePullSecrets:
+        - name: gitlab-registry-push
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+status:
+  availableReplicas: 1
+  conditions:
+    - lastTransitionTime: "2026-12-11T01:46:25Z"
+      lastUpdateTime: "2026-12-11T01:46:25Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
+    - lastTransitionTime: "2026-07-19T04:53:32Z"
+      lastUpdateTime: "2026-12-22T18:22:42Z"
+      message: ReplicaSet "map-frontend-5f644b668" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+  observedGeneration: 98
+  readyReplicas: 1
+  replicas: 1
+  terminatingReplicas: 0
+  updatedReplicas: 1

@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- The map frontend now runs nginx 1.30.9 from the build of the new base, with the frontend
+  changes b65b22e2e and 0f5cd1928, which we approved. The page and its assets returned 200
+  after the rollout. [Rollout](tmp/tasks/k8s/nginx-patch-1222/README.md#map-frontend-rollout)
+
 - The public Splat review viewer now runs nginx 1.30.9. The new image serves the same 18 files
   as the old one, byte for byte. Its Dockerfile is now `splat/review/Dockerfile.review` with
   the source list `review-sources.list`, so the support image builder can build it without a

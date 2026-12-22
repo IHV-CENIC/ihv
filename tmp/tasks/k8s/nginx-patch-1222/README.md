@@ -96,6 +96,15 @@ ran from 20:43:32 to 20:43:47 UTC. Then `/splats/`, `review-catalog.js`, and `th
 returned 200 on the Map hostname ([apply](splat-review/apply.log)). `splat-review/before.yaml`
 holds the earlier Deployment for a rollback.
 
-The map frontend build of the new base is
-`ihv-map-frontend@sha256:b8f91c7a1ca91e426e26ec0af84098471328f9c958928225d5d928ce3f6a5571`,
-from pipeline 99522. It waits for our approval, because it also ships b65b22e2e and 0f5cd1928.
+## Map frontend rollout
+
+Pipeline 99522 built
+`ihv-map-frontend@sha256:b8f91c7a1ca91e426e26ec0af84098471328f9c958928225d5d928ce3f6a5571` on
+the new base. It runs nginx 1.30.9 as user 101. The build also ships b65b22e2e and 0f5cd1928,
+which changed the frontend after the December 17 build, and we approved the rollout with them.
+
+`image_pins update` moved the pin in `map/k8s/map-frontend.yaml`, and the server-side diff
+showed only the image line ([diff](map-frontend/diff.txt)). The rollout ran from 21:01:09 to
+21:01:34 UTC. The page, its script and style assets, `/splats/`, `/api/`, and `/stac/` returned
+200 on the Map hostname ([apply](map-frontend/apply.log)). `map-frontend/before.yaml` holds the
+earlier Deployment for a rollback.

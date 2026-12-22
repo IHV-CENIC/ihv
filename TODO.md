@@ -72,14 +72,15 @@ done.
       1.28.0. Both run `nginx:1.30.9-alpine` from 20:19 UTC on December 22, and the repo holds
       that pin. [Record](tmp/tasks/k8s/nginx-patch-1222/README.md)
 
-- [/] Move the map frontend, the Splat review viewer, and the local compose frontend to
-  `ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine3.24`. They run nginx 1.30.4 with 22 open
-  CVEs, and Docker Hub stopped `nginxinc/nginx-unprivileged` at 1.30.6. The Dockerfiles and the
-  compose file use the new base from December 22.
-  [Record](tmp/tasks/k8s/nginx-patch-1222/README.md#other-nginx-images)
-  - [WAIT] Roll out the map frontend build of the new base. Wait: our approval, because the
-    build also ships b65b22e2e and 0f5cd1928, which changed the frontend after the December 17
-    build.
+- [x] Move the map frontend, the Splat review viewer, and the local compose frontend to
+      `ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine3.24`. They run nginx 1.30.4 with 22 open
+      CVEs, and Docker Hub stopped `nginxinc/nginx-unprivileged` at 1.30.6. The Dockerfiles and
+      the compose file use the new base from December 22.
+      [Record](tmp/tasks/k8s/nginx-patch-1222/README.md#other-nginx-images)
+  - [x] Roll out the map frontend build of the new base. We approved it on December 22 with
+        b65b22e2e and 0f5cd1928, which changed the frontend after the December 17 build. The
+        frontend runs nginx 1.30.9 from 21:01 UTC.
+        [Rollout](tmp/tasks/k8s/nginx-patch-1222/README.md#map-frontend-rollout)
   - [x] Rebuild the Splat review image on the new base. `splat/review/Dockerfile.review` now
         reads `review-sources.list`, and `deployment.yaml` names the image by digest. The
         viewer runs nginx 1.30.9 from 20:43 UTC on December 22 and serves the same 18 files.
