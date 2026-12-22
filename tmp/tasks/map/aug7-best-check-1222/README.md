@@ -102,8 +102,12 @@ COG, then adds the boundary coverage to the derived record and its STAC item:
 cd tmp/tasks/map/aug7-best-check-1222
 { echo 'PLAN_JSON = r"""'; cat production-plan.json; echo '"""'; } > "$SCRATCH/plan_prefix.py"
 cat "$SCRATCH/plan_prefix.py" register_new.py | kubectl -n ihv-cenic exec -i \
-  map-dagster-webserver-8867cf8bd-zdghr -c webserver -- sh -c 'cd /workspace && python3 - write'
+  deploy/map-dagster-webserver -c webserver -- sh -c 'cd /workspace && python3 - write'
 ```
+
+The dry run ran in the webserver Pod `map-dagster-webserver-8867cf8bd-zdghr`. Dagster moves to
+a newer image on December 22, so we run the same command with `dry` in place of `write` first,
+and write only if its result matches.
 
 ## Pods
 
