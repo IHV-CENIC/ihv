@@ -1,4 +1,4 @@
-# WAL-G archive of CVAT PostgreSQL West: a receiver, a daily base backup, and a check.
+# WAL-G archive of CVAT PostgreSQL West: a receiver, a weekly base backup, and a check.
 # The receiver streams WAL from the physical slot ihv_walg_archive to East S3. It made the slot
 # itself. The slot keeps WAL on the primary while the receiver is down, up to
 # max_slot_wal_keep_size (1 GB). archive_timeout (30 min) ends a quiet segment, so the archive
@@ -176,7 +176,7 @@ metadata:
     app.kubernetes.io/part-of: ihv-data-protection
 spec:
   # One base backup each day at 10:17 UTC. The database holds about 40 MB.
-  schedule: "17 10 * * *"
+  schedule: "17 9 * * 0"
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 180
   successfulJobsHistoryLimit: 2
@@ -443,7 +443,7 @@ spec:
                       name: s3-credentials
                       key: AWS_SECRET_ACCESS_KEY
                 - name: WALG_CHECK_MAX_BACKUP_AGE_HOURS
-                  value: "26"
+                  value: "170"
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true

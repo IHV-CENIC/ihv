@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- The CVAT WAL-G base backup runs weekly, on Sunday at 09:17 UTC, by our retention policy of
+  December 22: a weekly base backup, at least 30 days of backups and WAL, and a monthly restore
+  check before older backups go.
+  [Retention](tmp/tasks/dev/walg-archiver-1222/README.md#retention)
 - The restart CronJobs of `proxy`, `hub`, `ihv-purpleair-sync`, `map-dagster-webserver`, and
   `map-dagster-daemon` set each node list of their workload to the published registry in the
   same patch as the restart. They mount ConfigMap `ihv-node-exclusions`, and

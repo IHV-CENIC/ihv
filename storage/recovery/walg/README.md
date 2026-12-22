@@ -15,7 +15,7 @@ archived databases are in these manifests. The backup times are UTC.
 
 | Database             | Manifest                                                                                                                      | Backup        |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| CVAT PostgreSQL West | [`vision/cvat/k8s/cvat-postgres-walg.yaml`](../../../vision/cvat/k8s/cvat-postgres-walg.yaml)                                 | Daily, 10:17  |
+| CVAT PostgreSQL West | [`vision/cvat/k8s/cvat-postgres-walg.yaml`](../../../vision/cvat/k8s/cvat-postgres-walg.yaml)                                 | Sunday, 09:17 |
 | TimescaleDB West     | [`sensors/influxdb/runtime/timescaledb-walg.yaml`](../../../sensors/influxdb/runtime/timescaledb-walg.yaml)                   | Sunday, 10:17 |
 | ThingsBoard native   | [`sensors/thingsboard/k8s/native/postgres-walg.yaml`](../../../sensors/thingsboard/k8s/native/postgres-walg.yaml)             | Sunday, 11:17 |
 | Map PostGIS West     | [`map/k8s/postgis-west-walg.yaml`](../../../map/k8s/postgis-west-walg.yaml)                                                   | Sunday, 12:17 |

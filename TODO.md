@@ -446,8 +446,10 @@ done.
           [Production](tmp/tasks/dev/walg-archiver-1222/README.md#production)
     - [ ] Keep each WAL-G archive by our December 22 policy: a weekly base backup, at least 30
           days of base backups and WAL, and a monthly check that restores the backups before it
-          deletes older ones. Move the CVAT backup from daily to weekly. The purge also covers
-          the 0.31 GB that the evicted first TimescaleDB backup left.
+          deletes older ones. The purge also covers the 0.31 GB that the evicted first
+          TimescaleDB backup left. The CVAT backup runs weekly since December 22 at 04:59 UTC,
+          on Sunday at 09:17 UTC.
+          [Retention](tmp/tasks/dev/walg-archiver-1222/README.md#retention)
     - [ ] Run a TimescaleDB restore drill: copy `wal-g` into the Spilo image and restore the
           newest backup in a scratch Pod. Compare row counts with the live database.
     - [WAIT] Move the four CloudNativePG archives to the WAL-G archiver before the operator

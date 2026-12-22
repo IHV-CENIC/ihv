@@ -148,7 +148,7 @@ spec:
             or
             ihv:cronjob_present:group{namespace="nrp-thingsboard", cronjob="ihv-prometheus-alert-digest"} * 36000
             or
-            ihv:cronjob_present:group{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|cvat-backend-backup-west|cvat-backend-backup-central|cvat-backend-backup-east|cvat-coordinated-backup-east|influxdb-backup|influxdb-backup-central|influxdb-backup-south-east|thingsboard-mirror-refresh|thingsboard-native-postgres-backup|cvat-postgres-walg-backup|jhub-proxy-restart|map-dagster-artifacts-east|ihv-data-mirror-east|ihv-data-mirror-pacific|regional-s3-artifacts-central|regional-s3-artifacts-east|qdrant-snapshot-east)"} * 108000
+            ihv:cronjob_present:group{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(direct-odm-state-backup-s3|direct-odm-state-backup-pacific|direct-odm-state-backup-east|cvat-backend-backup-west|cvat-backend-backup-central|cvat-backend-backup-east|cvat-coordinated-backup-east|influxdb-backup|influxdb-backup-central|influxdb-backup-south-east|thingsboard-mirror-refresh|thingsboard-native-postgres-backup|jhub-proxy-restart|map-dagster-artifacts-east|ihv-data-mirror-east|ihv-data-mirror-pacific|regional-s3-artifacts-central|regional-s3-artifacts-east|qdrant-snapshot-east)"} * 108000
             or
             ihv:cronjob_present:group{namespace="ihv-cenic", cronjob=~"(ihv-reference-ingest-coordinator|ihv-sort-unsorted-nightly)"} * 144000
             or
@@ -156,7 +156,7 @@ spec:
             or
             ihv:cronjob_present:group{namespace="ihv-cenic", cronjob=~"(cephfs-webdav-restart|dagster-webdav-restart|ihv-mcp-restart|ihv-purpleair-sync-restart|jhub-hub-restart|map-dagster-restart|map-stac-api-restart|qdrant-restart)"} * 216000
             or
-            ihv:cronjob_present:group{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(influxdb-restore-drill|thingsboard-timescaledb-walg-backup|thingsboard-native-postgres-walg-backup|map-postgis-west-walg-backup|ihv-alert-audit-postgres-walg-backup|label-studio-postgres-walg-backup|influxdb-restore-drill-central|ihv-cluster-node-review)"} * 691200
+            ihv:cronjob_present:group{namespace=~"(ihv-cenic|nrp-thingsboard)", cronjob=~"(influxdb-restore-drill|cvat-postgres-walg-backup|thingsboard-timescaledb-walg-backup|thingsboard-native-postgres-walg-backup|map-postgis-west-walg-backup|ihv-alert-audit-postgres-walg-backup|label-studio-postgres-walg-backup|influxdb-restore-drill-central|ihv-cluster-node-review)"} * 691200
         - alert: IHVCronJobLastSuccessStale
           expr: >-
             (

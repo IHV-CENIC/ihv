@@ -1,0 +1,18 @@
+04:59:26 server dry run
+deployment.apps/cvat-postgres-walg-receiver unchanged (server dry run)
+cronjob.batch/cvat-postgres-walg-backup configured (server dry run)
+cronjob.batch/cvat-postgres-walg-check configured (server dry run)
+prometheusrule.monitoring.coreos.com/ihv-cronjob-reliability configured (server dry run)
+04:59:29 diff
+-  schedule: 17 10 * * *
++  schedule: 17 9 * * 0
+-              value: "26"
++              value: "170"
+04:59:31 apply
+deployment.apps/cvat-postgres-walg-receiver unchanged
+cronjob.batch/cvat-postgres-walg-backup configured
+cronjob.batch/cvat-postgres-walg-check configured
+prometheusrule.monitoring.coreos.com/ihv-cronjob-reliability configured
+04:59:33 live
+17 9 * * 0
+170

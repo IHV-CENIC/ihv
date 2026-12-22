@@ -195,3 +195,12 @@ source no longer keeps the WAL that it needs, it catches up only from the barman
 Phase 2 removes `barmanObjectStore`. For alert audit and Label Studio, no running copy needs
 the barman archive. For ThingsBoard native and Map PostGIS West, the copies lose their catch-up
 path, so phase 2 waits for our choice.
+
+## Retention
+
+We chose the policy on December 22: a weekly base backup, at least 30 days of base backups and
+WAL, and a monthly check that restores the backups before it deletes older ones. At 04:59:31
+the CVAT backup moved from daily at 10:17 to Sunday at 09:17, and its check allows a backup age
+of 170 hours. The CronJob alert gives it the 8-day window of the other weekly backups. A server
+dry run changed only the two CronJobs and the alert rule
+([apply](retention/cvat-weekly-apply.log)).
