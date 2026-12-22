@@ -672,16 +672,19 @@ done.
     bands and dense-cloud gaps under the bent rows.
     [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
 
-- [WAIT] Regenerate the published ODM sets whose camera poses disagree with the DJI tags. On
-  December 21 we read the poses of all 152 published sets with a reconstruction. In 15 sets, 5%
-  or more of the cameras are more than 20° off the tags in heading or tilt. Twelve of them are
-  oblique, mostly December 2025 multispectral flights at −60°. Three more sets drift in
-  heading. The August 7 OPK fault did not cause this, because the catalog came from incremental
-  SfM. Next: trial the August 7 recipe (`ihv-odm`, triangulation from gimbal-tag start poses,
-  2° heading prior) on Cd 2025-12-17 `_012` and H2 2025-08-29 `_006`. Gate: no camera more than
-  20° off, 95% of headings within 3° of the set median, then straight rows. Wait: our approval
-  of the trials and of the production runs.
-  [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md)
+- [/] Regenerate the published nadir ODM sets whose camera poses disagree with the DJI tags. We
+  do not make orthophotos from oblique captures, so the 14 oblique sets of the December 21
+  survey stay as published. Five nadir sets remain: H2 2025-08-29 `_006` and `_005`, Ca-Cc
+  2026-08-07 `_001`, and the joint Big 2026-07-27 and Cd 2025-12-13 repair products. The recipe
+  (`ihv-odm`, triangulation from gimbal-tag start poses, 2° heading prior) holds the cameras to
+  the tags, so a set whose tags drift also needs a heading offset at the dataset stage. H2
+  `_006` with −27.15° gives rows at −0.8° against −0.9° on the control. H2 `_005` flew the same
+  plot with RTK, and its positions hold the block: two offset passes leave its rows 3° to 5°
+  off. Next: finish the Ca-Cc `_001` trial, and test drifting sets on the RMS about a time line
+  instead of the 3° spread. Wait: our choice of the production offset mechanism, our choice for
+  `_005` and the two joint products, and per-set replace approval after an archive copy.
+  [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
+  [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the

@@ -139,6 +139,7 @@ def test_scene_train_stage_passes_its_gpu_memory_need(tmp_path, stage, need, exp
         ("scenes/h4-20260107.yaml", "12000"),
         ("scenes/h4-20260107-multisource.yaml", "12000"),
         ("scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml", "12000"),
+        ("scenes/p-2026-07-24-mini-cross-grid.yaml", "12000"),
         ("scenes/example-scene.yaml", "12000"),
     ],
 )

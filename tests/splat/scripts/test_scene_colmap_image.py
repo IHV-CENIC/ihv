@@ -16,6 +16,7 @@ PROFILES = [
     "scenes/h4-20260107.yaml",
     "scenes/h4-20260107-multisource.yaml",
     "scenes/p-2025-10-02-m3m-dji-202510021649-002.yaml",
+    "scenes/p-2026-07-24-mini-cross-grid.yaml",
 ]
 
 

@@ -1,0 +1,37 @@
+# P block July 24, 2026 mini cross-grid scene (DJI Mini 4 Pro video, gimbal -35 degrees).
+# The three MP4 files of the reviewed flight P-20260724-mini-cross-grid are one continuous
+# flight. Job splat-p0724-frames-1221 extracted JPG frames at 0.5 fps into S3_PREFIX_IN once,
+# with the repo extractor of the pinned COLMAP runner; frames.sha256 there lists them.
+# Use an explicit RUN_ID when submitting so the COLMAP-only and training jobs share one prefix.
+
+env:
+  K8S_NAMESPACE: ihv-cenic
+  PVC_NAME: splat-work
+  IMAGE_PULL_SECRET_NAME: gitlab-registry-push
+
+  COLMAP_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/colmap-runner-caspar@sha256:392a4c030fbc418bbc3c849c3d19db751b2e1bad82f31fb56d2c372ab8f075d9
+  TRAIN_IMAGE: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/splat-trainer@sha256:bcff448cb15f13f39bd453cda2cee3c7db5952b38976304d8992caff9968402b
+
+  SCENE_ID: P-2026-07-24-mini-cross-grid
+  RUN_ID: ""
+
+  S3_BUCKET: ihv-cenic
+  S3_PREFIX_IN: _splat/BLOCKS/P/2026-07-24/mini/cross-grid/frames-0p5fps-v1/
+  S3_PREFIX_IN_SOURCES: ""
+  S3_PREFIX_OUT: _splat/BLOCKS/P/2026-07-24/mini/cross-grid/${RUN_ID}/
+  S3_SYNC_INCLUDE: "*.jpg"
+  S3_SYNC_EXCLUDE: ""
+  S3_SECRET_NAME: s3-credentials
+
+  # The flight crosses its own path in both grid directions, so sequential matching would miss
+  # the crossings. Exhaustive matching compares every frame pair, as run v7 did.
+  COLMAP_PRESET: unordered
+  COLMAP_MATCHING: exhaustive
+  COLMAP_GPU_COUNT: 1
+  TRAIN_GPU_COUNT: 1
+  # Run 20261213-native-v7 peaked at 8,941 MiB on a 16 GB Tesla V100 with 202 images.
+  TRAIN_GPU_MEMORY_MIB: 12000
+
+  EXPORT_ARTIFACTS: 1
+  EXPORT_GAUSSIAN_SPLAT: 1
+  NS_TRAIN_ARGS: "--vis tensorboard --pipeline.model.stop-split-at 5000"

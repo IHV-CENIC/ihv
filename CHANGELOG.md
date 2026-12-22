@@ -2,6 +2,18 @@
 
 ## 2026-12-22
 
+- The P July 24 DJI Mini cross-grid scene ran end to end on the December 20 Splat pins (run
+  `20261221-p0724-v1`, profile `p-2026-07-24-mini-cross-grid`). COLMAP 4.2.1 on CUDA made three
+  models (19, 93, and 15 images). The trainer ran 30,000 steps with a checkpoint every 5,000
+  and exported 2,635,936 Gaussians. At 0.5 fps the frames of this oblique flight sit too far
+  apart to match, so the splat covers two clips. A content rerun needs 2 fps.
+  [Scene record](tmp/tasks/splat/p-july24-scene-1221/README.md)
+- We limited the catalog pose regeneration to the five nadir sets, because we do not make
+  orthophotos from oblique captures. A heading offset at the ODM dataset stage corrects DJI
+  tags that drift: H2 2025-08-29 `_006` at −27.15° gives rows at −0.8°, against −0.9° on an
+  RTK-fixed control. H2 `_005` flew the same plot with RTK. Its maps have continuous rows at
+  the true spacing, but its positions hold the block, and two offset passes leave the rows 3°
+  to 5° off. [Trials](tmp/tasks/map/catalog-pose-trial-1221/README.md#nadir-scope)
 - The CVAT WAL-G base backup runs weekly, on Sunday at 09:17 UTC, by our retention policy of
   December 22: a weekly base backup, at least 30 days of backups and WAL, and a monthly restore
   check before older backups go.
