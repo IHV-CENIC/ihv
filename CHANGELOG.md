@@ -46,6 +46,14 @@
   new Pod, so a registry change would need no consumer restart. A probe Pod took the added term
   and scheduled in West. The design waits for our approval.
   [Design and probe](tmp/tasks/k8s/node-exclusion-live-ref-1221/README.md)
+- The 512 px sub-tile test of the Label Studio pilot ran after the nightly sync. On seven of
+  the eight leafy tiles the sub-tiles kept 4.1 to 14 times as many `leaf` text polygons as the
+  1,024 px tiles, with 990 instead of 95 at a score of 0.3 or more and half the median area. On
+  the May 29 canopy they outline most leaves that the 1,024 px answer missed, and on July 15
+  they still outline groups of leaves. Node `k8s-chase-ci-07.calit2.optiputer.net` lost GPU 0
+  with Xid 79 during the run, and 6 of 80 prompts failed. The watch script also called
+  `check_cvat.sh` at its old path, and the check passed from `vision/cvat/scripts/`.
+  [Result](tmp/tasks/yolo/label-studio-pilot-1220/README.md#512-px-sub-tile-result)
 
 ## 2026-12-21
 
