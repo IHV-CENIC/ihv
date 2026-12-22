@@ -561,40 +561,43 @@ done.
     [Plan and results](../tmp/tasks/map/july3-surface-1220/README.md),
     [run 2 over the void](../tmp/tasks/map/july3-surface-1220/README.md#run-2-of-the-full-trial-over-the-void-december-22)
 
-- [WAIT] Resolve the August 7 B-North pre-mesh geometry hold before another full trial.
-  Preserve the failed processor and checkpoint. Qualify an isolated full-source repair. Keep
-  the extent guard, source-position hold, and public quality checks.
-  [Native geometry evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
-  On December 5 a rerun of the sparse step on the checkpoint split it into 13 components
-  (largest 103 of 291 shots), and no traced point became extreme. 36 of the 72 tracks entered
-  at ground level with ray angles near 15°. So the extreme points come from the original shot
-  poses, and a point filter cannot repair them.
-  [Bundle trace](../tmp/tasks/map/aug7-bundle-trace-1205/README.md) We approved an isolated
-  full-source repair trial (32 CPU, 320 GiB, up to 48 hours) on December 20.
-  [Decisions](../tmp/tasks/dev/decisions-1220/README.md) Two sparse sweeps on the checkpoint
-  chose triangulation with a 5° minimum ray angle: one component, all 306 shots, and no extreme
-  point. The trial Job `trial-aug7-bnorth-full-1220` ran on December 20, but 154 of 307 cameras
-  looked up and only 12.33% of B North has valid pixels. ODM 3.6.2 adds the DJI return-leg
-  gimbal roll of 180° to a heading that already holds the turn. With corrected priors a sweep
-  put all 306 cameras above the ground. Trial v2 `trial-aug7-bnorth-full-1220-v2` patched
-  `photo.py`, and all 306 cameras looked down. But the default triangulation threshold of 0.006
-  kept only 3,589 points, so its orthophoto covers less than a tenth of B North. In a threshold
-  sweep, 0.06 with a 3° minimum ray angle is the first setting where the median shot has more
-  than 1,000 reconstructed observations, with 2 extreme points of 147,947. Trial v3
-  `trial-aug7-bnorth-full-1220-v3` with that setting ended at 05:12 UTC on December 21. It
-  keeps all 306 shots in one model with 144,134 points, 4 of them extreme, and every camera
-  looks down. Its orthophoto covers all of B North, and 99.59% of the block is valid, so it
-  passes the 99% gate. The 117 invalid m² lie in 4 edge regions on the west outline. The ODM
-  report preview shows two blurred patches, bent rows near some seams, and streaks along the
-  south edge, which the pixel gate does not measure.
-  [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-b-north-passes-the-pixel-gate-visual-defects-remain)
-  On December 21 a review page put the three orthophotos next to the published July 3 maps,
-  whose rows run straight north–south. The v3 bundle adjustment had turned the cameras a median
-  of 20.8° from the DJI tag heading, so the rows bend at each seam.
-  [Review page](../tmp/tasks/map/aug7-ortho-review-1221/README.md),
-  [heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md) Wait: the heading-prior
-  trial below, then our visual review and our choice between a written exception and a new
-  capture.
+- [ ] Resolve the August 7 B-North pre-mesh geometry hold before another full trial. Preserve
+      the failed processor and checkpoint. Qualify an isolated full-source repair. Keep the
+      extent guard, source-position hold, and public quality checks.
+      [Native geometry evidence](https://gitlab.nrp-nautilus.io/ihv-cenic1/ihv/-/blob/8e4bf64ba8c34826a6d2be36b410edb051ddc3cf/tmp/tasks/map/ODM_NATIVE_QUALIFICATION_2026-10-14.md)
+      On December 5 a rerun of the sparse step on the checkpoint split it into 13 components
+      (largest 103 of 291 shots), and no traced point became extreme. 36 of the 72 tracks
+      entered at ground level with ray angles near 15°. So the extreme points come from the
+      original shot poses, and a point filter cannot repair them.
+      [Bundle trace](../tmp/tasks/map/aug7-bundle-trace-1205/README.md) We approved an isolated
+      full-source repair trial (32 CPU, 320 GiB, up to 48 hours) on December 20.
+      [Decisions](../tmp/tasks/dev/decisions-1220/README.md) Two sparse sweeps on the
+      checkpoint chose triangulation with a 5° minimum ray angle: one component, all 306 shots,
+      and no extreme point. The trial Job `trial-aug7-bnorth-full-1220` ran on December 20, but
+      154 of 307 cameras looked up and only 12.33% of B North has valid pixels. ODM 3.6.2 adds
+      the DJI return-leg gimbal roll of 180° to a heading that already holds the turn. With
+      corrected priors a sweep put all 306 cameras above the ground. Trial v2
+      `trial-aug7-bnorth-full-1220-v2` patched `photo.py`, and all 306 cameras looked down. But
+      the default triangulation threshold of 0.006 kept only 3,589 points, so its orthophoto
+      covers less than a tenth of B North. In a threshold sweep, 0.06 with a 3° minimum ray
+      angle is the first setting where the median shot has more than 1,000 reconstructed
+      observations, with 2 extreme points of 147,947. Trial v3 `trial-aug7-bnorth-full-1220-v3`
+      with that setting ended at 05:12 UTC on December 21. It keeps all 306 shots in one model
+      with 144,134 points, 4 of them extreme, and every camera looks down. Its orthophoto
+      covers all of B North, and 99.59% of the block is valid, so it passes the 99% gate. The
+      117 invalid m² lie in 4 edge regions on the west outline. The ODM report preview shows
+      two blurred patches, bent rows near some seams, and streaks along the south edge, which
+      the pixel gate does not measure.
+      [Trial record](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#result-b-north-passes-the-pixel-gate-visual-defects-remain)
+      On December 21 a review page put the three orthophotos next to the published July 3 maps,
+      whose rows run straight north–south. The v3 bundle adjustment had turned the cameras a
+      median of 20.8° from the DJI tag heading, so the rows bend at each seam.
+      [Review page](../tmp/tasks/map/aug7-ortho-review-1221/README.md),
+      [heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md) On December 22 our
+      review of the `prior` layer chose the frame fix with the 2° rotation prior, and we
+      rejected v3: its orthophoto is warped and unusable. Next: the v3 gates on the `prior`
+      orthophoto (subtask below), then our choice between a written exception and a new
+      capture.
   - [x] Compare the v3 orthophoto bands with native source images, and locate the blurred
         patches, bent rows, and south-edge streaks on the surface model. On December 21 the
         bands proved correct in the 206 well-matched shots, and ODM aligned them with one fixed
@@ -643,35 +646,41 @@ done.
         matched, only 81.2% would pass, so no surface setting can pass this gate with this
         capture.
         [Mesh size trial result](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#mesh-size-trial-result-shot-support-limits-the-match)
-  - [WAIT] Rerun the v3 bundle adjustment with a heading prior from the DJI gimbal tags, then
-    rerun ODM from the dense step in an isolated trial. The v3 start headings were 32.8° off,
-    because ODM `compute_opk` builds north in ECEF, and bundle adjustment corrected only some
-    shots. ODM 3.6.2 OpenSfM also adds no rotation prior, and its pan and roll priors give 0
-    for a nadir shot. Our layer image `ihv-odm` takes the heading from the gimbal yaw, fixes
-    the OPK frame, and adds a rotation prior through a fixed anchor
-    ([image notes](../ingestion/odm/image/README.md)). On December 21 both sparse trials on
-    copies of v3 passed the heading gate: corrected start poses alone put 99.4% of shots within
-    3° of the tags (median −1.2°), and with `ihv_rotation_prior_sd_degrees: 2` 100% (median
-    −0.4°). In the flat-plane check both give north–south rows that continue across seams. The
-    `prior` dense trial (ODM from openmvs) gives straight north–south rows across the whole
-    orthophoto. Gate: straight rows in the orthophoto. Wait: our review of the `prior` layer on
-    the review page, and a 32 CPU node for the `start` dense trial after the Big joint trial
-    frees the one full ODM trial slot.
-    [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
-    [layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md)
-  - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
-    0.06) into the production direct ODM path for triangulation runs, with tests.
-    `gen_trial.py` patches ODM 3.6.2 `photo.py` and the OpenSfM config only inside trial Jobs,
-    and production chooses options only by asset class. The `ihv-odm` layer image now holds the
-    roll fix and takes OpenSfM lines from `IHV_OPENSFM_CONFIG`. On December 21 we found the
-    flipped priors in 93 of 100 ODM metadata caches, every M3M set we processed. But
-    incremental SfM, the only production algorithm, picks the same candidate pairs with
-    corrected priors in all 79 distinct sets, so no other set needs the port or a rerun.
-    [Reach check](../tmp/tasks/map/dji-roll-reach-1221/README.md) Triangulation also needs the
-    heading prior of the subtask above. Wait: the heading-prior trial, our visual review, and
-    our choice of the next step, which settle the settings. The band comparison found correct
-    bands and dense-cloud gaps under the bent rows.
-    [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
+  - [x] Rerun the v3 bundle adjustment with a heading prior from the DJI gimbal tags, then
+        rerun ODM from the dense step in an isolated trial. Done December 22. The v3 start
+        headings were 32.8° off, because ODM `compute_opk` builds north in ECEF, and bundle
+        adjustment corrected only some shots. ODM 3.6.2 OpenSfM also adds no rotation prior,
+        and its pan and roll priors give 0 for a nadir shot. Our layer image `ihv-odm` takes
+        the heading from the gimbal yaw, fixes the OPK frame, and adds a rotation prior through
+        a fixed anchor ([image notes](../ingestion/odm/image/README.md)). On December 21 both
+        sparse trials on copies of v3 passed the heading gate: corrected start poses alone put
+        99.4% of shots within 3° of the tags (median −1.2°), and with
+        `ihv_rotation_prior_sd_degrees: 2` 100% (median −0.4°). In the flat-plane check both
+        give north–south rows that continue across seams. The `prior` dense trial (ODM from
+        openmvs) gives straight north–south rows across the whole orthophoto. Gate: straight
+        rows in the orthophoto. On December 22 our review of the `prior` layer passed the gate
+        and chose the frame fix with the 2° prior. The `start` dense trial also ran, from 00:08
+        to 01:07 UTC on December 22, and ODM exited 0. We did not review it, because the choice
+        no longer depends on it.
+        [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
+        [layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md#dense-trials)
+  - [ ] Put the DJI roll fix, the OPK frame fix with the 2° rotation prior, and the
+        triangulation setting (3° minimum ray angle, threshold 0.06) into the production direct
+        ODM path for triangulation runs, with tests. `gen_trial.py` patches ODM 3.6.2
+        `photo.py` and the OpenSfM config only inside trial Jobs, and production chooses
+        options only by asset class. The `ihv-odm` layer image now holds the roll fix and takes
+        OpenSfM lines from `IHV_OPENSFM_CONFIG`. On December 21 we found the flipped priors in
+        93 of 100 ODM metadata caches, every M3M set we processed. But incremental SfM, the
+        only production algorithm, picks the same candidate pairs with corrected priors in all
+        79 distinct sets, so no other set needs the port or a rerun.
+        [Reach check](../tmp/tasks/map/dji-roll-reach-1221/README.md) On December 22 our review
+        settled the heading settings: the frame fix with `ihv_rotation_prior_sd_degrees: 2`.
+        The band comparison found correct bands and dense-cloud gaps under the bent rows.
+        [Band check](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#band-comparison-and-surface-check)
+  - [ ] Run the v3 gates on the `prior` orthophoto: 99% valid pixels on B North, and a G peak
+        NCC of 0.7 or more in 90% of shots against the native G image. Their results decide
+        between a written exception and a new capture.
+        [Layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md#dense-trials)
 
 - [/] Regenerate the published nadir ODM sets whose camera poses disagree with the DJI tags. We
   do not make orthophotos from oblique captures, so the 14 oblique sets of the December 21

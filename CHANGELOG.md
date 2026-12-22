@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- Our review of the August 7 B North `prior` orthophoto chose the production ODM edits: the
+  `photo.py` frame fix with the 2° rotation prior. Its rows run straight north to south across
+  the seams, as in July 3. We rejected v3, because its orthophoto is warped and unusable. The
+  production port of these edits no longer waits, and a new subtask runs the v3 pixel and match
+  gates on the `prior` orthophoto.
+  [Layer image record](tmp/tasks/map/odm-heading-layer-1221/README.md#decision-on-december-22)
 - We keep the `monitoring` and `core-services` workloads off `nautilus-it-gpu05.fullerton.edu`
   and `nautilus-it-gpu06.fullerton.edu`. TLS handshakes from both nodes to NRP S3 and the NRP
   GitLab registry time out after TCP opens, and ten of our Jobs failed there on December 22.

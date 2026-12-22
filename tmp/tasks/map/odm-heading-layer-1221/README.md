@@ -156,11 +156,24 @@ reconstruction. The evidence and a copy of the orthophoto are under
 [render_onto.py](../aug7-ortho-review-1221/render_onto.py) warped it (bilinear) onto the grid
 and stretch of the review page as the layer `prior`. On the whole block and in the bent-row
 area the rows run straight north to south across the seams, as in July 3. The v3 rows run
-diagonally and bend. Smooth patches remain in a few places. `start-dense` still waits for a 32
-CPU, 320 GiB node.
+diagonally and bend. Smooth patches remain in a few places.
+
+`start-dense` ran on `service-02.nrp.mghpcc.org` from 00:08 to 01:07 UTC on December 22, and
+ODM exited 0. Its orthophoto and evidence are under
+`IHV_UPLOAD/_dagster_artifacts/map-ingestion/reports/trial-aug7-bnorth-heading-1221-start-dense/`.
+We did not put it on the review page.
+
+## Decision on December 22
+
+Our review of the `prior` layer chose the production edits: the `photo.py` frame fix with the
+2° rotation prior (`ihv_rotation_prior_sd_degrees: 2`). We rejected v3, because its orthophoto
+is warped and unusable. The choice does not depend on `start-dense`, so we did not review its
+rows.
 
 ## Next
 
-1. Our review of the `prior` layer on the orthophoto review page.
-2. Check the rows of `start-dense` when it runs.
-3. Choose the production edits: the `photo.py` edits alone, or with the prior.
+1. Put the roll fix, the frame fix with the 2° prior, and the triangulation setting into the
+   production direct ODM path, with tests.
+2. Run the v3 gates on the `prior` orthophoto: 99% valid pixels on B North, and a G peak NCC of
+   0.7 or more in 90% of shots. Their results decide between a written exception and a new
+   capture.
