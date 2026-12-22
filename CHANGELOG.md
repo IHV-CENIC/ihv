@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- The Nextcloud push now runs `rclone sync` with `--track-renames` and the `modtime,leaf`
+  strategy. A file that the Mac moved keeps its name, size, and time, so rclone renames it on
+  the server. A rename uploads and holds nothing and does not count toward the 2,000-file cap,
+  so a move of any size finishes in one sync. The state counts renames as `renamed`.
+  [Push](storage/README.md#push-the-trees-one-way-to-nextcloud)
 - Moved the pose gate and the heading offset of the catalog pose trials into
   `ingestion/odm/image/`, with tests, and added a `--heading-check` command. It tests an
   incremental reconstruction against the limits of a straightforward heading correction, which

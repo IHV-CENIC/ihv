@@ -215,8 +215,11 @@ choice:
 
 The Nextcloud push caps one sync of a share at 2,000 held server files (`--max-moves`, passed
 to rclone as `--max-delete`). This is our cap, not a Nextcloud limit. A sync that reaches it
-blocks the share until we clear it. A move on the Mac looks like an upload plus a removal, so a
-large move must rename the same folder on the Nextcloud server before the next sync.
+blocks the share until we clear it. Before December 22, rclone saw a move on the Mac as an
+upload plus a removal, so we renamed the clip folder on the server by hand. Since then the push
+runs rclone with `--track-renames`. A moved file that keeps its name, size, and time is renamed
+on the server, and a rename does not count toward the cap. A real-rclone test moved 5 files
+with a cap of 1 and renamed all 5.
 
 ## Slice 3: the path-update step
 
@@ -249,9 +252,9 @@ large move must rename the same folder on the Nextcloud server before the next s
 - Slice 4: the executors call the step after all copies pass and before any delete. They wait
   for `deletion_ready` and check that bucket versioning is on. The review move copies and
   checks a whole set first.
-- Each executor that moves a folder on the Mac Studio also renames it on the Nextcloud server
-  in the same step, as we did for the clip files. Then the push cap counts only removals that
-  no one planned.
+- An executor that moves a folder on the Mac Studio keeps each file name and time, so the push
+  renames the files on the server. An executor that renames files must also rename them on the
+  Nextcloud server, or the push holds the old names.
 - The sorter needs route and segment splits and the `TOURS/` folder. It copies folder sidecars
   into every piece.
 - Combines need processing groups.

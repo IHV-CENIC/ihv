@@ -716,10 +716,12 @@ done.
   add one combined run, chosen on the measured footprints for the most coverage with the least
   overlap. For other days, combine same-day sets of one block and one camera setting, but keep
   two sets apart when they overlap by more than 50%, or by more than 20% while the second adds
-  less than 20% new coverage. Next: wave 2, then before and after views for our per-set
-  replacement decisions. Wait: the wave 1 trials, our review of the Big joint map, and our
-  choice of the production offset mechanism
-  ([port plan](../tmp/tasks/map/odm-production-port-1222/README.md#decisions), decision 3).
+  less than 20% new coverage. All 6 wave 1 sets ran, and we chose to publish the Big July 27
+  joint map as it is. Next: the combined Cd 2025-12-17 run, wave 2, then before and after views
+  for our per-set replacement decisions. Wait: for the drifting sets, the production heading
+  correction. On December 22 we chose to apply it automatically and to flag each set that is
+  not a straightforward correction for our review
+  ([port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)).
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
   [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)

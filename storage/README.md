@@ -1020,8 +1020,11 @@ server file that the Mac no longer has, and the old version of each file that it
 or unmounted tree stops its share before rclone runs. A sync stops after it holds
 `NEXTCLOUD_PUSH_MAX_MOVES` files (default 2,000), and then its share waits until we run
 `run-nextcloud-push.sh --sync-now` by hand. So a lost or replaced drive cannot empty a share. A
-failed sync tries again one hour later. Each further failure doubles the wait, up to one day,
-and the state stays `failing` until a sync passes.
+file that the Mac moved keeps its name, size, and time, and `--track-renames` renames it on the
+server. A rename uploads and holds nothing and does not count toward the cap, so a move of any
+size finishes in one sync. The state counts renames as `renamed`. A failed sync tries again one
+hour later. Each further failure doubles the wait, up to one day, and the state stays `failing`
+until a sync passes.
 
 rclone writes the log of each command at debug level, because only that level shows low-level
 retries. The job keeps the compressed log of a failed command in

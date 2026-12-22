@@ -163,6 +163,48 @@ def test_sync_holds_removed_files_in_a_dated_folder_outside_the_share(tmp_path: 
     assert "--dry-run" not in upload
 
 
+def test_sync_renames_moved_files_on_the_server(tmp_path: Path) -> None:
+    """Ask rclone to rename a server file that the Mac moved, matched by name and time."""
+
+    rclone = FakeRclone()
+    _push(_settings(tmp_path), rclone)
+
+    for sync in rclone.of("sync"):
+        assert "--track-renames" in sync
+        assert sync[sync.index("--track-renames-strategy") + 1] == "modtime,leaf"
+
+
+def test_a_moved_file_counts_as_renamed_not_held_or_uploaded(tmp_path: Path) -> None:
+    """A rename moves nothing into the hold folder, so it does not count toward the cap."""
+
+    rclone = FakeRclone()
+    rclone.reports["IHV"] = [
+        "- old/a.tif",
+        '- old/f "q".tif',
+        "+ new/a.tif",
+        '+ new/f "q".tif',
+        "+ c.tif",
+        "- gone.mov",
+    ]
+    rclone.log_lines = [
+        '2026/12/15 12:03:00 INFO  : new/a.tif: Renamed from "old/a.tif"',
+        '2026/12/15 12:03:00 INFO  : new/f "q".tif: Renamed from "old/f \\"q\\".tif"',
+    ]
+    state = _push(_settings(tmp_path, max_moves=1), rclone)
+
+    record = state["shares"]["IHV"]
+    assert state["status"] == "ok"
+    assert record["counts"] == {
+        "unchanged": 0,
+        "uploaded": 1,
+        "replaced": 0,
+        "held": 1,
+        "errors": 0,
+        "renamed": 2,
+    }
+    assert record["server_only"] == ["gone.mov"]
+
+
 def test_server_only_files_are_the_held_files_that_the_mac_never_had(tmp_path: Path) -> None:
     """Report a held path as server-only unless an earlier sync saw it on the Mac."""
 
@@ -180,6 +222,7 @@ def test_server_only_files_are_the_held_files_that_the_mac_never_had(tmp_path: P
         "replaced": 1,
         "held": 1,
         "errors": 0,
+        "renamed": 0,
     }
     assert upload["server_only"] == ["server.mov"]
     later = second["shares"]["IHV-UPLOAD"]
