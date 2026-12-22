@@ -144,12 +144,11 @@ done.
   the watch findings. Wait: our approval to start.
   [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
 
-<!-- working-on: Make each alert one email thread and one Slack thread -->
-
-- [/] Make each alert one email thread and one Slack thread. A recovery mail now has another
+- [WAIT] Make each alert one email thread and one Slack thread. A recovery mail now has another
   subject than its failure, such as `... failed exit 1` and `... recovered` from
   `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
-  subject, so they stack in one thread.
+  subject, so they stack in one thread. The code is done. Wait: our approval of the
+  failure-runtime rollout, and our Slack app token.
   - [x] Reuse the subject of the first notification of an alert on each repeat and on its
         recovery. Send `In-Reply-To` and `References` with the first `Message-ID`, because
         Gmail threads on the subject and these headers. The transition record keeps the thread
