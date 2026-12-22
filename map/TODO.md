@@ -643,7 +643,7 @@ done.
         matched, only 81.2% would pass, so no surface setting can pass this gate with this
         capture.
         [Mesh size trial result](../tmp/tasks/map/aug7-full-source-trial-1220/README.md#mesh-size-trial-result-shot-support-limits-the-match)
-  - [/] Rerun the v3 bundle adjustment with a heading prior from the DJI gimbal tags, then
+  - [WAIT] Rerun the v3 bundle adjustment with a heading prior from the DJI gimbal tags, then
     rerun ODM from the dense step in an isolated trial. The v3 start headings were 32.8° off,
     because ODM `compute_opk` builds north in ECEF, and bundle adjustment corrected only some
     shots. ODM 3.6.2 OpenSfM also adds no rotation prior, and its pan and roll priors give 0
@@ -654,8 +654,9 @@ done.
     3° of the tags (median −1.2°), and with `ihv_rotation_prior_sd_degrees: 2` 100% (median
     −0.4°). In the flat-plane check both give north–south rows that continue across seams. The
     `prior` dense trial (ODM from openmvs) gives straight north–south rows across the whole
-    orthophoto. Next: our review of the `prior` layer on the review page, and the `start` dense
-    trial, which waits for a 32 CPU node. Gate: straight rows in the orthophoto.
+    orthophoto. Gate: straight rows in the orthophoto. Wait: our review of the `prior` layer on
+    the review page, and a 32 CPU node for the `start` dense trial after the Big joint trial
+    frees the one full ODM trial slot.
     [Heading check](../tmp/tasks/map/aug7-heading-check-1221/README.md),
     [layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md)
   - [WAIT] Put the DJI roll fix and the triangulation setting (3° minimum ray angle, threshold
