@@ -91,6 +91,11 @@ type. Each claim is as large as the writer's data volume, so a restore always fi
 first removes the files that an earlier run left, and a passed run empties the claim. Ceph
 keeps the blocks that a restore wrote, and the next restore reuses them.
 
+`restore` sets `WALG_TAR_DISABLE_FSYNC` and `WALG_S3_RANGE_BATCH_ENABLED` to `true`. On the
+Ceph block claim, one fsync takes about 0.1 s. On December 22 a tar part of about 1,300 catalog
+files streamed for more than two minutes, and S3 cut the read each time. PostgreSQL syncs the
+data directory itself when recovery starts, and a cut read now resumes at its last byte.
+
 The WAL-G binary needs glibc 2.34 or later. It runs in Ubuntu 22.04 and Debian 12 and 13
 images. It does not run in Debian 11 images, or in Alpine images, which use musl. So `restore`
 runs in these images, each with the PostgreSQL major version of its writer:
@@ -116,11 +121,13 @@ log: read it with `kubectl logs job/<job> -c plan`, then `-c restore` and `-c pu
 
 A restore runs in a Pod with the server version and the extensions of the database:
 
-1. Run `wal-g backup-fetch <data directory> LATEST`, or give a backup name.
-2. Replace the configuration that the backup holds. Set
+1. Set `WALG_TAR_DISABLE_FSYNC=true` and `WALG_S3_RANGE_BATCH_ENABLED=true`.
+   [Retention](#retention) gives the reason.
+2. Run `wal-g backup-fetch <data directory> LATEST`, or give a backup name.
+3. Replace the configuration that the backup holds. Set
    `restore_command = 'wal-g wal-fetch %f %p'` and `recovery_target_timeline = 'latest'`. Add
    `recovery_target_name` or `recovery_target_time` to stop at an earlier point.
-3. Create `recovery.signal` and start the server.
+4. Create `recovery.signal` and start the server.
 
 A restore copies `/usr/local/bin/wal-g` into the image of the database. That image keeps the C
 library, so the collation and the index order stay the same. Where that image cannot run WAL-G,

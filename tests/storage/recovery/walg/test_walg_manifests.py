@@ -370,3 +370,17 @@ def test_every_ihv_wal_g_step_runs_as_the_user_of_its_image(name: str) -> None:
         user = step.get("securityContext", {}).get("runAsUser", pod_user)
         if step["image"].startswith(IMAGE_PREFIX):
             assert user == 26, step["name"]
+
+
+@pytest.mark.parametrize("name", sorted(MANIFESTS))
+def test_the_restore_skips_the_fsync_of_each_file_and_resumes_a_cut_read(name: str) -> None:
+    """Extract each backup without one fsync per file, and resume an S3 read that is cut.
+
+    On the Ceph block claim, one fsync takes about 0.1 s. A tar part of 1,300 catalog files
+    then streams for more than two minutes, and S3 cuts the read. PostgreSQL syncs the data
+    directory itself when recovery starts.
+    """
+    env = _step_env(_steps(_retention(name))["restore"])
+
+    assert env["WALG_TAR_DISABLE_FSYNC"]["value"] == "true"
+    assert env["WALG_S3_RANGE_BATCH_ENABLED"]["value"] == "true"

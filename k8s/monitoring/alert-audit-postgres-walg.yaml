@@ -658,6 +658,13 @@ spec:
                   value: /usr/lib/postgresql/18/bin
                 - name: RESTORE_WALG
                   value: /work/tools/wal-g
+                # One fsync per file takes about 0.1 s on the Ceph block claim. A tar part of many
+                # catalog files then streams for minutes, and S3 cuts the read. PostgreSQL syncs
+                # the data directory when recovery starts, and a cut read resumes at its last byte.
+                - name: WALG_TAR_DISABLE_FSYNC
+                  value: "true"
+                - name: WALG_S3_RANGE_BATCH_ENABLED
+                  value: "true"
                 - name: WALG_COMPRESSION_METHOD
                   value: lz4
                 - name: WALG_S3_PREFIX
