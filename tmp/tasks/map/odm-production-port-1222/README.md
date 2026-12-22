@@ -24,14 +24,19 @@ the scope below.
 
 ## The trial recipe
 
-[gen_catalog_trial.py](../catalog-pose-trial-1221/gen_catalog_trial.py) runs ODM in `ihv-odm`
-to the end of the opensfm stage with `--sfm-algorithm triangulation`. `IHV_OPENSFM_CONFIG` adds
-`triangulation_min_ray_angle: 3.0`, `triangulation_threshold: 0.06`, and
-`ihv_rotation_prior_sd_degrees: 2`. [pose_gate.py](../catalog-pose-trial-1221/pose_gate.py)
-then compares the cameras with the DJI tags, and a failed gate ends the Job before the dense
-stage. A set whose tags drift also gets a heading offset after the dataset stage
-([heading_offset.py](../catalog-pose-trial-1221/heading_offset.py)). This recipe made the
-published H2, Cd, Ca-Cc, B North, and Big July 27 replacements.
+The [trial record](../catalog-pose-trial-1221/README.md#recipe) keeps three scripts. They are
+untracked there, so the port adds them to the repository.
+
+- `gen_catalog_trial.py` runs ODM in `ihv-odm` to the end of the opensfm stage with
+  `--sfm-algorithm triangulation`. `IHV_OPENSFM_CONFIG` adds
+  `triangulation_min_ray_angle: 3.0`, `triangulation_threshold: 0.06`, and
+  `ihv_rotation_prior_sd_degrees: 2`.
+- `pose_gate.py` then compares the cameras with the DJI tags. A failed gate ends the Job before
+  the dense stage ([time-line gate](../catalog-pose-trial-1221/README.md#time-line-gate)).
+- `heading_offset.py` turns the headings of a set whose tags drift, after the dataset stage
+  ([offset trial](../catalog-pose-trial-1221/README.md#offset-trial)).
+
+This recipe made the published H2, Cd, Ca-Cc, B North, and Big July 27 replacements.
 
 ## Decisions
 
@@ -58,7 +63,12 @@ stops a bad sparse model before the dense stage, which took 7.5 hours on the Big
 2. Add the recipe fields to the batch entry contract, and render the recipe options,
    `IHV_OPENSFM_CONFIG`, the offset step, the gate, and the sparse checksum in the process
    script.
-3. Move `pose_gate.py` and `heading_offset.py` from this record into `ingestion/odm/`, with
-   tests.
-4. Extend `test_batch_jobs.py` and `test_batch_retries.py` for the image and the recipe.
-5. Qualify on one small nadir set through Dagster before the first production use.
+3. Add `pose_gate.py` and `heading_offset.py` to `ingestion/odm/image/`, with tests. In the
+   same change, point `gen_catalog_trial.py` at the new paths so only one copy exists. The
+   rendered trial manifests stay unchanged, because they are records with embedded copies.
+4. Copy both scripts into the `ihv-odm` image, as
+   `ingestion/deploy/odm/k8s/Dockerfile.odm-layer` copies `patch_odm.py`. Then the pinned
+   digest carries the gate code, and the process script calls it by path with no embedded
+   Python.
+5. Extend `test_batch_jobs.py` and `test_batch_retries.py` for the image and the recipe.
+6. Qualify on one small nadir set through Dagster before the first production use.
