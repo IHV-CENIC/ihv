@@ -132,11 +132,13 @@ are too large to stream out.
 | H2 2025-08-28 `_003` |        82 of 107 |        0 |                  1.4° |    3.1° |       -0.1° |
 | H5 2025-12-16 `_010` |               59 |        0 |                  1.2° |    2.2° |        0.1° |
 | Cd 2025-12-17 `_011` |              212 |        0 |                  1.3° |    4.0° |        0.5° |
+| Cd 2025-12-17 `_012` |              626 |        0 |                  1.8° |    6.3° |        0.6° |
 | Cd 2025-12-17 `_013` |              612 |        0 |                  2.7° |    8.3° |        0.4° |
 | Cd 2025-12-17 `_014` |              531 |        0 |                  1.7° |    4.1° |        0.8° |
 
-Cd `_012` still runs. The previews of H5, Cd `_011`, `_013`, and `_014` show whole rows. H2
-`_003` smears because it flew close at −45°, although its poses are good.
+Cd `_012` ended at 13:08 PT after 3.0 hours. The previews of H5, Cd `_011`, `_013`, and `_014`
+show whole rows. We have not looked at the `_012` preview yet. H2 `_003` smears because it flew
+close at −45°, although its poses are good.
 
 On December 22 we decided on oblique orthophotos. The Cd `_015` result was much better than we
 expected. If other oblique sets reach that quality, we can lift the filter that skips oblique
