@@ -459,14 +459,16 @@ done.
   resource without our approval for that object, because an operator can delete its claim.
   [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) ThingsBoard and Map
   PostGIS West began archiving on December 7. Wait: the WAL archiver subtask.
-  - [/] Qualify a namespace-owned WAL archiver before CloudNativePG 1.31.0 removes in-tree
+  - [WAIT] Qualify a namespace-owned WAL archiver before CloudNativePG 1.31.0 removes in-tree
     `barmanObjectStore` archiving. The operator ran 1.29.2 on December 18, and its admission
     warning names 1.31.0. A WAL-G Job backed up an isolated PostgreSQL fixture, streamed its
     WAL to East S3, and restored it to the chosen point.
     [Probe output](tmp/tasks/dev/cnpg-backup-qualification-1211/walg-namespace-proof.log) On
     December 22 we chose one design for each database: a `wal-g wal-receive` Deployment on a
-    replication slot, a daily remote `wal-g backup-push`, and a check CronJob. It restarts no
-    database. [Record](tmp/tasks/dev/walg-archiver-1222/README.md)
+    replication slot, a weekly remote `wal-g backup-push`, and a check CronJob. It restarts no
+    database. Since December 22 it archives all six databases, and none uses barman.
+    [Record](tmp/tasks/dev/walg-archiver-1222/README.md) Wait: the first purge reads of
+    February 2 to 7, the next alert-audit-backup image build, and January 21, 2027.
     - [x] Build an `ihv-wal-g` image with WAL-G v3.0.10 pinned by SHA-256. Pipeline 99346
           published
           `ihv-wal-g@sha256:4e27f2fd432495acd2dc0f33072342f6f9a35fbb10753e48b893dc71e29de060`.
@@ -523,13 +525,14 @@ done.
           succeeded, each receiver stored the next segment, and the six checks passed at 11:41
           UTC. The old barman objects stay.
           [Barman removal](tmp/tasks/dev/walg-archiver-1222/README.md#barman-removal)
-    - [ ] Remove `storage/recovery/protection/wal_archive_receipt_check.py`, its tests, and its
-          entry in `common/README.md` at the next rebuild of the alert-audit-backup image,
-          which still ships the module. Its CronJob retired on December 22.
-    - [ ] After January 21, 2027, when each CloudNativePG WAL-G archive holds 30 days, choose
-          whether to keep the old barman objects under `IHV/BACKUPS/cnpg-wal/` and
-          `IHV/BACKUPS/cnpg-wal-trial/`, and the barman-cloud tools in the database images.
-          Each S3 prefix needs our approval before a delete.
+    - [WAIT] Remove `storage/recovery/protection/wal_archive_receipt_check.py`, its tests, and
+      its entry in `common/README.md` at the next build of the alert-audit-backup image, which
+      still ships the module. Its CronJob retired on December 22. Wait: the next
+      alert-audit-backup image build.
+    - [WAIT] Choose whether to keep the old barman objects under `IHV/BACKUPS/cnpg-wal/` and
+      `IHV/BACKUPS/cnpg-wal-trial/`, and the barman-cloud tools in the database images. Each S3
+      prefix needs our approval before a delete. Wait: January 21, 2027, when each
+      CloudNativePG WAL-G archive holds 30 days.
     - [x] Stop the CPU throttling of the WAL-G receivers. `CPUThrottlingHigh` (info) showed 11%
           to 44% of periods throttled at a 1 to 3 mCPU average under the 120m limit. On
           December 22 at 05:58 UTC each receiver ran with `GOMAXPROCS=1`, and the six checks
