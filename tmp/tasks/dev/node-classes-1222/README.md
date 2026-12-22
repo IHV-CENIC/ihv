@@ -2,8 +2,8 @@
 
 On December 22 we chose to give each registry node a class, and each profile a list of the
 classes that it avoids. `make cluster-nodes-sync` then builds each profile list from the
-classes. This record holds step 1: the proposed class of each node, for our review, and a
-review of the held nodes.
+classes. This record holds the class of each node, a review of the held nodes, our decisions on
+December 22, and the proposed registry with its list diff.
 
 Files: [table](table.md), [classes](classes-1222.json), [generator](classes.py),
 [live state](state-1222.json), [state script](state_all.py),
@@ -27,13 +27,13 @@ the gsplat compute capability, stay as node selectors in `process_policies`.
 The state is from 17:00 UTC on December 22. The table covers 61 nodes: the 60 node records and
 `suncave-12`, which has only a process rule.
 
-| Class         | Nodes | Notes                                                                                                                                               |
-| ------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unusable      | 24    | 4 with a fault we saw: `service-01`, `nautilus-it-gpu05`, `nautilus-it-gpu06`, and `patternlab`. 20 with an NRP taint, a cordon, or no node object. |
-| Unstable      | 20    | Includes `k8s-haosu-09`, so it will leave the alert email bridge.                                                                                   |
-| GPU or driver | 2     | 7 more nodes have GPU or driver as their second class.                                                                                              |
-| One workload  | 2     | `nautilus-it-cpu13` (Kafka) and `fiona-dtn-1` (CVAT Redis). `k8s-haosu-06` keeps its resubmitter fault as a second class.                           |
-| Held          | 13    | Reviewed below.                                                                                                                                     |
+| Class         | Nodes | Notes                                                                                                                                                             |
+| ------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unusable      | 24    | 4 with a fault we saw: `service-01`, `nautilus-it-gpu05`, `nautilus-it-gpu06`, and `patternlab`. 20 with an NRP taint, a cordon, or no node object.               |
+| Unstable      | 17    | Includes `k8s-haosu-09`, so it will leave the alert email bridge.                                                                                                 |
+| GPU or driver | 2     | 7 more nodes have GPU or driver as their second class.                                                                                                            |
+| One workload  | 5     | `nautilus-it-cpu13` (Kafka), `fiona-dtn-1` (CVAT Redis), and three haosu nodes with start stalls. `k8s-haosu-06` is Unusable, which covers its resubmitter fault. |
+| Held          | 13    | Reviewed below.                                                                                                                                                   |
 
 ## Review of the held nodes
 
@@ -107,3 +107,66 @@ These holds are stale. None has a fault on record that still applies.
 
 A release from a Deployment or StatefulSet profile restarts its Pods. `core-services` includes
 the databases, so we do those releases with the class deploy.
+
+## Decisions on December 22
+
+We approved the releases of the proposal above. For the region question we chose this rule: a
+work Pod prefers `us-west`, and it can run in another region when West has no room. A Pod
+requires `us-west` only when its work needs West.
+
+- The direct-ODM stage Jobs keep their `us-west` preference, and no stage gets a requirement.
+  The CephFS stages run slower outside West, but they finish. On December 8 the East metadata
+  Pod read the West scratch claim in 4 hours 16 minutes, inside its 24-hour deadline. With
+  eight readers that read takes 9 minutes in West and 38 minutes in East
+  ([record](../../map/metadata-hash-phase-1208/README.md)). The local and COG stages work on
+  `emptyDir` and S3, so the region does not change their work. In the 7 days to December 22
+  every direct-ODM stage Job ran in `us-west`.
+- Nine other ODM Pods ran outside `us-west` that week: seven runs of the East ODM state backup
+  CronJob, which belongs in East, and two one-off source reads. Our earlier count of nine stage
+  Pods outside `us-west` was wrong.
+- `k8s-haosu-07`, `k8s-haosu-11`, and `k8s-haosu-23` moved from Unstable to One workload. They
+  had no not-Ready minute in seven days. Their fault is a Pod start stall of the Jobs in their
+  current profiles, and on `k8s-haosu-07` the copies of other Jobs passed on December 18. So
+  each keeps its current profiles as holds. The Unstable scope would have added them back to
+  profiles that their December 16 and 18 reviews released.
+- `node-1-1.sdsc.optiputer.net` leaves `sam3-dirt`. That Job runs on CPU, with 2 CPUs and 4
+  GiB, so the GPU fault of the node does not apply to it. The
+  [September 30 review](../../../../k8s/monitoring/incidents/2026-09-30-sam3-node-exclusions.md)
+  found no recorded cause for that hold. The node keeps the GPU class.
+
+## Class scopes
+
+| Class         | `avoided_by`                                                                                                                            |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Unusable      | All 36 profiles                                                                                                                         |
+| Unstable      | 29 profiles: the services, databases, brokers, monitoring and alert Jobs, data protection Jobs, the ODM resubmitter, and `dagster-runs` |
+| GPU or driver | `sam3-gpu`, `notebook-gpu`, and `reference-ingest`, whose Pods reserve a GPU                                                            |
+| One workload  | The holds of each node record                                                                                                           |
+| Held          | The holds of each node record. No node has this class after the releases.                                                               |
+
+Seven profiles do not avoid Unstable nodes: `dagster-steps`, `ci-runner-jobs`, `ml-build`,
+`reference-ingest`, `sam3-gpu`, `sam3-dirt`, and `notebook-gpu`. Their work is short, or a
+retry or a person starts it again. `dagster-runs` avoids them, because a Dagster run Pod and a
+direct-ODM stage Job run for hours.
+
+## Proposal
+
+[`propose.py`](propose.py) writes the proposed registry into a checkout. It adds the class
+scopes, gives each node record its classes, removes the 15 released node records, and keeps
+`k8s-a100-01` and `ren-gp-argo-01` in the GPU class only. Then `make cluster-nodes-sync` writes
+the lists. The proposal changes 66 files. The published archive grows from 9,363 to 9,463
+bytes, below the 16 KiB limit. `check` passes.
+
+[The diff](diff-1222.md), from [`diff_report.py`](diff_report.py), gives the hosts that each
+profile adds and removes, and the consumers whose lists change. Most profiles grow, because
+every profile now avoids the 24 Unusable nodes, and the 29 Unstable profiles avoid the 12
+Unstable nodes that stay. Removals are only the approved releases and `node-1-1` from
+`sam3-dirt`.
+
+The apply restarts the Pods of 8 CloudNativePG clusters, the Zalando TimescaleDB East cluster,
+20 Deployments, and 6 StatefulSets. The CronJobs take their lists at their next run. The
+Dagster instance ConfigMap and the runner settings reach their Pods at the next Pod start or
+Job placement. The publish changes the Dagster Job placement at once.
+
+The proposal is not in the registry yet. A manifest apply for another reason would carry the
+lists, so the registry changes when we approve the diff, in one commit with its deploy.

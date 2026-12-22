@@ -50,16 +50,24 @@ done.
   Unstable class keeps `k8s-haosu-09.sdsc.optiputer.net` off the alert email bridge.
   [Classes](tmp/tasks/dev/node-classes-1222/README.md)
   - [x] Write the class table for our review. [Table](tmp/tasks/dev/node-classes-1222/table.md)
-  - [ ] Make `make cluster-nodes-sync` build each profile from the classes. Add a test that
-        each Unusable node is in every profile.
-  - [WAIT] Release the stale holds: seven Dagster holds outside `us-west`, `k8s-a100-01` from
-    the Dagster profiles, the two SAM3 A10 nodes, `bak-hpc2`, `gdc-mren-dtn`, `pas.hart2`, and
-    four Unstable nodes that meet the release rule. Give the direct-ODM stage Jobs a `us-west`
-    requirement. Wait: our choice.
-    [Review](tmp/tasks/dev/node-classes-1222/README.md#review-of-the-held-nodes)
-  - [ ] Compare the new profile lists with the current lists. Get our approval before deploy.
-  - [ ] Deploy the lists. A change to a Deployment or StatefulSet restarts its Pods, and
-        `core-services` includes the databases.
+  - [x] Make `make cluster-nodes-sync` build each profile from the classes, with tests. The
+        registry has no classes yet, so no list changed.
+  - [x] Release the stale holds. We approved the releases on December 22. The direct-ODM stage
+        Jobs keep their `us-west` preference, because they finish outside West.
+        [Decisions](tmp/tasks/dev/node-classes-1222/README.md#decisions-on-december-22)
+  - [WAIT] Approve the list diff of the proposed registry. It adds the 24 Unusable nodes to
+    every profile and the 12 Unstable nodes to 29 profiles, and it removes only the releases
+    and `node-1-1` from the CPU-only `sam3-dirt`. Wait: our approval.
+    [Diff](tmp/tasks/dev/node-classes-1222/diff-1222.md)
+  - [ ] Write the proposal to the registry with `propose.py`, run `make cluster-nodes-sync`,
+        and update the tests that name old per-node lists. Add a test that each Unusable node
+        is in every profile. Commit, publish, and apply. The apply restarts the Pods of 9
+        database clusters, 20 Deployments, and 6 StatefulSets.
+
+- [ ] Review each required `us-west` rule against our December 22 rule: a work Pod prefers
+      `us-west`, and requires it only when its work needs West. About 30 manifests require it,
+      such as the Dagster run Pods, the CI runner, the image build Jobs, and the backups.
+      `git grep -n 'topology.kubernetes.io/region: *"\?us-west' -- '*.yaml'` lists them.
 
 - [x] Add unit tests to the map frontend that can load any module. Today 17 Node runs sit as
       JavaScript strings in 12 Python files, and they load only modules whose imports end in

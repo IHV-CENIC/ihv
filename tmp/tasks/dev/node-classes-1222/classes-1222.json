@@ -318,8 +318,8 @@
   },
   {
     "node": "k8s-haosu-07.sdsc.optiputer.net",
-    "classes": ["unstable"],
-    "basis": "Pod start stall (Dec 15)",
+    "classes": ["workload"],
+    "basis": "CVAT TLS check start stall (Dec 15)",
     "profiles": ["cvat-tls-cephfs-health", "map-tls-health"],
     "region": "us-west",
     "ready": "True",
@@ -342,8 +342,8 @@
   },
   {
     "node": "k8s-haosu-11.sdsc.optiputer.net",
-    "classes": ["unstable"],
-    "basis": "Pod start stalls (7 of 37 runs)",
+    "classes": ["workload"],
+    "basis": "Autoscaler start stalls (7 of 37)",
     "profiles": ["cvat-autoscaler"],
     "region": "us-west",
     "ready": "True",
@@ -426,8 +426,8 @@
   },
   {
     "node": "k8s-haosu-23.sdsc.optiputer.net",
-    "classes": ["unstable"],
-    "basis": "Pod start and image pull stalls",
+    "classes": ["workload"],
+    "basis": "Start and pull stalls of its holds",
     "profiles": ["cvat-autoscaler", "map-tls-health", "ml-build"],
     "region": "us-west",
     "ready": "True",
