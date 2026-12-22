@@ -2269,6 +2269,7 @@
     "k8s/monitoring/alert-audit-schema.yaml",
     "k8s/monitoring/alert-audit-backup.yaml",
     "k8s/monitoring/alert-audit-postgres.yaml",
+    "k8s/monitoring/admin-change-watch.yaml",
     "sensors/influxdb/runtime/influxdb-restore-drill.yaml",
     "storage/k8s/cvat-backend-backup.yaml",
     "storage/k8s/dagster-artifacts-east.yaml",

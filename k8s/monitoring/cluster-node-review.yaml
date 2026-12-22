@@ -127,6 +127,7 @@ rules:
       - cvat-postgres-walg-backup
       - cvat-postgres-walg-check
       - cvat-postgres-walg-retention
+      - ihv-admin-change-watch
       - ihv-alert-audit-backup-central
       - ihv-alert-audit-backup-east
       - ihv-alert-audit-backup-west

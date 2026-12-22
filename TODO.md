@@ -175,9 +175,13 @@ done.
   - [x] Write the three checks, with tests. A dry run found no writer finding in 1,150 objects,
         and the runner Pods that a name pattern now covers.
         [Watch](tmp/tasks/k8s/version-audit-1222/README.md#admin-change-watch)
-  - [ ] Add the manifest with the next `ihv-operations` digest, the node exclusion list, and
-        the CronJob failure alert, after the open registry and alert edits of other sessions
-        land. Then ask us to apply it.
+  - [x] Add the manifest on `ihv-operations@sha256:127e8977…`, with the `monitoring` node
+        exclusions and the 80 expected workloads that `make cluster-nodes-sync` writes.
+        [Manifest](tmp/tasks/k8s/version-audit-1222/README.md#watch-manifest)
+  - [WAIT] Apply the watch. Wait: our approval to apply
+    `k8s/monitoring/admin-change-watch.yaml`.
+  - [WAIT] Page on a failed watch run. Wait: the alert session, which owns
+    `ihv-cronjob-alerts.yaml` and `MONITOR_COVERAGE.md`, adds `ihv-admin-change-watch`.
   - [ ] Add the weekly live parity report of plan step 3.
 
 - [WAIT] Read the NRP admin announcements from email and the NRP Slack, and link each one to

@@ -242,6 +242,7 @@ cluster-nodes-sync:
 	$(PRETTIER) --write --log-level warn k8s/config/cluster-node-exclusions.json
 	$(PYTHON) -m k8s.nodes.live_drift roles
 	$(PYTHON) -m k8s.nodes.placement_rule
+	$(PYTHON) -m k8s.monitoring.admin_change_watch workloads
 
 cluster-nodes-review:
 	$(PYTHON) -m k8s.nodes.cluster_node_exclusions review

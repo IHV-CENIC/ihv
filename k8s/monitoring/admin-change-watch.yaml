@@ -1,0 +1,332 @@
+# The admin change watch reads both of our namespaces every 15 minutes. It fails on a workload
+# that a human account other than ours wrote last, a Pod kill with no cause, or a maintained
+# workload that is gone, smaller, or suspended otherwise. k8s/monitoring/admin_change_watch.py
+# explains each check. `python3 -m k8s.monitoring.admin_change_watch workloads` writes the
+# workloads.json block from the node registry targets.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ihv-admin-change-watch
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ihv-admin-change-watch-read
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+rules:
+  - apiGroups: [apps]
+    resources: [daemonsets, deployments, statefulsets]
+    verbs: [list]
+  - apiGroups: [batch]
+    resources: [cronjobs, jobs]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ihv-admin-change-watch-read
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+subjects:
+  - kind: ServiceAccount
+    name: ihv-admin-change-watch
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ihv-admin-change-watch-read
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ihv-admin-change-watch-read
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+rules:
+  - apiGroups: [apps]
+    resources: [daemonsets, deployments, statefulsets]
+    verbs: [list]
+  - apiGroups: [batch]
+    resources: [cronjobs, jobs]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ihv-admin-change-watch-read
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+subjects:
+  - kind: ServiceAccount
+    name: ihv-admin-change-watch
+    namespace: ihv-cenic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ihv-admin-change-watch-read
+---
+# Parameters of the watch. An acknowledgement has the check, object, and detail of one finding,
+# a reason, and a review date.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ihv-admin-change-watch
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+data:
+  config.json: |
+    {
+      "allowed_writers": ["http://cilogon.org/serverE/users/415358"],
+      "pod_patterns": [
+        {
+          "pattern": "^runner-[a-z0-9]+-project-6066-concurrent-",
+          "reason": "Our GitLab runner deletes the Pod of each CI job when the job ends."
+        }
+      ],
+      "acknowledged": [
+        {
+          "check": "workload",
+          "object": "CronJob ihv-cenic/s3-bucket-mirror-east",
+          "detail": "gone",
+          "reason": "We committed the bucket mirror suspended on December 22 and apply it after its seed Job passes.",
+          "review": "2027-01-12"
+        }
+      ]
+    }
+  workloads.json: |
+    [
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "chirpstack-archive-backup-east", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "cvat-backend-backup-central", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "cvat-backend-backup-east", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "cvat-backend-backup-west", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "cvat-coordinated-backup-east", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "cvat-import-worker-autoscaler", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "cvat-postgres-tls-health", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "cvat-postgres-walg-backup", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "cvat-postgres-walg-check", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "cvat-postgres-walg-retention", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-admin-change-watch", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-alert-audit-backup-central", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-alert-audit-backup-east", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-alert-audit-backup-west", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-alert-audit-postgres-walg-backup", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-alert-audit-postgres-walg-check", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-alert-audit-postgres-walg-retention", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-cephfs-free-space-health", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-data-mirror-east", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-data-mirror-pacific", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-failed-job-archive", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-s3-to-cephfs-nightly", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "ihv-weather-gov-observation-sync", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "label-studio-postgres-walg-backup", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "label-studio-postgres-walg-check", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "label-studio-postgres-walg-retention", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "map-dagster-artifacts-east", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "map-dagster-run-pod-health", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "map-direct-odm-big-sets-20261027-r2", "suspend": true},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "map-postgis-tls-health", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "map-postgis-west-walg-backup", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "map-postgis-west-walg-check", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "map-postgis-west-walg-retention", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "regional-s3-artifacts-central", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "regional-s3-artifacts-east", "suspend": false},
+      {"kind": "CronJob", "namespace": "ihv-cenic", "name": "s3-bucket-mirror-east", "suspend": true},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "ihv-chirpstack-archive-backup-deadman", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "ihv-chirpstack-archive-deadman", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "ihv-cluster-node-review", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "ihv-prometheus-alert-digest", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "ihv-prometheus-alert-email", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "influxdb-backup", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "influxdb-backup-central", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "influxdb-backup-south-east", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "influxdb-metadata-snapshot", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "influxdb-restore-drill", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "influxdb-snapshot-check-west", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "thingsboard-native-postgres-walg-backup", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "thingsboard-native-postgres-walg-check", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "thingsboard-native-postgres-walg-retention", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "thingsboard-timescaledb-walg-backup", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "thingsboard-timescaledb-walg-check", "suspend": false},
+      {"kind": "CronJob", "namespace": "nrp-thingsboard", "name": "thingsboard-timescaledb-walg-retention", "suspend": false},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "cvat-postgres-walg-receiver", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "ihv-alert-audit", "replicas": 2},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "ihv-alert-audit-postgres-walg-receiver", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "ihv-purpleair-sync", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "label-studio", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "label-studio-postgres-walg-receiver", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "label-studio-s3-gateway", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "map-better-auth", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "map-dagster-daemon", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "map-dagster-webserver", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "map-field-capture-api", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "map-frontend", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "map-postgis-west-walg-receiver", "replicas": 1},
+      {"kind": "Deployment", "namespace": "ihv-cenic", "name": "map-sensor-ingestion", "replicas": 2},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-coap", "replicas": 1},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-core", "replicas": 2},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-gateway", "replicas": 2},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-http", "replicas": 2},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-js", "replicas": 2},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-mqtt", "replicas": 2},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-postgres-walg-receiver", "replicas": 1},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-rule-engine", "replicas": 2},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-native-web-ui", "replicas": 2},
+      {"kind": "Deployment", "namespace": "nrp-thingsboard", "name": "thingsboard-timescaledb-walg-receiver", "replicas": 1},
+      {"kind": "StatefulSet", "namespace": "nrp-thingsboard", "name": "thingsboard-native-kafka", "replicas": 3},
+      {"kind": "StatefulSet", "namespace": "nrp-thingsboard", "name": "thingsboard-native-valkey-v3", "replicas": 1},
+      {"kind": "StatefulSet", "namespace": "nrp-thingsboard", "name": "thingsboard-native-zookeeper", "replicas": 3}
+    ]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ihv-admin-change-watch
+  namespace: ihv-cenic
+  labels:
+    app.kubernetes.io/part-of: ihv-observability
+spec:
+  # Events expire after about 1 hour, so each event gets about four reads.
+  schedule: "*/15 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          # The kubelet ends a stalled Pod 60 s before the Job deadline, so the archive keeps its log.
+          activeDeadlineSeconds: 540
+          restartPolicy: Never
+          serviceAccountName: ihv-admin-change-watch
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/arch: amd64
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: # node-exclusions: monitoring
+                          - k8s-chase-ci-05.calit2.optiputer.net
+                          - hcc-chase-shor-c4705.unl.edu
+                          - nautilus02.hsrn.nyu.edu
+                          - ry-gpu-15.sdsc.optiputer.net
+                          - ry-gpu-16.sdsc.optiputer.net
+                          - nautilus-ext-gpu01.fullerton.edu
+                          - hcc-chase-shor-c4709.unl.edu
+                          - ucm-fiona01.ucmerced.edu
+                          - service-01.nrp.mghpcc.org
+                          - nautilus-it-gpu05.fullerton.edu
+                          - nautilus-it-gpu06.fullerton.edu
+                          - bw6600-01.ts.fresnostate.edu
+                          - cph-blade12.humboldt.edu
+                          - cph-blade16.humboldt.edu
+                          - dtn-sp.testbeds.rnp.br
+                          - gpu-01.csusb.edu
+                          - hcc-nrp-sec-c1109.unl.edu
+                          - k8s-chase-ci-02.calit2.optiputer.net
+                          - k8s-chase-ci-07.calit2.optiputer.net
+                          - k8s-haosu-03.sdsc.optiputer.net
+                          - k8s-haosu-06.sdsc.optiputer.net
+                          - k8s-haosu-09.sdsc.optiputer.net
+                          - k8s-haosu-12.sdsc.optiputer.net
+                          - k8s-haosu-15.sdsc.optiputer.net
+                          - k8s-haosu-17.sdsc.optiputer.net
+                          - k8s-haosu-18.sdsc.optiputer.net
+                          - k8s-haosu-21.sdsc.optiputer.net
+                          - k8s-haosu-22.sdsc.optiputer.net
+                          - nrp-01.laccd.edu
+                          - patternlab.calit2.optiputer.net
+                          - prp-gpu-2.t2.ucsd.edu
+                          - ry-gpu-06.sdsc.optiputer.net
+                          - ry-gpu-08.sdsc.optiputer.net
+                          - suncave-14
+                          - tusk-ps.sox.net
+                          - ucsd-nrp.cern.ch
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: topology.kubernetes.io/region
+                        operator: In
+                        values:
+                          - us-west
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: watch
+              image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:127e8977dd7bc619e0fa61f0b84428e13d02c116f1195fc4612124bb442fcfd8
+              command:
+                - python3
+                - -B
+                - -m
+                - k8s.monitoring.admin_change_watch
+                - check
+                - --config
+                - /config/config.json
+                - --workloads
+                - /config/workloads.json
+              env:
+                - name: KUBERNETES_SERVICEACCOUNT_DIR
+                  value: /var/run/secrets/ihv-admin-change-watch
+              resources:
+                requests:
+                  cpu: 200m
+                  memory: 256Mi
+                limits:
+                  cpu: 200m
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+                - name: api-token
+                  mountPath: /var/run/secrets/ihv-admin-change-watch
+                  readOnly: true
+          volumes:
+            - name: config
+              configMap:
+                name: ihv-admin-change-watch
+            - name: api-token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      expirationSeconds: 600
+                  - configMap:
+                      name: kube-root-ca.crt
+                      items:
+                        - key: ca.crt
+                          path: ca.crt

@@ -370,3 +370,24 @@ A dry run at 22:50 UTC with our read access found no writer finding in 1,150 obj
 runner Pods in 3,402 events, and 1 of 79 workloads gone: `s3-bucket-mirror-east`, which another
 session had added to the registry and not applied yet. The watch takes its expected workloads
 from the committed registry, 78 at `42256ca78`.
+
+### Watch manifest
+
+[`k8s/monitoring/admin-change-watch.yaml`](../../../../k8s/monitoring/admin-change-watch.yaml)
+runs the check every 15 minutes on `ihv-operations@sha256:127e8977…`, which job 213609
+published at 23:03 UTC on December 22. It holds:
+
+- the ServiceAccount `ihv-admin-change-watch` with a projected API token
+- a read Role in `ihv-cenic` and `nrp-thingsboard` that lists DaemonSets, Deployments,
+  StatefulSets, CronJobs, Jobs, and events, and nothing more
+- the ConfigMap with `config.json` and the 80 expected workloads in `workloads.json`
+- the CronJob, with the `monitoring` node exclusions and a preference for `us-west`, and CPU
+  200m with no burst
+
+The manifest is a registry target, so `make cluster-nodes-sync` writes its node exclusions, its
+review Role name, its placement alert entry, and now its workload list. A test keeps that list
+equal to the registry targets. An acknowledgement covers `s3-bucket-mirror-east` as gone until
+January 12, because that CronJob is committed suspended and goes live after its seed Job.
+
+The watch goes live when we approve the apply. Its failed runs page only after the alert
+session adds it to `ihv-cronjob-alerts.yaml` and `MONITOR_COVERAGE.md`.

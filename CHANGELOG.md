@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- Added `k8s/monitoring/admin-change-watch.yaml`, the CronJob of our admin change watch on
+  `ihv-operations@sha256:127e8977…`, with read-only Roles in both namespaces and the
+  `monitoring` node exclusions. `make cluster-nodes-sync` now also writes its list of 80
+  expected workloads. It goes live when we approve the apply.
+  [Manifest](tmp/tasks/k8s/version-audit-1222/README.md#watch-manifest)
 - Raised `pyyaml` to 6.0.5 in the COLMAP runner and splat trainer images. Added holds for
   OpenCV 4.10.0.84, which Nerfstudio 1.1.5 requires, and for the `s3transfer` 0.17.1 that
   Alpine `py3-boto3` 1.43.6 requires in the alert-audit backup image. The audit has 50 open

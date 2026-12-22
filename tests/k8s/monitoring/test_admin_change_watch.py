@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from k8s.monitoring import admin_change_watch as watch
 
@@ -275,3 +276,28 @@ def test_the_check_command_exits_1_on_an_open_finding(
         {"check": "writer", "object": "Job ihv-cenic/proxy", "detail": ADMIN}
     ]
     assert watch.main(argv, lambda kind, namespace: []) == 0
+
+
+def test_the_manifest_lists_the_workloads_of_the_registry_targets() -> None:
+    """Keep the workloads block of the watch manifest equal to the registry targets.
+
+    ``make cluster-nodes-sync`` writes the block after each registry change.
+    """
+    assert watch.main(["workloads", "--check"]) == 0
+
+
+def test_the_manifest_config_parses_and_each_acknowledgement_has_a_reason() -> None:
+    """Give each acknowledgement of the manifest config a reason and an ISO review date."""
+    config = _manifest_config()
+    for entry in config["acknowledged"]:
+        assert entry["reason"], entry
+        date.fromisoformat(entry["review"])
+        assert {"check", "object", "detail"} <= set(entry), entry
+
+
+def _manifest_config() -> dict[str, Any]:
+    """Return the parsed ``config.json`` of the watch ConfigMap."""
+    for document in yaml.safe_load_all(watch.MANIFEST.read_text()):
+        if document and document["kind"] == "ConfigMap":
+            return json.loads(document["data"]["config.json"])
+    raise AssertionError("no ConfigMap in the watch manifest")
