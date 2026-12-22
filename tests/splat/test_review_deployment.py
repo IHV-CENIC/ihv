@@ -53,4 +53,6 @@ def test_viewer_runs_our_image_by_digest() -> None:
     """The manifest names the viewer image by digest, so an apply needs no rendering step."""
     pod = manifest_resource(MANIFEST, "Deployment")["spec"]["template"]["spec"]
     (container,) = pod["containers"]
-    assert_pinned(container["image"], OUR_REGISTRY + "ihv-splat-review", r"[0-9]{8}-[a-z0-9.-]+")
+    assert_pinned(
+        container["image"], OUR_REGISTRY + "ihv-splat-review", r"[0-9]{8}-[a-z0-9.-]+"
+    )
