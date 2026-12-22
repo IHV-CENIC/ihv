@@ -1,7 +1,7 @@
 # Dockerfile.sam3-jupyterhub installs these with -c dev/install/constraints/sam3.txt, which
 # sets the versions of the packages listed here without one.
 accelerate
-boto3==1.44.19
+boto3==1.45.7
 huggingface-hub
 matplotlib==3.11.2
 numpy

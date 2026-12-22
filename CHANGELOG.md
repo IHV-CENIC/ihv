@@ -2,6 +2,9 @@
 
 ## 2026-12-22
 
+- Raised `boto3` to 1.45.7 in the SAM3 and YOLO notebook requirement files and their
+  environment check Pods.
+  [Batch 5](tmp/tasks/k8s/version-audit-1222/README.md#batch-5-notebook-boto3)
 - Added `k8s/monitoring/admin-change-watch.yaml`, the CronJob of our admin change watch on
   `ihv-operations@sha256:127e8977…`, with read-only Roles in both namespaces and the
   `monitoring` node exclusions. `make cluster-nodes-sync` now also writes its list of 80

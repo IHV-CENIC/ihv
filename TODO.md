@@ -162,6 +162,8 @@ done.
   - [x] Splat pins and two holds: `pyyaml` 6.0.5 in both splat images, and holds for OpenCV
         4.10.0.84, which Nerfstudio 1.1.5 requires, and the Alpine `s3transfer` 0.17.1.
         [Batch 4](tmp/tasks/k8s/version-audit-1222/README.md#batch-4-splat-pins-and-two-holds)
+  - [x] Notebook `boto3`: the SAM3 and YOLO notebook files and their environment checks name
+        1.45.7. [Batch 5](tmp/tasks/k8s/version-audit-1222/README.md#batch-5-notebook-boto3)
   - [ ] Next batches: 50 open PyPI findings, 38 of them only in `vision/` files, the remaining
         npm dependencies, and the image tags. Each rollout waits for our approval.
 

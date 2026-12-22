@@ -350,6 +350,18 @@ The splat images take `pyyaml` 6.0.5 at their next build. No splat image build o
 `Dockerfile.field-capture-stt`, the Nerfstudio notebook image, two notebook requirement files,
 and `Dockerfile.s3-mirror`, which another session is changing now.
 
+### Batch 5: notebook boto3
+
+The SAM3 and YOLO notebook images pin `boto3` 1.44.19 in their requirement files, and their
+environment check Pods expect that version. Both now name 1.45.7. The constraint files
+`dev/install/constraints/sam3.txt` and `yolo.txt` pin no `botocore`, `s3transfer`, `urllib3`,
+`jmespath`, or `python-dateutil`, so `boto3` 1.45.7 takes `botocore` 1.45 freely. The notebook
+and build context tests pass, 73 in all. The images take the new pin at their next build.
+
+The `boto3` finding stays open in `storage/k8s/Dockerfile.s3-mirror`, whose image runs the seed
+of the bucket mirror now, and in `vision/cvat/semantic_launcher/requirements.txt`. The audit
+keeps 50 open PyPI findings and 7 held.
+
 ## Admin change watch
 
 [`k8s/monitoring/admin_change_watch.py`](../../../../k8s/monitoring/admin_change_watch.py) has
