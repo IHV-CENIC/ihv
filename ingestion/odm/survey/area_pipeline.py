@@ -24,6 +24,7 @@ from common.io.json_helpers import (
     write_json_object_atomically,
 )
 from ingestion.catalog.catalog_backends import catalog_store_from_settings
+from ingestion.catalog.source_folders import source_folder_uris
 from ingestion.media.capture.coverage_estimate import measure_footprint_area
 from ingestion.odm.direct.batch_entry import (
     DirectOdmBatchEntryContext,
@@ -90,8 +91,7 @@ def _physical_id(source: Mapping[str, Any], bucket: str, existing: list[Any]) ->
     matches = [
         r
         for r in existing
-        if r.asset_class == "drone_multispectral"
-        and str(r.data.get("storage_uri") or "").rstrip("/") == uri
+        if r.asset_class == "drone_multispectral" and uri in source_folder_uris(r.data)
     ]
     if len(matches) > 1:
         raise ValueError("Physical source has multiple catalog identities")
@@ -124,7 +124,7 @@ def _register_sources(
             raise ValueError("Physical source identity changed during admission")
         uri = f"s3://{bucket}/{source['prefix'].rstrip('/')}/"
         if identity in ids:
-            if str(ids[identity].data.get("storage_uri") or "").rstrip("/") != uri.rstrip("/"):
+            if uri.rstrip("/") not in source_folder_uris(ids[identity].data):
                 raise ValueError("Physical source identity collides with another URI")
             continue
         points = [f["position"] for f in source["families"]]
@@ -246,6 +246,8 @@ def advance_survey_areas(context: DirectOdmBatchEntryContext) -> dict[str, Any] 
     try:
         try:
             relocations = SourceRelocations.load(root / "relocations.json")
+            # A delete waits until a tick has used the ledger that names the new folders.
+            state["relocations_sha256"] = relocations.digest()
             sources = source_collection.collect_survey_sources(
                 client, policy, state, root, relocations
             )

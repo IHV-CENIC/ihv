@@ -12,6 +12,7 @@ import ingestion.odm.survey.source_collection as collection
 from common.io.json_helpers import write_json_object_atomically
 from ingestion.odm.survey.relocations import SourceRelocations
 from ingestion.odm.survey.source_inventory import source_inventory
+from tests.support.survey_bucket_support import InMemoryBucket
 
 BUCKET = "ihv-cenic"
 UNSORTED = "IHV_UPLOAD/_unsorted/M3M/DJI_202606291149_001/"
@@ -28,38 +29,12 @@ NAMES = [
 ]
 
 
-class _Bucket:
-    """Serve delimiter listings from an in-memory map of key to size and ETag."""
-
-    def __init__(self, objects: dict[str, tuple[int, str]]):
-        self.objects = dict(objects)
-
-    def list_objects_v2(self, *, Prefix: str, **_: Any) -> dict[str, Any]:
-        contents, folders = [], set()
-        for key, (size, etag) in sorted(self.objects.items()):
-            if key.startswith(Prefix):
-                rest = key[len(Prefix) :]
-                if "/" in rest:
-                    folders.add(Prefix + rest.split("/")[0] + "/")
-                else:
-                    contents.append(dict(Key=key, Size=size, ETag=etag))
-        return dict(
-            Contents=contents,
-            CommonPrefixes=[dict(Prefix=f) for f in sorted(folders)],
-            IsTruncated=False,
-        )
-
-    def move(self, pieces: dict[str, list[str]]) -> None:
-        """Copy each named file of the original folder into its piece, then delete it."""
-        for prefix, names in pieces.items():
-            for name in names:
-                self.objects[prefix + name] = self.objects.pop(UNSORTED + name)
-
-
 @pytest.fixture
 def survey(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     """Return a bucket, a journal with one qualified capture, and its first survey result."""
-    bucket = _Bucket({UNSORTED + n: (100 + i, f'"{i:032x}"') for i, n in enumerate(NAMES)})
+    bucket = InMemoryBucket(
+        {UNSORTED + n: (100 + i, f'"{i:032x}"') for i, n in enumerate(NAMES)}
+    )
     inventory = source_inventory(bucket, UNSORTED, bucket=BUCKET)
     report = tmp_path / "qualified.json"
     write_json_object_atomically(report, dict(status="qualified", families=[], tag="kept"))
@@ -96,7 +71,8 @@ def survey(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 def _relocate(survey: dict[str, Any], pieces: dict[str, list[str]]) -> SourceRelocations:
     """Move the capture into its pieces and record the verified relocation."""
-    survey["bucket"].move(pieces)
+    survey["bucket"].copy(UNSORTED, pieces)
+    survey["bucket"].delete(UNSORTED)
     survey["state"]["crawl"] = dict(queue=[ROUTE_1, ROUTE_2], token=None)
     return SourceRelocations().record(
         [survey["inventory"]],
@@ -113,7 +89,7 @@ def _collect(survey: dict[str, Any], ledger: SourceRelocations) -> list[dict[str
 
 @pytest.mark.parametrize(
     "pieces",
-    [{BIG_1: NAMES}, {BIG_1: NAMES[:2] + NAMES[4:], BIG_2: NAMES[2:4]}],
+    [{BIG_1: NAMES}, {BIG_1: NAMES[:2] + NAMES[4:], BIG_2: NAMES[2:]}],
     ids=["move", "split"],
 )
 def test_a_relocated_capture_keeps_its_first_seen_source_record(survey, pieces):

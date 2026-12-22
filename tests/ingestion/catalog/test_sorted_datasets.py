@@ -13,6 +13,7 @@ from ingestion.workflows import pipeline as ingestion_pipeline
 from ingestion.contracts.sorted_media_scan_contracts import SortedMediaSet
 from ingestion.storage.sorted_paths import dataset_metadata_from_sorted_set
 from ingestion.sorting.sorted_media_registration import register_sorted_media_scan
+from ingestion.workflows.pipeline import register_dataset
 from ingestion.catalog.local.store import CatalogStore
 
 
@@ -288,3 +289,52 @@ def test_register_sorted_media_scan_skips_duplicate_source_paths(tmp_path: Path)
     assert second["duplicate_skipped_dataset_ids"] == first["registered_dataset_ids"]
     event_log = (tmp_path / "logs" / "ingestion_events.jsonl").read_text(encoding="utf-8")
     assert "dataset_duplicate_skipped" in event_log
+
+
+def test_register_sorted_media_scan_skips_a_current_folder_of_a_relocated_record(
+    tmp_path: Path,
+) -> None:
+    """A block piece of a split capture belongs to the capture record, not a new record."""
+    folder = "IHV/SORTED/BLOCKS/Cc/2026-06-29/m3m/DJI_202606291149_001/"
+
+    def fake_lister(
+        bucket: str,
+        prefix: str,
+        endpoint_url: str | None,
+    ) -> list[dict[str, object]]:
+        return [
+            {
+                "Key": folder + "DJI_20260629115201_0002_D.JPG",
+                "Size": 20,
+                "LastModified": "2026-12-22T19:00:00+00:00",
+                "ETag": '"etag-1"',
+            }
+        ]
+
+    store = CatalogStore.from_path(tmp_path)
+    original = "s3://ihv-cenic/IHV_UPLOAD/_unsorted/M3M/DJI_202606291149_001/"
+    pieces = [
+        "s3://ihv-cenic/IHV/SORTED/BLOCKS/Cb/2026-06-29/m3m/DJI_202606291149_001/",
+        "s3://ihv-cenic/" + folder,
+    ]
+    register_dataset(
+        {
+            "dataset_id": "drone-multispectral-20260629-dji-202606291149-001",
+            "asset_class": "drone_multispectral",
+            "modality": "multispectral_image",
+            "source": "m3m",
+            "capture_start": "2026-06-29T18:49:00Z",
+            "capture_end": "2026-06-29T19:10:00Z",
+            "processing_state": "registered",
+            "storage_uri": pieces[0],
+            "relocation": {"original_folders": [original], "current_folders": pieces},
+        },
+        store,
+    )
+
+    summary = register_sorted_media_scan(store, object_lister=fake_lister)
+
+    assert summary["registered_count"] == 0
+    assert summary["duplicate_skipped_dataset_ids"] == [
+        "drone-multispectral-20260629-dji-202606291149-001"
+    ]

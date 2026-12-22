@@ -22,8 +22,14 @@ def is_physical_source_prefix(prefix: str) -> bool:
     )
 
 
-def source_inventory(client: Any, prefix: str, *, bucket: str) -> dict[str, Any]:
-    """List one physical capture without entering derivative directories."""
+def source_inventory(
+    client: Any, prefix: str, *, bucket: str, include_empty: bool = False
+) -> dict[str, Any]:
+    """List one physical capture without entering derivative directories.
+
+    The survey leaves out empty files. A relocation lists them too, because an empty SRT or
+    note must move with its capture.
+    """
     prefix = prefix.rstrip("/") + "/"
     if not is_physical_source_prefix(prefix):
         raise ValueError("A physical DJI capture prefix is required")
@@ -37,7 +43,7 @@ def source_inventory(client: Any, prefix: str, *, bucket: str) -> dict[str, Any]
         objects.extend(
             dict(key=o["Key"], size=o["Size"], etag=o["ETag"])
             for o in page.get("Contents", [])
-            if o["Size"]
+            if o["Size"] or include_empty
         )
         if not page.get("IsTruncated"):
             break

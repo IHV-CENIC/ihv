@@ -17,6 +17,7 @@ from ingestion.storage.s3_media_objects import S3ObjectLister
 from ingestion.storage.s3_scanner import scan_sorted_media
 from ingestion.contracts.sorted_media_scan_contracts import DEFAULT_SORTED_MEDIA_URI
 from ingestion.storage.sorted_paths import dataset_metadata_from_sorted_set
+from ingestion.catalog.source_folders import current_folder_uris
 
 
 def register_sorted_media_scan(
@@ -102,12 +103,14 @@ def register_sorted_media_scan(
 def _existing_datasets_by_source_path(store: CatalogBackend) -> dict[str, DatasetRecord]:
     """Index already registered datasets by source path for duplicate detection."""
 
-    return {
-        source_identity: record
-        for record in store.dataset_queries.list()
-        for source_identity in [_source_identity(record.data)]
-        if source_identity
-    }
+    index: dict[str, DatasetRecord] = {}
+    for record in store.dataset_queries.list():
+        identities = {_source_identity(record.data)}
+        # A relocated capture record owns every folder that holds its files now.
+        if record.data.get("relocation"):
+            identities.update(u.rstrip("/") + "/" for u in current_folder_uris(record.data))
+        index.update((identity, record) for identity in identities if identity)
+    return index
 
 
 def _source_identity(metadata: Mapping[str, Any]) -> str:

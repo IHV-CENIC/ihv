@@ -161,6 +161,30 @@ def test_a_capture_moved_before_admission_keeps_its_version_and_downloads_from_i
     assert entries[0]["version"] == plain_entries[0]["version"]
     assert entry["source_locations"] == {o["key"]: m["key"] for o, m in zip(objects, moved)}
     assert "source_locations" not in plain
+    # The delete gate of a path update waits for a tick that used the new ledger.
+    journal = json.loads((tmp_path / "moved/survey-areas/state.json").read_text())
+    assert journal["relocations_sha256"] == ledger.digest()
+
+
+def test_physical_identity_follows_a_source_record_to_its_new_folder():
+    """After a move the catalog record names the new folder and still owns the capture."""
+    from types import SimpleNamespace
+
+    _, sources = _candidate_sources()
+    source = sources[0]
+    record = SimpleNamespace(
+        asset_class="drone_multispectral",
+        dataset_id="moved-source",
+        data=dict(
+            storage_uri="s3://ihv-cenic/IHV/SORTED/UGCS/Big-1/2026-09-25/m3m/x/",
+            relocation=dict(
+                original_folders=["s3://ihv-cenic/" + source["prefix"]],
+                current_folders=["s3://ihv-cenic/IHV/SORTED/UGCS/Big-1/2026-09-25/m3m/x/"],
+            ),
+        ),
+    )
+
+    assert pipeline._physical_id(source, "ihv-cenic", [record]) == "moved-source"
 
 
 def test_discovery_outage_does_not_starve_admitted_products(tmp_path, monkeypatch):
@@ -231,6 +255,7 @@ def running_surveys(tmp_path, monkeypatch):
                 products=products,
                 discovery=dict(held=[], boundary_revision="d" * 64),
                 admission_errors=[],
+                relocations_sha256=SourceRelocations().digest(),
             )
         )
     )

@@ -26,6 +26,7 @@ from common.values.summary_values import sorted_string_counts
 from common.io.json_helpers import load_json_object
 from common.values.text_values import stripped_text as _stripped_text
 from common.s3.uri import is_s3_uri, parse_s3_uri
+from ingestion.catalog.source_folders import relocated_input, source_folder_uris
 
 
 def register_published_sorted_odm_products(
@@ -254,8 +255,8 @@ def _bind_cataloged_physical_sources(
         return set()
     sources: dict[tuple[str, str], list[Any]] = {}
     for source in store.dataset_queries.list():
-        uri = _stripped_text(source.data.get("storage_uri")).rstrip("/")
-        sources.setdefault((source.asset_class, uri), []).append(source)
+        for uri in source_folder_uris(source.data):
+            sources.setdefault((source.asset_class, uri), []).append(source)
     reused_ids: set[str] = set()
     for item in report.get("sets", []):
         if not isinstance(item, dict) or not _is_physical_source_set(item, virtual_ids):
@@ -332,8 +333,8 @@ def _resolve_cataloged_sources(
         sources_by_uri: dict[str, list[Any]] = {}
         for source in store.dataset_queries.list():
             if source.asset_class == metadata.get("source_asset_class"):
-                uri = _stripped_text(source.data.get("storage_uri")).rstrip("/")
-                sources_by_uri.setdefault(uri, []).append(source)
+                for uri in source_folder_uris(source.data):
+                    sources_by_uri.setdefault(uri, []).append(source)
         for index, item in enumerate(inputs):
             if not isinstance(item, Mapping) or item.get("dataset_id") != derived_from[index]:
                 raise ValueError("published ODM source inputs do not match lineage")
@@ -349,6 +350,10 @@ def _resolve_cataloged_sources(
             derived_from[index] = matches[0].dataset_id
             updated_input = dict(item)
             updated_input["dataset_id"] = matches[0].dataset_id
+            # A map read from a moved folder names where the files are now.
+            updated_input.update(
+                relocated_input(matches[0].data, str(item["set_prefix"]), bucket=bucket)
+            )
             inputs[index] = updated_input
         if len(set(derived_from)) != len(derived_from):
             raise ValueError("published ODM lineage repeats a physical source")
@@ -368,7 +373,7 @@ def _resolve_cataloged_sources(
     if len(set_rows) != 1 or not bucket:
         raise ValueError("published ODM product has no unique physical source set")
     prefix = _source_set_prefix(set_rows[0])
-    if source.data.get("storage_uri", "").rstrip("/") != f"s3://{bucket}/{prefix}":
+    if f"s3://{bucket}/{prefix}" not in source_folder_uris(source.data):
         raise ValueError("published ODM source record does not match physical prefix")
 
 

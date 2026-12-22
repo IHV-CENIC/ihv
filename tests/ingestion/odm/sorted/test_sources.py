@@ -113,6 +113,39 @@ def test_group_registration_reuses_exact_physical_sources_and_corrects_alias_ids
     ]
 
 
+def test_group_registration_finds_a_relocated_source_by_its_original_folder(tmp_path) -> None:
+    """A map made from the first-seen folder binds to the source record after a move."""
+    report = _grouped_registration_report()
+    store = CatalogStore.from_path(tmp_path / "catalog")
+    inputs = report["orthomosaic_products"][0]["source_metadata"]["source_inputs"]
+    moved = "IHV/SORTED/UGCS/Big-1/2026-01-08/m3m/DJI_202601081557_002"
+    _register_physical_test_source(store, "canonical-one", moved)
+    record = store.dataset_queries.load("canonical-one").to_dict()
+    record["relocation"] = {
+        "original_folders": [f"s3://ihv-cenic/{inputs[0]['set_prefix']}/"],
+        "current_folders": [f"s3://ihv-cenic/{moved}/"],
+    }
+    register_dataset(record, store)
+    _register_physical_test_source(store, "canonical-two", inputs[1]["set_prefix"])
+
+    result = register_published_sorted_odm_products(
+        report,
+        store,
+        public_asset_probe=lambda _uri: True,
+        public_spatial_metadata_resolver=lambda _uri: None,
+    )
+
+    derived = store.dataset_queries.load(result["registered_orthomosaic_dataset_ids"][0])
+    assert derived.data["derived_from"] == ["canonical-one", "canonical-two"]
+    first, second = derived.data["source_metadata"]["source_inputs"]
+    assert first["set_prefix"].rstrip("/") == moved
+    assert first["relocation"] == dict(
+        original_folders=[inputs[0]["set_prefix"]],
+        current_folders=[first["set_prefix"]],
+    )
+    assert "relocation" not in second
+
+
 def test_group_registration_rejects_duplicate_records_at_one_physical_prefix(
     tmp_path,
 ) -> None:

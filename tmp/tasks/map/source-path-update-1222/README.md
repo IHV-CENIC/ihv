@@ -131,22 +131,54 @@ On December 22 we decided how splits and combines work.
 - No unfinished product may read the capture.
 - A change of the qualification rules does not review a relocated capture again.
 
-## Open for slice 3
+## Sidecar files stay with their media
 
-- The catalog must show both the original and the current folders. Proposal: a capture record
-  keeps its ID, because the ID is in the map version. Its `storage_uri` names the piece with
-  the most images. New fields list the original folder and every current folder. A group record
-  lists its member folders, original and current. The sorted scan
-  (`ingestion/sorting/sorted_media_registration.py`) already gives each `IHV/SORTED/` folder a
-  record of its own, keyed by path, and skips a folder that a record already names.
-- `_physical_id` and `_register_sources` must compare catalog URIs through the ledger. A new
-  source record must get the current URI.
-- A new map keeps the first-seen prefix in `source_inputs[].set_prefix`. Its catalog record
-  must show the current folders.
-- A survey tick that loaded the old ledger can admit a map that reads the old folder, and the
-  executor could then delete that folder. Proposal: each tick writes the digest of the ledger
-  it used into the journal. The executor deletes only after the journal shows the new digest
-  and no unfinished product reads the old folder.
-- A capture that the survey has not settled cannot move, because native review reads the
-  first-seen keys. The step refuses it and the executor tries again after the survey settles
-  it. Captures outside the survey roots need no ledger entry.
+On December 22 we added rules so that a move, split, or regroup keeps each sidecar file with
+its media. We counted the files in 209 real capture folders.
+
+- All files of one DJI capture share a name `DJI_<14 digits>_<4 digits>` and move as one unit.
+  The unit includes the bands, SRT, THM, SCR, `.TIF.aux.xml`, `_point#` and rebuilt clips, and
+  hidden `.trinf` files. The ledger refuses a split that puts one capture in two pieces.
+- Folder sidecars name no capture. Examples are the flight `_Timestamp.MRK`, the PPK `.nav`,
+  `.obs`, and `.bin` files, `all_metadata.json`, `dji_meta.djmd`, and notes. 158 of the 209
+  folders have flight sidecars. Each piece must hold an identical copy, and the ledger reads
+  the copies back as one first-seen file. A regroup refuses copies that differ.
+- The step lists 0-byte files too, because three real SRT files are empty.
+
+## Slice 3: the path-update step
+
+`ingestion/odm/survey/path_update.py` has `update_capture_paths` and `deletion_ready`.
+
+- A dry run lists the original folders and the pieces, with 0-byte files. It runs the ledger
+  checks with the sidecar rules. It checks that the survey journal has settled each capture and
+  that no unfinished map reads an original folder. It lists each catalog change with its value
+  before and after, and it writes nothing.
+- An applied run writes the ledger first. Then it saves each changed record through
+  `update_dataset_record`, which refreshes the STAC item and writes a `dataset_relocated` audit
+  event. Last, it writes a receipt under `survey-areas/path-updates/`. A refused apply also
+  keeps a receipt. A rerun finds its ledger step and changes nothing more.
+- A source record keeps its ID. `storage_uri` names the piece with the most files of the old
+  main folder. `relocation.original_folders` keeps the folders of the first move, and
+  `relocation.current_folders` lists each folder that holds files now. A map input in
+  `source_metadata.source_inputs` gets the same fields. STAC items show `ihv:relocation`.
+- `ingestion/catalog/source_folders.py` names every folder of a record. The survey matchers,
+  the sorted ODM registration, and the sorted scan use it. A map registered from a moved folder
+  gets the current paths through `relocated_input`.
+- Each survey tick writes the digest of its ledger as `relocations_sha256`. `deletion_ready`
+  returns reasons until a tick has used the new ledger and no unfinished map reads an original
+  folder.
+- Tests: 32 in `test_relocations.py`, 9 in `test_path_update.py`, 3 in
+  `test_source_folders.py`, and new cases in `test_area_pipeline.py`, `test_sources.py`, and
+  `test_sorted_datasets.py`.
+
+## Open after slice 3
+
+- Slice 4: the executors call the step after all copies pass and before any delete. They wait
+  for `deletion_ready`. The review move copies and checks a whole set first.
+- The sorter needs route and segment splits and the `TOURS/` folder. It copies folder sidecars
+  into every piece.
+- Combines need processing groups.
+- Folders outside the survey roots, such as I360 and video, need a catalog-only path update.
+  The step refuses them now, because the survey journal does not list them.
+- The sorted scan cannot parse `UGCS/<route>/` paths. This limit was there before slice 3.
+- A change of the qualification rules does not review a relocated capture again.

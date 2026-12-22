@@ -726,20 +726,21 @@ done.
   [sorting review](../tmp/tasks/map/catalog-quality-1222/sorting-review.md#decisions-of-december-22).
   24 unsorted Big route flights feed 39 published maps, and the survey keys each source by its
   folder path. We chose capture identity (option A): a ledger maps each new key to its
-  first-seen key, so a moved or split capture keeps its map version. The ledger and the survey
-  side are done. The path-update step still must write the ledger and show the new paths in the
-  catalog and the map provenance. It runs only when the file lists match, with a dry run first.
-  A Big route flight splits by camera position: a capture outside every route goes to the
-  nearest route, and a route with under 5% of the captures joins the nearest remaining route. A
-  photo grid over touching blocks goes to a combined folder. A video splits by segment, and a
-  video with no main block goes to a new `TOURS/` folder. Stray images stay with their set but
-  do not count in block or route decisions. The current splitter writes only to `BLOCKS/`
-  folders. Sets combine in a processing group that reads each member from its own folder, not
-  in a shared folder. Next: build the path-update step, then the route, segment, and `TOURS/`
-  support in the sorter, then move in batches. Run the sorting review again after each batch
-  until a pass finds no new move, split, or group.
+  first-seen key, so a moved or split capture keeps its map version. The ledger, the survey
+  side, and the path-update step are done. The step checks the file lists and the sidecar files
+  in a dry run. Then it writes the ledger, the catalog paths, and a receipt, and
+  `deletion_ready` holds the delete until a survey tick has used the new ledger. A Big route
+  flight splits by camera position: a capture outside every route goes to the nearest route,
+  and a route with under 5% of the captures joins the nearest remaining route. A photo grid
+  over touching blocks goes to a combined folder. A video splits by segment, and a video with
+  no main block goes to a new `TOURS/` folder. Stray images stay with their set but do not
+  count in block or route decisions. The current splitter writes only to `BLOCKS/` folders.
+  Sets combine in a processing group that reads each member from its own folder, not in a
+  shared folder. Next: call the step from the executors before any delete, then add the route,
+  segment, and `TOURS/` support in the sorter, then move in batches. Run the sorting review
+  again after each batch until a pass finds no new move, split, or group.
   [Decisions](../tmp/tasks/map/catalog-quality-1222/README.md#sorting-decisions) and
-  [path-update design](../tmp/tasks/map/source-path-update-1222/README.md#plan-for-option-a)
+  [path-update design](../tmp/tasks/map/source-path-update-1222/README.md#slice-3-the-path-update-step)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the

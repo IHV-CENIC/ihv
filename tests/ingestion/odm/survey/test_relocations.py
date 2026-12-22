@@ -15,8 +15,25 @@ BIG_23 = "IHV/SORTED/UGCS/Big-2+Big-3/2026-06-29/m3m/DJI_202606291149_001/"
 COMBINED = "IHV/SORTED/BLOCKS/P+Q/2026-06-29/m3m/DJI_202606291149_001/"
 AT = "2026-12-22T19:00:00Z"
 LATER = "2026-12-23T19:00:00Z"
-NAMES = ["DJI_0010_MS_G.TIF", "DJI_0010_MS_R.TIF", "DJI_0020_MS_G.TIF", "DJI_0020_MS_R.TIF"]
-OTHER_NAMES = ["DJI_0110_MS_G.TIF", "DJI_0110_MS_R.TIF"]
+# Two captures of two band images each. NAMES[:2] is one capture and NAMES[2:] the other.
+NAMES = [
+    "DJI_20260629115001_0001_MS_G.TIF",
+    "DJI_20260629115001_0001_MS_R.TIF",
+    "DJI_20260629115201_0002_MS_G.TIF",
+    "DJI_20260629115201_0002_MS_R.TIF",
+]
+OTHER_NAMES = ["DJI_20260629122501_0001_MS_G.TIF", "DJI_20260629122501_0001_MS_R.TIF"]
+# Folder sidecars that belong to the whole flight.
+FLIGHT = ["DJI_202606291149_001_PPKNAV.nav", "DJI_202606291149_001_Timestamp.MRK"]
+VIDEO = "IHV_UPLOAD/_unsorted/M3M/DJI_202602081748_004/"
+CLIP = [
+    "DJI_20260208175016_0002_D_point1.MP4",
+    "DJI_20260208175016_0002_D_point1.SRT",
+    "DJI_20260208175016_0002_F_point1.MP4",
+    "DJI_20260208175016_0002_F_point1.SRT",
+    ".DJI_20260208175016_0002_F_point1.MP4.trinf",
+]
+NEXT_CLIP = ["DJI_20260208175422_0003_D_point2.MP4", "DJI_20260208175422_0003_F_point2.MP4"]
 
 
 def _inventory(prefix, names, *, etag="abc", size=10):
@@ -148,7 +165,7 @@ def test_a_multipart_copy_may_change_the_etag_but_not_the_size():
         ([_inventory(UNSORTED, NAMES)], [_inventory(BIG_1, NAMES[:3])], "missing"),
         (
             [_inventory(UNSORTED, NAMES)],
-            [_inventory(BIG_1, NAMES + ["DJI_0030_MS_G.TIF"])],
+            [_inventory(BIG_1, NAMES + ["DJI_20260629115401_0003_MS_G.TIF"])],
             "not in an original",
         ),
         (
@@ -213,3 +230,102 @@ def test_current_keys_map_relocated_first_seen_keys_only():
         UNSORTED + NAMES[0]: BIG_1 + NAMES[0],
         UNSORTED + NAMES[3]: BIG_2 + NAMES[3],
     }
+
+
+def _split_with_sidecars():
+    """Split a flight with its folder sidecars, as the route splitter copies them."""
+    return SourceRelocations().record(
+        [_inventory(UNSORTED, NAMES + FLIGHT)],
+        [_inventory(BIG_1, NAMES[:2] + FLIGHT), _inventory(BIG_2, NAMES[2:] + FLIGHT)],
+        at=AT,
+    )
+
+
+def test_folder_sidecars_go_with_every_piece_of_a_split():
+    """Each route piece keeps the MRK and PPK files, and both copies are one original."""
+    ledger = _split_with_sidecars()
+    current = [
+        o
+        for p, names in ((BIG_1, NAMES[:2] + FLIGHT), (BIG_2, NAMES[2:] + FLIGHT))
+        for o in _inventory(p, names)["objects"]
+    ]
+
+    assert ledger.first_seen_key(BIG_2 + FLIGHT[1]) == UNSORTED + FLIGHT[1]
+    assert ledger.first_seen_key(BIG_1 + FLIGHT[1]) == UNSORTED + FLIGHT[1]
+    original = _inventory(UNSORTED, NAMES + FLIGHT)["objects"]
+    assert ledger.first_seen_objects(current) == sorted(original, key=lambda o: o["key"])
+    assert ledger.current_keys([UNSORTED + FLIGHT[1]]) == {
+        UNSORTED + FLIGHT[1]: BIG_1 + FLIGHT[1]
+    }
+
+
+def test_a_piece_without_the_folder_sidecars_is_refused():
+    """A route piece must not lose the MRK that its images need."""
+    with pytest.raises(ValueError, match="must be in every piece"):
+        SourceRelocations().record(
+            [_inventory(UNSORTED, NAMES + FLIGHT)],
+            [_inventory(BIG_1, NAMES[:2] + FLIGHT), _inventory(BIG_2, NAMES[2:])],
+            at=AT,
+        )
+
+
+@pytest.mark.parametrize(
+    "first, second",
+    [
+        (NAMES[:1], NAMES[1:]),
+        (CLIP[:2], CLIP[2:] + NEXT_CLIP),
+        (CLIP[:4] + NEXT_CLIP, CLIP[4:]),
+    ],
+    ids=["band-images", "video-pair-and-subtitles", "hidden-transfer-record"],
+)
+def test_files_of_one_capture_stay_in_one_piece(first, second):
+    """A capture, a D and F video pair with its SRTs, or a hidden record never splits."""
+    names = first + second
+    folder = VIDEO if first[0].startswith(("DJI_20260208", ".DJI")) else UNSORTED
+    with pytest.raises(ValueError, match="split across pieces"):
+        SourceRelocations().record(
+            [_inventory(folder, names)],
+            [_inventory(BIG_1, first), _inventory(BIG_2, second)],
+            at=AT,
+        )
+
+
+def test_a_video_segment_moves_with_its_subtitles_and_empty_files():
+    """A segment piece takes its pair, its SRTs, and its hidden record, even at 0 bytes."""
+    original = _inventory(VIDEO, CLIP + NEXT_CLIP)
+    original["objects"][1]["size"] = 0
+    first = dict(
+        prefix=BIG_1,
+        objects=[dict(o, key=BIG_1 + o["key"][len(VIDEO) :]) for o in original["objects"][:5]],
+    )
+    ledger = SourceRelocations().record(
+        [original], [first, _inventory(BIG_2, NEXT_CLIP)], at=AT
+    )
+
+    assert ledger.first_seen_key(BIG_1 + CLIP[1]) == VIDEO + CLIP[1]
+    assert ledger.current_prefixes(VIDEO) == [BIG_1, BIG_2]
+
+
+def test_pieces_regroup_with_one_copy_of_their_folder_sidecars():
+    """A later pass can rejoin route pieces, and their identical MRK copies become one."""
+    ledger = _split_with_sidecars().record(
+        [_inventory(BIG_1, NAMES[:2] + FLIGHT), _inventory(BIG_2, NAMES[2:] + FLIGHT)],
+        [_inventory(BIG_12, NAMES + FLIGHT)],
+        at=LATER,
+    )
+
+    assert ledger.first_seen_key(BIG_12 + FLIGHT[1]) == UNSORTED + FLIGHT[1]
+    assert ledger.current_prefixes(UNSORTED) == [BIG_12]
+
+
+def test_folder_sidecar_copies_that_differ_cannot_regroup():
+    """Two different MRK files cannot become one, so the regroup is refused."""
+    with pytest.raises(ValueError, match="differs between originals"):
+        _split_with_sidecars().record(
+            [
+                _inventory(BIG_1, NAMES[:2] + FLIGHT),
+                _inventory(BIG_2, NAMES[2:] + FLIGHT, size=11),
+            ],
+            [_inventory(BIG_12, NAMES + FLIGHT)],
+            at=LATER,
+        )

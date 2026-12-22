@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- A path-update step now records a verified move or split of a survey capture. A dry run checks
+  the file lists, the sidecar files, and the survey journal, and lists each catalog change. An
+  applied run writes the ledger, the source and map records with their STAC items, and a
+  receipt. The files of one DJI capture stay in one piece, and each piece holds a copy of the
+  folder sidecars, such as the MRK and PPK files. `deletion_ready` holds the delete of an
+  original folder until a survey tick has used the new ledger.
+  [Design](tmp/tasks/map/source-path-update-1222/README.md#slice-3-the-path-update-step)
 - The relocation ledger now keeps a history of each move or split with its original and new
   folders. It can record a piece that moves again and the regroup of the pieces of one flight.
   A folder holds the files of one capture: sets combine in a processing group that reads each
