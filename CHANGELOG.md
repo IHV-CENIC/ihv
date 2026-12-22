@@ -2,6 +2,11 @@
 
 ## 2026-12-22
 
+- The dependency audit now reads every tracked requirements file, hashed ones too, and the
+  versioned words of each `pip install` command in a tracked Dockerfile. Before, it read only
+  files named `requirements*.txt` and missed pins such as `rasterio` in `Dockerfile.dagster`.
+  It now finds 55 open PyPI findings instead of 21.
+  [Requirement sources](tmp/tasks/k8s/version-audit-1222/README.md#requirement-sources)
 - Raised the Dagster requirements to `dagster` 1.13.35 with SQLAlchemy 2.0.59 and `rasterio`
   1.5.2, the Influx runtime to `python-dateutil` 4 and `reactivex` 6, the ChirpStack archive to
   `paho-mqtt` 2.2.0, the reporting tools to `numpy` 2.5.5, and `psycopg2-binary` to 2.9.13.

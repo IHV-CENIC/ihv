@@ -267,3 +267,26 @@ in Dockerfiles, such as `rasterio` in `Dockerfile.dagster`, or the hashed
 `map/k8s/postgis-archive-requirements.txt`. Each changed image goes live only with a rollout
 that we approve: the Dagster image with the ODM pose recipe, the Influx runtime with its
 CronJob change, the ChirpStack archive on the Mac Studio, and the TLS probe image.
+
+### Requirement sources
+
+The PyPI part of the audit read only files named `requirements*.txt`. It now reads each tracked
+`.txt` file with `requirements` in its name and each versioned word of a `pip install` command
+in a tracked Dockerfile. A hashed requirement keeps its pin without its `--hash` options. The
+change adds 5 requirement files and 15 Dockerfiles. The PyPI count goes from 21 to 55 open: 34
+new findings, and 5 findings that gain a file. 34 of the 55 are only in `vision/` files.
+
+| Source                                                            | Findings that it adds or widens                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `map/k8s/postgis-archive-requirements.txt`                        | `barman`, `boto3`, `botocore`, `python-dateutil`, `s3transfer`, `urllib3` |
+| `storage/recovery/protection/alert-audit-backup-requirements.txt` | `s3transfer` 0.17.1, which its comment ties to the Alpine `boto3`         |
+| `map/k8s/Dockerfile.field-capture-stt`                            | `huggingface-hub` 2, `nemo-toolkit`, `peft`, `pip`, `setuptools`          |
+| `notebooks/images/Dockerfile.nerfstudio-jupyterhub`               | the JupyterLab and server packages, `ninja`, and `pip`                    |
+| `splat/images/splat-trainer/Dockerfile`                           | OpenCV 5                                                                  |
+| `splat/images/colmap-runner/Dockerfile` and the trainer           | `pyyaml` 6.0.5                                                            |
+| `Dockerfile.s3-mirror` and two notebook files                     | `boto3` 1.45.7                                                            |
+| `vision/` Dockerfiles                                             | 18 CUDA wheels of `Dockerfile.sam3-shim`                                  |
+
+The existing `jupyterhub` hold also covers the pin of the Nerfstudio image. Each new finding
+goes into the next batches, with a hold where a pin has a reason, such as the Alpine
+`s3transfer`.

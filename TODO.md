@@ -153,10 +153,11 @@ done.
         `rasterio` 1.5.2, `python-dateutil` 4, `reactivex` 6, `paho-mqtt` 2.2.0, and `numpy`
         2.5.5 pass their tests. A new hold keeps SQLAlchemy off 2.1, which needs psycopg 3.
         [Batch 2](tmp/tasks/k8s/version-audit-1222/README.md#batch-2-dagster-influx-runtime-and-sensor-pins)
-  - [ ] Next batches: the 21 PyPI pins in `vision/` requirement files, the remaining npm
-        dependencies, and the image tags. Each rollout waits for our approval.
-  - [ ] Let the audit read pip pins in Dockerfiles and hashed requirement files, such as
-        `rasterio` in `Dockerfile.dagster` and `map/k8s/postgis-archive-requirements.txt`.
+  - [x] Let the audit read pip pins in Dockerfiles, such as `rasterio` in `Dockerfile.dagster`,
+        and every requirements file. It finds 34 more PyPI findings.
+        [Requirement sources](tmp/tasks/k8s/version-audit-1222/README.md#requirement-sources)
+  - [ ] Next batches: 55 open PyPI findings, 34 of them only in `vision/` files, the remaining
+        npm dependencies, and the image tags. Each rollout waits for our approval.
 
 - [ ] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
       run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs

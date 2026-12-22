@@ -14,8 +14,10 @@ schedule runs ``python3 -m dev.tools.dependency_audit``. It reports these kinds 
 - ``image-source``: an image name that the config lists as moved, or an image whose newest tag
   lags the upstream image that it follows. The unprivileged nginx copy on Docker Hub stopped at
   1.30.6 when its project moved to ``ghcr.io``, so it lagged nginx 1.30.9.
-- ``pypi``: a requirement in a tracked ``requirements*.txt`` file whose ``==`` pin or upper
-  bound leaves out the newest stable PyPI release.
+- ``pypi``: a requirement whose ``==`` pin or upper bound leaves out the newest stable PyPI
+  release. The audit reads each tracked ``.txt`` file with ``requirements`` in its name, such
+  as ``postgis-archive-requirements.txt``, and each versioned requirement of a ``pip install``
+  command in a tracked Dockerfile, such as ``"rasterio==1.5.2"``.
 - ``npm``: a direct dependency of a ``package.json`` whose locked version is behind the
   ``latest`` tag of the npm registry.
 - ``vulnerability``: an installed Python distribution, a ``==`` pin, or an npm lock entry with
@@ -42,6 +44,7 @@ from importlib.metadata import distributions
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import time
 from typing import Any, TypeVar
@@ -461,10 +464,15 @@ def tracked_files(root: Path, *patterns: str) -> list[str]:
 
 
 def requirements(text: str) -> list[Requirement]:
-    """Return the requirements of one requirements file, without options and comments."""
+    """Return the requirements of one requirements file, without options and comments.
+
+    A line can continue on the next one after a backslash, and the options after a requirement,
+    such as ``--hash``, are left out.
+    """
     found = []
-    for line in text.splitlines():
+    for line in text.replace("\\\n", " ").splitlines():
         line = re.sub(r"(^|\s)#.*", "", line).strip()
+        line = re.split(r"\s+--", line, maxsplit=1)[0]
         if not line or line.startswith("-"):
             continue
         try:
@@ -472,6 +480,93 @@ def requirements(text: str) -> list[Requirement]:
         except InvalidRequirement as error:
             raise ValueError(f"unreadable requirement {line!r}: {error}") from error
     return found
+
+
+# The pip install options whose value is the next word, so that word is no requirement.
+PIP_VALUE_OPTIONS = frozenset(
+    {
+        "-C",
+        "-c",
+        "-e",
+        "-f",
+        "-i",
+        "-r",
+        "-t",
+        "--abi",
+        "--cache-dir",
+        "--config-settings",
+        "--constraint",
+        "--editable",
+        "--extra-index-url",
+        "--find-links",
+        "--implementation",
+        "--index-url",
+        "--log",
+        "--no-binary",
+        "--only-binary",
+        "--platform",
+        "--prefix",
+        "--progress-bar",
+        "--python-version",
+        "--report",
+        "--requirement",
+        "--root",
+        "--src",
+        "--target",
+        "--trusted-host",
+        "--upgrade-strategy",
+    }
+)
+# The words of a pip install command run to the end of the line or to the next shell operator.
+_PIP_INSTALL = re.compile(
+    r"\bpip3?[\"']?\s+install\b(?P<words>[^\n]*?)(?=&&|\|\||;|$)", re.MULTILINE
+)
+
+
+def dockerfile_requirements(text: str) -> str:
+    """Return the versioned requirements of the ``pip install`` commands of a Dockerfile.
+
+    Args:
+        text: Dockerfile text.
+
+    Returns:
+        A requirements file text with one line for each requirement that has a version
+        specifier. A word with a shell variable or a path, an option, and an option value are
+        left out, and so is a command in a comment line.
+    """
+    lines = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+    found = []
+    for match in _PIP_INSTALL.finditer("\n".join(lines).replace("\\\n", " ")):
+        try:
+            words = shlex.split(match["words"])
+        except ValueError:
+            continue
+        value = False
+        for word in words:
+            if value or word.startswith("-"):
+                value = not value and word in PIP_VALUE_OPTIONS
+                continue
+            if "$" in word or "/" in word:
+                continue
+            try:
+                requirement = Requirement(word)
+            except InvalidRequirement:
+                continue
+            if str(requirement.specifier):
+                found.append(f"{word}\n")
+    return "".join(found)
+
+
+def requirement_sources(root: Path) -> dict[str, str]:
+    """Return the requirements text of each tracked requirements file and Dockerfile."""
+    sources = {
+        path: (root / path).read_text(encoding="utf-8")
+        for path in tracked_files(root, ":(glob)**/*requirements*.txt")
+    }
+    for path in tracked_files(root, ":(glob)**/Dockerfile*"):
+        if text := dockerfile_requirements((root / path).read_text(encoding="utf-8")):
+            sources[path] = text
+    return sources
 
 
 def newest_release(record: Mapping[str, Any]) -> Version | None:
@@ -693,11 +788,7 @@ def audit(
         findings += [finding for finding in found if finding.kind in selected]
     vulnerable: dict[tuple[str, str, str], set[str]] = defaultdict(set)
     if selected & {"pypi", "vulnerability"}:
-        files = {
-            path: (root / path).read_text(encoding="utf-8")
-            for path in tracked_files(root, ":(glob)**/requirements*.txt")
-        }
-        read = read_requirements(files, errors)
+        read = read_requirements(requirement_sources(root), errors)
         if "pypi" in selected:
             findings += pypi_findings(read, fetch, errors)
         if "vulnerability" in selected:

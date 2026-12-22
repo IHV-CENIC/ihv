@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from datetime import date
 import json
 from pathlib import Path
+import subprocess
 from typing import Any
 
 import pytest
@@ -183,6 +184,65 @@ def test_requirement_files_give_ranges_and_exact_pins_and_report_unreadable_line
     assert dict(read.pins) == {("dagster", "1.13.18"): frozenset({"requirements.txt"})}
     assert len(errors) == 1
     assert errors[0].startswith("pypi bad/requirements.txt: unreadable requirement")
+
+
+def test_a_hashed_requirement_keeps_its_pin_without_its_hash_options() -> None:
+    """A backslash continues a line, and the hash options after a requirement are left out."""
+    errors: list[str] = []
+    read = audit.read_requirements(
+        {
+            "img/archive-requirements.txt": (
+                "barman==3.20.1 --hash=sha256:aa \\\n    --hash=sha256:bb\n"
+                "six==1.17.0 --hash=sha256:cc\n"
+            )
+        },
+        errors,
+    )
+    assert errors == []
+    assert dict(read.pins) == {
+        ("barman", "3.20.1"): frozenset({"img/archive-requirements.txt"}),
+        ("six", "1.17.0"): frozenset({"img/archive-requirements.txt"}),
+    }
+
+
+def test_a_dockerfile_gives_the_versioned_words_of_its_pip_install_commands() -> None:
+    """Options and their values, paths, variables, bare names, and comments give nothing."""
+    text = (
+        "# RUN pip install skipped==1.0\n"
+        "RUN python -m venv /venv \\\n"
+        '    && "${VIRTUAL_ENV}/bin/pip" install --no-cache-dir \\\n'
+        "      --requirement /tmp/requirements.txt -c constraints.txt \\\n"
+        '      "boto3>=1.43.74" \\\n      "rasterio==1.5.1" \\\n    && pip check\n'
+        'RUN pip3 install "GDAL==${GDAL_VERSION}" ./local numpy; pip install pip==26.2.1\n'
+        "RUN python -m pip install --upgrade 'uvicorn[standard]>=0.52.3,<1' || true\n"
+    )
+    assert audit.dockerfile_requirements(text) == (
+        "boto3>=1.43.74\nrasterio==1.5.1\npip==26.2.1\nuvicorn[standard]>=0.52.3,<1\n"
+    )
+
+
+def test_the_sources_are_tracked_requirement_files_and_dockerfiles_outside_records(
+    tmp_path: Path,
+) -> None:
+    """Any requirements .txt name counts. A Dockerfile with no versioned pin is left out."""
+    files = {
+        "requirements.txt": "rich==14.0.0\n",
+        "img/archive-requirements.txt": "six==1.17.0\n",
+        "img/Dockerfile.app": 'RUN pip install "boto3==1.44.19"\n',
+        "img/Dockerfile.plain": "RUN pip install boto3\n",
+        "tmp/requirements.txt": "old==1.0\n",
+    }
+    for path, text in files.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text)
+    (tmp_path / "untracked-requirements.txt").write_text("new==1.0\n")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", *files], check=True)
+    assert audit.requirement_sources(tmp_path) == {
+        "requirements.txt": "rich==14.0.0\n",
+        "img/archive-requirements.txt": "six==1.17.0\n",
+        "img/Dockerfile.app": "boto3==1.44.19\n",
+    }
 
 
 def test_pypi_findings_report_pins_and_caps_that_leave_out_the_newest_final_release() -> None:
