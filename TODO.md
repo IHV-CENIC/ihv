@@ -178,10 +178,12 @@ done.
   - [x] Add the manifest on `ihv-operations@sha256:127e8977…`, with the `monitoring` node
         exclusions and the 80 expected workloads that `make cluster-nodes-sync` writes.
         [Manifest](tmp/tasks/k8s/version-audit-1222/README.md#watch-manifest)
-  - [WAIT] Apply the watch. Wait: our approval to apply
-    `k8s/monitoring/admin-change-watch.yaml`.
-  - [WAIT] Page on a failed watch run. Wait: the alert session, which owns
-    `ihv-cronjob-alerts.yaml` and `MONITOR_COVERAGE.md`, adds `ihv-admin-change-watch`.
+  - [x] Page on a failed, stale, or long watch run. Commit 0f4bfac3f of the alert session adds
+        `ihv-admin-change-watch` to the three name lists of `ihv-cronjob-alerts.yaml` and a row
+        to `MONITOR_COVERAGE.md`.
+  - [WAIT] Apply the watch with the rule file from the same commit, then set the coverage row
+    to the live state. Wait: our approval to apply `k8s/monitoring/admin-change-watch.yaml` and
+    `k8s/monitoring/ihv-cronjob-alerts.yaml`.
   - [ ] Add the weekly live parity report of plan step 3.
 
 - [WAIT] Read the NRP admin announcements from email and the NRP Slack, and link each one to
