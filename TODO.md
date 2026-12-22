@@ -383,8 +383,9 @@ done.
     other two sources held it as firing. At 00:46 UTC on December 9, all three reported the
     same 14 alerts. At 15:40 UTC on December 10, replica 0 held the CPU underuse alert of the
     East writer as pending, and the other two sources as firing. The two replicas saw the ratio
-    pass 0.20 in different minutes.
-    [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
+    pass 0.20 in different minutes. At 05:50 UTC on December 22, each firing alert was in all
+    three sources. Only a pending alert on a short-lived CI runner Pod was missing from
+    replica 0. [Replica check](tmp/tasks/dev/prom-replica-check-1202-gAsQqn7b/README.md)
     [Proxy deployment and failure windows](k8s/monitoring/incidents/2026-11-26-kube-state-metrics-proxy-oom.md)
     and
     [public routing check](tmp/tasks/dev/central-prometheus-dedup-20261125-8NseRU/README.md).
