@@ -334,12 +334,16 @@ done.
     has 0 GPUs. [December 22 review](tmp/tasks/dev/node-review-1222/README.md) Wait: their
     review date, December 29.
   - [WAIT] Decide whether to keep the `monitoring` and `core-services` workloads off
-    `nautilus-it-gpu06.fullerton.edu`. TLS handshakes from that node to NRP S3 and the NRP
-    GitLab registry timed out at 07:08 and 09:27 UTC on December 22. Only the six WAL-G
-    archives avoid it. On December 22 the WAL receipt check and the central S3 artifact copy
-    failed there, and both passed on another node. The two profiles cover 41 targets.
-    [Check](tmp/tasks/dev/data-protection-check-1222/README.md#tls-from-fullerton-gpu-06) Wait:
-    our decision.
+    `nautilus-it-gpu06.fullerton.edu` and `nautilus-it-gpu05.fullerton.edu`. TLS handshakes
+    from GPU 06 to NRP S3 and the NRP GitLab registry timed out at 07:08, 09:27, and 10:24 UTC
+    on December 22, and from GPU 05 at 10:24 UTC. TCP opens, and `nautilus-it-cpu12` reaches
+    all three hosts. Only the six WAL-G archives avoid GPU 06, and no profile holds GPU 05. On
+    December 22 the WAL receipt check and the central S3 artifact copy failed on GPU 06, and
+    five WAL-G checks failed on GPU 05 at 09:56 UTC. Each passed on another node later. The two
+    profiles cover 41 targets.
+    [GPU 06](tmp/tasks/dev/data-protection-check-1222/README.md#tls-from-fullerton-gpu-06)
+    [GPU 05](tmp/tasks/dev/data-protection-check-1222/README.md#tls-from-fullerton-gpu-05)
+    Wait: our decision.
   - [WAIT] Review the 11 records kept on December 18. Five nodes failed the time rule or had a
     fault. The other six keep holds whose workloads have no safe copy, or the TLS holds of
     `k8s-haosu-07`. [December 18 review](tmp/tasks/dev/node-review-1218/README.md) On December
