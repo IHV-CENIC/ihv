@@ -8,8 +8,10 @@ done.
 
 ### Urgent
 
-- [ ] Update the dependencies with known advisories in our images, and rebuild and roll out
-      each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
+<!-- working-on: Update the dependencies with known advisories in our images -->
+
+- [/] Update the dependencies with known advisories in our images, and rebuild and roll out
+  each image. [Advisories](tmp/tasks/k8s/version-audit-1222/README.md#first-run)
   - [ ] The Influx runtime pins `certifi` 2026.7.22, which trusts emSign roots with leaked
         intermediate keys, and `urllib3` 2.7.0 with two high advisories. Fixed in 2026.10.18
         and 2.8.0.
