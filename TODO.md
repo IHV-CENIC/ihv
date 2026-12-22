@@ -74,8 +74,15 @@ done.
 
 - [/] Move the map frontend, the Splat review viewer, and the local compose frontend to
   `ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine3.24`. They run nginx 1.30.4 with 22 open
-  CVEs, and Docker Hub stopped `nginxinc/nginx-unprivileged` at 1.30.6.
+  CVEs, and Docker Hub stopped `nginxinc/nginx-unprivileged` at 1.30.6. The Dockerfiles and the
+  compose file use the new base from December 22.
   [Record](tmp/tasks/k8s/nginx-patch-1222/README.md#other-nginx-images)
+  - [WAIT] Roll out the map frontend build of the new base. Wait: our approval, because the
+    build also ships b65b22e2e and 0f5cd1928, which changed the frontend after the December 17
+    build.
+  - [ ] Rebuild the Splat review image on the new base. The repo has no source list for
+        `splat/review/Dockerfile`, and no commit holds the live digest `f21994f8`. Add the
+        source list, build with `k8s/images/build_support_image_in_k8s.sh`, and pin the digest.
 
 - [ ] Add an image version audit and run it each month. One report lists each third-party image
       whose registry has a newer patch or minor release. A second report lists each live

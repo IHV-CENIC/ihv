@@ -49,3 +49,19 @@ lines ([diff](../rollout/dagster-image-diff-1900.txt)). The apply from 19:00:18 
 rolled the webserver and the daemon to the new image, and the instance ConfigMap now gives new
 run Pods that image. The webserver served at 19:01:08, and the daemon sensors ran without an
 error. A run Pod that starts from now on renders its stage Jobs with the new rule.
+
+## Trial
+
+Each Dagster run after the apply used the new image, `…80269ecc8177`. From 19:10 to 20:23, the
+8 scheduled runs of `map_direct_odm_batch_job` passed ([runs](runs-1901-2030.json)).
+
+We started `standalone_cluster_smoke_job` at 20:14:31 as a trial with the tag
+`ihv/trial=dagster-image-01cc8fe24754`. This job writes only `cluster-smoke-*` reports, and its
+copy step is a dry run. The review-actions job reads its own fixed paths, so the trial changed
+no input of another job. Each of its 4 steps passed from 20:15:32 to 20:25:36
+([run](smoke-run-1222.json)):
+
+- The unsorted intake read 83,581 objects and found 69 sets. Each set needs review.
+- The sorted registration wrote 1 set to the smoke catalog.
+- The review table wrote its Markdown, CSV, decision CSV, and JSON files.
+- The summary approved no set, because no set was ready, so the copy dry run had 0 operations.
