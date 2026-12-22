@@ -5,6 +5,10 @@
 - The map frontend now runs nginx 1.30.9 from the build of the new base, with the frontend
   changes b65b22e2e and 0f5cd1928, which we approved. The page and its assets returned 200
   after the rollout. [Rollout](tmp/tasks/k8s/nginx-patch-1222/README.md#map-frontend-rollout)
+- `ihv-alert-audit-postgres` and `label-studio-postgres` now carry the class-based node lists.
+  We waived the 72-hour wait for `fiona8-1.calit2.uci.edu`, which was Ready from December 20.
+  Each cluster restarted once, and the Label Studio WAL-G check failed once during its restart.
+  [Waiver](tmp/tasks/dev/node-classes-1222/README.md#waiver-for-fiona8-1)
 
 - The public Splat review viewer now runs nginx 1.30.9. The new image serves the same 18 files
   as the old one, byte for byte. Its Dockerfile is now `splat/review/Dockerfile.review` with

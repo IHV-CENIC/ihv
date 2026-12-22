@@ -1,0 +1,3 @@
+2026-12-22T21:07:05Z apply Cluster ihv-cenic/label-studio-postgres
+cluster.postgresql.cnpg.io/label-studio-postgres configured
+2026-12-22T21:13:32Z healthy Cluster ihv-cenic/label-studio-postgres: Cluster in healthy state; label-studio-postgres-1,2026-12-22T21:08:35Z,true,chi-dgx-node04.csuchico.edu 

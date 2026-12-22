@@ -251,3 +251,21 @@ So `fiona8-1` meets the 72-hour part of our release rule at 23:24 on December 23
 wait for that time. Each other database list only adds the Unusable and Unstable nodes, so we
 applied them. The Deployments and StatefulSets of stages 4 and 5 already allow `fiona8-1`, and
 none of their Pods runs on it.
+
+### Waiver for fiona8-1
+
+On December 22 we waived the 72-hour part of the release rule for `fiona8-1.calit2.uci.edu`. At
+21:02 UTC the node was still Ready from 23:23:35 on December 20, with no cordon. The diff of
+each held cluster showed only its 29 hostname lines: 27 added nodes and the 2 released nodes
+([diffs](rollout/stage5/)).
+
+- `ihv-alert-audit-postgres`: applied at 21:02:49 and healthy at 21:07:03 UTC, on
+  `k8s-chase-ci-01.calit2.optiputer.net`.
+- `label-studio-postgres`: applied at 21:07:05 and healthy at 21:13:32 UTC, on
+  `chi-dgx-node04.csuchico.edu`.
+
+A second diff of both was empty. The Label Studio WAL-G check of 21:11 UTC failed with a
+refused connection during that restart
+([log](rollout/stage5/label-studio-walg-check-2111.log)). The 21:11 alert-audit backup passed.
+`hub` and `proxy` still take their lists at their restarts at 02:00 and 03:00 UTC on
+December 23.

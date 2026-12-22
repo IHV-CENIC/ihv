@@ -60,11 +60,13 @@ done.
   - [x] Publish and apply in stages: CronJobs, Deployments, StatefulSets, the CI runner, and 7
         of 9 databases, on December 22 from 18:16 to 19:23 UTC.
         [Rollout](tmp/tasks/dev/node-classes-1222/README.md#rollout)
-  - [WAIT] Apply `ihv-alert-audit-postgres` and `label-studio-postgres` with
-    `tmp/tasks/dev/node-classes-1222/rollout/apply_database.sh`. Check first that
-    `fiona8-1.calit2.uci.edu` stayed Ready. Check also that `hub` and `proxy` took their lists
-    at their 02:00 and 03:00 UTC restarts. Wait: `fiona8-1` meets the release rule at 23:24 UTC
-    on December 23. [Release](tmp/tasks/dev/node-classes-1222/README.md#release-of-fiona8-1)
+  - [x] Apply `ihv-alert-audit-postgres` and `label-studio-postgres` with
+        `tmp/tasks/dev/node-classes-1222/rollout/apply_database.sh`. We waived the 72-hour wait
+        for `fiona8-1.calit2.uci.edu` on December 22. Both clusters were healthy again by 21:13
+        UTC, and a second diff was empty.
+        [Waiver](tmp/tasks/dev/node-classes-1222/README.md#waiver-for-fiona8-1)
+  - [WAIT] Check that `hub` and `proxy` took their lists at their 02:00 and 03:00 UTC restarts.
+    Wait: the restarts on December 23.
 
 - [x] Patch the nginx of `thingsboard-native-gateway` and `influx-read-proxy`. Another NRP
       account moved them live on November 20 to 1.30.7 and 1.31.9, after the nginx security
@@ -102,8 +104,9 @@ done.
       image that differs from the repo and each live workload with no repo manifest.
       [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
 
-- [ ] Later: read the NRP admin announcements from email and the NRP Slack, and link each one
-      to the watch findings. [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
+- [WAIT] Read the NRP admin announcements from email and the NRP Slack, and link each one to
+  the watch findings. Wait: our approval to start.
+  [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
 
 - [ ] Make each alert one email thread and one Slack thread. A recovery mail now has another
       subject than its failure, such as `... failed exit 1` and `... recovered` from
