@@ -447,23 +447,27 @@ geometry. The local review page is `aug7-ortho-review-1221/big-0727-joint/`. The
 #### Rows against the block maps
 
 The four per-block maps of July 27 are clean, so they serve as controls. Reader Pod
-`big-joint-look-1222` rendered the trial, the published joint map, and the four block maps on
-the trial grid at 10 cm. [row_angle.py](row_angle.py) measured each 30 m tile, and
-[row_compare.py](row_compare.py) takes the difference from the control on the tiles where both
-maps show rows (spacing 1.5 to 3.5 m) ([row-compare.txt](look/big0727/row-compare.txt)):
+`big-joint-look-1222` rendered the trial, the old published joint map, and the four block maps
+on the trial grid at 10 cm at 11:59 PT on December 22, before the publish of 12:43 PT.
+[row_angle.py](row_angle.py) measured each 30 m tile, and [row_compare.py](row_compare.py)
+takes the difference from the control on the tiles where both maps show rows (spacing 1.5 to
+3.5 m) ([row-compare.txt](look/big0727/row-compare.txt)):
 
-| Block | Shared tiles | Trial − control     | Published − control                        |
+| Block | Shared tiles | Trial − control     | Old published − control                    |
 | ----- | -----------: | ------------------- | ------------------------------------------ |
 | Big-1 |          208 | RMS 0.5°, 0 over 5° | RMS 0.7°, 0 over 5°                        |
 | Big-2 |          200 | RMS 1.5°, 1 over 5° | median −6.2°, RMS 8.2°, 126 of 155 over 5° |
 | Big-3 |           84 | RMS 0.9°, 0 over 5° | median −5.5°, RMS 6.5°, 36 of 64 over 5°   |
 | Big-4 |          190 | RMS 0.6°, 0 over 5° | rows in only 4 tiles                       |
 
-The trial covers 1,553 of the 1,567 control tiles, and the published map covers 1,524. The
-published map also covers 492 tiles outside every block, and only 23 of them show rows.
-[crop-choice.txt](look/big0727/crop-choice.txt) lists the tiles of three 12 m crops at 1 cm:
-where the published rows turn 46.8° in Big-2 and 15.3° in Big-3, and where Big-4 shows no rows
-in the published map.
+The trial covers 1,553 of the 1,567 control tiles, and the old published map covers 1,524. The
+old map also covers 492 tiles outside every block, and only 23 of them show rows.
+[crop-choice.txt](look/big0727/crop-choice.txt) lists the tiles where the old map turns its
+rows most (46.8° in Big-2, 15.3° in Big-3) and a Big-4 tile where it shows no rows. We stopped
+the crop renders at the publish, because a read of the published key then returns the trial.
+The 0.5 m overviews of the trial, the old map, and Big-1 to Big-3 are in `look/big0727/`. We
+deleted the reader Pod (UID `ca69df69-ac76-4d2c-a057-2311d09aea35`) at 12:45 PT and kept its
+[spec](big-look-pod-final.yaml).
 
 ### Cd 2025-12-13 contribution repair
 
