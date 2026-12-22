@@ -52,8 +52,8 @@ spec:
         capabilities:
           drop: ["ALL"]
       resources:
-        requests: {cpu: 50m, memory: 64Mi}
-        limits: {cpu: 50m, memory: 64Mi}
+        requests: { cpu: 50m, memory: 64Mi }
+        limits: { cpu: 50m, memory: 64Mi }
       volumeMounts:
         - name: scripts-volume
           mountPath: /runtime
@@ -94,14 +94,14 @@ spec:
         - name: FAILURE_LOG_HIDE_S3_KEYS
           value: "1"
         - name: LOG_S3_ENDPOINT_URL
-          valueFrom: {secretKeyRef: {name: s3-credentials, key: S3_ENDPOINT_URL}}
+          valueFrom: { secretKeyRef: { name: s3-credentials, key: S3_ENDPOINT_URL } }
         - name: AWS_ACCESS_KEY_ID
-          valueFrom: {secretKeyRef: {name: s3-credentials, key: AWS_ACCESS_KEY_ID}}
+          valueFrom: { secretKeyRef: { name: s3-credentials, key: AWS_ACCESS_KEY_ID } }
         - name: AWS_SECRET_ACCESS_KEY
-          valueFrom: {secretKeyRef: {name: s3-credentials, key: AWS_SECRET_ACCESS_KEY}}
+          valueFrom: { secretKeyRef: { name: s3-credentials, key: AWS_SECRET_ACCESS_KEY } }
       resources:
-        requests: {cpu: 100m, memory: 128Mi}
-        limits: {cpu: 100m, memory: 128Mi}
+        requests: { cpu: 100m, memory: 128Mi }
+        limits: { cpu: 100m, memory: 128Mi }
       securityContext:
         allowPrivilegeEscalation: false
         readOnlyRootFilesystem: true

@@ -112,9 +112,7 @@
             "imagePullPolicy": "IfNotPresent",
             "securityContext": {
               "capabilities": {
-                "drop": [
-                  "ALL"
-                ]
+                "drop": ["ALL"]
               },
               "readOnlyRootFilesystem": true,
               "allowPrivilegeEscalation": false
@@ -146,9 +144,7 @@
                     {
                       "key": "kubernetes.io/arch",
                       "operator": "In",
-                      "values": [
-                        "amd64"
-                      ]
+                      "values": ["amd64"]
                     },
                     {
                       "key": "kubernetes.io/hostname",
@@ -177,9 +173,7 @@
                     {
                       "key": "topology.kubernetes.io/region",
                       "operator": "In",
-                      "values": [
-                        "us-west"
-                      ]
+                      "values": ["us-west"]
                     }
                   ]
                 }
