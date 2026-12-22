@@ -3,8 +3,8 @@
 The South-East and Pacific CloudNativePG copies are hibernated data mirrors. The West primary
 holds no slot for them, and it keeps about 21 hours of WAL by its ``wal_keep_size``. The
 refresh runs twice a day, so a woken mirror streams again. A mirror that slept longer than the
-kept WAL needs a new base backup. Each mirror's readiness probe uses the ``streaming`` strategy, so
-its Pod is Ready only when it streams from the primary within the configured lag.
+kept WAL needs a new base backup. Each mirror's readiness probe uses the ``streaming``
+strategy, so its Pod is Ready only when it streams from the primary within the configured lag.
 
 A refresh marks the Cluster with ``REFRESH_MARK`` while the mirror is awake. A later run then
 finishes a refresh that stopped before it hibernated the mirror. A mirror that is awake with
