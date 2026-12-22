@@ -337,10 +337,11 @@ done.
     `nautilus-it-gpu06.fullerton.edu` and `nautilus-it-gpu05.fullerton.edu`. TLS handshakes
     from GPU 06 to NRP S3 and the NRP GitLab registry timed out at 07:08, 09:27, and 10:24 UTC
     on December 22, and from GPU 05 at 10:24 UTC. TCP opens, and `nautilus-it-cpu12` reaches
-    all three hosts. Only the six WAL-G archives avoid GPU 06, and no profile holds GPU 05. On
-    December 22 the WAL receipt check and the central S3 artifact copy failed on GPU 06, and
-    five WAL-G checks failed on GPU 05 at 09:56 UTC. Each passed on another node later. The two
-    profiles cover 41 targets.
+    all three hosts. Only the six WAL-G archives avoid them: the profile `walg-archive` holds
+    GPU 06 since 07:28 UTC and GPU 05 since 11:19 UTC. On December 22 the CVAT PostgreSQL TLS
+    health check (06:45 UTC), the WAL receipt check, and the central S3 artifact copy failed on
+    GPU 06, and five WAL-G checks failed on GPU 05 at 09:56 UTC. Each passed on another node
+    later. The two profiles cover 41 targets.
     [GPU 06](tmp/tasks/dev/data-protection-check-1222/README.md#tls-from-fullerton-gpu-06)
     [GPU 05](tmp/tasks/dev/data-protection-check-1222/README.md#tls-from-fullerton-gpu-05)
     Wait: our decision.
