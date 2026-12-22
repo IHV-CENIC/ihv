@@ -428,6 +428,21 @@ The viewer and compositor images take the new pins at their next build, and each
 with a rollout that we approve. The npm audit has 2 open findings, `hono` 5 and `nodemailer` 11
 in the auth service, and 1 held.
 
+### Batch 8: auth service majors
+
+`map/better_auth` moves `hono` from 4.13.28 to 5.0.5 and `nodemailer` from 10.3.1 to 11.1.0.
+`@hono/node-server` 2.1.13 accepts `hono` 5. The syntax check passes, and
+`tests/map/better_auth/test_node_suite.py` ran all 11 Node tests against a temporary PostgreSQL
+with no skip. The 112 repository tests that read the auth service pass.
+
+The service sends its password reset and verification mail with one SMTP transport. We sent the
+same message with the same transport options through each `nodemailer` version to a local SMTP
+sink. Both logged in, both were accepted, and both messages had the same headers, the same
+`multipart/alternative` layout, and the same text and HTML parts.
+
+The npm audit has no open finding and 1 held. The new auth image goes live with the pending
+advisory rollout, after we approve it.
+
 ## Admin change watch
 
 [`k8s/monitoring/admin_change_watch.py`](../../../../k8s/monitoring/admin_change_watch.py) has

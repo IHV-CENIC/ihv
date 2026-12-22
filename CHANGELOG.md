@@ -2,6 +2,10 @@
 
 ## 2026-12-22
 
+- Raised `hono` to 5.0.5 and `nodemailer` to 11.1.0 in the map auth service. The Node suite
+  passes on a temporary PostgreSQL, and both `nodemailer` versions send the same SMTP message.
+  The npm audit has no open finding.
+  [Batch 8](tmp/tasks/k8s/version-audit-1222/README.md#batch-8-auth-service-majors)
 - Raised `three` to 0.188.0 in the splat viewer and `@playcanvas/splat-transform` to 3.13.1 in
   the splat tools. A synthetic splat gave byte-identical SPZ and composed PLY files with both
   `splat-transform` versions.

@@ -174,9 +174,11 @@ done.
   - [x] Splat viewer and tools: `three` 0.188.0 and `splat-transform` 3.13.1, with
         byte-identical SPZ and composed PLY outputs.
         [Batch 7](tmp/tasks/k8s/version-audit-1222/README.md#batch-7-splat-viewer-and-splat-tools)
-  - [ ] Next batches: 50 open PyPI findings, 38 of them only in `vision/` files, `hono` 5 and
-        `nodemailer` 11 in the auth service, and the image tags. Each rollout waits for our
-        approval.
+  - [x] Auth service majors: `hono` 5.0.5 and `nodemailer` 11.1.0 pass the Node suite on
+        PostgreSQL and send the same SMTP message.
+        [Batch 8](tmp/tasks/k8s/version-audit-1222/README.md#batch-8-auth-service-majors)
+  - [ ] Next batches: 50 open PyPI findings, 38 of them only in `vision/` files, and the image
+        tags. Each rollout waits for our approval.
 
 - [/] Add a watch for admin changes to our workloads. NRP admins can stop or change Pods that
   run vulnerable code, as one did to two nginx Deployments on November 20. A CronJob runs every
