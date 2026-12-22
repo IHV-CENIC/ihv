@@ -41,6 +41,7 @@ set -euo pipefail
 #   postgres-tls   map/k8s/Dockerfile.postgres-tls.
 #   map-postgis    map/k8s/Dockerfile.postgis-archive.
 #   cvat-postgres  vision/cvat/k8s/Dockerfile.postgres-replica.
+#   wal-g          storage/recovery/walg/Dockerfile.wal-g.
 #   sensor-reconciliation
 #                  sensors/reconciliation/k8s/Dockerfile.reconciliation.
 #

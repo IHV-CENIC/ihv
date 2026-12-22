@@ -108,6 +108,7 @@ publish-review-image:
           - postgres-tls
           - map-postgis
           - cvat-postgres
+          - wal-g
           - sensor-reconciliation
           - splat-compositor
           - dagster

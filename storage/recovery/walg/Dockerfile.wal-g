@@ -1,0 +1,16 @@
+# WAL-G for the namespace WAL archiver: wal-receive, remote backup-push, and the archive check.
+# The CloudNativePG PostgreSQL 18 image gives psql, glibc, Python, and CA certificates. The WAL-G
+# release binary needs only libc and libm. A restore copies /usr/local/bin/wal-g into the
+# database's own image, which holds the server version and extensions of that database.
+FROM ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:bd21f0fc02b23e32e05f17102d6facd6c55c5fcde38687b2c1ccbeebd306788f
+
+USER root
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+COPY --chown=0:0 --chmod=0644 storage/recovery/walg/install_walg.py /tmp/install_walg.py
+# The script checks the SHA-256 of the release archive and of its binary.
+RUN python3 /tmp/install_walg.py \
+    && rm /tmp/install_walg.py \
+    && wal-g --version | grep -F 'v3.0.10' \
+    && test "$(psql --version)" = 'psql (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)'
+
+USER 26:26

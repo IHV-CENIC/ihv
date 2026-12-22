@@ -412,12 +412,21 @@ done.
   resource without our approval for that object, because an operator can delete its claim.
   [Inventory](tmp/tasks/dev/west-first-inventory-1202-OkUgojHP/README.md) ThingsBoard and Map
   PostGIS West began archiving on December 7. Wait: the WAL archiver subtask.
-  - [WAIT] Qualify a namespace-owned WAL archiver before CloudNativePG 1.31.0 removes in-tree
+  <!-- working-on: Qualify a namespace-owned WAL archiver -->
+  - [/] Qualify a namespace-owned WAL archiver before CloudNativePG 1.31.0 removes in-tree
     `barmanObjectStore` archiving. The operator ran 1.29.2 on December 18, and its admission
     warning names 1.31.0. A WAL-G Job backed up an isolated PostgreSQL fixture, streamed its
-    WAL to East S3, and restored it to the chosen point. Wait: qualify failover, retained WAL
-    limits, and recovery with the production cluster layout before cutover.
-    [Probe output](tmp/tasks/dev/cnpg-backup-qualification-1211/walg-namespace-proof.log)
+    WAL to East S3, and restored it to the chosen point.
+    [Probe output](tmp/tasks/dev/cnpg-backup-qualification-1211/walg-namespace-proof.log) On
+    December 22 we chose one design for each database: a `wal-g wal-receive` Deployment on a
+    replication slot, a daily remote `wal-g backup-push`, and a check CronJob. It restarts no
+    database. [Record](tmp/tasks/dev/walg-archiver-1222/README.md)
+    - [ ] Build an `ihv-wal-g` image with WAL-G v3.0.10 pinned by SHA-256.
+    - [ ] Qualify it on a West CloudNativePG cluster with the production layout: failover to a
+          new timeline, a receiver outage up to `max_slot_wal_keep_size`, `wal-verify`, and a
+          point-in-time restore across the timeline.
+    - [ ] Turn on the archiver for CVAT PostgreSQL West.
+    - [ ] Turn on the archiver for TimescaleDB West, with a permanent Patroni slot.
 
 - [x] Check each push to `main` on our NRP runner. On December 19 we chose lint, build, and the
       tests on Linux from a new `ci-check` image, with image builds on demand and no more

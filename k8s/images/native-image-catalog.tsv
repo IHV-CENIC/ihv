@@ -22,6 +22,7 @@ runtime	ci-check	k8s/ci/Dockerfile.ci-check	ihv-ci-check	CI_CHECK_IMAGE	k8s/ci/c
 runtime	postgres-tls	map/k8s/Dockerfile.postgres-tls	ihv-map-postgres-tls	MAP_POSTGRES_TLS_IMAGE	map/k8s/postgres-tls-sources.list	postgres-tls	8Gi
 runtime	map-postgis	map/k8s/Dockerfile.postgis-archive	ihv-map-postgis	MAP_POSTGIS_IMAGE	map/k8s/postgis-archive-sources.list	map-postgis	8Gi
 runtime	cvat-postgres	vision/cvat/k8s/Dockerfile.postgres-replica	ihv-cvat-postgres	CVAT_POSTGRES_REPLICA_IMAGE	-	cvat-postgres	8Gi
+runtime	wal-g	storage/recovery/walg/Dockerfile.wal-g	ihv-wal-g	WAL_G_IMAGE	storage/recovery/walg/wal-g-sources.list	wal-g	8Gi
 runtime	sensor-reconciliation	sensors/reconciliation/k8s/Dockerfile.reconciliation	ihv-sensor-store-reconciliation	SENSOR_STORE_RECONCILIATION_IMAGE	sensors/reconciliation/k8s/reconciliation-sources.list	sensor-reconciliation	8Gi
 runtime	splat-compositor	splat/images/splat-compositor/Dockerfile	ihv-splat-compositor	SPLAT_COMPOSITOR_IMAGE	splat/images/splat-compositor/compositor-sources.list	splat-compositor	8Gi
 cvat	server	vision/cvat/k8s/Dockerfile.cvat-server	cvat-server-ihv	CVAT_SERVER_IMAGE	vision/cvat/k8s/cvat-server-sources.list	cvat-server	8Gi
