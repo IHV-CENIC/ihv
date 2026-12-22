@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- The relocation ledger now keeps a history of each move or split with its original and new
+  folders. It can record a piece that moves again and the regroup of the pieces of one flight.
+  A folder holds the files of one capture: sets combine in a processing group that reads each
+  member from its own folder, not in a shared folder. We decided that sorting runs again after
+  each batch until a pass finds nothing new.
+  [Design](tmp/tasks/map/source-path-update-1222/README.md#splits-combines-and-later-passes)
 - The direct-ODM stage Jobs that read or write the West scratch claim in bulk now require
   `us-west`: the source download, the workspace upload, the metadata stage, and the CephFS
   processor. An East Pod reads that claim about 4 times slower. The node-local stages and the

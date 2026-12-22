@@ -103,6 +103,25 @@ first plan. The journal and the policy are identity records, so the step does no
 
 Without a ledger file, the survey and the download Jobs work as before.
 
+## Splits, combines, and later passes
+
+On December 22 we decided how splits and combines work.
+
+- A split moves files into route or block folders. The ledger keeps the original folder and
+  each new folder. Its `history` lists every relocation with its time, its original folders,
+  and its new folders.
+- A combine does not copy files. It is a processing group: its members are set folders, and the
+  download Job reads each member's files from the folder that holds them now. Direct-ODM groups
+  already work this way through `source_inputs`, and the survey groups same-day captures the
+  same way.
+- A folder holds the files of one capture. The ledger refuses a piece with files of two
+  captures and names a processing group as the alternative.
+- Relocations can stack. A later pass can move a piece again or put the pieces of one flight
+  back in one folder, and each file still resolves to its first-seen key.
+- Sorting runs again after each batch, because a split can create pieces that only a later pass
+  sees. Each pass has the same dry run, copy check, path update, and OK before any delete. The
+  passes stop when a pass finds no new move, split, or group.
+
 ## Rules for the step and the executors
 
 - A destination folder must not exist before the copy. Collection removes each piece from the
@@ -114,9 +133,20 @@ Without a ledger file, the survey and the download Jobs work as before.
 
 ## Open for slice 3
 
-- A split capture has one catalog source record with one `storage_uri`. We must choose how that
-  record shows two folders.
+- The catalog must show both the original and the current folders. Proposal: a capture record
+  keeps its ID, because the ID is in the map version. Its `storage_uri` names the piece with
+  the most images. New fields list the original folder and every current folder. A group record
+  lists its member folders, original and current. The sorted scan
+  (`ingestion/sorting/sorted_media_registration.py`) already gives each `IHV/SORTED/` folder a
+  record of its own, keyed by path, and skips a folder that a record already names.
 - `_physical_id` and `_register_sources` must compare catalog URIs through the ledger. A new
   source record must get the current URI.
 - A new map keeps the first-seen prefix in `source_inputs[].set_prefix`. Its catalog record
   must show the current folders.
+- A survey tick that loaded the old ledger can admit a map that reads the old folder, and the
+  executor could then delete that folder. Proposal: each tick writes the digest of the ledger
+  it used into the journal. The executor deletes only after the journal shows the new digest
+  and no unfinished product reads the old folder.
+- A capture that the survey has not settled cannot move, because native review reads the
+  first-seen keys. The step refuses it and the executor tries again after the survey settles
+  it. Captures outside the survey roots need no ledger entry.

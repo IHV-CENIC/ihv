@@ -4,6 +4,10 @@ The survey identifies a capture and its map version by the object keys where it 
 capture. A sorting move or a route split copies the files to new keys. This ledger maps each
 current object back to its first-seen key and ETag, so the capture keeps its inventory, its
 identity, and its map version. Every recorded relocation must hold exactly the original files.
+
+A folder holds the files of one capture. Captures combine in a processing group that reads each
+member from its own folder, never in a shared folder. The history keeps every relocation with
+its original and new folders, so later sorting passes can stack.
 """
 
 from __future__ import annotations
@@ -51,12 +55,14 @@ class SourceRelocations:
 
     ``keys`` maps a current key to its first-seen key and ETag, with the size and current ETag
     that the copy had when we recorded it. ``prefixes`` maps each current folder to its
-    first-seen folder. A key or folder that never moved resolves to itself. Instances do not
+    first-seen folder. ``history`` lists each relocation with its time, its original folders,
+    and its new folders. A key or folder that never moved resolves to itself. Instances do not
     change. ``record`` returns a new ledger.
     """
 
     keys: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     prefixes: Mapping[str, str] = field(default_factory=dict)
+    history: Sequence[Mapping[str, Any]] = field(default_factory=list)
 
     @classmethod
     def load(cls, path: Path) -> SourceRelocations:
@@ -76,7 +82,11 @@ class SourceRelocations:
             return cls()
         if data.get("schema_version") != _SCHEMA_VERSION:
             raise ValueError("Unknown source relocation ledger schema")
-        return cls(keys=dict(data["keys"]), prefixes=dict(data["prefixes"]))
+        return cls(
+            keys=dict(data["keys"]),
+            prefixes=dict(data["prefixes"]),
+            history=list(data["history"]),
+        )
 
     def save(self, path: Path) -> None:
         """Replace the saved ledger atomically.
@@ -86,7 +96,12 @@ class SourceRelocations:
         """
         write_json_object_atomically(
             path,
-            {"schema_version": _SCHEMA_VERSION, "keys": self.keys, "prefixes": self.prefixes},
+            {
+                "schema_version": _SCHEMA_VERSION,
+                "keys": dict(self.keys),
+                "prefixes": dict(self.prefixes),
+                "history": list(self.history),
+            },
         )
 
     def first_seen_key(self, key: str) -> str:
@@ -97,8 +112,8 @@ class SourceRelocations:
     def first_seen_prefix(self, prefix: str) -> str:
         """Return the capture folder where the survey first saw this folder's files.
 
-        The result has a trailing slash when the folder moved, and is the given prefix
-        unchanged when it did not.
+        The result has a trailing slash when the folder holds relocated files, and is the
+        given prefix unchanged when it does not.
         """
         return self.prefixes.get(_folder(prefix), prefix)
 
@@ -114,7 +129,8 @@ class SourceRelocations:
 
     def is_piece(self, prefix: str) -> bool:
         """Return whether a folder holds relocated files of a capture first seen elsewhere."""
-        return _folder(prefix) in self.prefixes
+        folder = _folder(prefix)
+        return self.prefixes.get(folder, folder) != folder
 
     def current_keys(self, first_seen_keys: Sequence[str]) -> dict[str, str]:
         """Return the current key of each relocated first-seen key, and leave out the rest."""
@@ -145,65 +161,92 @@ class SourceRelocations:
         return sorted(result, key=lambda o: str(o["key"]))
 
     def record(
-        self, original: Mapping[str, Any], pieces: Sequence[Mapping[str, Any]]
+        self,
+        originals: Sequence[Mapping[str, Any]],
+        pieces: Sequence[Mapping[str, Any]],
+        *,
+        at: str,
     ) -> SourceRelocations:
-        """Return a ledger that also maps the pieces of one verified move or split.
+        """Return a ledger that also holds one verified move, split, or regroup.
 
         Args:
-            original: Inventory of the capture folder before the move, with ``prefix`` and
-                ``objects`` of ``key``, ``size``, and ``etag``.
-            pieces: Inventories of the destination folders. One piece is a move, and more
-                than one is a split.
+            originals: Inventories of the folders before the relocation, each with ``prefix``
+                and ``objects`` of ``key``, ``size``, and ``etag``. More than one original
+                regroups pieces of one capture.
+            pieces: Inventories of the folders after the relocation. A piece can be one of
+                the originals when files join it.
+            at: Time of the relocation, recorded in the history.
 
         Returns:
             A new ledger. The current ledger does not change.
 
         Raises:
             ValueError: If the pieces do not hold exactly the original files, by path below
-                the folder, size, and single-part ETag, or if a destination folder already
-                belongs to another capture.
+                the folder, size, and single-part ETag. Also if a piece would hold files of
+                more than one capture, or if a folder that already holds relocated files is
+                not an original.
         """
+        if not originals:
+            raise ValueError("A relocation needs at least one original")
         if not pieces:
             raise ValueError("A relocation needs at least one piece")
-        old_prefix = _folder(str(original["prefix"]))
-        old_files = _files(original)
-        first_prefix = _folder(self.first_seen_prefix(old_prefix))
-        keys = {k: v for k, v in self.keys.items() if not k.startswith(old_prefix)}
-        prefixes = {p: o for p, o in self.prefixes.items() if p != old_prefix}
+        old_prefixes = [_folder(str(item["prefix"])) for item in originals]
+        new_prefixes = [_folder(str(item["prefix"])) for item in pieces]
+        old_files: dict[str, tuple[str, int, str]] = {}
+        for prefix, inventory in zip(old_prefixes, originals):
+            for name, (size, etag) in _files(inventory).items():
+                if name in old_files:
+                    raise ValueError(f"{name} is in more than one original")
+                old_files[name] = (prefix, size, etag)
+        for prefix in new_prefixes:
+            if prefix in self.prefixes and prefix not in old_prefixes:
+                raise ValueError(
+                    f"{prefix} already holds relocated files, so it must be an original"
+                )
+        keys = {k: v for k, v in self.keys.items() if not k.startswith(tuple(old_prefixes))}
+        prefixes = {p: o for p, o in self.prefixes.items() if p not in old_prefixes}
         seen: set[str] = set()
-        for piece in pieces:
-            new_prefix = _folder(str(piece["prefix"]))
-            if new_prefix == old_prefix:
-                raise ValueError("A piece has the same prefix as the original")
-            owner = prefixes.get(new_prefix)
-            if owner is not None and owner != first_prefix:
-                raise ValueError(f"{new_prefix} already holds files of another capture")
+        moved = False
+        for new_prefix, piece in zip(new_prefixes, pieces):
+            origins: set[str] = set()
             for name, (size, etag) in _files(piece).items():
                 if name not in old_files:
-                    raise ValueError(f"{name} is not in the original capture")
+                    raise ValueError(f"{name} is not in an original")
                 if name in seen:
                     raise ValueError(f"{name} is in more than one piece")
-                old_size, old_etag = old_files[name]
+                old_prefix, old_size, old_etag = old_files[name]
                 if size != old_size:
                     raise ValueError(f"{name} changed size from {old_size} to {size}")
                 new_tag, old_tag = _etag(etag), _etag(old_etag)
                 if _single_part(new_tag) and _single_part(old_tag) and new_tag != old_tag:
                     raise ValueError(f"{name} changed ETag")
                 seen.add(name)
+                moved = moved or new_prefix != old_prefix
                 previous = self.keys.get(old_prefix + name)
-                keys[new_prefix + name] = {
-                    "first_seen_key": (
-                        previous["first_seen_key"] if previous else old_prefix + name
-                    ),
-                    "first_seen_etag": previous["first_seen_etag"] if previous else old_etag,
-                    "etag": etag,
-                    "size": size,
-                }
-            prefixes[new_prefix] = first_prefix
+                first_key = str(previous["first_seen_key"]) if previous else old_prefix + name
+                first_etag = previous["first_seen_etag"] if previous else old_etag
+                origins.add(first_key[: first_key.rindex("/") + 1])
+                if first_key != new_prefix + name or _etag(first_etag) != _etag(etag):
+                    keys[new_prefix + name] = {
+                        "first_seen_key": first_key,
+                        "first_seen_etag": first_etag,
+                        "etag": etag,
+                        "size": size,
+                    }
+            if len(origins) > 1:
+                raise ValueError(
+                    f"{new_prefix} would hold files of {len(origins)} captures. "
+                    "Combine captures in a processing group instead."
+                )
+            if origins and origins != {new_prefix}:
+                prefixes[new_prefix] = origins.pop()
         missing = sorted(set(old_files) - seen)
         if missing:
             raise ValueError(f"{len(missing)} original files are missing, first {missing[0]}")
-        return SourceRelocations(keys=keys, prefixes=prefixes)
+        if not moved:
+            raise ValueError("A relocation must move at least one file")
+        step = {"at": at, "from": sorted(old_prefixes), "to": sorted(new_prefixes)}
+        return SourceRelocations(keys=keys, prefixes=prefixes, history=[*self.history, step])
 
 
 __all__ = ["SourceRelocations"]

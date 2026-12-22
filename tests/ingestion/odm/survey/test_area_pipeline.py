@@ -150,7 +150,9 @@ def test_a_capture_moved_before_admission_keeps_its_version_and_downloads_from_i
     objects = candidate["selection"]["source_objects"]
     moved = [dict(o, key=new + o["key"].removeprefix(old)) for o in objects]
     ledger = SourceRelocations().record(
-        dict(prefix=old, objects=objects), [dict(prefix=new, objects=moved)]
+        [dict(prefix=old, objects=objects)],
+        [dict(prefix=new, objects=moved)],
+        at="2026-12-22T19:00:00Z",
     )
 
     _, passed, entry, entries = _admit_once(tmp_path / "moved", monkeypatch, ledger)

@@ -99,8 +99,9 @@ def _relocate(survey: dict[str, Any], pieces: dict[str, list[str]]) -> SourceRel
     survey["bucket"].move(pieces)
     survey["state"]["crawl"] = dict(queue=[ROUTE_1, ROUTE_2], token=None)
     return SourceRelocations().record(
-        survey["inventory"],
+        [survey["inventory"]],
         [source_inventory(survey["bucket"], p, bucket=BUCKET) for p in pieces],
+        at="2026-12-22T19:00:00Z",
     )
 
 

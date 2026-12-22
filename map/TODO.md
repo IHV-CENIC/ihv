@@ -734,8 +734,10 @@ done.
   photo grid over touching blocks goes to a combined folder. A video splits by segment, and a
   video with no main block goes to a new `TOURS/` folder. Stray images stay with their set but
   do not count in block or route decisions. The current splitter writes only to `BLOCKS/`
-  folders. Next: build the path-update step, then the route, segment, and `TOURS/` support in
-  the sorter, then move in batches.
+  folders. Sets combine in a processing group that reads each member from its own folder, not
+  in a shared folder. Next: build the path-update step, then the route, segment, and `TOURS/`
+  support in the sorter, then move in batches. Run the sorting review again after each batch
+  until a pass finds no new move, split, or group.
   [Decisions](../tmp/tasks/map/catalog-quality-1222/README.md#sorting-decisions) and
   [path-update design](../tmp/tasks/map/source-path-update-1222/README.md#plan-for-option-a)
 
