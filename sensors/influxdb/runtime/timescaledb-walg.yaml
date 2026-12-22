@@ -561,8 +561,10 @@ spec:
                           - service-01.nrp.mghpcc.org
           securityContext:
             runAsNonRoot: true
-            runAsUser: 101
-            runAsGroup: 103
+            # wal-g looks up its user, and ihv-wal-g knows only UID 26. The restore step runs as
+            # the Spilo user, and the scratch claim belongs to the Spilo group.
+            runAsUser: 26
+            runAsGroup: 26
             fsGroup: 103
             # The claim stays between runs. Change its owner only when the root differs.
             fsGroupChangePolicy: OnRootMismatch
@@ -665,6 +667,8 @@ spec:
                       name: thingsboard-wal-archive-s3
                       key: AWS_SECRET_ACCESS_KEY
               securityContext:
+                runAsUser: 101
+                runAsGroup: 103
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
                 capabilities:

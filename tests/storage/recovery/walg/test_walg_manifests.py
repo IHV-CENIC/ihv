@@ -355,3 +355,18 @@ def test_retention_uses_only_volume_types_that_nrp_admits(name: str) -> None:
     for volume in _pod(_retention(name))["volumes"]:
         assert set(volume) - {"name"} <= admitted, volume
     assert _pod(_retention(name))["securityContext"]["fsGroupChangePolicy"] == "OnRootMismatch"
+
+
+@pytest.mark.parametrize("name", sorted(MANIFESTS))
+def test_every_ihv_wal_g_step_runs_as_the_user_of_its_image(name: str) -> None:
+    """Run each ihv-wal-g step as UID 26, the one user that the image knows.
+
+    wal-g looks up its user and exits with ``unknown userid`` for any other UID.
+    """
+    retention = _retention(name)
+    pod_user = _pod(retention)["securityContext"]["runAsUser"]
+
+    for step in _steps(retention).values():
+        user = step.get("securityContext", {}).get("runAsUser", pod_user)
+        if step["image"].startswith(IMAGE_PREFIX):
+            assert user == 26, step["name"]
