@@ -4,37 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import { buildMapDatasets } from "@/catalog/mapCatalogRecords";
 import { tileUrl } from "@/mapRasterRendering";
-import type { Dataset, MapFeature, PersistedUiState, RasterAsset } from "@/types";
+import type { Dataset, PersistedUiState } from "@/types";
 
-const TIFF = "image/tiff; application=geotiff; profile=cloud-optimized";
-
-function cog(name: string, extra: Partial<RasterAsset> = {}): RasterAsset {
-  return { href: `https://example.org/${name}.tif`, type: TIFF, roles: ["data"], ...extra };
-}
-
-function clip(name: string, blockName: string): RasterAsset {
-  return cog(name, {
-    roles: ["data", "boundary-clip"],
-    "ihv:boundary_id": name,
-    "ihv:boundary_name": blockName,
-    "ihv:boundary_type": "vineyard_block",
-  });
-}
-
-function feature(
-  id: string | number,
-  properties: Record<string, string>,
-  assets: Record<string, RasterAsset>,
-): MapFeature {
-  return {
-    type: "Feature",
-    id,
-    geometry: null,
-    bbox: [-122.3, 38.1, -122.2, 38.2],
-    properties: { datetime: "2026-07-24T18:00:00Z", ...properties },
-    assets,
-  };
-}
+import { blockClip as clip, cog, stacItem as feature } from "../support/stacFixtures";
 
 const FEATURES = [
   feature(

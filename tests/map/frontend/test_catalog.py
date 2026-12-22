@@ -63,7 +63,6 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
     reference_sync = (ROOT / "map/frontend/src/hooks/useMapReferenceLayerSync.ts").read_text()
-    overlay = (ROOT / "map/frontend/src/components/MapOverlayCard.tsx").read_text()
     runtime = (ROOT / "map/frontend/src/hooks/useMapRuntime.ts").read_text()
     vegetation_scale = (
         ROOT / "map/frontend/src/hooks/useMapVegetationScaleControl.ts"
@@ -104,9 +103,7 @@ def test_react_frontend_retains_boundary_and_sensor_map_behavior() -> None:
     assert '"maplibregl-ctrl map-vegetation-scale-control"' in vegetation_scale
     assert "container.hidden = !visible" in vegetation_scale
     assert "map.hasControl(control)" in vegetation_scale
-    assert 'from "@/components/ui/collapsible"' in overlay
     assert "<MapOverlayCard" in app
-    assert "onPointerDown={startDragging}" in overlay
     assert "overlayCardPositions" in app
     assert "linear-gradient(" in styles
     assert ".maplibregl-ctrl-bottom-left .map-vegetation-scale-control" in styles

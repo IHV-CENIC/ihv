@@ -13,49 +13,25 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildMapDatasets } from "@/catalog/mapCatalogRecords";
 import { DatasetSelectionList } from "@/components/DatasetSelectionList";
 import { tileUrl, usesVegetationScale } from "@/mapRasterRendering";
-import type { Dataset, DatasetGrouping, MapFeature, RasterAsset } from "@/types";
+import type { Dataset, DatasetGrouping } from "@/types";
+
+import { blockClip, cog, stacItem } from "../support/stacFixtures";
 
 afterEach(cleanup);
 
-const TIFF = "image/tiff; application=geotiff; profile=cloud-optimized";
-
-function cog(name: string, extra: Partial<RasterAsset> = {}): RasterAsset {
-  return { href: `https://example.org/${name}.tif`, type: TIFF, roles: ["data"], ...extra };
-}
-
-function feature(
-  id: string,
-  properties: Record<string, string>,
-  assets: Record<string, RasterAsset>,
-): MapFeature {
-  return {
-    type: "Feature",
-    id,
-    geometry: null,
-    bbox: [-122.3, 38.1, -122.2, 38.2],
-    properties: { datetime: "2026-07-24T18:00:00Z", ...properties },
-    assets,
-  };
-}
-
-const BLOCK_B = cog("ms_block_b", {
-  roles: ["data", "boundary-clip"],
-  "ihv:boundary_id": "b",
-  "ihv:boundary_name": "Block B",
-  "ihv:boundary_type": "vineyard_block",
-});
+const BLOCK_B = blockClip("ms_block_b", "Block B", "b");
 
 /** One multispectral dataset with a clip view, and two RGB datasets: one offers VARI. */
 const DATASETS = buildMapDatasets(
   {
     features: [
-      feature(
+      stacItem(
         "ms",
         { "ihv:modality": "multispectral", title: "Multispectral" },
         { data: cog("ms"), block_b: BLOCK_B },
       ),
-      feature("rgb", { title: "RGB orthomosaic" }, { data: cog("rgb_orthomosaic") }),
-      feature("plain", { title: "RGB photo" }, { data: cog("plain") }),
+      stacItem("rgb", { title: "RGB orthomosaic" }, { data: cog("rgb_orthomosaic") }),
+      stacItem("plain", { title: "RGB photo" }, { data: cog("plain") }),
     ],
   },
   { version: 2, enabledDatasetIds: ["rgb"], knownDatasetIds: ["ms", "rgb", "plain"] },

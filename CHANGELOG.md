@@ -91,6 +91,12 @@
   the two `video-splat-gpu` exclusions. Each node still had a fault, a taint that blocks a
   probe, or no GPUs, or it was absent. `k8s-chase-ci-05` now also reports `GPUFailed`. The
   rules are due again on December 29. [Review](tmp/tasks/dev/node-review-1222/README.md)
+- Six map controls have component tests in Vitest: `FeatureSelectionActions`,
+  `MapControlPanel`, `ImageryControls`, `BoundaryControls`, `ActiveLayerStack`, and
+  `MapOverlayCard`. The 55 new tests caught all 32 one-line breaks of the components, and they
+  replace 50 lines of source-text checks in `tests/map/frontend`. The catalog record tests and
+  the new tests share one module of STAC item helpers.
+  [Part 4](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-4-the-map-controls)
 
 ## 2026-12-21
 

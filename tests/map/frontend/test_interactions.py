@@ -36,9 +36,8 @@ def test_shadcn_accordion_content_can_grow_after_catalog_data_loads() -> None:
 
 
 def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> None:
-    """Protect the compact top-bar layout and disclosure ownership."""
+    """Protect the compact top-bar layout. Vitest checks that one menu opens at a time."""
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
-    panel = (ROOT / "map/frontend/src/components/MapControlPanel.tsx").read_text()
     styles = read_stylesheet()
 
     assert '<header className="topbar">' in app
@@ -47,11 +46,6 @@ def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> 
     assert "Open STAC API" not in app
     assert "Open TiTiler" not in app
     assert '<aside className="sidebar"' not in app
-    assert 'value={(disclosures[panelId] ?? false) ? panelId : ""}' in panel
-    assert '"panel:imagery": panelId === "panel:imagery" ? expanded : false' in panel
-    assert '"panel:boundaries": panelId === "panel:boundaries" ? expanded : false' in panel
-    assert '"panel:sensors": panelId === "panel:sensors" ? expanded : false' in panel
-    assert "panel:reference" not in panel
     assert "grid-template-rows: auto minmax(0, 1fr);" in styles
     assert "grid-template-columns: minmax(0, 1fr) auto;" in styles
     assert ".brand {\n  grid-column: 2;" in styles
@@ -66,14 +60,11 @@ def test_react_frontend_uses_a_horizontal_control_bar_instead_of_a_sidebar() -> 
 def test_topbar_labels_and_accordion_triggers_match_the_workspace_control() -> None:
     """Keep the public-map entry point and category controls visually and verbally aligned."""
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
-    imagery = (ROOT / "map/frontend/src/components/ImageryControls.tsx").read_text()
     styles = read_stylesheet()
 
     assert 'aria-label="Open Scout workspace"' in app
     assert "Workspace" in app
     assert "Field workspace" not in app
-    assert '<span className="accordion-title">Imagery</span>' in imagery
-    assert "Imagery layers" not in imagery
     assert ".workspace-link {" in styles
     assert ".topbar-menu .panel-heading {" in styles
     workspace_style = styles.split(".workspace-link {", maxsplit=1)[1].split("}", maxsplit=1)[
@@ -96,16 +87,8 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     catalog = (ROOT / "map/frontend/src/hooks/useMapCatalogData.ts").read_text()
     catalog_requests = (ROOT / "map/frontend/src/catalog/mapCatalogRequests.ts").read_text()
     catalog_records = (ROOT / "map/frontend/src/catalog/mapCatalogRecords.ts").read_text()
-    active_layer_stack = (
-        ROOT / "map/frontend/src/components/ActiveLayerStack.tsx"
-    ).read_text()
-    boundary_controls = (ROOT / "map/frontend/src/components/BoundaryControls.tsx").read_text()
-    imagery_controls = (ROOT / "map/frontend/src/components/ImageryControls.tsx").read_text()
     dataset_selection_list = (
         ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
-    ).read_text()
-    selection_actions = (
-        ROOT / "map/frontend/src/components/FeatureSelectionActions.tsx"
     ).read_text()
     sensor_controls = (ROOT / "map/frontend/src/components/SensorControls.tsx").read_text()
     basemap = (ROOT / "map/frontend/src/mapBasemap.ts").read_text()
@@ -168,8 +151,6 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert 'from "../uiState"' not in catalog_records
     assert "}, [initialUiState]);" in catalog
     assert "reorderedDatasetItems" in dataset_ordering
-    assert "FeatureSelectionActions" in imagery_controls
-    assert "ActiveLayerStack" not in imagery_controls
     assert "ActiveLayerStack" in app
     assert 'cardId="activeLayers"' in app
     assert (
@@ -178,16 +159,7 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     )
     assert 'overlayExpanded("overlay:active-layers-visible", true)' in app
     assert 'aria-label="Hide active layers"' in app
-    assert "Show active layers" in imagery_controls
-    assert "DatasetSelectionList" in imagery_controls
-    assert "ButtonGroup" not in imagery_controls
-    assert "ButtonGroup" not in boundary_controls
     assert "ButtonGroup" not in sensor_controls
-    assert "ButtonGroup" in selection_actions
-    assert "onAll" in selection_actions
-    assert "onNone" in selection_actions
-    assert "onInvert" in selection_actions
-    assert "draggable" in active_layer_stack
     assert "map.moveLayer(dataset.layerId, beforeLayerId)" in catalog_sync
     assert "BASEMAPS" in app
     assert "map.setStyle(basemapStyle(basemap))" in runtime
@@ -196,14 +168,6 @@ def test_react_frontend_keeps_persistence_and_drag_stack_contracts() -> None:
     assert "Street" in basemap
     assert "Topo" in basemap
     assert "Satellite" in basemap
-    assert (
-        "const activeDatasets = datasets.filter(({ enabled }) => enabled);"
-        in active_layer_stack
-    )
-    assert '(["Scout", "Boundaries", "Sensors"] as const)' in active_layer_stack
-    assert "LayerActions" in active_layer_stack
-    assert "onBulkVisibility" in active_layer_stack
-    assert "{activeDatasets.map((dataset) => (" in active_layer_stack
     assert "VEGETATION_INDEX_OPTIONS" in dataset_selection_list
     assert "Toggle ${label} imagery" in dataset_selection_list
     assert "groupChecked" in dataset_selection_list
@@ -225,7 +189,6 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     """Keep grouping independent from persisted map draw order and layer selection."""
     app = (ROOT / "map/frontend/src/MapApp.tsx").read_text()
     app_state = (ROOT / "map/frontend/src/hooks/useMapAppState.ts").read_text()
-    controls = (ROOT / "map/frontend/src/components/ImageryControls.tsx").read_text()
     selection_list = (
         ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
     ).read_text()
@@ -240,12 +203,6 @@ def test_react_frontend_can_group_and_sort_the_imagery_browser() -> None:
     assert 'initialUiState.imageryGrouping || "type"' in app_state
     assert 'initialUiState.imagerySort || "date"' in app_state
     assert 'initialUiState.imagerySortDirection || "ascending"' in app_state
-    assert 'aria-label="Group imagery layers"' in controls
-    assert 'aria-label="Sort imagery layers"' in controls
-    assert "data-sort-direction={sortDirection}" in controls
-    assert "setSortDirection" in controls
-    assert "DATASET_GROUPING_OPTIONS" in controls
-    assert "DATASET_SORT_OPTIONS" in controls
     assert "browserDatasetGroups(datasets, grouping, sort, sortDirection)" in selection_list
     assert "updateDatasetEnabled(" in selection_list
     assert "sortedDatasets" in browsing
@@ -280,7 +237,6 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     selection_list = (
         ROOT / "map/frontend/src/components/DatasetSelectionList.tsx"
     ).read_text()
-    active_layers = (ROOT / "map/frontend/src/components/ActiveLayerStack.tsx").read_text()
     state_schema = (ROOT / "map/frontend/src/uiStateSchema.ts").read_text()
     state_snapshot = (ROOT / "map/frontend/src/uiStateSnapshot.ts").read_text()
     styles = read_stylesheet()
@@ -303,7 +259,6 @@ def test_react_frontend_supports_extended_indices_and_rgb_vari_rendering() -> No
     assert "initialUiState.rgbRenderingByDatasetId" in catalog_records
     assert "rgbRenderingByDatasetId" in state_schema
     assert "rgbRenderingByDatasetId" in state_snapshot
-    assert 'dataset.rgbRendering === "vari"' in active_layers
     assert "VegetationIndexHelpDialog" in app
     assert 'aria-label="Open vegetation index guide"' not in app
     assert 'setAttribute("aria-label", "Open vegetation index guide")' in vegetation_scale

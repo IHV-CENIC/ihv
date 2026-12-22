@@ -48,9 +48,19 @@ done.
   - [x] Add jsdom and Testing Library. Turn `verify_dataset_updates.cjs` and
         `verify_account_copy.cjs` into component tests of `DatasetSelectionList` and the
         account card.
-- [ ] Give the other React components of `map/frontend/src` component tests in Vitest, and
-      remove each source-text check in `tests/map/frontend` that a behavior test replaces.
-      [Record](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-3-component-tests)
+
+<!-- working-on: Give the other React components of map/frontend/src component tests in Vitest -->
+
+- [/] Give the other React components of `map/frontend/src` component tests in Vitest, and
+  remove each source-text check in `tests/map/frontend` that a behavior test replaces.
+  [Record](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-3-component-tests)
+  - [x] Test the six map controls: `FeatureSelectionActions`, `MapControlPanel`,
+        `ImageryControls`, `BoundaryControls`, `ActiveLayerStack`, and `MapOverlayCard`. The
+        tests caught all 32 one-line breaks.
+        [Part 4](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-4-the-map-controls)
+  - [ ] Test the field capture and Scout components.
+  - [ ] Test the sensor, splat, timeline, and vegetation index components.
+  - [ ] Test `MapApp` and `FieldCaptureWorkspace`.
 
 - [x] Bring the live consumers that lacked the `service-01.nrp.mghpcc.org` exclusion in line
       with the registry. On December 22 from 03:45 to 04:13 UTC we patched 24 old lists in 18

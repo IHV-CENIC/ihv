@@ -162,3 +162,46 @@ tests check the same behavior on every run, so we removed both scripts and the e
 
 The other React components still have only source-text checks. The TODO task that follows this
 one gives them component tests.
+
+## Part 4: the map controls
+
+December 22, 2026. We gave six map controls component tests in Vitest. The suite now has 25
+files and 201 tests, up from 19 files and 146 tests at `0419ab22f`.
+
+| Component                 | Tests | What the tests check                                                                                                                |
+| ------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `FeatureSelectionActions` | 5     | The group name, the button order, one handler for each button, and the extra class                                                  |
+| `MapControlPanel`         | 5     | One open menu at a time, other disclosures kept, closed with no entry, and `disclosureAccordion` defaults and updates               |
+| `ImageryControls`         | 13    | The title, count, status, source link, active-layer button, bulk updates, group and sort options, sort direction, and empty catalog |
+| `BoundaryControls`        | 12    | The UGCS and block groups, counts, mixed state, one-boundary and group updates by feature ID, safe control IDs, and bulk updates    |
+| `ActiveLayerStack`        | 12    | The reference rows, enabled layers in draw order, index and VARI labels, visibility, opacity, drop side, drop data, and drop target |
+| `MapOverlayCard`          | 8     | The region name, collapse, handle name, saved position, clamp of a saved position, and a pointer drag inside the panel              |
+
+The tests use the same STAC item helpers as the catalog record tests. We moved `cog`, the block
+clip, and the item builder into `test/support/stacFixtures.ts`, and both older tests import
+them.
+
+jsdom has no `DragEvent`, `PointerEvent` fields, or pointer capture. The tests set `clientX`,
+`clientY`, `button`, and `pointerId` on the event, and give the panel and card fixed sizes.
+
+### Mutation check
+
+[`mutate.py`](mutate.py) changes one line of a component, runs its test file, and restores the
+file. Of [32 changes](mutations-slice1.json), the first run caught 29
+([result](mutations-slice1-first-run.json)). The three misses were a splats menu that stayed
+open when another menu opened, a card that could leave the panel on the left, and a second
+pointer that ended the drag. We added those cases, and then the tests caught all 32.
+
+### Source-text checks we removed
+
+- `test_interactions.py`: the `MapControlPanel` disclosure checks, the imagery title, the
+  imagery and boundary control checks, the `FeatureSelectionActions` checks, the
+  `ActiveLayerStack` checks, the group and sort control checks, and the VARI label check.
+- `test_splat_catalog.py`: the splats disclosure check.
+- `test_catalog.py`: the two `MapOverlayCard` checks.
+
+The checks that read `MapApp.tsx`, the hooks, the stylesheet, `SensorControls.tsx`, and
+`DatasetSelectionList.tsx` stay. `test_deployment.py` reads six control files as one text to
+check the shared UI imports, so it also stays.
+
+Next: the field capture and Scout components, then the sensor components, then `MapApp`.
