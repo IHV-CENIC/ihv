@@ -1,0 +1,43 @@
+--- agents before
+ihv-upload-bisync: not
+chirpstack-service-state-backup: not
+nightly-upload: not
+media-landing: not
+--- backup to /Users/ihv/.local/share/ihv/backups/reinstall-20261222-bisync-state
+119f591c71544a1d2619c6cd50ef46936596537d757cfdc97ba5d28ba34e0a33  ./com.ihv.chirpstack-service-state-backup.plist
+e073290b763ea37cb5f69eb62ca626984839f77e2be588f32f49b089205d11f4  ./com.ihv.ihv-upload-bisync.plist
+d2ee1344447208f7b0bb14190e2557b7c06ad334753830b6e39969eaaadb5fd5  ./run-chirpstack-service-state-backup.sh
+f9b0348f4e459d96eaa62c500c9a1e3be4a0e9a0d6e56251d546bc34fabf257d  ./run-ihv-upload-bisync.sh
+--- install bisync at 2026-12-22T00:24:15Z
+Existing env file found: /Users/ihv/.config/ihv/upload.env (not modified)
+Installed plist: /Users/ihv/Library/LaunchAgents/com.ihv.ihv-upload-bisync.plist
+Loaded agent: com.ihv.ihv-upload-bisync
+
+Installation complete.
+
+Existing configuration retained:
+    /Users/ihv/.config/ihv/upload.env
+
+The selected agents were reinstalled with that configuration. No fresh-setup steps are needed.
+--- install service-state backup at 2026-12-22T00:24:15Z
+--- installed hashes against the clone
+match f4a2379d6a82 run-ihv-upload-bisync.sh
+match a34c677f3a94 run-chirpstack-service-state-backup.sh
+match c0952453ebc6 write-chirpstack-backup-state.py
+match 77f727f1a492 prune-chirpstack-local-backups.py
+match db44a7f4321d prune-chirpstack-west-s3.py
+-rwx------  1 ihv  staff  7799 Dec 21 16:24 /Users/ihv/Library/Scripts/ihv/run-chirpstack-service-state-backup.sh
+-rwxr-xr-x  1 ihv  staff  8613 Dec 21 16:24 /Users/ihv/Library/Scripts/ihv/run-ihv-upload-bisync.sh
+-rwx------  1 ihv  staff  3632 Dec 21 16:24 /Users/ihv/Library/Scripts/ihv/write-chirpstack-backup-state.py
+--- agent files
+bisync plist same
+service-state plist same
+--- static checks
+bisync runner parses
+service-state runner parses
+receipt writer starts
+--- agents after
+ihv-upload-bisync: not 	runs = 0 	run interval = 900 seconds
+chirpstack-service-state-backup: not 	runs = 84
+done at 2026-12-22T00:24:15Z
+exit=0

@@ -16,6 +16,23 @@ removed the PDB. The cluster stays hibernated with no Pod, and its claim
 [restore-drill.yaml](../../yolo/label-studio-pilot-1220/restore-drill.yaml) now sets the same
 value. [Before](drill/cluster-before.yaml) [After](drill/after.txt)
 
+## Drill delete
+
+On December 22, before 00:20 UTC, we approved the deletion of the drill on the condition that
+everything worth keeping was archived. The drill held only its restore of the base backup
+`label-studio-postgres-base-1220`, and it never wrote to the archive. That backup and the WAL
+stay in `s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/label-studio-postgres`, which has no retention
+rule, and they remain the first recovery point of production. Production completed a daily base
+backup at 13:15 UTC on December 21, and its archiving works. The drill's row counts and MD5s
+stay in the [pilot record](../../yolo/label-studio-pilot-1220/README.md#restore-drill).
+
+At 00:20:54 UTC a delete with a UID precondition removed the cluster
+(`1daa34bf-0ddc-4830-bee9-7fa08802cd2d`). At 00:21:23 the cluster, its claim
+`label-studio-postgres-drill-1220-1`, and every object with its name were gone, and production
+stayed healthy with 1 ready instance. Namespace access cannot read the volume, so the log has
+no reclaim policy. [Spec](drill/cluster-before-delete.yaml)
+[Claim](drill/pvc-before-delete.yaml) [Log](drill/delete.log)
+
 ## Cleanup
 
 From 23:01:49 to 23:01:58 we deleted 8 failed Jobs and the CI build Pod of project 6066. Each

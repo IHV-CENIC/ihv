@@ -65,6 +65,14 @@ done.
   restarts.
   [Record](tmp/tasks/dev/alert-audit-1219/README.md#node-review-drift-step-on-december-21)
 
+- [WAIT] Give the node exclusions one live reference, so that a registry change needs no
+  restart of each consumer. Namespace access closes node labels, webhooks, and policy mutators.
+  A Pod scheduling gate works: while a Pod is gated, a namespace controller can add the current
+  `NotIn` list from one ConfigMap and then remove the gate. A probe Pod on December 22 took the
+  added term, refused a changed term, and scheduled in West. Operator-built database Pods
+  cannot carry a gate and keep static lists. Wait: our approval of the design.
+  [Design and probe](tmp/tasks/k8s/node-exclusion-live-ref-1221/README.md)
+
 - [x] Keep CVAT kvrocks off the `core-services` hosts. On December 21 it restarted 6 times on
       `ucm-fiona01.ucmerced.edu`, which that profile excludes, because its Helm values had only
       the West region rule. It now has a marked list and a `node-consumer` line, and a live
@@ -484,21 +492,26 @@ done.
   files. [Check](tmp/tasks/dev/data-protection-check-1221/README.md) Wait: the December 22 run,
   after the Mac Studio backup at 09:20 UTC.
 
-- [WAIT] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on
-  December 20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media
-  landing had no success for over an hour, so the ChirpStack archive dead-man failed. The
-  bisync log showed only the run's start stamp. `storage/macos/run-ihv-upload-bisync.sh` now
-  logs the start, end, and length of each run, and rclone's stats every 10 minutes.
-  [Check](tmp/tasks/dev/alert-check-1220-1414/README.md#chirpstack-archive-dead-man) Wait: our
-  approval of a Mac Studio deploy.
+- [x] Deploy the bisync log change to the Mac Studio. From 12:15 to about 13:38 UTC on December
+      20 one `IHV-UPLOAD` bisync run held the media-tree lock and changed no file. Media
+      landing had no success for over an hour, so the ChirpStack archive dead-man failed. The
+      bisync log showed only the run's start stamp. `storage/macos/run-ihv-upload-bisync.sh`
+      now logs the start, end, and length of each run, and rclone's stats every 10 minutes.
+      [Check](tmp/tasks/dev/alert-check-1220-1414/README.md#chirpstack-archive-dead-man) We
+      installed it with our approval at 00:24 UTC on December 22. A run at 00:24 UTC logged its
+      start, one stats line, and its end 273 s later, and exited 0.
+      [Deploy](tmp/tasks/dev/mac-deploy-1221/README.md)
 
 - [WAIT] Deploy the service-state backup read retry to the Mac Studio, with the bisync log
   change above. On December 21 the primary broker saved during the 1.4 GB read, so the hash
   check failed the backup at 09:20 UTC. The critical Mac watchdog alert then fires until the
   next good run. `storage/macos/run-chirpstack-service-state-backup.sh` now reads the source up
   to three times and logs the time of each run.
-  [Record](tmp/tasks/dev/service-state-backup-race-1221/README.md) Wait: our approval of a Mac
-  Studio deploy.
+  [Record](tmp/tasks/dev/service-state-backup-race-1221/README.md) We installed it and its
+  receipt writer with our approval at 00:24 UTC on December 22, without a manual run, because a
+  run also prunes the local and West copies. [Deploy](tmp/tasks/dev/mac-deploy-1221/README.md)
+  Wait: the scheduled run at 09:20 UTC on December 22, which must pass and clear the watchdog
+  alert.
 
 - [WAIT] Recover the full SRT sidecars of B-North clip 0005 from July 23,
   `DJI_20260723141823_0005_{D,F}_point187.SRT`. Both copies in

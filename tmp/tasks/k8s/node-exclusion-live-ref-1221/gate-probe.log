@@ -1,0 +1,30 @@
+== create 2026-12-22T00:23:34Z
+pod/node-gate-probe-1221 created
+phase=Pending reason=SchedulingGated node=
+== add a NotIn term while gated
+pod/node-gate-probe-1221 patched
+== change an existing term while gated (should be refused)
+The Pod "node-gate-probe-1221" is invalid: spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0]: Invalid value: {"MatchExpressions":[{"Key":"topology.kubernetes.io/region","Operator":"In","Values":["us-east"]},{"Key":"
+== remove the gate
+pod/node-gate-probe-1221 patched
+phase=Running node=fiona-dtn-1.calit2.uci.edu
+affinity=[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["service-01.nrp.mghpcc.org","ucm-fiona01.ucmerced.edu"]}]
+== add a term after the gate is gone (should be refused)
+The Pod "node-gate-probe-1221" is invalid: spec: Forbidden: pod updates may not change fields other than `spec.containers[*].image`,`spec.initContainers[*].image`,`spec.activeDeadlineSeconds`,`spec.to
+@@ -101,6 +101,13 @@
+          "service-01.nrp.mghpcc.org",
+          "ucm-fiona01.ucmerced.edu"
+         ]
++       },
++       {
++        "Key": "kubernetes.io/hostname",
++        "Operator": "NotIn",
++        "Values": [
++         "x"
++        ]
+        }
+       ],
+       "MatchFields": null
+
+== delete 2026-12-22T00:24:07Z
+pod "node-gate-probe-1221" deleted from ihv-cenic namespace

@@ -216,9 +216,11 @@ done.
         Label Studio Pod reaches it. Project 1 resolves `s3://` task URIs through it. Import
         task lists, and do not sync its storages.
         [Gateway](../tmp/tasks/yolo/label-studio-pilot-1220/README.md#read-only-s3-gateway)
-  - [WAIT] Delete the restore drill cluster `label-studio-postgres-drill-1220`. It is
-    hibernated, and its deletion also deletes its 2 GiB claim. Wait: our approval of that
-    deletion.
+  - [x] Delete the restore drill cluster `label-studio-postgres-drill-1220`. It is hibernated,
+        and its deletion also deletes its 2 GiB claim. We deleted it with our approval at 00:20
+        UTC on December 22. It held only its restore of the December 20 base backup, which
+        stays in the WAL archive with no retention rule.
+        [Delete](../tmp/tasks/dev/alert-fixes-1221/README.md#drill-delete)
   - [x] Configure image classification and leaf/grape instance segmentation. Connect SAM3
         through a Label Studio ML backend with text, click, and box prompts. Document model
         startup, shutdown, and GPU resource use. Project 1 uses

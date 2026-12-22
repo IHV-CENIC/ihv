@@ -46,3 +46,9 @@ The Mac Studio still runs the old script. The deploy waits for our approval. Unt
 natural run at 09:20 UTC on December 22, the watchdog alert stays firing. A manual run now
 would also prune the local and West copies by their retention rules, so it needs our approval
 too.
+
+## Deploy
+
+With our approval we installed the change on the Mac Studio at 00:24 UTC on December 22, with
+the receipt writer it needs. We did not start a manual run. The scheduled run at 09:20 UTC is
+the first run of the retry. [Deploy](../mac-deploy-1221/README.md)

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-22
+
+- With our approval we installed the bisync log change and the service-state backup read retry
+  on the Mac Studio at 00:24 UTC, with the new receipt writer
+  `write-chirpstack-backup-state.py`. The install changed only those three files, and each
+  installed file matches `7385ee034`. A bisync run logged its start, stats, and length and
+  exited 0. The scheduled backup at 09:20 UTC is the first run of the retry.
+  [Deploy](tmp/tasks/dev/mac-deploy-1221/README.md)
+- With our approval we deleted the hibernated restore drill `label-studio-postgres-drill-1220`
+  and its 2 GiB claim at 00:20 UTC. It held only its restore of the December 20 base backup,
+  which stays in the WAL archive, and production Label Studio has a daily base backup.
+  [Delete](tmp/tasks/dev/alert-fixes-1221/README.md#drill-delete)
+- A Pod scheduling gate lets a namespace controller add the current node exclusion list to each
+  new Pod, so a registry change would need no consumer restart. A probe Pod took the added term
+  and scheduled in West. The design waits for our approval.
+  [Design and probe](tmp/tasks/k8s/node-exclusion-live-ref-1221/README.md)
+
 ## 2026-12-21
 
 - The failed-Job archive gives a Job one more attempt after a time-out, a lost connection, or a

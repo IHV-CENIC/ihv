@@ -1,0 +1,10 @@
+pv=pvc-53546844-953c-4d8e-bccb-9e8ebc2deea1
+production: Cluster in healthy state lastSuccessfulBackup=2026-12-21T13:15:45Z firstRecoverabilityPoint=2026-12-20T15:36:41Z
+base-1220: completed 20261220T153615 s3://ihv-cenic/IHV/BACKUPS/cnpg-wal/label-studio-postgres
+delete at 2026-12-22T00:20:54Z
+{"kind":"Status","apiVersion":"v1","metadata":{},"status":"Success","details":{"name":"label-studio-postgres-drill-1220","group":"postgresql.cnpg.io","kind":"clusters","uid":"1daa34bf-0ddc-4830-bee9-7fa08802cd2d"}}
+--- after at 2026-12-22T00:21:23Z
+Error from server (NotFound): clusters.postgresql.cnpg.io "label-studio-postgres-drill-1220" not found
+Error from server (NotFound): persistentvolumeclaims "label-studio-postgres-drill-1220-1" not found
+drill-named objects left: 0
+production: Cluster in healthy state ready=1 pod=label-studio-postgres-1
