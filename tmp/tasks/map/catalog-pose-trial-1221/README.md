@@ -426,7 +426,7 @@ We cut 80 m crops at full resolution where flights 2 and 3 overlap, where flight
 overlap, and inside flight 1 as a control. The rows run through both overlaps with no step or
 double row. A faint brightness band in the flight 2 and 3 crop comes from exposure, not from
 geometry. The local review page is `aug7-ortho-review-1221/big-0727-joint/`. The published July
-27 joint map stays on hold (decision of December 7) until we decide on this result.
+27 joint map stayed on hold (decision of December 7) until we chose to publish this result.
 
 #### Rows against the block maps
 
@@ -452,6 +452,25 @@ the crop renders at the publish, because a read of the published key then return
 The 0.5 m overviews of the trial, the old map, and Big-1 to Big-3 are in `look/big0727/`. We
 deleted the reader Pod (UID `ca69df69-ac76-4d2c-a057-2311d09aea35`) at 12:45 PT and kept its
 spec (`big-look-pod-final.yaml`).
+
+#### Publish
+
+On December 22 we chose to publish the joint trial as it is. A spot near Q looked odd at the
+zoom we could reach, likely from compression. The first Job stopped when node `k8s-haosu-12`
+went NotReady at 12:52 PT, with production unchanged and 174 of 15,706 objects in the archive.
+[publish_fix.py](publish_fix.py) now resumes step 1: an archive may hold only keys of the
+source, a copy-only sync fills it, and a full compare checks it. A Pod that a disruption stops
+no longer fails the Job. The rerun `catalog-pose-publish-big0727-1221-r2` lost its first Pod
+the same way. Its second Pod found all 15,706 objects (223.5 GB), passed the compare, and
+replaced the COG (18,997,986,719 bytes, 45,698 × 38,345 px) at 14:31 PT.
+
+We then lifted the hold of December 7 with the hold script's restore mode
+(`big0727-unhold.jsonl`, held state in `big0727-held-state.json`) and pointed the record at the
+new source. The writes changed the same keys as the other publishes, and both read-backs
+matched (`catalog-swap-big0727-write.jsonl`). The coverage review gives 99.99% to 100% of each
+Big boundary. After the TiTiler restart at 14:37 PT, the COG info and a zoom 19 tile answered
+200 through the site (checks (`publish-big0727-verify.txt`), item
+(`stac-item-big0727-after.json`)).
 
 ### Cd 2025-12-13 contribution repair
 

@@ -53,8 +53,15 @@ PostGIS.
 The July 3 Ca-Cc map, our clean control, gave an RMS of 0.95° in Ca, 0.57° in Cb, and 1.19° in
 Cc. The sweep covers the 144 public maps with an asset ([maps.jsonl](maps.jsonl)) and the two
 archived maps that we replaced on December 22, as known bad cases
-([maps-sweep.jsonl](maps-sweep.jsonl)). It runs in the read-only Pod
-[sweep-pod.yaml](sweep-pod.yaml) since 08:00.
+([maps-sweep.jsonl](maps-sweep.jsonl)).
+
+The first run, in the read-only Pod [sweep-pod.yaml](sweep-pod.yaml), did not finish. The Pod
+command was a sleep of 5.8 hours, and NRP limits a bare Pod to 6 hours. The Pod ended at 13:50
+PT with the sweep still running, and its output was in an `emptyDir`, so we lost it. The second
+run is the Job `catalog-quality-sweep-1222-r2` (generator `sweep_job.py`), started at 14:20 PT
+with a 12-hour deadline. It prints each result line to its log, and a waiter saves the log
+every 2 minutes to `sweep-r2.log`. It also logs the start and run time of each map and sets
+GDAL HTTP timeouts, so a stalled read fails instead of holding a worker.
 
 ## Oblique trials
 
@@ -136,9 +143,21 @@ are too large to stream out.
 | Cd 2025-12-17 `_013` |              612 |        0 |                  2.7° |    8.3° |        0.4° |
 | Cd 2025-12-17 `_014` |              531 |        0 |                  1.7° |    4.1° |        0.8° |
 
-Cd `_012` ended at 13:08 PT after 3.0 hours. The previews of H5, Cd `_011`, `_013`, and `_014`
-show whole rows. We have not looked at the `_012` preview yet. H2 `_003` smears because it flew
-close at −45°, although its poses are good.
+Cd `_012` ended at 13:08 PT after 3.0 hours. The previews of H5 and all four Cd sets show whole
+rows. H2 `_003` smears because it flew close at −45°, although its poses are good.
+
+Wave 2 started at 14:31 PT on the same fixed image: E 2025-12-13 `_001` and `_002`, Ce
+2025-12-16 `_005` and `_006`, H4 2025-12-16 `_007` and `_008`, and H4 2026-01-07 `_001`. We
+made its Job files from the committed repo at HEAD, so the uncommitted ODM edits in the shared
+working tree are not in them. They differ from wave 1 only in the newer node exclusions and in
+the moved pose gate, which now always exits 0 and records `gate_pass`. E `_002` and H4 `_008`
+use the balanced profile, as the large Cd sets did.
+
+To choose the combined Cd run, the Job `cd-footprints-1222` reads the five fixed orthophotos on
+the 1 m grid of the held-map footprints. They have no overviews (2.3 to 2.7 mm per pixel), so
+the Job reads all of each file. On the held footprints, all five sets cover 92.8% of block Cd
+with 16.9% of their area doubled, and `_012`, `_013`, and `_014` cover 86.7% with 12.3%
+doubled.
 
 On December 22 we decided on oblique orthophotos. The Cd `_015` result was much better than we
 expected. If other oblique sets reach that quality, we can lift the filter that skips oblique

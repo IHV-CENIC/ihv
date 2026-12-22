@@ -707,20 +707,20 @@ done.
   stage. The pose gate tests each set against a heading line over capture time. Each
   replacement keeps an archive copy of the published prefix. We published the H2 2025-08-29
   `_006` and `_005` maps on December 21 (both stay hidden in the map UI, under 50 m), and the
-  Ca-Cc 2026-08-07 `_001` and Cd 2025-12-13 repair reruns on December 22. On December 22 we
-  also chose to rerun the 14 oblique maps of the survey and put them on hold until then. The
-  three oblique qualifiers failed: the prior held each oblique camera at the transpose of its
-  tag rotation, a sign fault that nadir rotations hide. On the fixed image the Cd 2025-12-17
-  `_015` qualifier passed: 0 of 56 cameras over 20° from the tag, median 1.3° (34.4° before).
-  Each other oblique set now runs alone on that image, in two waves. For Cd 2025-12-17 we then
-  add one combined run, chosen on the measured footprints for the most coverage with the least
-  overlap. For other days, combine same-day sets of one block and one camera setting, but keep
-  two sets apart when they overlap by more than 50%, or by more than 20% while the second adds
-  less than 20% new coverage. All 6 wave 1 sets ran, and we chose to publish the Big July 27
-  joint map as it is. Next: the combined Cd 2025-12-17 run, wave 2, then before and after views
-  for our per-set replacement decisions. Wait: for the drifting sets, the production heading
-  correction. On December 22 we chose to apply it automatically and to flag each set that is
-  not a straightforward correction for our review
+  Ca-Cc 2026-08-07 `_001` and Cd 2025-12-13 repair reruns and the Big 2026-07-27 joint map on
+  December 22. On December 22 we also chose to rerun the 14 oblique maps of the survey and put
+  them on hold until then. The three oblique qualifiers failed: the prior held each oblique
+  camera at the transpose of its tag rotation, a sign fault that nadir rotations hide. On the
+  fixed image the Cd 2025-12-17 `_015` qualifier passed: 0 of 56 cameras over 20° from the tag,
+  median 1.3° (34.4° before). Each other oblique set now runs alone on that image, in two
+  waves. For Cd 2025-12-17 we then add one combined run, chosen on the measured footprints for
+  the most coverage with the least overlap. For other days, combine same-day sets of one block
+  and one camera setting, but keep two sets apart when they overlap by more than 50%, or by
+  more than 20% while the second adds less than 20% new coverage. All 6 wave 1 sets ran, and
+  wave 2 runs. Next: the combined Cd 2025-12-17 run, the wave 2 results, then before and after
+  views for our per-set replacement decisions. Wait: for the drifting sets, the production
+  heading correction. On December 22 we chose to apply it automatically and to flag each set
+  that is not a straightforward correction for our review
   ([port plan](../tmp/tasks/map/odm-production-port-1222/README.md#answers-of-december-22)).
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
   [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),

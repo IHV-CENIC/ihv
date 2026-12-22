@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- We published the Big-1 to Big-4 2026-07-27 joint rerun over the old joint map, after an
+  archive copy of the whole published prefix (223.5 GB). We also lifted the hold of December 7
+  on this map. One model holds all 1,937 shots, and the rows run through the flight overlaps
+  with no step. The record gained its first coverage labels, 99.99% to 100% of each Big
+  boundary. The publish script now resumes its archive step after a lost Pod. This Job needed
+  that twice, because one node failed twice.
+  [Publish record](tmp/tasks/map/catalog-pose-trial-1221/README.md#publish)
 - Rolled out failure runtime `4b7e7e8e` with the alert-thread sender to 34 CronJobs and
   Deployments, the two mcp restart CronJobs, and the Mac external monitor and archive watchdog.
   The probes showed one subject and a reply chain for each alert, and a delivery validation
