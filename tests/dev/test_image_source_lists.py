@@ -54,6 +54,12 @@ SOURCE_LISTS = [
         "",
         id="sorter",
     ),
+    pytest.param(
+        "splat/review/Dockerfile.review",
+        "splat/review/review-sources.list",
+        "",
+        id="splat-review",
+    ),
     *(
         pytest.param(
             entry.dockerfile,

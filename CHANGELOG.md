@@ -2,6 +2,12 @@
 
 ## 2026-12-22
 
+- The public Splat review viewer now runs nginx 1.30.9. The new image serves the same 18 files
+  as the old one, byte for byte. Its Dockerfile is now `splat/review/Dockerfile.review` with
+  the source list `review-sources.list`, so the support image builder can build it without a
+  hand-made archive. `deployment.yaml` now names the image by digest in place of a placeholder.
+  [Rebuild](tmp/tasks/k8s/nginx-patch-1222/README.md#splat-review-rebuild)
+
 - The map frontend, the Splat review viewer, and the local compose frontend now build on
   `ghcr.io/nginx/nginx-unprivileged:1.30.9-alpine3.24`. They used nginx 1.30.4, which has 22
   open CVEs. Docker Hub stopped `nginxinc/nginx-unprivileged` at 1.30.6 on October 19, and the

@@ -1,0 +1,19 @@
+2026-12-22T20:43:32Z
+deployment.apps/splat-review configured
+service/splat-review unchanged
+ingress.networking.k8s.io/splat-review unchanged
+Waiting for deployment spec update to be observed...
+Waiting for deployment "splat-review" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "splat-review" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "splat-review" rollout to finish: 1 old replicas are pending termination...
+deployment "splat-review" successfully rolled out
+2026-12-22T20:43:47Z
+NAME                            READY   RESTARTS   NODE                           IMAGE
+splat-review-687b587987-bp6qv   true    0          ry-gpu-06.sdsc.optiputer.net   gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-splat-review@sha256:372598f146a2f5123b1fae18e1d5ac384f72ee1dfa05da069d124bfbe26e000d
+splat-review-7c8c7f4799-2xbff   false   0          unseenu.crbs.ucsd.edu          gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-splat-review@sha256:f21994f8a87d9600ec5ce233d96f02364d59952ef1d9b84c446acad322d3f7a8
+https://map-ihv-cenic.nrp-nautilus.io/splats/ 200 14935B
+https://map-ihv-cenic.nrp-nautilus.io/splats/review-catalog.js 200 12423B
+https://map-ihv-cenic.nrp-nautilus.io/splats/node_modules/three/build/three.module.js 200 603113B
+https://map-ihv-cenic.nrp-nautilus.io/ 200 1829B
+nvidia driver modules are not yet loaded, invoking runc directly
+nginx version: nginx/1.30.9

@@ -1,0 +1,21 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-1455925168/apps.v1.Deployment.ihv-cenic.splat-review /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-4052765860/apps.v1.Deployment.ihv-cenic.splat-review
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-1455925168/apps.v1.Deployment.ihv-cenic.splat-review	2026-12-22 12:43:26
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-4052765860/apps.v1.Deployment.ihv-cenic.splat-review	2026-12-22 12:43:26
+@@ -7,7 +7,7 @@
+       {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"name":"splat-review","namespace":"ihv-cenic"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"splat-review"}},"template":{"metadata":{"labels":{"app":"splat-review"}},"spec":{"automountServiceAccountToken":false,"containers":[{"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-splat-review@sha256:3a552a1fbcd905293da2a355544bfc553928ac5dcc3d50ced7ff326316411148","livenessProbe":{"httpGet":{"path":"/healthz","port":"http"}},"name":"nginx","ports":[{"containerPort":8080,"name":"http"}],"readinessProbe":{"httpGet":{"path":"/healthz","port":"http"}},"resources":{"limits":{"cpu":"250m","memory":"128Mi"},"requests":{"cpu":"250m","memory":"128Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"runAsGroup":101,"runAsNonRoot":true,"runAsUser":101}}],"imagePullSecrets":[{"name":"gitlab-registry-push"}]}}}}
+     nrp.ai/username: http://cilogon.org/serverE/users/415358
+   creationTimestamp: "2026-11-19T21:17:02Z"
+-  generation: 134
++  generation: 135
+   name: splat-review
+   namespace: ihv-cenic
+   resourceVersion: "16010532155"
+@@ -44,7 +44,7 @@
+       - env:
+         - name: NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE
+           value: "1"
+-        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-splat-review@sha256:f21994f8a87d9600ec5ce233d96f02364d59952ef1d9b84c446acad322d3f7a8
++        image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-splat-review:20261222-nginx-1.30.9@sha256:372598f146a2f5123b1fae18e1d5ac384f72ee1dfa05da069d124bfbe26e000d
+         imagePullPolicy: IfNotPresent
+         livenessProbe:
+           failureThreshold: 3

@@ -75,3 +75,27 @@ The map frontend, the Splat review viewer, and the local compose frontend use
 `nginxinc/nginx-unprivileged`. Docker Hub stopped that copy at 1.30.6 on October 19. The same
 project now publishes `ghcr.io/nginx/nginx-unprivileged`, which has `1.30.9-alpine3.24` with
 user 101 and port 8080, as before. The CVAT frontend gets nginx from the CVAT UI release.
+
+## Splat review rebuild
+
+The repo had no source list for the viewer image, and no commit held its live digest
+`f21994f8`. We renamed `splat/review/Dockerfile` to `Dockerfile.review` and added
+`review-sources.list`, so `k8s/images/build_support_image_in_k8s.sh` can stage the context. The
+build published
+`ihv-splat-review:20261222-nginx-1.30.9@sha256:372598f146a2f5123b1fae18e1d5ac384f72ee1dfa05da069d124bfbe26e000d`
+([log](splat-review/build.log)).
+
+The 18 files that the new image serves under `splats/`, and its nginx configuration, have the
+same SHA-256 as the live viewer: [live](splat-review/live-files.sha256),
+[new](splat-review/new-files.sha256). Only nginx changed, from 1.30.4 to 1.30.9, and it still
+runs as user 101. A local `nginx -t` failed only because the in-cluster comments host does not
+resolve outside the cluster. The live Pod passed the same test.
+
+The server-side diff showed only the image line ([diff](splat-review/diff.txt)). The rollout
+ran from 20:43:32 to 20:43:47 UTC. Then `/splats/`, `review-catalog.js`, and `three.module.js`
+returned 200 on the Map hostname ([apply](splat-review/apply.log)). `splat-review/before.yaml`
+holds the earlier Deployment for a rollback.
+
+The map frontend build of the new base is
+`ihv-map-frontend@sha256:b8f91c7a1ca91e426e26ec0af84098471328f9c958928225d5d928ce3f6a5571`,
+from pipeline 99522. It waits for our approval, because it also ships b65b22e2e and 0f5cd1928.

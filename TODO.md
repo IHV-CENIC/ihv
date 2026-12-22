@@ -80,9 +80,10 @@ done.
   - [WAIT] Roll out the map frontend build of the new base. Wait: our approval, because the
     build also ships b65b22e2e and 0f5cd1928, which changed the frontend after the December 17
     build.
-  - [ ] Rebuild the Splat review image on the new base. The repo has no source list for
-        `splat/review/Dockerfile`, and no commit holds the live digest `f21994f8`. Add the
-        source list, build with `k8s/images/build_support_image_in_k8s.sh`, and pin the digest.
+  - [x] Rebuild the Splat review image on the new base. `splat/review/Dockerfile.review` now
+        reads `review-sources.list`, and `deployment.yaml` names the image by digest. The
+        viewer runs nginx 1.30.9 from 20:43 UTC on December 22 and serves the same 18 files.
+        [Rebuild](tmp/tasks/k8s/nginx-patch-1222/README.md#splat-review-rebuild)
 
 - [ ] Add a weekly dependency audit. Each dependency stays on its latest stable release, unless
       a hold in `dev/config/version-holds.json` gives a reason and a review date. A GitLab

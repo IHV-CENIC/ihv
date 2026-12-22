@@ -31,7 +31,7 @@ spec:
         - name: gitlab-registry-push
       containers:
         - name: nginx
-          image: __SPLAT_REVIEW_IMAGE__
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-splat-review:20261222-nginx-1.30.9@sha256:372598f146a2f5123b1fae18e1d5ac384f72ee1dfa05da069d124bfbe26e000d
           env:
             - name: NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE
               value: "1"
