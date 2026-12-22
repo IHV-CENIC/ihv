@@ -139,8 +139,11 @@ done.
         `cvat-cli` and `cvat-sdk` on the CVAT server version, and Pillow 13.0.0 until a fixed
         release exists.
         [Batch 1](tmp/tasks/k8s/version-audit-1222/README.md#batch-1-development-tools)
-  - [ ] Rebuild the check image so that the weekly job sees the fixed local advisories, and pin
-        its digest in `.gitlab-ci.yml`.
+  - [WAIT] Pin the rebuilt check image in `.gitlab-ci.yml`. Job 213520 published
+    `ihv-ci-check@sha256:64d2c08f…` with `django` 6.1.4, `filelock` 4.7.0, `tornado` 6.6.2, and
+    `cryptography` 51.0.1. The runner allows only the pinned digest, so a runner upgrade that
+    allows both digests comes first. Wait: our approval to pause the runner and upgrade it.
+    [Check image](tmp/tasks/k8s/version-audit-1222/README.md#check-image)
   - [ ] Next batches: the Dagster image (`dagster` 1.13.35, SQLAlchemy 2.1, `rasterio` 1.5.2),
         the Influx runtime (`psycopg2-binary`, `python-dateutil` 4, `reactivex` 6), the
         remaining npm dependencies, and the image tags. Each rollout waits for our approval.

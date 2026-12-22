@@ -210,3 +210,25 @@ names. We raised them in both local environments to `django` 6.1.4, `filelock` 4
 The check image was built on December 19 and keeps the transitive versions of that day, because
 `prepare_check_checkout.sh` leaves a satisfied requirement alone. We rebuild it so that the
 weekly job sees the same fixes.
+
+### Check image
+
+Job 213520 of pipeline 99552 published
+`ihv-ci-check@sha256:64d2c08fd06b9bdc4903bf671238d3b05f72ab9d94c557a01c6301bb7370b573` at 22:11
+UTC on December 22. Its build installed `django` 6.1.4, `filelock` 4.7.0, `tornado` 6.6.2, and
+`cryptography` 51.0.1. The Dagster environment keeps `kubernetes` 36.0.3, because `dagster-k8s`
+0.29.18 requires a version below 37.
+
+`k8s/ci/runner-values.yaml` lists the one check image digest that the runner allows. A pin in
+`.gitlab-ci.yml` before the live runner allows the new digest would stop every check job. The
+order is:
+
+1. Add the new digest to `allowed_images` beside the old one.
+2. Pause the runner, wait for the active jobs to stop, and run the Helm upgrade of
+   [k8s/ci/README.md](../../../../k8s/ci/README.md#image-backed-runner-startup).
+3. Change the check image of `.gitlab-ci.yml` to the new digest, and check that the next
+   pipeline passes. `image_pins update` would also rewrite the old entry of `allowed_images`,
+   so this step edits the one line.
+4. Remove the old digest from `allowed_images`, and apply it with the next runner upgrade.
+
+The runner upgrade waits for our approval.
