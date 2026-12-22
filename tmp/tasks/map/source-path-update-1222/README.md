@@ -140,9 +140,9 @@ its media. We counted the files in 209 real capture folders.
   The unit includes the bands, SRT, THM, SCR, `.TIF.aux.xml`, `_point#` and rebuilt clips, and
   hidden `.trinf` files. The ledger refuses a split that puts one capture in two pieces.
 - Folder sidecars name no capture. Examples are the flight `_Timestamp.MRK`, the PPK `.nav`,
-  `.obs`, and `.bin` files, `all_metadata.json`, `dji_meta.djmd`, and notes. 158 of the 209
-  folders have flight sidecars. Each piece must hold an identical copy, and the ledger reads
-  the copies back as one first-seen file. A regroup refuses copies that differ.
+  `.obs`, and `.bin` files, and notes. 158 of the 209 folders have flight sidecars. Each piece
+  must hold an identical copy, and the ledger reads the copies back as one first-seen file. A
+  regroup refuses copies that differ.
 - The step lists 0-byte files too, because three real SRT files are empty.
 - The other cameras in the bucket follow the same rule. An Insta360 capture is
   `<date>_<time>_<number>`, with both lens streams, the LRV preview, `.pb` and thumbnail files,
@@ -152,7 +152,15 @@ its media. We counted the files in 209 real capture folders.
   so the ledger refuses a split that would leave it behind. Two hand-named Insta360 exports are
   such files now.
 - The step refuses a folder with subfolders, because the inventory lists only direct files. One
-  Big-3 capture of 2026-05-25 has a `_frames/` subfolder with 12,632 video frames.
+  Big-3 capture of 2026-05-25 (`DJI_202605251334_004`) has a `_frames/` subfolder. It is the
+  only capture folder with a subfolder in `IHV/SORTED/` and `IHV_UPLOAD/`.
+- In that folder, four items are generated, not flown. On May 27, two days after the flight,
+  someone made them on the Mac from the clip `DJI_20260525133707_0001_F_point0.MP4`: every
+  frame as a TIF (12,632 frames, 67.7 GB), an ExifTool 13.55 dump `all_metadata.json` (2.1 GB),
+  and the DJI data tracks `dji_meta.djmd` and `dji_debug.dbgi`. No pipeline reads them. Both
+  local sorted trees (`ihv-studio-ext` and `ihv-cenic-nvme`) hold them, and the nightly upload
+  sent them to S3 on September 21. A move in S3 alone would come back, because that upload only
+  adds files.
 - Some companions are in other folders of a card upload, such as the Insta360 `.pb` files in
   `MISC/Camera01/` and the DJI THM and SCR files in `MISC/THM/<flight>/`. The sorter must put
   them in the capture folder before the path update.
@@ -163,7 +171,20 @@ On December 22 we read the bucket settings. Versioning is on, no lifecycle rule 
 versions, and there is no object lock. A plain delete adds a delete marker, and we can restore
 the last version. A delete that names a version ID removes that version for good. The executors
 must never send a version ID. Versioning does not protect against a loss of the Ceph cluster,
-so a delete still needs a verified copy and the OK for each folder.
+so a delete still needs a verified copy and the OK for each folder. On December 22 we decided
+that no executor sends a delete with a version ID.
+
+Copies outside the West Ceph cluster, as of December 22:
+
+- No other S3 region holds media. The regional S3 Jobs copy only compute logs, state archives,
+  and the Dagster reports to the Central and East buckets.
+- The nightly Job copies `IHV_UPLOAD/` and `IHV/SORTED/` into the West shared-media CephFS
+  claim. The East and Pacific shared-media copies read that claim every day and keep the files
+  that the source deletes. East last passed at 04:53 PT on December 22. Pacific had no success
+  yet after its restart that day. `IHV/PUBLISHED/` is in neither copy.
+- Nextcloud is the NRP service, and NRP says it stores files on CephFS. Its region is not
+  documented. It holds the Mac Studio trees, not the files that pipelines write.
+- NRP also offers an HA S3 pool that replicates each bucket to all three main Ceph sites.
 
 ## Slice 3: the path-update step
 
