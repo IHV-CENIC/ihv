@@ -41,3 +41,11 @@ also avoids its failed node. We deleted the probe Job after we saved its
 `8e37ce9d`. `kubectl diff` showed only those image lines
 ([diff](../rollout/dagster-image-diff.txt)). The suspended big-sets resubmitter and the one-off
 database role Job keep their own pins.
+
+## Deploy
+
+No Dagster run or step Job was active at 19:00. A second `kubectl diff` showed only the 3 image
+lines ([diff](../rollout/dagster-image-diff-1900.txt)). The apply from 19:00:18 to 19:01:14
+rolled the webserver and the daemon to the new image, and the instance ConfigMap now gives new
+run Pods that image. The webserver served at 19:01:08, and the daemon sensors ran without an
+error. A run Pod that starts from now on renders its stage Jobs with the new rule.

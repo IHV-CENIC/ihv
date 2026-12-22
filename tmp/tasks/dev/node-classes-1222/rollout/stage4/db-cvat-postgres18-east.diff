@@ -1,0 +1,46 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-917420426/postgresql.cnpg.io.v1.Cluster.ihv-cenic.cvat-postgres18-east /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2387080917/postgresql.cnpg.io.v1.Cluster.ihv-cenic.cvat-postgres18-east
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-917420426/postgresql.cnpg.io.v1.Cluster.ihv-cenic.cvat-postgres18-east	2026-12-22 11:08:24
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2387080917/postgresql.cnpg.io.v1.Cluster.ihv-cenic.cvat-postgres18-east	2026-12-22 11:08:24
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"postgresql.cnpg.io/v1","kind":"Cluster","metadata":{"annotations":{},"labels":{"app.kubernetes.io/name":"cvat-postgres","ihv-storage-region":"east"},"name":"cvat-postgres18-east","namespace":"ihv-cenic"},"spec":{"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/zone","operator":"In","values":["mghpcc"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["k8s-chase-ci-05.calit2.optiputer.net","hcc-chase-shor-c4705.unl.edu","nautilus02.hsrn.nyu.edu","ry-gpu-15.sdsc.optiputer.net","ry-gpu-16.sdsc.optiputer.net","nautilus-ext-gpu01.fullerton.edu","hcc-chase-shor-c4709.unl.edu","ucm-fiona01.ucmerced.edu","service-01.nrp.mghpcc.org"]}]}]}},"nodeSelector":{"kubernetes.io/arch":"amd64","topology.kubernetes.io/region":"us-east"}},"bootstrap":{"pg_basebackup":{"database":"cvat","owner":"cvat","secret":{"name":"cvat-postgres-regional-app"},"source":"cvat-postgresql"}},"certificates":{"clientCASecret":"cvat-postgres-replication","replicationTLSSecret":"cvat-postgres-replication","serverCASecret":"cvat-postgres-east-server","serverTLSSecret":"cvat-postgres-east-server"},"enablePDB":true,"externalClusters":[{"connectionParameters":{"application_name":"cvat-postgres18-east","connect_timeout":"5","host":"cvat-postgresql.ihv-cenic.svc","sslmode":"verify-full","user":"streaming_replica"},"name":"cvat-postgresql","sslCert":{"key":"tls.crt","name":"cvat-postgres-replication"},"sslKey":{"key":"tls.key","name":"cvat-postgres-replication"},"sslRootCert":{"key":"tls.crt","name":"cvat-postgres-ca"}},{"connectionParameters":{"application_name":"cvat-postgres18-east","connect_timeout":"5","host":"cvat-postgres18-east-rw.ihv-cenic.svc","sslmode":"verify-full","user":"streaming_replica"},"name":"cvat-postgres18-east","sslCert":{"key":"tls.crt","name":"cvat-postgres-replication"},"sslKey":{"key":"tls.key","name":"cvat-postgres-replication"},"sslRootCert":{"key":"tls.crt","name":"cvat-postgres-ca"}},{"connectionParameters":{"application_name":"cvat-postgres18-east","connect_timeout":"5","host":"cvat-postgres18-pacific-rw.ihv-cenic.svc","sslmode":"verify-full","user":"streaming_replica"},"name":"cvat-postgres18-pacific","sslCert":{"key":"tls.crt","name":"cvat-postgres-replication"},"sslKey":{"key":"tls.key","name":"cvat-postgres-replication"},"sslRootCert":{"key":"tls.crt","name":"cvat-postgres-ca"}}],"imageName":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-cvat-postgres:18.6-ihv.1@sha256:c3e146f254310a2eadd22d89b80311dabea349228834605d84a0f3cff021dbe0","instances":1,"postgresGID":1001,"postgresUID":1001,"postgresql":{"parameters":{"max_connections":"100","max_locks_per_transaction":"64","max_prepared_transactions":"0","max_slot_wal_keep_size":"1GB","max_wal_senders":"16","max_wal_size":"1GB","max_worker_processes":"8","shared_buffers":"256MB","wal_keep_size":"256MB"},"shared_preload_libraries":["pgaudit"]},"replica":{"primary":"cvat-postgresql","source":"cvat-postgresql"},"resources":{"limits":{"cpu":"1","memory":"2Gi"},"requests":{"cpu":"1","memory":"2Gi"}},"storage":{"size":"20Gi","storageClass":"rook-ceph-block-east"},"walStorage":{"size":"4Gi","storageClass":"rook-ceph-block-east"}}}
+   creationTimestamp: "2026-10-11T18:57:56Z"
+-  generation: 4
++  generation: 5
+   labels:
+     app.kubernetes.io/name: cvat-postgres
+     ihv-storage-region: east
+@@ -39,6 +39,33 @@
+             - hcc-chase-shor-c4709.unl.edu
+             - ucm-fiona01.ucmerced.edu
+             - service-01.nrp.mghpcc.org
++            - nautilus-it-gpu05.fullerton.edu
++            - nautilus-it-gpu06.fullerton.edu
++            - bw6600-01.ts.fresnostate.edu
++            - cph-blade12.humboldt.edu
++            - cph-blade16.humboldt.edu
++            - dtn-sp.testbeds.rnp.br
++            - gpu-01.csusb.edu
++            - hcc-nrp-sec-c1109.unl.edu
++            - k8s-chase-ci-02.calit2.optiputer.net
++            - k8s-chase-ci-07.calit2.optiputer.net
++            - k8s-haosu-03.sdsc.optiputer.net
++            - k8s-haosu-06.sdsc.optiputer.net
++            - k8s-haosu-09.sdsc.optiputer.net
++            - k8s-haosu-12.sdsc.optiputer.net
++            - k8s-haosu-15.sdsc.optiputer.net
++            - k8s-haosu-17.sdsc.optiputer.net
++            - k8s-haosu-18.sdsc.optiputer.net
++            - k8s-haosu-21.sdsc.optiputer.net
++            - k8s-haosu-22.sdsc.optiputer.net
++            - nrp-01.laccd.edu
++            - patternlab.calit2.optiputer.net
++            - prp-gpu-2.t2.ucsd.edu
++            - ry-gpu-06.sdsc.optiputer.net
++            - ry-gpu-08.sdsc.optiputer.net
++            - suncave-14
++            - tusk-ps.sox.net
++            - ucsd-nrp.cern.ch
+     nodeSelector:
+       kubernetes.io/arch: amd64
+       topology.kubernetes.io/region: us-east

@@ -1,0 +1,3 @@
+2026-12-22T19:13:45Z apply Cluster ihv-cenic/map-postgis-west-recovery-20261002
+cluster.postgresql.cnpg.io/map-postgis-west-recovery-20261002 configured
+2026-12-22T19:23:03Z healthy Cluster ihv-cenic/map-postgis-west-recovery-20261002: Cluster in healthy state; map-postgis-west-recovery-20261002-1,2026-12-22T19:22:21Z,true,k8s-chase-ci-04.calit2.optiputer.net map-postgis-west-recovery-20261002-3,2026-12-22T19:16:52Z,true,rci-tide-gpu-02.sdsu.edu 

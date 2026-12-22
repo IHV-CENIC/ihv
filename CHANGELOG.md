@@ -37,8 +37,12 @@
   the lists to the registry file, and `check` fails when the file differs from its classes. We
   approved the release of the stale holds and the list diff. The registry now gives 45 nodes a
   class: 24 Unusable, 12 Unstable, 5 GPU or driver, and 5 One workload. `nrp-01` has both
-  Unstable and GPU or driver. The 15 released nodes left the registry.
-  [Classes](tmp/tasks/dev/node-classes-1222/README.md#proposed-registry)
+  Unstable and GPU or driver. The 15 released nodes left the registry. From 18:16 to 19:23 UTC
+  we published the registry and applied its lists to 48 CronJobs, 18 Deployments, 6
+  StatefulSets, the CI runner, and 7 of 9 databases, each stage after a diff that showed only
+  hostname lists. A Ready change on December 20 that the 5-minute samples missed means
+  `fiona8-1` meets the release rule only at 23:24 UTC on December 23, so the two database lists
+  that drop it wait for that time. [Rollout](tmp/tasks/dev/node-classes-1222/README.md#rollout)
 - The fixed `ihv-odm` image held the oblique Cd 2025-12-17 `_015` set to its tags. 0 of 56
   cameras are more than 20° from the tag attitude, the median whole rotation is 1.3° (34.4°
   before), and the image x-axis sits 0.5° off level (20° to 30° before). The other 13 oblique

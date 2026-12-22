@@ -1,0 +1,3 @@
+2026-12-22T19:08:24Z apply Cluster ihv-cenic/cvat-postgres18-east
+cluster.postgresql.cnpg.io/cvat-postgres18-east configured
+2026-12-22T19:09:21Z healthy Cluster ihv-cenic/cvat-postgres18-east: Cluster in healthy state; cvat-postgres18-east-1,2026-12-22T19:08:31Z,true,gpu-05.nrp.mghpcc.org 

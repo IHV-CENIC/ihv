@@ -217,5 +217,38 @@ new lists exclude, so each restart only brought its spec up to date.
    standby answered ping after its restart, and the CVAT health endpoint returned 200 after
    each object.
 6. `hub` and `proxy` take their lists from their restart CronJobs at 02:00 and 03:00 on
-   December 23. The runner settings hold the list in TOML, which `current_exclusions` does not
-   set, so the runner waits for a `helm upgrade` when no CI job runs.
+   December 23.
+7. CI runner, 19:03 to 19:05. The runner settings hold the list in TOML, which
+   `current_exclusions` does not set. With no CI job active, we paused runner 2458 and ran the
+   documented `helm upgrade` as a server dry run. Its manifest differed from the live release
+   only in the TOML hostname list and the config checksum ([diff](rollout/runner-manifest.diff)).
+   Revision 10 rolled out, and the live list holds the 24 hosts of `ci-runner-jobs`. We resumed
+   the runner, and a retry of the `lint` job, 213387, passed at 19:14:05 on
+   `prp-gpu-2.t2.ucsd.edu`, which is not in that list.
+8. Databases, 19:07 to 19:23, one at a time with
+   [`apply_database.sh`](rollout/apply_database.sh). Each diff showed only hostname lists, and
+   each cluster was healthy again with a Pod that started after its apply
+   ([outputs](rollout/stage4/)). The five regional copies of CVAT, Map PostGIS, and
+   ThingsBoard, and the TimescaleDB East copy, stream again. Map PostGIS West switched its
+   primary to instance `-3` on `rci-tide-gpu-02.sdsu.edu`, and the new primary streams to the
+   replica, the East and Pacific copies, and `wal-g`. The PostGIS West WAL-G receiver
+   restarted once at 19:19:00, when the old primary stopped for the switchover. It then archived
+   the partial segment and timeline 11. The primary logged no replication time-out.
+9. After the stages, `current_exclusions` found list drift in 4 of the 86 consumers: `hub`,
+   `proxy`, and the two databases in the next section
+   ([check](rollout/live-drift-1925.txt)).
+
+### Release of fiona8-1
+
+Our state used Prometheus at 5-minute steps, and its last not-Ready sample of
+`fiona8-1.calit2.uci.edu` is at 19:40 on December 19. The node conditions show a later
+outage that the samples missed. All its conditions changed between 23:23:35 and 23:24:01 on
+December 20, and a CVAT export worker Pod on it restarted then. Only 3 of 541 nodes changed
+their Ready state in that hour, so it was not cluster maintenance. The other 14 released nodes
+have had no Ready change since December 18.
+
+So `fiona8-1` meets the 72-hour part of our release rule at 23:24 on December 23. Only the
+`ihv-alert-audit-postgres` and `label-studio-postgres` lists drop it, so those two clusters
+wait for that time. Each other database list only adds the Unusable and Unstable nodes, so we
+applied them. The Deployments and StatefulSets of stages 4 and 5 already allow `fiona8-1`, and
+none of their Pods runs on it.

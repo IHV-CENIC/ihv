@@ -1,0 +1,3 @@
+2026-12-22T19:11:06Z apply Cluster nrp-thingsboard/thingsboard-postgres-east
+cluster.postgresql.cnpg.io/thingsboard-postgres-east configured
+2026-12-22T19:12:03Z healthy Cluster nrp-thingsboard/thingsboard-postgres-east: Cluster in healthy state; thingsboard-postgres-east-1,2026-12-22T19:11:13Z,true,gpu-05.nrp.mghpcc.org 

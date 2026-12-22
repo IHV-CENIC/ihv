@@ -1,0 +1,137 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: thingsboard-postgres-east
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-postgres
+    app.kubernetes.io/part-of: thingsboard-native
+    ihv-storage-region: east
+spec:
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.9@sha256:cca50a94e2da46ddcaefb23260c805ed3b466763bd2a25e1617410176d5fd0ab
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  enablePDB: true
+  failoverDelay: 30
+  smartShutdownTimeout: 180
+  stopDelay: 1800
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 12Gi
+      ephemeral-storage: 1Gi
+    limits:
+      cpu: 1000m
+      memory: 12Gi
+      ephemeral-storage: 4Gi
+  instances: 1
+  bootstrap:
+    pg_basebackup:
+      source: thingsboard-native-postgres
+      database: thingsboard
+      owner: thingsboard
+      secret:
+        name: thingsboard-native-postgres-app
+  affinity:
+    nodeSelector:
+      topology.kubernetes.io/region: us-east
+      kubernetes.io/arch: amd64
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+    tolerations:
+      - key: nautilus.io/system
+        operator: Equal
+        value: storage
+        effect: NoSchedule
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - k8s-chase-ci-05.calit2.optiputer.net
+                  - hcc-chase-shor-c4705.unl.edu
+                  - nautilus02.hsrn.nyu.edu
+                  - ry-gpu-15.sdsc.optiputer.net
+                  - ry-gpu-16.sdsc.optiputer.net
+                  - nautilus-ext-gpu01.fullerton.edu
+                  - hcc-chase-shor-c4709.unl.edu
+                  - ucm-fiona01.ucmerced.edu
+                  - service-01.nrp.mghpcc.org
+                  - nautilus-it-gpu05.fullerton.edu
+                  - nautilus-it-gpu06.fullerton.edu
+                  - bw6600-01.ts.fresnostate.edu
+                  - cph-blade12.humboldt.edu
+                  - cph-blade16.humboldt.edu
+                  - dtn-sp.testbeds.rnp.br
+                  - gpu-01.csusb.edu
+                  - hcc-nrp-sec-c1109.unl.edu
+                  - k8s-chase-ci-02.calit2.optiputer.net
+                  - k8s-chase-ci-07.calit2.optiputer.net
+                  - k8s-haosu-03.sdsc.optiputer.net
+                  - k8s-haosu-06.sdsc.optiputer.net
+                  - k8s-haosu-09.sdsc.optiputer.net
+                  - k8s-haosu-12.sdsc.optiputer.net
+                  - k8s-haosu-15.sdsc.optiputer.net
+                  - k8s-haosu-17.sdsc.optiputer.net
+                  - k8s-haosu-18.sdsc.optiputer.net
+                  - k8s-haosu-21.sdsc.optiputer.net
+                  - k8s-haosu-22.sdsc.optiputer.net
+                  - nrp-01.laccd.edu
+                  - patternlab.calit2.optiputer.net
+                  - prp-gpu-2.t2.ucsd.edu
+                  - ry-gpu-06.sdsc.optiputer.net
+                  - ry-gpu-08.sdsc.optiputer.net
+                  - suncave-14
+                  - tusk-ps.sox.net
+                  - ucsd-nrp.cern.ch
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: topology.kubernetes.io/zone
+                operator: In
+                values:
+                  - mghpcc
+  postgresql:
+    parameters:
+      max_connections: "200"
+      shared_buffers: 1536MB
+      effective_cache_size: 4608MB
+      maintenance_work_mem: 256MB
+      work_mem: 16MB
+      wal_compression: "on"
+      wal_keep_size: 4GB
+      max_slot_wal_keep_size: 4GB
+      checkpoint_timeout: 15min
+      max_wal_size: 4GB
+      min_wal_size: 1GB
+  storage:
+    storageClass: rook-ceph-block-east
+    size: 40Gi
+  walStorage:
+    storageClass: rook-ceph-block-east
+    size: 10Gi
+  replica:
+    primary: thingsboard-native-postgres
+    source: thingsboard-native-postgres
+  externalClusters:
+    - name: thingsboard-native-postgres
+      connectionParameters:
+        host: thingsboard-native-postgres-rw.nrp-thingsboard.svc
+        user: streaming_replica
+        sslmode: verify-full
+        connect_timeout: "5"
+        options: -c wal_sender_timeout=60s
+        application_name: thingsboard-postgres-east
+      sslKey:
+        name: thingsboard-native-postgres-replication
+        key: tls.key
+      sslCert:
+        name: thingsboard-native-postgres-replication
+        key: tls.crt
+      sslRootCert:
+        name: thingsboard-native-postgres-ca
+        key: ca.crt
