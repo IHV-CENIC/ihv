@@ -39,7 +39,7 @@ def _runtime_package_markers() -> list[str]:
 
 IMAGE_REPOSITORY = "gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime"
 # A new consumer changes this count, so a release cannot miss one.
-IMAGE_REFERENCE_COUNT = 40
+IMAGE_REFERENCE_COUNT = 41
 # Every managed consumer runs this runtime. A release moves the failure-alert senders too, so
 # qualify the Bash, Python, and rclone sender paths on a new digest before changing it here.
 QUALIFIED_RUNTIME_IMAGE = (
