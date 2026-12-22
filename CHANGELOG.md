@@ -17,6 +17,11 @@
 - We deleted the WAL-G qualification cluster `walg-qual-1222`, its four claims, and its 35
   archive objects (18 MB of test rows) after our approval.
   [Delete](tmp/tasks/dev/walg-archiver-1222/README.md#qualification-cluster-delete)
+- With our approval we restarted 18 workloads onto the current node exclusion lists from 03:45
+  to 04:13 UTC. One patch per object replaced each old hostname list after a test of its value.
+  Map PostGIS West switched its primary to instance 1, and the alert audit database was down
+  for about 4 min. The drift report then found no drift in 81 consumers.
+  [Restarts](tmp/tasks/k8s/node-restarts-1222/README.md)
 - The August 7 B North dense trial with the heading prior gives straight north–south rows
   across the whole orthophoto, as on July 3. ODM ran from openmvs on the sparse `prior`
   workspace in 3,302 s and kept the sparse files unchanged. The review page shows it as the

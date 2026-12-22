@@ -1,0 +1,24 @@
+{
+  "checked": 81,
+  "drift": [],
+  "stricter": [],
+  "absent": [
+    "CronJob ihv-cenic/map-postgis-west-walg-check",
+    "CronJob ihv-cenic/ihv-alert-audit-postgres-walg-check"
+  ],
+  "unreadable": [],
+  "unchecked": [
+    "notebooks/k8s/config.yaml: profile notebook-gpu",
+    "storage/k8s/west-shared-media-stage.job.yaml: Job ihv-cenic/ihv-west-shared-media-stage-20261005",
+    "storage/k8s/west-shared-media-reconcile.job.yaml: Job ihv-cenic/ihv-west-shared-media-reconcile-delta-20261006",
+    "vision/k8s/sam3-i360-p-20260724-dense.yaml: Job ihv-cenic/sam3-semantic-i360-p-dense",
+    "vision/k8s/sam3-i360-p-20260724-segment0-stream1.yaml: Job ihv-cenic/sam3-semantic-i360-p-stream1-segment0-retry",
+    "vision/k8s/sam3-i360-p-20260724-v2-dense.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-dense",
+    "vision/k8s/sam3-i360-p-20260724-v2-dirt.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-dirt",
+    "vision/k8s/sam3-i360-p-20260724-v2-pilot.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-pilot",
+    "vision/k8s/sam3-i360-p-20260724-v2-prompt-tune.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-prompt-tune",
+    "vision/k8s/sam3-i360-p-20260724-v2-segment29-pilot.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-segment29-pilot",
+    "vision/k8s/sam3-i360-p-20260724-v2-trunk-oom-pilot.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-trunk-oom-pilot",
+    "k8s/monitoring/alert-audit-schema.yaml: Job ihv-cenic/ihv-alert-audit-schema-*"
+  ]
+}

@@ -1,0 +1,19 @@
+Deployment/hub: 1 drifted lists, 1 replaced
+Deployment/proxy: 1 drifted lists, 1 replaced
+StatefulSet/influxdb-standby: 1 drifted lists, 1 replaced
+StatefulSet/thingsboard-native-valkey-v3: 1 drifted lists, 1 replaced
+ConfigMap/map-dagster-instance-west-v2: 2 drifted lists, 0 replaced
+FAILED ConfigMap/map-dagster-instance-west-v2
+Deployment/map-dagster-webserver: 3 drifted lists, 3 replaced
+Deployment/map-dagster-daemon: 3 drifted lists, 3 replaced
+Deployment/map-sensor-ingestion: 1 drifted lists, 1 replaced
+Deployment/map-frontend: 1 drifted lists, 1 replaced
+Deployment/map-field-capture-api: 1 drifted lists, 1 replaced
+Deployment/map-better-auth: 1 drifted lists, 1 replaced
+Deployment/cvat-backend-server: 1 drifted lists, 1 replaced
+StatefulSet/cvat-clickhouse-shard0: 1 drifted lists, 1 replaced
+Deployment/thingsboard-native-rule-engine: 1 drifted lists, 1 replaced
+Cluster/cvat-postgres18-pacific: 1 drifted lists, 1 replaced
+Cluster/map-postgis-west-recovery-20261002: 2 drifted lists, 2 replaced
+Deployment/ihv-alert-audit: 1 drifted lists, 1 replaced
+Cluster/ihv-alert-audit-postgres: 1 drifted lists, 1 replaced

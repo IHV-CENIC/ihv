@@ -1,0 +1,226 @@
+{
+  "checked": 69,
+  "drift": [
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "hub",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "proxy",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "StatefulSet",
+      "namespace": "nrp-thingsboard",
+      "name": "influxdb-standby",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "StatefulSet",
+      "namespace": "nrp-thingsboard",
+      "name": "thingsboard-native-valkey-v3",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "ConfigMap",
+      "namespace": "ihv-cenic",
+      "name": "map-dagster-instance-west-v2",
+      "profile": "dagster-steps",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "ConfigMap",
+      "namespace": "ihv-cenic",
+      "name": "map-dagster-instance-west-v2",
+      "profile": "dagster-steps",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "map-dagster-webserver",
+      "profile": "dagster-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "map-dagster-webserver",
+      "profile": "dagster-steps",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "map-dagster-webserver",
+      "profile": "dagster-steps",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "map-dagster-daemon",
+      "profile": "dagster-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "map-dagster-daemon",
+      "profile": "dagster-steps",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "map-dagster-daemon",
+      "profile": "dagster-steps",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "map-sensor-ingestion",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "map-frontend",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "map-field-capture-api",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "map-better-auth",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "cvat-backend-server",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "StatefulSet",
+      "namespace": "ihv-cenic",
+      "name": "cvat-clickhouse-shard0",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "nrp-thingsboard",
+      "name": "thingsboard-native-rule-engine",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Cluster",
+      "namespace": "ihv-cenic",
+      "name": "cvat-postgres18-pacific",
+      "profile": "monitoring",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": [
+        "bak-hpc1.csub.edu",
+        "bak-hpc2.csub.edu",
+        "gdc-mren-dtn.scidmz.northwestern.edu",
+        "hcc-prp-c5038.unl.edu",
+        "starlightdtn108.scidmz.northwestern.edu"
+      ]
+    },
+    {
+      "kind": "Cluster",
+      "namespace": "ihv-cenic",
+      "name": "map-postgis-west-recovery-20261002",
+      "profile": "map-west-outage-recovery",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Cluster",
+      "namespace": "ihv-cenic",
+      "name": "map-postgis-west-recovery-20261002",
+      "profile": "monitoring",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": [
+        "bak-hpc1.csub.edu",
+        "bak-hpc2.csub.edu",
+        "gdc-mren-dtn.scidmz.northwestern.edu",
+        "hcc-prp-c5038.unl.edu",
+        "starlightdtn108.scidmz.northwestern.edu"
+      ]
+    },
+    {
+      "kind": "Deployment",
+      "namespace": "ihv-cenic",
+      "name": "ihv-alert-audit",
+      "profile": "csub-storage",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    },
+    {
+      "kind": "Cluster",
+      "namespace": "ihv-cenic",
+      "name": "ihv-alert-audit-postgres",
+      "profile": "core-services",
+      "missing_hosts": ["service-01.nrp.mghpcc.org"],
+      "extra_hosts": []
+    }
+  ],
+  "stricter": [],
+  "absent": [],
+  "unreadable": [],
+  "unchecked": [
+    "notebooks/k8s/config.yaml: profile notebook-gpu",
+    "storage/k8s/west-shared-media-stage.job.yaml: Job ihv-cenic/ihv-west-shared-media-stage-20261005",
+    "storage/k8s/west-shared-media-reconcile.job.yaml: Job ihv-cenic/ihv-west-shared-media-reconcile-delta-20261006",
+    "vision/k8s/sam3-i360-p-20260724-dense.yaml: Job ihv-cenic/sam3-semantic-i360-p-dense",
+    "vision/k8s/sam3-i360-p-20260724-segment0-stream1.yaml: Job ihv-cenic/sam3-semantic-i360-p-stream1-segment0-retry",
+    "vision/k8s/sam3-i360-p-20260724-v2-dense.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-dense",
+    "vision/k8s/sam3-i360-p-20260724-v2-dirt.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-dirt",
+    "vision/k8s/sam3-i360-p-20260724-v2-pilot.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-pilot",
+    "vision/k8s/sam3-i360-p-20260724-v2-prompt-tune.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-prompt-tune",
+    "vision/k8s/sam3-i360-p-20260724-v2-segment29-pilot.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-segment29-pilot",
+    "vision/k8s/sam3-i360-p-20260724-v2-trunk-oom-pilot.yaml: Job ihv-cenic/sam3-semantic-i360-p-v2-trunk-oom-pilot",
+    "k8s/monitoring/alert-audit-schema.yaml: Job ihv-cenic/ihv-alert-audit-schema-*"
+  ]
+}

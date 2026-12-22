@@ -52,18 +52,10 @@ done.
       remove each source-text check in `tests/map/frontend` that a behavior test replaces.
       [Record](tmp/tasks/map/frontend-unit-tests-1221/README.md#part-3-component-tests)
 
-- [WAIT] Bring the 25 live consumers that lack the `service-01.nrp.mghpcc.org` exclusion in
-  line with the registry, so the weekly node review passes and `IHVCronJobRunFailed` clears. On
-  December 21 the review's drift step failed, because its pinned `ihv-operations` build could
-  not read the Zalando `postgresql` consumers. We pinned the build of `c2ce0a071` (`4eec6380`)
-  and applied `k8s/monitoring/cluster-node-review.yaml`. A Job from the CronJob then read all
-  59 consumers and found 25 entries for 19 objects that lack `service-01`: hub, proxy, the
-  Dagster webserver, daemon, and instance ConfigMap, four map and two CVAT services, the
-  ThingsBoard rule engine, InfluxDB, Valkey, PurpleAir sync, alert audit, and three database
-  clusters. On December 20 we let these lists go live at each workload's next normal restart.
-  The alert stays until then. Wait: our choice between restarts now and the next normal
-  restarts.
-  [Record](tmp/tasks/dev/alert-audit-1219/README.md#node-review-drift-step-on-december-21)
+- [x] Bring the live consumers that lacked the `service-01.nrp.mghpcc.org` exclusion in line
+      with the registry. On December 22 from 03:45 to 04:13 UTC we patched 24 old lists in 18
+      objects, one object at a time. The drift report then found no drift in 81 consumers.
+      [Record](tmp/tasks/k8s/node-restarts-1222/README.md)
 
 - [WAIT] Give the node exclusions one live reference, so that a registry change needs no
   restart of each consumer. Namespace access closes node labels, webhooks, and policy mutators.

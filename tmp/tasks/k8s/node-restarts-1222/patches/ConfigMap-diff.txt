@@ -1,0 +1,17 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-3932401883/v1.ConfigMap.ihv-cenic.map-dagster-instance-west-v2 /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-3570932980/v1.ConfigMap.ihv-cenic.map-dagster-instance-west-v2
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-3932401883/v1.ConfigMap.ihv-cenic.map-dagster-instance-west-v2	2026-12-21 19:44:48
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-3570932980/v1.ConfigMap.ihv-cenic.map-dagster-instance-west-v2	2026-12-21 19:44:48
+@@ -69,11 +69,11 @@
+           - MAP_CAPTURE_GALLERY_URI=s3://ihv-cenic/IHV/PUBLISHED/SOURCES
+           - MAP_SORTED_MEDIA_URI=s3://ihv-cenic/IHV/SORTED/
+           - MAP_SORTED_EXTRACTOR_RESOURCE_PROFILE=throughput
+-          - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org # node-exclusions-csv: dagster-steps
++          - MAP_SORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org,service-01.nrp.mghpcc.org # node-exclusions-csv: dagster-steps
+           - MAP_SORTED_MEDIA_STEP_BACKOFF_LIMIT=2
+           - MAP_SORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400
+           - MAP_SORTED_MEDIA_SET_POD_CONCURRENCY=12
+-          - MAP_UNSORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org # node-exclusions-csv: dagster-steps
++          - MAP_UNSORTED_MEDIA_STEP_AVOID_NODES=k8s-a100-01.suncorridor.org,k8s-chase-ci-05.calit2.optiputer.net,pas.loui.net.internet2.edu,msu-nrp.aglt2.org,nautilus-it-gpu05.fullerton.edu,nautilus-it-gpu06.fullerton.edu,nautilus-ext-gpu01.fullerton.edu,hpc-nrp-g1.nmsu.edu,ren-gp-argo-01.madren.org,nrp-c17.nysernet.org,dtn-sp.testbeds.rnp.br,nrp-c11.nysernet.org,gpu-17.nrp.mghpcc.org,service-01.nrp.mghpcc.org # node-exclusions-csv: dagster-steps
+           - MAP_UNSORTED_MEDIA_STEP_BACKOFF_LIMIT=2
+           - MAP_UNSORTED_MEDIA_STEP_POD_ACTIVE_DEADLINE_SECONDS=14400
+           - MAP_UNSORTED_MEDIA_SET_POD_CONCURRENCY=12
