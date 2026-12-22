@@ -1,0 +1,53 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-2213618779/batch.v1.CronJob.nrp-thingsboard.influxdb-backup /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-1560588381/batch.v1.CronJob.nrp-thingsboard.influxdb-backup
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-2213618779/batch.v1.CronJob.nrp-thingsboard.influxdb-backup	2026-12-22 10:18:05
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-1560588381/batch.v1.CronJob.nrp-thingsboard.influxdb-backup	2026-12-22 10:18:05
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"name":"influxdb-backup","namespace":"nrp-thingsboard"},"spec":{"concurrencyPolicy":"Forbid","failedJobsHistoryLimit":5,"jobTemplate":{"spec":{"activeDeadlineSeconds":18000,"backoffLimit":2,"template":{"spec":{"containers":[{"args":["set -euo pipefail\nSTAMP=$(date -u +%Y-%m-%dT%H%M%SZ)\nPRIMARY=/backup-cephfs/full/$STAMP\n\n# influx backup captures the entire instance - every org, bucket,\n# user, token and dashboard - not just one bucket.\nmkdir -p \"$PRIMARY\"\necho \"=== backup -\u003e $PRIMARY ===\"\ninflux backup \"$PRIMARY\" --host \"$INFLUX_HOST\" --token \"$INFLUX_TOKEN\"\n\n# Verify before trusting it. An unverified backup is not a backup,\n# and silent bolt corruption is exactly the failure mode here.\necho \"=== verifying ===\"\nls \"$PRIMARY\"/*.manifest  \u003e/dev/null\nls \"$PRIMARY\"/*.bolt.gz   \u003e/dev/null\nls \"$PRIMARY\"/*.sqlite.gz \u003e/dev/null\nfor f in \"$PRIMARY\"/*.gz; do gzip -t \"$f\"; done\nBOLT=$(ls \"$PRIMARY\"/*.bolt.gz)\nSZ=$(gzip -dc \"$BOLT\" | wc -c)\necho \"bolt uncompressed bytes: $SZ\"\n[ \"$SZ\" -gt 4096 ] || { echo \"FATAL: bolt too small\"; exit 1; }\n# a zeroed bolt is the corruption we are guarding against\nNZ=$(gzip -dc \"$BOLT\" | tr -d '\\0' | wc -c)\necho \"bolt non-zero bytes: $NZ\"\n[ \"$NZ\" -gt 1024 ] || { echo \"FATAL: bolt is all zeros\"; exit 1; }\necho \"verification OK\"\n\n# replicate the verified backup to a second ceph pool\necho \"=== copying to central pool ===\"\nmkdir -p /backup-central/full\ncp -a \"$PRIMARY\" /backup-central/full/\necho \"$STAMP verified\" \u003e\u003e /backup-cephfs/full/BACKUPS.log\necho \"$STAMP verified\" \u003e\u003e /backup-central/full/BACKUPS.log\n\nfor DEST in /backup-cephfs /backup-central; do\n  ls -1d \"$DEST\"/full/*Z 2\u003e/dev/null | sort | head -n -\"$RETAIN\" | xargs -r rm -rf\n  echo \"$DEST retained: $(ls -1d \"$DEST\"/full/*Z 2\u003e/dev/null | wc -l)\"\ndone\necho \"backup complete: $STAMP\"\n"],"command":["/bin/bash","-c"],"env":[{"name":"INFLUX_HOST","value":"http://nrp-thingsboard-influxdb-influxdb2:80"},{"name":"INFLUX_TOKEN","valueFrom":{"secretKeyRef":{"key":"admin-token","name":"nrp-thingsboard-influxdb-influxdb2-auth"}}},{"name":"RETAIN","value":"14"}],"image":"influxdb:2.7.4","name":"backup","resources":{"limits":{"cpu":"2","memory":"4Gi"},"requests":{"cpu":"2","memory":"4Gi"}},"volumeMounts":[{"mountPath":"/backup-cephfs","name":"cephfs"},{"mountPath":"/backup-central","name":"central"}]}],"restartPolicy":"OnFailure","tolerations":[{"effect":"NoSchedule","key":"nautilus.io/reservation","operator":"Exists"}],"volumes":[{"name":"cephfs","persistentVolumeClaim":{"claimName":"influx-backup"}},{"name":"central","persistentVolumeClaim":{"claimName":"influx-backup-central"}}]}}}},"schedule":"17 3 * * *","successfulJobsHistoryLimit":3}}
+   creationTimestamp: "2026-07-31T16:11:33Z"
+-  generation: 15
++  generation: 16
+   name: influxdb-backup
+   namespace: nrp-thingsboard
+   resourceVersion: "16067075247"
+@@ -32,6 +32,40 @@
+                     values:
+                     - bw6600-01.ts.fresnostate.edu
+                     - service-01.nrp.mghpcc.org
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-chase-shor-c4705.unl.edu
++                    - hcc-chase-shor-c4709.unl.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-05.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-ext-gpu01.fullerton.edu
++                    - nautilus-it-gpu05.fullerton.edu
++                    - nautilus-it-gpu06.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - ry-gpu-15.sdsc.optiputer.net
++                    - ry-gpu-16.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+           containers:
+           - args:
+             - |

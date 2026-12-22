@@ -180,3 +180,42 @@ The rollout publishes the registry, then applies the consumers in stages. Each s
 with `kubectl diff`, which must show only list changes. The order is CronJobs, Deployments,
 StatefulSets, and then the databases one at a time. The database stage waits for 19:40 UTC,
 when `fiona8-1` meets the release rule. Evidence goes in [rollout/](rollout/).
+
+Times are UTC. No running Pod of a Deployment, StatefulSet, or database was on a node that the
+new lists exclude, so each restart only brought its spec up to date.
+
+1. Publish, 18:16:58 to 18:17:06. `make cluster-nodes-deploy` published the registry in
+   `ihv-cenic` and `nrp-thingsboard`, and the live archive equals the registry file in both
+   ([check](rollout/publish-verify.txt)). Dagster stage placement, the SAM3 launcher, and the
+   restart CronJobs read the new lists from then on.
+2. `kubectl diff` of the 62 changed manifests ([diffs](rollout/diff-before/)). 49 change only
+   hostname lists. [`classify_diff.py`](rollout/classify_diff.py) and
+   [`objects_by_kind.py`](rollout/objects_by_kind.py) sorted the rest:
+   - Ten one-off Jobs, the SAM3 i360 Jobs and the two West shared media Jobs, no longer exist.
+     We did not apply them, because an apply would start them. They take the lists when we
+     create them again.
+   - The ThingsBoard gateway Deployment has no list change. Its live nginx image is 1.30.7,
+     which another NRP account set on November 20, and the repo has 1.28.0. We left it out.
+   - The live Pacific mirror CronJob has `suspend: false`, and the repo has `suspend: true`.
+     Its installer keeps the live state, so our stage file kept `false`.
+   - `alert-audit-schema.yaml` is a one-off Job with a generated name, and
+     `influxdb-standby-resource-patch.yaml` is a patch file.
+3. CronJobs, 18:21:04 to 18:21:20. [`stage_objects.py`](rollout/stage_objects.py) wrote the 48
+   list-changed CronJobs to one file, and its diff showed only hostname lists. After the apply,
+   a second diff was empty.
+4. Deployments, 18:22:23 to 18:26:41. The 17 Deployments and the Dagster instance ConfigMap
+   changed only lists. All 17 rollouts ended. The six WAL-G receivers restarted, and Map
+   PostGIS West and ThingsBoard native wrote new segments within 4 minutes. The new rule engine
+   Pods logged Kafka buffer notes while they restored their state at start, and ThingsBoard and
+   InfluxDB took the next PurpleAir cycle.
+5. StatefulSets, 18:28:31 to 18:37:10. Kafka and Valkey came from their manifest. Kafka uses
+   `OnDelete`, so its three brokers kept their Pods and take the lists when a Pod restarts.
+   Valkey moved to `nautilus-it-gpu07` and was ready at 18:29:08. The rule engine logged one
+   refused connection at 18:29:01 and none after. [`patch_lists.sh`](rollout/patch_lists.sh)
+   set the lists of the Helm and patch-file objects with `k8s.nodes.current_exclusions`:
+   `influxdb-standby`, then the CVAT Redis, kvrocks, ClickHouse, and backend server. The
+   standby answered ping after its restart, and the CVAT health endpoint returned 200 after
+   each object.
+6. `hub` and `proxy` take their lists from their restart CronJobs at 02:00 and 03:00 on
+   December 23. The runner settings hold the list in TOML, which `current_exclusions` does not
+   set, so the runner waits for a `helm upgrade` when no CI job runs.

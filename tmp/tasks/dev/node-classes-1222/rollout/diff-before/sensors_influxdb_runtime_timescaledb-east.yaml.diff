@@ -1,0 +1,46 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-705799012/acid.zalan.do.v1.postgresql.nrp-thingsboard.thingsboard-timescaledb-east /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-3417131530/acid.zalan.do.v1.postgresql.nrp-thingsboard.thingsboard-timescaledb-east
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-705799012/acid.zalan.do.v1.postgresql.nrp-thingsboard.thingsboard-timescaledb-east	2026-12-22 10:18:09
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-3417131530/acid.zalan.do.v1.postgresql.nrp-thingsboard.thingsboard-timescaledb-east	2026-12-22 10:18:09
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"acid.zalan.do/v1","kind":"postgresql","metadata":{"annotations":{},"name":"thingsboard-timescaledb-east","namespace":"nrp-thingsboard"},"spec":{"dockerImage":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:b3a1052a44d09e2257a9db38ea3581d1f3431f5bfa449bc5f888ac90794cd620","env":[{"name":"STANDBY_PRIMARY_SLOT_NAME","value":"ihv_timescaledb_east"},{"name":"PATRONI_REPLICATION_SSLMODE","value":"verify-full"},{"name":"PATRONI_REPLICATION_SSLROOTCERT","value":"/tls/ca.crt"}],"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/zone","operator":"In","values":["mghpcc"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-east"]},{"key":"kubernetes.io/arch","operator":"In","values":["amd64"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["k8s-chase-ci-05.calit2.optiputer.net","hcc-chase-shor-c4705.unl.edu","nautilus02.hsrn.nyu.edu","ry-gpu-15.sdsc.optiputer.net","ry-gpu-16.sdsc.optiputer.net","nautilus-ext-gpu01.fullerton.edu","hcc-chase-shor-c4709.unl.edu","ucm-fiona01.ucmerced.edu","service-01.nrp.mghpcc.org"]}]}]}},"numberOfInstances":1,"postgresql":{"parameters":{"max_slot_wal_keep_size":"4096"},"version":"16"},"resources":{"limits":{"cpu":"1","memory":"10Gi"},"requests":{"cpu":"1","memory":"10Gi"}},"spiloFSGroup":103,"standby":{"standby_host":"thingsboard-timescaledb.nrp-thingsboard.svc.cluster.local","standby_port":"5432"},"teamId":"thingsboard","tls":{"caFile":"ca.crt","secretName":"thingsboard-timescaledb-east-server"},"volume":{"size":"100Gi","storageClass":"rook-ceph-block-east"}}}
+   creationTimestamp: "2026-09-16T16:53:07Z"
+-  generation: 7
++  generation: 8
+   name: thingsboard-timescaledb-east
+   namespace: nrp-thingsboard
+   resourceVersion: "16035873235"
+@@ -52,6 +52,33 @@
+           - hcc-chase-shor-c4709.unl.edu
+           - ucm-fiona01.ucmerced.edu
+           - service-01.nrp.mghpcc.org
++          - nautilus-it-gpu05.fullerton.edu
++          - nautilus-it-gpu06.fullerton.edu
++          - bw6600-01.ts.fresnostate.edu
++          - cph-blade12.humboldt.edu
++          - cph-blade16.humboldt.edu
++          - dtn-sp.testbeds.rnp.br
++          - gpu-01.csusb.edu
++          - hcc-nrp-sec-c1109.unl.edu
++          - k8s-chase-ci-02.calit2.optiputer.net
++          - k8s-chase-ci-07.calit2.optiputer.net
++          - k8s-haosu-03.sdsc.optiputer.net
++          - k8s-haosu-06.sdsc.optiputer.net
++          - k8s-haosu-09.sdsc.optiputer.net
++          - k8s-haosu-12.sdsc.optiputer.net
++          - k8s-haosu-15.sdsc.optiputer.net
++          - k8s-haosu-17.sdsc.optiputer.net
++          - k8s-haosu-18.sdsc.optiputer.net
++          - k8s-haosu-21.sdsc.optiputer.net
++          - k8s-haosu-22.sdsc.optiputer.net
++          - nrp-01.laccd.edu
++          - patternlab.calit2.optiputer.net
++          - prp-gpu-2.t2.ucsd.edu
++          - ry-gpu-06.sdsc.optiputer.net
++          - ry-gpu-08.sdsc.optiputer.net
++          - suncave-14
++          - tusk-ps.sox.net
++          - ucsd-nrp.cern.ch
+   numberOfInstances: 1
+   postgresql:
+     parameters:

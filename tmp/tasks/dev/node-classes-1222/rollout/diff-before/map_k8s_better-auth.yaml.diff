@@ -1,0 +1,56 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-2095939475/apps.v1.Deployment.ihv-cenic.map-better-auth /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2772411177/apps.v1.Deployment.ihv-cenic.map-better-auth
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-2095939475/apps.v1.Deployment.ihv-cenic.map-better-auth	2026-12-22 10:17:53
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2772411177/apps.v1.Deployment.ihv-cenic.map-better-auth	2026-12-22 10:17:53
+@@ -7,7 +7,7 @@
+       {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"labels":{"app":"map-better-auth"},"name":"map-better-auth","namespace":"ihv-cenic"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"map-better-auth"}},"template":{"metadata":{"labels":{"app":"map-better-auth"}},"spec":{"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["bak-hpc2.csub.edu","ucm-fiona01.ucmerced.edu","fiona8-1.calit2.uci.edu","ry-gpu-08.sdsc.optiputer.net","prp-gpu-2.t2.ucsd.edu","k8s-chase-ci-07.calit2.optiputer.net","k8s-haosu-09.sdsc.optiputer.net","suncave-14","k8s-haosu-06.sdsc.optiputer.net","ry-gpu-06.sdsc.optiputer.net"]}]}]}}},"automountServiceAccountToken":false,"containers":[{"env":[{"name":"BETTER_AUTH_CILOGON_CLIENT_SECRET","valueFrom":{"secretKeyRef":{"key":"client-secret","name":"cilogon-oauth"}}},{"name":"POSTGRES_HOST","value":"map-postgis"},{"name":"PGPORT","value":"5432"}],"envFrom":[{"secretRef":{"name":"map-better-auth-runtime"}},{"secretRef":{"name":"map-better-auth-email"}},{"secretRef":{"name":"map-postgis-credentials"}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:d71eb1bd4df59ee2df373672e89c7297e1135b1ae86431636a73d835d585986f","imagePullPolicy":"IfNotPresent","livenessProbe":{"httpGet":{"path":"/healthz","port":"http"},"initialDelaySeconds":15,"periodSeconds":20,"timeoutSeconds":5},"name":"auth","ports":[{"containerPort":3000,"name":"http"}],"readinessProbe":{"failureThreshold":3,"httpGet":{"path":"/healthz","port":"http"},"initialDelaySeconds":5,"periodSeconds":10,"timeoutSeconds":5},"resources":{"limits":{"cpu":"500m","memory":"512Mi"},"requests":{"cpu":"420m","memory":"448Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true,"runAsGroup":1000,"runAsNonRoot":true,"runAsUser":1000}}],"imagePullSecrets":[{"name":"gitlab-registry-push"}],"initContainers":[{"command":["node","src/migrate.js"],"env":[{"name":"BETTER_AUTH_CILOGON_CLIENT_SECRET","valueFrom":{"secretKeyRef":{"key":"client-secret","name":"cilogon-oauth"}}},{"name":"POSTGRES_HOST","value":"map-postgis"},{"name":"PGPORT","value":"5432"}],"envFrom":[{"secretRef":{"name":"map-better-auth-runtime"}},{"secretRef":{"name":"map-better-auth-email"}},{"secretRef":{"name":"map-postgis-credentials"}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-better-auth@sha256:d71eb1bd4df59ee2df373672e89c7297e1135b1ae86431636a73d835d585986f","imagePullPolicy":"IfNotPresent","name":"migrate","resources":{"limits":{"cpu":"250m","memory":"256Mi"},"requests":{"cpu":"210m","memory":"224Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true,"runAsGroup":1000,"runAsNonRoot":true,"runAsUser":1000}}],"securityContext":{"seccompProfile":{"type":"RuntimeDefault"}}}}}}
+     nrp.ai/username: http://cilogon.org/serverE/users/415358
+   creationTimestamp: "2026-07-19T04:42:16Z"
+-  generation: 21
++  generation: 22
+   labels:
+     app: map-better-auth
+   name: map-better-auth
+@@ -47,9 +47,7 @@
+               - key: kubernetes.io/hostname
+                 operator: NotIn
+                 values:
+-                - bak-hpc2.csub.edu
+                 - ucm-fiona01.ucmerced.edu
+-                - fiona8-1.calit2.uci.edu
+                 - ry-gpu-08.sdsc.optiputer.net
+                 - prp-gpu-2.t2.ucsd.edu
+                 - k8s-chase-ci-07.calit2.optiputer.net
+@@ -58,6 +56,33 @@
+                 - k8s-haosu-06.sdsc.optiputer.net
+                 - ry-gpu-06.sdsc.optiputer.net
+                 - service-01.nrp.mghpcc.org
++                - nautilus-it-gpu05.fullerton.edu
++                - nautilus-it-gpu06.fullerton.edu
++                - bw6600-01.ts.fresnostate.edu
++                - cph-blade12.humboldt.edu
++                - cph-blade16.humboldt.edu
++                - dtn-sp.testbeds.rnp.br
++                - gpu-01.csusb.edu
++                - hcc-chase-shor-c4705.unl.edu
++                - hcc-chase-shor-c4709.unl.edu
++                - hcc-nrp-sec-c1109.unl.edu
++                - k8s-chase-ci-02.calit2.optiputer.net
++                - k8s-chase-ci-05.calit2.optiputer.net
++                - k8s-haosu-03.sdsc.optiputer.net
++                - k8s-haosu-12.sdsc.optiputer.net
++                - k8s-haosu-15.sdsc.optiputer.net
++                - k8s-haosu-17.sdsc.optiputer.net
++                - k8s-haosu-18.sdsc.optiputer.net
++                - k8s-haosu-21.sdsc.optiputer.net
++                - k8s-haosu-22.sdsc.optiputer.net
++                - nautilus-ext-gpu01.fullerton.edu
++                - nautilus02.hsrn.nyu.edu
++                - nrp-01.laccd.edu
++                - patternlab.calit2.optiputer.net
++                - ry-gpu-15.sdsc.optiputer.net
++                - ry-gpu-16.sdsc.optiputer.net
++                - tusk-ps.sox.net
++                - ucsd-nrp.cern.ch
+       automountServiceAccountToken: false
+       containers:
+       - env:

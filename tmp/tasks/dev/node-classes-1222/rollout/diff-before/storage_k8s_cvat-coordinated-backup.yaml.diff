@@ -1,0 +1,122 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-1143214416/batch.v1.CronJob.ihv-cenic.cvat-coordinated-backup-east /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2335593533/batch.v1.CronJob.ihv-cenic.cvat-coordinated-backup-east
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-1143214416/batch.v1.CronJob.ihv-cenic.cvat-coordinated-backup-east	2026-12-22 10:18:29
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2335593533/batch.v1.CronJob.ihv-cenic.cvat-coordinated-backup-east	2026-12-22 10:18:29
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"labels":{"app.kubernetes.io/name":"cvat-coordinated-backup-east","app.kubernetes.io/part-of":"ihv-data-protection","ihv_backup_region":"east"},"name":"cvat-coordinated-backup-east","namespace":"ihv-cenic"},"spec":{"concurrencyPolicy":"Forbid","failedJobsHistoryLimit":3,"jobTemplate":{"spec":{"activeDeadlineSeconds":10800,"backoffLimit":2,"podFailurePolicy":{"rules":[{"action":"Ignore","onPodConditions":[{"status":"True","type":"DisruptionTarget"}]}]},"template":{"metadata":{"labels":{"app.kubernetes.io/name":"cvat-coordinated-backup-east","app.kubernetes.io/part-of":"ihv-data-protection","ihv_backup_region":"east"}},"spec":{"activeDeadlineSeconds":10740,"affinity":{"nodeAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["k8s-chase-ci-05.calit2.optiputer.net","hcc-chase-shor-c4705.unl.edu","nautilus02.hsrn.nyu.edu","ry-gpu-15.sdsc.optiputer.net","ry-gpu-16.sdsc.optiputer.net","nautilus-ext-gpu01.fullerton.edu","hcc-chase-shor-c4709.unl.edu","ucm-fiona01.ucmerced.edu","service-01.nrp.mghpcc.org","nautilus-it-gpu05.fullerton.edu","nautilus-it-gpu06.fullerton.edu"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["cph-blade12.humboldt.edu","cph-blade16.humboldt.edu","service-01.nrp.mghpcc.org"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["k8s-haosu-15.sdsc.optiputer.net","nautilus-it-gpu06.fullerton.edu","service-01.nrp.mghpcc.org"]}]}]}}},"automountServiceAccountToken":false,"containers":[{"command":["python3","-u","-m","k8s.failure_logging.run_with_python_failure_logging","--","timeout","-s","INT","-k","15","3000","python3","-u","-m","storage.recovery.protection.cvat_coordinated_backup"],"env":[{"name":"POD_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}},{"name":"POD_NAMESPACE","valueFrom":{"fieldRef":{"fieldPath":"metadata.namespace"}}},{"name":"PERSIST_COMMAND_LOGS_ONLY","value":"1"},{"name":"SEND_FAILURE_ALERTS","value":"0"},{"name":"POD_NODE_NAME","valueFrom":{"fieldRef":{"fieldPath":"spec.nodeName"}}},{"name":"BACKUP_REGION","value":"east"},{"name":"AWS_EC2_METADATA_DISABLED","value":"true"},{"name":"PYTHONDONTWRITEBYTECODE","value":"1"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"s3-credentials"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"s3-credentials"}}},{"name":"PYTHONPATH","value":"/workspace"},{"name":"PGHOST","value":"cvat-postgresql.ihv-cenic.svc"},{"name":"PGDATABASE","value":"cvat"},{"name":"PGUSER","value":"postgres"},{"name":"PGSSLMODE","value":"verify-full"},{"name":"PGSSLROOTCERT","value":"/postgres-ca/ca.crt"},{"name":"PGPASSWORD","valueFrom":{"secretKeyRef":{"key":"postgres-password","name":"cvat-postgres-secret"}}},{"name":"CVAT_REDIS_INMEM_PASSWORD","valueFrom":{"secretKeyRef":{"key":"password","name":"cvat-redis-secret"}}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-alert-audit-backup@sha256:64c15abd184fdb539e4670d9aa278bd81d408e49532d46de6c77ca2adc2220af","imagePullPolicy":"IfNotPresent","name":"backup","resources":{"limits":{"cpu":"1","ephemeral-storage":"1Gi","memory":"2Gi"},"requests":{"cpu":"1","ephemeral-storage":"1Gi","memory":"2Gi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/tmp","name":"scratch"},{"mountPath":"/backup-recipient","name":"recipient","readOnly":true},{"mountPath":"/source","name":"source","readOnly":true},{"mountPath":"/postgres-ca","name":"postgres-ca","readOnly":true}]}],"nodeSelector":{"kubernetes.io/arch":"amd64","topology.kubernetes.io/region":"us-west"},"restartPolicy":"Never","securityContext":{"runAsGroup":1000,"runAsNonRoot":true,"runAsUser":1000,"seccompProfile":{"type":"RuntimeDefault"}},"volumes":[{"emptyDir":{"sizeLimit":"1Gi"},"name":"scratch"},{"configMap":{"name":"ihv-alert-audit-backup-recipient"},"name":"recipient"},{"name":"source","persistentVolumeClaim":{"claimName":"cvat-backend-data-west-v1","readOnly":true}},{"name":"postgres-ca","secret":{"items":[{"key":"ca.crt","path":"ca.crt"}],"secretName":"cvat-postgres-source-server"}}]}},"ttlSecondsAfterFinished":86400}},"schedule":"47 6 * * *","startingDeadlineSeconds":1200,"successfulJobsHistoryLimit":2,"suspend":false,"timeZone":"Etc/UTC"}}
+   creationTimestamp: "2026-10-11T13:22:22Z"
+-  generation: 37
++  generation: 38
+   labels:
+     app.kubernetes.io/name: cvat-coordinated-backup-east
+     app.kubernetes.io/part-of: ihv-data-protection
+@@ -55,18 +55,109 @@
+                     - service-01.nrp.mghpcc.org
+                     - nautilus-it-gpu05.fullerton.edu
+                     - nautilus-it-gpu06.fullerton.edu
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucsd-nrp.cern.ch
+                   - key: kubernetes.io/hostname
+                     operator: NotIn
+                     values:
+                     - cph-blade12.humboldt.edu
+                     - cph-blade16.humboldt.edu
+                     - service-01.nrp.mghpcc.org
++                    - bw6600-01.ts.fresnostate.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-chase-shor-c4705.unl.edu
++                    - hcc-chase-shor-c4709.unl.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-05.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-ext-gpu01.fullerton.edu
++                    - nautilus-it-gpu05.fullerton.edu
++                    - nautilus-it-gpu06.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - ry-gpu-15.sdsc.optiputer.net
++                    - ry-gpu-16.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+                   - key: kubernetes.io/hostname
+                     operator: NotIn
+                     values:
+                     - k8s-haosu-15.sdsc.optiputer.net
+                     - nautilus-it-gpu06.fullerton.edu
+                     - service-01.nrp.mghpcc.org
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-chase-shor-c4705.unl.edu
++                    - hcc-chase-shor-c4709.unl.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-05.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-ext-gpu01.fullerton.edu
++                    - nautilus-it-gpu05.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - ry-gpu-15.sdsc.optiputer.net
++                    - ry-gpu-16.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+           automountServiceAccountToken: false
+           containers:
+           - command:

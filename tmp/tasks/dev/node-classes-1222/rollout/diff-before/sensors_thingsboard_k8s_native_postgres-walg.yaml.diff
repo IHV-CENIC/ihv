@@ -1,0 +1,342 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-127287051/apps.v1.Deployment.nrp-thingsboard.thingsboard-native-postgres-walg-receiver /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2132633190/apps.v1.Deployment.nrp-thingsboard.thingsboard-native-postgres-walg-receiver
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-127287051/apps.v1.Deployment.nrp-thingsboard.thingsboard-native-postgres-walg-receiver	2026-12-22 10:18:21
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2132633190/apps.v1.Deployment.nrp-thingsboard.thingsboard-native-postgres-walg-receiver	2026-12-22 10:18:21
+@@ -7,7 +7,7 @@
+       {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"labels":{"app.kubernetes.io/component":"wal-receiver","app.kubernetes.io/name":"thingsboard-native-postgres-walg","app.kubernetes.io/part-of":"ihv-data-protection"},"name":"thingsboard-native-postgres-walg-receiver","namespace":"nrp-thingsboard"},"spec":{"replicas":1,"selector":{"matchLabels":{"app.kubernetes.io/component":"wal-receiver","app.kubernetes.io/name":"thingsboard-native-postgres-walg"}},"strategy":{"type":"Recreate"},"template":{"metadata":{"labels":{"app.kubernetes.io/component":"wal-receiver","app.kubernetes.io/name":"thingsboard-native-postgres-walg","app.kubernetes.io/part-of":"ihv-data-protection"}},"spec":{"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["bak-hpc2.csub.edu","ucm-fiona01.ucmerced.edu","fiona8-1.calit2.uci.edu","ry-gpu-08.sdsc.optiputer.net","prp-gpu-2.t2.ucsd.edu","k8s-chase-ci-07.calit2.optiputer.net","k8s-haosu-09.sdsc.optiputer.net","suncave-14","k8s-haosu-06.sdsc.optiputer.net","ry-gpu-06.sdsc.optiputer.net","service-01.nrp.mghpcc.org","nautilus-it-gpu05.fullerton.edu","nautilus-it-gpu06.fullerton.edu"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["nautilus-it-gpu05.fullerton.edu","nautilus-it-gpu06.fullerton.edu"]}]}]}}},"automountServiceAccountToken":false,"containers":[{"command":["wal-g","wal-receive"],"env":[{"name":"GOMAXPROCS","value":"1"},{"name":"PGOPTIONS","value":"-c wal_sender_timeout=60s"},{"name":"PGHOST","value":"thingsboard-native-postgres-rw.nrp-thingsboard.svc"},{"name":"PGPORT","value":"5432"},{"name":"PGUSER","value":"streaming_replica"},{"name":"PGDATABASE","value":"postgres"},{"name":"PGSSLMODE","value":"verify-full"},{"name":"PGSSLROOTCERT","value":"/etc/walg/ca/ca.crt"},{"name":"PGSSLCERT","value":"/etc/walg/client/tls.crt"},{"name":"PGSSLKEY","value":"/etc/walg/client/tls.key"},{"name":"PGCONNECT_TIMEOUT","value":"10"},{"name":"WALG_SLOTNAME","value":"ihv_walg_archive"},{"name":"WALG_COMPRESSION_METHOD","value":"lz4"},{"name":"WALG_S3_PREFIX","value":"s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-native-postgres"},{"name":"AWS_ENDPOINT","value":"https://s3-east.nrp-nautilus.io"},{"name":"AWS_REGION","value":"us-east-1"},{"name":"AWS_S3_FORCE_PATH_STYLE","value":"true"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"thingsboard-wal-archive-s3"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"thingsboard-wal-archive-s3"}}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005","imagePullPolicy":"IfNotPresent","livenessProbe":{"exec":{"command":["/bin/sh","-c","test \"$(psql -XAtc \"SELECT active FROM pg_replication_slots WHERE slot_name = '$WALG_SLOTNAME'\")\" = t"]},"failureThreshold":3,"initialDelaySeconds":30,"periodSeconds":30,"timeoutSeconds":15},"name":"wal-receive","resources":{"limits":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"},"requests":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/etc/walg/client","name":"client","readOnly":true},{"mountPath":"/etc/walg/ca","name":"ca","readOnly":true},{"mountPath":"/tmp","name":"tmp"}]}],"imagePullSecrets":[{"name":"gitlab-registry-pull"}],"securityContext":{"fsGroup":26,"runAsGroup":26,"runAsNonRoot":true,"runAsUser":26,"seccompProfile":{"type":"RuntimeDefault"}},"volumes":[{"name":"client","secret":{"defaultMode":288,"secretName":"thingsboard-native-postgres-replication"}},{"name":"ca","secret":{"items":[{"key":"ca.crt","path":"ca.crt"}],"secretName":"thingsboard-native-postgres-ca"}},{"emptyDir":{"sizeLimit":"256Mi"},"name":"tmp"}]}}}}
+     nrp.ai/username: http://cilogon.org/serverE/users/415358
+   creationTimestamp: "2026-12-22T03:58:36Z"
+-  generation: 7
++  generation: 8
+   labels:
+     app.kubernetes.io/component: wal-receiver
+     app.kubernetes.io/name: thingsboard-native-postgres-walg
+@@ -49,9 +49,7 @@
+               - key: kubernetes.io/hostname
+                 operator: NotIn
+                 values:
+-                - bak-hpc2.csub.edu
+                 - ucm-fiona01.ucmerced.edu
+-                - fiona8-1.calit2.uci.edu
+                 - ry-gpu-08.sdsc.optiputer.net
+                 - prp-gpu-2.t2.ucsd.edu
+                 - k8s-chase-ci-07.calit2.optiputer.net
+@@ -62,11 +60,70 @@
+                 - service-01.nrp.mghpcc.org
+                 - nautilus-it-gpu05.fullerton.edu
+                 - nautilus-it-gpu06.fullerton.edu
++                - bw6600-01.ts.fresnostate.edu
++                - cph-blade12.humboldt.edu
++                - cph-blade16.humboldt.edu
++                - dtn-sp.testbeds.rnp.br
++                - gpu-01.csusb.edu
++                - hcc-chase-shor-c4705.unl.edu
++                - hcc-chase-shor-c4709.unl.edu
++                - hcc-nrp-sec-c1109.unl.edu
++                - k8s-chase-ci-02.calit2.optiputer.net
++                - k8s-chase-ci-05.calit2.optiputer.net
++                - k8s-haosu-03.sdsc.optiputer.net
++                - k8s-haosu-12.sdsc.optiputer.net
++                - k8s-haosu-15.sdsc.optiputer.net
++                - k8s-haosu-17.sdsc.optiputer.net
++                - k8s-haosu-18.sdsc.optiputer.net
++                - k8s-haosu-21.sdsc.optiputer.net
++                - k8s-haosu-22.sdsc.optiputer.net
++                - nautilus-ext-gpu01.fullerton.edu
++                - nautilus02.hsrn.nyu.edu
++                - nrp-01.laccd.edu
++                - patternlab.calit2.optiputer.net
++                - ry-gpu-15.sdsc.optiputer.net
++                - ry-gpu-16.sdsc.optiputer.net
++                - tusk-ps.sox.net
++                - ucsd-nrp.cern.ch
+               - key: kubernetes.io/hostname
+                 operator: NotIn
+                 values:
+                 - nautilus-it-gpu05.fullerton.edu
+                 - nautilus-it-gpu06.fullerton.edu
++                - bw6600-01.ts.fresnostate.edu
++                - cph-blade12.humboldt.edu
++                - cph-blade16.humboldt.edu
++                - dtn-sp.testbeds.rnp.br
++                - gpu-01.csusb.edu
++                - hcc-chase-shor-c4705.unl.edu
++                - hcc-chase-shor-c4709.unl.edu
++                - hcc-nrp-sec-c1109.unl.edu
++                - k8s-chase-ci-02.calit2.optiputer.net
++                - k8s-chase-ci-05.calit2.optiputer.net
++                - k8s-chase-ci-07.calit2.optiputer.net
++                - k8s-haosu-03.sdsc.optiputer.net
++                - k8s-haosu-06.sdsc.optiputer.net
++                - k8s-haosu-09.sdsc.optiputer.net
++                - k8s-haosu-12.sdsc.optiputer.net
++                - k8s-haosu-15.sdsc.optiputer.net
++                - k8s-haosu-17.sdsc.optiputer.net
++                - k8s-haosu-18.sdsc.optiputer.net
++                - k8s-haosu-21.sdsc.optiputer.net
++                - k8s-haosu-22.sdsc.optiputer.net
++                - nautilus-ext-gpu01.fullerton.edu
++                - nautilus02.hsrn.nyu.edu
++                - nrp-01.laccd.edu
++                - patternlab.calit2.optiputer.net
++                - prp-gpu-2.t2.ucsd.edu
++                - ry-gpu-06.sdsc.optiputer.net
++                - ry-gpu-08.sdsc.optiputer.net
++                - ry-gpu-15.sdsc.optiputer.net
++                - ry-gpu-16.sdsc.optiputer.net
++                - service-01.nrp.mghpcc.org
++                - suncave-14
++                - tusk-ps.sox.net
++                - ucm-fiona01.ucmerced.edu
++                - ucsd-nrp.cern.ch
+       automountServiceAccountToken: false
+       containers:
+       - command:
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-127287051/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-backup /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2132633190/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-backup
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-127287051/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-backup	2026-12-22 10:18:22
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2132633190/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-backup	2026-12-22 10:18:22
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"labels":{"app.kubernetes.io/component":"backup","app.kubernetes.io/name":"thingsboard-native-postgres-walg","app.kubernetes.io/part-of":"ihv-data-protection"},"name":"thingsboard-native-postgres-walg-backup","namespace":"nrp-thingsboard"},"spec":{"concurrencyPolicy":"Forbid","failedJobsHistoryLimit":2,"jobTemplate":{"spec":{"activeDeadlineSeconds":7200,"backoffLimit":0,"podFailurePolicy":{"rules":[{"action":"Ignore","onPodConditions":[{"status":"True","type":"DisruptionTarget"}]}]},"template":{"metadata":{"labels":{"app.kubernetes.io/component":"backup","app.kubernetes.io/name":"thingsboard-native-postgres-walg","app.kubernetes.io/part-of":"ihv-data-protection"}},"spec":{"activeDeadlineSeconds":7140,"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["k8s-chase-ci-05.calit2.optiputer.net","hcc-chase-shor-c4705.unl.edu","nautilus02.hsrn.nyu.edu","ry-gpu-15.sdsc.optiputer.net","ry-gpu-16.sdsc.optiputer.net","nautilus-ext-gpu01.fullerton.edu","hcc-chase-shor-c4709.unl.edu","ucm-fiona01.ucmerced.edu","service-01.nrp.mghpcc.org","nautilus-it-gpu05.fullerton.edu","nautilus-it-gpu06.fullerton.edu"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["nautilus-it-gpu05.fullerton.edu","nautilus-it-gpu06.fullerton.edu"]}]}]}}},"automountServiceAccountToken":false,"containers":[{"command":["wal-g","backup-push"],"env":[{"name":"PGOPTIONS","value":"-c wal_sender_timeout=60s"},{"name":"PGHOST","value":"thingsboard-native-postgres-rw.nrp-thingsboard.svc"},{"name":"PGPORT","value":"5432"},{"name":"PGUSER","value":"streaming_replica"},{"name":"PGDATABASE","value":"postgres"},{"name":"PGSSLMODE","value":"verify-full"},{"name":"PGSSLROOTCERT","value":"/etc/walg/ca/ca.crt"},{"name":"PGSSLCERT","value":"/etc/walg/client/tls.crt"},{"name":"PGSSLKEY","value":"/etc/walg/client/tls.key"},{"name":"PGCONNECT_TIMEOUT","value":"10"},{"name":"WALG_SLOTNAME","value":"ihv_walg_archive"},{"name":"WALG_COMPRESSION_METHOD","value":"lz4"},{"name":"WALG_S3_PREFIX","value":"s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-native-postgres"},{"name":"AWS_ENDPOINT","value":"https://s3-east.nrp-nautilus.io"},{"name":"AWS_REGION","value":"us-east-1"},{"name":"AWS_S3_FORCE_PATH_STYLE","value":"true"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"thingsboard-wal-archive-s3"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"thingsboard-wal-archive-s3"}}},{"name":"WALG_UPLOAD_CONCURRENCY","value":"4"}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005","imagePullPolicy":"IfNotPresent","name":"backup","resources":{"limits":{"cpu":"600m","ephemeral-storage":"512Mi","memory":"1200Mi"},"requests":{"cpu":"600m","ephemeral-storage":"512Mi","memory":"1200Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/etc/walg/client","name":"client","readOnly":true},{"mountPath":"/etc/walg/ca","name":"ca","readOnly":true},{"mountPath":"/tmp","name":"tmp"}]}],"imagePullSecrets":[{"name":"gitlab-registry-pull"}],"restartPolicy":"Never","securityContext":{"fsGroup":26,"runAsGroup":26,"runAsNonRoot":true,"runAsUser":26,"seccompProfile":{"type":"RuntimeDefault"}},"volumes":[{"name":"client","secret":{"defaultMode":288,"secretName":"thingsboard-native-postgres-replication"}},{"name":"ca","secret":{"items":[{"key":"ca.crt","path":"ca.crt"}],"secretName":"thingsboard-native-postgres-ca"}},{"emptyDir":{"sizeLimit":"256Mi"},"name":"tmp"}]}},"ttlSecondsAfterFinished":86400}},"schedule":"17 11 * * 0","startingDeadlineSeconds":180,"successfulJobsHistoryLimit":2}}
+   creationTimestamp: "2026-12-22T03:58:36Z"
+-  generation: 8
++  generation: 9
+   labels:
+     app.kubernetes.io/component: backup
+     app.kubernetes.io/name: thingsboard-native-postgres-walg
+@@ -63,11 +63,70 @@
+                     - service-01.nrp.mghpcc.org
+                     - nautilus-it-gpu05.fullerton.edu
+                     - nautilus-it-gpu06.fullerton.edu
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucsd-nrp.cern.ch
+                   - key: kubernetes.io/hostname
+                     operator: NotIn
+                     values:
+                     - nautilus-it-gpu05.fullerton.edu
+                     - nautilus-it-gpu06.fullerton.edu
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-chase-shor-c4705.unl.edu
++                    - hcc-chase-shor-c4709.unl.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-05.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-ext-gpu01.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - ry-gpu-15.sdsc.optiputer.net
++                    - ry-gpu-16.sdsc.optiputer.net
++                    - service-01.nrp.mghpcc.org
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+           automountServiceAccountToken: false
+           containers:
+           - command:
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-127287051/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-check /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2132633190/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-check
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-127287051/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-check	2026-12-22 10:18:22
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2132633190/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-check	2026-12-22 10:18:22
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"labels":{"app.kubernetes.io/component":"check","app.kubernetes.io/name":"thingsboard-native-postgres-walg","app.kubernetes.io/part-of":"ihv-data-protection"},"name":"thingsboard-native-postgres-walg-check","namespace":"nrp-thingsboard"},"spec":{"concurrencyPolicy":"Forbid","failedJobsHistoryLimit":2,"jobTemplate":{"spec":{"activeDeadlineSeconds":900,"backoffLimit":0,"podFailurePolicy":{"rules":[{"action":"Ignore","onPodConditions":[{"status":"True","type":"DisruptionTarget"}]}]},"template":{"metadata":{"labels":{"app.kubernetes.io/component":"check","app.kubernetes.io/name":"thingsboard-native-postgres-walg","app.kubernetes.io/part-of":"ihv-data-protection"}},"spec":{"activeDeadlineSeconds":840,"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["k8s-chase-ci-05.calit2.optiputer.net","hcc-chase-shor-c4705.unl.edu","nautilus02.hsrn.nyu.edu","ry-gpu-15.sdsc.optiputer.net","ry-gpu-16.sdsc.optiputer.net","nautilus-ext-gpu01.fullerton.edu","hcc-chase-shor-c4709.unl.edu","ucm-fiona01.ucmerced.edu","service-01.nrp.mghpcc.org","nautilus-it-gpu05.fullerton.edu","nautilus-it-gpu06.fullerton.edu"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["nautilus-it-gpu05.fullerton.edu","nautilus-it-gpu06.fullerton.edu"]}]}]}}},"automountServiceAccountToken":false,"containers":[{"command":["python3","-m","storage.recovery.walg.walg_archive_check"],"env":[{"name":"PGOPTIONS","value":"-c wal_sender_timeout=60s"},{"name":"PGHOST","value":"thingsboard-native-postgres-rw.nrp-thingsboard.svc"},{"name":"PGPORT","value":"5432"},{"name":"PGUSER","value":"streaming_replica"},{"name":"PGDATABASE","value":"postgres"},{"name":"PGSSLMODE","value":"verify-full"},{"name":"PGSSLROOTCERT","value":"/etc/walg/ca/ca.crt"},{"name":"PGSSLCERT","value":"/etc/walg/client/tls.crt"},{"name":"PGSSLKEY","value":"/etc/walg/client/tls.key"},{"name":"PGCONNECT_TIMEOUT","value":"10"},{"name":"WALG_SLOTNAME","value":"ihv_walg_archive"},{"name":"WALG_COMPRESSION_METHOD","value":"lz4"},{"name":"WALG_S3_PREFIX","value":"s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-native-postgres"},{"name":"AWS_ENDPOINT","value":"https://s3-east.nrp-nautilus.io"},{"name":"AWS_REGION","value":"us-east-1"},{"name":"AWS_S3_FORCE_PATH_STYLE","value":"true"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"thingsboard-wal-archive-s3"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"thingsboard-wal-archive-s3"}}},{"name":"WALG_CHECK_MAX_BACKUP_AGE_HOURS","value":"170"}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005","imagePullPolicy":"IfNotPresent","name":"check","resources":{"limits":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"},"requests":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/etc/walg/client","name":"client","readOnly":true},{"mountPath":"/etc/walg/ca","name":"ca","readOnly":true},{"mountPath":"/tmp","name":"tmp"}]}],"imagePullSecrets":[{"name":"gitlab-registry-pull"}],"restartPolicy":"Never","securityContext":{"fsGroup":26,"runAsGroup":26,"runAsNonRoot":true,"runAsUser":26,"seccompProfile":{"type":"RuntimeDefault"}},"volumes":[{"name":"client","secret":{"defaultMode":288,"secretName":"thingsboard-native-postgres-replication"}},{"name":"ca","secret":{"items":[{"key":"ca.crt","path":"ca.crt"}],"secretName":"thingsboard-native-postgres-ca"}},{"emptyDir":{"sizeLimit":"256Mi"},"name":"tmp"}]}},"ttlSecondsAfterFinished":86400}},"schedule":"11-59/15 * * * *","startingDeadlineSeconds":180,"successfulJobsHistoryLimit":2}}
+   creationTimestamp: "2026-12-22T04:09:56Z"
+-  generation: 8
++  generation: 9
+   labels:
+     app.kubernetes.io/component: check
+     app.kubernetes.io/name: thingsboard-native-postgres-walg
+@@ -63,11 +63,70 @@
+                     - service-01.nrp.mghpcc.org
+                     - nautilus-it-gpu05.fullerton.edu
+                     - nautilus-it-gpu06.fullerton.edu
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucsd-nrp.cern.ch
+                   - key: kubernetes.io/hostname
+                     operator: NotIn
+                     values:
+                     - nautilus-it-gpu05.fullerton.edu
+                     - nautilus-it-gpu06.fullerton.edu
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-chase-shor-c4705.unl.edu
++                    - hcc-chase-shor-c4709.unl.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-05.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-ext-gpu01.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - ry-gpu-15.sdsc.optiputer.net
++                    - ry-gpu-16.sdsc.optiputer.net
++                    - service-01.nrp.mghpcc.org
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+           automountServiceAccountToken: false
+           containers:
+           - command:
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-127287051/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-retention /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2132633190/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-retention
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-127287051/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-retention	2026-12-22 10:18:22
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2132633190/batch.v1.CronJob.nrp-thingsboard.thingsboard-native-postgres-walg-retention	2026-12-22 10:18:22
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"labels":{"app.kubernetes.io/component":"retention","app.kubernetes.io/name":"thingsboard-native-postgres-walg","app.kubernetes.io/part-of":"ihv-data-protection"},"name":"thingsboard-native-postgres-walg-retention","namespace":"nrp-thingsboard"},"spec":{"concurrencyPolicy":"Forbid","failedJobsHistoryLimit":1,"jobTemplate":{"spec":{"activeDeadlineSeconds":21600,"backoffLimit":0,"podFailurePolicy":{"rules":[{"action":"Ignore","onPodConditions":[{"status":"True","type":"DisruptionTarget"}]}]},"template":{"metadata":{"labels":{"app.kubernetes.io/component":"retention","app.kubernetes.io/name":"thingsboard-native-postgres-walg","app.kubernetes.io/part-of":"ihv-data-protection"}},"spec":{"activeDeadlineSeconds":21540,"affinity":{"nodeAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["k8s-chase-ci-05.calit2.optiputer.net","hcc-chase-shor-c4705.unl.edu","nautilus02.hsrn.nyu.edu","ry-gpu-15.sdsc.optiputer.net","ry-gpu-16.sdsc.optiputer.net","nautilus-ext-gpu01.fullerton.edu","hcc-chase-shor-c4709.unl.edu","ucm-fiona01.ucmerced.edu","service-01.nrp.mghpcc.org","nautilus-it-gpu05.fullerton.edu","nautilus-it-gpu06.fullerton.edu"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["nautilus-it-gpu05.fullerton.edu","nautilus-it-gpu06.fullerton.edu"]}]}]}}},"automountServiceAccountToken":false,"containers":[{"command":["python3","-m","storage.recovery.walg.walg_retention","purge","--plan=/work/plan.json","--restore=/work/restore.txt"],"env":[{"name":"GOMAXPROCS","value":"1"},{"name":"WALG_COMPRESSION_METHOD","value":"lz4"},{"name":"WALG_S3_PREFIX","value":"s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-native-postgres"},{"name":"AWS_ENDPOINT","value":"https://s3-east.nrp-nautilus.io"},{"name":"AWS_REGION","value":"us-east-1"},{"name":"AWS_S3_FORCE_PATH_STYLE","value":"true"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"thingsboard-wal-archive-s3"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"thingsboard-wal-archive-s3"}}},{"name":"WALG_RETAIN_MIN_BACKUPS","value":"4"}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005","imagePullPolicy":"IfNotPresent","name":"purge","resources":{"limits":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"},"requests":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/work","name":"work","readOnly":true},{"mountPath":"/tmp","name":"tmp"}]}],"imagePullSecrets":[{"name":"gitlab-registry-pull"}],"initContainers":[{"command":["python3","-m","storage.recovery.walg.walg_retention","plan","--out=/work/plan.json","--check-file=/work/check-backup","--tools=/work/tools"],"env":[{"name":"GOMAXPROCS","value":"1"},{"name":"WALG_COMPRESSION_METHOD","value":"lz4"},{"name":"WALG_S3_PREFIX","value":"s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-native-postgres"},{"name":"AWS_ENDPOINT","value":"https://s3-east.nrp-nautilus.io"},{"name":"AWS_REGION","value":"us-east-1"},{"name":"AWS_S3_FORCE_PATH_STYLE","value":"true"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"thingsboard-wal-archive-s3"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"thingsboard-wal-archive-s3"}}},{"name":"WALG_RETAIN_DAYS","value":"30"}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005","imagePullPolicy":"IfNotPresent","name":"plan","resources":{"limits":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"},"requests":{"cpu":"120m","ephemeral-storage":"512Mi","memory":"300Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/work","name":"work"},{"mountPath":"/tmp","name":"tmp"}]},{"command":["/bin/sh","/work/tools/restore_check.sh"],"env":[{"name":"GOMAXPROCS","value":"1"},{"name":"RESTORE_WORK","value":"/work"},{"name":"RESTORE_SCRATCH","value":"/scratch"},{"name":"RESTORE_PG_BIN","value":"/usr/lib/postgresql/16/bin"},{"name":"RESTORE_WALG","value":"/work/tools/wal-g"},{"name":"WALG_TAR_DISABLE_FSYNC","value":"true"},{"name":"WALG_S3_RANGE_BATCH_ENABLED","value":"true"},{"name":"WALG_COMPRESSION_METHOD","value":"lz4"},{"name":"WALG_S3_PREFIX","value":"s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-native-postgres"},{"name":"AWS_ENDPOINT","value":"https://s3-east.nrp-nautilus.io"},{"name":"AWS_REGION","value":"us-east-1"},{"name":"AWS_S3_FORCE_PATH_STYLE","value":"true"},{"name":"AWS_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"thingsboard-wal-archive-s3"}}},{"name":"AWS_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"thingsboard-wal-archive-s3"}}}],"image":"ghcr.io/cloudnative-pg/postgresql:16.9-bookworm@sha256:cf18ae5bff664c2d3153f1696daf8a131e6b439690ddf16f7741a6fc6868cb03","imagePullPolicy":"IfNotPresent","name":"restore","resources":{"limits":{"cpu":"1200m","ephemeral-storage":"1Gi","memory":"1200Mi"},"requests":{"cpu":"1200m","ephemeral-storage":"1Gi","memory":"1200Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true},"volumeMounts":[{"mountPath":"/work","name":"work"},{"mountPath":"/scratch","name":"scratch"},{"mountPath":"/tmp","name":"tmp"}]}],"restartPolicy":"Never","securityContext":{"fsGroup":26,"fsGroupChangePolicy":"OnRootMismatch","runAsGroup":26,"runAsNonRoot":true,"runAsUser":26,"seccompProfile":{"type":"RuntimeDefault"}},"volumes":[{"emptyDir":{"sizeLimit":"512Mi"},"name":"work"},{"emptyDir":{"sizeLimit":"256Mi"},"name":"tmp"},{"name":"scratch","persistentVolumeClaim":{"claimName":"thingsboard-native-postgres-walg-retention-scratch"}}]}},"ttlSecondsAfterFinished":86400}},"schedule":"37 10 4 * *","startingDeadlineSeconds":3600,"successfulJobsHistoryLimit":1}}
+   creationTimestamp: "2026-12-22T06:13:04Z"
+-  generation: 7
++  generation: 8
+   labels:
+     app.kubernetes.io/component: retention
+     app.kubernetes.io/name: thingsboard-native-postgres-walg
+@@ -59,11 +59,70 @@
+                     - service-01.nrp.mghpcc.org
+                     - nautilus-it-gpu05.fullerton.edu
+                     - nautilus-it-gpu06.fullerton.edu
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucsd-nrp.cern.ch
+                   - key: kubernetes.io/hostname
+                     operator: NotIn
+                     values:
+                     - nautilus-it-gpu05.fullerton.edu
+                     - nautilus-it-gpu06.fullerton.edu
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-chase-shor-c4705.unl.edu
++                    - hcc-chase-shor-c4709.unl.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-05.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-ext-gpu01.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - ry-gpu-15.sdsc.optiputer.net
++                    - ry-gpu-16.sdsc.optiputer.net
++                    - service-01.nrp.mghpcc.org
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+           automountServiceAccountToken: false
+           containers:
+           - command:

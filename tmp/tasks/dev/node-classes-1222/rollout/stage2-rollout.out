@@ -1,0 +1,17 @@
+ihv-cenic map-dagster-webserver rc 0 deployment "map-dagster-webserver" successfully rolled out 
+ihv-cenic map-dagster-daemon rc 0 deployment "map-dagster-daemon" successfully rolled out 
+ihv-cenic map-sensor-ingestion rc 0 deployment "map-sensor-ingestion" successfully rolled out 
+ihv-cenic ihv-alert-audit rc 0 deployment "ihv-alert-audit" successfully rolled out 
+ihv-cenic ihv-alert-audit-postgres-walg-receiver rc 0 deployment "ihv-alert-audit-postgres-walg-receiver" successfully rolled out 
+ihv-cenic map-better-auth rc 0 deployment "map-better-auth" successfully rolled out 
+ihv-cenic map-field-capture-api rc 0 deployment "map-field-capture-api" successfully rolled out 
+ihv-cenic map-frontend rc 0 deployment "map-frontend" successfully rolled out 
+ihv-cenic map-postgis-west-walg-receiver rc 0 deployment "map-postgis-west-walg-receiver" successfully rolled out 
+nrp-thingsboard thingsboard-timescaledb-walg-receiver rc 0 deployment "thingsboard-timescaledb-walg-receiver" successfully rolled out 
+ihv-cenic ihv-purpleair-sync rc 0 deployment "ihv-purpleair-sync" successfully rolled out 
+nrp-thingsboard thingsboard-native-rule-engine rc 0 deployment "thingsboard-native-rule-engine" successfully rolled out 
+nrp-thingsboard thingsboard-native-postgres-walg-receiver rc 0 deployment "thingsboard-native-postgres-walg-receiver" successfully rolled out 
+ihv-cenic cvat-postgres-walg-receiver rc 0 deployment "cvat-postgres-walg-receiver" successfully rolled out 
+ihv-cenic label-studio-postgres-walg-receiver rc 0 deployment "label-studio-postgres-walg-receiver" successfully rolled out 
+ihv-cenic label-studio rc 0 deployment "label-studio" successfully rolled out 
+ihv-cenic label-studio-s3-gateway rc 0 deployment "label-studio-s3-gateway" successfully rolled out 

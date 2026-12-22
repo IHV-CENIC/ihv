@@ -1,0 +1,195 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-449758758/batch.v1.Job.ihv-cenic.ihv-west-shared-media-stage-20261005 /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-3733508472/batch.v1.Job.ihv-cenic.ihv-west-shared-media-stage-20261005
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-449758758/batch.v1.Job.ihv-cenic.ihv-west-shared-media-stage-20261005	2026-12-22 10:18:37
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-3733508472/batch.v1.Job.ihv-cenic.ihv-west-shared-media-stage-20261005	2026-12-22 10:18:37
+@@ -0,0 +1,191 @@
++apiVersion: batch/v1
++kind: Job
++metadata:
++  annotations:
++    nrp.ai/username: http://cilogon.org/serverE/users/415358
++  creationTimestamp: "2026-12-22T18:18:37Z"
++  generation: 1
++  labels:
++    app: ihv-west-shared-media-stage
++  name: ihv-west-shared-media-stage-20261005
++  namespace: ihv-cenic
++  uid: 34611ea0-b59f-44fd-a332-1a46b91b81ec
++spec:
++  activeDeadlineSeconds: 172800
++  backoffLimit: 0
++  completionMode: NonIndexed
++  completions: 1
++  manualSelector: false
++  parallelism: 1
++  podReplacementPolicy: TerminatingOrFailed
++  selector:
++    matchLabels:
++      batch.kubernetes.io/controller-uid: 34611ea0-b59f-44fd-a332-1a46b91b81ec
++  suspend: false
++  template:
++    metadata:
++      labels:
++        batch.kubernetes.io/controller-uid: 34611ea0-b59f-44fd-a332-1a46b91b81ec
++        batch.kubernetes.io/job-name: ihv-west-shared-media-stage-20261005
++        controller-uid: 34611ea0-b59f-44fd-a332-1a46b91b81ec
++        job-name: ihv-west-shared-media-stage-20261005
++    spec:
++      affinity:
++        nodeAffinity:
++          preferredDuringSchedulingIgnoredDuringExecution:
++          - preference:
++              matchExpressions:
++              - key: kubernetes.io/hostname
++                operator: In
++                values:
++                - k8s-haosu-15.sdsc.optiputer.net
++            weight: 100
++          requiredDuringSchedulingIgnoredDuringExecution:
++            nodeSelectorTerms:
++            - matchExpressions:
++              - key: kubernetes.io/hostname
++                operator: NotIn
++                values:
++                - service-01.nrp.mghpcc.org
++                - bw6600-01.ts.fresnostate.edu
++                - cph-blade12.humboldt.edu
++                - cph-blade16.humboldt.edu
++                - dtn-sp.testbeds.rnp.br
++                - gpu-01.csusb.edu
++                - hcc-chase-shor-c4705.unl.edu
++                - hcc-chase-shor-c4709.unl.edu
++                - hcc-nrp-sec-c1109.unl.edu
++                - k8s-chase-ci-02.calit2.optiputer.net
++                - k8s-chase-ci-05.calit2.optiputer.net
++                - k8s-chase-ci-07.calit2.optiputer.net
++                - k8s-haosu-03.sdsc.optiputer.net
++                - k8s-haosu-06.sdsc.optiputer.net
++                - k8s-haosu-09.sdsc.optiputer.net
++                - k8s-haosu-12.sdsc.optiputer.net
++                - k8s-haosu-15.sdsc.optiputer.net
++                - k8s-haosu-17.sdsc.optiputer.net
++                - k8s-haosu-18.sdsc.optiputer.net
++                - k8s-haosu-21.sdsc.optiputer.net
++                - k8s-haosu-22.sdsc.optiputer.net
++                - nautilus-ext-gpu01.fullerton.edu
++                - nautilus-it-gpu05.fullerton.edu
++                - nautilus-it-gpu06.fullerton.edu
++                - nautilus02.hsrn.nyu.edu
++                - nrp-01.laccd.edu
++                - patternlab.calit2.optiputer.net
++                - prp-gpu-2.t2.ucsd.edu
++                - ry-gpu-06.sdsc.optiputer.net
++                - ry-gpu-08.sdsc.optiputer.net
++                - ry-gpu-15.sdsc.optiputer.net
++                - ry-gpu-16.sdsc.optiputer.net
++                - suncave-14
++                - tusk-ps.sox.net
++                - ucm-fiona01.ucmerced.edu
++                - ucsd-nrp.cern.ch
++      automountServiceAccountToken: false
++      containers:
++      - args:
++        - |
++          set -eu
++          umask 022
++          : "${S3_BUCKET:=ihv-cenic}"
++          : "${S3_ENDPOINT_URL:?Missing S3_ENDPOINT_URL}"
++          : "${AWS_ACCESS_KEY_ID:?Missing AWS_ACCESS_KEY_ID}"
++          : "${AWS_SECRET_ACCESS_KEY:?Missing AWS_SECRET_ACCESS_KEY}"
++          test "${S3_BUCKET}" = ihv-cenic
++          case "${S3_ENDPOINT_URL}" in
++            http://rook-ceph-rgw-nautiluss3.rook|https://s3-west.nrp-nautilus.io) ;;
++            *) echo "S3 source endpoint does not match the reviewed West pool." >&2; exit 2 ;;
++          esac
++          awk '
++            !/^_cvat\// || /(^\/|(^|\/)\.\.($|\/)|\r)/ { exit 1 }
++            END { if (NR == 0) exit 1 }
++          ' /scope/cvat-source-files.txt
++          test "$(wc -l < /scope/cvat-source-files.txt)" -eq 217
++
++          export RCLONE_CONFIG_S3SRC_TYPE=s3
++          export RCLONE_CONFIG_S3SRC_PROVIDER=Other
++          export RCLONE_CONFIG_S3SRC_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID}"
++          export RCLONE_CONFIG_S3SRC_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY}"
++          export RCLONE_CONFIG_S3SRC_ENDPOINT="${S3_ENDPOINT_URL}"
++          export RCLONE_CONFIG_S3SRC_NO_CHECK_BUCKET=true
++
++          copy_and_check() {
++            label="$1"
++            source="$2"
++            destination="$3"
++            shift 3
++            echo "phase=copy scope=${label}"
++            rclone copy "${source}" "${destination}" --immutable \
++              --transfers 8 --checkers 16 --retries 3 --low-level-retries 5 \
++              --contimeout 20s --timeout 3m --stats 30s --log-level NOTICE \
++              --stats-log-level NOTICE "$@" || return $?
++            echo "phase=download-check scope=${label}"
++            rclone check "${source}" "${destination}" --download --one-way \
++              --checkers 8 --retries 3 --low-level-retries 5 \
++              --contimeout 20s --timeout 3m --stats 30s --log-level NOTICE \
++              --stats-log-level NOTICE "$@" || return $?
++            echo "phase=verified scope=${label}"
++          }
++
++          copy_and_check cvat "s3src:${S3_BUCKET}" /data \
++            --files-from-raw /scope/cvat-source-files.txt
++          copy_and_check intake "s3src:${S3_BUCKET}/IHV_UPLOAD" /data/IHV_UPLOAD &
++          intake_pid=$!
++          copy_and_check sorted "s3src:${S3_BUCKET}/IHV/SORTED" /data/IHV/SORTED &
++          sorted_pid=$!
++          status=0
++          wait "${intake_pid}" || status=1
++          wait "${sorted_pid}" || status=1
++          test "${status}" -eq 0
++          echo "staging-copy-and-content-checks=passed"
++        command:
++        - /bin/sh
++        - -ec
++        envFrom:
++        - secretRef:
++            name: s3-credentials
++        image: rclone/rclone:1.75.0@sha256:b06aed988cf5967de7c25be5925240983981c757f4ed1ac9d2fa659d51d60548
++        imagePullPolicy: IfNotPresent
++        name: stage
++        resources:
++          limits:
++            cpu: "4"
++            memory: 8Gi
++          requests:
++            cpu: "4"
++            memory: 8Gi
++        securityContext:
++          allowPrivilegeEscalation: false
++          capabilities:
++            drop:
++            - ALL
++          runAsGroup: 0
++          runAsNonRoot: false
++          runAsUser: 0
++        terminationMessagePath: /dev/termination-log
++        terminationMessagePolicy: File
++        volumeMounts:
++        - mountPath: /data
++          name: destination
++        - mountPath: /scope
++          name: source-scope
++          readOnly: true
++      dnsPolicy: ClusterFirst
++      nodeSelector:
++        kubernetes.io/arch: amd64
++        topology.kubernetes.io/region: us-west
++      restartPolicy: Never
++      schedulerName: default-scheduler
++      securityContext: {}
++      terminationGracePeriodSeconds: 180
++      volumes:
++      - name: destination
++        persistentVolumeClaim:
++          claimName: ihv-data-cephfs-west-v1
++      - configMap:
++          defaultMode: 420
++          name: ihv-west-shared-media-stage-scope-20261005
++        name: source-scope
++  ttlSecondsAfterFinished: 86400
++status: {}

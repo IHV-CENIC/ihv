@@ -67,6 +67,11 @@ done.
     clusters, 20 Deployments, and 6 StatefulSets.
     [Rollout](tmp/tasks/dev/node-classes-1222/README.md#rollout)
 
+- [ ] Decide the nginx image of `thingsboard-native-gateway`. Another NRP account changed it
+      live on November 20 from 1.28.0 to 1.30.7, and the repo still has 1.28.0. An apply of
+      `sensors/thingsboard/k8s/native/04-application.yaml` would roll it back.
+      [Record](tmp/tasks/dev/node-classes-1222/README.md#rollout)
+
 - [/] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
   bulk: the source download, the workspace upload, the metadata stage, and the CephFS
   processor. The local stages and the full-resolution COG stage keep the preference. We decided

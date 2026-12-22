@@ -1,0 +1,26 @@
+StatefulSet ihv-cenic/cvat-redis-master: 1 hostname lists set to the registry
+2026-12-22T18:32:47Z patch ihv-cenic/statefulset/cvat-redis-master
+statefulset.apps/cvat-redis-master patched
+waiting for statefulset rolling update to complete 0 pods at revision cvat-redis-master-75d8cf5d79...
+statefulset rolling update complete 1 pods at revision cvat-redis-master-75d8cf5d79...
+2026-12-22T18:33:38Z done ihv-cenic/statefulset/cvat-redis-master
+2026-12-22T18:33:39Z cvat health 200
+StatefulSet ihv-cenic/cvat-kvrocks: 1 hostname lists set to the registry
+2026-12-22T18:33:40Z patch ihv-cenic/statefulset/cvat-kvrocks
+statefulset.apps/cvat-kvrocks patched
+partitioned roll out complete: 1 new pods have been updated...
+2026-12-22T18:34:29Z done ihv-cenic/statefulset/cvat-kvrocks
+2026-12-22T18:34:30Z cvat health 200
+StatefulSet ihv-cenic/cvat-clickhouse-shard0: 1 hostname lists set to the registry
+2026-12-22T18:34:31Z patch ihv-cenic/statefulset/cvat-clickhouse-shard0
+statefulset.apps/cvat-clickhouse-shard0 patched
+waiting for statefulset rolling update to complete 0 pods at revision cvat-clickhouse-shard0-6fbb9f565c...
+statefulset rolling update complete 1 pods at revision cvat-clickhouse-shard0-6fbb9f565c...
+2026-12-22T18:36:00Z done ihv-cenic/statefulset/cvat-clickhouse-shard0
+2026-12-22T18:36:02Z cvat health 200
+Deployment ihv-cenic/cvat-backend-server: 1 hostname lists set to the registry
+2026-12-22T18:36:02Z patch ihv-cenic/deployment/cvat-backend-server
+deployment.apps/cvat-backend-server patched
+deployment "cvat-backend-server" successfully rolled out
+2026-12-22T18:37:09Z done ihv-cenic/deployment/cvat-backend-server
+2026-12-22T18:37:10Z cvat health 200

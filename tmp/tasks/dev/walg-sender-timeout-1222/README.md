@@ -96,3 +96,8 @@ The watch ends at 17:37 UTC on December 23. It passes when no receiver restarts 
 logs `terminating walsender process due to replication timeout` for `wal-g`. A time-out after
 this change means a stall longer than 60 s. A shorter writer setting cannot fix that, so we
 would diagnose the stall before we change a writer.
+
+The node class rollout replaced each receiver Pod from 18:22 to 18:26 UTC on December 22
+([rollout](../node-classes-1222/README.md#rollout)). The new Pods keep the same `PGOPTIONS`. So
+the watch counts container restarts of the new Pods, and the primary logs cover the whole
+period.

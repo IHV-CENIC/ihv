@@ -1,0 +1,152 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-2894665089/batch.v1.CronJob.ihv-cenic.ihv-cephfs-free-space-health /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2153356476/batch.v1.CronJob.ihv-cenic.ihv-cephfs-free-space-health
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-2894665089/batch.v1.CronJob.ihv-cenic.ihv-cephfs-free-space-health	2026-12-22 10:18:35
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2153356476/batch.v1.CronJob.ihv-cenic.ihv-cephfs-free-space-health	2026-12-22 10:18:35
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"labels":{"app":"ihv-cephfs-free-space-health"},"name":"ihv-cephfs-free-space-health","namespace":"ihv-cenic"},"spec":{"concurrencyPolicy":"Forbid","failedJobsHistoryLimit":3,"jobTemplate":{"spec":{"activeDeadlineSeconds":300,"backoffLimit":0,"template":{"metadata":{"labels":{"app":"ihv-cephfs-free-space-health"}},"spec":{"activeDeadlineSeconds":240,"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["pas.hart2.net.internet2.edu","service-01.nrp.mghpcc.org"]},{"key":"kubernetes.io/hostname","operator":"NotIn","values":["prp-gpu-2.t2.ucsd.edu","k8s-haosu-07.sdsc.optiputer.net","k8s-haosu-03.sdsc.optiputer.net","service-01.nrp.mghpcc.org"]}]}]}}},"containers":[{"args":["import os\nimport sys\n\n# Each line names a claim, its mount path, and the fewest bytes it may have free.\nchecks = [\n    line.split()\n    for line in os.environ[\"PVC_FREE_SPACE_CHECKS\"].splitlines()\n    if line.strip()\n]\ngb = 1000 ** 3\ngib = 1024 ** 3\nlow = []\nfor claim, mount_path, minimum in checks:\n    threshold = int(minimum)\n    stats = os.statvfs(mount_path)\n    size = stats.f_blocks * stats.f_frsize\n    available = stats.f_bavail * stats.f_frsize\n    used = size - stats.f_bfree * stats.f_frsize\n    percent_used = (used / size * 100) if size else 0.0\n    print(\n        f\"{claim} capacity: {size / gib:.2f} GiB, used: {used / gib:.2f} GiB, \"\n        f\"available: {available / gb:.2f} GB ({available / gib:.2f} GiB), \"\n        f\"percent_used: {percent_used:.1f}%, \"\n        f\"alert below: {threshold / gb:.2f} GB ({threshold / gib:.2f} GiB)\"\n    )\n    if available \u003c threshold:\n        low.append((claim, available, threshold))\nfor claim, available, threshold in low:\n    print(\n        f\"PVC free-space alert: {claim} has only {available / gb:.2f} GB \"\n        f\"available, below threshold {threshold / gb:.2f} GB.\",\n        file=sys.stderr,\n    )\nif low:\n    raise SystemExit(1)\n"],"command":["python","-m","k8s.failure_logging.run_with_python_failure_logging","--","python","-c"],"env":[{"name":"FAILURE_ALERT_AUDIT_URL","value":"http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery"},{"name":"FAILURE_ALERT_AUDIT_TOKEN","valueFrom":{"secretKeyRef":{"key":"SENSOR_INGESTION_TOKEN","name":"map-sensor-ingestion-runtime"}}},{"name":"PERSIST_FAILURE_LOGS","value":"1"},{"name":"PERSIST_COMMAND_LOGS_ONLY","value":"1"},{"name":"POD_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}},{"name":"POD_NAMESPACE","valueFrom":{"fieldRef":{"fieldPath":"metadata.namespace"}}},{"name":"LOG_S3_BUCKET","value":"ihv-cenic"},{"name":"LOG_S3_PREFIX","value":"_logs"},{"name":"LOG_S3_ENDPOINT_URL","valueFrom":{"secretKeyRef":{"key":"S3_ENDPOINT_URL","name":"s3-credentials"}}},{"name":"RESOURCE_TYPE","value":"pod"},{"name":"RESOURCE_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}},{"name":"PVC_FREE_SPACE_CHECKS","value":"ihv-data-cephfs-west-v1 /data 500000000000\nmap-dagster-data-west-v1 /dagster-west 16106127360\n"}],"envFrom":[{"secretRef":{"name":"s3-credentials"}},{"secretRef":{"name":"jhub-hub-restart-email","optional":true}},{"secretRef":{"name":"ihv-failure-slack","optional":true}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e","imagePullPolicy":"IfNotPresent","name":"free-space-health","resources":{"limits":{"cpu":"100m","memory":"128Mi"},"requests":{"cpu":"100m","memory":"128Mi"}},"volumeMounts":[{"mountPath":"/data","name":"data","readOnly":true},{"mountPath":"/dagster-west","name":"dagster-west","readOnly":true}]}],"nodeSelector":{"kubernetes.io/arch":"amd64"},"restartPolicy":"Never","serviceAccountName":"ihv-s3-to-cephfs-sync","volumes":[{"name":"data","persistentVolumeClaim":{"claimName":"ihv-data-cephfs-west-v1"}},{"name":"dagster-west","persistentVolumeClaim":{"claimName":"map-dagster-data-west-v1","readOnly":true}}]}},"ttlSecondsAfterFinished":86400}},"schedule":"0 * * * *","startingDeadlineSeconds":300,"successfulJobsHistoryLimit":1}}
+   creationTimestamp: "2026-06-30T22:39:21Z"
+-  generation: 38
++  generation: 39
+   labels:
+     app: ihv-cephfs-free-space-health
+   name: ihv-cephfs-free-space-health
+@@ -42,8 +42,42 @@
+                   - key: kubernetes.io/hostname
+                     operator: NotIn
+                     values:
+-                    - pas.hart2.net.internet2.edu
+                     - service-01.nrp.mghpcc.org
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-chase-shor-c4705.unl.edu
++                    - hcc-chase-shor-c4709.unl.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-05.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-ext-gpu01.fullerton.edu
++                    - nautilus-it-gpu05.fullerton.edu
++                    - nautilus-it-gpu06.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - ry-gpu-15.sdsc.optiputer.net
++                    - ry-gpu-16.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+                   - key: kubernetes.io/hostname
+                     operator: NotIn
+                     values:
+@@ -51,6 +85,39 @@
+                     - k8s-haosu-07.sdsc.optiputer.net
+                     - k8s-haosu-03.sdsc.optiputer.net
+                     - service-01.nrp.mghpcc.org
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-chase-shor-c4705.unl.edu
++                    - hcc-chase-shor-c4709.unl.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-05.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-ext-gpu01.fullerton.edu
++                    - nautilus-it-gpu05.fullerton.edu
++                    - nautilus-it-gpu06.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - ry-gpu-15.sdsc.optiputer.net
++                    - ry-gpu-16.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+           containers:
+           - args:
+             - |
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-2894665089/batch.v1.CronJob.ihv-cenic.ihv-s3-to-cephfs-nightly /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2153356476/batch.v1.CronJob.ihv-cenic.ihv-s3-to-cephfs-nightly
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-2894665089/batch.v1.CronJob.ihv-cenic.ihv-s3-to-cephfs-nightly	2026-12-22 10:18:35
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2153356476/batch.v1.CronJob.ihv-cenic.ihv-s3-to-cephfs-nightly	2026-12-22 10:18:35
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"labels":{"app.kubernetes.io/part-of":"ihv-data-protection"},"name":"ihv-s3-to-cephfs-nightly","namespace":"ihv-cenic"},"spec":{"concurrencyPolicy":"Forbid","failedJobsHistoryLimit":3,"jobTemplate":{"spec":{"activeDeadlineSeconds":86400,"backoffLimit":1,"podReplacementPolicy":"Failed","template":{"metadata":{"labels":{"app":"ihv-s3-to-cephfs-mirror","app.kubernetes.io/part-of":"ihv-data-protection"}},"spec":{"activeDeadlineSeconds":86340,"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["pas.hart2.net.internet2.edu","nautilus-ext-gpu01.fullerton.edu","service-01.nrp.mghpcc.org"]}]}]}}},"containers":[{"args":["set -eu\n\nmkdir -p /lease-status\n\nrecord_exit_status() {\n  exit_code=\"$?\"\n  printf '%s\\n' \"${exit_code}\" \u003e /lease-status/exit-code\n  touch /lease-status/done\n}\n\ntrap record_exit_status EXIT\n\n: \"${S3_BUCKET:=ihv-cenic}\"\n: \"${S3_PREFIX:=IHV_UPLOAD}\"\n: \"${S3_ENDPOINT_URL:?Missing S3_ENDPOINT_URL}\"\n: \"${AWS_ACCESS_KEY_ID:?Missing AWS_ACCESS_KEY_ID}\"\n: \"${AWS_SECRET_ACCESS_KEY:?Missing AWS_SECRET_ACCESS_KEY}\"\n\ns3_prefix=\"${S3_PREFIX#/}\"\ns3_prefix=\"${s3_prefix%/}\"\nif [ -n \"${s3_prefix}\" ]; then\n  src=\"s3src:${S3_BUCKET}/${s3_prefix}/\"\n  dst=\"/data/${s3_prefix}/\"\nelse\n  src=\"s3src:${S3_BUCKET}/\"\n  dst=\"/data/\"\nfi\n\ncat \u003e /tmp/rclone.conf \u003c\u003cEOF\n[s3src]\ntype = s3\nprovider = Other\naccess_key_id = ${AWS_ACCESS_KEY_ID}\nsecret_access_key = ${AWS_SECRET_ACCESS_KEY}\nendpoint = ${S3_ENDPOINT_URL}\nacl = private\nno_check_bucket = true\nEOF\n\necho \"Starting S3 → CephFS sync: ${src} → ${dst} ...\"\ntransfer_media() {\n  rclone \"$1\" \"$2\" \"$3\" \\\n  --config /tmp/rclone.conf \\\n  --log-level INFO \\\n  --stats-log-level NOTICE \\\n  --checkers 8 \\\n  --transfers 4 \\\n  --retries 10 \\\n  --low-level-retries 20 \\\n  --contimeout 30s \\\n  --timeout 10m \\\n  --stats 30s \\\n  --stats-one-line \\\n  --exclude \".DS_Store\" \\\n  --exclude \"**/.DS_Store\" \\\n  --exclude \"._*\" \\\n  --exclude \"**/._*\" \\\n  --exclude \".sync_*.db*\"\n}\n\ntransfer_media sync \"${src}\" \"${dst}\"\necho \"Starting canonical sorted-media copy.\"\ntransfer_media copy \"s3src:${S3_BUCKET}/IHV/SORTED/\" /data/IHV/SORTED/\n\necho \"Sync complete.\"\n"],"command":["/scripts/k8s/failure_logging/run_with_rclone_failure_logging.sh","sh","-lc"],"env":[{"name":"PYTHONPATH","value":"/scripts"},{"name":"PERSIST_FAILURE_LOGS","value":"1"},{"name":"POD_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}},{"name":"POD_NAMESPACE","valueFrom":{"fieldRef":{"fieldPath":"metadata.namespace"}}},{"name":"LOG_S3_BUCKET","value":"ihv-cenic"},{"name":"LOG_S3_PREFIX","value":"_logs"},{"name":"LOG_S3_ENDPOINT_URL","valueFrom":{"secretKeyRef":{"key":"S3_ENDPOINT_URL","name":"s3-credentials"}}},{"name":"RESOURCE_TYPE","value":"job"},{"name":"RESOURCE_NAME","value":"ihv-s3-to-cephfs-nightly"},{"name":"FAILURE_ALERT_NOTIFICATIONS_ENABLED","value":"1"},{"name":"FAILURE_ALERT_AUDIT_URL","value":"http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery"},{"name":"FAILURE_ALERT_AUDIT_TOKEN","valueFrom":{"secretKeyRef":{"key":"SENSOR_INGESTION_TOKEN","name":"map-sensor-ingestion-runtime"}}}],"envFrom":[{"secretRef":{"name":"s3-credentials"}},{"secretRef":{"name":"jhub-hub-restart-email","optional":true}},{"secretRef":{"name":"ihv-failure-slack","optional":true}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-s3-mirror@sha256:b2b294c63075426050bd2f5e437486bb67f3021a070801bb2c14cc6b92ecb804","imagePullPolicy":"IfNotPresent","name":"sync","resources":{"limits":{"cpu":"900m","memory":"3Gi"},"requests":{"cpu":"900m","memory":"3Gi"}},"volumeMounts":[{"mountPath":"/data","name":"data"},{"mountPath":"/lease-status","name":"lease-status"},{"mountPath":"/scripts","name":"scripts-volume","readOnly":true}]},{"args":["release","--lease","ihv-s3-to-cephfs-lock","--status-dir","/lease-status","--container","sync"],"command":["python","-u","-m","k8s.runtime.lease_lock"],"env":[{"name":"POD_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e","imagePullPolicy":"IfNotPresent","name":"release-lease-lock","resources":{"limits":{"cpu":"120m","memory":"307Mi"},"requests":{"cpu":"100m","memory":"256Mi"}},"volumeMounts":[{"mountPath":"/lease-status","name":"lease-status"}]}],"initContainers":[{"args":["cp -R /opt/ihv-runtime/. /runtime/"],"command":["/bin/sh","-ec"],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e","imagePullPolicy":"IfNotPresent","name":"install-runtime-scripts","resources":{"limits":{"cpu":"50m","memory":"64Mi"},"requests":{"cpu":"50m","memory":"64Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"runAsGroup":0,"runAsNonRoot":false,"runAsUser":0},"volumeMounts":[{"mountPath":"/runtime","name":"scripts-volume"}]},{"args":["acquire","--lease","ihv-s3-to-cephfs-lock","--duration-seconds","90000"],"command":["python","-u","-m","k8s.runtime.lease_lock"],"env":[{"name":"POD_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e","imagePullPolicy":"IfNotPresent","name":"acquire-lease-lock","resources":{"limits":{"cpu":"120m","memory":"307Mi"},"requests":{"cpu":"100m","memory":"256Mi"}}}],"nodeSelector":{"kubernetes.io/arch":"amd64"},"restartPolicy":"Never","serviceAccountName":"ihv-s3-to-cephfs-sync","terminationGracePeriodSeconds":180,"volumes":[{"name":"data","persistentVolumeClaim":{"claimName":"ihv-data-cephfs-west-v1"}},{"emptyDir":{},"name":"lease-status"},{"emptyDir":{},"name":"scripts-volume"}]}},"ttlSecondsAfterFinished":86400}},"schedule":"0 2 * * *","startingDeadlineSeconds":3600,"successfulJobsHistoryLimit":3}}
+   creationTimestamp: "2026-05-22T19:17:32Z"
+-  generation: 46
++  generation: 47
+   labels:
+     app.kubernetes.io/part-of: ihv-data-protection
+   name: ihv-s3-to-cephfs-nightly
+@@ -44,9 +44,42 @@
+                   - key: kubernetes.io/hostname
+                     operator: NotIn
+                     values:
+-                    - pas.hart2.net.internet2.edu
+                     - nautilus-ext-gpu01.fullerton.edu
+                     - service-01.nrp.mghpcc.org
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-chase-shor-c4705.unl.edu
++                    - hcc-chase-shor-c4709.unl.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-05.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-it-gpu05.fullerton.edu
++                    - nautilus-it-gpu06.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - ry-gpu-15.sdsc.optiputer.net
++                    - ry-gpu-16.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+           containers:
+           - args:
+             - |

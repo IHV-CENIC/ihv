@@ -1,0 +1,43 @@
+# Direct-ODM West rule, December 22
+
+On December 22 we decided that the direct-ODM stages that read or write the West scratch claim
+in bulk require `us-west`. Commit `7134df871` made `set_direct_odm_region` choose the rule from
+the `workspace` volume of each stage Job. Times are UTC.
+
+## Image
+
+Pipeline 99502 for `7134df871` published
+`ihv-map-dagster@sha256:01cc8fe247549d1f7adcb7923f18a6b047697770dbfc064feaa980269ecc8177` from
+inputs `2dc330b8` at 18:40. The live Dagster ran the build of `312cda6d8` from December 18. The
+new image also carries the 83 commits since then that change its inputs, such as the survey
+relocation work and the Splat workflow changes.
+
+The `test` job of that pipeline failed on one assertion in
+`tests/ingestion/dagster/test_pod_contract.py`. It named `gpu-17.nrp.mghpcc.org`, which the
+class commit `cbcbc8a04` released. Our local runs had skipped `tests/ingestion/dagster`, which
+runs only with `make test-dagster`. Commit `3015adc19` compares the run list with the
+`dagster-runs` profile, and `make test-dagster` passed 293. The failure was in a test, not in
+the image.
+
+## Qualification
+
+[`gen_job.py`](gen_job.py) wrote the Job `odm-west-probe-1222`, which ran
+[`probe.py`](probe.py) in the new image with the published registry mounted. The probe renders
+each stage Job and each retry Job and checks its `us-west` rule. [The log](probe.log) shows the
+expected rule on all 11 Jobs:
+
+| Rule      | Jobs                                                                                    |
+| --------- | --------------------------------------------------------------------------------------- |
+| Required  | metadata, processor, source download, workspace upload, retry processor, retry metadata |
+| Preferred | local metadata, local processor, COG, retry local processor, retry local metadata       |
+
+Each stage Job avoids the 36 hosts of the published `dagster-runs` profile, and each retry Job
+also avoids its failed node. We deleted the probe Job after we saved its
+[final state](probe-job-final.yaml).
+
+## Pins
+
+`image_pins update` moved the 3 references in `ingestion/deploy/dagster/k8s/dagster.yaml` from
+`8e37ce9d`. `kubectl diff` showed only those image lines
+([diff](../rollout/dagster-image-diff.txt)). The suspended big-sets resubmitter and the one-off
+database role Job keep their own pins.

@@ -1,0 +1,210 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"batch/v1","kind":"Job","metadata":{"annotations":{},"name":"odm-west-probe-1222","namespace":"ihv-cenic"},"spec":{"activeDeadlineSeconds":600,"backoffLimit":0,"template":{"spec":{"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}]}},"containers":[{"command":["python","-c","\"\"\"Render each direct-ODM stage Job and print its us-west rule, for image qualification.\n\nUsage: python probe.py (inside the Dagster image, with the registry mounted)\nPrints one line per Job: name, the us-west rule (required or preferred), and the count of\nus-west rules. Exits 1 when a Job has a rule that differs from the expected one.\n\"\"\"\n\nfrom ingestion.odm.direct.batch_process_job import build_direct_odm_job\nfrom ingestion.odm.direct.batch_transfer_jobs import build_direct_odm_transfer_job\nfrom ingestion.odm.direct.fullres_cog_jobs import build_fullres_cog_job\nfrom ingestion.odm.direct.local_job import build_local_odm_job, build_local_odm_metadata_job\nfrom ingestion.odm.direct.metadata_job import build_odm_metadata_job\nfrom ingestion.odm.direct.retry_jobs import build_retry_metadata_job, build_retry_processor\n\nWEST = {\"key\": \"topology.kubernetes.io/region\", \"operator\": \"In\", \"values\": [\"us-west\"]}\nENTRY = {\n    \"asset_class\": \"drone_multispectral\",\n    \"dataset_id\": \"drone-multispectral-20260108-h4-dji-202601081557-002\",\n    \"set_prefix\": \"IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002\",\n}\nLOCAL = {\n    \"dataset_id\": \"rgb-example\",\n    \"set_prefix\": \"IHV/SORTED/example\",\n    \"asset_class\": \"drone_rgb_image\",\n    \"file_count\": 141,\n    \"total_size\": 8 * 1024**3,\n    \"source_image_scope\": \"root_native_only\",\n}\nNODE_LOCAL = {**LOCAL, \"workspace_mode\": \"node_local\"}\nCOG = {\n    \"odm_orthophoto_uri\": \"s3://ihv-cenic/IHV/PUBLISHED/example/odm_orthophoto.tif\",\n    \"storage_uri\": \"s3://ihv-cenic/IHV/PUBLISHED/example/odm_orthophoto.cog.tif\",\n}\nJOBS = {\n    \"metadata\": (\"required\", lambda: build_odm_metadata_job(ENTRY, batch_id=\"probe\")),\n    \"processor\": (\"required\", lambda: build_direct_odm_job(ENTRY, batch_id=\"probe\")),\n    \"download\": (\n        \"required\",\n        lambda: build_direct_odm_transfer_job(\n            ENTRY, stage=\"source-download\", batch_id=\"probe\"\n        ),\n    ),\n    \"upload\": (\n        \"required\",\n        lambda: build_direct_odm_transfer_job(\n            ENTRY, stage=\"workspace-upload\", batch_id=\"probe\"\n        ),\n    ),\n    \"local metadata\": (\n        \"preferred\",\n        lambda: build_local_odm_metadata_job(\n            NODE_LOCAL, batch_id=\"probe\", job_name=\"map-odm-metadata-rgb-example-probe\"\n        ),\n    ),\n    \"local processor\": (\"preferred\", lambda: build_local_odm_job(LOCAL, batch_id=\"probe\")),\n    \"cog\": (\"preferred\", lambda: build_fullres_cog_job(ENTRY, COG, batch_id=\"probe\")),\n    \"retry processor\": (\n        \"required\",\n        lambda: build_retry_processor(\n            ENTRY,\n            retry_token=\"probe\",\n            previous_job_name=\"map-odm-probe\",\n            excluded_node=\"x.org\",\n        ),\n    ),\n    \"retry local processor\": (\n        \"preferred\",\n        lambda: build_retry_processor(\n            NODE_LOCAL,\n            retry_token=\"probe\",\n            previous_job_name=\"map-local-odm-probe\",\n            excluded_node=\"x.org\",\n        ),\n    ),\n    \"retry metadata\": (\n        \"required\",\n        lambda: build_retry_metadata_job(\n            ENTRY, job_name=\"map-odm-metadata-probe-retry\", excluded_node=\"x.org\"\n        ),\n    ),\n    \"retry local metadata\": (\n        \"preferred\",\n        lambda: build_retry_metadata_job(\n            NODE_LOCAL, job_name=\"map-odm-metadata-rgb-example-retry\", excluded_node=\"x.org\"\n        ),\n    ),\n}\nfailed = 0\nfor name, (expected, build) in JOBS.items():\n    affinity = build()[\"spec\"][\"template\"][\"spec\"][\"affinity\"][\"nodeAffinity\"]\n    terms = affinity[\"requiredDuringSchedulingIgnoredDuringExecution\"][\"nodeSelectorTerms\"]\n    required = sum(term[\"matchExpressions\"].count(WEST) for term in terms)\n    preferred = sum(\n        rule[\"preference\"][\"matchExpressions\"].count(WEST)\n        for rule in affinity.get(\"preferredDuringSchedulingIgnoredDuringExecution\", [])\n    )\n    hosts = sum(\n        len(e[\"values\"])\n        for term in terms\n        for e in term[\"matchExpressions\"]\n        if e[\"key\"] == \"kubernetes.io/hostname\"\n    )\n    rule = \"required\" if (required, preferred) == (1, 0) else \"preferred\"\n    if (required, preferred) not in {(1, 0), (0, 1)} or rule != expected:\n        rule, failed = f\"WRONG required={required} preferred={preferred}\", failed + 1\n    print(f\"{name}: {rule} (expected {expected}), {hosts} excluded hostnames\")\nraise SystemExit(1 if failed else 0)\n"],"env":[{"name":"IHV_NODE_EXCLUSIONS_PATH","value":"/etc/ihv/node-exclusions/cluster-node-exclusions.json.gz"}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:01cc8fe247549d1f7adcb7923f18a6b047697770dbfc064feaa980269ecc8177","imagePullPolicy":"IfNotPresent","name":"probe","resources":{"limits":{"cpu":"1","memory":"1Gi"},"requests":{"cpu":"200m","memory":"512Mi"}},"volumeMounts":[{"mountPath":"/etc/ihv/node-exclusions","name":"node-exclusions","readOnly":true}]}],"restartPolicy":"Never","volumes":[{"configMap":{"name":"ihv-node-exclusions"},"name":"node-exclusions"}]}}}}
+    nrp.ai/username: http://cilogon.org/serverE/users/415358
+  creationTimestamp: "2026-12-22T18:41:48Z"
+  generation: 1
+  labels:
+    batch.kubernetes.io/controller-uid: 005bfe0d-0fe2-495c-9787-73a517c5307c
+    batch.kubernetes.io/job-name: odm-west-probe-1222
+    controller-uid: 005bfe0d-0fe2-495c-9787-73a517c5307c
+    job-name: odm-west-probe-1222
+  name: odm-west-probe-1222
+  namespace: ihv-cenic
+  resourceVersion: "16078049258"
+  uid: 005bfe0d-0fe2-495c-9787-73a517c5307c
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 0
+  completionMode: NonIndexed
+  completions: 1
+  manualSelector: false
+  parallelism: 1
+  podReplacementPolicy: TerminatingOrFailed
+  selector:
+    matchLabels:
+      batch.kubernetes.io/controller-uid: 005bfe0d-0fe2-495c-9787-73a517c5307c
+  suspend: false
+  template:
+    metadata:
+      labels:
+        batch.kubernetes.io/controller-uid: 005bfe0d-0fe2-495c-9787-73a517c5307c
+        batch.kubernetes.io/job-name: odm-west-probe-1222
+        controller-uid: 005bfe0d-0fe2-495c-9787-73a517c5307c
+        job-name: odm-west-probe-1222
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+              weight: 100
+      containers:
+        - command:
+            - python
+            - -c
+            - |
+              """Render each direct-ODM stage Job and print its us-west rule, for image qualification.
+
+              Usage: python probe.py (inside the Dagster image, with the registry mounted)
+              Prints one line per Job: name, the us-west rule (required or preferred), and the count of
+              us-west rules. Exits 1 when a Job has a rule that differs from the expected one.
+              """
+
+              from ingestion.odm.direct.batch_process_job import build_direct_odm_job
+              from ingestion.odm.direct.batch_transfer_jobs import build_direct_odm_transfer_job
+              from ingestion.odm.direct.fullres_cog_jobs import build_fullres_cog_job
+              from ingestion.odm.direct.local_job import build_local_odm_job, build_local_odm_metadata_job
+              from ingestion.odm.direct.metadata_job import build_odm_metadata_job
+              from ingestion.odm.direct.retry_jobs import build_retry_metadata_job, build_retry_processor
+
+              WEST = {"key": "topology.kubernetes.io/region", "operator": "In", "values": ["us-west"]}
+              ENTRY = {
+                  "asset_class": "drone_multispectral",
+                  "dataset_id": "drone-multispectral-20260108-h4-dji-202601081557-002",
+                  "set_prefix": "IHV/SORTED/BLOCKS/H4/2026-01-08/m3m/DJI_202601081557_002",
+              }
+              LOCAL = {
+                  "dataset_id": "rgb-example",
+                  "set_prefix": "IHV/SORTED/example",
+                  "asset_class": "drone_rgb_image",
+                  "file_count": 141,
+                  "total_size": 8 * 1024**3,
+                  "source_image_scope": "root_native_only",
+              }
+              NODE_LOCAL = {**LOCAL, "workspace_mode": "node_local"}
+              COG = {
+                  "odm_orthophoto_uri": "s3://ihv-cenic/IHV/PUBLISHED/example/odm_orthophoto.tif",
+                  "storage_uri": "s3://ihv-cenic/IHV/PUBLISHED/example/odm_orthophoto.cog.tif",
+              }
+              JOBS = {
+                  "metadata": ("required", lambda: build_odm_metadata_job(ENTRY, batch_id="probe")),
+                  "processor": ("required", lambda: build_direct_odm_job(ENTRY, batch_id="probe")),
+                  "download": (
+                      "required",
+                      lambda: build_direct_odm_transfer_job(
+                          ENTRY, stage="source-download", batch_id="probe"
+                      ),
+                  ),
+                  "upload": (
+                      "required",
+                      lambda: build_direct_odm_transfer_job(
+                          ENTRY, stage="workspace-upload", batch_id="probe"
+                      ),
+                  ),
+                  "local metadata": (
+                      "preferred",
+                      lambda: build_local_odm_metadata_job(
+                          NODE_LOCAL, batch_id="probe", job_name="map-odm-metadata-rgb-example-probe"
+                      ),
+                  ),
+                  "local processor": ("preferred", lambda: build_local_odm_job(LOCAL, batch_id="probe")),
+                  "cog": ("preferred", lambda: build_fullres_cog_job(ENTRY, COG, batch_id="probe")),
+                  "retry processor": (
+                      "required",
+                      lambda: build_retry_processor(
+                          ENTRY,
+                          retry_token="probe",
+                          previous_job_name="map-odm-probe",
+                          excluded_node="x.org",
+                      ),
+                  ),
+                  "retry local processor": (
+                      "preferred",
+                      lambda: build_retry_processor(
+                          NODE_LOCAL,
+                          retry_token="probe",
+                          previous_job_name="map-local-odm-probe",
+                          excluded_node="x.org",
+                      ),
+                  ),
+                  "retry metadata": (
+                      "required",
+                      lambda: build_retry_metadata_job(
+                          ENTRY, job_name="map-odm-metadata-probe-retry", excluded_node="x.org"
+                      ),
+                  ),
+                  "retry local metadata": (
+                      "preferred",
+                      lambda: build_retry_metadata_job(
+                          NODE_LOCAL, job_name="map-odm-metadata-rgb-example-retry", excluded_node="x.org"
+                      ),
+                  ),
+              }
+              failed = 0
+              for name, (expected, build) in JOBS.items():
+                  affinity = build()["spec"]["template"]["spec"]["affinity"]["nodeAffinity"]
+                  terms = affinity["requiredDuringSchedulingIgnoredDuringExecution"]["nodeSelectorTerms"]
+                  required = sum(term["matchExpressions"].count(WEST) for term in terms)
+                  preferred = sum(
+                      rule["preference"]["matchExpressions"].count(WEST)
+                      for rule in affinity.get("preferredDuringSchedulingIgnoredDuringExecution", [])
+                  )
+                  hosts = sum(
+                      len(e["values"])
+                      for term in terms
+                      for e in term["matchExpressions"]
+                      if e["key"] == "kubernetes.io/hostname"
+                  )
+                  rule = "required" if (required, preferred) == (1, 0) else "preferred"
+                  if (required, preferred) not in {(1, 0), (0, 1)} or rule != expected:
+                      rule, failed = f"WRONG required={required} preferred={preferred}", failed + 1
+                  print(f"{name}: {rule} (expected {expected}), {hosts} excluded hostnames")
+              raise SystemExit(1 if failed else 0)
+          env:
+            - name: IHV_NODE_EXCLUSIONS_PATH
+              value: /etc/ihv/node-exclusions/cluster-node-exclusions.json.gz
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:01cc8fe247549d1f7adcb7923f18a6b047697770dbfc064feaa980269ecc8177
+          imagePullPolicy: IfNotPresent
+          name: probe
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 200m
+              memory: 512Mi
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+          volumeMounts:
+            - mountPath: /etc/ihv/node-exclusions
+              name: node-exclusions
+              readOnly: true
+      dnsPolicy: ClusterFirst
+      restartPolicy: Never
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - configMap:
+            defaultMode: 420
+            name: ihv-node-exclusions
+          name: node-exclusions
+  ttlSecondsAfterFinished: 86400
+status:
+  completionTime: "2026-12-22T18:42:56Z"
+  conditions:
+    - lastProbeTime: "2026-12-22T18:42:56Z"
+      lastTransitionTime: "2026-12-22T18:42:56Z"
+      message: Reached expected number of succeeded pods
+      reason: CompletionsReached
+      status: "True"
+      type: SuccessCriteriaMet
+    - lastProbeTime: "2026-12-22T18:42:56Z"
+      lastTransitionTime: "2026-12-22T18:42:56Z"
+      message: Reached expected number of succeeded pods
+      reason: CompletionsReached
+      status: "True"
+      type: Complete
+  ready: 0
+  startTime: "2026-12-22T18:41:48Z"
+  succeeded: 1
+  terminating: 0
+  uncountedTerminatedPods: {}

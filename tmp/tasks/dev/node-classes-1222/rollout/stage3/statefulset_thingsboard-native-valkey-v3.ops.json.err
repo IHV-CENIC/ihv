@@ -1,0 +1,1 @@
+StatefulSet nrp-thingsboard/thingsboard-native-valkey-v3: 1 hostname lists set to the registry

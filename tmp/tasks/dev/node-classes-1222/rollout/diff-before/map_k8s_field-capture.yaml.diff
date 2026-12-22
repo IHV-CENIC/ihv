@@ -1,0 +1,56 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-3606167689/apps.v1.Deployment.ihv-cenic.map-field-capture-api /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-3076602463/apps.v1.Deployment.ihv-cenic.map-field-capture-api
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-3606167689/apps.v1.Deployment.ihv-cenic.map-field-capture-api	2026-12-22 10:17:56
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-3076602463/apps.v1.Deployment.ihv-cenic.map-field-capture-api	2026-12-22 10:17:56
+@@ -7,7 +7,7 @@
+       {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"labels":{"app":"map-field-capture-api"},"name":"map-field-capture-api","namespace":"ihv-cenic"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"map-field-capture-api"}},"template":{"metadata":{"labels":{"app":"map-field-capture-api"}},"spec":{"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["bak-hpc2.csub.edu","ucm-fiona01.ucmerced.edu","fiona8-1.calit2.uci.edu","ry-gpu-08.sdsc.optiputer.net","prp-gpu-2.t2.ucsd.edu","k8s-chase-ci-07.calit2.optiputer.net","k8s-haosu-09.sdsc.optiputer.net","suncave-14","k8s-haosu-06.sdsc.optiputer.net","ry-gpu-06.sdsc.optiputer.net"]}]}]}}},"automountServiceAccountToken":false,"containers":[{"env":[{"name":"FIELD_CAPTURE_S3_BUCKET","value":"ihv-cenic"},{"name":"FIELD_CAPTURE_S3_ENDPOINT_URL","value":"https://s3-west.nrp-nautilus.io"},{"name":"FIELD_CAPTURE_S3_REGION","value":"us-west-2"},{"name":"FIELD_CAPTURE_S3_ACCESS_KEY_ID","valueFrom":{"secretKeyRef":{"key":"AWS_ACCESS_KEY_ID","name":"s3-credentials"}}},{"name":"FIELD_CAPTURE_S3_SECRET_ACCESS_KEY","valueFrom":{"secretKeyRef":{"key":"AWS_SECRET_ACCESS_KEY","name":"s3-credentials"}}},{"name":"FIELD_CAPTURE_POSTGRES_HOST","value":"map-postgis"},{"name":"FIELD_CAPTURE_POSTGRES_PORT","value":"5432"},{"name":"FIELD_CAPTURE_POSTGRES_DATABASE","valueFrom":{"secretKeyRef":{"key":"POSTGRES_DB","name":"map-postgis-credentials"}}},{"name":"FIELD_CAPTURE_POSTGRES_USER","valueFrom":{"secretKeyRef":{"key":"POSTGRES_USER","name":"map-postgis-credentials"}}},{"name":"FIELD_CAPTURE_POSTGRES_PASSWORD","valueFrom":{"secretKeyRef":{"key":"POSTGRES_PASSWORD","name":"map-postgis-credentials"}}},{"name":"FIELD_CAPTURE_MAX_UPLOAD_BYTES","value":"536870912"},{"name":"PGSSLMODE","value":"verify-full"},{"name":"PGSSLROOTCERT","value":"/db-ca/tls.crt"},{"name":"PGCONNECT_TIMEOUT","value":"5"}],"envFrom":[{"secretRef":{"name":"map-field-capture-runtime"}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-field-capture@sha256:d9dc9ad2568d53885ce12631d8592a60eb95787607c991ea015e2cd304a70605","imagePullPolicy":"IfNotPresent","livenessProbe":{"failureThreshold":3,"httpGet":{"path":"/healthz","port":"http"},"initialDelaySeconds":15,"periodSeconds":20,"timeoutSeconds":5},"name":"api","ports":[{"containerPort":8080,"name":"http"}],"readinessProbe":{"failureThreshold":3,"httpGet":{"path":"/healthz","port":"http"},"initialDelaySeconds":5,"periodSeconds":10,"timeoutSeconds":5},"resources":{"limits":{"cpu":"1","memory":"1Gi"},"requests":{"cpu":"1","memory":"1Gi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true,"runAsGroup":10001,"runAsNonRoot":true,"runAsUser":10001},"volumeMounts":[{"mountPath":"/db-ca","name":"db-ca","readOnly":true}]}],"imagePullSecrets":[{"name":"gitlab-registry-push"}],"securityContext":{"seccompProfile":{"type":"RuntimeDefault"}},"volumes":[{"name":"db-ca","secret":{"items":[{"key":"tls.crt","path":"tls.crt"}],"secretName":"map-postgis-native-ca"}}]}}}}
+     nrp.ai/username: http://cilogon.org/serverE/users/415358
+   creationTimestamp: "2026-07-19T04:52:35Z"
+-  generation: 23
++  generation: 24
+   labels:
+     app: map-field-capture-api
+   name: map-field-capture-api
+@@ -47,9 +47,7 @@
+               - key: kubernetes.io/hostname
+                 operator: NotIn
+                 values:
+-                - bak-hpc2.csub.edu
+                 - ucm-fiona01.ucmerced.edu
+-                - fiona8-1.calit2.uci.edu
+                 - ry-gpu-08.sdsc.optiputer.net
+                 - prp-gpu-2.t2.ucsd.edu
+                 - k8s-chase-ci-07.calit2.optiputer.net
+@@ -58,6 +56,33 @@
+                 - k8s-haosu-06.sdsc.optiputer.net
+                 - ry-gpu-06.sdsc.optiputer.net
+                 - service-01.nrp.mghpcc.org
++                - nautilus-it-gpu05.fullerton.edu
++                - nautilus-it-gpu06.fullerton.edu
++                - bw6600-01.ts.fresnostate.edu
++                - cph-blade12.humboldt.edu
++                - cph-blade16.humboldt.edu
++                - dtn-sp.testbeds.rnp.br
++                - gpu-01.csusb.edu
++                - hcc-chase-shor-c4705.unl.edu
++                - hcc-chase-shor-c4709.unl.edu
++                - hcc-nrp-sec-c1109.unl.edu
++                - k8s-chase-ci-02.calit2.optiputer.net
++                - k8s-chase-ci-05.calit2.optiputer.net
++                - k8s-haosu-03.sdsc.optiputer.net
++                - k8s-haosu-12.sdsc.optiputer.net
++                - k8s-haosu-15.sdsc.optiputer.net
++                - k8s-haosu-17.sdsc.optiputer.net
++                - k8s-haosu-18.sdsc.optiputer.net
++                - k8s-haosu-21.sdsc.optiputer.net
++                - k8s-haosu-22.sdsc.optiputer.net
++                - nautilus-ext-gpu01.fullerton.edu
++                - nautilus02.hsrn.nyu.edu
++                - nrp-01.laccd.edu
++                - patternlab.calit2.optiputer.net
++                - ry-gpu-15.sdsc.optiputer.net
++                - ry-gpu-16.sdsc.optiputer.net
++                - tusk-ps.sox.net
++                - ucsd-nrp.cern.ch
+       automountServiceAccountToken: false
+       containers:
+       - env:

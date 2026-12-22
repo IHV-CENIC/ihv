@@ -1,0 +1,47 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-265629959/batch.v1.CronJob.ihv-cenic.map-dagster-run-pod-health /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2375499873/batch.v1.CronJob.ihv-cenic.map-dagster-run-pod-health
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-265629959/batch.v1.CronJob.ihv-cenic.map-dagster-run-pod-health	2026-12-22 10:17:30
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-2375499873/batch.v1.CronJob.ihv-cenic.map-dagster-run-pod-health	2026-12-22 10:17:30
+@@ -8,7 +8,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"labels":{"app":"map-dagster-run-pod-health"},"name":"map-dagster-run-pod-health","namespace":"ihv-cenic"},"spec":{"concurrencyPolicy":"Replace","failedJobsHistoryLimit":3,"jobTemplate":{"spec":{"activeDeadlineSeconds":300,"backoffLimit":0,"podFailurePolicy":{"rules":[{"action":"Ignore","onExitCodes":{"containerName":"run-pod-health","operator":"In","values":[255]}},{"action":"Ignore","onPodConditions":[{"status":"True","type":"DisruptionTarget"}]}]},"template":{"metadata":{"labels":{"app":"map-dagster-run-pod-health"}},"spec":{"activeDeadlineSeconds":240,"affinity":{"nodeAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"preference":{"matchExpressions":[{"key":"topology.kubernetes.io/region","operator":"In","values":["us-west"]}]},"weight":100}],"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["k8s-chase-ci-05.calit2.optiputer.net","hcc-chase-shor-c4705.unl.edu","ry-gpu-15.sdsc.optiputer.net","ry-gpu-16.sdsc.optiputer.net","tusk-ps.sox.net","nautilus-ext-gpu01.fullerton.edu","hcc-chase-shor-c4709.unl.edu","service-01.nrp.mghpcc.org"]}]}]}}},"automountServiceAccountToken":true,"containers":[{"command":["python3","-m","k8s.failure_logging.run_with_python_failure_logging","--","/map-health/check_run_pods.sh"],"env":[{"name":"FAILURE_ALERT_AUDIT_URL","value":"http://ihv-alert-audit.ihv-cenic.svc:8080/chirpstack-integration?event=alert_delivery"},{"name":"FAILURE_ALERT_AUDIT_TOKEN","valueFrom":{"secretKeyRef":{"key":"SENSOR_INGESTION_TOKEN","name":"map-sensor-ingestion-runtime"}}},{"name":"PYTHONPATH","value":"/scripts"},{"name":"PERSIST_FAILURE_LOGS","value":"1"},{"name":"MAP_DAGSTER_RUN_POD_SELECTOR","value":"app=map-dagster-run"},{"name":"MAP_DAGSTER_RUN_POD_FIELD_SELECTOR","value":"status.phase!=Succeeded,status.phase!=Failed"},{"name":"MAP_DAGSTER_RUN_POD_MAX_PENDING_SECONDS","value":"900"},{"name":"MAP_DAGSTER_RUN_POD_KUBECTL_REQUEST_TIMEOUT","value":"30s"},{"name":"MAP_DAGSTER_RUN_POD_KUBECTL_ATTEMPTS","value":"3"},{"name":"MAP_DAGSTER_RUN_POD_KUBECTL_RETRY_DELAY_SECONDS","value":"2"},{"name":"MAP_DAGSTER_RUN_POD_SCHEDULE_MAX_AGE_SECONDS","value":"240"},{"name":"MAP_DAGSTER_RUN_POD_JOB_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.labels['batch.kubernetes.io/job-name']"}}},{"name":"MAP_DAGSTER_RUN_POD_TOKEN_MAX_AGE_SECONDS","value":"300"},{"name":"POD_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}},{"name":"POD_NAMESPACE","valueFrom":{"fieldRef":{"fieldPath":"metadata.namespace"}}},{"name":"RESOURCE_TYPE","value":"pod"},{"name":"RESOURCE_NAME","valueFrom":{"fieldRef":{"fieldPath":"metadata.name"}}},{"name":"ALERT_RESOURCE_TYPE","value":"cronjob"},{"name":"ALERT_RESOURCE_NAME","value":"map-dagster-run-pod-health"},{"name":"FAILURE_ALERT_STATE_BACKEND","value":"kubernetes-annotation"},{"name":"LOG_S3_BUCKET","value":"ihv-cenic"},{"name":"LOG_S3_PREFIX","value":"_logs"},{"name":"LOG_S3_ENDPOINT_URL","valueFrom":{"secretKeyRef":{"key":"S3_ENDPOINT_URL","name":"s3-credentials"}}}],"envFrom":[{"secretRef":{"name":"s3-credentials"}},{"secretRef":{"name":"jhub-hub-restart-email","optional":true}},{"secretRef":{"name":"ihv-failure-slack","optional":true}}],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:aa41c3385a421679eff095dac9c486ce8a722af73fb973069b55b500cf3787b8","imagePullPolicy":"IfNotPresent","name":"run-pod-health","resources":{"limits":{"cpu":"500m","memory":"768Mi"},"requests":{"cpu":"500m","memory":"768Mi"}},"volumeMounts":[{"mountPath":"/scripts","name":"failure-logging-scripts","readOnly":true}],"workingDir":"/"}],"imagePullSecrets":[{"name":"gitlab-registry-push"}],"initContainers":[{"args":["cp -R /opt/ihv-runtime/. /runtime/"],"command":["/bin/sh","-ec"],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-failure-runtime@sha256:94a67d782a00c8b562c4bf441e0dc25bcbd149f12fdc07b0ced312414bd9af7e","imagePullPolicy":"IfNotPresent","name":"install-runtime-scripts","resources":{"limits":{"cpu":"50m","memory":"64Mi"},"requests":{"cpu":"50m","memory":"64Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"runAsGroup":0,"runAsNonRoot":false,"runAsUser":0},"volumeMounts":[{"mountPath":"/runtime","name":"failure-logging-scripts"}]}],"restartPolicy":"Never","serviceAccountName":"map-dagster","volumes":[{"emptyDir":{},"name":"failure-logging-scripts"}]}}}},"schedule":"*/10 * * * *","startingDeadlineSeconds":600,"successfulJobsHistoryLimit":1}}
+   creationTimestamp: "2026-06-24T18:38:56Z"
+-  generation: 61
++  generation: 62
+   labels:
+     app: map-dagster-run-pod-health
+   name: map-dagster-run-pod-health
+@@ -65,6 +65,34 @@
+                     - nautilus-ext-gpu01.fullerton.edu
+                     - hcc-chase-shor-c4709.unl.edu
+                     - service-01.nrp.mghpcc.org
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-06.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-it-gpu05.fullerton.edu
++                    - nautilus-it-gpu06.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - suncave-14
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+           automountServiceAccountToken: true
+           containers:
+           - command:

@@ -1,0 +1,53 @@
+diff -u -N /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-2285367513/batch.v1.CronJob.ihv-cenic.map-direct-odm-big-sets-20261027-r2 /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-1736989096/batch.v1.CronJob.ihv-cenic.map-direct-odm-big-sets-20261027-r2
+--- /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/LIVE-2285367513/batch.v1.CronJob.ihv-cenic.map-direct-odm-big-sets-20261027-r2	2026-12-22 10:17:54
++++ /var/folders/97/mvc_sv954tb68_f79f8w5k0c0000gs/T/MERGED-1736989096/batch.v1.CronJob.ihv-cenic.map-direct-odm-big-sets-20261027-r2	2026-12-22 10:17:54
+@@ -5,7 +5,7 @@
+     kubectl.kubernetes.io/last-applied-configuration: |
+       {"apiVersion":"batch/v1","kind":"CronJob","metadata":{"annotations":{},"labels":{"ihv-task":"big-sets-20261027"},"name":"map-direct-odm-big-sets-20261027-r2","namespace":"ihv-cenic"},"spec":{"concurrencyPolicy":"Forbid","failedJobsHistoryLimit":3,"jobTemplate":{"metadata":{},"spec":{"activeDeadlineSeconds":120,"backoffLimit":0,"template":{"metadata":{"labels":{"ihv-task":"big-sets-20261027"}},"spec":{"affinity":{"nodeAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"kubernetes.io/hostname","operator":"NotIn","values":["k8s-haosu-06.sdsc.optiputer.net"]}]}]}}},"automountServiceAccountToken":false,"containers":[{"command":["python","-B","/task/tick.py"],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-map-dagster@sha256:6afae641ef3b2dbdce30465a1d2aa142c444ff820fec3c2a1ed887b8bbe24f64","imagePullPolicy":"IfNotPresent","name":"tick","resources":{"limits":{"cpu":"1","ephemeral-storage":"1Gi","memory":"512Mi"},"requests":{"cpu":"1","ephemeral-storage":"1Gi","memory":"512Mi"}},"terminationMessagePath":"/dev/termination-log","terminationMessagePolicy":"File","volumeMounts":[{"mountPath":"/task","name":"task","readOnly":true},{"mountPath":"/var/lib/map-ingestion","name":"dagster-data","readOnly":true,"subPath":"map-ingestion-west"}]}],"dnsPolicy":"ClusterFirst","initContainers":[{"command":["cp","/opt/ihv/direct-odm/tick.py","/task/"],"image":"gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-operations@sha256:5cb177484e4b1c2d1ba28131a43461c4d25f434243b75a6691631350278a5efd","imagePullPolicy":"IfNotPresent","name":"install-odm-tick","resources":{"limits":{"cpu":"50m","memory":"64Mi"},"requests":{"cpu":"50m","memory":"64Mi"}},"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true,"runAsGroup":65532,"runAsNonRoot":true,"runAsUser":65532,"seccompProfile":{"type":"RuntimeDefault"}},"volumeMounts":[{"mountPath":"/task","name":"task"}]}],"nodeSelector":{"kubernetes.io/os":"linux","topology.kubernetes.io/region":"us-west"},"restartPolicy":"Never","schedulerName":"default-scheduler","securityContext":{},"serviceAccount":"map-dagster","serviceAccountName":"map-dagster","terminationGracePeriodSeconds":30,"volumes":[{"emptyDir":{"sizeLimit":"1Mi"},"name":"task"},{"name":"dagster-data","persistentVolumeClaim":{"claimName":"map-dagster-data-west-v1"}}]}}}},"schedule":"2,12,22,32,42,52 * * * *","startingDeadlineSeconds":120,"successfulJobsHistoryLimit":3,"suspend":true,"timeZone":"Etc/UTC"}}
+   creationTimestamp: "2026-10-27T09:01:58Z"
+-  generation: 8
++  generation: 9
+   labels:
+     ihv-task: big-sets-20261027
+   name: map-direct-odm-big-sets-20261027-r2
+@@ -35,6 +35,40 @@
+                     values:
+                     - k8s-haosu-06.sdsc.optiputer.net
+                     - service-01.nrp.mghpcc.org
++                    - bw6600-01.ts.fresnostate.edu
++                    - cph-blade12.humboldt.edu
++                    - cph-blade16.humboldt.edu
++                    - dtn-sp.testbeds.rnp.br
++                    - gpu-01.csusb.edu
++                    - hcc-chase-shor-c4705.unl.edu
++                    - hcc-chase-shor-c4709.unl.edu
++                    - hcc-nrp-sec-c1109.unl.edu
++                    - k8s-chase-ci-02.calit2.optiputer.net
++                    - k8s-chase-ci-05.calit2.optiputer.net
++                    - k8s-chase-ci-07.calit2.optiputer.net
++                    - k8s-haosu-03.sdsc.optiputer.net
++                    - k8s-haosu-09.sdsc.optiputer.net
++                    - k8s-haosu-12.sdsc.optiputer.net
++                    - k8s-haosu-15.sdsc.optiputer.net
++                    - k8s-haosu-17.sdsc.optiputer.net
++                    - k8s-haosu-18.sdsc.optiputer.net
++                    - k8s-haosu-21.sdsc.optiputer.net
++                    - k8s-haosu-22.sdsc.optiputer.net
++                    - nautilus-ext-gpu01.fullerton.edu
++                    - nautilus-it-gpu05.fullerton.edu
++                    - nautilus-it-gpu06.fullerton.edu
++                    - nautilus02.hsrn.nyu.edu
++                    - nrp-01.laccd.edu
++                    - patternlab.calit2.optiputer.net
++                    - prp-gpu-2.t2.ucsd.edu
++                    - ry-gpu-06.sdsc.optiputer.net
++                    - ry-gpu-08.sdsc.optiputer.net
++                    - ry-gpu-15.sdsc.optiputer.net
++                    - ry-gpu-16.sdsc.optiputer.net
++                    - suncave-14
++                    - tusk-ps.sox.net
++                    - ucm-fiona01.ucmerced.edu
++                    - ucsd-nrp.cern.ch
+           automountServiceAccountToken: false
+           containers:
+           - command:

@@ -1,0 +1,2 @@
+ihv-cenic registry equal: True nodes: 45 profiles: 36
+nrp-thingsboard registry equal: True nodes: 45 profiles: 36
