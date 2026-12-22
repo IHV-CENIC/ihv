@@ -471,6 +471,28 @@ control, but it sits 1.2° off the control and its spacing is 1.4% shorter. The 
 RTK. The published prefix holds the COG (21,973,070,162 bytes) and the old ODM outputs, 4,002
 objects and 110 GB in all.
 
+## Cd and Ca-Cc publish
+
+On December 22 we approved both replacements, each with an archive of the whole published
+prefix. The first two Jobs stopped at step 0 at 07:12 PT, before any copy, because only trials
+with a heading offset write `images.tags.json` ([Cd](publish-cd1213-attempt1.log),
+[Ca-Cc](publish-cacc0807-attempt1.log)). [publish_fix.py](publish_fix.py) now copies that file
+only when it exists, lists every missing output in one pass, and gives the Job 4 h for the
+larger archives.
+
+| Set                     | Archive                              | COG                                      | Job end  | Coverage before  | Coverage after |
+| ----------------------- | ------------------------------------ | ---------------------------------------- | -------- | ---------------- | -------------- |
+| Cd 2025-12-13 repair    | 4,971 objects, 91,592,888,548 bytes  | 12,572,989,444 bytes, 31,509 × 42,664 px | 07:44 PT | none             | Cd 99.99%      |
+| Ca-Cc 2026-08-07 `_001` | 4,002 objects, 110,075,832,793 bytes | 16,713,588,228 bytes, 37,044 × 47,290 px | 07:54 PT | C High PG 93.87% | 99.89%         |
+
+Logs: [publish-cd1213.log](publish-cd1213.log) and
+[publish-cacc0807.log](publish-cacc0807.log). The catalog writes at 07:57 PT changed the same
+keys as the H2 writes, and both read-backs matched ([Cd](catalog-swap-cd1213-write.jsonl),
+[Ca-Cc](catalog-swap-cacc0807-write.jsonl)). After the TiTiler restart at 07:58 PT, the COG
+info and a zoom 19 tile of each map answered 200 through the site
+([checks](publish-cd-cacc-verify.txt), [Cd item](stac-item-cd1213-after.json),
+[Ca-Cc item](stac-item-cacc0807-after.json)). Both maps show on the map.
+
 ## Review page
 
 [review_page.py](review_page.py) writes `../aug7-ortho-review-1221/catalog-fix.html` with the

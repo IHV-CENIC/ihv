@@ -682,23 +682,35 @@ done.
         between a written exception and a new capture.
         [Layer image record](../tmp/tasks/map/odm-heading-layer-1221/README.md#dense-trials)
 
-- [/] Regenerate the published nadir ODM sets whose camera poses disagree with the DJI tags. We
-  do not make orthophotos from oblique captures, so the 14 oblique sets of the December 21
-  survey stay as published. Five nadir sets remain: H2 2025-08-29 `_006` and `_005`, Ca-Cc
-  2026-08-07 `_001`, and the joint Big 2026-07-27 and Cd 2025-12-13 repair products. The recipe
-  (`ihv-odm`, triangulation from gimbal-tag start poses, 2° heading prior) holds the cameras to
-  the tags, so a set whose tags drift also needs a heading offset at the dataset stage. H2
-  `_006` with −27.15° gives rows at −0.8° against −0.9° on the control. H2 `_005` flew the same
-  plot with RTK, and its positions hold the block: two offset passes leave its rows 3° to 5°
-  off. The pose gate now tests each set against a heading line over capture time. On December
-  21 we published the H2 `_006` −27.15° map and the `_005` −11.03° map, each after an archive
-  copy. Both H2 maps stay hidden in the map UI (under 50 m). The Ca-Cc `_001` and Cd repair
-  reruns pass the gate and have whole rows where the published maps tear. Next: publish each
-  approved rerun with its Job in the trial folder, and finish the Big joint trial. Wait: our
-  replace approval and archive scope for Ca-Cc and Cd, our review of the Big joint map, and our
-  choice of the production offset mechanism.
+- [/] Regenerate the published ODM sets whose camera poses disagree with the DJI tags. The
+  recipe (`ihv-odm`, triangulation from gimbal-tag start poses, 2° heading prior) holds the
+  cameras to the tags, so a set whose tags drift also needs a heading offset at the dataset
+  stage. The pose gate tests each set against a heading line over capture time. Each
+  replacement keeps an archive copy of the published prefix. We published the H2 2025-08-29
+  `_006` and `_005` maps on December 21 (both stay hidden in the map UI, under 50 m), and the
+  Ca-Cc 2026-08-07 `_001` and Cd 2025-12-13 repair reruns on December 22. On December 22 we
+  also chose to rerun the 14 oblique maps of the survey and put them on hold until then. Three
+  small oblique trials qualify the recipe on oblique captures first. Next: finish the Big joint
+  trial and the three oblique trials, then run the other 11 oblique sets. Wait: the running
+  trials, our review of the Big joint map, and our choice of the production offset mechanism.
   [Catalog survey](../tmp/tasks/map/catalog-heading-survey-1221/README.md),
-  [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md)
+  [trials](../tmp/tasks/map/catalog-pose-trial-1221/README.md),
+  [holds](../tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
+
+- [/] Check every public derived raster for bent rows and enclosed holes, and rerun the maps
+  that fail with the pose recipe. `sweep.py` measures the row direction per block in 30 m tiles
+  at 10 cm and counts holes that valid pixels enclose. Next: rank the results against the clean
+  controls and the two replaced maps, then review the flagged maps. Wait: the sweep Pod.
+  [Sweep](../tmp/tasks/map/catalog-quality-1222/README.md#row-and-hole-sweep)
+
+- [/] Review the 69 unsorted sets that need a block decision, and the sorted tree for sets to
+  split or combine for whole-block coverage. The survey journal reads 24 qualified
+  multispectral sets straight from `IHV_UPLOAD/_unsorted/`, and 21 of them feed public survey
+  products, so check how discovery treats a moved source before we move them. The 36
+  multispectral split candidates of the sorted tree are UGCS route flights that the route
+  folders hold by design. Next: prepare review batches with a proposed decision for each set.
+  Wait: our decisions.
+  [Inputs](../tmp/tasks/map/catalog-quality-1222/README.md#sorting-review-inputs)
 
 - [SKIP] Qualify conditional replacement on the West S3 gateway after the storage owner deploys
   the Ceph fix. Verify that a matching ETag permits replacement and that two writers with the

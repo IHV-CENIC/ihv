@@ -69,6 +69,20 @@
   time-line gate and has the true 1.95 m row spacing. The catalog record and the STAC item now
   carry the COG outline and 4.40% H2 coverage (was 3.44%). The map stays hidden in the map UI.
   [Publish record](tmp/tasks/map/catalog-pose-trial-1221/README.md#h2-2025-08-29-_005-publish)
+- We published the regenerated Ca-Cc 2026-08-07 `_001` and Cd 2025-12-13 contribution repair
+  orthophotos over the old maps, after an archive copy of each whole published prefix (110.1 GB
+  and 91.6 GB). Both reruns pass the pose gate and have whole rows where the old maps tore.
+  Ca-Cc coverage of its route area rose from 93.87% to 99.89%, and the Cd record gained its
+  first coverage label, 99.99%.
+  [Publish record](tmp/tasks/map/catalog-pose-trial-1221/README.md#cd-and-ca-cc-publish)
+- We put the 14 oblique maps of the catalog pose survey on quality hold, because their
+  reconstructions turn many cameras far from the gimbal tags and their rows warp. As with the
+  three earlier holds, each STAC item has no raster asset, and the COGs stay in S3. We rerun
+  these sets with the pose recipe.
+  [Holds](tmp/tasks/map/catalog-quality-1222/README.md#holds-on-the-oblique-maps)
+- We sorted the six ready I360 row videos of October 16 and 17 into B North, P, F, Ca, Cc, and
+  Cb: 14 objects, 188 GB. The bucket keeps each original as an earlier version.
+  [Moves](tmp/tasks/map/catalog-quality-1222/README.md#i360-moves)
 - The CVAT WAL-G base backup runs weekly, on Sunday at 09:17 UTC, by our retention policy of
   December 22: a weekly base backup, at least 30 days of backups and WAL, and a monthly restore
   check before older backups go.
