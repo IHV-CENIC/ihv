@@ -103,6 +103,21 @@ done.
 - [ ] Later: read the NRP admin announcements from email and the NRP Slack, and link each one
       to the watch findings. [Plan](tmp/tasks/k8s/version-audit-1222/README.md#plan)
 
+- [ ] Make each alert one email thread and one Slack thread. A recovery mail now has another
+      subject than its failure, such as `... failed exit 1` and `... recovered` from
+      `k8s/alerting/notification.py`, so Gmail splits them. Some different alerts share one
+      subject, so they stack in one thread.
+  - [ ] Reuse the subject of the first notification of an alert on each repeat and on its
+        recovery. Send `In-Reply-To` and `References` with the first `Message-ID`, because
+        Gmail threads on the subject and these headers. The alert audit database can keep the
+        first subject and `Message-ID` of each open alert.
+  - [ ] Choose the subject by severity. A critical alert gets a unique subject for each new
+        alert, such as its start time, so separate alerts do not stack. A warning or lower uses
+        one shared subject for its alert name and target, so its alerts stack in one thread.
+  - [ ] Mirror the threads in Slack. Our Slack sender uses an incoming webhook
+        (`k8s/alerting/webhook.py`), which cannot reply in a thread. A thread needs a Slack app
+        token with `chat:write` and the `ts` of the first post.
+
 - [x] Require `us-west` for the direct-ODM stages that read or write the West scratch claim in
       bulk: the source download, the workspace upload, the metadata stage, and the CephFS
       processor. The local stages and the full-resolution COG stage keep the preference. We
