@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- We ran a TimescaleDB restore drill. A one-off Job restored the newest WAL-G backup of
+  `thingsboard-timescaledb` in the Spilo image on the retention scratch claim, in under 3
+  minutes, and held the server for queries. Every row count before 11:00 UTC matched the live
+  standbys: `device_telemetry` 15,185,934 rows, `bridge_points` 51,967,064 `ihv` rows and
+  798,374 `ihv-lsn50` rows, equal on each of 807 bucket days, and the four state tables. A long
+  scan on a standby fails with a recovery conflict, so we counted `bridge_points` in short
+  per-day index scans. [Drill](tmp/tasks/dev/timescaledb-restore-drill-1222/README.md)
 - The code index reads our shell scripts when `languages` names `shell`, as it now does. A
   script is a module with its path as ID, and each function is `path:name`. A path in `source`,
   a ShellCheck `source=` directive, a Python string, or a text file reaches the script that it

@@ -1,0 +1,12 @@
+11:23:52
+2026-12-22 11:22:56.49912+00
+Output format is unaligned.
+Field separator is "|".
+t|count|min|max
+device_telemetry|15185934|2026-01-22 00:32:33.543642+00|2026-09-07 22:28:55.79434+00
+(1 row)
+psql:<stdin>:16: ERROR:  canceling statement due to conflict with recovery
+DETAIL:  User query might have needed to see row versions that must be removed.
+command terminated with exit code 3
+kubectl -n nrp-thingsboard exec -i thingsboard-timescaledb-east-0 -c postgres  0.17s user 0.12s system 0% cpu 13:16.10 total
+11:37:10

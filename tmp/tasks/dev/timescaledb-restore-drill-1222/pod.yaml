@@ -1,0 +1,402 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    cni.projectcalico.org/containerID: 3441503a6bf52188521b6d75a0c25ea7c1a13b837779e6fb71404db90e332a25
+    cni.projectcalico.org/podIP: ""
+    cni.projectcalico.org/podIPs: ""
+    nrp.ai/username: http://cilogon.org/serverE/users/415358
+  creationTimestamp: "2026-12-22T11:18:44Z"
+  generateName: thingsboard-timescaledb-restore-drill-1222-
+  generation: 1
+  labels:
+    app.kubernetes.io/component: restore-drill
+    app.kubernetes.io/name: thingsboard-timescaledb-restore-drill
+    app.kubernetes.io/part-of: ihv-data-protection
+    batch.kubernetes.io/controller-uid: 519b3bc0-18f3-43ce-910f-cf4ed22e73d7
+    batch.kubernetes.io/job-name: thingsboard-timescaledb-restore-drill-1222
+    controller-uid: 519b3bc0-18f3-43ce-910f-cf4ed22e73d7
+    job-name: thingsboard-timescaledb-restore-drill-1222
+    topology.kubernetes.io/region: us-west
+    topology.kubernetes.io/zone: fullerton
+  name: thingsboard-timescaledb-restore-drill-1222-gs88x
+  namespace: nrp-thingsboard
+  ownerReferences:
+    - apiVersion: batch/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: Job
+      name: thingsboard-timescaledb-restore-drill-1222
+      uid: 519b3bc0-18f3-43ce-910f-cf4ed22e73d7
+  resourceVersion: "16074064967"
+  uid: eac6cb41-e2d4-4a77-afd6-24ee9b2621d2
+spec:
+  activeDeadlineSeconds: 14340
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: topology.kubernetes.io/region
+                operator: In
+                values:
+                  - us-west
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - k8s-chase-ci-05.calit2.optiputer.net
+                  - hcc-chase-shor-c4705.unl.edu
+                  - nautilus02.hsrn.nyu.edu
+                  - ry-gpu-15.sdsc.optiputer.net
+                  - ry-gpu-16.sdsc.optiputer.net
+                  - nautilus-ext-gpu01.fullerton.edu
+                  - hcc-chase-shor-c4709.unl.edu
+                  - ucm-fiona01.ucmerced.edu
+                  - service-01.nrp.mghpcc.org
+                  - nautilus-it-gpu06.fullerton.edu
+                  - nautilus-it-gpu05.fullerton.edu
+  automountServiceAccountToken: false
+  containers:
+    - command:
+        - /bin/sh
+        - -c
+        - |
+          set -eu
+          backup=base_000000530000003B00000097
+          bin=/usr/lib/postgresql/16/bin
+          walg=/work/tools/wal-g
+          scratch=/scratch
+          data="$scratch/pgdata"
+          socket="$scratch/socket"
+          log="$scratch/postgres.log"
+          conf="$scratch/restore.conf"
+          note() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
+          server=
+          finish() {
+            if [ -n "$server" ] && kill -0 "$server" 2>/dev/null; then
+              "$bin/pg_ctl" -D "$data" -m fast -w stop >/dev/null 2>&1 || kill "$server" 2>/dev/null || true
+            fi
+            note "server log tail"
+            tail -n 40 "$log" 2>/dev/null || true
+            rm -rf "$data" "$socket" "$log" "$conf" "$scratch/pg_hba.conf" "$scratch/pg_ident.conf"
+            note "drill files removed"
+          }
+          trap finish EXIT
+          rm -rf "$data" "$socket" "$log" "$conf" "$scratch/pg_hba.conf" "$scratch/pg_ident.conf"
+          note "fetch $backup"
+          "$walg" backup-fetch "$data" "$backup"
+          chmod 0700 "$data"
+          mkdir -p "$socket"
+          chmod 0700 "$socket"
+          rm -f "$data/standby.signal" "$data/postmaster.pid"
+          if [ -f "$data/postgresql.auto.conf" ]; then
+            mv "$data/postgresql.auto.conf" "$data/postgresql.auto.conf.from-backup"
+          fi
+          : >"$data/recovery.signal"
+          printf 'local all all trust\n' >"$scratch/pg_hba.conf"
+          : >"$scratch/pg_ident.conf"
+          cat >"$conf" <<EOF
+          listen_addresses = ''
+          unix_socket_directories = '$socket'
+          hba_file = '$scratch/pg_hba.conf'
+          ident_file = '$scratch/pg_ident.conf'
+          shared_preload_libraries = 'timescaledb'
+          timescaledb.telemetry_level = off
+          archive_mode = off
+          hot_standby = off
+          restore_command = '$walg wal-fetch "%f" "%p"'
+          recovery_target_timeline = 'latest'
+          shared_buffers = 256MB
+          max_wal_size = 1GB
+          max_connections = 20
+          max_parallel_workers_per_gather = 0
+          logging_collector = off
+          EOF
+          note "replay from $backup"
+          "$bin/postgres" -D "$data" -c "config_file=$conf" >"$log" 2>&1 &
+          server=$!
+          until "$bin/pg_isready" -q -h "$socket" -U postgres -d postgres; do
+            if ! kill -0 "$server" 2>/dev/null; then
+              note "the server stopped during the replay"
+              exit 1
+            fi
+            sleep 10
+          done
+          note "the server left recovery"
+          sed -n 's/.*redo done at \([0-9A-F]*\/[0-9A-F]*\).*/redo_done=\1/p' "$log" | tail -n 1
+          sed -n 's/.*last completed transaction was at log time \(.*\)$/last_transaction=\1/p' "$log" | tail -n 1
+          printf 'segments=%s\n' "$(grep -c 'restored log file' "$log" || true)"
+          end=$(( $(date +%s) + ${DRILL_HOLD_SECONDS:?} ))
+          note "holding the server for queries until $(date -u -d "@$end" +%H:%M:%S)"
+          while kill -0 "$server" 2>/dev/null && [ "$(date +%s)" -lt "$end" ]; do
+            sleep 15
+          done
+          note "hold ended"
+      env:
+        - name: DRILL_HOLD_SECONDS
+          value: "10800"
+        - name: GOMAXPROCS
+          value: "1"
+        - name: WALG_TAR_DISABLE_FSYNC
+          value: "true"
+        - name: WALG_S3_RANGE_BATCH_ENABLED
+          value: "true"
+        - name: WALG_COMPRESSION_METHOD
+          value: lz4
+        - name: WALG_S3_PREFIX
+          value: s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-timescaledb
+        - name: AWS_ENDPOINT
+          value: https://s3-east.nrp-nautilus.io
+        - name: AWS_REGION
+          value: us-east-1
+        - name: AWS_S3_FORCE_PATH_STYLE
+          value: "true"
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              key: AWS_ACCESS_KEY_ID
+              name: thingsboard-wal-archive-s3
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              key: AWS_SECRET_ACCESS_KEY
+              name: thingsboard-wal-archive-s3
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:b3a1052a44d09e2257a9db38ea3581d1f3431f5bfa449bc5f888ac90794cd620
+      imagePullPolicy: IfNotPresent
+      name: drill
+      resources:
+        limits:
+          cpu: 1200m
+          ephemeral-storage: 1Gi
+          memory: 1500Mi
+        requests:
+          cpu: 1200m
+          ephemeral-storage: 1Gi
+          memory: 1500Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+        runAsGroup: 103
+        runAsUser: 101
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+        - mountPath: /work
+          name: work
+        - mountPath: /scratch
+          name: scratch
+        - mountPath: /tmp
+          name: tmp
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  imagePullSecrets:
+    - name: gitlab-registry-pull
+  initContainers:
+    - command:
+        - python3
+        - -c
+        - |
+          import os, shutil
+          source = shutil.which("wal-g")
+          assert source, "wal-g is not on PATH"
+          os.makedirs("/work/tools", exist_ok=True)
+          shutil.copyfile(source, "/work/tools/wal-g")
+          os.chmod("/work/tools/wal-g", 0o755)
+          print("copied", source)
+      env:
+        - name: NVIDIA_VISIBLE_DEVICES
+          value: void
+      image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
+      imagePullPolicy: IfNotPresent
+      name: tools
+      resources:
+        limits:
+          cpu: 120m
+          ephemeral-storage: 512Mi
+          memory: 300Mi
+        requests:
+          cpu: 120m
+          ephemeral-storage: 512Mi
+          memory: 300Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+      terminationMessagePath: /dev/termination-log
+      terminationMessagePolicy: File
+      volumeMounts:
+        - mountPath: /work
+          name: work
+        - mountPath: /tmp
+          name: tmp
+  nodeName: nautilus-it-cpu03.fullerton.edu
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Never
+  schedulerName: default-scheduler
+  securityContext:
+    fsGroup: 103
+    fsGroupChangePolicy: OnRootMismatch
+    runAsGroup: 26
+    runAsNonRoot: true
+    runAsUser: 26
+    seccompProfile:
+      type: RuntimeDefault
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+    - effect: NoExecute
+      key: node.kubernetes.io/not-ready
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: NoExecute
+      key: node.kubernetes.io/unreachable
+      operator: Exists
+      tolerationSeconds: 300
+    - effect: PreferNoSchedule
+      key: nvidia.com/gpu
+      operator: Exists
+  volumes:
+    - emptyDir:
+        sizeLimit: 512Mi
+      name: work
+    - emptyDir:
+        sizeLimit: 256Mi
+      name: tmp
+    - name: scratch
+      persistentVolumeClaim:
+        claimName: thingsboard-timescaledb-walg-retention-scratch
+status:
+  conditions:
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T12:56:13Z"
+      observedGeneration: 1
+      status: "False"
+      type: PodReadyToStartContainers
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T11:19:02Z"
+      observedGeneration: 1
+      reason: PodCompleted
+      status: "True"
+      type: Initialized
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T12:56:12Z"
+      observedGeneration: 1
+      reason: PodCompleted
+      status: "False"
+      type: Ready
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T12:56:12Z"
+      observedGeneration: 1
+      reason: PodCompleted
+      status: "False"
+      type: ContainersReady
+    - lastProbeTime: null
+      lastTransitionTime: "2026-12-22T11:18:44Z"
+      observedGeneration: 1
+      status: "True"
+      type: PodScheduled
+  containerStatuses:
+    - allocatedResources:
+        cpu: 1200m
+        ephemeral-storage: 1Gi
+        memory: 1500Mi
+      containerID: containerd://e0461e73aaf5cb26c39847380a4e902a4bd3072cacece0e69271bc8935dd985a
+      image: sha256:955544d42afb38d37e0f07332187bae21002916ff17da89d295c24ed6c18fab4
+      imageID: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:b3a1052a44d09e2257a9db38ea3581d1f3431f5bfa449bc5f888ac90794cd620
+      lastState: {}
+      name: drill
+      ready: false
+      resources:
+        limits:
+          cpu: 1200m
+          ephemeral-storage: 1Gi
+          memory: 1500Mi
+        requests:
+          cpu: 1200m
+          ephemeral-storage: 1Gi
+          memory: 1500Mi
+      restartCount: 0
+      started: false
+      state:
+        terminated:
+          containerID: containerd://e0461e73aaf5cb26c39847380a4e902a4bd3072cacece0e69271bc8935dd985a
+          exitCode: 0
+          finishedAt: "2026-12-22T12:56:11Z"
+          reason: Completed
+          startedAt: "2026-12-22T11:19:05Z"
+      user:
+        linux:
+          gid: 103
+          supplementalGroups:
+            - 0
+            - 102
+            - 103
+          uid: 101
+      volumeMounts:
+        - mountPath: /work
+          name: work
+        - mountPath: /scratch
+          name: scratch
+        - mountPath: /tmp
+          name: tmp
+  hostIP: 209.129.60.113
+  hostIPs:
+    - ip: 209.129.60.113
+  initContainerStatuses:
+    - allocatedResources:
+        cpu: 120m
+        ephemeral-storage: 512Mi
+        memory: 300Mi
+      containerID: containerd://f4c9c3cac8e1cbc51d38e56d328a4bf18378c82cec83c8d0b18aaea984603115
+      image: sha256:c6fd96220952c73e082b8e3e032b2d8750f15aba264137199fe6c2901c5f1fcb
+      imageID: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
+      lastState: {}
+      name: tools
+      ready: true
+      resources:
+        limits:
+          cpu: 120m
+          ephemeral-storage: 512Mi
+          memory: 300Mi
+        requests:
+          cpu: 120m
+          ephemeral-storage: 512Mi
+          memory: 300Mi
+      restartCount: 0
+      started: false
+      state:
+        terminated:
+          containerID: containerd://f4c9c3cac8e1cbc51d38e56d328a4bf18378c82cec83c8d0b18aaea984603115
+          exitCode: 0
+          finishedAt: "2026-12-22T11:19:02Z"
+          reason: Completed
+          startedAt: "2026-12-22T11:19:00Z"
+      user:
+        linux:
+          gid: 26
+          supplementalGroups:
+            - 26
+            - 101
+            - 103
+          uid: 26
+      volumeMounts:
+        - mountPath: /work
+          name: work
+        - mountPath: /tmp
+          name: tmp
+  observedGeneration: 1
+  phase: Succeeded
+  podIP: 10.244.240.61
+  podIPs:
+    - ip: 10.244.240.61
+  qosClass: Guaranteed
+  startTime: "2026-12-22T11:18:44Z"

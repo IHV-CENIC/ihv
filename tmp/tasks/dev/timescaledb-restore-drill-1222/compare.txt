@@ -1,0 +1,59 @@
+device_telemetry restored [['15185934', '2026-01-22 00:32:33.543642+00', '2026-09-07 22:28:55.79434+00']]
+device_telemetry live [['15185934', '2026-01-22 00:32:33.543642+00', '2026-09-07 22:28:55.79434+00']]
+bridge_points ('Iron Horse Vineyards', 'ihv') before cutoff restored 51967064 live 0 difference -51967064 | all rows restored 51967501 live 0
+bridge_points ('Iron Horse Vineyards', 'ihv-lsn50') before cutoff restored 798374 live 0 difference -798374 | all rows restored 798374 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 11:00:00+00') restored 3784 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 12:00:00+00') restored 3751 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 13:00:00+00') restored 3828 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 14:00:00+00') restored 3820 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 15:00:00+00') restored 3862 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 16:00:00+00') restored 3963 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 17:00:00+00') restored 3963 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 18:00:00+00') restored 3925 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 19:00:00+00') restored 4027 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 20:00:00+00') restored 3886 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 21:00:00+00') restored 3985 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 22:00:00+00') restored 3866 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-20 23:00:00+00') restored 3971 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 00:00:00+00') restored 3820 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 01:00:00+00') restored 3912 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 02:00:00+00') restored 3821 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 03:00:00+00') restored 3886 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 04:00:00+00') restored 3820 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 05:00:00+00') restored 3906 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 06:00:00+00') restored 3923 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 07:00:00+00') restored 3889 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 08:00:00+00') restored 3894 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 09:00:00+00') restored 3782 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 10:00:00+00') restored 3803 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 11:00:00+00') restored 3866 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 12:00:00+00') restored 3803 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 13:00:00+00') restored 3825 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 14:00:00+00') restored 3791 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 15:00:00+00') restored 3887 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 16:00:00+00') restored 3942 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 17:00:00+00') restored 3971 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 18:00:00+00') restored 3828 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 19:00:00+00') restored 3967 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 20:00:00+00') restored 3861 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 21:00:00+00') restored 3900 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 22:00:00+00') restored 3893 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-21 23:00:00+00') restored 3863 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 00:00:00+00') restored 3843 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 01:00:00+00') restored 3932 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 02:00:00+00') restored 3907 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 03:00:00+00') restored 3936 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 04:00:00+00') restored 3827 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 05:00:00+00') restored 3892 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 06:00:00+00') restored 3903 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 07:00:00+00') restored 3896 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 08:00:00+00') restored 3841 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 09:00:00+00') restored 3915 live 0
+  hour differs ('Iron Horse Vineyards', 'ihv', '2026-12-22 10:00:00+00') restored 3948 live 0
+bridge_targets restored [['Iron Horse Vineyards', 'ihv', '2026-12-22 11:07:23.237006+00'], ['Iron Horse Vineyards', 'ihv-lsn50', '2026-12-22 11:07:33.784154+00']] live []
+bridge_state restored [['Iron Horse Vineyards/ihv', 'forward', '2026-09-07 22:29:36.106165+00'], ['Iron Horse Vineyards/ihv-lsn50', 'forward', '2026-09-07 22:30:01.085543+00']] live []
+bridge_repairs restored [['19', '2026-08-07 16:10:43.033737+00']] live []
+bridge_target_repairs restored [['0']] live []
+days 807 errors restored 0 live 0
+day sums ihv restored 51967064 live 51967064 difference 0
+day sums ihv-lsn50 restored 798374 live 798374 difference 0

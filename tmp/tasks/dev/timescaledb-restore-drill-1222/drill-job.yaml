@@ -1,0 +1,224 @@
+# One-off TimescaleDB restore drill, December 22. It reuses the restore step of the CronJob
+# thingsboard-timescaledb-walg-retention, but it keeps the restored server running so that we
+# can count rows in it. The script removes its files from the scratch claim when the server
+# stops or the hold ends. It uses the file names of restore_check.sh, so that script also
+# removes any leftovers at its next start.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: thingsboard-timescaledb-restore-drill-1222
+  namespace: nrp-thingsboard
+  labels:
+    app.kubernetes.io/name: thingsboard-timescaledb-restore-drill
+    app.kubernetes.io/component: restore-drill
+    app.kubernetes.io/part-of: ihv-data-protection
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 14400
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: thingsboard-timescaledb-restore-drill
+        app.kubernetes.io/component: restore-drill
+        app.kubernetes.io/part-of: ihv-data-protection
+    spec:
+      activeDeadlineSeconds: 14340
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: gitlab-registry-pull
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/region
+                    operator: In
+                    values:
+                      - us-west
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - k8s-chase-ci-05.calit2.optiputer.net
+                      - hcc-chase-shor-c4705.unl.edu
+                      - nautilus02.hsrn.nyu.edu
+                      - ry-gpu-15.sdsc.optiputer.net
+                      - ry-gpu-16.sdsc.optiputer.net
+                      - nautilus-ext-gpu01.fullerton.edu
+                      - hcc-chase-shor-c4709.unl.edu
+                      - ucm-fiona01.ucmerced.edu
+                      - service-01.nrp.mghpcc.org
+                      - nautilus-it-gpu06.fullerton.edu
+                      - nautilus-it-gpu05.fullerton.edu
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 26
+        runAsGroup: 26
+        fsGroup: 103
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: tools
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-wal-g@sha256:51ceae1be10eeee14cc4f5a559a9d89361f479a15326a1f5c99751b90666b005
+          imagePullPolicy: IfNotPresent
+          command:
+            - python3
+            - -c
+            - |
+              import os, shutil
+              source = shutil.which("wal-g")
+              assert source, "wal-g is not on PATH"
+              os.makedirs("/work/tools", exist_ok=True)
+              shutil.copyfile(source, "/work/tools/wal-g")
+              os.chmod("/work/tools/wal-g", 0o755)
+              print("copied", source)
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: { cpu: 120m, memory: 300Mi, ephemeral-storage: 512Mi }
+            limits: { cpu: 120m, memory: 300Mi, ephemeral-storage: 512Mi }
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: drill
+          image: gitlab-registry.nrp-nautilus.io/ihv-cenic1/ihv/ihv-timescaledb-spilo@sha256:b3a1052a44d09e2257a9db38ea3581d1f3431f5bfa449bc5f888ac90794cd620
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              backup=base_000000530000003B00000097
+              bin=/usr/lib/postgresql/16/bin
+              walg=/work/tools/wal-g
+              scratch=/scratch
+              data="$scratch/pgdata"
+              socket="$scratch/socket"
+              log="$scratch/postgres.log"
+              conf="$scratch/restore.conf"
+              note() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
+              server=
+              finish() {
+                if [ -n "$server" ] && kill -0 "$server" 2>/dev/null; then
+                  "$bin/pg_ctl" -D "$data" -m fast -w stop >/dev/null 2>&1 || kill "$server" 2>/dev/null || true
+                fi
+                note "server log tail"
+                tail -n 40 "$log" 2>/dev/null || true
+                rm -rf "$data" "$socket" "$log" "$conf" "$scratch/pg_hba.conf" "$scratch/pg_ident.conf"
+                note "drill files removed"
+              }
+              trap finish EXIT
+              rm -rf "$data" "$socket" "$log" "$conf" "$scratch/pg_hba.conf" "$scratch/pg_ident.conf"
+              note "fetch $backup"
+              "$walg" backup-fetch "$data" "$backup"
+              chmod 0700 "$data"
+              mkdir -p "$socket"
+              chmod 0700 "$socket"
+              rm -f "$data/standby.signal" "$data/postmaster.pid"
+              if [ -f "$data/postgresql.auto.conf" ]; then
+                mv "$data/postgresql.auto.conf" "$data/postgresql.auto.conf.from-backup"
+              fi
+              : >"$data/recovery.signal"
+              printf 'local all all trust\n' >"$scratch/pg_hba.conf"
+              : >"$scratch/pg_ident.conf"
+              cat >"$conf" <<EOF
+              listen_addresses = ''
+              unix_socket_directories = '$socket'
+              hba_file = '$scratch/pg_hba.conf'
+              ident_file = '$scratch/pg_ident.conf'
+              shared_preload_libraries = 'timescaledb'
+              timescaledb.telemetry_level = off
+              archive_mode = off
+              hot_standby = off
+              restore_command = '$walg wal-fetch "%f" "%p"'
+              recovery_target_timeline = 'latest'
+              shared_buffers = 256MB
+              max_wal_size = 1GB
+              max_connections = 20
+              max_parallel_workers_per_gather = 0
+              logging_collector = off
+              EOF
+              note "replay from $backup"
+              "$bin/postgres" -D "$data" -c "config_file=$conf" >"$log" 2>&1 &
+              server=$!
+              until "$bin/pg_isready" -q -h "$socket" -U postgres -d postgres; do
+                if ! kill -0 "$server" 2>/dev/null; then
+                  note "the server stopped during the replay"
+                  exit 1
+                fi
+                sleep 10
+              done
+              note "the server left recovery"
+              sed -n 's/.*redo done at \([0-9A-F]*\/[0-9A-F]*\).*/redo_done=\1/p' "$log" | tail -n 1
+              sed -n 's/.*last completed transaction was at log time \(.*\)$/last_transaction=\1/p' "$log" | tail -n 1
+              printf 'segments=%s\n' "$(grep -c 'restored log file' "$log" || true)"
+              end=$(( $(date +%s) + ${DRILL_HOLD_SECONDS:?} ))
+              note "holding the server for queries until $(date -u -d "@$end" +%H:%M:%S)"
+              while kill -0 "$server" 2>/dev/null && [ "$(date +%s)" -lt "$end" ]; do
+                sleep 15
+              done
+              note "hold ended"
+          env:
+            - name: DRILL_HOLD_SECONDS
+              value: "10800"
+            - name: GOMAXPROCS
+              value: "1"
+            - name: WALG_TAR_DISABLE_FSYNC
+              value: "true"
+            - name: WALG_S3_RANGE_BATCH_ENABLED
+              value: "true"
+            - name: WALG_COMPRESSION_METHOD
+              value: lz4
+            - name: WALG_S3_PREFIX
+              value: s3://ihv-cenic/IHV/BACKUPS/walg/thingsboard-timescaledb
+            - name: AWS_ENDPOINT
+              value: https://s3-east.nrp-nautilus.io
+            - name: AWS_REGION
+              value: us-east-1
+            - name: AWS_S3_FORCE_PATH_STYLE
+              value: "true"
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-wal-archive-s3
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: thingsboard-wal-archive-s3
+                  key: AWS_SECRET_ACCESS_KEY
+          securityContext:
+            runAsUser: 101
+            runAsGroup: 103
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: { cpu: 1200m, memory: 1500Mi, ephemeral-storage: 1Gi }
+            limits: { cpu: 1200m, memory: 1500Mi, ephemeral-storage: 1Gi }
+          volumeMounts:
+            - name: work
+              mountPath: /work
+            - name: scratch
+              mountPath: /scratch
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: work
+          emptyDir:
+            sizeLimit: 512Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: scratch
+          persistentVolumeClaim:
+            claimName: thingsboard-timescaledb-walg-retention-scratch

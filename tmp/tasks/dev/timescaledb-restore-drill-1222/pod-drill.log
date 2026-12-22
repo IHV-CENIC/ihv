@@ -1,0 +1,90 @@
+11:19:05 fetch base_000000530000003B00000097
+INFO: 2026/12/22 11:19:05.823348 Selecting the backup with name base_000000530000003B00000097...
+INFO: 2026/12/22 11:19:05.824747 Backup to fetch will be searched in storages: [default]
+INFO: 2026/12/22 11:19:14.448628 Finished extraction of part_009.tar.lz4
+INFO: 2026/12/22 11:19:15.975388 Finished extraction of part_007.tar.lz4
+INFO: 2026/12/22 11:19:16.152760 Finished extraction of part_011.tar.lz4
+INFO: 2026/12/22 11:19:17.589624 Finished extraction of part_013.tar.lz4
+INFO: 2026/12/22 11:19:54.738511 Finished extraction of part_008.tar.lz4
+INFO: 2026/12/22 11:19:56.637033 Finished extraction of part_010.tar.lz4
+INFO: 2026/12/22 11:20:00.001439 Finished extraction of part_002.tar.lz4
+INFO: 2026/12/22 11:20:00.332057 Finished extraction of part_016.tar.lz4
+INFO: 2026/12/22 11:20:02.168198 Finished extraction of part_003.tar.lz4
+INFO: 2026/12/22 11:20:04.821169 Finished extraction of part_018.tar.lz4
+INFO: 2026/12/22 11:20:04.909068 Finished extraction of part_005.tar.lz4
+INFO: 2026/12/22 11:20:04.978291 Finished extraction of part_004.tar.lz4
+INFO: 2026/12/22 11:20:05.105630 Finished extraction of part_006.tar.lz4
+INFO: 2026/12/22 11:20:05.173660 Finished extraction of part_012.tar.lz4
+INFO: 2026/12/22 11:20:06.262882 Finished extraction of part_020.tar.lz4
+INFO: 2026/12/22 11:20:07.387461 Finished extraction of part_022.tar.lz4
+INFO: 2026/12/22 11:20:11.553020 Finished extraction of part_014.tar.lz4
+INFO: 2026/12/22 11:20:12.042757 Finished extraction of part_001.tar.lz4
+INFO: 2026/12/22 11:20:46.958967 Finished extraction of part_015.tar.lz4
+INFO: 2026/12/22 11:20:46.961925 Finished extraction of part_027.tar.lz4
+INFO: 2026/12/22 11:20:48.374030 Finished extraction of part_017.tar.lz4
+INFO: 2026/12/22 11:20:48.554699 Finished extraction of part_026.tar.lz4
+INFO: 2026/12/22 11:20:49.181690 Finished extraction of part_024.tar.lz4
+INFO: 2026/12/22 11:20:49.947256 Finished extraction of part_019.tar.lz4
+INFO: 2026/12/22 11:20:53.235458 Finished extraction of part_025.tar.lz4
+INFO: 2026/12/22 11:20:53.880716 Finished extraction of part_028.tar.lz4
+INFO: 2026/12/22 11:20:55.797282 Finished extraction of part_021.tar.lz4
+INFO: 2026/12/22 11:20:57.798869 Finished extraction of part_023.tar.lz4
+INFO: 2026/12/22 11:21:07.274040 Finished extraction of part_035.tar.lz4
+INFO: 2026/12/22 11:21:16.533949 Finished extraction of part_031.tar.lz4
+INFO: 2026/12/22 11:21:16.574521 Finished extraction of part_030.tar.lz4
+INFO: 2026/12/22 11:21:16.596217 Finished extraction of part_033.tar.lz4
+INFO: 2026/12/22 11:21:18.735949 Finished extraction of part_029.tar.lz4
+INFO: 2026/12/22 11:21:19.086456 Finished extraction of part_032.tar.lz4
+INFO: 2026/12/22 11:21:22.850215 Finished extraction of part_034.tar.lz4
+INFO: 2026/12/22 11:21:23.083795 Finished extraction of pg_control.tar.lz4
+INFO: 2026/12/22 11:21:23.083850 
+Backup extraction complete.
+11:21:23 replay from base_000000530000003B00000097
+11:21:53 the server left recovery
+redo_done=3B/A812E228
+last_transaction=2026-12-22 11:07:33.968617+00
+segments=21
+11:21:53 holding the server for queries until 14:21:53
+12:56:10 hold ended
+12:56:10 server log tail
+2026-12-22 11:21:36.237 GMT [42] LOG:  restored log file "000000530000003B000000A2" from archive
+2026-12-22 11:21:36.393 GMT [42] LOG:  restored log file "000000530000003B000000A3" from archive
+2026-12-22 11:21:36.883 GMT [42] LOG:  restored log file "000000530000003B000000A4" from archive
+2026-12-22 11:21:37.796 GMT [42] LOG:  restored log file "000000530000003B000000A5" from archive
+2026-12-22 11:21:39.015 GMT [42] LOG:  restored log file "000000530000003B000000A6" from archive
+2026-12-22 11:21:39.510 GMT [42] LOG:  redo in progress, elapsed time: 10.29 s, current LSN: 3B/A51290D8
+2026-12-22 11:21:39.571 GMT [42] LOG:  restored log file "000000530000003B000000A7" from archive
+2026-12-22 11:21:40.282 GMT [42] LOG:  restored log file "000000530000003B000000A8" from archive
+ERROR: 2026/12/22 11:21:41.696448 Archive '000000530000003B000000A9' does not exist.
+ERROR: 2026/12/22 11:21:42.763121 Archive '000000530000003B000000A9' does not exist.
+2026-12-22 11:21:42.767 GMT [42] LOG:  redo done at 3B/A812E228 system usage: CPU: user: 0.22 s, system: 0.09 s, elapsed: 13.55 s
+2026-12-22 11:21:42.767 GMT [42] LOG:  last completed transaction was at log time 2026-12-22 11:07:33.968617+00
+2026-12-22 11:21:43.236 GMT [345] FATAL:  the database system is not accepting connections
+2026-12-22 11:21:43.236 GMT [345] DETAIL:  Hot standby mode is disabled.
+2026-12-22 11:21:43.931 GMT [42] LOG:  restored log file "000000530000003B000000A8" from archive
+ERROR: 2026/12/22 11:21:47.910600 Archive '00000054.history' does not exist.
+2026-12-22 11:21:47.925 GMT [42] LOG:  selected new timeline ID: 84
+2026-12-22 11:21:50.430 GMT [42] LOG:  restored log file "00000053.history" from archive
+2026-12-22 11:21:50.536 GMT [42] LOG:  archive recovery complete
+2026-12-22 11:21:50.647 GMT [40] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-12-22 11:21:52.506 GMT [40] LOG:  checkpoint complete: wrote 1799 buffers (5.5%); 0 WAL file(s) added, 0 removed, 18 recycled; write=0.162 s, sync=0.523 s, total=1.924 s; sync files=18, longest=0.320 s, average=0.030 s; distance=294912 kB, estimate=294912 kB; lsn=3B/A9000028, redo lsn=3B/A9000028
+2026-12-22 11:21:52.664 GMT [32] LOG:  database system is ready to accept connections
+2026-12-22 11:21:52.665 GMT [370] LOG:  skipping missing configuration file "/scratch/pgdata/postgresql.auto.conf"
+2026-12-22 11:21:52.744 GMT [370] LOG:  TimescaleDB background worker launcher connected to shared catalogs
+2026-12-22 11:21:53.650 GMT [372] LOG:  skipping missing configuration file "/scratch/pgdata/postgresql.auto.conf"
+2026-12-22 11:26:50.607 GMT [40] LOG:  checkpoint starting: time
+2026-12-22 11:26:52.002 GMT [40] LOG:  checkpoint complete: wrote 8 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.804 s, sync=0.245 s, total=1.396 s; sync files=4, longest=0.158 s, average=0.062 s; distance=0 kB, estimate=265420 kB; lsn=3B/A9000148, redo lsn=3B/A9000110
+2026-12-22 12:39:33.544 GMT [888] FATAL:  terminating connection due to administrator command
+2026-12-22 12:39:33.544 GMT [888] STATEMENT:  SELECT 'day', 'ihv', '2026-06-06', count(*) FROM telemetry.bridge_points WHERE organization = 'Iron Horse Vineyards' AND bucket = 'ihv' AND time >= '2026-06-06 00:00:00+00' AND time < '2026-06-07 00:00:00+00';
+2026-12-22 12:55:58.830 GMT [32] LOG:  received fast shutdown request
+2026-12-22 12:55:58.996 GMT [32] LOG:  aborting any active transactions
+2026-12-22 12:55:58.997 GMT [372] FATAL:  terminating background worker "TimescaleDB Background Worker Scheduler" due to administrator command
+2026-12-22 12:55:58.997 GMT [370] FATAL:  terminating background worker "TimescaleDB Background Worker Launcher" due to administrator command
+2026-12-22 12:55:59.002 GMT [32] LOG:  background worker "logical replication launcher" (PID 371) exited with exit code 1
+2026-12-22 12:55:59.003 GMT [32] LOG:  background worker "TimescaleDB Background Worker Scheduler" (PID 372) exited with exit code 1
+2026-12-22 12:55:59.003 GMT [32] LOG:  background worker "TimescaleDB Background Worker Launcher" (PID 370) exited with exit code 1
+2026-12-22 12:55:59.003 GMT [40] LOG:  shutting down
+2026-12-22 12:55:59.097 GMT [40] LOG:  checkpoint starting: shutdown immediate
+2026-12-22 12:55:59.393 GMT [40] LOG:  checkpoint complete: wrote 0 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.391 s; sync files=7, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=238878 kB; lsn=3B/A90001F8, redo lsn=3B/A90001F8
+2026-12-22 12:55:59.493 GMT [32] LOG:  database system is shut down
+12:56:11 drill files removed

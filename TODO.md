@@ -507,10 +507,13 @@ done.
             carries both, and the six archives run it.
       - [WAIT] Read the first purge of each archive in its run on February 2 to 7. Wait: no
         backup is 30 days old before January 21, so the January runs delete nothing.
-    - [ ] Run a TimescaleDB restore drill: copy `wal-g` into the Spilo image and restore the
-          newest backup in a scratch Pod. Compare row counts with the live database. The
-          monthly retention check now restores in the Spilo image and opens each database: on
-          December 22 it replayed to `3B/A011BDA0` on timeline 84. Left: the row counts.
+    - [x] Run a TimescaleDB restore drill: copy `wal-g` into the Spilo image and restore the
+          newest backup in a scratch Pod. Compare row counts with the live database. Done
+          December 22: the newest backup restored in under 3 minutes and replayed to
+          `3B/A812E228`. Every count before the 11:00 UTC cutoff matched the live standbys:
+          `device_telemetry` 15,185,934 rows, `bridge_points` 52,765,438 rows, equal on each of
+          807 bucket days, and the four state tables.
+          [Drill](tmp/tasks/dev/timescaledb-restore-drill-1222/README.md)
     - [x] Move the four CloudNativePG archives to the WAL-G archiver before the operator
           reaches 1.31.0: ThingsBoard native, Map PostGIS West, alert audit, and Label Studio.
           Done December 22 from 11:34 to 11:39 UTC with our approval and no restart. The four
