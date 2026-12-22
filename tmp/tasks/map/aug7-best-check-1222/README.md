@@ -100,5 +100,5 @@ cat "$SCRATCH/plan_prefix.py" register_new.py | kubectl -n ihv-cenic exec -i \
 - `aug7-plan-read-1222` (UID `bcd3c635-cb22-4111-be00-ec8d2f024409`): we saved its
   [spec](aug7-plan-read-1222-pod-final.yaml) and deleted it on December 22. Its claim stays.
 - `aug7-best-check-1222` (UID `c5c69679-b084-41d1-8b7b-fddfa049d7c9`): we saved its
-  [spec](aug7-best-check-1222-pod-final.yaml). It ran the shift checks and stays until its
-  deadline.
+  [spec](aug7-best-check-1222-pod-final.yaml). It ran the shift checks. We deleted it at 16:40
+  UTC on December 22, and its claim `map-direct-odm-scratch-west-v1` stays.

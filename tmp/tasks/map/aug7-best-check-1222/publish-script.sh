@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+# Publish the August 7 B North prior orthophoto. Job aug7-bnorth-publish-1222 ran this
+# script on December 22, as saved in publish-job-final.yaml.
 set -euo pipefail
 S3() { aws --endpoint-url "$S3_ENDPOINT_URL" s3 "$@"; }
 P=IHV/PUBLISHED/BLOCKS/B-North/2026-08-07/m3m/DJI_202608071204_002/
